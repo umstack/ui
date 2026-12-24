@@ -38,16 +38,26 @@
     && options.validationBehavior === 'native' && !groupState?.value.length)))
 
   let inputRef: HTMLInputElement | undefined = $state(undefined)
+  let lastValidity = ''
 
   function sync() {
     const input = inputRef
     if (!input) return
-    input.defaultChecked = groupState ? groupState.defaultValue.includes(value ?? 'on') : initial
-    input.checked = resolvedChecked
-    input.indeterminate = indeterminate
-    input.disabled = resolvedDisabled
-    input.required = Boolean(resolvedRequired)
-    input.setCustomValidity(resolvedReadOnly ? '' : groupState?.nativeError ?? '')
+    const nextDefault = groupState ? groupState.defaultValue.includes(value ?? 'on') : initial
+    const nextChecked = resolvedChecked
+    const nextIndeterminate = indeterminate
+    const nextDisabled = resolvedDisabled
+    const nextRequired = Boolean(resolvedRequired)
+    const nextValidity = resolvedReadOnly ? '' : groupState?.nativeError ?? ''
+    if (input.defaultChecked !== nextDefault) input.defaultChecked = nextDefault
+    if (input.checked !== nextChecked) input.checked = nextChecked
+    if (input.indeterminate !== nextIndeterminate) input.indeterminate = nextIndeterminate
+    if (input.disabled !== nextDisabled) input.disabled = nextDisabled
+    if (input.required !== nextRequired) input.required = nextRequired
+    if (lastValidity !== nextValidity) {
+      lastValidity = nextValidity
+      input.setCustomValidity(nextValidity)
+    }
   }
   $effect(sync)
   onMount(() => {

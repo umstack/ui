@@ -1,0 +1,59 @@
+# umstack
+
+> Multi-framework UI component library (`@umstack/*`) with shared layered CSS tokens, native-HTML-first Web Components, and adapters for Remix 3, React 19, Vue 3.5, Svelte 5, Solid 2, and Angular 22.
+
+Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. For a specific public component, read `docs/components/<slug>/AGENTS.md` (generated from `scripts/component-examples/`). Agents without an `@umstack/mcp` connection can use the guides below to discover architecture, conventions, and verification commands directly.
+
+## Start here
+
+- [Workspace agent guide](AGENTS.md): Shared rules, build/test commands, shell rules, and commit hygiene.
+- [Claude Code summary](CLAUDE.md): Concise workspace summary kept in parity with `AGENTS.md`.
+- [Repository README](README.md): Consumer installation, adapters, styling, CLI, and MCP overview.
+- [Onboarding guide](docs/onboarding.md): Fresh-checkout setup and end-to-end change walkthrough.
+- [Framework support](docs/framework-support.md): Authoritative peer dependency ranges and toolchain notes.
+- [HeroUI parity notes](docs/heroui-parity.md): Component scope and open cross-adapter parity backlog.
+
+## Package guides
+
+- [`@umstack/core`](packages/core/AGENTS.md): Shared types, layered CSS, and framework-independent controllers.
+- [`@umstack/web`](packages/web/AGENTS.md): Light-DOM `um-*` custom elements for vanilla HTML/JS.
+- [`@umstack/remix`](packages/remix/AGENTS.md): Remix 3 adapter (`@remix-run/component`; never import React).
+- [`@umstack/react`](packages/react/AGENTS.md): React 19 adapter.
+- [`@umstack/vue`](packages/vue/AGENTS.md): Vue 3.5+ SFC adapter.
+- [`@umstack/svelte`](packages/svelte/AGENTS.md): Svelte 5 runes adapter.
+- [`@umstack/solid`](packages/solid/AGENTS.md): Solid 2 adapter (`@solidjs/web`).
+- [`@umstack/angular`](packages/angular/AGENTS.md): Angular 22 standalone signal adapter.
+- [`@umstack/cli`](packages/cli/AGENTS.md): Starter-template copying CLI (`counter`, `toggle`).
+- [`@umstack/mcp`](packages/mcp/AGENTS.md): Read-only stdio MCP server and bundled catalog generator.
+- [Playground](playground/AGENTS.md): Multi-framework live catalog and API reference site.
+
+## Subsystem guides
+
+- [Core CSS and tokens](packages/core/src/css/AGENTS.md): Cascade layers, `--um-*` tokens, and CSS contract tests.
+- [Shared adapter test contracts](packages/core/test-support/AGENTS.md): Framework-agnostic Vitest contract suites.
+- [Documentation](docs/AGENTS.md): Generated vs hand-authored docs, decisions, and domain atlas.
+- [Workspace scripts](scripts/AGENTS.md): Export verification, guide generation, and release helpers.
+- [Playwright E2E tests](e2e/AGENTS.md): Chromium specs, page objects, and explicit-request gate.
+- [GitHub Actions and CI](.github/AGENTS.md): Shared composite actions, Node matrix, and SHA-pinning rules.
+- [Consumer skills](skills/AGENTS.md): Distributable skills bundled into `@umstack/mcp`.
+
+## Consumer skills
+
+- [umstack-components](skills/umstack-components/SKILL.md): Adapter selection, API discovery, shared CSS, and Web Components.
+- [umstack-remix](skills/umstack-remix/SKILL.md): Remix 3 setup/render split, state, events, forms, and dialogs.
+- [umstack-solid](skills/umstack-solid/SKILL.md): Solid 2 runtime setup, `@solidjs/web`, reactive props, and hooks.
+
+## Core contracts
+
+- [Native HTML audit](docs/components/native-html.md): Native HTML foundations and ARIA composite exceptions.
+- [Accessibility contracts](docs/components/accessibility.md): Focus, forced colors, naming, and description merging.
+- [NextUI v2 style comparison](docs/nextui-v2-styles.md): Visual styling baseline and UMSystem recipes.
+- [Media query and reduced motion hooks](docs/hooks.md): Framework-native lifecycle hook examples.
+- [Domain logic atlas](docs/domain-logic/README.md): Subsystem inventory, invariants, and code anchors.
+
+## Optional
+
+- [Verification checkpoints](docs/verification.md): Dated historical verification runs (not current proof).
+- [Package publishing](docs/publishing.md): Registries, release workflows, owner setup, and the local rehearsal.
+- [Nightly builds](docs/nightly-builds.md): Scheduled nightly release workflow and artifact contract.
+- [Architectural decisions](docs/decisions/): Chronological decision records (`YYYY-MM-DD-<slug>.md`).

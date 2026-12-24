@@ -54,6 +54,14 @@ function onInput(e: Event) {
   emit('update:modelValue', (e.target as HTMLInputElement).value)
 }
 
+function onKeydown(e: KeyboardEvent) {
+  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+  if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
+  if (props.disabled || props.readOnly) return
+  e.preventDefault()
+  handleStep(e.key === 'ArrowUp' ? 1 : -1)
+}
+
 function handleStep(direction: 1 | -1) {
   const input = inputEl.value
   if (!input || input.disabled || input.readOnly) return
@@ -105,6 +113,7 @@ function handleStep(direction: 1 | -1) {
           :max="max"
           :step="step"
           @input="onInput"
+          @keydown="onKeydown"
         />
         <slot name="endContent" />
         <div v-if="!hideStepper && !readOnly" class="number-input-stepper-wrapper">

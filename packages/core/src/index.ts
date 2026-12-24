@@ -6,6 +6,23 @@ export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
 export { cssLength, tooltipPlacementSide, updateScrollShadow, observeScrollShadow } from './layout.js'
 export { ToastTimer, bindToastTimer } from './toast-timer.js'
+export { controlledDismiss } from './controlled-dismiss.js'
+export { createToastQueue } from './toast-queue.js'
+export type {
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+} from './toast-queue.js'
+export {
+  createStoredPreference,
+  parseStoredPreference,
+  serializeStoredPreference,
+} from './stored-preference.js'
+export type { StoredPreferenceOptions, StoredPreferenceStore } from './stored-preference.js'
 export { selectUploadFiles, formatFileSize, uploadRejectionMessage, syncUploadInput, UploadController } from './upload.js'
 export type { UploadOptions, RejectedFile, UploadControllerOptions } from './upload.js'
 export { CollectionState, CollectionTypeahead, CollectionController } from './collection.js'

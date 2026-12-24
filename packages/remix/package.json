@@ -2,7 +2,18 @@
   "name": "@umstack/remix",
   "version": "0.1.0",
   "description": "Remix 3 adapter for @umstack/core web components",
+  "keywords": [
+    "umstack",
+    "remix",
+    "remix-component",
+    "design-system",
+    "ui",
+    "components"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

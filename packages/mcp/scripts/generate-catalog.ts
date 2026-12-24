@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { registry } from '../../../playground/src/registry.ts'
@@ -108,6 +108,13 @@ const manifest = JSON.parse(await read(resolve(root, 'packages/mcp/package.json'
 const catalog: Catalog = { version: manifest.version, frameworks, components: [...components.values()].sort((a, b) => a.slug.localeCompare(b.slug)), guides }
 await mkdir(out, { recursive: true })
 await writeFile(resolve(out, 'catalog.json'), `${JSON.stringify(catalog)}\n`)
-await cp(resolve(root, 'skills'), resolve(out, 'skills'), { recursive: true })
+const skillsDir = resolve(root, 'skills')
+const outSkills = resolve(out, 'skills')
+await rm(outSkills, { recursive: true, force: true })
+await mkdir(outSkills, { recursive: true })
+for (const entry of (await readdir(skillsDir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  if (!entry.isDirectory()) continue
+  await cp(resolve(skillsDir, entry.name), resolve(outSkills, entry.name), { recursive: true })
+}
 await cp(resolve(root, 'LICENSE'), resolve(out, 'LICENSE'))
 console.log(`Bundled ${catalog.components.length} component exports across ${frameworks.length} frameworks, ${guides.length} guides, and consumer skills.`)

@@ -40,11 +40,8 @@ export function Example(handle: Handle) {
 
 [adapter instructions](../../../packages/react/AGENTS.md) · [Button source](../../../packages/react/src/button.tsx).
 
-Register the underlying Web Components in the browser entry when using server rendering.
-
 ```tsx
 import '@umstack/core/css'
-import '@umstack/web'
 import { Button } from '@umstack/react'
 
 export function Example() {
@@ -88,11 +85,8 @@ import { Button } from '@umstack/svelte'
 
 [adapter instructions](../../../packages/solid/AGENTS.md) · [Button source](../../../packages/solid/src/button.tsx).
 
-Register the underlying Web Components in the browser entry when using server rendering.
-
 ```tsx
 import '@umstack/core/css'
-import '@umstack/web'
 import { Button } from '@umstack/solid'
 
 export function Example() {
@@ -108,12 +102,9 @@ export function Example() {
 
 [adapter instructions](../../../packages/angular/AGENTS.md) · [UmButton source](../../../packages/angular/src/button.component.ts).
 
-Register the underlying Web Components in the browser entry when using server rendering.
-
 ```ts
 import { Component } from '@angular/core'
 import '@umstack/core/css'
-import '@umstack/web'
 import { UmButton } from '@umstack/angular'
 
 @Component({

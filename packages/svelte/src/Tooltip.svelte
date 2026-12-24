@@ -30,16 +30,32 @@
     children,
   }: Props = $props()
 
-  let tooltipRef: HTMLElement | undefined = $state(undefined)
+  let tooltipRef: HTMLElement | undefined
   let triggerRef: HTMLElement | undefined = $state(undefined)
   let showTimeout: ReturnType<typeof setTimeout> | undefined
   let hideTimeout: ReturnType<typeof setTimeout> | undefined
+  let escapeListening = false
 
   const id = $props.id()
   const anchorName = `--tooltip-anchor-${id}`
 
+  function attachEscape() {
+    if (escapeListening || typeof window === 'undefined') return
+    escapeListening = true
+    window.addEventListener('keydown', handleKeydown)
+  }
+
+  function detachEscape() {
+    if (!escapeListening || typeof window === 'undefined') return
+    escapeListening = false
+    window.removeEventListener('keydown', handleKeydown)
+  }
+
   $effect(() => {
-    return () => clearTimeouts()
+    return () => {
+      clearTimeouts()
+      detachEscape()
+    }
   })
 
   $effect(() => {
@@ -62,6 +78,7 @@
       try { if (!tooltipRef.matches(':popover-open')) tooltipRef.showPopover() } catch {}
       tooltipRef.setAttribute('data-open', '')
       triggerRef?.setAttribute('data-open', '')
+      attachEscape()
       showTimeout = undefined
     }, delayMs)
   }
@@ -73,6 +90,7 @@
       try { if (tooltipRef.matches(':popover-open')) tooltipRef.hidePopover() } catch {}
       tooltipRef.removeAttribute('data-open')
       triggerRef?.removeAttribute('data-open')
+      detachEscape()
       hideTimeout = undefined
     }, delayMs)
   }
@@ -89,8 +107,6 @@
     if (e.key === 'Escape') hideTooltip(0)
   }
 </script>
-
-<svelte:window onkeydown={handleKeydown} />
 
 <span
   bind:this={triggerRef}

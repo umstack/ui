@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/dropdown'
 
-const props = defineProps<{
+defineProps<{
   active?: boolean
   disabled?: boolean
   danger?: boolean
@@ -13,10 +13,13 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <button type="button" :disabled="disabled"
+  <button
+    type="button"
+    :disabled="disabled"
     class="dropdown-item"
     role="menuitem"
-    :tabindex="disabled ? -1 : 0"
+    :aria-disabled="disabled || undefined"
+    tabindex="-1"
     :data-active="active ? 'true' : undefined"
     :data-disabled="disabled ? 'true' : undefined"
     :data-danger="danger ? 'true' : undefined"

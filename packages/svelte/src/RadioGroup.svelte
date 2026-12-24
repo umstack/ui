@@ -32,8 +32,11 @@
     children,
   }: Props = $props()
 
+  const componentId = $props.id()
+  const fallbackName = `radio-group-${componentId}`
+
   setContext('um-radio-group', {
-    get name() { return name },
+    get name() { return name ?? fallbackName },
     get value() { return value },
     set value(v: string | undefined) { value = v },
     get color() { return color },

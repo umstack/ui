@@ -1,9 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
+import { cls, controlledDismiss } from '@umstack/core'
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/button'
-import { controlledDismiss } from './popover.js'
 
 export interface DropdownSetup {
   disableAnimation?: boolean

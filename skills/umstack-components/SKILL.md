@@ -31,13 +31,13 @@ If MCP is unavailable, inspect installed exports and declaration files directly.
 
 Read peer dependency ranges from the selected package rather than assuming framework versions from its name. Install only the selected adapter and any direct dependencies imported by the app. The adapter depends on `@umstack/core`; declare core directly when importing its CSS or utilities.
 
-For Remix 3, load the companion `umstack-remix` skill. Never introduce React imports or React hooks into Remix code.
+For Remix 3, load the companion `umstack-remix` skill. Never introduce React imports or React hooks into Remix code. For Solid 2, load the companion `umstack-solid` skill so `@solidjs/web` and Solid 2 APIs are used instead of Solid 1 conventions.
 
 ## Include the shared styles
 
 Import `@umstack/core/css` once from the app's global style entry for a straightforward setup. For a selective stylesheet setup, use exported component CSS paths plus the theme and any required animation or supporting styles; inspect component imports to discover those dependencies. Avoid internal `dist` paths.
 
-Native-element adapters use shared classes and `data-*` attributes without registering Web Components. Some adapters still contain Custom Element wrappers, so inspect the selected component before deciding whether registration is needed. Keep `@umstack/web` registration in browser-only code when that package is selected.
+Framework adapters render native HTML with shared classes and `data-*` attributes; they do not need Web Component registration. Keep `@umstack/web` registration in browser-only code when that package is selected.
 
 Read [references/styling.md](references/styling.md) for themes, cascade layers, and selective styles. Read [references/web-components.md](references/web-components.md) before wiring `um-*` elements.
 
