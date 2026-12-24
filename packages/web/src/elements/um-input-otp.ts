@@ -165,27 +165,15 @@ export class UmInputOtp extends HTMLElement {
 
   private _emitChange() {
     const value = this._digits!.join('')
-    this.dispatchEvent(
-      new CustomEvent('um-change', {
-        detail: { value },
-        bubbles: true,
-        composed: true,
-      }),
-    )
-    if (value.length === this._length) {
-      if (this._lastCompleted !== value) {
-        this._lastCompleted = value
-        this.dispatchEvent(
-          new CustomEvent('um-complete', {
-            detail: { value },
-            bubbles: true,
-            composed: true,
-          }),
-        )
-      }
-    } else {
-      this._lastCompleted = null
-    }
+    const completed = value.length === this._length && this._lastCompleted !== value
+    // Record it first: a listener may write the value back or clear it while the event runs.
+    this._lastCompleted = value.length === this._length ? value : null
+    this._emit('um-change', value)
+    if (completed) this._emit('um-complete', value)
+  }
+
+  private _emit(type: string, value: string) {
+    this.dispatchEvent(new CustomEvent(type, { detail: { value }, bubbles: true, composed: true }))
   }
 
   private _patch() {

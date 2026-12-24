@@ -338,6 +338,25 @@ describe('UmToaster, createToastQueue, and defaultToastQueue', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it('does not take focus from a field the user moved to before the toast expired', () => {
+    const queue = createToastQueue()
+    const toaster = document.createElement('um-toaster') as UmToaster
+    toaster.queue = queue
+    const field = document.createElement('input')
+    document.body.append(toaster, field)
+    queue.add({ title: 'Expiring', duration: 1000 })
+    queue.add({ title: 'Persistent', duration: 0 })
+
+    const close = toaster.querySelector<HTMLButtonElement>('.toast-close')!
+    close.focus()
+    // Clicking the page background blurs the toast without a related target.
+    close.blur()
+    field.focus()
+    vi.advanceTimersByTime(1000)
+    expect(toaster.querySelectorAll('.toast')).toHaveLength(1)
+    expect(document.activeElement).toBe(field)
+  })
+
   it('handles disconnect/reconnect cleanly and supports defaultToastQueue and queue swapping', () => {
     const toaster = document.createElement('um-toaster') as UmToaster
     document.body.append(toaster)

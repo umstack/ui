@@ -305,6 +305,27 @@ describe('React Toaster, createToastQueue, and useToast', () => {
     expect(document.activeElement).toBe(launch)
   })
 
+  it('does not take focus from a field the user moved to before the toast expired', async () => {
+    const queue = createToastQueue()
+    const { container, render } = mount()
+    await render(<><input /><Toaster queue={queue} /></>)
+    await act(async () => {
+      queue.add({ title: 'Expiring', duration: 1000 })
+      queue.add({ title: 'Persistent', duration: 0 })
+    })
+    const close = container.querySelector<HTMLButtonElement>('.toast-close')!
+    const field = container.querySelector('input')!
+    await act(async () => {
+      close.focus()
+      // Clicking the page background blurs the toast without a related target.
+      close.blur()
+      field.focus()
+    })
+    await act(async () => { vi.advanceTimersByTime(1000) })
+    expect(container.querySelectorAll('.toast')).toHaveLength(1)
+    expect(document.activeElement).toBe(field)
+  })
+
   it('hydrates Toaster without mismatch when queue already has client items', async () => {
     const queue = createToastQueue()
     queue.add({ title: 'Client toast', duration: 0 })

@@ -243,6 +243,19 @@ describe('OTP interactions', () => {
     expect(change.mock.calls[0]![0].detail).toEqual({ value: '1234' })
   })
 
+  it('emits um-complete when the owner writes the value back during um-change', () => {
+    const element = mount('', 4)
+    const completed = vi.fn()
+    element.addEventListener('um-change', event => {
+      element.setAttribute('value', (event as CustomEvent<{ value: string }>).detail.value)
+    })
+    element.addEventListener('um-complete', completed)
+    enter(cells(element)[0]!, '1234')
+    expect(completed).toHaveBeenCalledOnce()
+    paste(cells(element)[0]!, '1234')
+    expect(completed).toHaveBeenCalledOnce()
+  })
+
   it('gives cell 0 full code maxlength, keeps other cells at 1, and emits um-complete once per completed code', () => {
     const element = mount('', 6)
     const inputs = cells(element)

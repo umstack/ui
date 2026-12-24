@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
-import { cls, createToastQueue as createCoreToastQueue, ToastTimer, bindToastTimer } from '@umstack/core'
+import { cls, createToastQueue as createCoreToastQueue, restoreToastFocus, ToastTimer, bindToastTimer } from '@umstack/core'
 import type {
   SemanticColor,
   ToastPlacement,
@@ -276,17 +276,7 @@ export function Toaster(handle: Handle<ToasterProps, () => ToastQueue<RemixNode>
     pendingFocus = null
     focusedToast = null
 
-    const region = regionEl
-    const toasts = region ? Array.from(region.querySelectorAll<HTMLElement>('.toast')) : []
-    const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? region?.querySelector<HTMLButtonElement>('.toast-close')
-
-    if (nextClose?.isConnected) {
-      nextClose.focus()
-    } else if (previousFocus?.isConnected) {
-      previousFocus.focus()
-    }
+    restoreToastFocus(regionEl, targetIndex, previousFocus)
   }
 
   const bindRegion = ref<HTMLDivElement>((node, signal) => {

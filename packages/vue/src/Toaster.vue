@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/toast'
+import { restoreToastFocus } from '@umstack/core'
 import type { ToastPlacement, ToastQueue, ToastQueueSnapshot } from '@umstack/core'
 import {
   computed,
@@ -91,17 +92,7 @@ watch(
     pendingFocus = null
     focusedToast = null
 
-    const region = regionComp.value?.el
-    const toasts = region ? Array.from(region.querySelectorAll<HTMLElement>('.toast')) : []
-    const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? region?.querySelector<HTMLButtonElement>('.toast-close')
-
-    if (nextClose?.isConnected) {
-      nextClose.focus()
-    } else if (previousFocus?.isConnected) {
-      previousFocus.focus()
-    }
+    restoreToastFocus(regionComp.value?.el, targetIndex, previousFocus)
   },
   { flush: 'post' },
 )

@@ -1,5 +1,5 @@
 import '@umstack/core/css/toast'
-import { bindToastTimer, createToastQueue as createCoreToastQueue, ToastTimer } from '@umstack/core'
+import { bindToastTimer, createToastQueue as createCoreToastQueue, restoreToastFocus, ToastTimer } from '@umstack/core'
 import type {
   SemanticColor,
   ToastPlacement,
@@ -517,16 +517,7 @@ export class UmToaster extends HTMLElement {
       this._pendingFocus = null
       this._focusedToast = null
 
-      const toasts = Array.from(wrapper.querySelectorAll<HTMLElement>('.toast'))
-      const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
-        ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
-        ?? wrapper.querySelector<HTMLButtonElement>('.toast-close')
-
-      if (nextClose?.isConnected) {
-        nextClose.focus()
-      } else if (this._previousFocus?.isConnected) {
-        this._previousFocus.focus()
-      }
+      restoreToastFocus(wrapper, targetIndex, this._previousFocus)
     }
   }
 }

@@ -36,14 +36,18 @@ Following the toast queue, table sort, InputOTP autofill/completion, and stored 
 - **Remix (`packages/remix/src/hooks.ts`, `src/index.ts`)**: Added `useStoredPreference(handle, key, options)` returning `{ value, setValue, remove }`, matching Remix's handle-first setup hook pattern (`key` and `options` accept values or accessors). Starts from `store.getServerSnapshot()` (`defaultValue`) during SSR without touching `window` or `localStorage`, reconciles and subscribes in `handle.queueTask()`, cleans up on `handle.signal` abort, performs synchronous functional updates via `store.getSnapshot()`, and caches the parsed object keyed by `(key, raw)` so parsed objects preserve reference identity until the stored text changes.
 - **Web**: `@umstack/web` has no hooks layer; documented explicitly in `docs/hooks.md` that Web Components and vanilla JavaScript applications use `@umstack/core`'s `createStoredPreference` directly.
 
+### 5. Review changes before merging
+- **Toast focus, all adapters:** a toast that had been focused and then blurred by a click on the page background still counted as focused, so its expiry pulled focus out of a field the user had moved to. The duplicated focus code is now `restoreToastFocus()` in `@umstack/core`, which leaves focus alone when another control has it.
+- **Web `um-complete`:** writing the value back to the `value` attribute during `um-change` marked the code as already reported, so `um-complete` never fired. Completion is now decided before `um-change` is dispatched.
+
 ## Affected Boundaries
 
 - `packages/web/src/{elements/um-toast,elements/um-table,elements/um-input-otp,index,register}.ts` and `packages/web/src/__tests__/{um-toast,um-table-regressions,um-input-otp,input-otp-interaction}.test.ts`
 - `packages/remix/src/{toast,table,input-otp,hooks,index}.ts(x)` and `packages/remix/src/__tests__/{toast,button-table,editable-fields,hooks}.test.tsx`
 - `scripts/component-examples/{overlays,navigation,forms}.mjs`
 - `docs/components/toast.md`, `docs/hooks.md`, and regenerated guides under `docs/components/`
-- `packages/mcp/test/catalog.test.ts` (`partial.toaster` updated to include `remix` and `web`)
-- `packages/core` and all other framework adapters were not modified.
+- `packages/mcp/test/catalog.test.ts` (every component now ships in all seven adapters, so the list of known gaps is gone)
+- `packages/core/src/toast-focus.ts` and the toaster in every adapter (focus rule below)
 
 ## Verification Limits
 
