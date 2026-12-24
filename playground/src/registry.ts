@@ -489,6 +489,23 @@ form.addEventListener('submit', event => {
 //   show-month-and-year-pickers></um-calendar>`,
   },
   {
+    name: 'ColorPicker', slug: 'color-picker', category: 'Forms', status: 'stable',
+    description: 'Color field with the native browser picker, typed values, swatches, and optional opacity.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Hex, rgb(), hsl(), or a CSS color name. Submitted as #rrggbb. Remix: value / defaultValue.' },
+      { name: 'alpha', type: 'boolean', description: 'Add an opacity slider and accept transparent colors, submitted as #rrggbbaa.' },
+      { name: 'swatches', type: 'JSON (string | { value, label? })[]', description: 'Preset colors. A label is spoken instead of the bare value.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<ColorPickerLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Each new color, or an empty string after clearing. Remix: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-color-picker label="Course color" name="accent" default-value="#006fee" required
+//   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [

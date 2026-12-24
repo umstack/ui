@@ -7,6 +7,7 @@
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
+  import { ColorPicker } from '@umstack/svelte/color-picker'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -24,8 +25,10 @@
     useReducedMotion,
   } from '@umstack/svelte/hooks'
   import {
+    accentSwatches,
     calendarRange,
     cities,
+    defaultAccent,
     courseDetails,
     courses,
     inviteCode,
@@ -51,6 +54,7 @@
   let fabCount = $state(0)
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
+  let accent = $state(defaultAccent)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let page = $state(1)
@@ -301,6 +305,40 @@
       }}
     />
     <output aria-live="polite">{result || `Selected date: ${calendarValue}`}</output>
+  </div>
+{:else if kind === 'color-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        const submitted = new FormData(event.currentTarget).get('accent')
+        result = `Submitted FormData: ${String(submitted || 'empty')}`
+      }}
+      onreset={() => {
+        accent = defaultAccent
+        result = `Reset color: ${defaultAccent}`
+      }}
+    >
+      <ColorPicker
+        name="accent"
+        label="Svelte course color"
+        description="Pick a swatch, open the picker, or type a color."
+        value={accent}
+        alpha
+        required
+        swatches={accentSwatches}
+        onValueChange={(next) => {
+          accent = next
+          result = `Value: ${next || 'empty'}`
+        }}
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">Submit color</button>
+        <button type="reset">Reset color</button>
+      </div>
+    </form>
+    <output aria-live="polite">{result || `Value: ${accent}`}</output>
   </div>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

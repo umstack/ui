@@ -25,6 +25,7 @@ import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } f
 import {
   checkboxGroupPreview,
   checkboxPreview,
+  colorPickerPreview,
   fileUploadPreview,
   formPreview,
   inputOtpPreview,
@@ -69,6 +70,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   autocomplete: autocompletePreview,
   'multi-autocomplete': withCatalogPreview(multiAutocompletePreview, 'multi-autocomplete'),
   calendar: withCatalogPreview(calendarPreview, 'calendar'),
+  'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
   'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),

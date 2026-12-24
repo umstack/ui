@@ -9,6 +9,7 @@ import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
+import { ColorPicker } from '@umstack/solid/color-picker'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -26,8 +27,10 @@ import {
   useReducedMotion,
 } from '@umstack/solid/hooks'
 import {
+  accentSwatches,
   calendarRange,
   cities,
+  defaultAccent,
   courseDetails,
   courses,
   inviteCode,
@@ -324,6 +327,44 @@ function CalendarDemo() {
   )
 }
 
+function ColorPickerDemo() {
+  const [value, setValue] = createSignal(defaultAccent)
+  const [submitted, setSubmitted] = createSignal('Not submitted yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          const entry = new FormData(event.currentTarget).get('accent')
+          setSubmitted(`Submitted: ${typeof entry === 'string' && entry ? entry : '(empty)'}`)
+        }}
+        onReset={() => {
+          setValue(defaultAccent)
+          setSubmitted(`Reset to ${defaultAccent}`)
+        }}
+      >
+        <ColorPicker
+          name="accent"
+          label="Solid course color"
+          description="Pick a swatch, open the picker, or type a color."
+          value={value()}
+          alpha
+          required
+          swatches={accentSwatches}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit color</button>
+          <button type="reset">Reset color</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {value() || '(empty)'}; {submitted()}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -551,6 +592,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'floating-action'}><FloatingActionDemo /></Match>
       <Match when={props.kind === 'sidebar-nav'}><SidebarNavDemo /></Match>
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
+      <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>

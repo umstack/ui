@@ -35,6 +35,7 @@
     "./css/spacer": "./dist/spacer.css",
     "./css/skeleton": "./dist/skeleton.css",
     "./css/code": "./dist/code.css",
+    "./css/color-picker": "./dist/color-picker.css",
     "./css/kbd": "./dist/kbd.css",
     "./css/spinner": "./dist/spinner.css",
     "./css/progress": "./dist/progress.css",

@@ -1,6 +1,8 @@
 export { UmMultiAutocomplete } from './elements/um-multi-autocomplete.js'
 export type { AutocompleteItemRenderer, AutocompleteTagRenderer } from './elements/autocomplete.js'
 export { UmCalendar } from './elements/um-calendar.js'
+export { UmColorPicker } from './elements/um-color-picker.js'
+export type { ColorPickerLabels, ColorSwatch } from './elements/um-color-picker.js'
 export { UmDateInput } from './elements/um-date-input.js'
 export { UmCheckboxGroup } from './elements/um-checkbox-group.js'
 export { UmPagination } from './elements/um-pagination.js'

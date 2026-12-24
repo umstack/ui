@@ -230,6 +230,10 @@
       "types": "./dist/elements/um-calendar.d.ts",
       "import": "./dist/elements/um-calendar.js"
     },
+    "./color-picker": {
+      "types": "./dist/elements/um-color-picker.d.ts",
+      "import": "./dist/elements/um-color-picker.js"
+    },
     "./date-input": {
       "types": "./dist/elements/um-date-input.d.ts",
       "import": "./dist/elements/um-date-input.js"

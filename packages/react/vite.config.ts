@@ -65,6 +65,7 @@ export default defineConfig({
         drawer: resolve(import.meta.dirname, 'src/drawer.tsx'),
         'alert-dialog': resolve(import.meta.dirname, 'src/alert-dialog.tsx'),
         calendar: resolve(import.meta.dirname, 'src/calendar.tsx'),
+        'color-picker': resolve(import.meta.dirname, 'src/color-picker.tsx'),
         'date-input': resolve(import.meta.dirname, 'src/date-input.tsx'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         pagination: resolve(import.meta.dirname, 'src/pagination.tsx'),

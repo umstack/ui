@@ -14,6 +14,7 @@ import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
+import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -35,9 +36,11 @@ import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import {
+  accentSwatches,
   calendarRange,
   type CatalogKind,
   cities,
+  defaultAccent,
   courseDetails,
   courses,
   inviteCode,
@@ -372,6 +375,52 @@ Component({
   `,
 })(CalendarHost)
 
+class ColorPickerHost {
+  readonly swatches = accentSwatches
+  readonly value = signal(defaultAccent)
+  readonly submitted = signal('Not submitted')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    const formData = new FormData(event.target as HTMLFormElement)
+    this.submitted.set(String(formData.get('accent') ?? '') || 'empty')
+  }
+
+  onReset(): void {
+    this.value.set(defaultAccent)
+    this.submitted.set('Reset')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmColorPicker],
+  template: `
+    <div style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem">
+      <form
+        style="display:flex;flex-direction:column;gap:0.75rem"
+        (submit)="onSubmit($event)"
+        (reset)="onReset()"
+      >
+        <um-color-picker
+          name="accent"
+          label="Angular course color"
+          description="Pick a swatch, open the picker, or type a color."
+          [alpha]="true"
+          [required]="true"
+          [swatches]="swatches"
+          [value]="value()"
+          (valueChange)="value.set($event)"
+        />
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button type="submit">Submit color</button>
+          <button type="reset">Reset color</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {{ value() || 'empty' }} · FormData: {{ submitted() }}</output>
+    </div>
+  `,
+})(ColorPickerHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -633,6 +682,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'floating-action': FloatingActionHost,
   'sidebar-nav': SidebarNavHost,
   calendar: CalendarHost,
+  'color-picker': ColorPickerHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'checkbox-group': CheckboxGroupHost,

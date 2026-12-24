@@ -16,6 +16,8 @@ the Web Components and framework adapters.
 - `src/dialog.ts`, `src/avatar.ts`, `src/upload.ts`, `src/copy-button.ts`,
   `src/toast-timer.ts`, `src/layout.ts`, and `src/ripple.ts`: shared controllers
   and DOM helpers with explicit lifecycle responsibilities.
+- `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
+  state, render model, and DOM wiring that every adapter binds.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

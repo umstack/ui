@@ -361,3 +361,7 @@ The Remix adapter targets `@remix-run/component` 1.3.0. Link/NavLink prefetch an
 ## Native dialogs across adapters — 2026-11-21
 
 Modal, Drawer, and AlertDialog now use the shared native lifecycle in all seven adapters. Common behavior includes heading/body associations, native dialog forms, distinct interior and backdrop clicks, and focus restoration. Each adapter keeps its visibility binding, callbacks, and dismissal defaults. The playground dialog pages provide live examples across the adapters. See the [dialog contracts](components/dialogs.md).
+
+### ColorPicker
+
+Added in every adapter as one field built on the native color input, with typed values, optional opacity, and swatches. It is not a port of HeroUI's compound color components: a custom color area, channel sliders, and channel fields are deliberately absent. See the [contract](components/color-picker.md) and [decision](decisions/2026-12-24-color-picker.md).
