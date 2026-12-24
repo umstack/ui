@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Catalog } from '../src/catalog-types.ts'
 
@@ -67,8 +67,11 @@ test('wildcard barrels expose shared application components across all seven ada
   }
 })
 
-test('distribution includes complete consumer skills and their referenced examples', async () => {
-  for (const name of ['umstack-components', 'umstack-remix']) {
+test('distribution includes complete consumer skills and excludes contributor guides', async () => {
+  const expected = ['umstack-components', 'umstack-remix', 'umstack-solid']
+  const bundled = (await readdir(new URL('../dist/skills/', import.meta.url))).sort()
+  assert.deepEqual(bundled, expected)
+  for (const name of expected) {
     const skill = new URL(`../dist/skills/${name}/SKILL.md`, import.meta.url)
     const content = await readFile(skill, 'utf8')
     assert.ok(content.startsWith(`---\nname: ${name}\ndescription:`))
