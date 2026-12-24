@@ -163,13 +163,11 @@ describe('UMSystem presentation contracts', () => {
     expect(reduced).not.toContain('body')
   })
 
-  it('provides progressive :user-invalid and content-visibility rules where safe', () => {
+  it('styles native :user-invalid controls without hiding offscreen rows from intrinsic sizing', () => {
     expect(readCss('switch.css')).toContain(':user-invalid')
     expect(readCss('search-input.css')).toContain(':user-invalid')
     expect(readCss('date-picker.css')).toContain(':user-invalid')
-    expect(readCss('listbox.css')).toContain('content-visibility: auto')
-    expect(readCss('menu.css')).toContain('content-visibility: auto')
-    expect(readCss('table.css')).not.toContain('content-visibility')
-    expect(readCss('timeline.css')).not.toContain('content-visibility')
+    // Skipped rows stop contributing their width, so a content-sized popup would resize while scrolling.
+    for (const file of ['listbox.css', 'menu.css', 'table.css', 'timeline.css']) expect(readCss(file)).not.toContain('content-visibility')
   })
 })

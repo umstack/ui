@@ -8,7 +8,7 @@ the Web Components and framework adapters.
 
 - `src/types.ts`: shared appearance and component value types.
 - `src/css/`: component styles, `--um-*` theme tokens, animations, and preflight.
-- `src/index.ts`: public utility/type exports and component CSS imports.
+- `src/index.ts`: public utility/type exports; it imports no CSS.
 - `src/collection.ts`, `src/autocomplete*.ts`, `src/checkbox-group.ts`, and
   `src/pagination.ts`: shared selection, navigation, and form state.
 - `src/date.ts`, `src/date-field.ts`, and `src/calendar.ts`: date parsing,
@@ -39,8 +39,8 @@ the Web Components and framework adapters.
 - Treat CSS classes, `data-*` selectors, and `--um-*` tokens as cross-package
   APIs. Component rules belong in `@layer components`; preserve theme boundaries,
   logical-direction styles, focus states, and reduced-motion behavior.
-- For new styles, update `src/css/index.css`, the imports in `src/index.ts`, and
-  the corresponding `package.json` CSS subpath. For public utilities/types,
+- For new styles, update `src/css/index.css` and the corresponding
+  `package.json` CSS subpath. For public utilities/types,
   update the barrel and any required build entries or export mappings.
 - Change source files, not generated `dist/` output. Build configuration uses
   Vite's `rolldownOptions`; declaration emission uses `tsc`.

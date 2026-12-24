@@ -1,6 +1,7 @@
 import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/input'
 import { createXIcon } from '../icons.js'
+import { setAttr, setData } from './dom.js'
 
 export class UmInput extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -143,29 +144,29 @@ export class UmInput extends HTMLElement {
     const helperId = `${baseId}-helper`
     if (input.id !== inputId) input.id = inputId
 
-    const variant = this.getAttribute('variant')
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
-    const radius = this.getAttribute('radius')
+    const variant = this.getAttribute('variant') || null
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
+    const radius = this.getAttribute('radius') || null
     const labelPlacement = this.getAttribute('label-placement') || 'outside'
     const errorMessage = this.getAttribute('error-message')
     const description = this.getAttribute('description')
-    const validationState = errorMessage ? 'invalid' : this.getAttribute('validation-state')
+    const validationState = errorMessage ? 'invalid' : this.getAttribute('validation-state') || null
     const type = this.getAttribute('type') || 'text'
-    const name = this.getAttribute('name')
+    const name = this.getAttribute('name') || null
     const placeholder = this.getAttribute('placeholder') || ' '
     const label = this.getAttribute('label')
     const isDisabled = this.hasAttribute('disabled')
     const isReadonly = this.hasAttribute('readonly')
     const isRequired = this.hasAttribute('required')
     const isClearable = this.getAttribute('clearable') !== 'false'
-    const autocomplete = this.getAttribute('autocomplete')
-    const minlength = this.getAttribute('minlength')
-    const maxlength = this.getAttribute('maxlength')
-    const min = this.getAttribute('min')
-    const max = this.getAttribute('max')
-    const step = this.getAttribute('step')
-    const pattern = this.getAttribute('pattern')
+    const autocomplete = this.getAttribute('autocomplete') || null
+    const minlength = this.getAttribute('minlength') || null
+    const maxlength = this.getAttribute('maxlength') || null
+    const min = this.getAttribute('min') || null
+    const max = this.getAttribute('max') || null
+    const step = this.getAttribute('step') || null
+    const pattern = this.getAttribute('pattern') || null
     const isInvalid = validationState === 'invalid'
 
     setData(wrapper, 'variant', variant)
@@ -252,21 +253,5 @@ export class UmInput extends HTMLElement {
     } else if (this._helperEl?.parentNode) {
       this._helperEl.remove()
     }
-  }
-}
-
-function setAttr(el: Element, name: string, value: string | null) {
-  if (value == null) {
-    if (el.hasAttribute(name)) el.removeAttribute(name)
-  } else if (el.getAttribute(name) !== value) {
-    el.setAttribute(name, value)
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

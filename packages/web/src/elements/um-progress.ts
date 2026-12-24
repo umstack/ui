@@ -1,5 +1,6 @@
 import { progressPercent } from '@umstack/core'
 import '@umstack/core/css/progress'
+import { setData } from './dom.js'
 
 export class UmProgress extends HTMLElement {
   static observedAttributes = [
@@ -62,9 +63,9 @@ export class UmProgress extends HTMLElement {
     const max = Number(this.getAttribute('max') ?? 100)
     const pct = progressPercent(value, min, max)
 
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
-    const radius = this.getAttribute('radius')
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
+    const radius = this.getAttribute('radius') || null
     const label = this.getAttribute('label')
     const valueLabel = this.getAttribute('value-label')
     const showValueLabel = this.hasAttribute('show-value-label')
@@ -132,13 +133,5 @@ export class UmProgress extends HTMLElement {
     } else if (this._labelWrapper?.parentNode) {
       this._labelWrapper.remove()
     }
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

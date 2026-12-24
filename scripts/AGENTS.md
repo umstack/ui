@@ -12,6 +12,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `check-release.mjs` and `prepare-nightly.mjs`: release-tag and nightly version tooling invoked by `.github/workflows/`.
 - `publish-tarballs.mjs`: publishes packed tarballs in dependency order and skips versions already on the registry (used by both release workflows).
 - `rehearse-publish.mjs`: `pnpm rehearse:publish`; publishes to and installs from a throwaway localhost Verdaccio registry. It must keep refusing other hosts.
+- `bench/`: on-demand jsdom timings and bundle sizes for core, Web and Remix (Vue and Svelte keep theirs in `packages/*/benchmarks/`). Not part of `pnpm test`; compare two revisions, not absolute times.
 - `tests/*.test.mjs`: `node:test` suites covering these scripts and agent guidance.
 
 ## Traps

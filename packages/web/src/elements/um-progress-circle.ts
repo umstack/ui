@@ -1,5 +1,6 @@
 import { progressPercent } from '@umstack/core'
 import '@umstack/core/css/progress-circle'
+import { setData } from './dom.js'
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -89,8 +90,8 @@ export class UmProgressCircle extends HTMLElement {
     const pct = progressPercent(value, min, max)
     const offset = CIRCUMFERENCE - (pct / 100) * CIRCUMFERENCE
 
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
     const indeterminate = this.hasAttribute('indeterminate')
     const disableAnimation = this.hasAttribute('disable-animation')
     const label = this.getAttribute('label') || 'Progress'
@@ -114,13 +115,5 @@ export class UmProgressCircle extends HTMLElement {
     if (fillCircle.getAttribute('stroke-width') !== strokeWidth) fillCircle.setAttribute('stroke-width', strokeWidth)
     const dashOffset = indeterminate ? '0' : String(offset)
     if (fillCircle.getAttribute('stroke-dashoffset') !== dashOffset) fillCircle.setAttribute('stroke-dashoffset', dashOffset)
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

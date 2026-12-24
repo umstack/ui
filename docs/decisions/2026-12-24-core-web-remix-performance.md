@@ -19,7 +19,7 @@ node scripts/bench/bundle-size.mjs
 
 - **Runtime benchmark (`scripts/bench/perf.bench.tsx`):** Runs in Vitest + jsdom (`jsdom@31.3.0`) with deterministic work counters (DOM nodes created, node identity survival, `MutationObserver` counts and records, `document.addEventListener` counts, forced layout read-after-write transitions) alongside median elapsed milliseconds across repeated runs after warmup.
 - **Bundle benchmark (`scripts/bench/bundle-size.mjs`):** Measures emitted `dist/` bytes and runs programmatic Vite builds (`minify: false`) of single-component entries against both built `dist/` and source-aliased `@umstack/core` (matching monorepo dev/Vitest resolution).
-- **Limits:** jsdom timings are **not** real browser timings. jsdom does not run CSS layout, paint, compositing, GPU animations, native Popover top-layer promotion, CSS Anchor Positioning, `content-visibility: auto` skipping, `:user-invalid` interaction heuristics, `details[name]` browser mutual exclusion, or native IME composition. Deterministic structural counts (DOM nodes created, listeners, observers, attribute mutations, read-after-write transitions, and CSS bundle bytes) transfer directly; real frame latency and visual behavior require browser profiling.
+- **Limits:** jsdom timings are **not** real browser timings. jsdom does not run CSS layout, paint, compositing, GPU animations, native Popover top-layer promotion, CSS Anchor Positioning, `:user-invalid` interaction heuristics, `details[name]` browser mutual exclusion, or native IME composition. Deterministic structural counts (DOM nodes created, listeners, observers, attribute mutations, read-after-write transitions, and CSS bundle bytes) transfer directly; real frame latency and visual behavior require browser profiling.
 
 ## Before / after results
 
@@ -89,12 +89,18 @@ Note on `dist/` JS size: in-place patching adds small state fields to Web custom
 
 ### Native HTML & CSS adoption
 See [docs/components/native-html.md](../components/native-html.md) for the complete 2026-12-24 inventory:
-- **Adopted:** native `details[name]` for uncontrolled single-selection `Accordion` (Web & Remix); `:user-invalid` styling added to `switch.css`, `search-input.css`, and `date-picker.css`; `@supports (content-visibility: auto)` added to vertical `.listbox-item` and `.menu-item`.
-- **Left alone with rationale:** `dialog[closedby]`, `popover="hint"`, `ElementInternals` (light-DOM native controls already participate directly in forms), `inert` on disabled form groups, `NumberInput` `type="text" inputmode="decimal"`, `Switch` `role="switch"`, `ScrollShadow` JS vs `scroll-timeline`, and omitting `content-visibility: auto` on `.table-row` and `.timeline-item`.
+- **Adopted:** native `details[name]` for uncontrolled single-selection `Accordion` (Web & Remix); `:user-invalid` styling added to `switch.css`, `search-input.css`, and `date-picker.css`.
+- **Left alone with rationale:** `dialog[closedby]`, `popover="hint"`, `ElementInternals` (light-DOM native controls already participate directly in forms), `inert` on disabled form groups, `NumberInput` `type="text" inputmode="decimal"`, `Switch` `role="switch"`, `ScrollShadow` JS vs `scroll-timeline`, and omitting `content-visibility: auto` on collection, table and timeline rows.
+
+## Review changes before merging
+
+- `AutocompleteState.sync()` skipped updates when the same array was edited in place. It now compares item identity, value and disabled state, so reactive owners (Vue, Svelte) keep working.
+- One throwing `bindHotkey` or `observeInteractOutside` listener stopped the others that share the registry. Errors now go to `reportError` and the rest still run.
+- `content-visibility: auto` on Listbox and Menu rows was removed: unmeasured, and it can change the width of a content-sized popup.
+- Empty presentation attributes on Web fields are treated as unset again.
 
 ## Opportunities requiring a real browser
 
-- Measure actual frame paint/layout times for `content-visibility: auto` on 1,000+ item Listbox/Menu lists and verify scroll anchoring and find-in-page.
 - Verify `details[name]` native exclusive disclosure (including browser Find-in-Page auto-expand and `::details-content` animation) across Chromium, WebKit, and Gecko.
 - Verify `:user-invalid` visual timing on Switch, SearchInput, and DatePicker after blur/submit/reset.
 - Verify real IME composition (Japanese/Chinese/Korean) survives live `error-message`/`placeholder`/`label-placement` changes on `<um-input>`, `<um-search-input>`, and `<um-textarea>`.

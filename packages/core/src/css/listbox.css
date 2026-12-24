@@ -96,12 +96,6 @@
 
 @layer components {
   .listbox[aria-orientation="horizontal"] > * { flex-shrink: 0; max-inline-size: 100%; }
-  @supports (content-visibility: auto) {
-    .listbox:not([aria-orientation="horizontal"]) .listbox-item {
-      content-visibility: auto;
-      contain-intrinsic-size: auto 2rem;
-    }
-  }
   @media (pointer: coarse) {
     .listbox-item { min-block-size: 2.75rem; box-sizing: border-box; }
   }

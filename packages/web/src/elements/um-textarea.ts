@@ -1,6 +1,7 @@
 import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/textarea'
 import { createXIcon } from '../icons.js'
+import { setAttr, setData } from './dom.js'
 
 export class UmTextarea extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -130,23 +131,23 @@ export class UmTextarea extends HTMLElement {
     const helperId = `${baseId}-helper`
     if (textarea.id !== textareaId) textarea.id = textareaId
 
-    const variant = this.getAttribute('variant')
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
-    const radius = this.getAttribute('radius')
+    const variant = this.getAttribute('variant') || null
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
+    const radius = this.getAttribute('radius') || null
     const labelPlacement = this.getAttribute('label-placement') || 'outside'
-    const name = this.getAttribute('name')
+    const name = this.getAttribute('name') || null
     const placeholder = this.getAttribute('placeholder') || ' '
     const label = this.getAttribute('label')
     const description = this.getAttribute('description')
     const errorMessage = this.getAttribute('error-message')
-    const rows = this.getAttribute('rows')
+    const rows = this.getAttribute('rows') || null
     const isDisabled = this.hasAttribute('disabled')
     const isReadonly = this.hasAttribute('readonly')
     const isRequired = this.hasAttribute('required')
     const isClearable = this.getAttribute('clearable') !== 'false'
-    const minlength = this.getAttribute('minlength')
-    const maxlength = this.getAttribute('maxlength')
+    const minlength = this.getAttribute('minlength') || null
+    const maxlength = this.getAttribute('maxlength') || null
     const isInvalid = errorMessage != null && errorMessage !== ''
 
     setData(wrapper, 'variant', variant)
@@ -225,21 +226,5 @@ export class UmTextarea extends HTMLElement {
     } else if (this._helperEl?.parentNode) {
       this._helperEl.remove()
     }
-  }
-}
-
-function setAttr(el: Element, name: string, value: string | null) {
-  if (value == null) {
-    if (el.hasAttribute(name)) el.removeAttribute(name)
-  } else if (el.getAttribute(name) !== value) {
-    el.setAttribute(name, value)
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

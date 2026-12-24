@@ -1,3 +1,5 @@
+import { callListener } from './call-listener.js'
+
 export interface HotkeyOptions {
   /** Listen on this target instead of the document. */
   target?: EventTarget
@@ -93,7 +95,7 @@ function getTargetRegistry(target: EventTarget): HotkeyTargetRegistry {
         if (editable) continue
       }
       if (entry.options.preventDefault !== false) event.preventDefault()
-      entry.listener(event)
+      callListener(entry.listener, event)
     }
   }
   target.addEventListener('keydown', onKeyDown)

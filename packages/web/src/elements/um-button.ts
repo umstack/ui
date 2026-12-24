@@ -1,6 +1,7 @@
 import '@umstack/core/css/button'
 import '@umstack/core/css/ripple'
 import { accessibilityAttributes, syncAriaAttributes, triggerRipple } from '@umstack/core'
+import { setAttr, setData } from './dom.js'
 
 /** Appearance attributes a surrounding `<um-button-group>` supplies when the button omits them. */
 const GROUP_ATTRIBUTES = ['variant', 'color', 'size', 'radius'] as const
@@ -154,14 +155,4 @@ export class UmButton extends HTMLElement {
     }
     return [this._defaultSpinner]
   }
-}
-
-function setAttr(el: Element, name: string, value: string | null) {
-  if (value == null) el.removeAttribute(name)
-  else if (el.getAttribute(name) !== value) el.setAttribute(name, value)
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) delete el.dataset[name]
-  else el.dataset[name] = value
 }

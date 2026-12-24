@@ -84,3 +84,18 @@ it('shares a single document keydown listener across registrations and removes i
   addSpy.mockRestore()
   removeSpy.mockRestore()
 })
+
+it('keeps other bindings working when one listener throws', () => {
+  const report = vi.fn()
+  vi.stubGlobal('reportError', report)
+  const other = vi.fn()
+  const stops = [
+    bindHotkey('escape', () => { throw new Error('broken') }, { preventDefault: false }),
+    bindHotkey('escape', other),
+  ]
+  press({ key: 'Escape' })
+  expect(other).toHaveBeenCalledOnce()
+  expect(report).toHaveBeenCalledExactlyOnceWith(new Error('broken'))
+  stops.forEach(stop => stop())
+  vi.unstubAllGlobals()
+})

@@ -1,4 +1,5 @@
 import '@umstack/core/css/spinner'
+import { setData } from './dom.js'
 
 export class UmSpinner extends HTMLElement {
   static observedAttributes = ['variant', 'color', 'size', 'label', 'disable-animation']
@@ -28,9 +29,9 @@ export class UmSpinner extends HTMLElement {
 
   private _patch() {
     const el = this._el!
-    const variant = this.getAttribute('variant')
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
+    const variant = this.getAttribute('variant') || null
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
     const label = this.getAttribute('label')
 
     setData(el, 'variant', variant && variant !== 'default' ? variant : null)
@@ -74,13 +75,5 @@ export class UmSpinner extends HTMLElement {
     } else if (this._labelEl?.parentNode) {
       this._labelEl.remove()
     }
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

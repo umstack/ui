@@ -1,6 +1,7 @@
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 import { createXIcon } from '../icons.js'
+import { setAttr, setData } from './dom.js'
 
 /** Native form-compatible search field. Emits immediate um-value-change and debounced um-search. */
 export class UmSearchInput extends HTMLElement {
@@ -244,7 +245,7 @@ export class UmSearchInput extends HTMLElement {
     setData(wrapper, 'color', this.getAttribute('color') ?? 'default')
     setData(wrapper, 'size', this.getAttribute('size') ?? 'md')
     setData(wrapper, 'labelPlacement', labelPlacement)
-    setData(wrapper, 'radius', this.getAttribute('radius'))
+    setData(wrapper, 'radius', this.getAttribute('radius') || null)
     setData(wrapper, 'disabled', disabled ? 'true' : null)
     setData(wrapper, 'required', this.hasAttribute('required') ? 'true' : null)
     setData(wrapper, 'invalid', errorMessage ? 'true' : null)
@@ -323,21 +324,5 @@ export class UmSearchInput extends HTMLElement {
 
     this._syncFilled()
     this._bindFormReset()
-  }
-}
-
-function setAttr(el: Element, name: string, value: string | null) {
-  if (value == null) {
-    if (el.hasAttribute(name)) el.removeAttribute(name)
-  } else if (el.getAttribute(name) !== value) {
-    el.setAttribute(name, value)
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

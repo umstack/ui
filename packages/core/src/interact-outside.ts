@@ -1,3 +1,5 @@
+import { callListener } from './call-listener.js'
+
 interface OutsideEntry {
   elements: () => Iterable<Element | null | undefined>
   listener: (event: PointerEvent) => void
@@ -34,7 +36,7 @@ function getRegistry(doc: Document): DocumentOutsideRegistry {
     for (const entry of [...entries]) {
       const outside = entry.startedOutside && isOutside(entry, path)
       entry.startedOutside = false
-      if (outside && entries.has(entry)) entry.listener(event)
+      if (outside && entries.has(entry)) callListener(entry.listener, event)
     }
   }, options)
   registry = { entries, controller }

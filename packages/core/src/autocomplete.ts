@@ -79,8 +79,7 @@ export class AutocompleteState {
   private cache = new Map<string, AutocompleteItem>()
   private currentItems: AutocompleteItem[] = []
   private currentItemSet = new Set<string>()
-  private syncedItemsRef: readonly AutocompleteItem[] | undefined
-  private syncedItemsLength = -1
+  private syncedItems: { item: AutocompleteItem; value: string; disabled: boolean | undefined }[] | undefined
   private syncedDisabledKeys: readonly string[] = []
   private syncedSelectedKeys: readonly string[] = []
   private syncedMultiple: boolean | undefined
@@ -215,17 +214,24 @@ export class AutocompleteState {
     }
     this.reconcileAfterSync()
   }
+  /** Compares contents, because reactive owners edit the same array or item in place. Labels are read live. */
+  private itemsChanged(next: readonly AutocompleteItem[]) {
+    const synced = this.syncedItems
+    return !synced || synced.length !== next.length || next.some((item, index) => {
+      const previous = synced[index]!
+      return previous.item !== item || previous.value !== item.value || previous.disabled !== item.disabled
+    })
+  }
   sync(options: AutocompleteOptions) {
     this.options = options
     const nextItems = options.items ?? []
-    const itemsChanged = nextItems !== this.syncedItemsRef || nextItems.length !== this.syncedItemsLength
+    const itemsChanged = this.itemsChanged(nextItems)
     if (itemsChanged) {
       const dedup = new Map<string, AutocompleteItem>()
       for (const item of nextItems) dedup.set(item.value, item)
       this.currentItems = [...dedup.values()]
       this.currentItemSet = new Set(dedup.keys())
-      this.syncedItemsRef = nextItems
-      this.syncedItemsLength = nextItems.length
+      this.syncedItems = nextItems.map(item => ({ item, value: item.value, disabled: item.disabled }))
     }
     const currentSelected = this.selectedKeys
     const nextDisabled = options.disabledKeys ?? []

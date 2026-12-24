@@ -1,5 +1,6 @@
 import { accessibilityAttributes, stepNumberValue, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/number-input'
+import { setAttr, setData } from './dom.js'
 
 export class UmNumberInput extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -153,15 +154,15 @@ export class UmNumberInput extends HTMLElement {
     const helperId = `${baseId}-helper`
     if (input.id !== inputId) input.id = inputId
 
-    const variant = this.getAttribute('variant')
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
-    const radius = this.getAttribute('radius')
+    const variant = this.getAttribute('variant') || null
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
+    const radius = this.getAttribute('radius') || null
     const labelPlacement = this.getAttribute('label-placement') || 'outside'
-    const name = this.getAttribute('name')
-    const min = this.getAttribute('min')
-    const max = this.getAttribute('max')
-    const step = this.getAttribute('step')
+    const name = this.getAttribute('name') || null
+    const min = this.getAttribute('min') || null
+    const max = this.getAttribute('max') || null
+    const step = this.getAttribute('step') || null
     const placeholder = this.getAttribute('placeholder') || ''
     const label = this.getAttribute('label')
     const description = this.getAttribute('description')
@@ -275,21 +276,5 @@ export class UmNumberInput extends HTMLElement {
     })
     input.focus()
     input.dispatchEvent(new Event('input', { bubbles: true }))
-  }
-}
-
-function setAttr(el: Element, name: string, value: string | null) {
-  if (value == null) {
-    if (el.hasAttribute(name)) el.removeAttribute(name)
-  } else if (el.getAttribute(name) !== value) {
-    el.setAttribute(name, value)
-  }
-}
-
-function setData(el: HTMLElement, name: string, value: string | null) {
-  if (value == null) {
-    if (name in el.dataset) delete el.dataset[name]
-  } else if (el.dataset[name] !== value) {
-    el.dataset[name] = value
   }
 }

@@ -44,3 +44,11 @@ describe('UmInput validation', () => {
     expect((change.mock.calls[0]![0] as CustomEvent).detail.value).toBe('')
   })
 })
+
+it('treats empty presentation attributes as unset', () => {
+  document.body.innerHTML = '<um-input variant="" color="" size="" radius="" pattern="" min=""></um-input>'
+  const wrapper = document.querySelector<HTMLElement>('.input-wrapper')!
+  for (const name of ['variant', 'color', 'size', 'radius']) expect(wrapper.dataset).not.toHaveProperty(name)
+  expect(wrapper.querySelector('input')!.hasAttribute('pattern')).toBe(false)
+  document.body.replaceChildren()
+})
