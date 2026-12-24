@@ -16,7 +16,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/svelte/` | [Svelte adapter](packages/svelte/AGENTS.md) |
 | `packages/solid/` | [Solid adapter](packages/solid/AGENTS.md) |
 | `packages/angular/` | [Angular adapter](packages/angular/AGENTS.md) |
-| `packages/cli/` | [Component-copying CLI](packages/cli/AGENTS.md) |
+| `packages/cli/` | [Component-copying CLI and consumer codemods](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
 | `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
@@ -48,8 +48,9 @@ Each guide directory above includes a one-line `CLAUDE.md` (`@AGENTS.md`) so Cla
 2. Update the component and its public props/types. Keep `src/index.ts`, package export subpaths, and build entries aligned when adding a public component.
 3. If sharing behavior across adapters, reuse core helpers and check the affected consumers. Component availability is not proof of feature parity.
 4. Update [playground/src/registry.ts](playground/src/registry.ts) for public API/examples and [playground/src/previews.ts](playground/src/previews.ts) for live demos. Keep relevant [component docs](docs/components) and [parity notes](docs/heroui-parity.md) accurate.
-5. Keep tests high-signal, fast, and deterministic: test observable behavior and contracts, clean up mounted DOM in `afterEach`, and avoid duplicate assertions, pure `toBeTruthy()` smoke tests, documentation-mirroring tests, or real `setTimeout`/`requestAnimationFrame` waits (use microtask flushes or scoped fake timers).
-6. **Bug and regression fixes are test-first** (and any work where the owner asks for tests first): write a focused regression test from the reported case, confirm it fails before changing code, and confirm it passes after. To prove a test red after edits have already been made in a shared checkout, run it in a detached worktree rather than overwriting or stashing shared files. Open every bug or regression fix report with a short root-cause paragraph naming the failing code path (`file:line`), why it produced the symptom, and whether it was confirmed on the reported case or only reproduced in tests.
+5. When a change breaks code that applications already use, add a [CLI migration](packages/cli/AGENTS.md#adding-a-migration-for-a-breaking-change) in the same change.
+6. Keep tests high-signal, fast, and deterministic: test observable behavior and contracts, clean up mounted DOM in `afterEach`, and avoid duplicate assertions, pure `toBeTruthy()` smoke tests, documentation-mirroring tests, or real `setTimeout`/`requestAnimationFrame` waits (use microtask flushes or scoped fake timers).
+7. **Bug and regression fixes are test-first** (and any work where the owner asks for tests first): write a focused regression test from the reported case, confirm it fails before changing code, and confirm it passes after. To prove a test red after edits have already been made in a shared checkout, run it in a detached worktree rather than overwriting or stashing shared files. Open every bug or regression fix report with a short root-cause paragraph naming the failing code path (`file:line`), why it produced the symptom, and whether it was confirmed on the reported case or only reproduced in tests.
 
 ## Verification
 

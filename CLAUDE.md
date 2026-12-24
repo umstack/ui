@@ -14,7 +14,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 - `packages/solid/` — `@umstack/solid`: Solid 2 adapter (`solid-js` + `@solidjs/web`, `omit` rather than `splitProps`; native HTML)
 - `packages/remix/` — `@umstack/remix`: Remix 3 adapter (`@remix-run/component` `Handle<Props>`, zero-arg render closure, `mix={[on(...)]}`, `ref(...)`; never import React)
 - `packages/svelte/` — `@umstack/svelte`: Svelte 5 adapter (native HTML, runes, `$bindable`, `$effect`)
-- `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates
+- `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates; `migrate` updates consumer code for breaking changes
 - `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/AGENTS.md](packages/mcp/AGENTS.md), [README](packages/mcp/README.md))
 - `skills/` — distributable consumer skills (`umstack-components`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))
 - `playground/` — interactive catalog and multi-framework demos (`pnpm dev`, port 3000)
@@ -54,6 +54,7 @@ pnpm dev                      # Start playground dev server (port 3000)
 ## Testing, CI/CD & Workflow Rules
 
 - Every workspace package (plus `node --test scripts/tests/*.test.mjs`) has automated tests. Keep tests high-signal and deterministic (no duplicate/smoke-only checks or real timer sleeps; clean up DOM in `afterEach`).
+- A change that breaks existing application code adds a [CLI migration](packages/cli/AGENTS.md#adding-a-migration-for-a-breaking-change) in the same change.
 - Bug and regression fixes are **test-first** (failing test before the change, passing after) and open their report with a short **root-cause** paragraph (`file:line`, mechanism, and confirmation level).
 - **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, and Playwright E2E. **CD** (`.github/workflows/publish.yml`) publishes `@umstack/*` packages on `v*` tags.
 - Follow [AGENTS.md](AGENTS.md) for English replies, findings-before-dialog, Neon default agents, zsh quoting/arrays, secret and `~/.t3` boundaries, scoped dirty-tree commits, Conventional Commits (`type(scope): summary`), decision records in `docs/decisions/`, and omitting `Co-Authored-By` trailers.
