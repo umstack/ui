@@ -39,6 +39,12 @@ Measured with an external Node + jsdom benchmark script (`flushSync`, median of 
 - **Avoid whole-`@umstack/core` barrel imports on lightweight subpaths**: added internal zero-allocation `packages/react/src/cls.ts` and switched `Button` to `@umstack/core/ripple`, reducing dist entries importing the full `@umstack/core` barrel (and its transitive `@internationalized/date` dependency) from 68 to 34. Hoisted static SVG/spinner JSX elements in `Button`, `Input`, `Accordion`, and `Checkbox`.
 - **Rejected experiments**: duplicating shared JSX props across `<a>` and `<button>` in `Button` yielded no measurable update gain (`15.58 ms` vs `15.83 ms`, within noise) while growing `dist/button.js` by +407 B (`3854 B` vs `3447 B`), so it was reverted.
 
+## Review changes before merging
+
+- `CollectionController` removed the authored `selected` state when no `selectionMode` was set. It now shows it as display-only state in every adapter that uses the controller.
+- Listbox and Menu kept calling the first render's callbacks when only a callback changed. They now read the latest props.
+- `TableColumn` renders its sort button only when `onSort` is given, so a header button the application already provides is not nested in another one. Its styles moved from inline to `table.css`, with a visible direction arrow.
+
 ## Verification boundaries
 
 - Unit and contract checks run in jsdom under React 19 `StrictMode`, plus full workspace build, package export checks, typecheck, docs generation check, script tests, and MCP tests.

@@ -229,7 +229,8 @@ export class CollectionController {
     } else if ('selected' in node.dataset) {
       delete node.dataset.selected
     }
-    if (this.state.mode === 'none') {
+    // Without a mode nothing is selectable, but an option may still show authored state.
+    if (this.state.mode === 'none' && !(isSelected && attrName === 'aria-selected')) {
       if (node.hasAttribute(attrName)) node.removeAttribute(attrName)
     } else {
       const next = String(isSelected)
@@ -260,7 +261,7 @@ export class CollectionController {
     const selectionAttr = this.kind === 'listbox' ? 'aria-selected' : 'aria-checked'
     for (const [key, node] of this.nodes) {
       const disabled = this.state.isDisabled(key)
-      const isSelected = selected.has(key)
+      const isSelected = this.state.mode === 'none' ? node.dataset.selectedProp === 'true' : selected.has(key)
       const tabIndex = key === active ? '0' : '-1'
       if (node.getAttribute('tabindex') !== tabIndex) node.setAttribute('tabindex', tabIndex)
       if (node.getAttribute('role') !== role) node.setAttribute('role', role)

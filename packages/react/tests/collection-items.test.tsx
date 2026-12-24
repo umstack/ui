@@ -230,3 +230,31 @@ it('supports typeahead, disabledKeys, multi-select range/select-all, and single 
   expect(press(kharkiv!, 'a', { ctrlKey: true })).toBe(true)
   expect(onSelectionChange).toHaveBeenLastCalledWith([])
 })
+
+it.each([
+  ['listbox', Listbox, ListboxItem],
+  ['menu', Menu, MenuItem],
+] as const)('shows an authored selected item in a %s without a selection mode', async (kind, Root, Item) => {
+  const container = await mount(
+    <Root aria-label="Views"><Item selected>List</Item><Item>Grid</Item></Root>,
+  )
+  const [list, grid] = [...container.querySelectorAll<HTMLElement>('[data-collection-item]')]
+  expect([list!.dataset.selected, grid!.dataset.selected]).toEqual(['true', undefined])
+  expect(list!.getAttribute('aria-selected')).toBe(kind === 'listbox' ? 'true' : null)
+  expect(list!.hasAttribute('aria-checked')).toBe(false)
+})
+
+it('calls the latest callbacks when only they change', async () => {
+  const first = vi.fn(), latest = vi.fn()
+  const children = <ListboxItem value="a">Alpha</ListboxItem>
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  cleanup = async () => act(() => root.unmount())
+  for (const listener of [first, latest]) {
+    await act(() => root.render(<Listbox aria-label="Letters" onAction={listener}>{children}</Listbox>))
+  }
+  await act(() => { container.querySelector<HTMLElement>('[role="option"]')!.click() })
+  expect(first).not.toHaveBeenCalled()
+  expect(latest).toHaveBeenCalledExactlyOnceWith('a')
+})

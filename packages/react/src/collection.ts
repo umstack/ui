@@ -45,6 +45,15 @@ export function useCollection(
   const controllerRef = useRef<CollectionController | null>(null)
   const optionsRef = useRef(options)
   optionsRef.current = options
+  // The controller outlives a render, so its callbacks must read the latest props.
+  const update = useCallback(() => {
+    controllerRef.current?.update({
+      ...optionsRef.current,
+      onSelectionChange: keys => optionsRef.current.onSelectionChange?.(keys),
+      onAction: key => optionsRef.current.onAction?.(key),
+      onClose: reason => optionsRef.current.onClose?.(reason),
+    })
+  }, [])
   const fromKeyRef = useRef(false)
   const suppressClickRef = useRef(false)
 
@@ -60,18 +69,15 @@ export function useCollection(
   useIsomorphicLayoutEffect(() => {
     const node = rootRef.current
     if (!node) return
-    const controller = new CollectionController(node, kind)
-    controllerRef.current = controller
-    controller.update(optionsRef.current)
-    const observer = new MutationObserver(() => {
-      controller.update(optionsRef.current)
-    })
+    controllerRef.current = new CollectionController(node, kind)
+    update()
+    const observer = new MutationObserver(update)
     observer.observe(node, MUTATION_OPTIONS)
     return () => {
       observer.disconnect()
       controllerRef.current = null
     }
-  }, [kind])
+  }, [kind, update])
 
   const {
     selectionMode,
@@ -86,8 +92,9 @@ export function useCollection(
   } = options
 
   useIsomorphicLayoutEffect(() => {
-    controllerRef.current?.update(optionsRef.current)
+    update()
   }, [
+    update,
     children,
     selectionMode,
     selectedKeys,

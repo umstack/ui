@@ -75,3 +75,13 @@ it('renders sortable TableColumn headers as native buttons with aria-sort and in
   await act(() => { button!.click() })
   expect(onSort).toHaveBeenLastCalledWith('asc')
 })
+
+it('leaves authored header controls alone when a sortable column has no onSort', async () => {
+  const { container } = await mount(
+    <Table aria-label="Courses"><TableHeader><TableRow>
+      <TableColumn sortable><button type="button">Title</button></TableColumn>
+    </TableRow></TableHeader></Table>,
+  )
+  expect(container.querySelectorAll('th button')).toHaveLength(1)
+  expect(container.querySelector('th')!.getAttribute('aria-sort')).toBe('none')
+})

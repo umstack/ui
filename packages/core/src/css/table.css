@@ -90,6 +90,48 @@
 		color: var(--table-text);
 	}
 
+	.table-sort-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		inline-size: 100%;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: var(--um-radius-small);
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		letter-spacing: inherit;
+		text-align: inherit;
+		text-transform: inherit;
+		cursor: pointer;
+
+		&::after {
+			content: "↑";
+			content: "↑" / "";
+			opacity: 0;
+		}
+
+		&:hover::after {
+			opacity: 0.5;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--table-focus);
+			outline-offset: 2px;
+		}
+	}
+
+	.table-column-header[data-sort-direction] > .table-sort-button::after {
+		opacity: 1;
+	}
+
+	.table-column-header[data-sort-direction="desc"] > .table-sort-button::after {
+		content: "↓";
+		content: "↓" / "";
+	}
+
 	.table-body {
 		background: inherit;
 	}

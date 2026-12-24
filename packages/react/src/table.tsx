@@ -1,29 +1,11 @@
 import '@umstack/core/css/table'
 import type { TableLayout } from '@umstack/core'
-import { type CSSProperties, type ReactNode, type Ref } from 'react'
+import type { ReactNode, Ref } from 'react'
 
 function hasRenderableChildren(node: ReactNode): boolean {
   if (node == null || typeof node === 'boolean') return false
   if (Array.isArray(node)) return node.some(hasRenderableChildren)
   return true
-}
-
-const SORT_BUTTON_STYLE: CSSProperties = {
-  appearance: 'none',
-  background: 'transparent',
-  border: 0,
-  padding: 0,
-  margin: 0,
-  font: 'inherit',
-  color: 'inherit',
-  letterSpacing: 'inherit',
-  textTransform: 'inherit',
-  textAlign: 'inherit',
-  cursor: 'inherit',
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '0.25rem',
-  width: '100%',
 }
 
 export interface TableProps {
@@ -85,6 +67,7 @@ export interface TableColumnProps {
   pinned?: 'left' | 'right'
   sortable?: boolean
   sortDirection?: 'asc' | 'desc'
+  /** Renders the header of a sortable column as a button that requests the next direction. */
   onSort?: (direction: 'asc' | 'desc') => void
   width?: string | number
   colSpan?: number
@@ -124,12 +107,11 @@ export function TableColumn({
       data-sort-direction={sortDirection}
       aria-sort={ariaSort}
     >
-      {sortable ? (
+      {sortable && onSort ? (
         <button
           type="button"
           className="table-sort-button"
-          style={SORT_BUTTON_STYLE}
-          onClick={onSort ? () => onSort(sortDirection === 'asc' ? 'desc' : 'asc') : undefined}
+          onClick={() => onSort(sortDirection === 'asc' ? 'desc' : 'asc')}
         >
           {children}
         </button>
