@@ -58,19 +58,64 @@ function isEditable(event: Event): boolean {
     || target.isContentEditable || target.closest('[contenteditable=""], [contenteditable="true"]') !== null
 }
 
+interface HotkeyEntry {
+  parsed: ParsedHotkey
+  worksInInput: boolean
+  options: HotkeyOptions
+  listener: (event: KeyboardEvent) => void
+}
+
+interface HotkeyTargetRegistry {
+  entries: Set<HotkeyEntry>
+  onKeyDown: (value: Event) => void
+}
+
+const targetRegistries = new WeakMap<EventTarget, HotkeyTargetRegistry>()
+
+function getTargetRegistry(target: EventTarget): HotkeyTargetRegistry {
+  let registry = targetRegistries.get(target)
+  if (registry) return registry
+  const entries = new Set<HotkeyEntry>()
+  const onKeyDown = (value: Event) => {
+    const event = value as KeyboardEvent
+    if (event.isComposing || event.repeat) return
+    let editableChecked = false
+    let editable = false
+    for (const entry of [...entries]) {
+      if (!entries.has(entry)) continue
+      if (event.defaultPrevented || entry.options.disabled?.()) continue
+      if (!matches(entry.parsed, event)) continue
+      if (!entry.worksInInput) {
+        if (!editableChecked) {
+          editable = isEditable(event)
+          editableChecked = true
+        }
+        if (editable) continue
+      }
+      if (entry.options.preventDefault !== false) event.preventDefault()
+      entry.listener(event)
+    }
+  }
+  target.addEventListener('keydown', onKeyDown)
+  registry = { entries, onKeyDown }
+  targetRegistries.set(target, registry)
+  return registry
+}
+
 /** Run a listener for a combination such as `mod+k`, `shift+enter`, `escape` or `?`. Returns its cleanup. */
 export function bindHotkey(hotkey: string, listener: (event: KeyboardEvent) => void, options: HotkeyOptions = {}): () => void {
   if (typeof document === 'undefined') return () => {}
   const parsed = parseHotkey(hotkey)
-  const worksInInput = options.allowInInput || parsed.ctrl || parsed.meta || parsed.alt || parsed.key === 'escape'
+  const worksInInput = Boolean(options.allowInInput || parsed.ctrl || parsed.meta || parsed.alt || parsed.key === 'escape')
   const target = options.target ?? document
-  const onKeyDown = (value: Event) => {
-    const event = value as KeyboardEvent
-    if (event.defaultPrevented || event.isComposing || event.repeat || options.disabled?.()) return
-    if (!matches(parsed, event) || (!worksInInput && isEditable(event))) return
-    if (options.preventDefault !== false) event.preventDefault()
-    listener(event)
+  const registry = getTargetRegistry(target)
+  const entry: HotkeyEntry = { parsed, worksInInput, options, listener }
+  registry.entries.add(entry)
+  return () => {
+    registry.entries.delete(entry)
+    if (registry.entries.size === 0) {
+      target.removeEventListener('keydown', registry.onKeyDown)
+      if (targetRegistries.get(target) === registry) targetRegistries.delete(target)
+    }
   }
-  target.addEventListener('keydown', onKeyDown)
-  return () => target.removeEventListener('keydown', onKeyDown)
 }

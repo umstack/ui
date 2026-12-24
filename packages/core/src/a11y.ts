@@ -18,6 +18,10 @@ const forwarded = new WeakMap<Element, Map<string, { authored: string; original:
 export function syncAriaAttributes(host: Element, control: Element | null): void {
   if (!control) return
   let attributes = forwarded.get(control)
+  if (!attributes
+    && !host.hasAttribute('aria-label')
+    && !host.hasAttribute('aria-labelledby')
+    && !host.hasAttribute('aria-describedby')) return
   if (!attributes) forwarded.set(control, attributes = new Map())
   for (const name of accessibilityAttributes) {
     const previous = attributes.get(name)
@@ -25,17 +29,22 @@ export function syncAriaAttributes(host: Element, control: Element | null): void
     if (previous && original === previous.output) original = previous.original
     const authored = host.getAttribute(name)
     const value = authored === null ? original : name === 'aria-describedby' ? mergeAriaIds(original, authored) : authored
-    if (value == null) control.removeAttribute(name)
-    else if (control.getAttribute(name) !== value) control.setAttribute(name, value)
+    if (value == null) {
+      if (control.hasAttribute(name)) control.removeAttribute(name)
+    } else if (control.getAttribute(name) !== value) {
+      control.setAttribute(name, value)
+    }
     if (authored === null) attributes.delete(name)
     else attributes.set(name, { authored, original, output: value ?? null })
   }
+  if (attributes.size === 0) forwarded.delete(control)
 }
 
 /** Describe the focusable trigger itself, not merely its non-focusable wrapper. */
 export function describeTooltipTrigger(root: HTMLElement, id: string): () => void {
   const targets = new Set<Element>()
   const selector = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]'
+  let observer: MutationObserver | undefined
   const sync = () => {
     const current = new Set<Element>([root, ...root.querySelectorAll(selector)])
     for (const target of targets) {
@@ -46,6 +55,7 @@ export function describeTooltipTrigger(root: HTMLElement, id: string): () => voi
       if (target.getAttribute('aria-describedby') !== value) target.setAttribute('aria-describedby', value)
       targets.add(target)
     }
+    observer?.takeRecords()
   }
   const remove = (target: Element) => {
     const value = mergeAriaIds(target.getAttribute('aria-describedby')?.split(/\s+/).filter(token => token !== id).join(' '))
@@ -53,7 +63,7 @@ export function describeTooltipTrigger(root: HTMLElement, id: string): () => voi
     else target.removeAttribute('aria-describedby')
   }
   sync()
-  const observer = new MutationObserver(sync)
+  observer = new MutationObserver(sync)
   observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-describedby'] })
-  return () => { observer.disconnect(); targets.forEach(remove) }
+  return () => { observer!.disconnect(); targets.forEach(remove) }
 }

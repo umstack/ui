@@ -44,8 +44,22 @@ export interface AutocompleteWindow {
   total: number
 }
 
+function isAscii(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 127) return false
+  }
+  return true
+}
+
 function normalizeSearchText(value: string, locale?: string) {
-  return value.toLocaleLowerCase(locale).normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  const lowered = value.toLocaleLowerCase(locale)
+  return isAscii(lowered) ? lowered : lowered.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+}
+
+function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
 }
 
 export function autocompleteContains(text: string, query: string, locale?: string) {
@@ -64,6 +78,13 @@ export class AutocompleteState {
   private lastSelection = ''
   private cache = new Map<string, AutocompleteItem>()
   private currentItems: AutocompleteItem[] = []
+  private currentItemSet = new Set<string>()
+  private syncedItemsRef: readonly AutocompleteItem[] | undefined
+  private syncedItemsLength = -1
+  private syncedDisabledKeys: readonly string[] = []
+  private syncedSelectedKeys: readonly string[] = []
+  private syncedMultiple: boolean | undefined
+  private syncedEditable: boolean | undefined
   private listeners = new Set<() => void>()
   private notifications: (() => void)[] | undefined
   private inputting = false
@@ -86,7 +107,7 @@ export class AutocompleteState {
     if (this.notifications) { update(); return }
     const notifications: (() => void)[] = []
     this.notifications = notifications
-    try { update(); this.sync(this.options) } finally { this.notifications = undefined }
+    try { update(); this.syncInternal() } finally { this.notifications = undefined }
     for (const listener of this.listeners) listener()
     for (const notify of notifications) notify()
   }
@@ -100,21 +121,25 @@ export class AutocompleteState {
   get itemHeight() { return Math.max(24, Number.isFinite(this.options.itemHeight) ? this.options.itemHeight! : 40) }
   get maxListboxHeight() { return Math.max(this.itemHeight, Number.isFinite(this.options.maxListboxHeight) ? this.options.maxListboxHeight! : 256) }
   get virtualized() { return this.options.virtualized ?? this.currentItems.length > 50 }
-  get filteredItems() {
+  private getFiltered(): readonly AutocompleteItem[] {
     const query = !this.multiple && !this.editing ? '' : this.inputValue
-    if (!query || this.options.filter === false || !this.currentItems.length) return [...this.currentItems]
+    if (!query || this.options.filter === false || !this.currentItems.length) return this.currentItems
     const { filter, locale } = this.options
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
     const normalizedQuery = normalizeSearchText(query, locale)
     return this.currentItems.filter(item => normalizeSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
   }
+  get filteredItems() {
+    const filtered = this.getFiltered()
+    return filtered === this.currentItems ? [...filtered] : filtered as AutocompleteItem[]
+  }
   get rows(): AutocompleteRow[] {
-    return this.createWindow(this.filteredItems).rows
+    return this.createWindow(this.getFiltered()).rows
   }
   window(scrollTop = 0): AutocompleteWindow {
-    return this.createWindow(this.filteredItems, this.virtualized ? scrollTop : undefined)
+    return this.createWindow(this.getFiltered(), this.virtualized ? scrollTop : undefined)
   }
-  private createWindow(items: AutocompleteItem[], scrollTop?: number): AutocompleteWindow {
+  private createWindow(items: readonly AutocompleteItem[], scrollTop?: number): AutocompleteWindow {
     const groups = new Map<string | undefined, AutocompleteItem[]>()
     let headings = 0
     for (const item of items) {
@@ -160,16 +185,14 @@ export class AutocompleteState {
     if (!this.multiple && this.inputValue && !this.formValues.length) return 'Choose an option from the list.'
     return ''
   }
-  sync(options: AutocompleteOptions) {
-    this.options = options
-    this.currentItems = [...new Map((options.items ?? []).map(item => [item.value, item])).values()]
-    // Keep only selected metadata when asynchronous results replace the list.
-    const selected = new Set(this.selectedKeys)
-    this.cache = new Map([...this.cache].filter(([key]) => selected.has(key)))
-    for (const item of this.currentItems) this.cache.set(item.value, item)
-    for (const key of selected) if (!this.cache.has(key)) this.cache.set(key, { value: key, label: key })
-    this.updateCollection()
-    const signature = JSON.stringify(this.selectedItems.map(item => [item.value, item.label]))
+  private selectionSignature(): string {
+    const items = this.selectedItems
+    if (!items.length) return ''
+    if (items.length === 1) return `${items[0]!.value}\0${items[0]!.label}`
+    return items.map(item => `${item.value}\0${item.label}`).join('\x01')
+  }
+  private reconcileAfterSync() {
+    const signature = this.selectionSignature()
     if (!this.multiple && (signature !== this.lastSelection || this.pendingSelection)) {
       // Accepting a controlled clear while typing must retain the user's draft.
       if (!(this.inputting && this.editing && !this.selectedKeys.length)) {
@@ -180,11 +203,59 @@ export class AutocompleteState {
     this.lastSelection = signature
     this.pendingSelection = false
     if (this.activeKey !== undefined) {
-      const filtered = this.filteredItems
+      const filtered = this.getFiltered()
       if (!filtered.some(item => item.value === this.activeKey && !this.isDisabled(item.value))) {
         this.activeKey = filtered.find(item => !this.isDisabled(item.value))?.value
       }
     }
+  }
+  private syncInternal() {
+    for (const key of this.selectedKeys) {
+      if (!this.cache.has(key)) this.cache.set(key, { value: key, label: key })
+    }
+    this.reconcileAfterSync()
+  }
+  sync(options: AutocompleteOptions) {
+    this.options = options
+    const nextItems = options.items ?? []
+    const itemsChanged = nextItems !== this.syncedItemsRef || nextItems.length !== this.syncedItemsLength
+    if (itemsChanged) {
+      const dedup = new Map<string, AutocompleteItem>()
+      for (const item of nextItems) dedup.set(item.value, item)
+      this.currentItems = [...dedup.values()]
+      this.currentItemSet = new Set(dedup.keys())
+      this.syncedItemsRef = nextItems
+      this.syncedItemsLength = nextItems.length
+    }
+    const currentSelected = this.selectedKeys
+    const nextDisabled = options.disabledKeys ?? []
+    const collectionChanged = itemsChanged
+      || this.multiple !== this.syncedMultiple
+      || this.editable !== this.syncedEditable
+      || !sameStringArray(currentSelected, this.syncedSelectedKeys)
+      || !sameStringArray(nextDisabled, this.syncedDisabledKeys)
+    if (itemsChanged) {
+      // Keep only selected metadata when asynchronous results replace the list.
+      const selected = new Set(currentSelected)
+      const nextCache = new Map<string, AutocompleteItem>()
+      for (const key of selected) {
+        const existing = this.cache.get(key)
+        if (existing) nextCache.set(key, existing)
+      }
+      for (const item of this.currentItems) nextCache.set(item.value, item)
+      for (const key of selected) if (!nextCache.has(key)) nextCache.set(key, { value: key, label: key })
+      this.cache = nextCache
+    } else {
+      for (const key of currentSelected) if (!this.cache.has(key)) this.cache.set(key, { value: key, label: key })
+    }
+    if (collectionChanged) {
+      this.syncedMultiple = this.multiple
+      this.syncedEditable = this.editable
+      this.syncedSelectedKeys = currentSelected
+      this.syncedDisabledKeys = [...nextDisabled]
+      this.updateCollection()
+    }
+    this.reconcileAfterSync()
     if (!this.notifications) for (const listener of this.listeners) listener()
   }
   private updateCollection() {
@@ -207,7 +278,7 @@ export class AutocompleteState {
     })
   }
   private selection(keys: string[]) {
-    const changed = JSON.stringify(keys) !== JSON.stringify(this.selectedKeys)
+    const changed = !sameStringArray(keys, this.selectedKeys)
     if (this.options.selectedKeys === undefined) this.keys = keys
     this.updateCollection()
     if (changed) this.notify(() => this.options.onSelectionChange?.([...keys]))
@@ -226,13 +297,13 @@ export class AutocompleteState {
         this.activeKey = undefined
         if (!this.multiple && this.selectedKeys.length) this.selection([])
         this.query(value)
-        this.lastSelection = JSON.stringify(this.selectedItems.map(item => [item.value, item.label]))
+        this.lastSelection = this.selectionSignature()
         if (this.options.menuTrigger !== 'manual') this.requestOpen(true)
       })
     } finally { this.inputting = false }
   }
   select(key: string) {
-    if (!this.editable || this.isDisabled(key) || !this.currentItems.some(item => item.value === key)) return
+    if (!this.editable || this.isDisabled(key) || !this.currentItemSet.has(key)) return
     this.change(() => {
       const next = this.multiple ? this.collection.toggle(key) : [key]
       if (next) this.selection(next)
@@ -260,10 +331,49 @@ export class AutocompleteState {
   navigate(direction: -1 | 1 | 'first' | 'last') {
     if (!this.editable) return
     this.requestOpen(true)
-    const items = this.filteredItems.filter(item => !this.isDisabled(item.value))
-    const current = items.findIndex(item => item.value === this.activeKey)
-    const index = direction === 'first' ? 0 : direction === 'last' ? items.length - 1 : current < 0 ? (direction === 1 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, current + direction))
-    this.activeKey = items[index]?.value
+    const filtered = this.getFiltered()
+    if (!filtered.length) { this.activeKey = undefined; return }
+    if (direction === 'first') {
+      for (let i = 0; i < filtered.length; i++) {
+        const key = filtered[i]!.value
+        if (!this.isDisabled(key)) { this.activeKey = key; return }
+      }
+      this.activeKey = undefined
+      return
+    }
+    if (direction === 'last') {
+      for (let i = filtered.length - 1; i >= 0; i--) {
+        const key = filtered[i]!.value
+        if (!this.isDisabled(key)) { this.activeKey = key; return }
+      }
+      this.activeKey = undefined
+      return
+    }
+    let currentIndex = -1
+    if (this.activeKey !== undefined) {
+      for (let i = 0; i < filtered.length; i++) {
+        if (filtered[i]!.value === this.activeKey) { currentIndex = i; break }
+      }
+    }
+    if (currentIndex < 0) {
+      if (direction === 1) {
+        for (let i = 0; i < filtered.length; i++) {
+          const key = filtered[i]!.value
+          if (!this.isDisabled(key)) { this.activeKey = key; return }
+        }
+      } else {
+        for (let i = filtered.length - 1; i >= 0; i--) {
+          const key = filtered[i]!.value
+          if (!this.isDisabled(key)) { this.activeKey = key; return }
+        }
+      }
+      this.activeKey = undefined
+      return
+    }
+    for (let i = currentIndex + direction; i >= 0 && i < filtered.length; i += direction) {
+      const key = filtered[i]!.value
+      if (!this.isDisabled(key)) { this.activeKey = key; return }
+    }
   }
   reset() {
     this.keys = [...this.options.defaultSelectedKeys ?? []]

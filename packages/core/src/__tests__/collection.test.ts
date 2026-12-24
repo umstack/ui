@@ -218,4 +218,19 @@ describe('CollectionController', () => {
     press(item('b'), 'Tab')
     expect(onClose).toHaveBeenLastCalledWith('tab')
   })
+
+  it('mutates only the outgoing and incoming tabindex when moving focus across items', () => {
+    const { root, item, press } = setup('listbox', { selectionMode: 'single' })
+    item('a').focus()
+    const observer = new MutationObserver(() => {})
+    observer.observe(root, { subtree: true, attributes: true })
+    press(item('a'), 'ArrowDown')
+    const records = observer.takeRecords()
+    observer.disconnect()
+    expect(document.activeElement).toBe(item('b'))
+    expect(records.map(record => [record.target, record.attributeName])).toEqual([
+      [item('a'), 'tabindex'],
+      [item('b'), 'tabindex'],
+    ])
+  })
 })
