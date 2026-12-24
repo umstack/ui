@@ -270,6 +270,10 @@
       "types": "./dist/sidebar-nav.d.ts",
       "import": "./dist/sidebar-nav.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

@@ -334,6 +334,11 @@
       "svelte": "./dist/sidebar-nav.js",
       "import": "./dist/sidebar-nav.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "svelte": "./dist/chart.js",
+      "import": "./dist/chart.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

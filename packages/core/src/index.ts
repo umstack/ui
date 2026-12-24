@@ -133,3 +133,24 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness } from './announcer.js'
+export { barChartView, donutChartView, lineChartView } from './chart.js'
+export type {
+  BarChartOptions,
+  CartesianChartOptions,
+  ChartColor,
+  ChartKey,
+  ChartLabels,
+  ChartMark,
+  ChartOptions,
+  ChartPoint,
+  ChartSeries,
+  ChartSummary,
+  ChartTable,
+  ChartValue,
+  ChartView,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from './chart.js'
+export { ChartController, initialChartState } from './chart-controller.js'
+export type { ChartState } from './chart-controller.js'

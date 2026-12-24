@@ -12,6 +12,7 @@ import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
+import { BarChart, DonutChart, LineChart } from '@umstack/vue/chart'
 import {
   useAnnouncer,
   useCopy,
@@ -30,6 +31,9 @@ import {
   courses,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
   type CatalogKind,
 } from './catalog-example-data'
 
@@ -277,6 +281,10 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('output', { 'aria-live': 'polite' }, `Current milestone: ${milestones[1].title}`),
         ])
       }
+
+      if (kind === 'line-chart') return h(LineChart, enrollment)
+      if (kind === 'bar-chart') return h(BarChart, revenue)
+      if (kind === 'donut-chart') return h(DonutChart, workload)
 
       if (kind === 'key-value') {
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:28rem' }, [

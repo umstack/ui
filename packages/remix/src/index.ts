@@ -268,6 +268,19 @@ export { FloatingAction } from './floating-action.js'
 export type { FloatingActionProps } from './floating-action.js'
 export { SidebarNav, SidebarNavGroup } from './sidebar-nav.js'
 export type { SidebarNavProps, SidebarNavGroupProps } from './sidebar-nav.js'
+export { LineChart, BarChart, DonutChart } from './chart.js'
+export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
+export type {
+  BarChartOptions,
+  ChartColor,
+  ChartLabels,
+  ChartSeries,
+  ChartSummary,
+  ChartValue,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from '@umstack/core'
 
 export type {
   LayoutAlign,

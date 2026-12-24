@@ -14,6 +14,7 @@ import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
+import { BarChart, DonutChart, LineChart } from '@umstack/solid/chart'
 import {
   useAnnouncer,
   useCopy,
@@ -32,6 +33,9 @@ import {
   courses,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
   type CatalogKind,
 } from './catalog-example-data'
 
@@ -556,6 +560,9 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
+      <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
+      <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
     </Switch>
   )
 }

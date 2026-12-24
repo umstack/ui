@@ -12,6 +12,7 @@
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
+  import { BarChart, DonutChart, LineChart } from '@umstack/svelte/chart'
   import {
     useAnnouncer,
     useCopy,
@@ -30,6 +31,9 @@
     courses,
     inviteCode,
     milestones,
+    enrollment,
+    revenue,
+    workload,
     type CatalogKind,
   } from './catalog-example-data'
 
@@ -187,6 +191,12 @@
     </Timeline>
     <output aria-live="polite">Current milestone: {milestones[1].title}</output>
   </div>
+{:else if kind === 'line-chart'}
+  <LineChart {...enrollment} />
+{:else if kind === 'bar-chart'}
+  <BarChart {...revenue} />
+{:else if kind === 'donut-chart'}
+  <DonutChart {...workload} />
 {:else if kind === 'key-value'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">
     <p>Svelte course metadata</p>

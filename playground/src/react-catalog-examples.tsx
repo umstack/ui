@@ -14,6 +14,7 @@ import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
+import { BarChart, DonutChart, LineChart } from '@umstack/react/chart'
 import {
   useAnnouncer,
   useCopy,
@@ -32,6 +33,9 @@ import {
   courses,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
   type CatalogKind,
 } from './catalog-example-data'
 
@@ -573,6 +577,9 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
     case 'hooks': return <HooksDemo />
+    case 'line-chart': return <LineChart {...enrollment} />
+    case 'bar-chart': return <BarChart {...revenue} />
+    case 'donut-chart': return <DonutChart {...workload} />
   }
 }
 

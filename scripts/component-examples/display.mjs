@@ -243,6 +243,56 @@ export const examples = [
 </KeyValue>`,
   },
   {
+    components: ['line-chart'],
+    notes: 'Use a line for change over ordered categories. label is the accessible name; the range input inside the plot and the data table expose every value. Use null for a missing value, which breaks the line. Pass a stable color to a series that must keep its look when others are filtered out. See the [chart contract](../charts.md).',
+    markup: `<LineChart
+  label="Course enrollment"
+  description="Students per month"
+  categories={['September', 'October', 'November']}
+  series={[{ name: 'Day courses', values: [320, 342, 338] }, { name: 'Online courses', values: [210, null, 262] }]}
+/>`,
+    variants: {
+      web: `<LineChart
+  label="Course enrollment"
+  description="Students per month"
+  categories='["September","October","November"]'
+  series='[{"name":"Day courses","values":[320,342,338]},{"name":"Online courses","values":[210,null,262]}]'
+></LineChart>`,
+    },
+  },
+  {
+    components: ['bar-chart'],
+    notes: 'Use bars to compare amounts between categories; the axis always includes zero. Series in a group differ by texture as well as color. Long category names are shortened on the axis and complete in the readout and table. See the [chart contract](../charts.md).',
+    markup: `<BarChart
+  label="Balance by quarter"
+  categories={['Q1', 'Q2']}
+  series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
+/>`,
+    variants: {
+      web: `<BarChart
+  label="Balance by quarter"
+  categories='["Q1","Q2"]'
+  series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'
+></BarChart>`,
+    },
+  },
+  {
+    components: ['donut-chart'],
+    notes: 'Use a donut for a few parts of one whole; prefer bars for close values. Negative and missing values have no share, but stay in the legend and table. Set hideTotal (hide-total in Web) when adding the values up is meaningless. See the [chart contract](../charts.md).',
+    markup: `<DonutChart
+  label="Teaching load"
+  description="Hours in the autumn semester"
+  items={[{ label: 'Lectures', value: 64 }, { label: 'Seminars', value: 48 }]}
+/>`,
+    variants: {
+      web: `<DonutChart
+  label="Teaching load"
+  description="Hours in the autumn semester"
+  items='[{"label":"Lectures","value":64},{"label":"Seminars","value":48}]'
+></DonutChart>`,
+    },
+  },
+  {
     components: ['banner'],
     notes: 'Use Banner for static announcements (role="region"), not live alerts. Give the region a specific label; dismissing hides it and fires the dismiss callback once.',
     markup: `<Banner label="Maintenance" color="warning" dismissible closeLabel="Hide notice">

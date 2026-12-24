@@ -166,6 +166,7 @@ import { UmKeyValue, UmKeyValueItem } from './elements/um-key-value.js'
 import { UmBanner } from './elements/um-banner.js'
 import { UmFloatingAction } from './elements/um-floating-action.js'
 import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
+import { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -186,3 +187,6 @@ customElements.define('um-banner', UmBanner)
 customElements.define('um-floating-action', UmFloatingAction)
 customElements.define('um-sidebar-nav', UmSidebarNav)
 customElements.define('um-sidebar-nav-group', UmSidebarNavGroup)
+customElements.define('um-line-chart', UmLineChart)
+customElements.define('um-bar-chart', UmBarChart)
+customElements.define('um-donut-chart', UmDonutChart)

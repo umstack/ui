@@ -274,6 +274,10 @@
       "types": "./dist/sidebar-nav.component.d.ts",
       "import": "./dist/sidebar-nav.js"
     },
+    "./chart": {
+      "types": "./dist/chart.component.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
