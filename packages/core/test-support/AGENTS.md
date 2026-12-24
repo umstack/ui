@@ -1,0 +1,25 @@
+# Agent instructions for `packages/core/test-support/`
+
+Read [core package instructions](../AGENTS.md) first. This directory holds framework-agnostic Vitest contract suites imported directly by the seven UI adapters to enforce identical observable behavior across frameworks.
+
+## Contract suites and pattern to copy
+
+- Copy `pagination-contract.ts` or `snippet-contract.ts` for the standard harness shape: export a `<feature>Contract(adapter, mount)` function where `mount(props)` returns `{ container, update, flush, destroy }`.
+- Existing contracts: `pagination-contract.ts`, `checkbox-group-contract.ts`, `date-collection-contract.ts`, `application-components-contract.ts`, `layout-components-contract.ts`, `hooks-contract.ts`, `media-query-contract.ts`, `snippet-contract.ts`, and `accordion-disabled.ts`.
+
+## Rules and traps
+
+- **Workspace-internal only:** `test-support/` is not exported in `packages/core/package.json` or built into `packages/core/dist/`. Adapters import it via relative paths during Vitest runs and typechecking.
+- **Stay strictly framework-agnostic:** Import only `vitest` and `../src/*.js` types/helpers. Never import React, Vue, Svelte, Solid, Angular, or Remix APIs here.
+- **Multi-adapter blast radius:** Editing an existing contract changes assertions for every adapter that calls it. Run all affected adapter test suites (and rebuild `@umstack/angular` before running its tests, since Angular tests `dist/`).
+- **Deterministic DOM cleanup:** Always call `await view?.destroy()` and clear `document.body.replaceChildren()` in `afterEach`. Use microtask flushes or scoped fake timers — never real `setTimeout` or `requestAnimationFrame` sleeps.
+- **TypeScript relative specifiers:** Use `.js` extensions on imports from `../src/*.js` so every adapter's `tsconfig` resolves them cleanly.
+
+## Verification
+
+After adding or changing a contract, run the affected adapters or the full suite:
+
+```sh
+pnpm typecheck
+pnpm test
+```
