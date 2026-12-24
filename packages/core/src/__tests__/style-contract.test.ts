@@ -162,4 +162,14 @@ describe('UMSystem presentation contracts', () => {
     expect(reduced).not.toContain(':root')
     expect(reduced).not.toContain('body')
   })
+
+  it('provides progressive :user-invalid and content-visibility rules where safe', () => {
+    expect(readCss('switch.css')).toContain(':user-invalid')
+    expect(readCss('search-input.css')).toContain(':user-invalid')
+    expect(readCss('date-picker.css')).toContain(':user-invalid')
+    expect(readCss('listbox.css')).toContain('content-visibility: auto')
+    expect(readCss('menu.css')).toContain('content-visibility: auto')
+    expect(readCss('table.css')).not.toContain('content-visibility')
+    expect(readCss('timeline.css')).not.toContain('content-visibility')
+  })
 })

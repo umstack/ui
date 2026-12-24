@@ -96,6 +96,12 @@
 
 @layer components {
   .menu[aria-orientation="horizontal"] > * { flex-shrink: 0; max-inline-size: 100%; }
+  @supports (content-visibility: auto) {
+    .menu:not([aria-orientation="horizontal"]) .menu-item {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 2rem;
+    }
+  }
   @media (pointer: coarse) {
     .menu-item { min-block-size: 2.75rem; box-sizing: border-box; }
   }
