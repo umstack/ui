@@ -1,6 +1,7 @@
 import { clickOnActivationKey } from '@umstack/core'
 import '@umstack/core/css/menu'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
 } from '@angular/core'
@@ -8,7 +9,8 @@ import {
 @Component({
   selector: 'um-menu',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div
       [attr.aria-label]="ariaLabel()"
@@ -27,7 +29,8 @@ export class UmMenu {
 @Component({
   selector: 'um-menu-item',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div
       class="menu-item"
@@ -58,7 +61,8 @@ export class UmMenuItem {
 @Component({
   selector: 'um-menu-section',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div class="menu-section" role="group" [attr.aria-label]="ariaLabel() ?? title() ?? null">
       @if (title()) {
@@ -76,7 +80,8 @@ export class UmMenuSection {
 @Component({
   selector: 'um-menu-divider',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `<hr class="menu-divider" />`,
 })
 export class UmMenuDivider {}

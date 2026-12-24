@@ -1,5 +1,5 @@
 import '@angular/compiler'
-import { createComponent, provideZonelessChangeDetection } from '@angular/core'
+import { Component, createComponent, provideZonelessChangeDetection } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { afterEach, expect, it } from 'vitest'
 import { UmInputOtp } from '../dist/input-otp.js'
@@ -49,4 +49,74 @@ it('ignores pasted text without digits instead of clearing the code', async () =
   paste(cells[0]!, '98-76-54'); app.tick()
   expect(text()).toBe('987654')
   expect(changes).toEqual(['987654'])
+})
+
+it('preserves positional cells, submits hidden name value, and emits complete once per completed code', async () => {
+  const completed: string[] = []
+  class Host {
+    onComplete(code: string) {
+      completed.push(code)
+    }
+  }
+  Component({
+    standalone: true,
+    imports: [UmInputOtp],
+    template: `<form><um-input-otp name="otp" [length]="4" (complete)="onComplete($event)" /></form>`,
+  })(Host)
+
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const ref = createComponent(Host, { environmentInjector: app.injector, hostElement: host })
+  app.attachView(ref.hostView)
+  cleanups.push(() => { ref.destroy(); app.destroy() })
+  app.tick()
+
+  const form = host.querySelector('form')!
+  const cells = [...host.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
+
+  cells[2]!.value = '7'
+  cells[2]!.dispatchEvent(new Event('input', { bubbles: true }))
+  app.tick()
+  expect(cells.map(c => c.value)).toEqual(['', '', '7', ''])
+
+  cells[0]!.value = '1'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  cells[1]!.value = '2'
+  cells[1]!.dispatchEvent(new Event('input', { bubbles: true }))
+  cells[3]!.value = '9'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  app.tick()
+
+  expect(new FormData(form).get('otp')).toBe('1279')
+  expect(completed).toEqual(['1279'])
+
+  cells[3]!.value = '9'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  app.tick()
+  expect(completed).toEqual(['1279'])
+})
+
+it('shows the starting code again after a form reset, even when it was not edited', async () => {
+  class Host {}
+  Component({
+    standalone: true,
+    imports: [UmInputOtp],
+    template: `<form><um-input-otp name="code" [length]="4" value="1234" /></form>`,
+  })(Host)
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const ref = createComponent(Host, { environmentInjector: app.injector, hostElement: host })
+  app.attachView(ref.hostView)
+  cleanups.push(() => { ref.destroy(); app.destroy() })
+  app.tick()
+
+  const form = host.querySelector('form')!
+  const cells = [...form.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
+  form.reset()
+  await Promise.resolve()
+  app.tick()
+  expect(cells.map(cell => cell.value).join('')).toBe('1234')
+  expect(new FormData(form).get('code')).toBe('1234')
 })

@@ -58,8 +58,18 @@ export { UmDrawer, UmDrawerHeader, UmDrawerBody, UmDrawerFooter } from './elemen
 export { UmAlertDialog, UmAlertDialogHeader, UmAlertDialogHeading, UmAlertDialogBody, UmAlertDialogFooter, UmAlertDialogIcon } from './elements/um-alert-dialog.js'
 export { UmListbox, UmListboxItem, UmListboxSection } from './elements/um-listbox.js'
 export { UmMenu, UmMenuItem, UmMenuSection, UmMenuDivider } from './elements/um-menu.js'
-export { UmToastRegion, UmToast } from './elements/um-toast.js'
-export type { UmToastOptions } from './elements/um-toast.js'
+export { UmToastRegion, UmToast, UmToaster, createToastQueue, defaultToastQueue } from './elements/um-toast.js'
+export type {
+  UmToastOptions,
+  UmToastContent,
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+} from './elements/um-toast.js'
 export { UmForm } from './elements/um-form.js'
 
 export type {

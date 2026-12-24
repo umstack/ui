@@ -85,7 +85,7 @@ export const examples = [
   }),
   {
     components: ['popover'],
-    notes: 'Give the trigger a visible name. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React and Solid accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Give the trigger a visible name. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React, Solid, and Angular accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters.',
     markup: `<Popover trigger="Course details" aria-label="Course details">
   ${popoverDetails}
 </Popover>`,
@@ -106,11 +106,10 @@ export const examples = [
   ${popoverDetails}
 </Popover>`,
     },
-    useWeb: ['angular'],
   },
   {
     components: ['dropdown', 'dropdown-item'],
-    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. In all three, closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue templates). The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue, [closeOnSelect]="false" in Angular).',
     markup: `<Dropdown trigger="Course actions">
   ${dropdownItems}
 </Dropdown>`,
@@ -128,7 +127,6 @@ export const examples = [
   ${dropdownItems}
 </Dropdown>`,
     },
-    useWeb: ['angular'],
   },
   {
     components: ['tooltip'],
@@ -169,19 +167,43 @@ export const examples = [
   },
   {
     components: ['toaster'],
-    notes: 'Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Available in React, Vue, and Svelte; see docs/components/toast.md.',
+    notes: 'Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; in Remix pass handle to read an ancestor Toaster. Web Components bind <um-toaster> to defaultToastQueue or to the queue set on its queue property. For a separate queue, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration; see docs/components/toast.md.',
     markup: `<Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
     variants: {
+      web: `<button id="save-toast" type="button">Save</button>
+<Toaster placement="top-right" label="Notifications"></Toaster>`,
+      remix: `<Button mix={on('click', () => toast.add({ title: 'Saved' }))}>Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
+      angular: `<Button (click)="toast.add({ title: 'Saved' })">Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
       vue: `<Button @click="toast.add({ title: 'Saved' })">Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
       svelte: `<Button onclick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
     },
     variantSetup: {
+      web: {
+        imports: ["import { defaultToastQueue } from '@umstack/web'"],
+        body: `document.getElementById('save-toast')?.addEventListener('click', () => {
+  defaultToastQueue.add({ title: 'Saved' })
+})`,
+      },
+      remix: {
+        imports: ["import { on } from '@remix-run/component'", "import { useToast } from '@umstack/remix'"],
+        body: 'const toast = useToast(handle)',
+      },
       react: {
         imports: ["import { useToast } from '@umstack/react'"],
         body: 'const toast = useToast()',
+      },
+      solid: {
+        imports: ["import { useToast } from '@umstack/solid'"],
+        body: 'const toast = useToast()',
+      },
+      angular: {
+        imports: ["import { injectToast } from '@umstack/angular'"],
+        body: 'readonly toast = injectToast()',
       },
       vue: {
         imports: ["import { useToast } from '@umstack/vue'"],

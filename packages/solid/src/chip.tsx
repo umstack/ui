@@ -35,7 +35,7 @@ export function Chip(props: ChipProps) {
       data-size={props.size}
       data-radius={props.radius}
       data-disabled={props.disabled ? 'true' : undefined}
-      {...(isCloseable() ? { 'data-closeable': '' } : {})}
+      data-closeable={isCloseable() ? '' : undefined}
       {...others}
     >
       {isDot() && <span class="chip-dot" aria-hidden="true" />}

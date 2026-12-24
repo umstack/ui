@@ -1,16 +1,29 @@
-import { createEffect, createSignal, onCleanup, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup, untrack } from 'solid-js'
 import {
   Announcer,
   bindHotkey,
   CopyController,
+  createStoredPreference,
   Debouncer,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+} from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
-export type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+export type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+} from '@umstack/core'
 
 export type MaybeAccessor<T> = T | (() => T)
 
@@ -184,4 +197,47 @@ export function useAnnouncer(): AnnouncerHandle {
   return {
     announce: (message, politeness) => announcer.announce(message, politeness),
   }
+}
+
+const UNSET = Symbol('unset')
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values. The parsed value keeps its
+ * identity until the stored text changes.
+ */
+export function useStoredPreference<T>(
+  key: MaybeAccessor<string>,
+  options: StoredPreferenceOptions<T>,
+): readonly [() => T, (next: T | ((previous: T) => T)) => void] {
+  const store = createMemo(() => createStoredPreference(read(key)))
+  const [raw, setRaw] = createSignal<string | null>(null)
+
+  createEffect(store, (currentStore) => {
+    setRaw(currentStore.getSnapshot())
+    return currentStore.subscribe(() => {
+      setRaw(currentStore.getSnapshot())
+    })
+  })
+
+  const parsed = createMemo(() => {
+    store()
+    const text = raw()
+    return untrack(() => parseStoredPreference<T | typeof UNSET>(text, UNSET, options.parse))
+  })
+
+  const value = (): T => {
+    const current = parsed()
+    return current === UNSET ? options.defaultValue : current as T
+  }
+
+  const setValue = (next: T | ((previous: T) => T)) => {
+    const currentStore = untrack(store)
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(currentStore.getSnapshot(), options.defaultValue, options.parse))
+      : next
+    currentStore.set(serializeStoredPreference(resolved, options.serialize))
+  }
+
+  return [value, setValue] as const
 }

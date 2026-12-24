@@ -46,6 +46,7 @@ import { CHECKBOX_GROUP_BINDING } from './checkbox-group-context.js'
           [attr.name]="resolvedName() ?? null"
           [attr.value]="value() ?? null"
           [checked]="resolvedChecked()"
+          [indeterminate]="indeterminate()"
           [disabled]="resolvedDisabled()"
           [readOnly]="resolvedReadOnly()"
           [required]="resolvedRequired()"
@@ -102,58 +103,50 @@ export class UmCheckbox {
   private initialChecked = false
 
   protected readonly groupSnapshot = computed(() => this.group?.snapshot)
-  protected readonly groupOptions = computed(() => this.groupSnapshot()?.options)
-  protected readonly resolvedColor = computed(() => this.color() ?? this.groupOptions()?.color)
-  protected readonly resolvedSize = computed(() => this.size() ?? this.groupOptions()?.size)
-  protected readonly resolvedRadius = computed(() => this.radius() ?? this.groupOptions()?.radius)
-  protected readonly resolvedLineThrough = computed(() =>
-    Boolean(this.lineThrough() ?? this.groupOptions()?.lineThrough),
-  )
-  protected readonly resolvedDisableAnimation = computed(() =>
-    Boolean(this.disableAnimation() ?? this.groupOptions()?.disableAnimation),
-  )
-  protected readonly resolvedName = computed(() => this.groupOptions()?.name ?? this.name())
-  protected readonly resolvedDisabled = computed(() =>
-    Boolean(this.disabled() || this.groupOptions()?.disabled),
-  )
-  protected readonly resolvedReadOnly = computed(() =>
-    Boolean(this.readOnly() || this.groupOptions()?.readOnly),
-  )
-  protected readonly resolvedChecked = computed(() => {
-    const snap = this.groupSnapshot()
+  protected readonly resolvedColor = () => this.color() ?? this.group?.snapshot.options.color
+  protected readonly resolvedSize = () => this.size() ?? this.group?.snapshot.options.size
+  protected readonly resolvedRadius = () => this.radius() ?? this.group?.snapshot.options.radius
+  protected readonly resolvedLineThrough = () => Boolean(this.lineThrough() ?? this.group?.snapshot.options.lineThrough)
+  protected readonly resolvedDisableAnimation = () => Boolean(this.disableAnimation() ?? this.group?.snapshot.options.disableAnimation)
+  protected readonly resolvedName = () => this.group?.snapshot.options.name ?? this.name()
+  protected readonly resolvedDisabled = () => Boolean(this.disabled() || this.group?.snapshot.options.disabled)
+  protected readonly resolvedReadOnly = () => Boolean(this.readOnly() || this.group?.snapshot.options.readOnly)
+  protected readonly resolvedChecked = () => {
+    const snap = this.group?.snapshot
     if (snap) return snap.value.includes(this.value() ?? 'on')
     return this.checked()
-  })
-  protected readonly resolvedRequired = computed(() => {
+  }
+  protected readonly resolvedRequired = () => {
     if (this.resolvedReadOnly()) return false
-    const snap = this.groupSnapshot()
+    const snap = this.group?.snapshot
     const opts = snap?.options
     return Boolean(
       this.required() ||
         (opts?.required && opts.validationBehavior === 'native' && !snap?.value.length),
     )
-  })
-  protected readonly ariaRequired = computed(() => {
-    const opts = this.groupOptions()
+  }
+  protected readonly ariaRequired = () => {
+    const opts = this.group?.snapshot.options
     return Boolean(opts?.required && opts.validationBehavior === 'aria')
-  })
-  protected readonly resolvedDescribedby = computed(() =>
-    mergeAriaIds(this.ariaDescribedby(), this.groupSnapshot()?.helperId),
-  )
+  }
+  protected readonly resolvedDescribedby = () =>
+    mergeAriaIds(this.ariaDescribedby(), this.group?.snapshot.helperId)
 
   constructor() {
     const destroyRef = inject(DestroyRef)
 
-    afterRenderEffect(() => {
-      this.resolvedChecked()
-      this.resolvedDisabled()
-      this.resolvedReadOnly()
-      this.resolvedRequired()
-      this.indeterminate()
-      this.value()
-      this.groupSnapshot()
-      untracked(() => this.sync())
-    })
+    if (this.group) {
+      afterRenderEffect(() => {
+        this.resolvedChecked()
+        this.resolvedDisabled()
+        this.resolvedReadOnly()
+        this.resolvedRequired()
+        this.indeterminate()
+        this.value()
+        this.groupSnapshot()
+        untracked(() => this.sync())
+      })
+    }
 
     afterNextRender(() => {
       this.initialChecked = this.checked()
@@ -161,7 +154,9 @@ export class UmCheckbox {
         destroyRef.onDestroy(this.group.register(() => this.sync()))
         return
       }
-      const form = this.inputEl().nativeElement.form
+      const input = this.inputEl().nativeElement
+      input.defaultChecked = this.initialChecked
+      const form = input.form
       if (!form) return
       let active = true
       const onReset = (event: Event) => {

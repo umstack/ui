@@ -1,5 +1,6 @@
 import '@umstack/core/css/modal'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
   model,
@@ -19,6 +20,7 @@ import { bindDialog } from './dialog-binding.js'
 @Component({
   selector: 'um-mdl',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
       #dialogEl

@@ -48,7 +48,16 @@ export { UmDrawer, UmDrawerHeader, UmDrawerBody, UmDrawerFooter } from './drawer
 export { UmAlertDialog, UmAlertDialogHeader, UmAlertDialogHeading, UmAlertDialogBody, UmAlertDialogFooter, UmAlertDialogIcon } from './alert-dialog.component.js'
 export { UmListbox, UmListboxItem, UmListboxSection } from './listbox.component.js'
 export { UmMenu, UmMenuItem, UmMenuSection, UmMenuDivider } from './menu.component.js'
-export { UmToastRegion, UmToast } from './toast.component.js'
+export { UmToastRegion, UmToast, UmToaster, createToastQueue, injectToast, provideToastQueue } from './toast.component.js'
+export type {
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+} from './toast.component.js'
 
 export * from './empty-state.component.js'
 export * from './stat.component.js'

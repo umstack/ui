@@ -24,7 +24,7 @@ export function Skeleton(props: SkeletonProps) {
       class={cls('skeleton', props.class)}
       data-loaded={props.isLoaded ? 'true' : undefined}
       data-radius={props.radius}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       {...others}
     >
       {props.children}

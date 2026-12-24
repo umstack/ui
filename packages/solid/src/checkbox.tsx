@@ -1,6 +1,7 @@
 import '@umstack/core/css/checkbox'
+import { mergeAriaIds } from '@umstack/core'
 import type { SemanticColor, Size, Radius } from '@umstack/core'
-import { children, createEffect, createMemo, createSignal, onSettled, Show, omit, untrack, useContext } from 'solid-js'
+import { children, createEffect, createSignal, onSettled, Show, omit, untrack, useContext } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CheckboxGroupContext } from './checkbox-group-context.js'
 import { callHandler } from './events.js'
@@ -33,25 +34,29 @@ export function Checkbox(props: CheckboxProps) {
   const content = children(() => props.children)
   const snapshot = () => group?.snapshot
   const options = () => snapshot()?.options
-  const disabled = createMemo(() => Boolean(props.disabled || options()?.disabled))
-  const readOnly = createMemo(() => Boolean(props.readOnly || props.readonly || options()?.readOnly))
-  const checked = createMemo(() => snapshot() ? snapshot()!.value.includes(props.value ?? 'on') : props.checked ?? value())
-  const required = createMemo(() => !readOnly() && Boolean(props.required || options()?.required
-    && options()?.validationBehavior === 'native' && !snapshot()?.value.length))
+  const disabled = () => Boolean(props.disabled || options()?.disabled)
+  const readOnly = () => Boolean(props.readOnly || props.readonly || options()?.readOnly)
+  const checked = () => (snapshot() ? snapshot()!.value.includes(props.value ?? 'on') : props.checked ?? value())
+  const required = () => !readOnly() && Boolean(props.required || options()?.required
+    && options()?.validationBehavior === 'native' && !snapshot()?.value.length)
   let input: HTMLInputElement | undefined
   function sync(accepted = checked()) {
     if (!input) return
-    input.defaultChecked = snapshot() ? snapshot()!.defaultValue.includes(props.value ?? 'on') : initial
+    const snap = snapshot()
+    input.defaultChecked = snap ? snap.defaultValue.includes(props.value ?? 'on') : initial
     input.checked = accepted
     input.indeterminate = Boolean(props.indeterminate)
-    input.disabled = disabled()
-    input.required = required()
-    input.setCustomValidity(readOnly() ? '' : snapshot()?.nativeError ?? '')
+    if (snap || input.validationMessage) {
+      input.setCustomValidity(readOnly() ? '' : snap?.nativeError ?? '')
+    }
   }
   createEffect(
-    () => [snapshot(), props.value, props.indeterminate, checked(), disabled(), required(), readOnly()],
+    () => (checked() ? 1 : 0) | (props.indeterminate ? 2 : 0) | (readOnly() ? 4 : 0),
     () => untrack(() => sync()),
   )
+  if (group) {
+    createEffect(snapshot, () => untrack(() => sync()))
+  }
   onSettled(() => {
     if (group) return untrack(() => group.register(sync))
     const form = input?.form
@@ -82,7 +87,7 @@ export function Checkbox(props: CheckboxProps) {
         name={options()?.name ?? props.name} value={props.value ?? 'on'} disabled={disabled()} readonly={readOnly()} required={required()}
         aria-checked={props.indeterminate ? 'mixed' : undefined} aria-readonly={readOnly() ? 'true' : undefined}
         aria-required={options()?.required && options()?.validationBehavior === 'aria' ? 'true' : undefined} aria-invalid={snapshot()?.invalid ? 'true' : undefined}
-        aria-describedby={[props['aria-describedby'], snapshot()?.helperId].filter(Boolean).join(' ') || undefined}
+        aria-describedby={mergeAriaIds(typeof props['aria-describedby'] === 'string' ? props['aria-describedby'] : undefined, snapshot()?.helperId)}
         onClick={event => { callHandler(props.onClick, event); if (readOnly()) event.preventDefault() }}
         onInvalid={event => { group?.reportInvalid(); callHandler(props.onInvalid, event) }} onChange={change} />
       <span class="checkbox-icon" aria-hidden="true">{props.icon ?? <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3"><polyline points="4 12 10 18 20 6" /></svg>}</span>

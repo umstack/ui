@@ -5,12 +5,16 @@ import {
   CopyController,
   Debouncer,
   bindHotkey,
+  createStoredPreference,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
+export type { StoredPreferenceOptions }
 
 export type HookHandle = Pick<Handle, 'queueTask' | 'signal' | 'update'>
 
@@ -293,6 +297,117 @@ export function useAnnouncer(handle: HookHandle): AnnouncerResult {
       if (handle.signal.aborted || typeof document === 'undefined') return
       announcer ??= new Announcer()
       announcer.announce(message, politeness)
+    },
+  }
+}
+
+const UNSET = Symbol('unset')
+
+export interface StoredPreferenceResult<T> {
+  value: () => T
+  setValue: (next: T | ((previous: T) => T)) => void
+  remove: () => void
+}
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values. Call during setup and read
+ * `value()` in the render closure; parsed objects keep identity until stored text changes.
+ */
+export function useStoredPreference<T>(
+  handle: HookHandle,
+  key: MaybeAccessor<string>,
+  options: MaybeAccessor<StoredPreferenceOptions<T>>,
+): StoredPreferenceResult<T> {
+  let currentKey = read(key)
+  let store = createStoredPreference(currentKey)
+  let hydrated = false
+  let raw: string | null = store.getServerSnapshot()
+  let parsedValid = false
+  let parsedKey: string | undefined
+  let parsedRaw: string | null = null
+  let parsedValue: T | typeof UNSET = UNSET
+  let stop: (() => void) | undefined
+  let abortBound = false
+
+  const unsubscribe = () => {
+    stop?.()
+    stop = undefined
+  }
+
+  const subscribeCurrent = () => {
+    unsubscribe()
+    const boundKey = currentKey
+    const boundStore = store
+    stop = boundStore.subscribe(() => {
+      if (handle.signal.aborted || currentKey !== boundKey) return
+      const nextRaw = boundStore.getSnapshot()
+      if (nextRaw === raw) return
+      raw = nextRaw
+      parsedValid = false
+      void handle.update()
+    })
+  }
+
+  const syncKey = () => {
+    const nextKey = read(key)
+    if (nextKey === currentKey) return
+    currentKey = nextKey
+    store = createStoredPreference(currentKey)
+    parsedValid = false
+    if (hydrated) {
+      raw = store.getSnapshot()
+      if (!handle.signal.aborted) subscribeCurrent()
+    } else {
+      raw = store.getServerSnapshot()
+    }
+  }
+
+  handle.queueTask(() => {
+    if (handle.signal.aborted) return
+    if (!abortBound) {
+      abortBound = true
+      handle.signal.addEventListener('abort', unsubscribe, { once: true })
+    }
+    hydrated = true
+    syncKey()
+    subscribeCurrent()
+    const nextRaw = store.getSnapshot()
+    if (nextRaw !== raw) {
+      raw = nextRaw
+      parsedValid = false
+      void handle.update()
+    }
+  })
+
+  return {
+    value: () => {
+      syncKey()
+      const currentOptions = read(options)
+      if (!hydrated) return currentOptions.defaultValue
+      if (!parsedValid || parsedKey !== currentKey || parsedRaw !== raw) {
+        parsedValue = parseStoredPreference<T | typeof UNSET>(raw, UNSET, currentOptions.parse)
+        parsedKey = currentKey
+        parsedRaw = raw
+        parsedValid = true
+      }
+      return parsedValue === UNSET ? currentOptions.defaultValue : (parsedValue as T)
+    },
+    setValue: (next: T | ((previous: T) => T)) => {
+      if (handle.signal.aborted) return
+      syncKey()
+      const currentOptions = read(options)
+      const resolved = typeof next === 'function'
+        ? (next as (previous: T) => T)(
+            parseStoredPreference(store.getSnapshot(), currentOptions.defaultValue, currentOptions.parse),
+          )
+        : next
+      store.set(serializeStoredPreference(resolved, currentOptions.serialize))
+    },
+    remove: () => {
+      if (handle.signal.aborted) return
+      syncKey()
+      store.remove()
     },
   }
 }

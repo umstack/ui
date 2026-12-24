@@ -1,7 +1,7 @@
 import '@umstack/core/css/radio'
 import { cls } from '@umstack/core'
 import type { SemanticColor, Size, Orientation } from '@umstack/core'
-import { omit, createContext, onSettled, untrack, useContext, Show } from 'solid-js'
+import { omit, createContext, createUniqueId, onSettled, untrack, useContext, Show } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 
 interface RadioGroupContextValue {
@@ -31,6 +31,7 @@ export interface RadioGroupProps {
   required?: boolean
   class?: string
   onChange?: (value: string) => void
+  onValueChange?: (value: string) => void
   children?: JSX.Element
 }
 
@@ -46,25 +47,35 @@ export function RadioGroup(props: RadioGroupProps) {
     'required',
     'class',
     'onChange',
+    'onValueChange',
     'children'
   )
+  const generatedName = `radio-group-${createUniqueId()}`
+
+  const handleChange = (value: string) => {
+    props.onChange?.(value)
+    props.onValueChange?.(value)
+  }
 
   return (
     <RadioGroupContext
       value={{
-        get name() { return props.name },
+        get name() { return props.name ?? generatedName },
         get value() { return props.value },
         get defaultValue() { return props.defaultValue },
         get color() { return props.color },
         get size() { return props.size },
         get disabled() { return props.disabled },
         get required() { return props.required },
-        get onChange() { return props.onChange },
+        onChange: handleChange,
       }}
     >
       <div
         class={cls('radio-group', props.class)}
         role="radiogroup"
+        aria-orientation={props.orientation === 'horizontal' ? 'horizontal' : 'vertical'}
+        aria-disabled={props.disabled ? 'true' : undefined}
+        aria-required={props.required ? 'true' : undefined}
         data-orientation={props.orientation}
         data-disabled={props.disabled ? 'true' : undefined}
         {...others}

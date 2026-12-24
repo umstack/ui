@@ -6,6 +6,7 @@ export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
 export { cssLength, tooltipPlacementSide, updateScrollShadow, observeScrollShadow } from './layout.js'
 export { ToastTimer, bindToastTimer } from './toast-timer.js'
+export { restoreToastFocus } from './toast-focus.js'
 export { controlledDismiss } from './controlled-dismiss.js'
 export { createToastQueue } from './toast-queue.js'
 export type {

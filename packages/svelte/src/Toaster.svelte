@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/toast'
+  import { restoreToastFocus } from '@umstack/core'
   import type { ToastPlacement, ToastQueue, ToastQueueSnapshot } from '@umstack/core'
   import { setContext, untrack, type Snippet } from 'svelte'
   import type { ClassValue } from 'svelte/elements'
@@ -84,17 +85,7 @@
     pendingFocus = null
     focusedToast = null
 
-    const region = regionEl
-    const toasts = region ? Array.from(region.querySelectorAll<HTMLElement>('.toast')) : []
-    const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
-      ?? region?.querySelector<HTMLButtonElement>('.toast-close')
-
-    if (nextClose?.isConnected) {
-      nextClose.focus()
-    } else if (previousFocus?.isConnected) {
-      previousFocus.focus()
-    }
+    restoreToastFocus(regionEl, targetIndex, previousFocus)
   })
 
   function dismissToast(id: string) {

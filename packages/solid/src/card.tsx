@@ -28,12 +28,12 @@ export function Card(props: CardProps) {
       class={cls('card', props.class)}
       data-radius={props.radius}
       data-shadow={props.shadow}
-      {...(props.fullWidth ? { 'data-full-width': '' } : {})}
-      {...(props.hoverable ? { 'data-hoverable': '' } : {})}
-      {...(props.pressable ? { 'data-pressable': '' } : {})}
-      {...(props.blurred ? { 'data-blurred': '' } : {})}
-      {...(props.footerBlurred ? { 'data-footer-blurred': '' } : {})}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-full-width={props.fullWidth ? '' : undefined}
+      data-hoverable={props.hoverable ? '' : undefined}
+      data-pressable={props.pressable ? '' : undefined}
+      data-blurred={props.blurred ? '' : undefined}
+      data-footer-blurred={props.footerBlurred ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
       {...others}
     >

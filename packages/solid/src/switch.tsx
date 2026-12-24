@@ -65,7 +65,7 @@ export function Switch(props: SwitchProps) {
       data-size={props.size || 'md'}
       data-disabled={props.disabled ? 'true' : undefined}
       data-readonly={props.readOnly ? 'true' : undefined}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
     >
       <input
         ref={input}

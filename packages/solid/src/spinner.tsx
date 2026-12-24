@@ -33,7 +33,7 @@ export function Spinner(props: SpinnerProps) {
       data-variant={variant() !== 'default' ? variant() : undefined}
       data-color={props.color}
       data-size={props.size}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       {...others}
     >
       <Show when={variant() === 'wave' || variant() === 'dots'}>

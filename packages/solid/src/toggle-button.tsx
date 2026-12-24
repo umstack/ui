@@ -44,8 +44,8 @@ export function ToggleButton(props: ToggleButtonProps) {
       data-size={props.size || 'md'}
       data-selected={props.isSelected ? 'true' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
-      {...(props.iconOnly ? { 'data-icon-only': '' } : {})}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-icon-only={props.iconOnly ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       disabled={props.disabled}
       onClick={props.onClick}
     >

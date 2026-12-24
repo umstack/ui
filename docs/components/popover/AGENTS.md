@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the trigger a visible name. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React and Solid accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.
+Give the trigger a visible name. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React, Solid, and Angular accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters.
 
 ## Web Components
 
@@ -117,20 +117,17 @@ export function Example() {
 
 [adapter instructions](../../../packages/angular/AGENTS.md) · [UmPopover source](../../../packages/angular/src/popover.component.ts).
 
-This example uses the Web Component inside the framework. Load its registration on the client.
-
 ```ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
+import { Component } from '@angular/core'
 import '@umstack/core/css'
-import '@umstack/web'
+import { UmPopover } from '@umstack/angular'
 
 @Component({
   selector: 'app-example',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [UmPopover],
   template: `
-    <um-popover>
-      <button slot="trigger" type="button">Course details</button>
+    <um-popover trigger="Course details" aria-label="Course details">
       <p>The enrollment deadline is Friday.</p>
     </um-popover>
   `,

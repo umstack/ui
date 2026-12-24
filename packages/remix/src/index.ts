@@ -178,8 +178,22 @@ export type { ListboxSetup, ListboxProps, ListboxItemProps, ListboxSectionProps 
 export { Menu, MenuItem, MenuSection, MenuDivider } from './menu'
 export type { MenuSetup, MenuProps, MenuItemProps, MenuSectionProps } from './menu'
 
-export { ToastRegion, Toast } from './toast'
-export type { ToastRegionSetup, ToastRegionProps, ToastSetup, ToastProps } from './toast'
+export { ToastRegion, Toast, Toaster, createToastQueue, defaultToastQueue, useToast } from './toast'
+export type {
+  ToastRegionSetup,
+  ToastRegionProps,
+  ToastSetup,
+  ToastProps,
+  ToasterProps,
+  ToastHandle,
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+} from './toast'
 
 export type {
   ButtonVariant,
@@ -275,6 +289,7 @@ export {
   useInteractOutside,
   useElementSize,
   useAnnouncer,
+  useStoredPreference,
 } from './hooks.js'
 export type {
   HookHandle,
@@ -287,4 +302,6 @@ export type {
   UseInteractOutsideOptions,
   ElementSizeResult,
   AnnouncerResult,
+  StoredPreferenceOptions,
+  StoredPreferenceResult,
 } from './hooks.js'
