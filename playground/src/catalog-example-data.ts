@@ -1,10 +1,10 @@
-import type { AutocompleteItem, SemanticColor } from '@umstack/core'
+import type { AutocompleteItem, SemanticColor, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'hooks'
+  | 'checkbox-group' | 'pagination' | 'tree-view' | 'hooks'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -25,5 +25,22 @@ export const cities: AutocompleteItem[] = [
   { value: 'odesa', label: 'Odesa' },
   { value: 'kharkiv', label: 'Kharkiv' },
 ]
+export const courseTree: TreeItem[] = [
+  { value: 'lessons', label: 'Lessons', children: [
+    { value: 'week-1', label: 'Week 1', children: [{ value: 'intro', label: 'Introduction' }, { value: 'reading', label: 'Reading list' }] },
+    { value: 'week-2', label: 'Week 2', description: 'Opens on 8 September' },
+  ] },
+  { value: 'grades', label: 'Grades', disabled: true },
+  { value: 'archive', label: 'Archive', hasChildren: true },
+]
+/** Fails on the first try, so every demo shows the retry row. */
+export function createArchiveLoader() {
+  let attempts = 0
+  return async (): Promise<TreeItem[]> => {
+    await new Promise(resolve => { setTimeout(resolve, 600) })
+    if (++attempts === 1) throw new Error('The archive is offline')
+    return [{ value: 'archive-2025', label: 'Course 2025' }, { value: 'archive-2024', label: 'Course 2024' }]
+  }
+}
 export const calendarRange = { locale: 'en-US', defaultValue: '2026-09-15', min: '2026-09-07', max: '2026-10-30' }
 export const inviteCode = 'COURSE-2026'

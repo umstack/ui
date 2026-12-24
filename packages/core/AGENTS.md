@@ -9,7 +9,7 @@ the Web Components and framework adapters.
 - `src/types.ts`: shared appearance and component value types.
 - `src/css/`: component styles, `--um-*` theme tokens, animations, and preflight.
 - `src/index.ts`: public utility/type exports; it imports no CSS.
-- `src/collection.ts`, `src/autocomplete*.ts`, `src/checkbox-group.ts`, and
+- `src/collection.ts`, `src/tree.ts`, `src/autocomplete*.ts`, `src/checkbox-group.ts`, and
   `src/pagination.ts`: shared selection, navigation, and form state.
 - `src/date.ts`, `src/date-field.ts`, and `src/calendar.ts`: date parsing,
   segmented fields, and calendar state.
@@ -20,7 +20,7 @@ the Web Components and framework adapters.
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, and disabled Accordion items.
+  components, media queries, Snippet copy, TreeView, and disabled Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.
 

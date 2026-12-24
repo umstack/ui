@@ -65,3 +65,4 @@ declare module '@umstack/core/css/key-value';
 declare module '@umstack/core/css/banner';
 declare module '@umstack/core/css/floating-action';
 declare module '@umstack/core/css/sidebar-nav';
+declare module '@umstack/core/css/tree-view';

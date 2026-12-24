@@ -270,6 +270,10 @@
       "types": "./dist/sidebar-nav.d.ts",
       "import": "./dist/sidebar-nav.js"
     },
+    "./tree-view": {
+      "types": "./dist/tree-view.d.ts",
+      "import": "./dist/tree-view.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

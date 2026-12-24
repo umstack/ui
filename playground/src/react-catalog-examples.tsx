@@ -7,6 +7,7 @@ import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
+import { TreeView } from '@umstack/react/tree-view'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { DateInput } from '@umstack/react/date-input'
@@ -30,6 +31,8 @@ import {
   cities,
   courseDetails,
   courses,
+  courseTree,
+  createArchiveLoader,
   inviteCode,
   milestones,
   type CatalogKind,
@@ -396,6 +399,26 @@ function MultiAutocompleteDemo() {
   )
 }
 
+function TreeViewDemo() {
+  const [selected, setSelected] = useState<string[]>(['week-1'])
+  const [loadChildren] = useState(createArchiveLoader)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '24rem' }}>
+      <TreeView
+        label="React course files"
+        items={courseTree}
+        defaultExpandedKeys={['lessons']}
+        selectionMode="multiple"
+        selectedKeys={selected}
+        loadChildren={loadChildren}
+        onSelectionChange={setSelected}
+      />
+      <output aria-live="polite">Selected: {selected.join(', ') || 'none'}</output>
+    </div>
+  )
+}
+
 function CheckboxGroupDemo() {
   const [submitted, setSubmitted] = useState('Not submitted yet')
 
@@ -572,6 +595,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
+    case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
   }
 }

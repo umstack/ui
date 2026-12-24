@@ -26,6 +26,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Menu, MenuItem, MenuSection | ARIA composite: preserve its explicit contract for embedded interactive descendants. Wrapping the whole item in a button would create invalid nested controls. |
 | MenuDivider, Divider | **Changed:** MenuDivider uses `hr` across adapters; Divider already does. |
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
+| TreeView | ARIA composite: HTML has no tree with selection and levels. Use `details` or SidebarNav for a plain disclosure list. |
 | Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |
 | Table, TableHeader, TableBody, TableRow, TableColumn, TableCell, TableFooter | Native table structure, with layout containers only outside the table. |
 | Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenu, NavbarMenuToggle | Semantic page/header containers and native toggle buttons; retain links supplied as content. |

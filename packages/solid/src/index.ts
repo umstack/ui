@@ -263,6 +263,8 @@ export type { FloatingActionProps } from './floating-action.js'
 
 export { SidebarNav, SidebarNavGroup } from './sidebar-nav.js'
 export type { SidebarNavProps, SidebarNavGroupProps } from './sidebar-nav.js'
+export { TreeView } from './tree-view.js'
+export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 
 export {
   useMediaQuery,

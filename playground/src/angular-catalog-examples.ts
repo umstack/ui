@@ -33,6 +33,7 @@ import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
+import { UmTreeView } from '@umstack/angular/tree-view'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import {
   calendarRange,
@@ -40,6 +41,8 @@ import {
   cities,
   courseDetails,
   courses,
+  courseTree,
+  createArchiveLoader,
   inviteCode,
   milestones,
 } from './catalog-example-data'
@@ -445,6 +448,30 @@ Component({
   `,
 })(MultiAutocompleteHost)
 
+class TreeViewHost {
+  readonly items = courseTree
+  readonly expanded = ['lessons']
+  readonly loadChildren = createArchiveLoader()
+  readonly selected = signal<string[]>(['week-1'])
+}
+Component({
+  standalone: true,
+  imports: [UmTreeView],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+      <um-tree-view
+        label="Angular course files"
+        selectionMode="multiple"
+        [items]="items"
+        [defaultExpandedKeys]="expanded"
+        [loadChildren]="loadChildren"
+        [(selectedKeys)]="selected"
+      />
+      <output aria-live="polite">Selected: {{ selected().length ? selected().join(', ') : 'none' }}</output>
+    </div>
+  `,
+})(TreeViewHost)
+
 class CheckboxGroupHost {
   readonly courses = courses
   readonly defaultSelected = [courses[0].toLowerCase()]
@@ -635,6 +662,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   calendar: CalendarHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
+  'tree-view': TreeViewHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
   hooks: HooksHost,

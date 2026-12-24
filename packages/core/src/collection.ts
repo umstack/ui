@@ -4,6 +4,8 @@ export interface CollectionItem {
   key: string
   textValue: string
   disabled?: boolean
+  /** Keeps its selection, but ranges and select-all skip it. Used for collapsed tree items. */
+  hidden?: boolean
 }
 
 export interface CollectionOptions {
@@ -101,14 +103,14 @@ export class CollectionState {
     for (const key of this.selectedKeys) { if (this.isDisabled(key)) next.add(key) }
     for (let index = Math.min(start, end); index <= Math.max(start, end); index++) {
       const key = this.orderedKeys[index]!
-      if (!this.isDisabled(key)) next.add(key)
+      if (!this.isDisabled(key) && !this.items.get(key)!.hidden) next.add(key)
     }
     return this.accept(next)
   }
 
   toggleAll(): string[] | undefined {
     if (this.mode !== 'multiple' || this.options.disabled) return
-    const keys = this.orderedKeys.filter(key => !this.isDisabled(key))
+    const keys = this.orderedKeys.filter(key => !this.isDisabled(key) && !this.items.get(key)!.hidden)
     const next = new Set(this.selectedKeys)
     const clear = keys.every(key => next.has(key)) && !this.options.disallowEmptySelection
     for (const key of keys) { if (clear) next.delete(key); else next.add(key) }

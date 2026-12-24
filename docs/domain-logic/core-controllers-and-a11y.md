@@ -19,6 +19,7 @@ zero framework imports.
 | --- | --- | --- |
 | `DialogController` | `packages/core/src/dialog.ts:46-185` | Shared native `<dialog>` lifecycle across **all 7 adapters**: `showModal()`, dynamic Tab-stop trapping (with native radio-group collapse; `dialog.ts:22-43`), backdrop drag-guard (`pointerdown` + `click` outside rect; `dialog.ts:76-86`), `method="dialog"` form interception (`dialog.ts:87-95`), `[data-dialog-close]` actions, automatic heading/body ARIA association via `MutationObserver` (`dialog.ts:106-107,166-184`), and focus restoration (`dialog.ts:157-161`). |
 | `CollectionState`, `CollectionTypeahead`, `CollectionController` | `packages/core/src/collection.ts:25-315` | Keyed selection (`none`/`single`/`multiple`), O(1) key-to-position map for range selection (`collection.ts:30,94-107`), `disallowEmptySelection`, 500ms accent-insensitive buffered typeahead (`collection.ts:120-138`), roving tabindex, and menu/listbox disabled semantics (disabled menu items focusable without activation; disabled listbox options skipped). |
+| `TreeState`, `TreeController` | `packages/core/src/tree.ts` | Expansion, keyed selection over `CollectionState`, on-demand branches (loading, error with retry, loaded), and one tab stop. `TreeState.rows` is the flat list of visible rows, with their ARIA attributes, that every adapter renders. `load()` runs only after rendering and aborts work for removed items. |
 | `AutocompleteState`, `AutocompleteController` | `packages/core/src/autocomplete.ts:56-278`, `packages/core/src/autocomplete-controller.ts:12-190` | Keyed single/multi selection over `CollectionState`, independent input query vs selected label, locale/diacritic filtering, section grouping, fixed-height virtualization (`>50` items default; `autocomplete.ts:102`), hidden selected-key form fields, and synchronous DOM sync before consumer callbacks (`autocomplete.ts:85-92`). |
 | `CheckboxGroupState` | `packages/core/src/checkbox-group.ts:46-98` | Deduplicated controlled/uncontrolled selection, immutable `initial` reset default (`checkbox-group.ts:54-58,79`), native vs `aria` validation (`checkbox-group.ts:82-97`), disabled/readOnly guards. Exposes `CheckboxGroupBinding` for Vue/Svelte/Solid/Remix contexts. |
 | `NativeSelectController` | `packages/core/src/native-select.ts:15-91` | Controlled/uncontrolled value ownership and microtask-deferred native form reset (respecting `event.defaultPrevented`; `native-select.ts:41-47`) over native `<select>` across all 7 adapters. |
@@ -69,7 +70,7 @@ zero framework imports.
      `DropdownItem` (`button type="button"`), `MenuDivider`/`Divider` (`<hr>`), `Table`
      (`<table>`).
    - **ARIA composites (explicit exceptions):** `Menu` (supports interactive descendants),
-     `Listbox` (multi/range selection), `Tabs` (tab/panel relation),
+     `Listbox` (multi/range selection), `TreeView` (levels, expansion, selection), `Tabs` (tab/panel relation),
      `Autocomplete`/`MultiAutocomplete` (filtering + async + chips).
 5. **Deterministic Teardown:** Every DOM controller accepts an `AbortSignal`
    (`DialogController`, `AvatarImageController`, `AvatarGroupController`), returns a cleanup

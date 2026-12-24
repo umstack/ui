@@ -80,6 +80,9 @@ const menu = `<Menu aria-label="File actions">
   </MenuSection>
 </Menu>`
 
+const treeItems = `[{ value: 'lessons', label: 'Lessons', children: [{ value: 'intro', label: 'Introduction' }] }]`
+const treeJson = '[{"value":"lessons","label":"Lessons","children":[{"value":"intro","label":"Introduction"}]}]'
+
 export const examples = [
   {
     components: ['accordion', 'accordion-item'],
@@ -168,6 +171,14 @@ export const examples = [
     components: ['menu', 'menu-item', 'menu-section', 'menu-divider'],
     notes: 'Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. All adapters provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.',
     markup: menu,
+  },
+  {
+    components: ['tree-view'],
+    notes: 'Name the tree and give every item a value that is unique in the whole tree. Set hasChildren and loadChildren to fetch a branch when it opens. Keep custom item content free of controls, and use SidebarNav for site navigation. See the [tree view contract](../tree-view.md).',
+    markup: `<TreeView label="Course files" selectionMode="single" defaultExpandedKeys={['lessons']} items={${treeItems}}></TreeView>`,
+    variants: {
+      web: `<TreeView label="Course files" selection-mode="single" default-expanded-keys='["lessons"]' items='${treeJson}'></TreeView>`,
+    },
   },
   {
     components: ['sidebar-nav', 'sidebar-nav-group'],

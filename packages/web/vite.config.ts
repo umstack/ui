@@ -21,6 +21,7 @@ export default defineConfig({
         'elements/um-banner': resolve(import.meta.dirname, 'src/elements/um-banner.ts'),
         'elements/um-floating-action': resolve(import.meta.dirname, 'src/elements/um-floating-action.ts'),
         'elements/um-sidebar-nav': resolve(import.meta.dirname, 'src/elements/um-sidebar-nav.ts'),
+        'elements/um-tree-view': resolve(import.meta.dirname, 'src/elements/um-tree-view.ts'),
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),
         'elements/um-date-input': resolve(import.meta.dirname, 'src/elements/um-date-input.ts'),

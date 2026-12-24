@@ -1,0 +1,107 @@
+@layer components {
+  .tree-view {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+  }
+
+  .tree-view-items { min-inline-size: 0; padding: 0.25rem; outline: none; }
+  .tree-view-items[hidden] { display: none; }
+
+  .tree-view-item {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline: calc(0.25rem + (var(--tree-view-level, 1) - 1) * 1.25rem) 0.5rem;
+    border-radius: var(--um-radius-small);
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 100ms;
+
+    &:hover { background-color: var(--um-default-100); }
+    &[data-selected="true"] {
+      background-color: var(--um-primary);
+      color: var(--um-primary-foreground);
+    }
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+    }
+    &[data-kind="error"] { color: var(--um-danger-600); }
+    &[data-kind="loading"] { color: var(--um-default-500); cursor: default; }
+    /* Rows touch each other, so the shared outer outline would be covered. */
+    &:focus-visible { outline-offset: -2px; }
+    /* The shared focus color equals the selected background. */
+    &[data-selected="true"]:focus-visible { outline-color: var(--um-primary-foreground) !important; }
+  }
+
+  /* Leaves keep the empty slot so labels line up with their expandable siblings. */
+  .tree-view-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--um-radius-small);
+  }
+  .tree-view-toggle[data-tree-toggle] {
+    cursor: pointer;
+
+    &::before {
+      content: "";
+      box-sizing: border-box;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-block-end: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      transform: rotate(-45deg);
+      transition: transform var(--um-transition-duration) var(--um-transition-easing);
+    }
+    &:dir(rtl)::before { transform: rotate(45deg); }
+  }
+  .tree-view-item[aria-expanded="true"] > .tree-view-toggle::before { transform: translateY(-25%) rotate(45deg); }
+  .tree-view-item[aria-expanded="true"] > .tree-view-toggle:dir(rtl)::before { transform: translateY(-25%) rotate(-45deg); }
+  .tree-view-item[data-disabled="true"] > .tree-view-toggle { cursor: default; }
+  .tree-view-item[data-kind="loading"] > .tree-view-toggle::before {
+    content: "";
+    box-sizing: border-box;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    border: 2px solid currentColor;
+    border-block-start-color: transparent;
+    border-radius: 50%;
+    animation: var(--um-animation-spinner-linear);
+  }
+
+  .tree-view-content { flex: 1; min-inline-size: 0; overflow-wrap: anywhere; }
+  .tree-view-description {
+    display: block;
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-tiny);
+  }
+  .tree-view-item:hover .tree-view-description { color: var(--um-default-600); }
+  .tree-view-item[data-selected="true"] .tree-view-description { color: inherit; }
+
+  .tree-view-empty { padding: 0.5rem; color: var(--um-default-500); }
+  .tree-view-announcement { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (pointer: coarse) {
+    .tree-view-item { min-block-size: 2.75rem; }
+    .tree-view-toggle { inline-size: 2.25rem; block-size: 2.25rem; }
+  }
+  /* High-contrast modes drop the selected background. */
+  @media (forced-colors: active) {
+    .tree-view-item[data-selected="true"] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+    .tree-view-item[data-selected="true"]:focus-visible { outline-color: HighlightText !important; }
+  }
+}

@@ -28,6 +28,8 @@ export { selectUploadFiles, formatFileSize, uploadRejectionMessage, syncUploadIn
 export type { UploadOptions, RejectedFile, UploadControllerOptions } from './upload.js'
 export { CollectionState, CollectionTypeahead, CollectionController } from './collection.js'
 export type { CollectionItem, CollectionOptions } from './collection.js'
+export { TreeState, TreeController } from './tree.js'
+export type { TreeItem, TreeOptions, TreeRow, TreeRowKind } from './tree.js'
 export { CheckboxGroupState } from './checkbox-group.js'
 export type { CheckboxGroupOptions, CheckboxGroupConfiguration, CheckboxGroupSnapshot, CheckboxGroupBinding } from './checkbox-group.js'
 export { clampPage, pageCount, paginationItems, paginationTarget, paginationKeyTarget, paginationControls } from './pagination.js'

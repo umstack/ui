@@ -902,6 +902,32 @@ form.addEventListener('submit', event => {
 // </um-listbox>`,
   },
   {
+    name: 'TreeView',
+    slug: 'tree-view',
+    category: 'Data Display',
+    description: 'Hierarchical list with keyboard navigation, single or multiple selection, and children loaded on demand.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'TreeItem[] / JSON', default: '[]', description: 'Nested items with a unique value, label, and optional description, textValue, disabled, children, and hasChildren.' },
+      { name: 'label / aria-label / aria-labelledby', type: 'string', description: 'Accessible tree name.' },
+      { name: 'expanded-keys / default-expanded-keys', type: 'string[]', description: 'Open branches. Framework adapters treat expandedKeys as controlled and defaultExpandedKeys as the initial state.' },
+      { name: 'selection-mode', type: "'none' | 'single' | 'multiple'", default: "'none'", description: 'Without selection, activating a branch opens or closes it. Selecting a parent does not select its children.' },
+      { name: 'selected-keys / default-selected-keys', type: 'string[]', description: 'Selected values, including those inside closed or not yet loaded branches.' },
+      { name: 'disabled-keys / disabled', type: 'string[] / boolean', description: 'Block selection, activation, and opening for some items or the whole tree. Disabled items stay reachable by keyboard.' },
+      { name: 'disallow-empty-selection', type: 'boolean', default: 'false', description: 'Prevent clearing the final selected value.' },
+      { name: 'loadChildren', type: '(item, { signal }) => Promise<TreeItem[]>', description: 'Load children when an item with hasChildren opens. A rejected promise shows a retry row. Web: property only.' },
+      { name: 'loading-content / loaded-content / error-content / empty-content', type: 'string', description: 'Visible and announced messages for loading states and an empty tree.' },
+      { name: 'renderItem', type: '(item, row) => content', description: 'Custom item content without interactive controls. Vue: item slot. Svelte: renderItem snippet. Angular: #item template.' },
+      { name: 'um-expanded-change', type: 'CustomEvent<{ expandedKeys: string[] }>', description: 'Branches opened or closed by the user. React, Remix, Svelte, and Solid: onExpandedChange(keys).' },
+      { name: 'um-selection-change', type: 'CustomEvent<{ selectedKeys: string[] }>', description: 'One notification per changed user selection. Remix: onSelectionChange(keys).' },
+      { name: 'um-action', type: 'CustomEvent<{ key: string }>', description: 'Activation via click, Enter, or Space. Remix: onAction(key).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-tree-view label="Course files" selection-mode="single" expanded-keys='["lessons"]'
+//   items='[{"value":"lessons","label":"Lessons","children":[{"value":"intro","label":"Introduction"}]}]'></um-tree-view>`,
+  },
+  {
     name: 'Table',
     slug: 'table',
     category: 'Data Display',

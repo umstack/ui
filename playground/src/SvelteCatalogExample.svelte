@@ -5,6 +5,7 @@
   import { Banner } from '@umstack/svelte/banner'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
+  import { TreeView } from '@umstack/svelte/tree-view'
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { DateInput } from '@umstack/svelte/date-input'
@@ -28,6 +29,8 @@
     cities,
     courseDetails,
     courses,
+    courseTree,
+    createArchiveLoader,
     inviteCode,
     milestones,
     type CatalogKind,
@@ -53,6 +56,8 @@
   let calendarValue = $state(calendarRange.defaultValue)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
+  let selectedFiles = $state(['week-1'])
+  const loadArchive = createArchiveLoader()
   let page = $state(1)
 
   let hookStatus = $state('Ready')
@@ -352,6 +357,18 @@
       }}
     />
     <output aria-live="polite">{result || `Selected: ${selectedCities.join(', ')}`}</output>
+  </div>
+{:else if kind === 'tree-view'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+    <TreeView
+      label="Svelte course files"
+      items={courseTree}
+      defaultExpandedKeys={['lessons']}
+      selectionMode="multiple"
+      loadChildren={loadArchive}
+      bind:selectedKeys={selectedFiles}
+    />
+    <output aria-live="polite">Selected: {selectedFiles.join(', ') || 'none'}</output>
   </div>
 {:else if kind === 'checkbox-group'}
   <div style="display:grid;gap:0.75rem">

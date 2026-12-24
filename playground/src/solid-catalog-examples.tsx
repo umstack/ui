@@ -7,6 +7,7 @@ import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
+import { TreeView } from '@umstack/solid/tree-view'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { DateInput } from '@umstack/solid/date-input'
@@ -30,6 +31,8 @@ import {
   cities,
   courseDetails,
   courses,
+  courseTree,
+  createArchiveLoader,
   inviteCode,
   milestones,
   type CatalogKind,
@@ -381,6 +384,26 @@ function MultiAutocompleteDemo() {
   )
 }
 
+function TreeViewDemo() {
+  const [selected, setSelected] = createSignal<string[]>(['week-1'])
+  const loadChildren = createArchiveLoader()
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '24rem' }}>
+      <TreeView
+        label="Solid course files"
+        items={courseTree}
+        defaultExpandedKeys={['lessons']}
+        selectionMode="multiple"
+        selectedKeys={selected()}
+        loadChildren={loadChildren}
+        onSelectionChange={setSelected}
+      />
+      <output aria-live="polite">Selected: {selected().join(', ') || 'none'}</output>
+    </div>
+  )
+}
+
 function CheckboxGroupDemo() {
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
 
@@ -552,6 +575,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sidebar-nav'}><SidebarNavDemo /></Match>
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
+      <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
