@@ -109,7 +109,6 @@
             id={entry.id}
             class="command-palette-item"
             role="option"
-            aria-label={entry.item.label}
             aria-describedby={entry.descriptionId}
             aria-keyshortcuts={entry.ariaKeyShortcuts}
             aria-selected={entry.active}
@@ -126,7 +125,7 @@
             {/if}
             <span class="command-palette-content">
               <span class="command-palette-label">{entry.item.label}</span>
-              {#if entry.descriptionId}<span id={entry.descriptionId} class="command-palette-description">{entry.item.description}</span>{/if}
+              {#if entry.descriptionId}<span id={entry.descriptionId} class="command-palette-description" aria-hidden="true">{entry.item.description}</span>{/if}
             </span>
             {#if entry.shortcutKeys.length}
               <span class="command-palette-shortcut" aria-hidden="true">

@@ -109,7 +109,6 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
                   id={id}
                   className="command-palette-item"
                   role="option"
-                  aria-label={item.label}
                   aria-describedby={descriptionId}
                   aria-keyshortcuts={ariaKeyShortcuts}
                   aria-selected={active}
@@ -120,7 +119,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
                   {icon && <span className="command-palette-icon" aria-hidden="true">{icon}</span>}
                   <span className="command-palette-content">
                     <span className="command-palette-label">{item.label}</span>
-                    {descriptionId && <span id={descriptionId} className="command-palette-description">{item.description}</span>}
+                    {descriptionId && <span id={descriptionId} className="command-palette-description" aria-hidden="true">{item.description}</span>}
                   </span>
                   {shortcutKeys.length > 0 && (
                     <span className="command-palette-shortcut" aria-hidden="true">

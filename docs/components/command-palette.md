@@ -65,6 +65,8 @@ Pass `filter={false}`, load on the query event, and set `loading` while a reques
 
 Focus stays in the search field, which is a combobox that points to the active option with `aria-activedescendant`. Up and Down wrap, Page Up and Page Down move by ten, and Home and End go to the first and last command. Enter runs the active command. It is ignored during IME composition and while the key is held down. Escape, the backdrop and the close button close the palette, and focus returns to the previous element.
 
+The accessible name of a result is its label. The description is announced as its description, and the shortcut through `aria-keyshortcuts`. A custom icon is decorative.
+
 A status region announces the loading, empty and result-count texts. Hovering with a mouse moves the highlight; touch does not.
 
 ## Limits

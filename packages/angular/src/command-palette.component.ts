@@ -94,7 +94,6 @@ let nextCommandPaletteId = 0
                 class="command-palette-item"
                 role="option"
                 [attr.id]="entry.id"
-                [attr.aria-label]="entry.item.label"
                 [attr.aria-describedby]="entry.descriptionId ?? null"
                 [attr.aria-keyshortcuts]="entry.ariaKeyShortcuts ?? null"
                 [attr.aria-selected]="entry.active"
@@ -116,7 +115,7 @@ let nextCommandPaletteId = 0
                 <span class="command-palette-content">
                   <span class="command-palette-label">{{ entry.item.label }}</span>
                   @if (entry.descriptionId) {
-                    <span [attr.id]="entry.descriptionId" class="command-palette-description">{{ entry.item.description }}</span>
+                    <span [attr.id]="entry.descriptionId" class="command-palette-description" aria-hidden="true">{{ entry.item.description }}</span>
                   }
                 </span>
                 @if (entry.shortcutKeys.length) {

@@ -215,7 +215,6 @@ export class UmCommandPalette extends HTMLElement {
     const node = create('div', 'command-palette-item')
     node.id = entry.id
     node.setAttribute('role', 'option')
-    node.setAttribute('aria-label', item.label)
     setOptional(node, 'aria-describedby', entry.descriptionId)
     setOptional(node, 'aria-keyshortcuts', entry.ariaKeyShortcuts)
     node.setAttribute('aria-disabled', String(entry.disabled))
@@ -234,6 +233,7 @@ export class UmCommandPalette extends HTMLElement {
     if (entry.descriptionId) {
       const description = create('span', 'command-palette-description')
       description.id = entry.descriptionId
+      description.setAttribute('aria-hidden', 'true')
       description.textContent = item.description!
       content.append(description)
     }

@@ -37,7 +37,7 @@ it('follows items edited in place and renders the icon slot', async () => {
   items[0]!.label = 'Renamed'
   await nextTick()
   const option = host.querySelector('[role="option"]')!
-  expect(option.getAttribute('aria-label')).toBe('Renamed')
+  expect(option.querySelector('.command-palette-label')!.textContent).toBe('Renamed')
   expect(option.querySelector('.command-palette-icon')!.textContent!.trim()).toBe('icon-a')
   app.unmount()
   host.remove()

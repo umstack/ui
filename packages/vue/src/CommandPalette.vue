@@ -118,7 +118,6 @@ onBeforeUnmount(() => {
           :key="entry.id"
           class="command-palette-item"
           role="option"
-          :aria-label="entry.item.label"
           :aria-describedby="entry.descriptionId"
           :aria-keyshortcuts="entry.ariaKeyShortcuts"
           :aria-selected="entry.active"
@@ -133,7 +132,7 @@ onBeforeUnmount(() => {
           </span>
           <span class="command-palette-content">
             <span class="command-palette-label">{{ entry.item.label }}</span>
-            <span v-if="entry.descriptionId" :id="entry.descriptionId" class="command-palette-description">{{ entry.item.description }}</span>
+            <span v-if="entry.descriptionId" :id="entry.descriptionId" class="command-palette-description" aria-hidden="true">{{ entry.item.description }}</span>
           </span>
           <span v-if="entry.shortcutKeys.length" class="command-palette-shortcut" aria-hidden="true">
             <kbd v-for="key in entry.shortcutKeys" :key="key" class="kbd" data-size="sm">{{ key }}</kbd>

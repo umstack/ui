@@ -77,7 +77,6 @@ export function CommandPalette(props: CommandPaletteProps) {
         id={entry().id}
         class="command-palette-item"
         role="option"
-        aria-label={entry().item.label}
         aria-describedby={entry().descriptionId}
         aria-keyshortcuts={entry().ariaKeyShortcuts}
         aria-selected={entry().active ? 'true' : 'false'}
@@ -89,7 +88,7 @@ export function CommandPalette(props: CommandPaletteProps) {
         <span class="command-palette-content">
           <span class="command-palette-label">{entry().item.label}</span>
           <Show when={entry().descriptionId}>
-            <span id={entry().descriptionId} class="command-palette-description">{entry().item.description}</span>
+            <span id={entry().descriptionId} class="command-palette-description" aria-hidden="true">{entry().item.description}</span>
           </Show>
         </span>
         <Show when={entry().shortcutKeys.length}>

@@ -11,9 +11,6 @@
     gap: 0.75rem;
     padding: 0.75rem 1rem;
     border-block-end: 1px solid var(--um-divider);
-
-    /* The dialog edge clips an outline, and the caret already shows focus in the only text field. */
-    &:has(.command-palette-input:focus-visible) { border-block-end-color: var(--um-focus); }
   }
 
   .command-palette-search-icon {
@@ -26,9 +23,9 @@
   .command-palette-input {
     flex: 1;
     min-inline-size: 0;
-    padding: 0.25rem 0;
+    padding: 0.25rem 0.5rem;
     border: 0;
-    outline: none;
+    border-radius: var(--um-radius-small);
     background: transparent;
     color: var(--um-foreground);
     font: inherit;

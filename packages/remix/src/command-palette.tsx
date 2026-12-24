@@ -63,13 +63,13 @@ export function CommandPalette(handle: Handle<CommandPaletteProps>) {
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={item.icon} /></svg>
                 )
                 return (
-                  <div key={item.value} id={id} class="command-palette-item" role="option" aria-label={item.label} aria-describedby={descriptionId}
+                  <div key={item.value} id={id} class="command-palette-item" role="option" aria-describedby={descriptionId}
                     aria-keyshortcuts={ariaKeyShortcuts} aria-selected={active} aria-disabled={disabled}
                     data-active={active ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined}>
                     {icon && <span class="command-palette-icon" aria-hidden="true">{icon}</span>}
                     <span class="command-palette-content">
                       <span class="command-palette-label">{item.label}</span>
-                      {descriptionId && <span id={descriptionId} class="command-palette-description">{item.description}</span>}
+                      {descriptionId && <span id={descriptionId} class="command-palette-description" aria-hidden="true">{item.description}</span>}
                     </span>
                     {shortcutKeys.length > 0 && <span class="command-palette-shortcut" aria-hidden="true">
                       {shortcutKeys.map(key => <kbd key={key} class="kbd" data-size="sm">{key}</kbd>)}

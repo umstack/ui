@@ -32,10 +32,16 @@ export function commandPaletteContract(
     const input = () => host.querySelector<HTMLInputElement>('[role="combobox"]')!
     const list = () => host.querySelector<HTMLElement>('[role="listbox"]')!
     const options = () => [...host.querySelectorAll<HTMLElement>('[role="option"]')]
-    const names = () => options().map(option => option.getAttribute('aria-label'))
+    // The accessible name comes from content, so everything except the label must stay hidden.
+    const accessibleName = (option: Element | null) => {
+      const copy = option?.cloneNode(true) as Element | undefined
+      copy?.querySelectorAll('[aria-hidden="true"]').forEach(node => node.remove())
+      return copy?.textContent?.trim()
+    }
+    const names = () => options().map(accessibleName)
     const active = () => {
       const id = input().getAttribute('aria-activedescendant')
-      return id ? document.getElementById(id)?.getAttribute('aria-label') : undefined
+      return id ? accessibleName(document.getElementById(id)) : undefined
     }
     const status = () => host.querySelector('[role="status"]')!.textContent!.trim()
 
@@ -128,7 +134,10 @@ export function commandPaletteContract(
       expect([...create!.querySelectorAll('kbd')].map(key => key.textContent)).toEqual(['Ctrl', 'N'])
       expect(create!.getAttribute('aria-keyshortcuts')).toBe('Control+N')
       expect(archive!.getAttribute('aria-disabled')).toBe('true')
-      expect(document.getElementById(profile!.getAttribute('aria-describedby')!)!.textContent).toBe('Імʼя та пошта')
+      const description = document.getElementById(profile!.getAttribute('aria-describedby')!)!
+      expect(description.textContent).toBe('Імʼя та пошта')
+      // An explicit label would leave out visible text, which fails WCAG 2.5.3.
+      expect(profile!.hasAttribute('aria-label')).toBe(false)
     })
 
     it('moves the announced result with the arrow keys, skips disabled commands and keeps focus in the field', async () => {
