@@ -334,6 +334,11 @@
       "svelte": "./dist/sidebar-nav.js",
       "import": "./dist/sidebar-nav.js"
     },
+    "./command-palette": {
+      "types": "./dist/command-palette.d.ts",
+      "svelte": "./dist/command-palette.js",
+      "import": "./dist/command-palette.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

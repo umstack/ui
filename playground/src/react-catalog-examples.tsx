@@ -14,6 +14,7 @@ import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
+import { CommandPalette } from '@umstack/react/command-palette'
 import {
   useAnnouncer,
   useCopy,
@@ -28,6 +29,7 @@ import {
 import {
   calendarRange,
   cities,
+  commands,
   courseDetails,
   courses,
   inviteCode,
@@ -451,6 +453,25 @@ function PaginationDemo() {
   )
 }
 
+function CommandPaletteDemo() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('No command yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Open React commands</button>
+      <CommandPalette
+        label="React course commands"
+        items={commands}
+        open={open}
+        onOpenChange={setOpen}
+        onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
 function HooksDemo() {
   const [lastEvent, setLastEvent] = useState('Ready')
   const disclosure = useDisclosure({
@@ -572,6 +593,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
+    case 'command-palette': return <CommandPaletteDemo />
     case 'hooks': return <HooksDemo />
   }
 }

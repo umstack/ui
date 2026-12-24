@@ -39,6 +39,38 @@ function parseHotkey(hotkey: string): ParsedHotkey {
   }
 }
 
+export interface HotkeyHint {
+  /** One visible label per key, in the order the platform writes them. */
+  keys: string[]
+  /** Value for `aria-keyshortcuts`. */
+  ariaKeyShortcuts: string
+}
+
+const keyNames: Record<string, [label: string, aria: string]> = {
+  ' ': ['Space', 'Space'], '+': ['+', 'Plus'], escape: ['Esc', 'Escape'], enter: ['↵', 'Enter'], tab: ['Tab', 'Tab'],
+  backspace: ['⌫', 'Backspace'], delete: ['Del', 'Delete'], home: ['Home', 'Home'], end: ['End', 'End'],
+  pageup: ['PgUp', 'PageUp'], pagedown: ['PgDn', 'PageDown'],
+  arrowup: ['↑', 'ArrowUp'], arrowdown: ['↓', 'ArrowDown'], arrowleft: ['←', 'ArrowLeft'], arrowright: ['→', 'ArrowRight'],
+}
+
+/** Labels for a combination in `bindHotkey` syntax. Reads the platform, so call it in the browser. */
+export function describeHotkey(hotkey: string): HotkeyHint {
+  const { key, ctrl, meta, alt, shift } = parseHotkey(hotkey)
+  const apple = isApple()
+  const [label, aria] = keyNames[key] ?? [key.toUpperCase(), key.toUpperCase()]
+  const modifiers: [held: boolean, label: string, aria: string][] = [
+    [ctrl, apple ? '⌃' : 'Ctrl', 'Control'],
+    [alt, apple ? '⌥' : 'Alt', 'Alt'],
+    [shift, apple ? '⇧' : 'Shift', 'Shift'],
+    [meta, apple ? '⌘' : 'Meta', 'Meta'],
+  ]
+  const held = modifiers.filter(([isHeld]) => isHeld)
+  return {
+    keys: [...held.map(([, name]) => name), label],
+    ariaKeyShortcuts: [...held.map(([, , name]) => name), aria].join('+'),
+  }
+}
+
 function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   if (event.ctrlKey !== hotkey.ctrl || event.metaKey !== hotkey.meta || event.altKey !== hotkey.alt) return false
   const key = event.key.toLowerCase()

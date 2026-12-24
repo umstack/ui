@@ -14,6 +14,7 @@ import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
+import { CommandPalette } from '@umstack/solid/command-palette'
 import {
   useAnnouncer,
   useCopy,
@@ -28,6 +29,7 @@ import {
 import {
   calendarRange,
   cities,
+  commands,
   courseDetails,
   courses,
   inviteCode,
@@ -432,6 +434,25 @@ function PaginationDemo() {
   )
 }
 
+function CommandPaletteDemo() {
+  const [open, setOpen] = createSignal(false)
+  const [status, setStatus] = createSignal('No command yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Open Solid commands</button>
+      <CommandPalette
+        label="Solid course commands"
+        items={commands}
+        open={open()}
+        onOpenChange={setOpen}
+        onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
+      />
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
 function HooksDemo() {
   const [lastEvent, setLastEvent] = createSignal('Ready')
   const disclosure = useDisclosure({
@@ -555,6 +576,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
+      <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
     </Switch>
   )

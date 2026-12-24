@@ -1,10 +1,10 @@
-import type { AutocompleteItem, SemanticColor } from '@umstack/core'
+import type { AutocompleteItem, CommandItem, SemanticColor } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'hooks'
+  | 'checkbox-group' | 'pagination' | 'command-palette' | 'hooks'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -24,6 +24,13 @@ export const cities: AutocompleteItem[] = [
   { value: 'lviv', label: 'Lviv' },
   { value: 'odesa', label: 'Odesa' },
   { value: 'kharkiv', label: 'Kharkiv' },
+]
+export const commands: CommandItem[] = [
+  { value: 'new-course', label: 'New course', section: 'Create', shortcut: 'mod+shift+n', icon: 'M12 5v14M5 12h14', keywords: ['add', 'class'] },
+  { value: 'invite', label: 'Invite students', section: 'Create', description: 'Send a course code by email', icon: 'M4 6h16v12H4ZM4 7l8 6 8-6' },
+  { value: 'gradebook', label: 'Open gradebook', section: 'Go to', shortcut: 'g', icon: 'M5 4h14v16H5ZM9 4v16', keywords: ['marks', 'scores'] },
+  { value: 'schedule', label: 'Open schedule', section: 'Go to', icon: 'M4 6h16v14H4ZM4 10h16M8 3v4M16 3v4', keywords: ['calendar', 'timetable'] },
+  { value: 'archive', label: 'Archive course', section: 'Manage', description: 'Only course owners can archive', disabled: true },
 ]
 export const calendarRange = { locale: 'en-US', defaultValue: '2026-09-15', min: '2026-09-07', max: '2026-10-30' }
 export const inviteCode = 'COURSE-2026'

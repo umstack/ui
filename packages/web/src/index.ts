@@ -111,6 +111,9 @@ export { UmKeyValue, UmKeyValueItem } from './elements/um-key-value.js'
 export { UmBanner } from './elements/um-banner.js'
 export { UmFloatingAction } from './elements/um-floating-action.js'
 export { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
+export { UmCommandPalette } from './elements/um-command-palette.js'
+export type { CommandIconRenderer } from './elements/um-command-palette.js'
+export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export type {
   LayoutAlign,
   LayoutJustify,

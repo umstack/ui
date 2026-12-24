@@ -67,7 +67,7 @@ application descriptions remain attached.
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
 | Collections | Table, Listbox, Menu, Dropdown and compound parts | Native table structure or collection roles, headers, names, disabled items |
-| Overlays | Modal, Drawer, AlertDialog, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |
+| Overlays | Modal, Drawer, AlertDialog, CommandPalette, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |
 | Feedback | Alert, Toast, ToastRegion, Spinner, Progress, ProgressCircle, EmptyState, Stat | Meaningful status text; avoid repeated or redundant announcements |
 | Content and layout | Avatar, AvatarGroup, User, Image, Badge, Chip, Card, Code, Kbd, Snippet, ScrollShadow, Divider, Spacer, Skeleton and compound parts | Useful image alternatives, decorative hiding where appropriate, visible focus for interactive content |
 

@@ -270,6 +270,8 @@ export type { FloatingActionProps } from './floating-action.js'
 
 export { SidebarNav, SidebarNavGroup } from './sidebar-nav.js'
 export type { SidebarNavProps, SidebarNavGroupProps } from './sidebar-nav.js'
+export { CommandPalette } from './command-palette.js'
+export type { CommandPaletteProps, CommandItem } from './command-palette.js'
 
 export {
   useMediaQuery,

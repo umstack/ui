@@ -97,7 +97,8 @@
     "./css/key-value": "./dist/key-value.css",
     "./css/banner": "./dist/banner.css",
     "./css/floating-action": "./dist/floating-action.css",
-    "./css/sidebar-nav": "./dist/sidebar-nav.css"
+    "./css/sidebar-nav": "./dist/sidebar-nav.css",
+    "./css/command-palette": "./dist/command-palette.css"
   },
   "sideEffects": [
     "*.css"

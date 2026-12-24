@@ -20,6 +20,7 @@ zero framework imports.
 | `DialogController` | `packages/core/src/dialog.ts:46-185` | Shared native `<dialog>` lifecycle across **all 7 adapters**: `showModal()`, dynamic Tab-stop trapping (with native radio-group collapse; `dialog.ts:22-43`), backdrop drag-guard (`pointerdown` + `click` outside rect; `dialog.ts:76-86`), `method="dialog"` form interception (`dialog.ts:87-95`), `[data-dialog-close]` actions, automatic heading/body ARIA association via `MutationObserver` (`dialog.ts:106-107,166-184`), and focus restoration (`dialog.ts:157-161`). |
 | `CollectionState`, `CollectionTypeahead`, `CollectionController` | `packages/core/src/collection.ts:25-315` | Keyed selection (`none`/`single`/`multiple`), O(1) key-to-position map for range selection (`collection.ts:30,94-107`), `disallowEmptySelection`, 500ms accent-insensitive buffered typeahead (`collection.ts:120-138`), roving tabindex, and menu/listbox disabled semantics (disabled menu items focusable without activation; disabled listbox options skipped). |
 | `AutocompleteState`, `AutocompleteController` | `packages/core/src/autocomplete.ts:56-278`, `packages/core/src/autocomplete-controller.ts:12-190` | Keyed single/multi selection over `CollectionState`, independent input query vs selected label, locale/diacritic filtering, section grouping, fixed-height virtualization (`>50` items default; `autocomplete.ts:102`), hidden selected-key form fields, and synchronous DOM sync before consumer callbacks (`autocomplete.ts:85-92`). |
+| `CommandPaletteState`, `CommandPaletteController` | `packages/core/src/command-palette.ts`, `packages/core/src/search-text.ts` | Command palette in all 7 adapters. The state is read during rendering; renderers call `commit(options)` after each render. Composes `DialogController` and `bindHotkey`, resets the query at each opening, and closes with focus restored before `onAction`. `foldSearchText` ignores case, stress marks and apostrophes and keeps `й`/`ї` apart from `и`/`і` ([contract](../components/command-palette.md)). |
 | `CheckboxGroupState` | `packages/core/src/checkbox-group.ts:46-98` | Deduplicated controlled/uncontrolled selection, immutable `initial` reset default (`checkbox-group.ts:54-58,79`), native vs `aria` validation (`checkbox-group.ts:82-97`), disabled/readOnly guards. Exposes `CheckboxGroupBinding` for Vue/Svelte/Solid/Remix contexts. |
 | `NativeSelectController` | `packages/core/src/native-select.ts:15-91` | Controlled/uncontrolled value ownership and microtask-deferred native form reset (respecting `event.defaultPrevented`; `native-select.ts:41-47`) over native `<select>` across all 7 adapters. |
 | `DateFieldState`, `CalendarState`, `date.ts`, `date-picker-grid.ts` | `packages/core/src/date-field.ts:40-274`, `packages/core/src/calendar.ts:35-180`, `packages/core/src/date.ts:20-56`, `packages/core/src/date-picker-grid.ts:15-94` | `@internationalized/date`-backed segmented date/time editing (`year`/`month`/`day`/`hour`/`minute`/`second`/`dayPeriod`), localized numerals, multi-month calendar grid, min/max/unavailable bounds, plus lightweight grid helpers for simpler adapter DatePickers. |
@@ -70,7 +71,8 @@ zero framework imports.
      (`<table>`).
    - **ARIA composites (explicit exceptions):** `Menu` (supports interactive descendants),
      `Listbox` (multi/range selection), `Tabs` (tab/panel relation),
-     `Autocomplete`/`MultiAutocomplete` (filtering + async + chips).
+     `Autocomplete`/`MultiAutocomplete` (filtering + async + chips), `CommandPalette` (combobox and
+     listbox inside a native `<dialog>`).
 5. **Deterministic Teardown:** Every DOM controller accepts an `AbortSignal`
    (`DialogController`, `AvatarImageController`, `AvatarGroupController`), returns a cleanup
    callback (`bindToastTimer`, `NativeSelectController`, `describeTooltipTrigger`,
@@ -97,7 +99,8 @@ zero framework imports.
 - **Reusable cross-adapter contract test suites (`packages/core/test-support/`):**
 `accordion-disabled.ts`, `application-components-contract.ts`, `checkbox-group-contract.ts`,
 `date-collection-contract.ts`, `hooks-contract.ts`, `layout-components-contract.ts`,
-`media-query-contract.ts`, `pagination-contract.ts`, and `snippet-contract.ts` — shared across
+`media-query-contract.ts`, `pagination-contract.ts`, `snippet-contract.ts`, and
+`command-palette-contract.ts` — shared across
 adapter Vitest suites so parity fixes stay locked in across frameworks.
 
 ## Key Decision Records
@@ -108,4 +111,5 @@ adapter Vitest suites so parity fixes stay locked in across frameworks.
   [2026-11-21-cross-adapter-dialogs.md](../decisions/2026-11-21-cross-adapter-dialogs.md) ·
   [2026-11-22-media-query-hooks.md](../decisions/2026-11-22-media-query-hooks.md) ·
   [2026-12-02-adapter-parity-fixes.md](../decisions/2026-12-02-adapter-parity-fixes.md) ·
-  [2026-12-22-component-and-hook-expansion.md](../decisions/2026-12-22-component-and-hook-expansion.md)
+  [2026-12-22-component-and-hook-expansion.md](../decisions/2026-12-22-component-and-hook-expansion.md) ·
+  [2026-12-24-command-palette.md](../decisions/2026-12-24-command-palette.md)

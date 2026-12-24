@@ -14,6 +14,7 @@ import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
+import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -38,6 +39,7 @@ import {
   calendarRange,
   type CatalogKind,
   cities,
+  commands,
   courseDetails,
   courses,
   inviteCode,
@@ -445,6 +447,29 @@ Component({
   `,
 })(MultiAutocompleteHost)
 
+class CommandPaletteHost {
+  readonly commands = commands
+  readonly open = signal<boolean | undefined>(false)
+  readonly status = signal('No command yet')
+}
+Component({
+  standalone: true,
+  imports: [UmCommandPalette],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" aria-haspopup="dialog" (click)="open.set(true)">Open Angular commands</button>
+      <um-command-palette
+        label="Angular course commands"
+        [items]="commands"
+        [open]="open()"
+        (openChange)="open.set($event)"
+        (action)="status.set('Ran: ' + $event.item.label)"
+      />
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(CommandPaletteHost)
+
 class CheckboxGroupHost {
   readonly courses = courses
   readonly defaultSelected = [courses[0].toLowerCase()]
@@ -637,6 +662,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'multi-autocomplete': MultiAutocompleteHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
+  'command-palette': CommandPaletteHost,
   hooks: HooksHost,
 }
 

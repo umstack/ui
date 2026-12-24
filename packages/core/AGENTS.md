@@ -16,11 +16,14 @@ the Web Components and framework adapters.
 - `src/dialog.ts`, `src/avatar.ts`, `src/upload.ts`, `src/copy-button.ts`,
   `src/toast-timer.ts`, `src/layout.ts`, and `src/ripple.ts`: shared controllers
   and DOM helpers with explicit lifecycle responsibilities.
+- `src/command-palette.ts` and `src/search-text.ts`: command palette state and
+  controller, and the Ukrainian-aware text folding it matches with.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, and disabled Accordion items.
+  components, media queries, Snippet copy, CommandPalette, and disabled
+  Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.
 

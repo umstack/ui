@@ -54,7 +54,7 @@ import {
 import { listPreview, menuPreview } from './collection-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
-import { alertDialogPreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
+import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -108,6 +108,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   modal: withDialogFrameworkPreview(modalPreview, 'modal'),
   'alert-dialog': withDialogFrameworkPreview(alertDialogPreview, 'alert-dialog'),
   drawer: withDialogFrameworkPreview(drawerPreview, 'drawer'),
+  'command-palette': withCatalogPreview(commandPalettePreview, 'command-palette'),
   popover: popoverPreview,
   tooltip: tooltipPreview,
   dropdown: dropdownPreview,

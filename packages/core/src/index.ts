@@ -126,8 +126,17 @@ export * from './stepper.js'
 
 export * from './layout-components.js'
 export { Debouncer } from './debounce.js'
-export { bindHotkey } from './hotkey.js'
-export type { HotkeyOptions } from './hotkey.js'
+export { bindHotkey, describeHotkey } from './hotkey.js'
+export type { HotkeyOptions, HotkeyHint } from './hotkey.js'
+export { CommandPaletteController, CommandPaletteState, commandMatches } from './command-palette.js'
+export type {
+  CommandItem,
+  CommandPaletteElements,
+  CommandPaletteEntry,
+  CommandPaletteGroup,
+  CommandPaletteOptions,
+  CommandPaletteView,
+} from './command-palette.js'
 export { observeInteractOutside } from './interact-outside.js'
 export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'

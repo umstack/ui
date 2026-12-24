@@ -12,6 +12,7 @@
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
+  import { CommandPalette } from '@umstack/svelte/command-palette'
   import {
     useAnnouncer,
     useCopy,
@@ -26,6 +27,7 @@
   import {
     calendarRange,
     cities,
+    commands,
     courseDetails,
     courses,
     inviteCode,
@@ -54,6 +56,7 @@
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let page = $state(1)
+  let paletteOpen = $state(false)
 
   let hookStatus = $state('Ready')
   let hookQuery = $state('')
@@ -352,6 +355,17 @@
       }}
     />
     <output aria-live="polite">{result || `Selected: ${selectedCities.join(', ')}`}</output>
+  </div>
+{:else if kind === 'command-palette'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" aria-haspopup="dialog" onclick={() => { paletteOpen = true }}>Open Svelte commands</button>
+    <CommandPalette
+      label="Svelte course commands"
+      items={commands}
+      bind:open={paletteOpen}
+      onAction={(_, item) => { result = `Ran: ${item.label}` }}
+    />
+    <output aria-live="polite">{result || 'No command yet'}</output>
   </div>
 {:else if kind === 'checkbox-group'}
   <div style="display:grid;gap:0.75rem">

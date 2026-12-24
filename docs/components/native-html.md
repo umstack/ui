@@ -20,6 +20,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | DateInput, Calendar, DatePicker | Native inputs, calendar table, select/button navigation and Popover API. Segmented dates, unavailable dates and international calendars require custom composition; a plain date input would change the contract. |
 | Form | Native `form`. |
 | Modal, Drawer, AlertDialog | Native `dialog` and shared lifecycle/controller. `alertdialog` adds semantics without replacing modal behavior. |
+| CommandPalette | Native `dialog` with the shared controller, a native text input as the combobox, and an ARIA listbox. No native element offers a searchable, grouped list of actions. |
 | Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. Vue and Svelte also use `<details name>` for single selection. |
 | Popover, Tooltip, Dropdown | Native Popover API and native invoker where appropriate. Tooltip retains hover/focus timing and accessible description association. |
 | DropdownItem | **Changed:** native `button type="button"` with real disabled behavior. Content is a label/icon, not another interactive control. |

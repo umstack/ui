@@ -12,6 +12,7 @@ import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
+import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
 import {
   useAnnouncer,
   useCopy,
@@ -26,6 +27,7 @@ import {
 import {
   calendarRange,
   cities,
+  commands,
   courseDetails,
   courses,
   inviteCode,
@@ -166,6 +168,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const calendarValue = ref(calendarRange.defaultValue)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
+  const paletteOpen = ref(false)
   const page = ref(1)
 
   const app = createApp({
@@ -492,6 +495,20 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Selected: ${selectedCities.value.join(', ')}`),
+        ])
+      }
+
+      if (kind === 'command-palette') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', 'aria-haspopup': 'dialog', onClick: () => { paletteOpen.value = true } }, 'Open Vue commands'),
+          h(CommandPalette, {
+            label: 'Vue course commands',
+            items: commands,
+            open: paletteOpen.value,
+            'onUpdate:open': (open: boolean) => { paletteOpen.value = open },
+            onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
         ])
       }
 

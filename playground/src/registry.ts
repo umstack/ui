@@ -1442,6 +1442,32 @@ form.addEventListener('submit', event => {
 // </um-alert-dialog>`,
   },
   {
+    name: 'CommandPalette',
+    slug: 'command-palette',
+    category: 'Overlay',
+    description: 'Searchable list of application commands in a dialog, with sections, shortcut hints, and async results.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'CommandItem[]', description: 'Commands with value, label and optional section, description, keywords, shortcut, icon (24×24 SVG path data) and disabled. Web accepts a JSON attribute or the property.' },
+      { name: 'open / defaultOpen', type: 'boolean', description: 'Controlled or initial visibility. Web uses the open attribute, showModal() and close().' },
+      { name: 'hotkey', type: 'string', description: 'Shortcut that opens and closes the palette, such as mod+k. Nothing is bound when omitted.' },
+      { name: 'filter', type: 'false | (item, query) => boolean', description: 'Replace the built-in matching, or pass false when the items already answer the query. Web: filter="false" or the property.' },
+      { name: 'loading', type: 'boolean', default: 'false', description: 'Show progress and announce the loading text.' },
+      { name: 'closeOnSelect / keep-open', type: 'boolean', default: 'true', description: 'Close before running a command. Web uses keep-open to stay open.' },
+      { name: 'defaultQuery / default-query', type: 'string', default: "''", description: 'Search text each time the palette opens.' },
+      { name: 'locale', type: 'string', description: 'Locale for letter case. Defaults to the browser language.' },
+      { name: 'label / placeholder / emptyContent / loadingContent / closeLabel / formatResults', type: 'string / (count) => string', description: 'Texts shown or announced by the palette. Web attributes use kebab-case.' },
+      { name: 'onAction / um-action', type: '(value, item) => void / CustomEvent', description: 'Runs after the palette closed and restored focus.' },
+      { name: 'onOpenChange / um-open-change', type: '(open) => void / CustomEvent', description: 'Open or close request. Controlled owners decide; the Web event supports preventDefault().' },
+      { name: 'onQueryChange / um-query-change', type: '(query) => void / CustomEvent', description: 'Search text changes, for loading results from a server.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-command-palette id="commands" hotkey="mod+k" label="Course commands"
+//   items='[{"value":"new","label":"New course","section":"Create"}]'></um-command-palette>
+// commands.addEventListener('um-action', event => run(event.detail.value))`,
+  },
+  {
     name: 'Popover',
     slug: 'popover',
     category: 'Overlay',

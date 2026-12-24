@@ -55,6 +55,15 @@ function setOpen(next: boolean) {
   }
 }
 
+const commands = `const commands = [
+  { value: 'new-course', label: 'New course', section: 'Create', shortcut: 'mod+shift+n', icon: 'M12 5v14M5 12h14' },
+  { value: 'gradebook', label: 'Open gradebook', section: 'Go to', keywords: ['marks', 'scores'] },
+  { value: 'archive', label: 'Archive course', section: 'Manage', description: 'Only owners can archive', disabled: true },
+]`
+const angularCommands = commands.replace('const commands', 'readonly commands')
+const paletteExample = (button, palette) => `<button type="button" aria-haspopup="dialog" ${button}>Search commands</button>
+<CommandPalette ${palette} hotkey="mod+k" label="Course commands"`
+
 const popoverDetails = '<p>The enrollment deadline is Friday.</p>'
 const dropdownItems = `<DropdownItem>View course</DropdownItem>
   <DropdownItem disabled>Archive course</DropdownItem>`
@@ -83,6 +92,46 @@ export const examples = [
     notes: 'Focus the safer action first. This confirmation requires an explicit choice. Handle the action value through the adapter’s close API to apply changes in your application.',
     alert: true,
   }),
+  {
+    components: ['command-palette'],
+    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
+    markup: `${paletteExample('onClick={() => setOpen(true)}', 'items={commands} open={open} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
+    variants: {
+      web: `${paletteExample('id="open-commands"', 'id="commands"')}></CommandPalette>`,
+      remix: `${paletteExample("mix={[on('click', () => setOpen(true))]}", 'items={commands} open={open} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
+      vue: `${paletteExample('@click="open = true"', ':items="commands" v-model:open="open"')} @action="run" />`,
+      svelte: `${paletteExample('onclick={() => { open = true }}', 'items={commands} bind:open')} onAction={value => console.log(value)} />`,
+      solid: `${paletteExample('onClick={() => setOpen(true)}', 'items={commands} open={open()} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
+      angular: `${paletteExample('(click)="open = true"', '[items]="commands" [(open)]="open"')} (action)="run($event.value)" />`,
+    },
+    variantSetup: {
+      web: {
+        body: `const palette = document.getElementById('commands')
+palette.items = [
+${commands.split('\n').slice(1, -1).join('\n')}
+]
+palette.addEventListener('um-action', event => console.log(event.detail.value))
+document.getElementById('open-commands')?.addEventListener('click', () => palette.showModal())`,
+      },
+      remix: {
+        imports: ["import { on } from '@remix-run/component'"],
+        body: `${commands}
+let open = false
+function setOpen(next: boolean) {
+  open = next
+  handle.update()
+}`,
+      },
+      react: { imports: ["import { useState } from 'react'"], body: `${commands}\nconst [open, setOpen] = useState(false)` },
+      vue: {
+        imports: ["import { ref } from 'vue'"],
+        body: `${commands}\nconst open = ref(false)\nconst run = (value: string) => console.log(value)`,
+      },
+      svelte: { body: `${commands}\nlet open = $state(false)` },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: `${commands}\nconst [open, setOpen] = createSignal(false)` },
+      angular: { body: `${angularCommands}\nopen = false\nrun(value: string) { console.log(value) }` },
+    },
+  },
   {
     components: ['popover'],
     notes: 'Give the trigger a visible name. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React, Solid, and Angular accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters.',

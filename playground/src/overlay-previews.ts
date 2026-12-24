@@ -1,3 +1,5 @@
+import type { CommandItem, UmCommandPalette } from '@umstack/web'
+import { commands } from './catalog-example-data'
 import { mountRemixDialog } from './remix-dialogs'
 import { item, section, showcase } from './showcase'
 
@@ -134,6 +136,68 @@ export function alertDialogPreview(c: HTMLElement) {
     c.querySelector('#web-alert-result')!.textContent = (event as CustomEvent).detail.returnValue === 'delete' ? 'Draft deleted' : 'Draft kept'
   })
   return mountRemixDialog(c.querySelector('#remix-alert-demo')!, 'alert-dialog')
+}
+
+/* ── Command palette ──────────────────────────── */
+
+const ukrainianCommands: CommandItem[] = [
+  { value: 'journal', label: 'Журнал оцінок', section: 'Перейти', keywords: ['бали'], icon: 'M5 4h14v16H5ZM9 4v16' },
+  { value: 'schedule', label: 'Розклад занять', section: 'Перейти', shortcut: 'mod+shift+r' },
+  { value: 'gallery', label: 'Галерея робіт', section: 'Перейти', description: 'Знайдеться і за словом «ґалерея»' },
+  { value: 'object', label: "Об'єднати групи", section: 'Дії' },
+]
+
+export function commandPalettePreview(c: HTMLElement) {
+  c.innerHTML = showcase(
+    section('Commands and shortcuts', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-default">Open commands</button>
+      <p>Or press Cmd/Ctrl + Shift + L.</p>
+      <um-command-palette id="palette-default" hotkey="mod+shift+l" label="Course commands"></um-command-palette>
+      <output aria-live="polite">No command yet</output>`),
+    section('Results from a server', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-async">Search the server</button>
+      <um-command-palette id="palette-async" filter="false" label="Server commands" empty-content="Nothing matches this search"></um-command-palette>
+      <output aria-live="polite">No command yet</output>`),
+    section('Stay open', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-stay">Run several commands</button>
+      <um-command-palette id="palette-stay" keep-open label="Repeated commands"></um-command-palette>
+      <output aria-live="polite">No command yet</output>`),
+    section('Ukrainian', `<button type="button" class="showcase__trigger" aria-haspopup="dialog" data-palette="palette-uk">Відкрити команди</button>
+      <um-command-palette id="palette-uk" lang="uk" locale="uk" label="Команди курсу" placeholder="Знайти команду…" empty-content="Команд не знайдено" loading-content="Завантаження…" close-label="Закрити"></um-command-palette>
+      <output aria-live="polite">Команду ще не вибрано</output>`),
+    section('Remix', '<div id="remix-command-palette-demo"></div>'),
+  )
+  const palettes = [...c.querySelectorAll<UmCommandPalette>('um-command-palette')]
+  for (const palette of palettes) {
+    const ukrainian = palette.id === 'palette-uk'
+    palette.items = ukrainian ? ukrainianCommands : commands
+    if (ukrainian) palette.formatResults = count => `Знайдено команд: ${count}`
+    c.querySelector(`[data-palette="${palette.id}"]`)!.addEventListener('click', () => palette.showModal())
+    palette.addEventListener('um-action', event => {
+      const { item } = (event as CustomEvent<{ item: CommandItem }>).detail
+      palette.parentElement!.querySelector('output')!.textContent = ukrainian ? `Виконано: ${item.label}` : `Ran: ${item.label}`
+    })
+  }
+
+  const remote = palettes[1]!
+  let request: ReturnType<typeof setTimeout> | undefined
+  remote.addEventListener('um-query-change', event => {
+    const query = (event as CustomEvent<{ query: string }>).detail.query.trim().toLowerCase()
+    clearTimeout(request)
+    remote.setAttribute('loading', '')
+    request = setTimeout(() => {
+      remote.items = commands.filter(item => item.label.toLowerCase().includes(query))
+      remote.removeAttribute('loading')
+    }, 400)
+  })
+
+  let disposed = false
+  let dispose: (() => void) | undefined
+  void import('./remix-command-palette').then(({ mountRemixCommandPalette }) => {
+    if (!disposed) dispose = mountRemixCommandPalette(c.querySelector('#remix-command-palette-demo')!)
+  })
+  return () => {
+    disposed = true
+    clearTimeout(request)
+    dispose?.()
+  }
 }
 
 /* ── Popover ──────────────────────────────────── */

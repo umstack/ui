@@ -274,6 +274,10 @@
       "types": "./dist/sidebar-nav.component.d.ts",
       "import": "./dist/sidebar-nav.js"
     },
+    "./command-palette": {
+      "types": "./dist/command-palette.component.d.ts",
+      "import": "./dist/command-palette.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

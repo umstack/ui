@@ -1,0 +1,151 @@
+/* The dialog also carries `.modal`, which supplies its surface, backdrop, motion and scroll lock. */
+@layer components {
+  um-command-palette { display: contents; }
+
+  .command-palette [hidden] { display: none; }
+
+  .command-palette-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-block-end: 1px solid var(--um-divider);
+
+    /* The dialog edge clips an outline, and the caret already shows focus in the only text field. */
+    &:has(.command-palette-input:focus-visible) { border-block-end-color: var(--um-focus); }
+  }
+
+  .command-palette-search-icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    flex-shrink: 0;
+    color: var(--um-default-500);
+  }
+
+  .command-palette-input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-medium);
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  .command-palette-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0.375rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-default-500);
+    appearance: none;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-100); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    & > svg { inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+
+  .command-palette-list {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    max-block-size: 24rem;
+    box-sizing: border-box;
+    padding: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
+  }
+
+  .command-palette-group + .command-palette-group { margin-block-start: 0.5rem; }
+
+  .command-palette-heading {
+    padding: 0.375rem 0.5rem;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+
+  .command-palette-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    padding: 0.5rem;
+    border-radius: var(--um-radius-small);
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-active="true"] { background-color: var(--um-default-200); }
+    &[data-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+  }
+
+  .command-palette-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    color: var(--um-default-600);
+
+    & > :is(svg, img) { inline-size: 100%; block-size: 100%; }
+  }
+
+  .command-palette-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .command-palette-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+
+  .command-palette-shortcut {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 0.25rem;
+
+    & > .kbd { margin-inline-start: 0; }
+  }
+
+  .command-palette-empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+  }
+
+  .command-palette-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .command-palette-input { font-size: max(1rem, 16px); }
+    .command-palette-item { min-block-size: 2.75rem; }
+    .command-palette-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .command-palette-item[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+}

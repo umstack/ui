@@ -80,12 +80,15 @@ Shared surface already present in Umstack and HeroUI:
 
 Names present only in Umstack relative to that local reference:
 - `alert-dialog`
+- `command-palette`
 - `progress-circle`
 - `textarea`
 - `toggle-button`
 - `upload`
 
 The original missing component-family checkpoint (Calendar, DateInput, MultiAutocomplete) now has exports in every adapter. The local HeroUI checkout has no standalone MultiAutocomplete package; current HeroUI documents multiple selection within Autocomplete, which informs our shared implementation.
+
+CommandPalette has no HeroUI counterpart in that reference. It is in every adapter with one shared contract suite ([contract](components/command-palette.md), [decision](decisions/2026-12-24-command-palette.md)). Open items: list virtualization and nested command pages.
 
 ## Highest-Priority Gaps
 
