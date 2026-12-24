@@ -19,16 +19,26 @@ const required = computed(() => !resolvedReadOnly.value && (props.required || (o
   && options.value.validationBehavior === 'native' && !groupState.value?.value.length)))
 
 const inputRef = ref<HTMLInputElement | null>(null)
+let lastValidity = ''
 
 function sync() {
   const input = inputRef.value
   if (!input) return
-  input.defaultChecked = groupState.value ? groupState.value.defaultValue.includes(props.value ?? 'on') : initial
-  input.checked = checked.value
-  input.indeterminate = Boolean(props.indeterminate)
-  input.disabled = resolvedDisabled.value
-  input.required = Boolean(required.value)
-  input.setCustomValidity(resolvedReadOnly.value ? '' : groupState.value?.nativeError ?? '')
+  const nextDefault = groupState.value ? groupState.value.defaultValue.includes(props.value ?? 'on') : initial
+  const nextChecked = checked.value
+  const nextIndeterminate = Boolean(props.indeterminate)
+  const nextDisabled = resolvedDisabled.value
+  const nextRequired = Boolean(required.value)
+  const nextValidity = resolvedReadOnly.value ? '' : groupState.value?.nativeError ?? ''
+  if (input.defaultChecked !== nextDefault) input.defaultChecked = nextDefault
+  if (input.checked !== nextChecked) input.checked = nextChecked
+  if (input.indeterminate !== nextIndeterminate) input.indeterminate = nextIndeterminate
+  if (input.disabled !== nextDisabled) input.disabled = nextDisabled
+  if (input.required !== nextRequired) input.required = nextRequired
+  if (lastValidity !== nextValidity) {
+    lastValidity = nextValidity
+    input.setCustomValidity(nextValidity)
+  }
 }
 watchEffect(sync, { flush: 'post' })
 let cleanup = () => {}

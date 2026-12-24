@@ -69,7 +69,7 @@
   const fieldState = new DateFieldState(untrack(fieldOptions))
   let version = $state(0)
   let showValidation = $state(false)
-  let editing: { type: string; text: string } | undefined = $state(undefined)
+  let editing: { type: string; text: string } | undefined = $state.raw(undefined)
   let noValidate = $state(false)
   let root: HTMLDivElement | undefined = $state()
   let proxy: HTMLInputElement | undefined = $state()

@@ -57,6 +57,23 @@ describe('AutocompleteState', () => {
     expect(state.isOpen).toBe(true)
   })
 
+  it('reads items replaced or edited in place in the same array', () => {
+    const list = [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', disabled: false }]
+    const options = { items: list, selectionMode: 'multiple' as const, defaultSelectedKeys: ['a'] }
+    const state = new AutocompleteState(options)
+    list[0] = { value: 'a', label: 'Renamed' }
+    list[1]!.disabled = true
+    state.sync(options)
+    expect(state.filteredItems.map(item => item.label)).toEqual(['Renamed', 'Beta'])
+    expect(state.selectedItems[0]!.label).toBe('Renamed')
+    expect(state.isDisabled('b')).toBe(true)
+    list[1]!.value = 'c'
+    list[1]!.disabled = false
+    state.sync(options)
+    state.select('c')
+    expect(state.selectedKeys).toEqual(['a', 'c'])
+  })
+
   it('keeps selected metadata across asynchronous results, toggles tags, and preserves disabled selections', () => {
     const state = new AutocompleteState({ items, selectionMode: 'multiple', defaultSelectedKeys: ['tea'], required: true })
     state.select('cafe')

@@ -39,6 +39,10 @@ export function Calendar(handle: Handle<CalendarProps>) {
   }
   const page = (direction: -1 | 1) => { state!.page(direction); notifyFocus(); update() }
   const pick = (month: number, year: number) => { state!.setMonthYear(month, year); notifyFocus(); update() }
+  const monthsClick = [on<HTMLDivElement, 'click'>('click', event => {
+    const dayBtn = (event.target as Element | null)?.closest?.<HTMLButtonElement>('button[data-date]')
+    if (dayBtn?.dataset.date) select(dayBtn.dataset.date)
+  })]
 
   return () => {
     const next = handle.props
@@ -52,7 +56,11 @@ export function Calendar(handle: Handle<CalendarProps>) {
       <div class={cls('calendar', props.class)} role="group" aria-label={props.label || 'Calendar'} aria-describedby={helper ? helperId : undefined} aria-disabled={!!props.disabled} data-color={props.color || 'primary'}
         mix={[bind, on('keydown', event => {
           if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
-          if (state!.key(event.key, event.shiftKey, getComputedStyle(event.currentTarget).direction === 'rtl')) {
+          const key = event.key
+          if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown'
+            && key !== 'Home' && key !== 'End' && key !== 'PageUp' && key !== 'PageDown') return
+          const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && getComputedStyle(event.currentTarget).direction === 'rtl'
+          if (state!.key(key, event.shiftKey, rtl)) {
             event.preventDefault(); notifyFocus(); update(true)
           }
         }), on('focusin', event => {
@@ -75,7 +83,7 @@ export function Calendar(handle: Handle<CalendarProps>) {
           <input type="number" aria-label="Year" min={1} max={state.yearsInEra} value={String(state.year)} disabled={props.disabled}
             mix={[on('change', event => pick(state!.month, Number(event.currentTarget.value)))]} />
         </div>}
-        <div class="calendar-months">{months.map(month => (
+        <div class="calendar-months" mix={monthsClick}>{months.map(month => (
           <table key={month.value} class="calendar-grid" role="grid" aria-label={month.title} aria-readonly={!!props.readOnly}>
             <thead><tr>{month.weekdays.map((weekday, index) => <th key={index} scope="col" abbr={weekday.long}>{weekday.short}</th>)}</tr></thead>
             <tbody>{month.weeks.map((week, index) => <tr key={index}>{week.map(day => (
@@ -83,8 +91,7 @@ export function Calendar(handle: Handle<CalendarProps>) {
                 <button type="button" class="calendar-day" data-date={day.value} tabindex={day.focused && !day.disabled ? 0 : -1}
                   disabled={day.disabled} aria-disabled={day.disabled || day.unavailable} aria-label={day.label} aria-current={day.today ? 'date' : undefined}
                   data-selected={day.selected ? 'true' : undefined} data-today={day.today ? 'true' : undefined}
-                  data-outside={day.outside ? 'true' : undefined} data-unavailable={day.unavailable ? 'true' : undefined}
-                  mix={[on('click', () => select(day.value))]}>{day.text}</button>
+                  data-outside={day.outside ? 'true' : undefined} data-unavailable={day.unavailable ? 'true' : undefined}>{day.text}</button>
               </td>
             ))}</tr>)}</tbody>
           </table>

@@ -1,7 +1,17 @@
-import { endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, startOfMonth, startOfWeek, toCalendar } from '@internationalized/date'
+import { DateFormatter, endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, startOfMonth, startOfWeek, toCalendar } from '@internationalized/date'
 import type { CalendarDate, DayOfWeek, CalendarIdentifier } from '@internationalized/date'
-import { calendarDate, currentDate, dateCalendar, dateLocale, formatCalendarDate } from './date.js'
+import { calendarDate, currentDate, dateCalendar, dateLocale } from './date.js'
 import type { DateConstraints } from './date.js'
+
+interface CalendarFormatters {
+  key: string
+  number: Intl.NumberFormat
+  weekdayShort: DateFormatter
+  weekdayLong: DateFormatter
+  fullDate: DateFormatter
+  monthYear: DateFormatter
+  monthLong: DateFormatter
+}
 
 export interface CalendarOptions extends DateConstraints {
   value?: string
@@ -39,6 +49,7 @@ export class CalendarState {
   private focusDate: CalendarDate
   private view: CalendarDate
   private unavailable = new Set<string>()
+  private formatterBundle: CalendarFormatters | undefined
   constructor(options: CalendarOptions = {}) {
     this.options = options
     this.internalValue = options.defaultValue ?? ''
@@ -111,7 +122,25 @@ export class CalendarState {
     this.focusDate = this.clamp(this.focusDate.set({ year, month }))
     this.view = startOfMonth(this.focusDate)
   }
-  monthLabel(month: number) { return formatCalendarDate(this.view.set({ month }), this.locale, { month: 'long' }) }
+  private formatters(locale: string, calendarId: string): CalendarFormatters {
+    const key = `${locale}|${calendarId}`
+    if (this.formatterBundle?.key === key) return this.formatterBundle
+    const base = { calendar: calendarId, timeZone: 'UTC' } as const
+    this.formatterBundle = {
+      key,
+      number: new Intl.NumberFormat(locale, { useGrouping: false }),
+      weekdayShort: new DateFormatter(locale, { weekday: 'short', ...base }),
+      weekdayLong: new DateFormatter(locale, { weekday: 'long', ...base }),
+      fullDate: new DateFormatter(locale, { dateStyle: 'full', ...base }),
+      monthYear: new DateFormatter(locale, { month: 'long', year: 'numeric', ...base }),
+      monthLong: new DateFormatter(locale, { month: 'long', ...base }),
+    }
+    return this.formatterBundle
+  }
+  monthLabel(month: number) {
+    const date = this.view.set({ month })
+    return this.formatters(this.locale, date.calendar.identifier).monthLong.format(date.toDate('UTC'))
+  }
   key(key: string, shift = false, rtl = false): boolean {
     if (this.options.disabled) return false
     let date = this.focusDate
@@ -135,28 +164,28 @@ export class CalendarState {
     const focused = this.focusedValue
     const min = this.parse(this.options.min)
     const max = this.parse(this.options.max)
-    const formatter = new Intl.NumberFormat(locale, { useGrouping: false })
+    const fmt = this.formatters(locale, this.view.calendar.identifier)
     return Array.from({ length: this.visibleMonths }, (_, monthIndex) => {
       const month = this.view.add({ months: monthIndex })
       const first = startOfWeek(month, locale, this.options.firstDayOfWeek)
       const count = this.options.fixedWeeks ? 6 : getWeeksInMonth(month, locale, this.options.firstDayOfWeek)
       const weekdays = Array.from({ length: 7 }, (_, index) => {
-        const date = first.add({ days: index })
-        return { short: formatCalendarDate(date, locale, { weekday: 'short' }), long: formatCalendarDate(date, locale, { weekday: 'long' }) }
+        const utc = first.add({ days: index }).toDate('UTC')
+        return { short: fmt.weekdayShort.format(utc), long: fmt.weekdayLong.format(utc) }
       })
       const weeks = Array.from({ length: count }, (_, week) => Array.from({ length: 7 }, (_, day): CalendarCell => {
         const date = first.add({ days: week * 7 + day })
         const value = date.toString()
         const outside = !isSameMonth(date, month)
         return {
-          value, text: formatter.format(date.day), label: formatCalendarDate(date, locale, { dateStyle: 'full' }),
+          value, text: fmt.number.format(date.day), label: fmt.fullDate.format(date.toDate('UTC')),
           selected: value === selected, today: value === today, outside,
           disabled: !!this.options.disabled || !!min && date.compare(min) < 0 || !!max && date.compare(max) > 0,
           unavailable: this.isUnavailable(value),
           focused: value === focused && !outside,
         }
       }))
-      return { value: month.toString(), title: formatCalendarDate(month, locale, { month: 'long', year: 'numeric' }), weekdays, weeks }
+      return { value: month.toString(), title: fmt.monthYear.format(month.toDate('UTC')), weekdays, weeks }
     })
   }
   private parse(value?: string) { return calendarDate(value, this.locale, this.options.calendar) }

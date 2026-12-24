@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
     :aria-labelledby="'tab-' + props.tabId"
     :data-key="props.tabId"
     :data-hidden="props.hidden ? 'true' : undefined"
+    :hidden="props.hidden || undefined"
   >
     <slot />
   </div>

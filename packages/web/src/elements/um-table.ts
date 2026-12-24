@@ -20,13 +20,13 @@ export class UmTable extends HTMLElement {
     // Moving an upgraded table reconnects it; its native structure already exists.
     if (this._root) return
     this._buildDom()
-    syncAriaAttributes(this, this.querySelector('table'))
+    syncAriaAttributes(this, this._table)
   }
 
-  attributeChangedCallback() {
-    if (!this.isConnected || !this._root) return
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue || !this.isConnected || !this._root) return
     this._patch()
-    syncAriaAttributes(this, this.querySelector('table'))
+    syncAriaAttributes(this, this._table)
   }
 
   private _buildDom() {
@@ -196,13 +196,11 @@ export class UmTableRow extends HTMLElement {
     const el = document.createElement('tr')
     el.className = 'table-row'
 
-    for (const child of Array.from(this.childNodes)) {
-      el.appendChild(child)
-    }
+    while (this.firstChild) el.appendChild(this.firstChild)
 
     this._el = el
-    this.replaceChildren(el)
-    this._patch()
+    this.appendChild(el)
+    if (this.hasAttribute('selected') || this.hasAttribute('disabled')) this._patch()
   }
 
   private _patch() {
@@ -233,13 +231,11 @@ export class UmTableCell extends HTMLElement {
     const el = document.createElement('td')
     el.className = 'table-cell'
 
-    for (const child of Array.from(this.childNodes)) {
-      el.appendChild(child)
-    }
+    while (this.firstChild) el.appendChild(this.firstChild)
 
     this._el = el
-    this.replaceChildren(el)
-    this._patch()
+    this.appendChild(el)
+    if (this.hasAttribute('pinned') || this.hasAttribute('col-span')) this._patch()
   }
 
   private _patch() {

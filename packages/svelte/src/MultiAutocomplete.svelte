@@ -97,9 +97,17 @@
   let values: HTMLSpanElement | undefined = $state()
   let controller: AutocompleteController | undefined = $state.raw(undefined)
 
-  const snapshot = $derived.by(() => {
-    version
+  // Only synchronize external props when props actually change, avoiding a second
+  // full state.sync() pass on every internal keystroke or scroll update.
+  let syncEpoch = 0
+  const syncedProps = $derived.by(() => {
     autocomplete.sync(autocompleteOptions())
+    return ++syncEpoch
+  })
+
+  const snapshot = $derived.by(() => {
+    syncedProps
+    version
     const view = autocomplete.window(controller?.scrollTop ?? 0)
     const groups = new Map<string | undefined, AutocompleteRow[]>()
     for (const row of view.rows) {
@@ -111,6 +119,7 @@
       rows.push(row)
     }
     const error = controller?.error ?? (errorMessage || (validationBehavior === 'aria' ? autocomplete.validationMessage : ''))
+    const selectedKeys = autocomplete.selectedKeys
     return {
       view,
       groups: [...groups],
@@ -118,7 +127,8 @@
       isOpen: autocomplete.isOpen,
       inputValue: autocomplete.inputValue,
       editable: autocomplete.editable,
-      selectedKeys: autocomplete.selectedKeys,
+      selectedKeys,
+      selectedSet: new Set(selectedKeys),
       selectedItems: autocomplete.selectedItems,
       activeKey: autocomplete.activeKey,
       virtualized: autocomplete.virtualized,
@@ -295,7 +305,7 @@
               {#if row.heading}
                 <div class="autocomplete-section-title" aria-hidden="true">{row.heading}</div>
               {:else if row.item}
-                {const isSelected = $derived(snapshot.selectedKeys.includes(row.item.value))}
+                {const isSelected = $derived(snapshot.selectedSet.has(row.item.value))}
                 {const isItemDisabled = $derived(autocomplete.isDisabled(row.item.value))}
                 <div
                   id={`${id}-option-${encodeURIComponent(row.item.value)}`}

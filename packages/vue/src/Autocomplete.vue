@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/autocomplete'
-import { ref, computed, onMounted, useId } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
 
@@ -46,9 +46,15 @@ const anchorName = `--autocomplete-anchor-${autoId}`
 const wrapperRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
 const listboxRef = ref<HTMLElement | null>(null)
+const itemsRef = ref<HTMLElement | null>(null)
 const isOpen = ref(false)
-const activeIndex = ref(-1)
 const selectedValue = ref('')
+let activeIndex = -1
+let activeOptionEl: HTMLElement | null = null
+
+// Lazy, so mounting with an empty query pays nothing. Reading through the prop
+// tracks in-place edits, and later keystrokes reuse the normalized labels.
+const lowerLabels = computed(() => props.items.map(item => item.label.toLowerCase()))
 
 // Initialize from defaultValue
 onMounted(() => {
@@ -58,14 +64,50 @@ onMounted(() => {
 })
 
 const filteredItems = computed(() => {
+  // Always a new array, so watchers also run after an in-place edit.
+  if (!inputValue.value) return [...props.items]
   const query = inputValue.value.toLowerCase()
-  return props.items.filter(
-    (item) => !inputValue.value || item.label.toLowerCase().includes(query),
-  )
+  const result: AutocompleteItem[] = []
+  lowerLabels.value.forEach((label, index) => {
+    if (label.includes(query)) result.push(props.items[index]!)
+  })
+  return result
 })
 
 const isInvalid = computed(() => props.errorMessage != null && props.errorMessage !== '')
 const isInside = computed(() => props.labelPlacement === 'inside')
+const describedBy = computed(() =>
+  mergeAriaIds(props.ariaDescribedby, (props.errorMessage || props.description) ? helperId : undefined),
+)
+
+// Imperatively update active option + aria-activedescendant in O(1) so
+// ArrowDown/ArrowUp never re-diff thousands of option VNodes.
+function setActiveIndex(next: number) {
+  if (activeIndex === next) return
+  if (activeOptionEl) {
+    activeOptionEl.removeAttribute('data-active')
+    activeOptionEl = null
+  }
+  activeIndex = next
+  const input = inputRef.value
+  if (next >= 0) {
+    const el = itemsRef.value?.children[next] as HTMLElement | undefined
+    if (el) {
+      el.setAttribute('data-active', 'true')
+      activeOptionEl = el
+    }
+    input?.setAttribute('aria-activedescendant', `${listboxId}-option-${next}`)
+  } else {
+    input?.removeAttribute('aria-activedescendant')
+  }
+}
+
+// Options may have moved or been replaced, so mark the active position again.
+watch(filteredItems, (items) => {
+  const index = activeIndex
+  setActiveIndex(-1)
+  if (index < items.length) setActiveIndex(index)
+}, { flush: 'post' })
 
 function syncPopover(show: boolean) {
   const el = listboxRef.value
@@ -79,14 +121,14 @@ function syncPopover(show: boolean) {
 function open() {
   if (isOpen.value) return
   isOpen.value = true
-  activeIndex.value = -1
+  setActiveIndex(-1)
   syncPopover(true)
 }
 
 function close() {
   if (!isOpen.value) return
   isOpen.value = false
-  activeIndex.value = -1
+  setActiveIndex(-1)
   syncPopover(false)
 }
 
@@ -110,6 +152,19 @@ function selectItem(index: number) {
   close()
 }
 
+function handleItemsMousedown(e: MouseEvent) {
+  if ((e.target as Element | null)?.closest('.autocomplete-item')) {
+    e.preventDefault()
+  }
+}
+
+function handleItemsClick(e: MouseEvent) {
+  const option = (e.target as Element | null)?.closest<HTMLElement>('.autocomplete-item')
+  if (!option) return
+  const index = Number(option.dataset.index)
+  if (!Number.isNaN(index)) selectItem(index)
+}
+
 function clearInput() {
   inputValue.value = ''
   selectedValue.value = ''
@@ -126,7 +181,7 @@ function handleInput(e: Event) {
   const query = (e.target as HTMLInputElement).value
   inputValue.value = query
   selectedValue.value = ''
-  activeIndex.value = -1
+  setActiveIndex(-1)
   if (!isOpen.value) isOpen.value = true
   syncPopover(true)
   emit('inputChange', query)
@@ -147,17 +202,17 @@ function handleKeyDown(e: KeyboardEvent) {
       e.preventDefault()
       if (!isOpen.value) { open(); return }
       if (items.length === 0) return
-      activeIndex.value = Math.min(activeIndex.value + 1, items.length - 1)
+      setActiveIndex(Math.min(activeIndex + 1, items.length - 1))
       break
     case 'ArrowUp':
       e.preventDefault()
       if (!isOpen.value || items.length === 0) return
-      activeIndex.value = Math.max(activeIndex.value - 1, 0)
+      setActiveIndex(Math.max(activeIndex - 1, 0))
       break
     case 'Enter':
-      if (activeIndex.value >= 0 && items[activeIndex.value]) {
+      if (activeIndex >= 0 && items[activeIndex]) {
         e.preventDefault()
-        selectItem(activeIndex.value)
+        selectItem(activeIndex)
       }
       break
     case 'Escape':
@@ -206,14 +261,13 @@ function handleKeyDown(e: KeyboardEvent) {
               :required="required"
               :aria-label="ariaLabel"
               :aria-labelledby="ariaLabelledby"
-              :aria-describedby="mergeAriaIds(ariaDescribedby, (errorMessage || description) ? helperId : undefined)"
+              :aria-describedby="describedBy"
               role="combobox"
               aria-autocomplete="list"
               :aria-expanded="isOpen"
               aria-haspopup="listbox"
               :aria-controls="listboxId"
               :aria-invalid="isInvalid || undefined"
-              :aria-activedescendant="activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined"
               autocomplete="off"
               @focus="handleFocus"
               @input="handleInput"
@@ -259,20 +313,24 @@ function handleKeyDown(e: KeyboardEvent) {
         role="listbox"
         :style="{ positionAnchor: anchorName }"
       >
-        <div v-if="filteredItems.length > 0" class="autocomplete-items">
+        <div
+          v-if="filteredItems.length > 0"
+          ref="itemsRef"
+          class="autocomplete-items"
+          @mousedown="handleItemsMousedown"
+          @click="handleItemsClick"
+        >
           <div
             v-for="(item, index) in filteredItems"
             :key="item.value"
             class="autocomplete-item"
             role="option"
             :id="`${listboxId}-option-${index}`"
+            :data-index="index"
             :data-value="item.value"
             :data-disabled="item.disabled ? 'true' : undefined"
             :data-selected="selectedValue === item.value ? 'true' : undefined"
-            :data-active="activeIndex === index ? 'true' : undefined"
             :aria-selected="selectedValue === item.value || undefined"
-            @mousedown.prevent
-            @click="selectItem(index)"
           >
             <span class="autocomplete-item-content">
               {{ item.label }}

@@ -74,12 +74,20 @@ export function Tabs(handle: Handle<TabsProps & { setup?: TabsSetup }>) {
       if (cursor.closest('.tabs') !== element) continue
       const visible = selected?.closest('[role="tablist"]') === cursor.parentElement
         && current.variant !== 'underlined'
-      cursor.hidden = !visible
-      if (!visible || !selected) continue
-      cursor.style.left = `${selected.offsetLeft}px`
-      cursor.style.top = `${selected.offsetTop}px`
-      cursor.style.width = `${selected.offsetWidth}px`
-      cursor.style.height = `${selected.offsetHeight}px`
+      if (!visible || !selected) {
+        cursor.hidden = true
+        continue
+      }
+      // Read all layout metrics before mutating styles to prevent forced reflows.
+      const left = selected.offsetLeft
+      const top = selected.offsetTop
+      const width = selected.offsetWidth
+      const height = selected.offsetHeight
+      cursor.hidden = false
+      cursor.style.left = `${left}px`
+      cursor.style.top = `${top}px`
+      cursor.style.width = `${width}px`
+      cursor.style.height = `${height}px`
       cursor.dataset.animated = 'true'
     }
     if (recoverFocus) focusTarget?.focus()
@@ -90,7 +98,6 @@ export function Tabs(handle: Handle<TabsProps & { setup?: TabsSetup }>) {
     if (current.selectedKey === undefined) selectedKey = key
     sync()
     current.onSelectionChange?.(key)
-    handle.update()
   }
   const targetTab = (event: Event) => {
     const tab = (event.target as Element | null)?.closest?.<HTMLButtonElement>('[role="tab"]')
@@ -126,6 +133,7 @@ export function Tabs(handle: Handle<TabsProps & { setup?: TabsSetup }>) {
     }),
     on<HTMLElement, 'keydown'>('keydown', event => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'ArrowUp' && event.key !== 'ArrowDown' && event.key !== 'Home' && event.key !== 'End') return
       const tab = targetTab(event)
       if (!tab || tab.disabled) return
       const list = tab.closest<HTMLElement>('[role="tablist"]')

@@ -2,6 +2,7 @@
   import { mergeAriaIds, progressPercent } from '@umstack/core'
   import '@umstack/core/css/slider'
   import type { SemanticColor, Size } from '@umstack/core/types'
+  import { onMount, untrack } from 'svelte'
 
   const fieldId = $props.id()
 
@@ -15,6 +16,7 @@
     max?: number
     step?: number
     value?: number
+    defaultValue?: number
     label?: string
     showValue?: boolean
     disabled?: boolean
@@ -30,15 +32,41 @@
     min = 0,
     max = 100,
     step = 1,
-    value = $bindable(0),
+    value = $bindable<number | undefined>(undefined),
+    defaultValue,
     label,
     showValue = false,
     disabled = false,
     name,
   }: Props = $props()
 
-  let resolvedValue = $derived(Math.min(max, Math.max(min, value)))
+  let inputRef: HTMLInputElement | undefined
+  const initial = untrack(() => defaultValue ?? value ?? min)
+
+  let resolvedValue = $derived(Math.min(max, Math.max(min, value ?? initial)))
   let pct = $derived(progressPercent(resolvedValue, min, max))
+
+  function sync() {
+    if (!inputRef) return
+    inputRef.defaultValue = String(Math.min(max, Math.max(min, initial)))
+    inputRef.value = String(resolvedValue)
+  }
+
+  $effect(sync)
+
+  onMount(() => {
+    sync()
+    const form = inputRef?.form
+    if (!form) return
+    let active = true
+    const onReset = (event: Event) => queueMicrotask(() => {
+      if (!active || event.defaultPrevented) return
+      value = Math.min(max, Math.max(min, initial))
+      sync()
+    })
+    form.addEventListener('reset', onReset)
+    return () => { active = false; form.removeEventListener('reset', onReset) }
+  })
 
   function onInput(event: Event) {
     value = Number((event.target as HTMLInputElement).value)
@@ -62,17 +90,18 @@
     </div>
   {/if}
   <input
-        id={fieldId}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledby}
-        aria-describedby={mergeAriaIds(ariaDescribedby)}
+    bind:this={inputRef}
+    id={fieldId}
+    aria-label={ariaLabel}
+    aria-labelledby={ariaLabelledby}
+    aria-describedby={mergeAriaIds(ariaDescribedby)}
     class="slider-input"
     type="range"
     {name}
-    value={resolvedValue}
     {min}
     {max}
     {step}
+    value={resolvedValue}
     {disabled}
     style:--slider-percent="{pct}%"
     oninput={onInput}

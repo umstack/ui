@@ -45,6 +45,7 @@ function handleAnimationEnd() {
     :data-radius="radius"
     :data-dismissible="dismissible ? 'true' : undefined"
     :data-dismissing="dismissing ? 'true' : undefined"
+    :inert="dismissing || undefined"
     @animationend="handleAnimationEnd"
   >
     <span v-if="$slots.icon" class="alert-icon" aria-hidden="true"><slot name="icon" /></span>

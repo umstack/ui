@@ -51,6 +51,7 @@
     data-radius={radius}
     data-dismissible={dismissible ? 'true' : undefined}
     data-dismissing={dismissing ? 'true' : undefined}
+    inert={dismissing}
     onanimationend={handleAnimationEnd}
   >
     {#if icon}

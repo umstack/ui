@@ -6,17 +6,19 @@ export class UmBreadcrumbs extends HTMLElement {
     'size', 'radius', 'color', 'underline', 'disabled',
   ]
 
+  private _nav: HTMLElement | null = null
   private _el: HTMLElement | null = null
 
   connectedCallback() {
-    this._buildDom()
-    syncAriaAttributes(this, this.querySelector('nav'))
+    if (!this._el) this._buildDom()
+    else this._patch()
+    syncAriaAttributes(this, this._nav)
   }
 
-  attributeChangedCallback() {
-    if (!this.isConnected || !this._el) return
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue || !this.isConnected || !this._el) return
     this._patch()
-    syncAriaAttributes(this, this.querySelector('nav'))
+    syncAriaAttributes(this, this._nav)
   }
 
   private _buildDom() {
@@ -26,14 +28,12 @@ export class UmBreadcrumbs extends HTMLElement {
     const ol = document.createElement('ol')
     ol.className = 'breadcrumbs'
 
-    const childNodes = Array.from(this.childNodes)
-    for (const child of childNodes) {
-      ol.appendChild(child)
-    }
+    while (this.firstChild) ol.appendChild(this.firstChild)
 
     nav.appendChild(ol)
+    this._nav = nav
     this._el = ol
-    this.replaceChildren(nav)
+    this.appendChild(nav)
     this._patch()
   }
 
@@ -63,92 +63,112 @@ export class UmBreadcrumbItem extends HTMLElement {
   ]
 
   private _content: Node[] | null = null
+  private _li: HTMLLIElement | null = null
+  private _inner: HTMLAnchorElement | HTMLSpanElement | null = null
+  private _sep: HTMLSpanElement | null = null
+  private _sepMode: string | null | undefined = undefined
 
   connectedCallback() {
-    this._render()
+    if (!this._li) this._buildDom()
+    this._patch()
   }
 
-  attributeChangedCallback() {
-    if (!this.isConnected) return
-    this._render()
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue || !this.isConnected || !this._li) return
+    this._patch()
   }
 
   /** @internal Re-render when the enclosing breadcrumbs host changes disabled state. */
   syncGroup() {
-    if (this.isConnected) this._render()
+    if (this.isConnected && this._li) this._patch()
   }
 
-  private _render() {
-    const href = this.getAttribute('href')
-    const isCurrent = this.hasAttribute('current')
-    const isDisabled = this.hasAttribute('disabled') || Boolean(this.closest('um-breadcrumbs')?.hasAttribute('disabled'))
-    const separator = this.getAttribute('separator')
-
+  private _buildDom() {
     if (!this._content) {
       this._content = Array.from(this.childNodes).filter(
         (n) => !(n instanceof HTMLElement && n.tagName === 'LI'),
       )
     }
-
     const li = document.createElement('li')
     li.className = 'breadcrumb-item'
+    this._li = li
+    this.replaceChildren(li)
+  }
+
+  private _patch() {
+    const li = this._li!
+    const href = this.getAttribute('href')
+    const isCurrent = this.hasAttribute('current')
+    const isDisabled = this.hasAttribute('disabled') || Boolean(this.closest('um-breadcrumbs')?.hasAttribute('disabled'))
+    const separator = this.getAttribute('separator')
 
     if (isCurrent) {
-      li.dataset.current = ''
-      li.setAttribute('aria-current', 'page')
+      if (li.dataset.current !== '') li.dataset.current = ''
+      if (li.getAttribute('aria-current') !== 'page') li.setAttribute('aria-current', 'page')
+    } else {
+      if ('current' in li.dataset) delete li.dataset.current
+      if (li.hasAttribute('aria-current')) li.removeAttribute('aria-current')
     }
     if (isDisabled) {
-      li.dataset.disabled = 'true'
+      if (li.dataset.disabled !== 'true') li.dataset.disabled = 'true'
+    } else if ('disabled' in li.dataset) {
+      delete li.dataset.disabled
     }
 
-    // Link or span
-    if (href && !isCurrent) {
-      const a = document.createElement('a')
-      a.className = 'breadcrumb-link'
+    const wantLink = Boolean(href && !isCurrent)
+    if (!this._inner || (this._inner.tagName === 'A') !== wantLink) {
+      const next = document.createElement(wantLink ? 'a' : 'span')
+      if (wantLink) next.className = 'breadcrumb-link'
+      for (const child of this._content!) next.appendChild(child)
+      if (this._inner) this._inner.replaceWith(next)
+      else li.insertBefore(next, li.firstChild)
+      this._inner = next
+    }
+
+    if (wantLink) {
+      const a = this._inner as HTMLAnchorElement
       if (isDisabled) {
-        a.setAttribute('aria-disabled', 'true')
-        a.dataset.disabled = 'true'
-        a.tabIndex = -1
+        if (a.hasAttribute('href')) a.removeAttribute('href')
+        if (a.getAttribute('aria-disabled') !== 'true') a.setAttribute('aria-disabled', 'true')
+        if (a.dataset.disabled !== 'true') a.dataset.disabled = 'true'
+        if (a.tabIndex !== -1) a.tabIndex = -1
       } else {
-        a.href = href
+        if (a.getAttribute('href') !== href) a.href = href!
+        if (a.hasAttribute('aria-disabled')) a.removeAttribute('aria-disabled')
+        if ('disabled' in a.dataset) delete a.dataset.disabled
+        if (a.hasAttribute('tabindex')) a.removeAttribute('tabindex')
       }
-      for (const child of this._content) {
-        a.appendChild(child)
-      }
-      li.appendChild(a)
-    } else {
-      const span = document.createElement('span')
-      for (const child of this._content) {
-        span.appendChild(child)
-      }
-      li.appendChild(span)
     }
 
-    // Separator
     if (!isCurrent) {
-      const sep = document.createElement('span')
-      sep.className = 'breadcrumb-separator'
-      sep.setAttribute('aria-hidden', 'true')
-
-      if (separator) {
-        sep.textContent = separator
-      } else {
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-        svg.setAttribute('viewBox', '0 0 24 24')
-        svg.setAttribute('width', '1em')
-        svg.setAttribute('height', '1em')
-        svg.setAttribute('fill', 'none')
-        svg.setAttribute('stroke', 'currentColor')
-        svg.setAttribute('stroke-width', '2')
-        const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
-        polyline.setAttribute('points', '9 6 15 12 9 18')
-        svg.appendChild(polyline)
-        sep.appendChild(svg)
+      if (!this._sep) {
+        const sep = document.createElement('span')
+        sep.className = 'breadcrumb-separator'
+        sep.setAttribute('aria-hidden', 'true')
+        this._sep = sep
       }
-
-      li.appendChild(sep)
+      const modeKey = separator ?? '\0svg'
+      if (this._sepMode !== modeKey) {
+        this._sepMode = modeKey
+        if (separator) {
+          this._sep.textContent = separator
+        } else {
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+          svg.setAttribute('viewBox', '0 0 24 24')
+          svg.setAttribute('width', '1em')
+          svg.setAttribute('height', '1em')
+          svg.setAttribute('fill', 'none')
+          svg.setAttribute('stroke', 'currentColor')
+          svg.setAttribute('stroke-width', '2')
+          const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline')
+          polyline.setAttribute('points', '9 6 15 12 9 18')
+          svg.appendChild(polyline)
+          this._sep.replaceChildren(svg)
+        }
+      }
+      if (this._sep.parentNode !== li) li.appendChild(this._sep)
+    } else if (this._sep?.parentNode) {
+      this._sep.remove()
     }
-
-    this.replaceChildren(li)
   }
 }

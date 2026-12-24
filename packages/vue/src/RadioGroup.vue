@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/radio'
 import type { SemanticColor, Size, Orientation } from '@umstack/core/types'
-import { provide } from 'vue'
+import { computed, provide, useId } from 'vue'
 
 const model = defineModel<string>()
 
@@ -14,9 +14,13 @@ const props = withDefaults(defineProps<{
   required?: boolean
 }>(), {})
 
+const fallbackName = `radio-group-${useId()}`
+const resolvedName = computed(() => props.name ?? fallbackName)
+
 provide('um-radio-group', {
   props,
   model,
+  name: resolvedName,
 })
 </script>
 

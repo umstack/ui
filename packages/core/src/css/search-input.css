@@ -6,7 +6,8 @@
     min-width: 0;
   }
 
-  .search-input-wrapper[data-invalid="true"] { --input-color: var(--um-danger); }
+  .search-input-wrapper[data-invalid="true"],
+  .search-input-wrapper:has(:user-invalid) { --input-color: var(--um-danger); }
 
   .search-input-wrapper .input-field-wrapper {
     transition:

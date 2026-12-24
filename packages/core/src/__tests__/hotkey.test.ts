@@ -67,3 +67,35 @@ it('ignores handled, composing, repeated and disabled key presses', () => {
   press({ key: 'Escape' })
   expect(listener).toHaveBeenCalledOnce()
 })
+
+it('shares a single document keydown listener across registrations and removes it on final cleanup', () => {
+  const addSpy = vi.spyOn(document, 'addEventListener')
+  const removeSpy = vi.spyOn(document, 'removeEventListener')
+  const a = vi.fn(), b = vi.fn()
+  const stopA = bindHotkey('ctrl+k', a)
+  const stopB = bindHotkey('ctrl+j', b)
+  expect(addSpy.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(1)
+  press({ key: 'j', ctrlKey: true })
+  expect(b).toHaveBeenCalledOnce()
+  stopA()
+  expect(removeSpy.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(0)
+  stopB()
+  expect(removeSpy.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(1)
+  addSpy.mockRestore()
+  removeSpy.mockRestore()
+})
+
+it('keeps other bindings working when one listener throws', () => {
+  const report = vi.fn()
+  vi.stubGlobal('reportError', report)
+  const other = vi.fn()
+  const stops = [
+    bindHotkey('escape', () => { throw new Error('broken') }, { preventDefault: false }),
+    bindHotkey('escape', other),
+  ]
+  press({ key: 'Escape' })
+  expect(other).toHaveBeenCalledOnce()
+  expect(report).toHaveBeenCalledExactlyOnceWith(new Error('broken'))
+  stops.forEach(stop => stop())
+  vi.unstubAllGlobals()
+})
