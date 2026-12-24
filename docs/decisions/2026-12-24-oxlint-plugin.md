@@ -64,5 +64,7 @@ checks that every component named by a rule is still exported by the three adapt
 - The tests use Oxlint's own `RuleTester` and its command line, version 1.98.0. The packed plugin was also installed
   once in an empty project with Oxlint 1.99.0, where `.oxlintrc.json` and `oxlint.config.ts` both reported all seven
   mistakes in two sample files.
-- Not checked: suggestions in an editor, and a real application, because no
+- The whole workspace built, with 1098 entry files verified. The publish rehearsal released all 11 packages to a local
+  registry, installed them in an empty project, and passed its import and type checks.
+- Not checked: the full workspace typecheck and test runs, browser tests, suggestions in an editor, and a real application, because no
   project uses `@umstack/*` with Oxlint yet. The playground JSX mostly spreads props or uses native elements, so passing there is weak evidence about false alarms.

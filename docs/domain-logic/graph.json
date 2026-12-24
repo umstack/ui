@@ -194,7 +194,7 @@
       "exports": [
         "@umstack/cli (bin: library)",
         "@umstack/mcp (bin: umstack-mcp, dist/skills/*, createServer)",
-        "1053 manifest entry targets across 10 public packages"
+        "1098 manifest entry targets across 11 public packages"
       ],
       "decisions": [
         "docs/decisions/2026-11-13-shared-ci-and-release-validation.md",
@@ -297,7 +297,7 @@
       "id": "INV-11",
       "domain": "build-exports-and-distribution",
       "category": "export-and-release-gating",
-      "rule": "Every manifest entry target across all 10 public packages (1053 paths) must exist as a file on disk after pnpm build, and v* releases fail closed unless all 10 public packages match the tag version.",
+      "rule": "Every manifest entry target across all 11 public packages (1098 paths) must exist as a file on disk after pnpm build, and v* releases fail closed unless all 11 public packages match the tag version.",
       "anchor": "scripts/check-package-exports.mjs:6-24",
       "decision": "docs/decisions/2026-12-02-verify-package-entry-files.md"
     },
