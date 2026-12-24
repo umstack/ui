@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { test } from 'node:test'
 import type { Catalog } from '../src/catalog-types.ts'
 
@@ -7,8 +7,12 @@ const root = new URL('../../../', import.meta.url)
 const catalog: Catalog = JSON.parse(await readFile(new URL('../dist/catalog.json', import.meta.url), 'utf8'))
 
 test('catalog exposes real adapter coverage rather than the legacy CLI or planned entries', () => {
+  // Known parity gaps, listed exactly so a new gap fails and a closed one must be removed here.
+  const partial: Record<string, string[]> = { toaster: ['react'] }
+  const every = catalog.frameworks.map(framework => framework.id).sort()
+  assert.equal(every.length, 7)
   for (const component of catalog.components) {
-    assert.equal(Object.keys(component.implementations).length, 7, component.slug)
+    assert.deepEqual(Object.keys(component.implementations).sort(), partial[component.slug] ?? every, component.slug)
   }
   assert.equal(catalog.components.some(component => component.slug === 'floating-action'), true)
   // The CLI template and the Chip-based demo are not adapter exports.
@@ -67,8 +71,11 @@ test('wildcard barrels expose shared application components across all seven ada
   }
 })
 
-test('distribution includes complete consumer skills and their referenced examples', async () => {
-  for (const name of ['umstack-components', 'umstack-remix']) {
+test('distribution includes complete consumer skills and excludes contributor guides', async () => {
+  const expected = ['umstack-components', 'umstack-remix', 'umstack-solid']
+  const bundled = (await readdir(new URL('../dist/skills/', import.meta.url))).sort()
+  assert.deepEqual(bundled, expected)
+  for (const name of expected) {
     const skill = new URL(`../dist/skills/${name}/SKILL.md`, import.meta.url)
     const content = await readFile(skill, 'utf8')
     assert.ok(content.startsWith(`---\nname: ${name}\ndescription:`))

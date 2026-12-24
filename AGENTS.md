@@ -17,9 +17,17 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/solid/` | [Solid adapter](packages/solid/AGENTS.md) |
 | `packages/angular/` | [Angular adapter](packages/angular/AGENTS.md) |
 | `packages/cli/` | [Component-copying CLI](packages/cli/AGENTS.md) |
-| `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/README.md) |
-| `skills/` | Distributable consumer skills (`umstack-components`, `umstack-remix`) |
+| `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
+| `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
+| `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |
+| `packages/core/test-support/` | [Shared cross-adapter Vitest contract suites](packages/core/test-support/AGENTS.md) |
+| `docs/` | [Generated guides, hand-authored contracts, decisions, and atlas](docs/AGENTS.md) |
+| `scripts/` | [Export checks, component-guide generator, and release tooling](scripts/AGENTS.md) |
+| `e2e/` | [Playwright Chromium specs and page objects](e2e/AGENTS.md) |
+| `.github/` | [CI composite actions, Node matrix, and release workflows](.github/AGENTS.md) |
+
+Each guide directory above includes a one-line `CLAUDE.md` (`@AGENTS.md`) so Claude Code loads it on demand alongside the root [CLAUDE.md](CLAUDE.md). Repository-maintainer skills, read-only reviewers, and safety hooks live under `.claude/`; [llms.txt](llms.txt) indexes the guides for agents without MCP access.
 
 ## Shared rules
 
@@ -30,7 +38,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 - **Remix is not React.** In `packages/remix/` and Remix examples/templates, never import `react`/`react-dom` or use React hooks. Use `@remix-run/component`, its handle lifecycle, and individual `@remix-run/*` packages rather than the `remix` meta-package. Other adapters use their own framework APIs.
 - Keep shared styling and reusable state/controller logic in `packages/core/`; preserve the CSS classes, `data-*` attributes, and `--um-*` theme properties consumed by adapters. Core must not depend on an adapter or framework runtime.
 - Prefer single-lookup `Map`/`Set` idioms (such as reading `const value = map.get(key)` once and checking `undefined`) over redundant `.has()`/`.get()` pairs or repeated linear scans.
-- Consult the target source and exports before choosing an implementation pattern. Some adapters still mix native elements with older Custom Element wrappers; do not copy a legacy pattern into a new component without checking the local guide.
+- Consult the target source and exports before choosing an implementation pattern. Framework adapters render native HTML and work without `@umstack/web`; do not wrap `um-*` elements in an adapter.
 - Keep native form behavior, controlled/uncontrolled ownership, keyboard interaction, accessible names, focus restoration, and cleanup intact when changing components.
 - Edit source, not `dist/`, `.svelte-check/`, `.svelte-kit/`, `.angular-build/`, or test/browser output. Do not reorganize flat component files merely to add guidance.
 

@@ -1,9 +1,20 @@
-name: Publish to npm
+name: Publish packages
 
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate release and run publish dry-run without uploading to registries
+        type: boolean
+        default: true
+      tag:
+        description: Optional release tag (e.g. v0.1.0) to validate during manual dispatch
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -14,9 +25,16 @@ concurrency:
   queue: max
 
 jobs:
-  publish:
+  prepare-and-verify:
+    name: Prepare and verify release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      dist-tag: ${{ steps.release.outputs.dist-tag }}
+      dry-run: ${{ steps.mode.outputs.dry-run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -24,11 +42,34 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          registry-url: https://registry.npmjs.org
+          node-version: '24'
 
-      - name: Validate release versions
+      - name: Determine release mode
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_DRY_RUN" != "false" ]; then
+            echo "dry-run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dry-run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate release version and metadata
         id: release
-        run: node scripts/check-release.mjs
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry-run }}
+          DISPATCH_TAG: ${{ inputs.tag }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          if [ -n "$DISPATCH_TAG" ]; then
+            args+=(--tag "$DISPATCH_TAG")
+          fi
+          node scripts/check-release.mjs "${args[@]}"
 
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
 
@@ -36,8 +77,98 @@ jobs:
 
       - uses: ./.github/actions/verify
 
-      - name: Publish verified packages
-        run: pnpm -r --filter './packages/**' publish --no-git-checks --access public --tag "$NPM_DIST_TAG"
+      - name: Pack verified release tarballs
+        run: pnpm -r --filter './packages/**' pack --pack-destination "$RUNNER_TEMP/release-packages"
+
+      - name: Upload verified release tarballs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: umstack-release-${{ steps.release.outputs.version }}
+          path: ${{ runner.temp }}/release-packages/*.tgz
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-npm:
+    name: Publish to npm (OIDC trusted publishing)
+    needs: prepare-and-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+          cache: 'false'
+
+      - name: Download verified release tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: umstack-release-${{ needs.prepare-and-verify.outputs.version }}
+          path: ${{ runner.temp }}/release-packages
+
+      - name: Publish verified packages to npm
         env:
-          NPM_DIST_TAG: ${{ steps.release.outputs.dist-tag }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_DIST_TAG: ${{ needs.prepare-and-verify.outputs.dist-tag }}
+          DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
+        run: |
+          args=(
+            --dir "$RUNNER_TEMP/release-packages"
+            --registry https://registry.npmjs.org
+            --tag "$NPM_DIST_TAG"
+            --access public
+            --provenance
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/publish-tarballs.mjs "${args[@]}"
+
+  publish-github-packages:
+    name: Publish to GitHub Packages
+    needs: prepare-and-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+          cache: 'false'
+
+      - name: Download verified release tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: umstack-release-${{ needs.prepare-and-verify.outputs.version }}
+          path: ${{ runner.temp }}/release-packages
+
+      - name: Publish verified @umstack/* packages to GitHub Packages
+        env:
+          NPM_DIST_TAG: ${{ needs.prepare-and-verify.outputs.dist-tag }}
+          DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
+          SCOPE_OWNER: ${{ github.repository_owner }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=(
+            --dir "$RUNNER_TEMP/release-packages"
+            --registry https://npm.pkg.github.com
+            --tag "$NPM_DIST_TAG"
+            --scope-owner "$SCOPE_OWNER"
+            --auth-env NODE_AUTH_TOKEN
+            --require-auth
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/publish-tarballs.mjs "${args[@]}"

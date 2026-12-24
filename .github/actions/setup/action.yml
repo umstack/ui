@@ -1,11 +1,14 @@
 name: Set up workspace tools
-description: Install the manifest-pinned pnpm and a supported Node runtime with a shared cache policy.
+description: Install the manifest-pinned pnpm and a supported Node runtime with an optional pnpm store cache.
 inputs:
   node-version:
     description: Supported Node major (24 or 26) to install.
     default: '24'
+  cache:
+    description: Set to 'false' to skip restoring the pnpm store cache (recommended for isolated publish jobs).
+    default: 'true'
   registry-url:
-    description: Optional npm registry for publishing authentication.
+    description: Optional npm registry URL for token-based authentication (omit for npm OIDC trusted publishing).
     default: ''
 runs:
   using: composite
@@ -14,6 +17,6 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: ${{ inputs.node-version }}
-        cache: pnpm
-        cache-dependency-path: pnpm-lock.yaml
+        cache: ${{ inputs.cache == 'true' && 'pnpm' || '' }}
+        cache-dependency-path: ${{ inputs.cache == 'true' && 'pnpm-lock.yaml' || '' }}
         registry-url: ${{ inputs.registry-url }}

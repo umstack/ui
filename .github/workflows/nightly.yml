@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Verify and pack nightly builds without uploading to registries
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,10 +20,16 @@ concurrency:
   queue: max
 
 jobs:
-  nightly:
+  prepare-and-verify:
+    name: Prepare and verify nightly
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.nightly.outputs.version }}
+      dry-run: ${{ steps.mode.outputs.dry-run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -26,7 +37,29 @@ jobs:
 
       - uses: ./.github/actions/setup
         with:
-          registry-url: https://registry.npmjs.org
+          node-version: '24'
+
+      - name: Determine nightly mode
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_DRY_RUN" = "true" ]; then
+            echo "dry-run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "dry-run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate release metadata
+        env:
+          DRY_RUN: ${{ steps.mode.outputs.dry-run }}
+        run: |
+          args=(--metadata-only)
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/check-release.mjs "${args[@]}"
 
       - run: pnpm install --frozen-lockfile --strict-peer-dependencies
 
@@ -50,20 +83,98 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish verified nightly packages
-        run: |
-          test -n "$NODE_AUTH_TOKEN" || { echo 'Configure the NPM_TOKEN repository secret to publish nightly packages.' >&2; exit 1; }
-          pnpm -r --filter './packages/**' publish --no-git-checks --access public --tag nightly
+  publish-npm:
+    name: Publish nightly to npm (OIDC trusted publishing)
+    needs: prepare-and-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+          cache: 'false'
+
+      - name: Download verified nightly tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: umstack-nightly-${{ needs.prepare-and-verify.outputs.version }}
+          path: ${{ runner.temp }}/nightly-packages
+
+      - name: Publish verified nightly packages to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
+        run: |
+          args=(
+            --dir "$RUNNER_TEMP/nightly-packages"
+            --registry https://registry.npmjs.org
+            --tag nightly
+            --access public
+            --provenance
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/publish-tarballs.mjs "${args[@]}"
 
       - name: Summarize nightly release
         env:
-          NIGHTLY_VERSION: ${{ steps.nightly.outputs.version }}
+          NIGHTLY_VERSION: ${{ needs.prepare-and-verify.outputs.version }}
           SOURCE_SHA: ${{ github.sha }}
+          DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
         run: |
           {
             echo "Nightly version: \`$NIGHTLY_VERSION\`"
             echo "Source commit: \`$SOURCE_SHA\`"
+            echo "Mode: \`$([ "$DRY_RUN" = "true" ] && echo dry-run || echo publish)\`"
             echo "Install: \`pnpm add @umstack/core@nightly @umstack/web@nightly\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  publish-github-packages:
+    name: Publish nightly to GitHub Packages
+    needs: prepare-and-verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+          cache: 'false'
+
+      - name: Download verified nightly tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: umstack-nightly-${{ needs.prepare-and-verify.outputs.version }}
+          path: ${{ runner.temp }}/nightly-packages
+
+      - name: Publish verified @umstack/* nightlies to GitHub Packages
+        env:
+          DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
+          SCOPE_OWNER: ${{ github.repository_owner }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          args=(
+            --dir "$RUNNER_TEMP/nightly-packages"
+            --registry https://npm.pkg.github.com
+            --tag nightly
+            --scope-owner "$SCOPE_OWNER"
+            --auth-env NODE_AUTH_TOKEN
+            --require-auth
+          )
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          node scripts/publish-tarballs.mjs "${args[@]}"

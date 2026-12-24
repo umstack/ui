@@ -38,7 +38,7 @@
 | `@umstack/vue` | `vue-tsc --noEmit && vite build` | `vue-tsc --noEmit -p tsconfig.test.json` | `vite-plugin-dts` |
 | `@umstack/svelte` | `svelte-package -i src -o dist` (`packages/svelte/package.json:295`) | `svelte-check --tsconfig ./tsconfig.test.json --fail-on-warnings` | `svelte-package` |
 | `@umstack/angular` | `ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs` (`packages/angular/package.json:276`) | `tsc --noEmit` | `ngc` partial `.d.ts` copied from `.angular-build/` |
-| `library-cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
+| `@umstack/cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
 | `@umstack/mcp` | `vite build && tsc --emitDeclarationOnly && node --experimental-strip-types scripts/generate-catalog.ts` (`packages/mcp/package.json:24`) | `tsc -p tsconfig.check.json --noEmit` | `tsc` + consumer `NodeNext` check in `test` |
 | `playground` | `pnpm typecheck && vite build` (`playground/package.json:7`) | `tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` | None (app bundle) |
 
@@ -63,16 +63,20 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 - **CI (`.github/workflows/ci.yml:1-40`):** Push to `main` and PRs; matrix on Node `24` (engine
   floor) and `26` (current LTS); `pnpm install --frozen-lockfile --strict-peer-dependencies`,
   `pnpm peers check`, then `verify`.
-- **Tagged Publish (`.github/workflows/publish.yml:1-43`):** `v*` tags; serialized under
-  `concurrency.group: npm-publish` (`queue: max`); runs `check-release.mjs` before
-  install/verify, then publishes `./packages/**` with `--access public --tag "$NPM_DIST_TAG"`
-  using `secrets.NPM_TOKEN` supplied only to the publish step.
-- **Nightly Builds (`.github/workflows/nightly.yml:1-69`):** Daily `02:17 UTC` cron +
-  `workflow_dispatch` on default branch only; shares `npm-publish` concurrency group; installs
-  frozen lockfile, runs `prepare-nightly.mjs`, runs full `verify`, packs tarballs into 14-day
-  artifact `umstack-nightly-<version>`, then publishes under `--tag nightly`.
+- **Publish rehearsal (`rehearse-publish` job in `ci.yml`):** `scripts/rehearse-publish.mjs`
+  publishes every tarball to a throwaway localhost registry and installs them in a clean consumer.
+- **Tagged Publish (`.github/workflows/publish.yml`):** `v*` tags, or manual dispatch (dry run by
+  default); serialized under `concurrency.group: npm-publish` (`queue: max`). Three jobs:
+  `prepare-and-verify` runs `check-release.mjs`, install and `verify`, then uploads tarballs;
+  `publish-npm` (OIDC Trusted Publishing, provenance) and `publish-github-packages`
+  (`GITHUB_TOKEN`, only when the owner matches the package scope) upload those same tarballs with
+  `scripts/publish-tarballs.mjs`, which skips versions already published.
+- **Nightly Builds (`.github/workflows/nightly.yml`):** Daily `02:17 UTC` cron +
+  `workflow_dispatch` on the default branch only; same three jobs and concurrency group;
+  `prepare-nightly.mjs` sets the version after the frozen install, tarballs are kept for 14 days as
+  `umstack-nightly-<version>`, then published under `--tag nightly`.
 
-## Consumer Tooling: `@umstack/mcp`, `skills/`, `library-cli`, `playground`
+## Consumer Tooling: `@umstack/mcp`, `skills/`, `@umstack/cli`, `playground`
 
 ### `@umstack/mcp` + Distributable Agent Skills
 - **Static catalog build (`packages/mcp/scripts/generate-catalog.ts:19-112`):** Parses all 7
@@ -96,7 +100,7 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   must keep copied skills and the MCP snapshot aligned with their installed `@umstack/*`
   release.
 
-### `library-cli` (`packages/cli/`)
+### `@umstack/cli` (`packages/cli/`)
 - Exposes binary `library` (`packages/cli/package.json:7-8`), bundling a standalone Node ESM
   executable externalizing `node:` imports.
 - Scoped strictly to **2 Remix 3 starter templates** (`counter`, `toggle`;

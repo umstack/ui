@@ -2,7 +2,17 @@
   "name": "@umstack/mcp",
   "version": "0.1.0",
   "description": "Read-only MCP server for umstack component APIs, sources, and integration guides",
+  "keywords": [
+    "umstack",
+    "mcp",
+    "model-context-protocol",
+    "design-system",
+    "components"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
     "umstack-mcp": "./dist/index.js"

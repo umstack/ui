@@ -38,3 +38,21 @@ jobs:
       - uses: ./.github/actions/verify
         with:
           report-suffix: -node${{ matrix.node }}
+
+  rehearse-publish:
+    name: rehearse publish (local registry)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - name: Rehearse publishing and consumer installation
+        run: pnpm rehearse:publish

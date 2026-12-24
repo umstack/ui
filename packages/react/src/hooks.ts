@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import {
   Announcer,
   CopyController,
   Debouncer,
   bindHotkey,
+  createStoredPreference,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
+export type { StoredPreferenceOptions }
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean
@@ -235,4 +239,39 @@ export function useAnnouncer(): AnnouncerResult {
   }, [])
 
   return { announce }
+}
+
+const UNSET = Symbol('unset')
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values. The parsed value keeps its
+ * identity until the stored text changes, so objects are safe effect dependencies.
+ */
+export function useStoredPreference<T>(
+  key: string,
+  options: StoredPreferenceOptions<T>,
+): readonly [T, (next: T | ((previous: T) => T)) => void] {
+  const store = useMemo(() => createStoredPreference(key), [key])
+  const optionsRef = useRef(options)
+
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const raw = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
+  const { parse } = options
+  // An inline `parse` is a new function every render, so only the stored text invalidates the value.
+  const stored = useMemo(() => parseStoredPreference<T | typeof UNSET>(raw, UNSET, parse), [store, raw])
+  const value = stored === UNSET ? options.defaultValue : stored as T
+
+  const setValue = useCallback((next: T | ((previous: T) => T)) => {
+    const { defaultValue, parse, serialize } = optionsRef.current
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(store.getSnapshot(), defaultValue, parse))
+      : next
+    store.set(serializeStoredPreference(resolved, serialize))
+  }, [store])
+
+  return [value, setValue] as const
 }
