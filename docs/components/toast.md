@@ -1,6 +1,6 @@
 # Toast
 
-Available from `@umstack/react/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast` and `um-toast-region`.
+Available from `@umstack/react/toast`, `@umstack/solid/toast`, `@umstack/angular/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast` and `um-toast-region`.
 
 ## Web Components
 
@@ -52,11 +52,11 @@ Remix calls the current `onClose` callback and leaves removal and focus restorat
 
 Standalone `Toast` and `ToastRegion` run the shared `ToastTimer` / `bindToastTimer` lifecycle whenever `duration > 0` (pausing on hover, focus, and hidden page; restarting on duration change; stopping on unmount; calling `onClose` at most once). Leaving `duration` omitted or `<= 0` keeps a standalone React `Toast` persistent so existing applications do not change. `ToastRegion` sets `role="region"` and accepts `label` (default `Notifications`).
 
-### Toast queue (`createToastQueue`, `Toaster`, `useToast`)
+### Toast queue (`createToastQueue`, `Toaster` / `UmToaster`, `useToast` / `injectToast`)
 
-> **Adapter availability:** `Toaster` and `useToast` currently exist **only in `@umstack/react`**. The underlying framework-free `createToastQueue()` store lives in `@umstack/core` so other adapters can adopt it later.
+> **Adapter availability:** `Toaster` and `useToast` are available in **`@umstack/react`** and **`@umstack/solid`**; `UmToaster`, `injectToast`, and `provideToastQueue` are available in **`@umstack/angular`**. The underlying framework-free `createToastQueue()` store lives in `@umstack/core` so the remaining adapters can adopt it later.
 
-`createToastQueue({ maxVisible = 5, defaultDuration = 5000 })` creates an external queue usable outside React (for example in API clients or routers). Render `<Toaster queue={queue} />` (or omit `queue` to share the default queue with `useToast()`), which subscribes via `useSyncExternalStore` for SSR safety.
+`createToastQueue({ maxVisible = 5, defaultDuration = 5000 })` creates an external queue usable outside UI components (for example in API clients or routers). Render `<Toaster queue={queue} />` / `<um-toaster [queue]="queue" />` (or omit `queue` to share the default queue with `useToast()` / `injectToast()`). React subscribes via `useSyncExternalStore`; Solid and Angular initialize from `getServerSnapshot()` and subscribe on client render for SSR safety.
 
 ```tsx
 import { createToastQueue, Toaster, useToast } from '@umstack/react'
@@ -106,9 +106,62 @@ export function App() {
 - `promise(target, { loading, success, error })` creates one persistent loading toast (`duration: 0`), updates it in place on settlement (`color: 'success'` or `'danger'`, default 5000ms), and returns the original promise without swallowing rejections.
 - Closing a focused toast in `<Toaster>` moves focus to the next toast's close button, or restores focus back to the element that held focus before entering the region.
 
+## Solid
+
+Standalone Solid `Toast` and `ToastRegion` run the shared `ToastTimer` / `bindToastTimer` lifecycle whenever `duration > 0` and leave an omitted or `<= 0` `duration` persistent. `<Toaster>` and `useToast()` work identically to React:
+
+```tsx
+import { createToastQueue, Toaster, useToast } from '@umstack/solid'
+
+export const appToasts = createToastQueue({ maxVisible: 3 })
+
+export function SaveButton() {
+  const toast = useToast(appToasts)
+  return (
+    <button type="button" onClick={() => toast.add({ title: 'Saved', color: 'success' })}>
+      Save
+    </button>
+  )
+}
+
+export function App() {
+  return (
+    <>
+      <SaveButton />
+      <Toaster queue={appToasts} placement="top-right" label="Notifications" />
+    </>
+  )
+}
+```
+
+## Angular
+
+Standalone Angular `UmToast` and `UmToastRegion` run the shared `ToastTimer` / `bindToastTimer` lifecycle whenever `duration > 0` and leave an omitted or `<= 0` `duration` persistent. `UmToaster`, `createToastQueue`, `injectToast`, and `provideToastQueue` expose the same queue lifecycle with Angular DI:
+
+```ts
+import { Component } from '@angular/core'
+import { createToastQueue, injectToast, UmToaster } from '@umstack/angular'
+
+export const appToasts = createToastQueue({ maxVisible: 3 })
+
+@Component({
+  selector: 'app-save-notice',
+  standalone: true,
+  imports: [UmToaster],
+  template: `
+    <button type="button" (click)="toast.add({ title: 'Saved', color: 'success' })">Save</button>
+    <um-toaster [queue]="queue" placement="top-right" label="Notifications" />
+  `,
+})
+export class SaveNotice {
+  readonly queue = appToasts
+  readonly toast = injectToast(appToasts)
+}
+```
+
 ## Timing and presentation
 
-Web and Remix `Toast` default to 5000 milliseconds; standalone React `Toast` keeps an omitted `duration` persistent, while React's `createToastQueue()` defaults queued items to 5000 milliseconds. Zero, negative, or non-finite durations disable automatic dismissal. Pointer hover, keyboard focus, and hidden documents pause the countdown independently. Clearing one reason does not resume while another is active. Web Component disconnection also pauses, and reconnection resumes remaining time. Remix and React disposal stops the countdown and removes listeners. Changing duration restarts the countdown while retaining active pause reasons.
+Web and Remix `Toast` default to 5000 milliseconds; standalone React, Solid, and Angular `Toast` keep an omitted `duration` persistent, while `createToastQueue()` defaults queued items to 5000 milliseconds. Zero, negative, or non-finite durations disable automatic dismissal. Pointer hover, keyboard focus, and hidden documents pause the countdown independently. Clearing one reason does not resume while another is active. Web Component disconnection also pauses, and reconnection resumes remaining time. Remix, React, Solid, and Angular disposal stops the countdown and removes listeners. Changing duration restarts the countdown while retaining active pause reasons.
 
 The progress indicator follows the timeout and pauses with it. Regions support `top-right`, `top-left`, `top-center`, `bottom-right`, `bottom-left`, and `bottom-center`; the default is `bottom-right`. `label` names the region. Web and Remix regions use a manual native popover in the browser's top layer so ancestor stacking contexts cannot put page headers over the notifications. Toast content uses the existing alert semantics.
 

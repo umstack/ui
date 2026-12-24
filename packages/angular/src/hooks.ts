@@ -1,17 +1,25 @@
-import { afterRenderEffect, DestroyRef, effect, inject, signal, untracked } from '@angular/core'
+import { afterRenderEffect, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core'
 import type { ElementRef, Signal } from '@angular/core'
 import {
   Announcer,
   bindHotkey,
   CopyController,
+  createStoredPreference,
   Debouncer,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+} from '@umstack/core'
 
 export { injectMediaQuery, injectReducedMotion } from './media-query.js'
-export type { AnnouncementPoliteness, CopyState, ElementSize }
+export type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions }
 
 export type ReactiveInput<T> = T | (() => T)
 export type ElementTarget = ElementRef<Element> | Element | null | undefined
@@ -59,6 +67,11 @@ export interface InjectInteractOutsideOptions {
 
 export interface AnnouncerHandle {
   readonly announce: (message: string, politeness?: AnnouncementPoliteness) => void
+}
+
+export interface StoredPreferenceState<T> {
+  readonly value: Signal<T>
+  readonly set: (next: T | ((previous: T) => T)) => void
 }
 
 function resolve<T>(value: ReactiveInput<T>): T {
@@ -227,4 +240,50 @@ export function injectAnnouncer(): AnnouncerHandle {
   return {
     announce: (message: string, politeness?: AnnouncementPoliteness) => announcer.announce(message, politeness),
   }
+}
+
+const UNSET = Symbol('unset')
+
+/**
+ * Call in an injection context. Hydration-stable preference synced across components
+ * and browser tabs, tolerating blocked storage and damaged values. The parsed value
+ * keeps its identity until the stored text changes.
+ */
+export function injectStoredPreference<T>(
+  key: ReactiveInput<string>,
+  options: StoredPreferenceOptions<T>,
+): StoredPreferenceState<T> {
+  const store = computed(() => createStoredPreference(resolve(key)))
+  const raw = signal<string | null>(null)
+  const parse = options.parse
+
+  afterRenderEffect((onCleanup) => {
+    const currentStore = store()
+    raw.set(currentStore.getSnapshot())
+    const stop = currentStore.subscribe(() => {
+      raw.set(currentStore.getSnapshot())
+    })
+    onCleanup(stop)
+  })
+
+  const parsed = computed(() => {
+    store()
+    const text = raw()
+    return parseStoredPreference<T | typeof UNSET>(text, UNSET, parse)
+  })
+
+  const value = computed<T>(() => {
+    const current = parsed()
+    return current === UNSET ? options.defaultValue : current as T
+  })
+
+  const set = (next: T | ((previous: T) => T)) => {
+    const currentStore = untracked(store)
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(currentStore.getSnapshot(), options.defaultValue, options.parse))
+      : next
+    currentStore.set(serializeStoredPreference(resolved, options.serialize))
+  }
+
+  return { value, set }
 }

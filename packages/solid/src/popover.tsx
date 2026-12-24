@@ -1,8 +1,13 @@
 import '@umstack/core/css/popover'
-import { omit, onSettled, createUniqueId } from 'solid-js'
+import '@umstack/core/css/button'
+import { cls } from '@umstack/core'
+import { omit, createUniqueId, Show, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { PopoverPlacement } from '@umstack/core'
+import { useOverlay, useOverlayTrigger, type AriaHasPopup } from './overlay.js'
+
+export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
 
 export interface PopoverProps extends ParentProps {
   'aria-label'?: string
@@ -14,7 +19,7 @@ export interface PopoverProps extends ParentProps {
   onOpenChange?: (open: boolean) => void
   placement?: PopoverPlacement
   showArrow?: boolean
-  role?: 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
+  role?: PopoverRole
   disableAnimation?: boolean
   trigger?: JSX.Element
   class?: string
@@ -26,60 +31,54 @@ const POPOVER_LOCAL_KEYS = [
   'placement', 'showArrow', 'role', 'disableAnimation', 'trigger',
 ] as const
 
+function resolveAriaHasPopup(role: PopoverRole): AriaHasPopup {
+  if (role === 'tooltip') return undefined
+  if (role === 'alertdialog') return 'dialog'
+  return role
+}
+
 export function Popover(props: PopoverProps) {
   const rest = omit(props, ...POPOVER_LOCAL_KEYS)
   const autoId = createUniqueId()
   const resolvedId = () => props.id || `popover-${autoId}`
-  const controlled = () => props.open !== undefined
-  let popoverEl!: HTMLDivElement
-  let triggerEl!: HTMLButtonElement
+  const resolvedRole = (): PopoverRole => props.role || 'dialog'
 
-  onSettled(() => {
-    popoverEl.addEventListener('toggle', (e) => {
-      const toggleEvent = e as ToggleEvent
-      const nextOpen = toggleEvent.newState === 'open'
-      props.onOpenChange?.(nextOpen)
-    })
+  const overlay = useOverlay({
+    open: () => props.open,
+    defaultOpen: () => props.defaultOpen,
+    onOpenChange: () => props.onOpenChange,
+  })
 
-    if (!controlled() && props.defaultOpen) {
-      try { popoverEl.showPopover() } catch {}
-    }
+  const trigger = useOverlayTrigger({
+    trigger: () => props.trigger,
+    triggerClassName: 'popover-trigger',
+    popupId: resolvedId,
+    controlled: overlay.controlled,
+    isOpen: overlay.isOpen,
+    hasPopup: () => resolveAriaHasPopup(resolvedRole()),
+    setTrigger: overlay.setTrigger,
+    onControlledClick: overlay.requestToggle,
   })
 
   return (
     <>
-      {props.trigger && (
-        <button
-          ref={triggerEl!}
-          type="button"
-          class="popover-trigger"
-          popovertarget={!controlled() ? resolvedId() : undefined}
-          aria-controls={resolvedId()}
-          aria-haspopup={(props.role || 'dialog') as 'dialog' | 'menu' | 'listbox' | 'tree' | 'true'}
-          aria-expanded={controlled() ? (props.open ? 'true' : 'false') : undefined}
-          onClick={(e) => {
-            if (!controlled()) return
-            e.preventDefault()
-            props.onOpenChange?.(!props.open)
-          }}
-        >
-          {props.trigger}
-        </button>
-      )}
+      {trigger.element}
       <div
         ref={(node: HTMLDivElement) => {
-          popoverEl = node
-          props.ref?.(node)
+          overlay.setPopup(node)
+          untrack(() => props.ref?.(node))
         }}
         id={resolvedId()}
-        class={props.class ? `popover ${props.class}` : 'popover'}
-        popover={controlled() ? 'manual' : 'auto'}
-        role={props.role || 'dialog'}
+        class={cls('popover', props.class)}
+        popover={overlay.controlled() ? 'manual' : 'auto'}
+        role={resolvedRole()}
         data-placement={props.placement || 'bottom'}
         data-disable-animation={props.disableAnimation || undefined}
         {...rest}
       >
-        {props.showArrow && <span class="popover-arrow" aria-hidden="true" />}
+        <Show when={props.showArrow}>
+          <span class="popover-arrow" aria-hidden="true" />
+        </Show>
         {props.children}
       </div>
     </>

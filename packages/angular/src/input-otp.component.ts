@@ -1,14 +1,28 @@
 import '@umstack/core/css/input-otp'
 import {
-  Component,
+  afterNextRender,
   ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
   input,
   model,
-  type OutputRef,
+  output,
+  signal,
+  untracked,
+  viewChild,
   viewChildren,
-  ElementRef,
+  type OutputRef,
 } from '@angular/core'
 import type { SemanticColor, Size } from '@umstack/core'
+
+function buildCells(value: string, length: number): string[] {
+  const digits = value.replace(/\D/g, '').slice(0, length)
+  return Array.from({ length }, (_, index) => digits[index] ?? '')
+}
 
 @Component({
   selector: 'um-input-otp',
@@ -19,13 +33,23 @@ import type { SemanticColor, Size } from '@umstack/core'
   },
   template: `
     <div
+      #wrapperEl
       class="input-otp"
       role="group"
-      aria-label="One-time password"
+      [attr.aria-label]="ariaLabel()"
       [attr.data-color]="color() || null"
       [attr.data-size]="size() || null"
       [attr.data-disabled]="disabled() ? 'true' : null"
+      [attr.data-readonly]="readOnly() ? 'true' : null"
     >
+      @if (name()) {
+        <input
+          type="hidden"
+          [attr.name]="name()"
+          [value]="joinedValue()"
+          [disabled]="disabled()"
+        />
+      }
       @for (cell of cells(); track $index) {
         <input
           #cellEl
@@ -35,7 +59,7 @@ import type { SemanticColor, Size } from '@umstack/core'
           [maxLength]="1"
           pattern="[0-9]"
           [autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
-          [attr.aria-label]="'Digit ' + ($index + 1) + ' of ' + length()"
+          [attr.aria-label]="'Digit ' + ($index + 1) + ' of ' + resolvedLength()"
           [value]="cell"
           [disabled]="disabled()"
           [readOnly]="readOnly()"
@@ -49,6 +73,8 @@ import type { SemanticColor, Size } from '@umstack/core'
   `,
 })
 export class UmInputOtp {
+  readonly ariaLabel = input('One-time password', { alias: 'aria-label' })
+  readonly name = input<string | undefined>(undefined)
   readonly color = input<SemanticColor | undefined>(undefined)
   readonly size = input<Size | undefined>(undefined)
   readonly length = input(6)
@@ -57,59 +83,140 @@ export class UmInputOtp {
   readonly value = model('')
 
   readonly valueChange: OutputRef<string> = this.value
+  readonly complete = output<string>()
+
+  private readonly wrapperEl = viewChild<ElementRef<HTMLDivElement>>('wrapperEl')
   readonly cellEls = viewChildren<ElementRef<HTMLInputElement>>('cellEl')
 
-  cells() {
-    const val = this.value() || ''
-    const len = this.length()
-    return Array.from({ length: len }, (_, i) => val[i] || '')
+  protected readonly resolvedLength = computed(() => {
+    const raw = this.length()
+    return Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 6
+  })
+
+  private readonly localCells = signal<string[]>([])
+  private lastCompleted: string | null = null
+  private initialValue = ''
+
+  readonly cells = computed(() => {
+    const len = this.resolvedLength()
+    const raw = this.value() || ''
+    const normalized = raw.replace(/\D/g, '').slice(0, len)
+    const local = this.localCells()
+    if (local.length === len && local.join('') === normalized) {
+      return local
+    }
+    return buildCells(normalized, len)
+  })
+
+  protected readonly joinedValue = computed(() => this.cells().join(''))
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+
+    effect(() => {
+      const joined = this.joinedValue()
+      const len = this.resolvedLength()
+      if (joined.length < len && this.lastCompleted !== null) {
+        this.lastCompleted = null
+      }
+    })
+
+    afterNextRender(() => {
+      this.initialValue = untracked(this.value) || ''
+      const initialJoined = untracked(this.joinedValue)
+      const initialLen = untracked(this.resolvedLength)
+      this.lastCompleted = initialJoined.length === initialLen ? initialJoined : null
+
+      const form = this.cellEls()[0]?.nativeElement.form ?? this.wrapperEl()?.nativeElement.closest('form')
+      if (!form) return
+      let active = true
+      const onReset = (event: Event) => {
+        queueMicrotask(() => {
+          if (!active || event.defaultPrevented) return
+          const len = untracked(this.resolvedLength)
+          const resetCells = buildCells(this.initialValue, len)
+          const resetJoined = resetCells.join('')
+          this.lastCompleted = resetJoined.length === len ? resetJoined : null
+          this.localCells.set(resetCells)
+          this.value.set(resetJoined)
+        })
+      }
+      form.addEventListener('reset', onReset)
+      destroyRef.onDestroy(() => {
+        active = false
+        form.removeEventListener('reset', onReset)
+      })
+    })
+  }
+
+  private updateCells(next: string[]): void {
+    const len = this.resolvedLength()
+    const nextJoined = next.join('')
+    this.localCells.set(next)
+    this.value.set(nextJoined)
+    if (nextJoined.length === len) {
+      if (this.lastCompleted !== nextJoined) {
+        this.lastCompleted = nextJoined
+        this.complete.emit(nextJoined)
+      }
+    } else {
+      this.lastCompleted = null
+    }
   }
 
   onInput(index: number, event: Event): void {
     const target = event.target as HTMLInputElement
+    const current = this.cells()
     if (this.disabled() || this.readOnly()) {
-      target.value = this.cells()[index] ?? ''
+      target.value = current[index] ?? ''
       return
     }
-    const digit = target.value
-
-    if (digit && !/^\d$/.test(digit)) {
-      target.value = this.cells()[index] ?? ''
+    const raw = target.value
+    if (raw && !/^\d+$/.test(raw)) {
+      target.value = current[index] ?? ''
       return
     }
 
-    const chars = (this.value() || '').split('')
-    const len = this.length()
-    while (chars.length < len) chars.push('')
-    chars[index] = digit
-    const newValue = chars.join('').replace(/\s+$/, '')
-    this.value.set(newValue)
+    const len = this.resolvedLength()
+    const next = [...current]
+    if (raw) {
+      for (let offset = 0; offset < raw.length && index + offset < len; offset++) {
+        next[index + offset] = raw[offset]!
+      }
+      target.value = next[index] ?? ''
+    } else {
+      next[index] = ''
+    }
 
-    if (digit && index < len - 1) {
-      const els = this.cellEls()
-      els[index + 1]?.nativeElement.focus()
+    this.updateCells(next)
+
+    if (raw) {
+      const focusIndex = Math.min(index + raw.length, len - 1)
+      this.cellEls()[focusIndex]?.nativeElement.focus()
     }
   }
 
   onKeydown(index: number, event: KeyboardEvent): void {
-    const len = this.length()
+    if (this.disabled()) return
+    const len = this.resolvedLength()
     const els = this.cellEls()
+    const current = this.cells()
 
     if (event.key === 'Backspace') {
-      if (this.disabled() || this.readOnly()) return
-      const val = this.value() || ''
-      if (!val[index] && index > 0) {
-        const chars = val.split('')
-        while (chars.length < len) chars.push('')
-        chars[index - 1] = ''
-        const newValue = chars.join('').replace(/\s+$/, '')
-        this.value.set(newValue)
-        els[index - 1]?.nativeElement.focus()
-        event.preventDefault()
+      if (this.readOnly()) return
+      event.preventDefault()
+      const target = current[index] || index === 0 ? index : index - 1
+      if (current[target] !== '') {
+        const next = [...current]
+        next[target] = ''
+        this.updateCells(next)
       }
+      els[target]?.nativeElement.focus()
     } else if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault()
       els[index - 1]?.nativeElement.focus()
     } else if (event.key === 'ArrowRight' && index < len - 1) {
+      event.preventDefault()
       els[index + 1]?.nativeElement.focus()
     }
   }
@@ -118,14 +225,13 @@ export class UmInputOtp {
     event.preventDefault()
     if (this.disabled() || this.readOnly()) return
     const data = event.clipboardData?.getData('text') || ''
-    const len = this.length()
+    const len = this.resolvedLength()
     const digits = data.replace(/\D/g, '').slice(0, len)
     // Pasted text without digits must not erase the code already entered.
     if (!digits) return
-    this.value.set(digits)
+    this.updateCells(buildCells(digits, len))
     const focusIndex = Math.min(digits.length, len - 1)
-    const els = this.cellEls()
-    els[focusIndex]?.nativeElement.focus()
+    this.cellEls()[focusIndex]?.nativeElement.focus()
   }
 
   onFocus(event: FocusEvent): void {

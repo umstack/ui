@@ -85,7 +85,7 @@ export const examples = [
   }),
   {
     components: ['popover'],
-    notes: 'Give the trigger a visible name. React and Solid accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Give the trigger a visible name. React, Solid, and Angular accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters.',
     markup: `<Popover trigger="Course details" aria-label="Course details">
   ${popoverDetails}
 </Popover>`,
@@ -106,11 +106,10 @@ export const examples = [
   ${popoverDetails}
 </Popover>`,
     },
-    useWeb: ['angular'],
   },
   {
     components: ['dropdown', 'dropdown-item'],
-    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions.',
     markup: `<Dropdown trigger="Course actions">
   ${dropdownItems}
 </Dropdown>`,
@@ -128,7 +127,6 @@ export const examples = [
   ${dropdownItems}
 </Dropdown>`,
     },
-    useWeb: ['angular'],
   },
   {
     components: ['tooltip'],
@@ -169,13 +167,25 @@ export const examples = [
   },
   {
     components: ['toaster'],
-    notes: 'Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.',
+    notes: 'Renders queued notifications. useToast() (React, Solid) or injectToast() (Angular) returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Currently available in React, Solid, and Angular; see docs/components/toast.md.',
     markup: `<Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
+    variants: {
+      angular: `<Button (click)="toast.add({ title: 'Saved' })">Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
+    },
     variantSetup: {
       react: {
         imports: ["import { useToast } from '@umstack/react'"],
         body: 'const toast = useToast()',
+      },
+      solid: {
+        imports: ["import { useToast } from '@umstack/solid'"],
+        body: 'const toast = useToast()',
+      },
+      angular: {
+        imports: ["import { injectToast } from '@umstack/angular'"],
+        body: 'readonly toast = injectToast()',
       },
     },
   },

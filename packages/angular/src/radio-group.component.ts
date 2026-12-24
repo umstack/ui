@@ -2,11 +2,14 @@ import '@umstack/core/css/radio'
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
   input,
   model,
   type OutputRef,
 } from '@angular/core'
 import type { SemanticColor, Size, Orientation } from '@umstack/core'
+
+let radioGroupCounter = 0
 
 @Component({
   selector: 'um-radio-group',
@@ -20,6 +23,9 @@ import type { SemanticColor, Size, Orientation } from '@umstack/core'
       [attr.aria-label]="ariaLabel()"
       [attr.aria-labelledby]="ariaLabelledby()"
       [attr.aria-describedby]="ariaDescribedby()"
+      [attr.aria-orientation]="orientation() === 'horizontal' ? 'horizontal' : 'vertical'"
+      [attr.aria-disabled]="disabled() ? 'true' : null"
+      [attr.aria-required]="required() ? 'true' : null"
       class="radio-group"
       role="radiogroup"
       [attr.data-orientation]="orientation() || null"
@@ -42,4 +48,6 @@ export class UmRadioGroup {
   readonly required = input(false)
 
   readonly valueChange: OutputRef<string | undefined> = this.value
+  private readonly generatedName = `um-radio-group-${++radioGroupCounter}`
+  readonly resolvedName = computed(() => this.name() ?? this.generatedName)
 }

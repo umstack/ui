@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.
+Renders queued notifications. useToast() (React, Solid) or injectToast() (Angular) returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Currently available in React, Solid, and Angular; see docs/components/toast.md.
 
 ## Web Components
 
@@ -53,12 +53,45 @@ Not yet available in this adapter.
 
 ## Solid
 
-[adapter instructions](../../../packages/solid/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/solid/AGENTS.md) · [Toaster source](../../../packages/solid/src/toast.tsx).
 
-Not yet available in this adapter.
+```tsx
+import '@umstack/core/css'
+import { useToast } from '@umstack/solid'
+import { Button, Toaster } from '@umstack/solid'
+
+export function Example() {
+  const toast = useToast()
+
+  return (
+    <>
+      <Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
+      <Toaster placement="top-right" label="Notifications" />
+    </>
+  )
+}
+```
 
 ## Angular
 
-[adapter instructions](../../../packages/angular/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/angular/AGENTS.md) · [UmToaster source](../../../packages/angular/src/toast.component.ts).
 
-Not yet available in this adapter.
+```ts
+import { Component } from '@angular/core'
+import '@umstack/core/css'
+import { injectToast } from '@umstack/angular'
+import { UmButton, UmToaster } from '@umstack/angular'
+
+@Component({
+  selector: 'app-example',
+  standalone: true,
+  imports: [UmButton, UmToaster],
+  template: `
+    <um-btn (click)="toast.add({ title: 'Saved' })">Save</um-btn>
+    <um-toaster placement="top-right" label="Notifications" />
+  `,
+})
+export class ExampleComponent {
+  readonly toast = injectToast()
+}
+```
