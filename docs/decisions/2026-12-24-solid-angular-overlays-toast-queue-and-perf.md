@@ -15,7 +15,7 @@ Following the React overlay/toast/stored-preference audit (`2026-12-24-react-ove
 ### 1. Shared core reuse, framework-native bindings
 - Both `@umstack/solid` and `@umstack/angular` reuse `@umstack/core`'s `controlledDismiss`, `createToastQueue`, `createStoredPreference`, `parseStoredPreference`, `serializeStoredPreference`, `ToastTimer`, and `bindToastTimer` directly without duplicating core logic.
 - **Solid 2 (`packages/solid/src/{overlay,dropdown,popover,toast,hooks,input-otp,radio,index}.ts(x)`):**
-  - Added internal `useOverlay` and `useOverlayTrigger` (`src/overlay.tsx`) using split `createEffect`, `onSettled`, `children`, `omit`, and `untrack`. Authored `<button>` / `<Button>` triggers are enhanced in place (single native button, no nesting); plain-text triggers use a fast path without `children()` or authored-button effects.
+  - Added internal `useOverlay` and `useOverlayTrigger` (`src/overlay.tsx`) using split `createEffect`, `onSettled`, `children`, `omit`, and `untrack`. Authored `<button>` / `<Button>` triggers are enhanced in place (single native button, no nesting); fixed text triggers use a fast path without `children()` or authored-button effects.
   - Added `Toaster`, `createToastQueue`, and `useToast` under `./toast` and root `.` using Solid 2 `<For keyed={item => item.id}>` for in-place updates (including `promise()`) and focus transfer/restoration.
   - Added `useStoredPreference(key, options)` under `./hooks` and root `.` with `createMemo` keyed solely on `[store(), raw()]` so parsed objects preserve identity until stored text changes.
   - Updated `InputOTP` to positional cells (`<Repeat count={resolvedLength()}>`), hidden `name` input, `onComplete` with dedupe, `observeFormReset`, and synchronous batch tracking so back-to-back input events in one Solid batch do not drop digits. Updated `RadioGroup` with `createUniqueId()` fallback name and radiogroup ARIA attributes.
@@ -36,11 +36,16 @@ Following the React overlay/toast/stored-preference audit (`2026-12-24-react-ove
   - Replaced `styles: [':host { display: ...; }']` with `host: { style: 'display: ...' }` across `menu`, `listbox`, `tooltip`, `select`, `date-picker`, and `autocomplete` to avoid `Emulated` view encapsulation overhead (`_ngcontent` attributes and `<style>` injection).
   - Made `ToastTimer` / `bindToastTimer` lazy in `UmToast` (and avoided initial `offsetWidth` reflow on first mount), made `controlledDismiss` lazy and skipped redundant template-managed attribute writes in `overlay.ts`, bound `[indeterminate]` directly and skipped standalone `afterRenderEffect` in `UmCheckbox`, and replaced 8 `computed()` signals in `UmButton` with plain methods.
 
+### 3. Review changes before merging
+- **Solid triggers** were read once before being resolved, which created an authored button twice (its `ref` ran for an orphaned element) and left a button nested in the text wrapper when a trigger changed from text to a button. The fast path now applies only to a trigger that `isStatic()` reports as fixed, and a replaced button no longer clears the registration of its successor.
+- **Angular triggers** were bound only on the first render. A `[trigger]` text or projected button that is added, replaced, or removed later is now bound, labelled, and released through the same path, using a `MutationObserver` on the projection slot.
+- **Angular `UmInputOtp`** cells now carry the starting code as their native default, so a form reset shows it even when the code was not edited.
+
 ## Affected Boundaries
 
 - `packages/solid/src/*` and `packages/solid/tests/*`
 - `packages/angular/src/*` and `packages/angular/tests/*`
-- `packages/mcp/test/catalog.test.ts` (`partial.toaster` updated to `['angular', 'react', 'solid']`)
+- `packages/mcp/test/catalog.test.ts` (`partial.toaster` updated to `['angular', 'react', 'solid', 'svelte', 'vue']`)
 - `scripts/component-examples/overlays.mjs`, generated `docs/components/{popover,dropdown,dropdown-item,toaster}/AGENTS.md`, `docs/components/toast.md`, and `docs/hooks.md`
 - No changes to `packages/core`, `packages/web`, `packages/remix`, `packages/react`, `packages/vue`, or `packages/svelte`.
 

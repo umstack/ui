@@ -194,12 +194,15 @@ export type AriaHasPopup = 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog' | 'tr
 
 export interface UseOverlayTriggerOptions {
   trigger: () => JSX.Element
+  /** True only when the trigger prop can never change, so reading it once is safe. */
+  staticTrigger: boolean
   triggerClassName: string
   popupId: () => string
   fallbackTriggerId?: string
   controlled: () => boolean
   isOpen: () => boolean
   hasPopup?: () => AriaHasPopup
+  getTrigger: () => HTMLElement | null
   setTrigger: (el: HTMLElement | null) => void
   onControlledClick: () => void
   onKeyDown?: (event: KeyboardEvent) => void
@@ -263,11 +266,12 @@ export function useOverlayTrigger(options: UseOverlayTriggerOptions): OverlayTri
     </button>
   )
 
-  const initialRaw = untrack(options.trigger)
-  // Fast path: plain text static trigger avoids children() and authored-button effects.
-  if (typeof initialRaw === 'string' && initialRaw.length > 0) {
+  // Fast path: a fixed text trigger avoids children() and authored-button effects. Reading a
+  // non-static trigger here would create its element twice and miss later changes.
+  const fixedText = options.staticTrigger ? untrack(options.trigger) : undefined
+  if (typeof fixedText === 'string' && fixedText.length > 0) {
     return {
-      hasTrigger: () => hasRenderableTrigger(options.trigger()),
+      hasTrigger: () => true,
       triggerId: () => options.fallbackTriggerId,
       element: renderFallbackButton(options.trigger),
     }
@@ -321,7 +325,8 @@ export function useOverlayTrigger(options: UseOverlayTriggerOptions): OverlayTri
       if (!hadClass) btn.classList.remove(options.triggerClassName)
       if (!hadType) btn.removeAttribute('type')
       if (assignedId) btn.removeAttribute('id')
-      options.setTrigger(null)
+      // The replacement button may have registered itself already.
+      if (options.getTrigger() === btn) options.setTrigger(null)
     }
   })
 

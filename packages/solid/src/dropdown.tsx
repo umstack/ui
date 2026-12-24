@@ -1,7 +1,7 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/button'
 import { cls } from '@umstack/core'
-import { omit, createUniqueId, untrack } from 'solid-js'
+import { omit, createUniqueId, isStatic, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
@@ -112,12 +112,14 @@ export function Dropdown(props: DropdownProps) {
 
   const trigger = useOverlayTrigger({
     trigger: () => props.trigger,
+    staticTrigger: untrack(() => isStatic(props, 'trigger')),
     triggerClassName: 'dropdown-trigger',
     popupId: () => id,
     fallbackTriggerId,
     controlled: overlay.controlled,
     isOpen: overlay.isOpen,
     hasPopup: () => 'menu',
+    getTrigger: overlay.getTrigger,
     setTrigger: overlay.setTrigger,
     onControlledClick: overlay.requestToggle,
     onKeyDown: handleTriggerKeyDown,

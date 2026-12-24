@@ -1,7 +1,7 @@
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
 import { cls } from '@umstack/core'
-import { omit, createUniqueId, Show, untrack } from 'solid-js'
+import { omit, createUniqueId, isStatic, Show, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { PopoverPlacement } from '@umstack/core'
@@ -51,11 +51,13 @@ export function Popover(props: PopoverProps) {
 
   const trigger = useOverlayTrigger({
     trigger: () => props.trigger,
+    staticTrigger: untrack(() => isStatic(props, 'trigger')),
     triggerClassName: 'popover-trigger',
     popupId: resolvedId,
     controlled: overlay.controlled,
     isOpen: overlay.isOpen,
     hasPopup: () => resolveAriaHasPopup(resolvedRole()),
+    getTrigger: overlay.getTrigger,
     setTrigger: overlay.setTrigger,
     onControlledClick: overlay.requestToggle,
   })

@@ -60,6 +60,7 @@ function buildCells(value: string, length: number): string[] {
           pattern="[0-9]"
           [autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
           [attr.aria-label]="'Digit ' + ($index + 1) + ' of ' + resolvedLength()"
+          [defaultValue]="initialCells()[$index] ?? ''"
           [value]="cell"
           [disabled]="disabled()"
           [readOnly]="readOnly()"
@@ -95,7 +96,9 @@ export class UmInputOtp {
 
   private readonly localCells = signal<string[]>([])
   private lastCompleted: string | null = null
-  private initialValue = ''
+  /** Native form reset restores each cell to its default, so the defaults must hold the starting code. */
+  private readonly initialValue = signal('')
+  protected readonly initialCells = computed(() => buildCells(this.initialValue(), this.resolvedLength()))
 
   readonly cells = computed(() => {
     const len = this.resolvedLength()
@@ -122,7 +125,7 @@ export class UmInputOtp {
     })
 
     afterNextRender(() => {
-      this.initialValue = untracked(this.value) || ''
+      this.initialValue.set(untracked(this.value) || '')
       const initialJoined = untracked(this.joinedValue)
       const initialLen = untracked(this.resolvedLength)
       this.lastCompleted = initialJoined.length === initialLen ? initialJoined : null
@@ -134,7 +137,7 @@ export class UmInputOtp {
         queueMicrotask(() => {
           if (!active || event.defaultPrevented) return
           const len = untracked(this.resolvedLength)
-          const resetCells = buildCells(this.initialValue, len)
+          const resetCells = buildCells(untracked(this.initialValue), len)
           const resetJoined = resetCells.join('')
           this.lastCompleted = resetJoined.length === len ? resetJoined : null
           this.localCells.set(resetCells)

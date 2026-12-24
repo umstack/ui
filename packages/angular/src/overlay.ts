@@ -41,7 +41,6 @@ export interface BindOverlayOptions {
   popupEl: Signal<ElementRef<HTMLElement> | undefined>
   triggerSlotEl: Signal<ElementRef<HTMLElement> | undefined>
   fallbackTriggerEl: Signal<ElementRef<HTMLButtonElement> | undefined>
-  triggerText: Signal<string | undefined>
   triggerClassName: string
   popupId: Signal<string>
   fallbackTriggerId?: string
@@ -82,6 +81,8 @@ export function bindOverlay(options: BindOverlayOptions): OverlayBinding {
 
   let activeTrigger: HTMLElement | null = null
   let triggerManagedByTemplate = false
+  let triggerWrapper: HTMLButtonElement | null = null
+  let unbindTrigger: (() => void) | null = null
   let dismiss: ((active: boolean) => void) | null = null
   let lastReportedOpen = false
   let ready = false
@@ -155,6 +156,71 @@ export function bindOverlay(options: BindOverlayOptions): OverlayBinding {
     return dismiss
   }
 
+  /** Text triggers get a wrapping button; it goes away when the content does or becomes a button. */
+  const resolveSlotTrigger = (slot: HTMLElement): HTMLElement | null => {
+    if (triggerWrapper && (triggerWrapper.querySelector('button') || !hasProjectedContent(triggerWrapper))) {
+      triggerWrapper.replaceWith(...Array.from(triggerWrapper.childNodes))
+      triggerWrapper = null
+    }
+    const existingButton = slot.querySelector<HTMLButtonElement>('button')
+    if (existingButton) return existingButton
+    if (!hasProjectedContent(slot)) return null
+    const wrapper = slot.ownerDocument.createElement('button')
+    wrapper.type = 'button'
+    wrapper.className = `${options.triggerClassName} btn`
+    wrapper.dataset.variant = 'flat'
+    wrapper.dataset.color = 'default'
+    wrapper.append(...Array.from(slot.childNodes))
+    slot.append(wrapper)
+    triggerWrapper = wrapper
+    return wrapper
+  }
+
+  const bindTrigger = (btn: HTMLElement | null, managedByTemplate: boolean) => {
+    if (btn === activeTrigger) return
+    unbindTrigger?.()
+    unbindTrigger = null
+    activeTrigger = btn
+    triggerManagedByTemplate = managedByTemplate
+    hasTrigger.set(btn !== null)
+    if (!btn) {
+      triggerId.set(undefined)
+      return
+    }
+
+    const hadClass = managedByTemplate || btn.classList.contains(options.triggerClassName)
+    if (!hadClass) btn.classList.add(options.triggerClassName)
+    const hadType = managedByTemplate || btn.hasAttribute('type')
+    if (!hadType) btn.setAttribute('type', 'button')
+    const assignedId = !btn.id && options.fallbackTriggerId !== undefined
+    if (assignedId) btn.id = options.fallbackTriggerId!
+    triggerId.set(btn.id || undefined)
+
+    const events = new AbortController()
+    btn.addEventListener('click', (event) => {
+      if (event.defaultPrevented || !untracked(controlled)) return
+      event.preventDefault()
+      requestToggle()
+    }, { signal: events.signal })
+    if (options.onTriggerKeyDown) {
+      const onKeyDown = options.onTriggerKeyDown
+      btn.addEventListener('keydown', (event) => {
+        if (!event.defaultPrevented) onKeyDown(event)
+      }, { signal: events.signal })
+    }
+
+    unbindTrigger = () => {
+      events.abort()
+      if (!hadClass) btn.classList.remove(options.triggerClassName)
+      if (!hadType) btn.removeAttribute('type')
+      if (assignedId) btn.removeAttribute('id')
+    }
+  }
+
+  // Projected content can change without any input of this component changing.
+  const slotRevision = signal(0)
+  let slotObserver: MutationObserver | null = null
+
   let initialized = false
 
   afterRenderEffect(() => {
@@ -165,76 +231,23 @@ export function bindOverlay(options: BindOverlayOptions): OverlayBinding {
     const popup = getPopup()
     if (!popup) return
 
+    slotRevision()
+    const fallbackBtn = options.fallbackTriggerEl()?.nativeElement ?? null
+    const slot = options.triggerSlotEl()?.nativeElement ?? null
+    bindTrigger(fallbackBtn ?? (slot && resolveSlotTrigger(slot)), fallbackBtn !== null)
+
     if (!initialized) {
       initialized = true
-      const triggerEvents = new AbortController()
-      const cleanups: Array<() => void> = []
-
-      const text = untracked(options.triggerText)
-      const fallbackBtn = options.fallbackTriggerEl()?.nativeElement ?? null
-      const slot = options.triggerSlotEl()?.nativeElement ?? null
-
-      if (text && fallbackBtn) {
-        activeTrigger = fallbackBtn
-        triggerManagedByTemplate = true
-      } else if (slot) {
-        const existingButton = slot.querySelector<HTMLButtonElement>('button')
-        if (existingButton) {
-          activeTrigger = existingButton
-        } else if (hasProjectedContent(slot)) {
-          const wrapper = slot.ownerDocument.createElement('button')
-          wrapper.type = 'button'
-          wrapper.className = `${options.triggerClassName} btn`
-          wrapper.dataset.variant = 'flat'
-          wrapper.dataset.color = 'default'
-          while (slot.firstChild) wrapper.appendChild(slot.firstChild)
-          slot.appendChild(wrapper)
-          activeTrigger = wrapper
-        }
-      }
-
-      if (activeTrigger) {
-        const btn = activeTrigger
-        const hadClass = triggerManagedByTemplate || btn.classList.contains(options.triggerClassName)
-        if (!hadClass) btn.classList.add(options.triggerClassName)
-        const hadType = triggerManagedByTemplate || btn.hasAttribute('type')
-        if (!hadType) btn.setAttribute('type', 'button')
-
-        let resolvedId: string | undefined
-        let assignedId = false
-        if (btn.id) {
-          resolvedId = btn.id
-        } else if (options.fallbackTriggerId) {
-          btn.id = options.fallbackTriggerId
-          resolvedId = options.fallbackTriggerId
-          assignedId = true
-        }
-
-        hasTrigger.set(true)
-        triggerId.set(resolvedId)
-
-        btn.addEventListener('click', (event) => {
-          if (event.defaultPrevented || !untracked(controlled)) return
-          event.preventDefault()
-          requestToggle()
-        }, { signal: triggerEvents.signal })
-
-        if (options.onTriggerKeyDown) {
-          const onKeyDown = options.onTriggerKeyDown
-          btn.addEventListener('keydown', (event) => {
-            if (!event.defaultPrevented) onKeyDown(event)
-          }, { signal: triggerEvents.signal })
-        }
-
-        cleanups.push(() => {
-          triggerEvents.abort()
-          if (!hadClass) btn.classList.remove(options.triggerClassName)
-          if (!hadType) btn.removeAttribute('type')
-          if (assignedId) btn.removeAttribute('id')
+      if (slot) {
+        slotObserver = new MutationObserver(() => {
+          // Ignore changes inside the current trigger, such as ripples and spinners.
+          const current = slot.querySelector('button')
+          const stale = triggerWrapper
+            ? triggerWrapper.querySelector('button') !== null || !hasProjectedContent(triggerWrapper)
+            : current !== (triggerManagedByTemplate ? null : activeTrigger) || (!current && hasProjectedContent(slot))
+          if (stale) slotRevision.update((revision) => revision + 1)
         })
-      } else {
-        hasTrigger.set(false)
-        triggerId.set(undefined)
+        slotObserver.observe(slot, { childList: true, subtree: true })
       }
 
       const handleToggle = (event: Event) => {
@@ -278,7 +291,9 @@ export function bindOverlay(options: BindOverlayOptions): OverlayBinding {
         dismiss = null
         popup.removeEventListener('toggle', handleToggle)
         hidePopup(popup)
-        for (const stop of cleanups) stop()
+        slotObserver?.disconnect()
+        unbindTrigger?.()
+        unbindTrigger = null
         activeTrigger = null
         triggerManagedByTemplate = false
       })

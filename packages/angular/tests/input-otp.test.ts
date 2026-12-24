@@ -96,3 +96,27 @@ it('preserves positional cells, submits hidden name value, and emits complete on
   app.tick()
   expect(completed).toEqual(['1279'])
 })
+
+it('shows the starting code again after a form reset, even when it was not edited', async () => {
+  class Host {}
+  Component({
+    standalone: true,
+    imports: [UmInputOtp],
+    template: `<form><um-input-otp name="code" [length]="4" value="1234" /></form>`,
+  })(Host)
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const ref = createComponent(Host, { environmentInjector: app.injector, hostElement: host })
+  app.attachView(ref.hostView)
+  cleanups.push(() => { ref.destroy(); app.destroy() })
+  app.tick()
+
+  const form = host.querySelector('form')!
+  const cells = [...form.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
+  form.reset()
+  await Promise.resolve()
+  app.tick()
+  expect(cells.map(cell => cell.value).join('')).toBe('1234')
+  expect(new FormData(form).get('code')).toBe('1234')
+})

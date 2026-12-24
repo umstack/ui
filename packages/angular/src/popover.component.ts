@@ -95,7 +95,6 @@ export class UmPopover {
       popupEl: this.popoverEl,
       triggerSlotEl: this.triggerSlotRef,
       fallbackTriggerEl: this.fallbackTriggerRef,
-      triggerText: this.trigger,
       triggerClassName: 'popover-trigger',
       popupId: this.resolvedId,
       hasPopup: () => this.ariaHasPopup(),

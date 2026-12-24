@@ -357,6 +357,56 @@ describe('Angular UmDropdown and UmPopover defect regressions', () => {
     expect(host.querySelectorAll('button button')).toHaveLength(0)
   })
 
+  it('follows a trigger that is added, replaced, or removed after mount', async () => {
+    const onOpenChange = vi.fn()
+    class Host {
+      mode = signal<'none' | 'first' | 'second'>('none')
+      text = signal<string | undefined>(undefined)
+      onOpenChange = onOpenChange
+    }
+    Component({
+      standalone: true,
+      imports: [UmDropdown, UmDropdownItem],
+      template: `
+        <um-dropdown class="slotted" [open]="false" (openChange)="onOpenChange($event)">
+          @if (mode() === 'first') { <button trigger class="first">First</button> }
+          @if (mode() === 'second') { <button trigger class="second">Second</button> }
+          <um-dropdown-item>Edit</um-dropdown-item>
+        </um-dropdown>
+        <um-dropdown class="texted" [open]="false" [trigger]="text()" (openChange)="onOpenChange($event)">
+          <um-dropdown-item>Edit</um-dropdown-item>
+        </um-dropdown>
+      `,
+    })(Host)
+    const { host, ref, flush } = await render(Host)
+    const slotted = host.querySelector<HTMLElement>('.slotted')!
+    const slottedMenu = slotted.querySelector<HTMLElement>('.dropdown')!
+    expect(slottedMenu.hasAttribute('aria-labelledby')).toBe(false)
+
+    for (const mode of ['first', 'second'] as const) {
+      ref.instance.mode.set(mode)
+      await flush()
+      const button = slotted.querySelector<HTMLButtonElement>(`.${mode}`)!
+      expect(button.getAttribute('aria-expanded')).toBe('false')
+      expect(slottedMenu.getAttribute('aria-labelledby')).toBe(button.id)
+      onOpenChange.mockClear()
+      button.click()
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+    }
+    ref.instance.mode.set('none')
+    await flush()
+    expect(slottedMenu.hasAttribute('aria-labelledby')).toBe(false)
+
+    ref.instance.text.set('Actions')
+    await flush()
+    const texted = host.querySelector<HTMLElement>('.texted')!
+    const textButton = texted.querySelector<HTMLButtonElement>('.dropdown-trigger')!
+    onOpenChange.mockClear()
+    textButton.click()
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+    expect(texted.querySelector('.dropdown')!.getAttribute('aria-labelledby')).toBe(textButton.id)
+  })
+
   it('applies defaultOpen once, supports closeOnSelect=false, ArrowUp/Space/Tab, and cleans up on destroy', async () => {
     const onSelect = vi.fn()
     const onPopoverChange = vi.fn()

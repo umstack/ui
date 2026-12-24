@@ -400,6 +400,52 @@ describe('Solid Dropdown and Popover defect regressions', () => {
     removeSpy.mockRestore()
   })
 
+  it('creates an authored trigger once and follows it when it is replaced after mount', async () => {
+    const refs: HTMLElement[] = []
+    const onOpenChange = vi.fn()
+    const [ready, setReady] = createSignal(false)
+    const [present, setPresent] = createSignal(true)
+    const host = document.createElement('div')
+    document.body.append(host)
+    disposers.push(render(() => (
+      <>
+        <Popover trigger={<button ref={(el: HTMLButtonElement) => { refs.push(el) }}>Once</button>}>Body</Popover>
+        <Dropdown
+          open={false}
+          onOpenChange={onOpenChange}
+          trigger={present() ? (ready() ? <button class="ready">Ready</button> : 'Loading') : undefined}
+        >
+          <DropdownItem>Edit</DropdownItem>
+        </Dropdown>
+      </>
+    ), host))
+    flush()
+    expect(refs).toHaveLength(1)
+    expect(host.querySelector('.popover-trigger')).toBe(refs[0])
+
+    const triggers = () => [...host.querySelectorAll<HTMLButtonElement>('.dropdown-trigger')]
+    expect(triggers().map(node => node.textContent)).toEqual(['Loading'])
+
+    setReady(true)
+    flush()
+    expect(host.querySelector('button button')).toBeNull()
+    expect(triggers().map(node => node.textContent)).toEqual(['Ready'])
+    triggers()[0]!.click()
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+
+    // Back to text: Escape must return focus to the button that is on screen now.
+    setReady(false)
+    flush()
+    host.querySelector<HTMLElement>('.dropdown')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    )
+    expect(document.activeElement).toBe(triggers()[0])
+
+    setPresent(false)
+    flush()
+    expect(triggers()).toEqual([])
+  })
+
   it('supports closeOnSelect={false}, ArrowUp opening to last item, Space activation, and Tab close without stealing focus', async () => {
     const onSelect = vi.fn()
     const authoredKeyDown = vi.fn()

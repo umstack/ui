@@ -93,7 +93,6 @@ export class UmDropdown {
       popupEl: this.menuElRef,
       triggerSlotEl: this.triggerSlotRef,
       fallbackTriggerEl: this.fallbackTriggerRef,
-      triggerText: this.trigger,
       triggerClassName: 'dropdown-trigger',
       popupId: menuIdSignal,
       fallbackTriggerId: this.triggerId,
