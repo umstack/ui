@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders queued notifications from createToastQueue() with maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.
+Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.
 
 ## Web Components
 
@@ -24,15 +24,16 @@ Not yet available in this adapter.
 
 ```tsx
 import '@umstack/core/css'
-import { createToastQueue } from '@umstack/react'
-import { Toaster } from '@umstack/react'
+import { useToast } from '@umstack/react'
+import { Button, Toaster } from '@umstack/react'
 
 export function Example() {
-  const queue = createToastQueue()
+  const toast = useToast()
 
   return (
     <>
-      <Toaster queue={queue} placement="top-right" label="Notifications" />
+      <Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
+      <Toaster placement="top-right" label="Notifications" />
     </>
   )
 }

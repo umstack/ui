@@ -186,8 +186,8 @@
         "packages/cli/src/registry.ts:8-93",
         "playground/vite.config.ts:8-25",
         ".github/actions/verify/action.yml:1-40",
-        ".github/workflows/ci.yml:1-40",
-        ".github/workflows/publish.yml:1-43",
+        ".github/workflows/ci.yml:1-58",
+        ".github/workflows/publish.yml:1-174",
         ".github/workflows/nightly.yml:1-69"
       ],
       "exports": [
@@ -732,7 +732,7 @@
       "anchors": [
         "scripts/check-release.mjs:9-26",
         "scripts/prepare-nightly.mjs:11-87",
-        ".github/workflows/publish.yml:11-43",
+        ".github/workflows/publish.yml:22-174",
         ".github/workflows/nightly.yml:1-69"
       ],
       "decisions": [

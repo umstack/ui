@@ -19,7 +19,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
      ```
 
 2. **Implement each adapter following its local `AGENTS.md`**
-   - Implement in `packages/{web,remix,react,vue,svelte,solid,angular}` using each framework's native idioms (never import React in `packages/remix`; never copy legacy wrapper patterns without checking the package guide).
+   - Implement in `packages/{web,remix,react,vue,svelte,solid,angular}` using each framework's native idioms (never import React in `packages/remix`; framework adapters render native HTML and never wrap `um-*` elements).
    - For every adapter, update all public entry surfaces together:
      - Component source and `src/index.ts` barrel (`export { ... } from './...'` parseable by `scripts/component-exports.ts`).
      - Subpath entry in `package.json` `exports` (preserve `svelte` export conditions in `@umstack/svelte`, and `dist/<name>.component.d.ts` in `@umstack/angular`).

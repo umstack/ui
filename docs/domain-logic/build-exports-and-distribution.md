@@ -63,14 +63,18 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 - **CI (`.github/workflows/ci.yml:1-40`):** Push to `main` and PRs; matrix on Node `24` (engine
   floor) and `26` (current LTS); `pnpm install --frozen-lockfile --strict-peer-dependencies`,
   `pnpm peers check`, then `verify`.
-- **Tagged Publish (`.github/workflows/publish.yml:1-43`):** `v*` tags; serialized under
-  `concurrency.group: npm-publish` (`queue: max`); runs `check-release.mjs` before
-  install/verify, then publishes `./packages/**` with `--access public --tag "$NPM_DIST_TAG"`
-  using `secrets.NPM_TOKEN` supplied only to the publish step.
-- **Nightly Builds (`.github/workflows/nightly.yml:1-69`):** Daily `02:17 UTC` cron +
-  `workflow_dispatch` on default branch only; shares `npm-publish` concurrency group; installs
-  frozen lockfile, runs `prepare-nightly.mjs`, runs full `verify`, packs tarballs into 14-day
-  artifact `umstack-nightly-<version>`, then publishes under `--tag nightly`.
+- **Publish rehearsal (`rehearse-publish` job in `ci.yml`):** `scripts/rehearse-publish.mjs`
+  publishes every tarball to a throwaway localhost registry and installs them in a clean consumer.
+- **Tagged Publish (`.github/workflows/publish.yml`):** `v*` tags, or manual dispatch (dry run by
+  default); serialized under `concurrency.group: npm-publish` (`queue: max`). Three jobs:
+  `prepare-and-verify` runs `check-release.mjs`, install and `verify`, then uploads tarballs;
+  `publish-npm` (OIDC Trusted Publishing, provenance) and `publish-github-packages`
+  (`GITHUB_TOKEN`, only when the owner matches the package scope) upload those same tarballs with
+  `scripts/publish-tarballs.mjs`, which skips versions already published.
+- **Nightly Builds (`.github/workflows/nightly.yml`):** Daily `02:17 UTC` cron +
+  `workflow_dispatch` on the default branch only; same three jobs and concurrency group;
+  `prepare-nightly.mjs` sets the version after the frozen install, tarballs are kept for 14 days as
+  `umstack-nightly-<version>`, then published under `--tag nightly`.
 
 ## Consumer Tooling: `@umstack/mcp`, `skills/`, `@umstack/cli`, `playground`
 

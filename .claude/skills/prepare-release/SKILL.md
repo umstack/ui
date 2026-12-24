@@ -5,7 +5,7 @@ description: Run the workspace release-readiness checklist across all public @um
 
 # Prepare a release
 
-Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/nightly-builds.md](../../../docs/nightly-builds.md), [scripts/check-release.mjs](../../../scripts/check-release.mjs), and [.github/workflows/publish.yml](../../../.github/workflows/publish.yml) for the current release and publishing contract. Never publish packages or push tags unless explicitly instructed.
+Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/publishing.md](../../../docs/publishing.md), [docs/nightly-builds.md](../../../docs/nightly-builds.md), [scripts/check-release.mjs](../../../scripts/check-release.mjs), and [.github/workflows/publish.yml](../../../.github/workflows/publish.yml) for the current release and publishing contract. Never publish packages or push tags unless explicitly instructed.
 
 ## Steps
 
@@ -30,6 +30,14 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/nig
    - `pnpm build` runs `scripts/check-package-exports.mjs` to prove every manifest entry target exists on disk.
    - Confirm `@umstack/mcp` passes its catalog, stdio, and consumer declaration checks (`pnpm --filter @umstack/mcp test`).
 
-4. **Check decision records and handoff**
+4. **Rehearse publication locally**
+   ```sh
+   node scripts/check-release.mjs --dry-run
+   pnpm rehearse:publish
+   ```
+   - The dry run warns until `repository`, `homepage`, and `bugs` are set; a real release fails on them.
+   - The rehearsal rebuilds first (right after `pnpm build`, use `node scripts/rehearse-publish.mjs --skip-build`) and only talks to a localhost registry for `@umstack/*`.
+
+5. **Check decision records and handoff**
    - Confirm substantive changes have records in `docs/decisions/`.
    - Report exact commands run, pass/fail counts, and anything not run locally (such as Chromium `pnpm test:e2e`, which runs in CI before publication).

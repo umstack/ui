@@ -95,6 +95,8 @@ running a non-dry-run nightly:
      workflow filenames:
      - `publish.yml`
      - `nightly.yml`
+   - npm provenance needs a public repository. `publish.yml` and `nightly.yml` always pass
+     `--provenance`, so remove that flag if the repository stays private.
    - Once Trusted Publishing is configured, do not store a long-lived `NPM_TOKEN` secret
      for these workflows.
 
