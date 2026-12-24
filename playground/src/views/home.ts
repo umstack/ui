@@ -1,5 +1,6 @@
 import { categories, registry } from '../registry'
 import { gettingStartedLabel } from './getting-started'
+import { themeBuilderLabel } from './theme-builder-messages'
 import { hasPreview } from '../previews'
 import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
 import { el, clear, statusBadge } from '../ui'
@@ -47,7 +48,10 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     el('h1', { className: 'home__title' }, t('home.title')),
     el('p', { className: 'home__intro' }, t('home.intro')),
     actions,
-    el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
+    el('div', { className: 'home__links' },
+      el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
+      el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
+    ),
   )
 
   const fourthStat = plannedCount > 0

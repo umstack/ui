@@ -39,6 +39,20 @@ its demo; the catalog's status badges do not certify framework parity.
 The home page distinguishes registered components, mounted previews, and
 declared maturity. Counts describe the catalog, not automated test results.
 
+## Build a theme
+
+Open `http://localhost:3000/#theme-builder`, or follow **Theme builder** on the
+home page. Change colours for light and dark, corner radius, text size, line
+height and font; both previews update as you edit. Each value has its own reset.
+
+- The page shows the contrast of text on every colour and marks pairs below WCAG
+  AA (4.5:1). It never changes a colour you chose.
+- **Match shades to my colours** rebuilds the `-50` to `-900` shades that outlined,
+  flat and light components use.
+- **Copy CSS** gives only the values that differ from the defaults. Paste them
+  outside any `@layer`. **Copy link to this theme** shares the theme; the address
+  and browser storage also keep it across reloads.
+
 ## Verify
 
 ```sh
@@ -47,7 +61,7 @@ pnpm --filter playground typecheck
 pnpm --filter playground build
 ```
 
-The Node tests exercise preference behavior without a browser. Type checking and
+The Node tests exercise the shell, preferences and theme builder without a browser. Type checking and
 builds do not prove touch interaction, visual layout, or native dialog behavior.
 Run the repository's browser checks only when requested, as described in
 [`AGENTS.md`](AGENTS.md).

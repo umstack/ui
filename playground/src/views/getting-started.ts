@@ -1,5 +1,6 @@
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
+import { themeBuilderLabel } from './theme-builder-messages'
 import './getting-started.css'
 
 const en = {
@@ -140,7 +141,8 @@ export function renderGettingStarted(container: HTMLElement): void {
     section(t.styles, paragraph(t.stylesBody), code(`import '@umstack/core/css'
 
 document.documentElement.dataset.theme = 'dark'
-// Use 'light' to switch back.`), code(':root {\n  --um-primary: #2563eb;\n  --um-primary-foreground: #fff;\n}')),
+// Use 'light' to switch back.`), code(':root {\n  --um-primary: #2563eb;\n  --um-primary-foreground: #fff;\n}'),
+      el('a', { href: '#theme-builder', className: 'getting-started-link' }, themeBuilderLabel())),
     section(t.agents, paragraph(t.agentsBody),
       el('h3', null, t.mcp), paragraph(t.mcpBody), code('pnpm --filter @umstack/mcp build'),
       code(JSON.stringify({ mcpServers: { umstack: { command: 'node', args: ['/absolute/path/to/umstack/packages/mcp/dist/index.js'] } } }, null, 2)),

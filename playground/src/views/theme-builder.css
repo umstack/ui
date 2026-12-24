@@ -1,0 +1,223 @@
+.theme-builder {
+  container: theme-builder / inline-size;
+  min-inline-size: 0;
+  color: var(--text-1);
+}
+
+.theme-builder h1 {
+  margin-block: 16px 12px;
+  font: 700 clamp(1.8rem, 4vw, 2.5rem) / 1.2 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.theme-builder header p {
+  max-inline-size: 68ch;
+  margin-block-end: 24px;
+  color: var(--text-2);
+}
+
+.theme-builder__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+/* Narrow layout: the previews stay in view above the settings and scroll sideways. */
+.theme-builder__preview {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(min(100%, 18rem), 1fr);
+  gap: 16px;
+  min-inline-size: 0;
+  overflow: auto;
+  padding-block: 12px;
+  background: var(--bg-root);
+}
+
+@media (min-height: 560px) {
+  .theme-builder__preview {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    max-block-size: 42dvh;
+  }
+}
+
+.theme-preview {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--um-font-sans, var(--theme-preview-font));
+}
+
+/* The copied CSS gives apps the same rule. */
+.theme-preview :is(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+.theme-preview > h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.theme-preview__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.theme-preview__stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.theme-builder__controls {
+  min-inline-size: 0;
+}
+
+.theme-builder__summary {
+  margin-block-end: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.theme-builder__shades {
+  margin-block-end: 16px;
+}
+
+.theme-builder__shades p {
+  margin-block-start: 6px;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.theme-builder__pair {
+  margin-block-end: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.theme-builder__pair h3 {
+  margin-block-end: 8px;
+  font-size: 0.95rem;
+}
+
+.theme-builder__pair h4 {
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.theme-builder__schemes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 16px;
+}
+
+.theme-builder__field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+.theme-builder__field:has(> .theme-builder__picker) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* The font field has text under it, so its button lines up with the input at the top. */
+.theme-builder__field--font {
+  align-items: center;
+}
+
+.theme-builder__picker {
+  inline-size: 44px;
+  block-size: 32px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  cursor: pointer;
+}
+
+.theme-builder__contrast {
+  margin-block-start: 8px;
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+
+.theme-builder__ratio[data-passes="false"],
+.theme-builder__summary[data-passes="false"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.theme-builder__output {
+  margin-block-start: 24px;
+}
+
+.theme-builder__output h2 {
+  margin-block-end: 6px;
+  font: 600 1.2rem / 1.4 var(--font-display);
+}
+
+.theme-builder__output > p {
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.theme-builder__output pre {
+  max-block-size: 24rem;
+  margin-block: 12px;
+  padding: 16px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  font: 0.8rem / 1.6 var(--font-mono);
+}
+
+.theme-builder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.theme-builder__status {
+  min-block-size: 1.6em;
+  margin-block-start: 8px;
+}
+
+.theme-builder :is(pre, .theme-builder__picker):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .theme-builder__picker {
+    block-size: 44px;
+  }
+}
+
+/* Wide layout: previews beside the settings, both visible at once. */
+@container theme-builder (min-width: 60rem) {
+  .theme-builder__layout {
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
+    align-items: start;
+  }
+
+  .theme-builder__preview {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    max-block-size: calc(100dvh - 96px);
+    padding-block-start: 0;
+  }
+}

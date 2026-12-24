@@ -3,6 +3,8 @@ import { renderSidebar } from './views/sidebar'
 import { renderComponentPage } from './views/component-page'
 import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
+import { renderThemeBuilder } from './views/theme-builder'
+import { themeBuilderLabel } from './views/theme-builder-messages'
 import { renderNotFound } from './views/not-found'
 import { createSearchDialog } from './views/search-dialog'
 import { disposePreview } from './previews'
@@ -31,6 +33,7 @@ const sidebarState = new SidebarState()
 let navigationOpen = false
 let activeScrollKey: string | null = null
 let isRouting = false
+let disposeView: (() => void) | undefined
 // A responsive display:none rule can blur the sidebar before matchMedia fires.
 let lastFocusedElement: EventTarget | null = document.activeElement
 document.addEventListener('focusin', (event) => {
@@ -219,6 +222,8 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
   isRouting = true
   try {
     disposePreview()
+    disposeView?.()
+    disposeView = undefined
     const parsed = parseRoute(location.hash, (slug) => getBySlug(slug) !== undefined)
     const entry = parsed.kind === 'component' ? getBySlug(parsed.slug) : undefined
 
@@ -239,6 +244,7 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
     document.title = formatDocumentTitle(parsed, {
       appTitle: t('app.title'),
       gettingStarted: gettingStartedLabel(),
+      themeBuilder: themeBuilderLabel(),
       notFound: t('notFound.title'),
       componentName: entry?.name,
     })
@@ -248,6 +254,10 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       announcedTitle = gettingStartedLabel()
       sidebar.setActive(null)
       renderGettingStarted(mainEl)
+    } else if (parsed.kind === 'theme-builder') {
+      announcedTitle = themeBuilderLabel()
+      sidebar.setActive(null)
+      disposeView = renderThemeBuilder(mainEl, parsed.theme)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
       sidebar.setActive(entry.slug, { scroll: scrollSidebar })
