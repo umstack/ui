@@ -94,7 +94,7 @@ export function Tabs(props: TabsProps) {
         data-color={props.color}
         data-size={props.size}
         data-radius={props.radius}
-        {...(props.fullWidth ? { 'data-full-width': '' } : {})}
+        data-full-width={props.fullWidth ? '' : undefined}
         {...others}
       >
         {props.children}

@@ -39,9 +39,9 @@ export function Badge(props: BadgeProps) {
         data-shape={props.shape}
         data-invisible={props.invisible ? 'true' : undefined}
         data-show-outline={props.showOutline === false ? 'false' : undefined}
-        {...(props.dot ? { 'data-dot': '' } : {})}
-        {...(isOneChar() && !props.dot ? { 'data-one-char': '' } : {})}
-        {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+        data-dot={props.dot ? '' : undefined}
+        data-one-char={isOneChar() && !props.dot ? '' : undefined}
+        data-disable-animation={props.disableAnimation ? '' : undefined}
       >
         {props.dot ? null : contentStr()}
       </span>

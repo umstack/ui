@@ -1,6 +1,7 @@
 import { clickOnActivationKey } from '@umstack/core'
 import '@umstack/core/css/listbox'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
 } from '@angular/core'
@@ -8,7 +9,8 @@ import {
 @Component({
   selector: 'um-listbox',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div
       [attr.aria-label]="ariaLabel()"
@@ -32,7 +34,8 @@ export class UmListbox {
 @Component({
   selector: 'um-listbox-item',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div
       class="listbox-item"
@@ -62,7 +65,8 @@ export class UmListboxItem {
 @Component({
   selector: 'um-listbox-section',
   standalone: true,
-  styles: [`:host { display: contents; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
   template: `
     <div class="listbox-section" role="group" [attr.aria-label]="ariaLabel() ?? title() ?? null">
       @if (title()) {

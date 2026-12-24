@@ -46,8 +46,8 @@ export function ProgressCircle(props: ProgressCircleProps) {
       class={cls('progress-circle', props.class)}
       data-color={props.color}
       data-size={props.size}
-      {...(props.indeterminate ? { 'data-indeterminate': '' } : {})}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-indeterminate={props.indeterminate ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       {...others}
     >
       <progress class="progress-native" max={100} value={props.indeterminate ? undefined : pct()}

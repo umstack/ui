@@ -48,9 +48,9 @@ export function Progress(props: ProgressProps) {
       data-color={props.color}
       data-size={props.size}
       data-radius={props.radius}
-      {...(props.striped ? { 'data-striped': '' } : {})}
-      {...(props.indeterminate ? { 'data-indeterminate': '' } : {})}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-striped={props.striped ? '' : undefined}
+      data-indeterminate={props.indeterminate ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       {...others}
     >
       <progress class="progress-native" max={100} value={props.indeterminate ? undefined : pct()}

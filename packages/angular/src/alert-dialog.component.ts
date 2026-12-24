@@ -1,5 +1,6 @@
 import '@umstack/core/css/alert-dialog'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
   model,
@@ -12,6 +13,7 @@ import { bindDialog } from './dialog-binding.js'
 @Component({
   selector: 'um-alert-dlg',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
       #dialogEl
@@ -57,6 +59,7 @@ export class UmAlertDialog {
 @Component({
   selector: 'um-alert-dlg-header',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="alert-dialog-header">
       <ng-content />
@@ -68,6 +71,7 @@ export class UmAlertDialogHeader {}
 @Component({
   selector: 'um-alert-dlg-heading',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 class="alert-dialog-heading">
       <ng-content />
@@ -79,6 +83,7 @@ export class UmAlertDialogHeading {}
 @Component({
   selector: 'um-alert-dlg-body',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="alert-dialog-body">
       <ng-content />
@@ -90,6 +95,7 @@ export class UmAlertDialogBody {}
 @Component({
   selector: 'um-alert-dlg-footer',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer class="alert-dialog-footer">
       <ng-content />
@@ -101,6 +107,7 @@ export class UmAlertDialogFooter {}
 @Component({
   selector: 'um-alert-dlg-icon',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="alert-dialog-icon" [attr.data-status]="status()" aria-hidden="true">
       <ng-content />

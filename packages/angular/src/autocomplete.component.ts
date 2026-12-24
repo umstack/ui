@@ -19,7 +19,7 @@ let autocompleteCounter = 0
   selector: 'um-autocomplete',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`:host { display: contents; }`],
+  host: { style: 'display: contents' },
   template: `
     <div
       class="autocomplete-wrapper"

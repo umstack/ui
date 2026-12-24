@@ -9,7 +9,7 @@ let selectCounter = 0
   selector: 'um-select',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`:host { display: contents; }`],
+  host: { style: 'display: contents' },
   template: `
     <div class="select-wrapper" [attr.data-variant]="variant()" [attr.data-color]="color()"
       [attr.data-size]="size()" [attr.data-radius]="radius()" [attr.data-label-placement]="labelPlacement()"

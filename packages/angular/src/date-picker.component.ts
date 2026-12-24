@@ -29,7 +29,7 @@ let datePickerCounter = 0
   selector: 'um-date-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [`:host { display: contents; }`],
+  host: { style: 'display: contents' },
   template: `
     <div
       class="date-picker-wrapper"
