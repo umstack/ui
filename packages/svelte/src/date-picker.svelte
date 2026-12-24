@@ -70,7 +70,8 @@
   let isOpen = $state(false)
   let displayedMonth = $state(getMonthStart(parseDatePickerValue(value) ?? new Date()))
 
-  const id = `date-picker-${crypto.randomUUID().slice(0, 8)}`
+  const componentId = $props.id()
+  const id = `date-picker-${componentId}`
   const popoverId = `${id}-popover`
   const anchorName = `--date-picker-anchor-${id}`
 

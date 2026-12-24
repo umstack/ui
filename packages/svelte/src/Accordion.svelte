@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@umstack/core/css/accordion'
   import type { AccordionVariant, SelectionMode } from '@umstack/core/types'
-  import type { Snippet } from 'svelte'
+  import { setContext, type Snippet } from 'svelte'
 
   interface Props {
     variant?: AccordionVariant
@@ -21,13 +21,21 @@
     children,
   }: Props = $props()
 
-  // `toggle` does not bubble, so the root listens in the capture phase.
+  const componentId = $props.id()
+  const groupName = $derived(selectionMode === 'single' ? `accordion-${componentId}` : undefined)
+
+  setContext('um-accordion-group', {
+    get name() { return groupName },
+  })
+
+  // Native `<details name>` handles exclusive mode in browsers; keep a capture
+  // fallback for environments (like jsdom) without details-group enforcement.
   function closeSiblings(event: Event & { currentTarget: HTMLElement }) {
     const opened = event.target
     const root = event.currentTarget
     if (selectionMode !== 'single' || !(opened instanceof HTMLDetailsElement) || !opened.open) return
     if (opened.closest('.accordion') !== root) return
-    for (const item of root.querySelectorAll<HTMLDetailsElement>('.accordion-item')) {
+    for (const item of root.querySelectorAll<HTMLDetailsElement>('.accordion-item[open]')) {
       if (item !== opened && item.closest('.accordion') === root) item.open = false
     }
   }

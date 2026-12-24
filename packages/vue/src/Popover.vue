@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import '@umstack/core/css/popover'
 import type { PopoverPlacement } from '@umstack/core/types'
-import { ref, watch, onMounted, useId } from 'vue'
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 
-const open = defineModel<boolean>('open')
+const open = defineModel<boolean | undefined>('open', { default: undefined })
 
 const props = withDefaults(defineProps<{
   id?: string
@@ -17,19 +17,22 @@ const props = withDefaults(defineProps<{
 })
 
 const autoId = useId()
-const resolvedId = props.id || `popover-${autoId}`
+const resolvedId = computed(() => props.id || `popover-${autoId}`)
 const popoverRef = ref<HTMLElement | null>(null)
 
-const controlled = open.value !== undefined
+const vnodeProps = getCurrentInstance()?.vnode.props
+const controlled = Boolean(vnodeProps && 'open' in vnodeProps)
+const nativeOpen = ref(false)
+const isOpen = computed(() => (controlled ? Boolean(open.value) : nativeOpen.value))
 
 onMounted(() => {
-  if (open.value && popoverRef.value) {
+  if (controlled && open.value && popoverRef.value) {
     try { popoverRef.value.showPopover() } catch {}
   }
 })
 
 watch(open, (val) => {
-  if (!popoverRef.value) return
+  if (!controlled || !popoverRef.value) return
   try {
     if (val && !popoverRef.value.matches(':popover-open')) {
       popoverRef.value.showPopover()
@@ -39,15 +42,27 @@ watch(open, (val) => {
   } catch {}
 })
 
+onUnmounted(() => {
+  if (popoverRef.value?.matches(':popover-open')) {
+    try { popoverRef.value.hidePopover() } catch {}
+  }
+})
+
 function handleTriggerClick(e: Event) {
-  if (open.value === undefined) return
+  if (!controlled) return
   e.preventDefault()
   open.value = !open.value
 }
 
 function handleToggle(e: Event) {
   const toggleEvent = e as ToggleEvent
-  open.value = toggleEvent.newState === 'open'
+  const next = 'newState' in toggleEvent
+    ? toggleEvent.newState === 'open'
+    : Boolean(popoverRef.value?.matches(':popover-open'))
+  nativeOpen.value = next
+  if (controlled && Boolean(open.value) !== next) {
+    open.value = next
+  }
 }
 </script>
 
@@ -58,7 +73,7 @@ function handleToggle(e: Event) {
     :popovertarget="!controlled ? resolvedId : undefined"
     :aria-controls="resolvedId"
     :aria-haspopup="(role as any)"
-    :aria-expanded="controlled ? Boolean(open) : undefined"
+    :aria-expanded="isOpen"
     @click="handleTriggerClick"
   >
     <slot name="trigger" />

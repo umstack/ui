@@ -33,6 +33,9 @@ function select(input: HTMLInputElement, sizes: number[]) {
 
 it('keeps one accordion item open in single mode and leaves nested accordions alone', () => {
   const [first, nested, second] = Array.from(render().querySelectorAll('details')) as [HTMLDetailsElement, HTMLDetailsElement, HTMLDetailsElement]
+  expect(first.getAttribute('name')).toBeTruthy()
+  expect(first.getAttribute('name')).toBe(second.getAttribute('name'))
+  expect(nested.getAttribute('name')).toBeNull()
   open(first)
   open(nested)
   expect(first.open).toBe(true)
@@ -44,6 +47,8 @@ it('keeps one accordion item open in single mode and leaves nested accordions al
 
 it('lets several accordion items stay open in multiple mode', () => {
   const [first, , second] = Array.from(render({ selectionMode: 'multiple' }).querySelectorAll('details')) as [HTMLDetailsElement, HTMLDetailsElement, HTMLDetailsElement]
+  expect(first.getAttribute('name')).toBeNull()
+  expect(second.getAttribute('name')).toBeNull()
   open(first)
   open(second)
   expect(first.open).toBe(true)

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/accordion'
+import { inject, type ComputedRef } from 'vue'
 
 withDefaults(defineProps<{
   title: string
@@ -7,11 +8,14 @@ withDefaults(defineProps<{
   disabled?: boolean
   defaultOpen?: boolean
 }>(), {})
+
+const groupName = inject<ComputedRef<string | undefined> | undefined>('um-accordion-group', undefined)
 </script>
 
 <template>
   <details
     class="accordion-item"
+    :name="groupName"
     :data-disabled="disabled ? 'true' : undefined"
     :open="defaultOpen || undefined"
   >

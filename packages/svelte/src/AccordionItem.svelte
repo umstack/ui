@@ -1,6 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/accordion'
-  import type { Snippet } from 'svelte'
+  import { getContext, type Snippet } from 'svelte'
 
   interface Props {
     title: string
@@ -17,10 +17,13 @@
     defaultOpen,
     children,
   }: Props = $props()
+
+  const group = getContext<{ readonly name?: string } | undefined>('um-accordion-group')
 </script>
 
 <details
   class="accordion-item"
+  name={group?.name}
   data-disabled={disabled ? 'true' : undefined}
   open={defaultOpen || undefined}
 >
