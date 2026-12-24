@@ -16,11 +16,13 @@ the Web Components and framework adapters.
 - `src/dialog.ts`, `src/avatar.ts`, `src/upload.ts`, `src/copy-button.ts`,
   `src/toast-timer.ts`, `src/layout.ts`, and `src/ripple.ts`: shared controllers
   and DOM helpers with explicit lifecycle responsibilities.
+- `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
+  the text direction. Use them for every horizontal arrow key.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, and disabled Accordion items.
+  components, media queries, Snippet copy, right-to-left behavior, and disabled Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.
 

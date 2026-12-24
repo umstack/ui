@@ -1,5 +1,5 @@
 import '@umstack/core/css/tabs'
-import { cls } from '@umstack/core'
+import { cls, inlineArrowStep } from '@umstack/core'
 import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import {
   omit,
@@ -143,7 +143,8 @@ export function Tab(props: TabProps) {
   }
 
   const handleKeyDown: JSX.EventHandler<HTMLButtonElement, KeyboardEvent> = (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
+    const step = inlineArrowStep(e.key, e.currentTarget)
+    if (!step && e.key !== 'Home' && e.key !== 'End') return
     const tablist = btnRef.closest('[role="tablist"]')
     if (!tablist) return
     const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('button.tab[data-key]:not(:disabled)'))
@@ -152,8 +153,7 @@ export function Tab(props: TabProps) {
     if (currentIndex < 0) return
 
     let newIndex: number | undefined
-    if (e.key === 'ArrowRight') newIndex = (currentIndex + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') newIndex = (currentIndex - 1 + tabs.length) % tabs.length
+    if (step) newIndex = (currentIndex + step + tabs.length) % tabs.length
     else if (e.key === 'Home') newIndex = 0
     else if (e.key === 'End') newIndex = tabs.length - 1
 

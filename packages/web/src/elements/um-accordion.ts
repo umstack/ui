@@ -239,6 +239,7 @@ export class UmAccordionItem extends HTMLElement {
     iconSpan.className = 'accordion-trigger-icon'
     iconSpan.setAttribute('aria-hidden', 'true')
     const svg = document.createElementNS(SVG_NS, 'svg')
+    svg.setAttribute('class', 'um-mirror-rtl')
     svg.setAttribute('fill', 'none')
     svg.setAttribute('height', '1em')
     svg.setAttribute('viewBox', '0 0 24 24')

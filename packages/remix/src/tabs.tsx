@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
+import { cls, inlineArrowStep } from '@umstack/core'
 import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import '@umstack/core/css/tabs'
 
@@ -79,12 +79,13 @@ export function Tabs(handle: Handle<TabsProps & { setup?: TabsSetup }>) {
         continue
       }
       // Read all layout metrics before mutating styles to prevent forced reflows.
+      // rtl: offsetLeft is physical, so the cursor's `left` is right in both directions.
       const left = selected.offsetLeft
       const top = selected.offsetTop
       const width = selected.offsetWidth
       const height = selected.offsetHeight
       cursor.hidden = false
-      cursor.style.left = `${left}px`
+      cursor.style.left = `${left}px` // rtl: physical, as measured above
       cursor.style.top = `${top}px`
       cursor.style.width = `${width}px`
       cursor.style.height = `${height}px`
@@ -140,10 +141,11 @@ export function Tabs(handle: Handle<TabsProps & { setup?: TabsSetup }>) {
       const items = tabs().filter(item => !item.disabled && item.closest('[role="tablist"]') === list)
       const index = items.indexOf(tab)
       const vertical = list?.getAttribute('aria-orientation') === 'vertical'
-      const rtl = !vertical && list && getComputedStyle(list).direction === 'rtl'
+      const step = vertical
+        ? event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : undefined
+        : inlineArrowStep(event.key, tab)
       let next: number | undefined
-      if (event.key === (vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight')) next = (index + 1) % items.length
-      else if (event.key === (vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft')) next = (index + items.length - 1) % items.length
+      if (step) next = (index + step + items.length) % items.length
       else if (event.key === 'Home') next = 0
       else if (event.key === 'End') next = items.length - 1
       const target = next === undefined ? undefined : items[next]

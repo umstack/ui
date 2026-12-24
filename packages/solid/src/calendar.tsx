@@ -1,6 +1,6 @@
 import { createMemo, createSignal, createUniqueId, flush, For, omit, onCleanup, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { CalendarState, mergeAriaIds } from '@umstack/core'
+import { CalendarState, mergeAriaIds, isRtl } from '@umstack/core'
 import type { CalendarCell, CalendarMonth, CalendarOptions, SemanticColor } from '@umstack/core'
 import { callHandler } from './events.js'
 import '@umstack/core/css/calendar'
@@ -124,7 +124,7 @@ export function Calendar(props: CalendarProps) {
     if (event.defaultPrevented) return
     if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
     snapshot()
-    if (state.key(event.key, event.shiftKey, getComputedStyle(event.currentTarget).direction === 'rtl')) {
+    if (state.key(event.key, event.shiftKey, isRtl(event.currentTarget))) {
       event.preventDefault()
       update(true)
       notifyFocus()

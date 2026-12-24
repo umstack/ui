@@ -44,30 +44,30 @@
 		}
 
 		&[data-side="left"] {
-			--tooltip-enter-x: 0.25rem;
+			--tooltip-enter-x: calc(var(--um-inline-sign) * 0.25rem);
 			--tooltip-enter-y: 0rem;
 			margin-inline-end: var(--tooltip-offset);
 		}
 
 		&[data-side="right"] {
-			--tooltip-enter-x: -0.25rem;
+			--tooltip-enter-x: calc(var(--um-inline-sign) * -0.25rem);
 			--tooltip-enter-y: 0rem;
 			margin-inline-start: var(--tooltip-offset);
 		}
 
 		/* Placement-level: anchor position area */
 		&[data-placement="top"] { position-area: block-start center; }
-		&[data-placement="top-start"] { position-area: block-start span-inline-start; }
-		&[data-placement="top-end"] { position-area: block-start span-inline-end; }
+		&[data-placement="top-start"] { position-area: top var(--um-span-start); }
+		&[data-placement="top-end"] { position-area: top var(--um-span-end); }
 		&[data-placement="bottom"] { position-area: block-end center; }
-		&[data-placement="bottom-start"] { position-area: block-end span-inline-start; }
-		&[data-placement="bottom-end"] { position-area: block-end span-inline-end; }
-		&[data-placement="left"] { position-area: inline-start center; }
-		&[data-placement="left-start"] { position-area: inline-start span-block-start; }
-		&[data-placement="left-end"] { position-area: inline-start span-block-end; }
-		&[data-placement="right"] { position-area: inline-end center; }
-		&[data-placement="right-start"] { position-area: inline-end span-block-start; }
-		&[data-placement="right-end"] { position-area: inline-end span-block-end; }
+		&[data-placement="bottom-start"] { position-area: bottom var(--um-span-start); }
+		&[data-placement="bottom-end"] { position-area: bottom var(--um-span-end); }
+		&[data-placement="left"] { position-area: var(--um-side-start) center; }
+		&[data-placement="left-start"] { position-area: var(--um-side-start) span-top; }
+		&[data-placement="left-end"] { position-area: var(--um-side-start) span-bottom; }
+		&[data-placement="right"] { position-area: var(--um-side-end) center; }
+		&[data-placement="right-start"] { position-area: var(--um-side-end) span-top; }
+		&[data-placement="right-end"] { position-area: var(--um-side-end) span-bottom; }
 
 		&[data-radius="none"] { border-radius: var(--um-radius-none); }
 		&[data-radius="sm"] { border-radius: var(--um-radius-small); }
@@ -161,13 +161,13 @@
 
 	.tooltip[data-side="top"] .tooltip-arrow {
 		inset-block-end: calc(var(--tooltip-arrow-size) * -0.52);
-		inset-inline-start: 50%;
+		left: 50%;
 		translate: -50% 0;
 	}
 
 	.tooltip[data-side="bottom"] .tooltip-arrow {
 		inset-block-start: calc(var(--tooltip-arrow-size) * -0.52);
-		inset-inline-start: 50%;
+		left: 50%;
 		translate: -50% 0;
 	}
 
@@ -185,13 +185,14 @@
 
 	.tooltip[data-placement="top-start"] .tooltip-arrow,
 	.tooltip[data-placement="bottom-start"] .tooltip-arrow {
+		left: auto; /* rtl: undoes the centring above. */
 		inset-inline-start: var(--tooltip-arrow-offset);
 		translate: 0 0;
 	}
 
 	.tooltip[data-placement="top-end"] .tooltip-arrow,
 	.tooltip[data-placement="bottom-end"] .tooltip-arrow {
-		inset-inline-start: auto;
+		left: auto; /* rtl: undoes the centring above. */
 		inset-inline-end: var(--tooltip-arrow-offset);
 		translate: 0 0;
 	}

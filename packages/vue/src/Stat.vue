@@ -60,7 +60,7 @@ const id = useId()
             ><span class="stat-trend-direction">{{
               statDirectionLabels[p.direction!]
             }}</span></template
-          >{{ p.trend }}
+          ><bdi>{{ p.trend }}</bdi>
         </p></template
       ><template v-if="!!slots.default"
         ><div class="stat-extra"><slot /></div

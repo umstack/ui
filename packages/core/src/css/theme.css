@@ -298,8 +298,32 @@
     --um-duration-enter: 500ms;
   }
 
+  /*
+   * Reading direction for the properties that have no logical form: transforms, gradients,
+   * `position-area` and safe areas. The nearest `dir` sets them, so a page can nest directions.
+   */
+  :where(:root, [dir="ltr"], [dir="auto"]) {
+    --um-inline-sign: 1;
+    --um-side-start: left;
+    --um-side-end: right;
+    --um-span-start: span-left;
+    --um-span-end: span-right;
+  }
+  :where([dir="rtl"], [dir="auto"]:dir(rtl)) {
+    --um-inline-sign: -1;
+    --um-side-start: right;
+    --um-side-end: left;
+    --um-span-start: span-right;
+    --um-span-end: span-left;
+  }
+
   :where(:root, [data-theme], .light, .dark) {
     color: var(--um-foreground);
     background-color: var(--um-background);
   }
+}
+
+@layer components {
+  /* Icons that point along the reading direction, such as chevrons. */
+  .um-mirror-rtl { scale: var(--um-inline-sign) 1; }
 }

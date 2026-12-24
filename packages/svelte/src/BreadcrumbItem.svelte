@@ -47,7 +47,7 @@
       {#if separator}
         {@render separator()}
       {:else}
-        <svg
+        <svg class="um-mirror-rtl"
           viewBox="0 0 24 24"
           width="1em"
           height="1em"

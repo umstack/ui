@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
     <slot name="endContent" />
     <span v-if="!isCurrent" class="breadcrumb-separator" aria-hidden="true">
       <slot name="separator">
-        <svg
+        <svg class="um-mirror-rtl"
           viewBox="0 0 24 24"
           width="1em"
           height="1em"

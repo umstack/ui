@@ -4,6 +4,8 @@
   um-date-input, um-date-picker { display: block; }
   .date-input { position: relative; }
   .date-input-segments { display: flex; align-items: center; min-inline-size: 0; flex: 1; white-space: pre; gap: 1px; }
+  /* Left-to-right digits still line up with the start of a right-to-left field. */
+  .date-input:dir(rtl) .date-input-segments[dir="ltr"] > :first-child { margin-inline-start: auto; }
   .date-input-segment { appearance: none; border: 0; background: transparent; color: inherit; padding: 0.125rem; font: inherit; min-inline-size: 1.75ch; inline-size: auto; text-align: center; border-radius: 2px; box-sizing: content-box; }
   .date-input-segment[data-segment="year"] { min-inline-size: 4ch; }
   .date-input-segment:focus { outline: 2px solid var(--um-focus); outline-offset: 1px; background: var(--um-default-100); }

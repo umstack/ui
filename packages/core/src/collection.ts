@@ -1,3 +1,4 @@
+import { inlineArrowStep } from './direction.js'
 import type { Orientation, SelectionMode } from './types.js'
 
 export interface CollectionItem {
@@ -409,19 +410,16 @@ export class CollectionController {
       event.preventDefault(); this.typeahead.reset(); if (!event.repeat) this.activate(node, event.shiftKey); return
     }
     const keys = this.candidateKeys
-    const horizontal = this.options.orientation === 'horizontal'
+    const step = this.options.orientation === 'horizontal'
+      ? inlineArrowStep(event.key, this.root)
+      : event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : undefined
     let next: string | undefined
     if (event.key === 'Home') {
       next = keys[0]
     } else if (event.key === 'End') {
       next = keys.at(-1)
-    } else if ((!horizontal && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
-      || (horizontal && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))) {
-      const index = this.candidateIndex.get(key) ?? -1
-      const rtl = horizontal && getComputedStyle(this.root).direction === 'rtl'
-      const forward = horizontal ? rtl ? 'ArrowLeft' : 'ArrowRight' : 'ArrowDown'
-      const offset = event.key === forward ? 1 : -1
-      const position = index + offset
+    } else if (step) {
+      const position = (this.candidateIndex.get(key) ?? -1) + step
       next = keys[this.options.loop === false ? Math.max(0, Math.min(position, keys.length - 1)) : (position + keys.length) % keys.length]
     } else if (event.key.length === 1) {
       next = this.typeahead.search(this.candidates(), key, event.key)
