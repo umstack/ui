@@ -888,6 +888,7 @@ Call `injectMediaQuery(query, fallback?)` or `injectReducedMotion()` in an Angul
 - **Synchronized:** updates propagate immediately to all components sharing `key` in the same tab and across browser tabs via `storage` events (including `localStorage.clear()`).
 - **Resilient:** tolerates blocked or throwing `localStorage` by falling back to an in-memory store, and falls back to `defaultValue` when stored values are damaged or `parse` throws.
 - **Functional updates:** `setValue(previous => next)` reads the latest stored value synchronously, so back-to-back updates compose cleanly.
+- **Stable values:** a parsed object keeps its identity until the stored text changes. Changing only `parse` does not re-read the current value.
 
 ### Web Components and vanilla JavaScript
 

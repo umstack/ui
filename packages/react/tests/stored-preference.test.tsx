@@ -1,4 +1,4 @@
-import { StrictMode, act, type ReactNode } from 'react'
+import { StrictMode, act, useEffect, type ReactNode } from 'react'
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -133,6 +133,30 @@ describe('useStoredPreference', () => {
       container.querySelector<HTMLButtonElement>('button')!.click()
     })
     expect(container.querySelector('button')!.textContent).toBe('dark')
+  })
+
+  it('keeps object values referentially stable until the stored value changes', async () => {
+    localStorage.setItem('layout-pref', '{"columns":2}')
+    const seen: Array<{ columns: number }> = []
+    let update!: (next: { columns: number }) => void
+
+    function Layout({ tick }: { tick: number }) {
+      const [layout, setLayout] = useStoredPreference('layout-pref', { defaultValue: { columns: 1 } })
+      useEffect(() => { seen.push(layout) }, [layout])
+      useEffect(() => { update = setLayout }, [setLayout])
+      return <output>{`${tick}:${layout.columns}`}</output>
+    }
+
+    const { container, render } = mount()
+    await render(<Layout tick={0} />)
+    const settled = seen.length
+    await render(<Layout tick={1} />)
+    expect(container.querySelector('output')!.textContent).toBe('1:2')
+    expect(seen).toHaveLength(settled)
+
+    await act(async () => { update({ columns: 3 }) })
+    expect(container.querySelector('output')!.textContent).toBe('1:3')
+    expect(seen).toHaveLength(settled + 1)
   })
 
   it('hydrates with defaultValue on the server and reconciles with localStorage without mismatch warnings', async () => {

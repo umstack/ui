@@ -241,9 +241,12 @@ export function useAnnouncer(): AnnouncerResult {
   return { announce }
 }
 
+const UNSET = Symbol('unset')
+
 /**
  * Hydration-stable preference synced across components and browser tabs,
- * tolerating blocked storage and damaged values.
+ * tolerating blocked storage and damaged values. The parsed value keeps its
+ * identity until the stored text changes, so objects are safe effect dependencies.
  */
 export function useStoredPreference<T>(
   key: string,
@@ -257,7 +260,10 @@ export function useStoredPreference<T>(
   })
 
   const raw = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
-  const value = parseStoredPreference(raw, options.defaultValue, options.parse)
+  const { parse } = options
+  // An inline `parse` is a new function every render, so only the stored text invalidates the value.
+  const stored = useMemo(() => parseStoredPreference<T | typeof UNSET>(raw, UNSET, parse), [store, raw])
+  const value = stored === UNSET ? options.defaultValue : stored as T
 
   const setValue = useCallback((next: T | ((previous: T) => T)) => {
     const { defaultValue, parse, serialize } = optionsRef.current

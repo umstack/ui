@@ -1,6 +1,7 @@
 import { StrictMode, act, createRef, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Button } from '../src/button.js'
 import { Dropdown, DropdownItem } from '../src/dropdown.js'
 import { Popover } from '../src/popover.js'
 
@@ -356,6 +357,37 @@ describe('React Dropdown and Popover defect regressions', () => {
     expect(popAuthored.classList.contains('popover-trigger')).toBe(true)
     expect(popAuthored.getAttribute('aria-haspopup')).toBe('dialog')
     expect(popAuthored.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('uses a umstack Button trigger as the single native button', async () => {
+    const buttonRef = createRef<HTMLButtonElement>()
+    const onClick = vi.fn()
+    const onOpenChange = vi.fn()
+    const { container, render } = mount()
+    await render(
+      <>
+        <Dropdown trigger={<Button ref={buttonRef} color="primary" onClick={onClick}>Menu</Button>}>
+          <DropdownItem>Item</DropdownItem>
+        </Dropdown>
+        <Popover open={false} onOpenChange={onOpenChange} trigger={<Button>Details</Button>}>Body</Popover>
+      </>,
+    )
+
+    const menuTrigger = buttonRef.current!
+    const menu = container.querySelector<HTMLElement>('.dropdown')!
+    expect(menuTrigger.matches('button.btn.dropdown-trigger[data-color="primary"]')).toBe(true)
+    expect(menuTrigger.getAttribute('popovertarget')).toBe(menu.id)
+    expect(menuTrigger.getAttribute('aria-haspopup')).toBe('menu')
+    expect(menuTrigger.getAttribute('aria-expanded')).toBe('false')
+    expect(menu.getAttribute('aria-labelledby')).toBe(menuTrigger.id)
+    await act(async () => { menuTrigger.click() })
+    expect(onClick).toHaveBeenCalledOnce()
+
+    const popoverTrigger = container.querySelector<HTMLButtonElement>('.popover-trigger')!
+    expect(popoverTrigger.hasAttribute('popovertarget')).toBe(false)
+    await act(async () => { popoverTrigger.click() })
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+    expect(container.querySelectorAll('button button')).toHaveLength(0)
   })
 
   it('applies defaultOpen once under StrictMode, uses latest callback without resubscribing, and cleans up on unmount', async () => {
