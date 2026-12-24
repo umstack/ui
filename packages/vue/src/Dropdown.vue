@@ -1,24 +1,74 @@
 <script setup lang="ts">
 import '@umstack/core/css/dropdown'
-import { computed, getCurrentInstance, onMounted, onUnmounted, ref, useId, watch } from 'vue'
+import '@umstack/core/css/button'
+import { controlledDismiss } from '@umstack/core'
+import {
+  computed,
+  getCurrentInstance,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  useSlots,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
+import {
+  hidePopup,
+  renderOverlayTrigger,
+  resolveElement,
+  showPopup,
+  type OverlayTriggerSlotProps,
+} from './overlay.js'
 
 const open = defineModel<boolean | undefined>('open', { default: undefined })
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
+  defaultOpen?: boolean
+  closeOnSelect?: boolean
   disableAnimation?: boolean
-}>(), {})
+  triggerAsChild?: boolean
+}>(), {
+  closeOnSelect: true,
+})
 
+defineSlots<{
+  trigger?: (props: OverlayTriggerSlotProps) => unknown
+  default?: () => unknown
+}>()
+
+const slots = useSlots()
 const autoId = useId()
 const id = `dropdown-${autoId}`
-const triggerId = `dropdown-trigger-${autoId}`
-const triggerRef = ref<HTMLButtonElement | null>(null)
+const fallbackTriggerId = `dropdown-trigger-${autoId}`
+const triggerRef = ref<HTMLElement | null>(null)
 const menuRef = ref<HTMLElement | null>(null)
+const hasTrigger = ref(Boolean(slots.trigger))
+const resolvedTriggerId = ref<string | undefined>(slots.trigger ? fallbackTriggerId : undefined)
 
 const vnodeProps = getCurrentInstance()?.vnode.props
 const controlled = Boolean(vnodeProps && 'open' in vnodeProps)
-const nativeOpen = ref(false)
+const nativeOpen = ref(Boolean(!controlled && props.defaultOpen))
 const isOpen = computed(() => (controlled ? Boolean(open.value) : nativeOpen.value))
 let pendingFocus: 'first' | 'last' | undefined
+let disposed = false
+
+function setTriggerRef(el: Element | ComponentPublicInstance | null) {
+  const node = resolveElement(el)
+  triggerRef.value = node
+  if (node?.id && resolvedTriggerId.value !== node.id) {
+    resolvedTriggerId.value = node.id
+  }
+}
+
+const dismiss = controlledDismiss(
+  () => [menuRef.value, triggerRef.value],
+  () => {
+    if (controlled && open.value) {
+      open.value = false
+    }
+  },
+)
 
 function getItems(): HTMLElement[] {
   if (!menuRef.value) return []
@@ -40,42 +90,42 @@ function focusItem(index: number) {
 function closeMenu(restoreFocus: boolean) {
   if (controlled) {
     open.value = false
-  } else if (menuRef.value?.matches(':popover-open')) {
-    try { menuRef.value.hidePopover() } catch {}
+  } else if (menuRef.value) {
+    hidePopup(menuRef.value)
   }
   if (restoreFocus) triggerRef.value?.focus()
 }
 
 onMounted(() => {
-  if (open.value && menuRef.value) {
-    try { menuRef.value.showPopover() } catch {}
+  if (menuRef.value) {
+    if ((controlled && open.value) || (!controlled && props.defaultOpen)) {
+      showPopup(menuRef.value, triggerRef.value)
+    }
   }
+  dismiss(Boolean(controlled && open.value))
 })
 
 watch(open, (val) => {
   if (!controlled || !menuRef.value) return
-  try {
-    if (val && !menuRef.value.matches(':popover-open')) {
-      menuRef.value.showPopover()
-    } else if (!val && menuRef.value.matches(':popover-open')) {
-      menuRef.value.hidePopover()
-    }
-  } catch {}
+  if (val) showPopup(menuRef.value, triggerRef.value)
+  else hidePopup(menuRef.value)
+  dismiss(Boolean(val))
 })
 
-onUnmounted(() => {
-  if (menuRef.value?.matches(':popover-open')) {
-    try { menuRef.value.hidePopover() } catch {}
-  }
+onBeforeUnmount(() => {
+  disposed = true
+  dismiss(false)
+  if (menuRef.value) hidePopup(menuRef.value)
 })
 
-function handleTriggerClick(e: Event) {
-  if (!controlled) return
+function handleTriggerClick(e: MouseEvent) {
+  if (e.defaultPrevented || !controlled) return
   e.preventDefault()
   open.value = !open.value
 }
 
 function handleTriggerKeydown(e: KeyboardEvent) {
+  if (e.defaultPrevented) return
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
   e.preventDefault()
   const target = e.key === 'ArrowDown' ? 'first' : 'last'
@@ -86,16 +136,19 @@ function handleTriggerKeydown(e: KeyboardEvent) {
   pendingFocus = target
   if (controlled) {
     open.value = true
-  } else {
-    try { menuRef.value?.showPopover() } catch {}
+  } else if (menuRef.value) {
+    showPopup(menuRef.value, triggerRef.value)
   }
 }
 
 function handleToggle(e: Event) {
+  if (disposed || !menuRef.value) return
+  const domOpen = Boolean(menuRef.value.matches(':popover-open'))
   const toggleEvent = e as ToggleEvent
   const next = 'newState' in toggleEvent
     ? toggleEvent.newState === 'open'
-    : Boolean(menuRef.value?.matches(':popover-open'))
+    : domOpen
+  if (next !== domOpen) return
   nativeOpen.value = next
   if (controlled && Boolean(open.value) !== next) {
     open.value = next
@@ -108,6 +161,7 @@ function handleToggle(e: Event) {
 }
 
 function handleMenuClick(e: Event) {
+  if (!props.closeOnSelect) return
   const item = (e.target as Element | null)?.closest('.dropdown-item')
   if (!item || item.hasAttribute('data-disabled') || (item as HTMLButtonElement).disabled) return
   closeMenu(true)
@@ -132,6 +186,10 @@ function handleMenuKeydown(e: KeyboardEvent) {
     case 'Escape':
       closeMenu(true)
       break
+    case 'Enter':
+    case ' ':
+      if (index >= 0) list[index]!.click()
+      break
     case 'Tab':
       closeMenu(false)
       return
@@ -141,31 +199,37 @@ function handleMenuKeydown(e: KeyboardEvent) {
   e.preventDefault()
   e.stopPropagation()
 }
+
+function RenderTrigger() {
+  return renderOverlayTrigger({
+    slot: slots.trigger,
+    triggerClassName: 'dropdown-trigger',
+    popupId: id,
+    fallbackTriggerId,
+    controlled,
+    isOpen: isOpen.value,
+    hasPopup: 'menu',
+    triggerAsChild: props.triggerAsChild,
+    setTriggerRef,
+    onTriggerClick: handleTriggerClick,
+    onTriggerKeydown: handleTriggerKeydown,
+    onResolved: (meta) => {
+      if (hasTrigger.value !== meta.hasTrigger) hasTrigger.value = meta.hasTrigger
+      if (resolvedTriggerId.value !== meta.triggerId) resolvedTriggerId.value = meta.triggerId
+    },
+  })
+}
 </script>
 
 <template>
-  <button
-    :id="triggerId"
-    ref="triggerRef"
-    type="button"
-    class="dropdown-trigger"
-    :popovertarget="!controlled ? id : undefined"
-    :aria-controls="id"
-    aria-haspopup="menu"
-    :aria-expanded="isOpen"
-    :data-open="isOpen ? 'true' : undefined"
-    @click="handleTriggerClick"
-    @keydown="handleTriggerKeydown"
-  >
-    <slot name="trigger" />
-  </button>
+  <RenderTrigger />
   <div
     :id="id"
     ref="menuRef"
     class="dropdown"
     :popover="controlled ? 'manual' : 'auto'"
     role="menu"
-    :aria-labelledby="triggerId"
+    :aria-labelledby="hasTrigger ? resolvedTriggerId : undefined"
     :data-disable-animation="disableAnimation || undefined"
     @toggle="handleToggle"
     @click="handleMenuClick"

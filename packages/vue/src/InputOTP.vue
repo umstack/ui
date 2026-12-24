@@ -16,6 +16,10 @@ const props = withDefaults(defineProps<{
   length: 6,
 })
 
+const emit = defineEmits<{
+  complete: [value: string]
+}>()
+
 const resolvedLength = computed(() =>
   Number.isFinite(props.length) ? Math.max(1, Math.floor(props.length)) : 6,
 )
@@ -28,6 +32,7 @@ function fromValue(value: string, len: number): string[] {
 const initialValue = model.value || ''
 const cells = ref<string[]>(fromValue(initialValue, resolvedLength.value))
 const joinedValue = computed(() => cells.value.join(''))
+let lastCompleted: string | null = joinedValue.value.length === resolvedLength.value ? joinedValue.value : null
 const inputRefs: Array<HTMLInputElement | undefined> = []
 const groupRef = ref<HTMLDivElement | null>(null)
 
@@ -44,11 +49,18 @@ watch(model, (val) => {
     cells.value = fromValue(next, resolvedLength.value)
     syncInputs()
   }
+  const current = joinedValue.value
+  if (current.length < resolvedLength.value) {
+    lastCompleted = null
+  } else {
+    lastCompleted = current
+  }
 })
 
 watch(resolvedLength, (len) => {
   cells.value = Array.from({ length: len }, (_, i) => cells.value[i] ?? '')
   inputRefs.length = len
+  if (joinedValue.value.length < len) lastCompleted = null
 })
 
 function setRef(el: unknown, i: number) {
@@ -57,9 +69,18 @@ function setRef(el: unknown, i: number) {
 
 function commit(next: string[]) {
   if (props.disabled || props.readOnly) return
+  const nextJoined = next.join('')
   cells.value = next
   syncInputs()
-  model.value = next.join('')
+  model.value = nextJoined
+  if (nextJoined.length === resolvedLength.value) {
+    if (lastCompleted !== nextJoined) {
+      lastCompleted = nextJoined
+      emit('complete', nextJoined)
+    }
+  } else {
+    lastCompleted = null
+  }
 }
 
 function onInput(index: number, event: Event) {
@@ -131,9 +152,12 @@ onMounted(() => {
   let active = true
   const onReset = (event: Event) => queueMicrotask(() => {
     if (!active || event.defaultPrevented) return
-    cells.value = fromValue(initialValue, resolvedLength.value)
+    const resetCells = fromValue(initialValue, resolvedLength.value)
+    const resetJoined = resetCells.join('')
+    lastCompleted = resetJoined.length === resolvedLength.value ? resetJoined : null
+    cells.value = resetCells
     syncInputs()
-    model.value = cells.value.join('')
+    model.value = resetJoined
   })
   form.addEventListener('reset', onReset)
   cleanup = () => { active = false; form.removeEventListener('reset', onReset) }

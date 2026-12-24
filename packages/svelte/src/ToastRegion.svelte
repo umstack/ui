@@ -1,23 +1,27 @@
 <script lang="ts">
   import '@umstack/core/css/toast'
+  import type { ToastPlacement } from '@umstack/core/types'
   import { onMount, type Snippet } from 'svelte'
+  import type { ClassValue } from 'svelte/elements'
 
   interface Props {
-    placement?: 'top-right' | 'top-left' | 'top-center' | 'bottom-right' | 'bottom-left' | 'bottom-center'
+    placement?: ToastPlacement
     label?: string
+    class?: ClassValue
+    regionEl?: HTMLDivElement | undefined
     children?: Snippet
   }
 
   let {
     placement,
     label = 'Notifications',
+    class: className,
+    regionEl = $bindable<HTMLDivElement | undefined>(undefined),
     children,
   }: Props = $props()
 
-  let regionRef: HTMLDivElement | undefined
-
   onMount(() => {
-    const node = regionRef
+    const node = regionEl
     if (!node) return
     try {
       if (!node.matches(':popover-open')) node.showPopover()
@@ -31,8 +35,8 @@
 </script>
 
 <div
-  bind:this={regionRef}
-  class="toast-region"
+  bind:this={regionEl}
+  class={['toast-region', className]}
   popover="manual"
   role="region"
   aria-label={label}

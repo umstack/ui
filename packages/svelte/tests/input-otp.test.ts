@@ -76,3 +76,34 @@ it('distributes multi-digit autofill across cells and submits via FormData when 
   expect(new FormData(form).get('code')).toBe('654321')
   await unmount(app)
 })
+
+it('calls onComplete once when all digits are entered and again only after the code changes', async () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const completed: string[] = []
+  const app = mount(InputOTP, {
+    target: container,
+    props: { length: 4, value: '123', onComplete: (code: string) => completed.push(code) },
+  })
+  flushSync()
+
+  const cells = [...container.querySelectorAll<HTMLInputElement>('input.input-otp-cell')]
+  cells[3]!.value = '4'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+  expect(completed).toEqual(['1234'])
+
+  // Pasting the same complete code must not invoke onComplete twice.
+  paste(cells[0]!, '1234')
+  expect(completed).toEqual(['1234'])
+
+  // Deleting a digit and entering a new final digit invokes onComplete again.
+  cells[3]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))
+  flushSync()
+  cells[3]!.value = '9'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+  expect(completed).toEqual(['1234', '1239'])
+
+  await unmount(app)
+})

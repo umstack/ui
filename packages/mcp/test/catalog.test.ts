@@ -8,7 +8,7 @@ const catalog: Catalog = JSON.parse(await readFile(new URL('../dist/catalog.json
 
 test('catalog exposes real adapter coverage rather than the legacy CLI or planned entries', () => {
   // Known parity gaps, listed exactly so a new gap fails and a closed one must be removed here.
-  const partial: Record<string, string[]> = { toaster: ['react'] }
+  const partial: Record<string, string[]> = { toaster: ['react', 'svelte', 'vue'] }
   const every = catalog.frameworks.map(framework => framework.id).sort()
   assert.equal(every.length, 7)
   for (const component of catalog.components) {

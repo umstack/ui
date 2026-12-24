@@ -169,12 +169,26 @@ export const examples = [
   },
   {
     components: ['toaster'],
-    notes: 'Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.',
+    notes: 'Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Available in React, Vue, and Svelte; see docs/components/toast.md.',
     markup: `<Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
+    variants: {
+      vue: `<Button @click="toast.add({ title: 'Saved' })">Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
+      svelte: `<Button onclick={() => toast.add({ title: 'Saved' })}>Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
+    },
     variantSetup: {
       react: {
         imports: ["import { useToast } from '@umstack/react'"],
+        body: 'const toast = useToast()',
+      },
+      vue: {
+        imports: ["import { useToast } from '@umstack/vue'"],
+        body: 'const toast = useToast()',
+      },
+      svelte: {
+        imports: ["import { useToast } from '@umstack/svelte'"],
         body: 'const toast = useToast()',
       },
     },

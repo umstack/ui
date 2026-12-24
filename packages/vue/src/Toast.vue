@@ -3,14 +3,23 @@ import '@umstack/core/css/toast'
 import { ToastTimer, bindToastTimer } from '@umstack/core'
 import type { SemanticColor, ToastVariant } from '@umstack/core/types'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import type { ToastContent } from './toast-queue.js'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
+  title?: ToastContent
+  description?: ToastContent
+  icon?: ToastContent
+  action?: ToastContent
   color?: SemanticColor
   variant?: ToastVariant
   closeable?: boolean
   exiting?: boolean
   duration?: number
-}>()
+  toastId?: string
+  timerRevision?: number
+}>(), {
+  timerRevision: 0,
+})
 
 const emit = defineEmits<{
   close: []
@@ -23,8 +32,17 @@ const resolvedDuration = computed(() =>
     : 0,
 )
 
+const hasContent = (value: ToastContent | undefined): boolean =>
+  value !== undefined && value !== null && value !== false && value !== ''
+
+function RenderContent(p: { content: ToastContent | undefined }) {
+  if (typeof p.content === 'function') return p.content()
+  return p.content ?? null
+}
+
 let dismissed = false
-let lastDuration = 0
+let lastDuration = -1
+let lastRevision = -1
 let unbind: (() => void) | undefined
 
 function dismiss() {
@@ -39,8 +57,10 @@ const timer = new ToastTimer(dismiss)
 function syncDuration() {
   if (!toastRef.value || dismissed) return
   const ms = resolvedDuration.value
-  if (ms !== lastDuration) {
+  const rev = props.timerRevision
+  if (ms !== lastDuration || rev !== lastRevision) {
     lastDuration = ms
+    lastRevision = rev
     timer.start(ms)
   }
 }
@@ -51,7 +71,7 @@ onMounted(() => {
   syncDuration()
 })
 
-watch(resolvedDuration, syncDuration)
+watch([resolvedDuration, () => props.timerRevision], syncDuration)
 
 onUnmounted(() => {
   unbind?.()
@@ -68,12 +88,22 @@ onUnmounted(() => {
     :data-variant="variant"
     :data-color="color"
     :data-exiting="exiting ? 'true' : undefined"
+    :data-toast-id="toastId"
     :inert="exiting || undefined"
   >
-    <span v-if="$slots.icon" class="toast-icon" aria-hidden="true"><slot name="icon" /></span>
+    <span v-if="$slots.icon || hasContent(icon)" class="toast-icon" aria-hidden="true">
+      <slot name="icon"><RenderContent :content="icon" /></slot>
+    </span>
     <div class="toast-body">
-      <div v-if="$slots.title" class="toast-title"><slot name="title" /></div>
-      <div v-if="$slots.default" class="toast-description"><slot /></div>
+      <div v-if="$slots.title || hasContent(title)" class="toast-title">
+        <slot name="title"><RenderContent :content="title" /></slot>
+      </div>
+      <div v-if="$slots.default || hasContent(description)" class="toast-description">
+        <slot><RenderContent :content="description" /></slot>
+      </div>
+    </div>
+    <div v-if="$slots.action || hasContent(action)" class="toast-action">
+      <slot name="action"><RenderContent :content="action" /></slot>
     </div>
     <button
       v-if="closeable"
@@ -89,7 +119,7 @@ onUnmounted(() => {
     </button>
     <div
       v-if="resolvedDuration > 0"
-      :key="resolvedDuration"
+      :key="`${resolvedDuration}-${timerRevision}`"
       class="toast-progress"
       aria-hidden="true"
       :style="{ '--toast-duration': `${resolvedDuration}ms` }"

@@ -1,12 +1,18 @@
 <script lang="ts">
   import '@umstack/core/css/dropdown'
+  import '@umstack/core/css/button'
+  import { controlledDismiss } from '@umstack/core'
   import { onMount, untrack, type Snippet } from 'svelte'
+  import { createAttachmentKey, type Attachment } from 'svelte/attachments'
+  import { hidePopup, showPopup, type OverlayTriggerProps } from './overlay.js'
 
   interface Props {
     open?: boolean
     defaultOpen?: boolean
+    closeOnSelect?: boolean
     disableAnimation?: boolean
-    trigger?: Snippet
+    triggerAsChild?: boolean
+    trigger?: Snippet<[OverlayTriggerProps]>
     children?: Snippet
     onOpenChange?: (open: boolean) => void
   }
@@ -14,22 +20,39 @@
   let {
     defaultOpen = false,
     open = $bindable<boolean | undefined>(undefined),
+    closeOnSelect = true,
     disableAnimation = false,
+    triggerAsChild = false,
     trigger,
     children,
     onOpenChange,
   }: Props = $props()
 
-  let triggerRef: HTMLButtonElement | undefined = $state(undefined)
+  let triggerRef: HTMLElement | undefined = $state(undefined)
   let menuRef: HTMLElement | undefined = $state(undefined)
+  let authoredTriggerId: string | undefined = $state(undefined)
 
   const componentId = $props.id()
   const id = `dropdown-${componentId}`
   const triggerId = `${id}-trigger`
+  const attachmentKey = createAttachmentKey()
   const controlled = untrack(() => open !== undefined)
   let nativeOpen = $state(untrack(() => Boolean(defaultOpen)))
   const isOpen = $derived(controlled ? Boolean(open) : nativeOpen)
+  const resolvedTriggerId = $derived(authoredTriggerId || triggerId)
+  let lastReportedOpen = untrack(() => isOpen)
   let pendingFocus: 'first' | 'last' | undefined
+  let disposed = false
+
+  const dismiss = controlledDismiss(
+    () => [menuRef, triggerRef],
+    () => {
+      if (controlled && open) {
+        open = false
+        onOpenChange?.(false)
+      }
+    },
+  )
 
   function getItems(): HTMLElement[] {
     if (!menuRef) return []
@@ -54,44 +77,40 @@
         open = false
         onOpenChange?.(false)
       }
-    } else if (menuRef?.matches(':popover-open')) {
-      try { menuRef.hidePopover() } catch {}
+    } else if (menuRef) {
+      hidePopup(menuRef)
     }
     if (restoreFocus) triggerRef?.focus()
   }
 
   onMount(() => {
     if (!controlled && defaultOpen && menuRef) {
-      try {
-        if (!menuRef.matches(':popover-open')) menuRef.showPopover()
-      } catch {}
+      showPopup(menuRef, triggerRef)
     }
     return () => {
-      if (menuRef?.matches(':popover-open')) {
-        try { menuRef.hidePopover() } catch {}
-      }
+      disposed = true
+      dismiss(false)
+      if (menuRef) hidePopup(menuRef)
     }
   })
 
   $effect(() => {
     if (!controlled || !menuRef) return
-    try {
-      if (open && !menuRef.matches(':popover-open')) {
-        menuRef.showPopover()
-      } else if (!open && menuRef.matches(':popover-open')) {
-        menuRef.hidePopover()
-      }
-    } catch {}
+    if (open) showPopup(menuRef, triggerRef)
+    else hidePopup(menuRef)
+    dismiss(Boolean(open))
   })
 
   function handleTriggerClick(e: Event) {
-    if (!controlled) return
+    if (e.defaultPrevented || !controlled) return
     e.preventDefault()
-    open = !open
-    onOpenChange?.(open)
+    const next = !open
+    open = next
+    onOpenChange?.(next)
   }
 
   function handleTriggerKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     e.preventDefault()
     const target = e.key === 'ArrowDown' ? 'first' : 'last'
@@ -101,23 +120,58 @@
     }
     pendingFocus = target
     if (controlled) {
-      open = true
-      onOpenChange?.(true)
-    } else {
-      try { menuRef?.showPopover() } catch {}
+      if (!open) {
+        open = true
+        onOpenChange?.(true)
+      }
+    } else if (menuRef) {
+      showPopup(menuRef, triggerRef)
     }
   }
 
+  const attachTrigger: Attachment<HTMLElement> = (element) => {
+    triggerRef = element
+    authoredTriggerId = element.id || undefined
+    element.addEventListener('click', handleTriggerClick)
+    element.addEventListener('keydown', handleTriggerKeydown)
+    return () => {
+      element.removeEventListener('click', handleTriggerClick)
+      element.removeEventListener('keydown', handleTriggerKeydown)
+      if (triggerRef === element) {
+        triggerRef = undefined
+        authoredTriggerId = undefined
+      }
+    }
+  }
+
+  const triggerProps: OverlayTriggerProps = $derived({
+    id: triggerId,
+    type: 'button',
+    class: 'dropdown-trigger',
+    popovertarget: !controlled ? id : undefined,
+    'aria-controls': id,
+    'aria-haspopup': 'menu',
+    'aria-expanded': isOpen,
+    'data-open': isOpen ? 'true' : undefined,
+    [attachmentKey]: attachTrigger,
+  })
+
   function handleToggle(e: Event) {
+    if (disposed || !menuRef) return
+    const domOpen = Boolean(menuRef.matches(':popover-open'))
     const toggleEvent = e as ToggleEvent
     const nextOpen = 'newState' in toggleEvent
       ? toggleEvent.newState === 'open'
-      : Boolean(menuRef?.matches(':popover-open'))
+      : domOpen
+    if (nextOpen !== domOpen) return
     nativeOpen = nextOpen
-    if (controlled && Boolean(open) !== nextOpen) {
-      open = nextOpen
-      onOpenChange?.(nextOpen)
-    } else if (!controlled) {
+    if (controlled) {
+      if (Boolean(open) !== nextOpen) {
+        open = nextOpen
+        onOpenChange?.(nextOpen)
+      }
+    } else if (nextOpen !== lastReportedOpen) {
+      lastReportedOpen = nextOpen
       onOpenChange?.(nextOpen)
     }
     if (nextOpen) {
@@ -128,6 +182,7 @@
   }
 
   function handleMenuClick(e: Event) {
+    if (!closeOnSelect) return
     const item = (e.target as Element | null)?.closest('.dropdown-item')
     if (!item || item.hasAttribute('data-disabled') || (item as HTMLButtonElement).disabled) return
     closeMenu(true)
@@ -152,6 +207,10 @@
       case 'Escape':
         closeMenu(true)
         break
+      case 'Enter':
+      case ' ':
+        if (index >= 0) list[index]!.click()
+        break
       case 'Tab':
         closeMenu(false)
         return
@@ -164,21 +223,27 @@
 </script>
 
 {#if trigger}
-  <button
-    bind:this={triggerRef}
-    id={triggerId}
-    type="button"
-    class="dropdown-trigger"
-    popovertarget={!controlled ? id : undefined}
-    aria-controls={id}
-    aria-haspopup="menu"
-    aria-expanded={isOpen}
-    data-open={isOpen ? 'true' : undefined}
-    onclick={handleTriggerClick}
-    onkeydown={handleTriggerKeydown}
-  >
-    {@render trigger()}
-  </button>
+  {#if triggerAsChild}
+    {@render trigger(triggerProps)}
+  {:else}
+    <button
+      bind:this={triggerRef}
+      id={triggerId}
+      type="button"
+      class="dropdown-trigger btn"
+      data-variant="flat"
+      data-color="default"
+      popovertarget={!controlled ? id : undefined}
+      aria-controls={id}
+      aria-haspopup="menu"
+      aria-expanded={isOpen}
+      data-open={isOpen ? 'true' : undefined}
+      onclick={handleTriggerClick}
+      onkeydown={handleTriggerKeydown}
+    >
+      {@render trigger(triggerProps)}
+    </button>
+  {/if}
 {/if}
 <div
   bind:this={menuRef}
@@ -187,7 +252,7 @@
   popover={controlled ? 'manual' : 'auto'}
   role="menu"
   tabindex={-1}
-  aria-labelledby={trigger ? triggerId : undefined}
+  aria-labelledby={trigger ? resolvedTriggerId : undefined}
   data-disable-animation={disableAnimation || undefined}
   ontoggle={handleToggle}
   onclick={handleMenuClick}

@@ -11,6 +11,7 @@
     value?: string
     disabled?: boolean
     readOnly?: boolean
+    onComplete?: (value: string) => void
   }
 
   let {
@@ -21,6 +22,7 @@
     value = $bindable(''),
     disabled = false,
     readOnly = false,
+    onComplete,
   }: Props = $props()
 
   const resolvedLength = $derived(
@@ -35,6 +37,9 @@
   const initialValue = untrack(() => value || '')
   let cells = $state<string[]>(fromValue(initialValue, untrack(() => resolvedLength)))
   const joinedValue = $derived(cells.join(''))
+  let lastCompleted: string | null = untrack(() =>
+    cells.join('').length === resolvedLength ? cells.join('') : null,
+  )
   const inputRefs: Array<HTMLInputElement | undefined> = []
   let groupRef: HTMLDivElement | undefined
 
@@ -52,6 +57,7 @@
         cells = Array.from({ length: len }, (_, i) => cells[i] ?? '')
         inputRefs.length = len
       }
+      if (cells.join('').length < len) lastCompleted = null
     })
   })
 
@@ -62,6 +68,8 @@
         cells = fromValue(external, resolvedLength)
         syncInputs()
       }
+      const current = cells.join('')
+      lastCompleted = current.length === resolvedLength ? current : null
     })
   })
 
@@ -76,9 +84,18 @@
 
   function commit(next: string[]) {
     if (disabled || readOnly) return
+    const nextJoined = next.join('')
     cells = next
     syncInputs()
-    value = next.join('')
+    value = nextJoined
+    if (nextJoined.length === resolvedLength) {
+      if (lastCompleted !== nextJoined) {
+        lastCompleted = nextJoined
+        onComplete?.(nextJoined)
+      }
+    } else {
+      lastCompleted = null
+    }
   }
 
   function onInput(index: number, event: Event) {
@@ -149,9 +166,12 @@
     let active = true
     const onReset = (event: Event) => queueMicrotask(() => {
       if (!active || event.defaultPrevented) return
-      cells = fromValue(initialValue, resolvedLength)
+      const resetCells = fromValue(initialValue, resolvedLength)
+      const resetJoined = resetCells.join('')
+      lastCompleted = resetJoined.length === resolvedLength ? resetJoined : null
+      cells = resetCells
       syncInputs()
-      value = cells.join('')
+      value = resetJoined
     })
     form.addEventListener('reset', onReset)
     return () => { active = false; form.removeEventListener('reset', onReset) }

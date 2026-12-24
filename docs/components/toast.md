@@ -1,6 +1,6 @@
 # Toast
 
-Available from `@umstack/react/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast` and `um-toast-region`.
+Available from `@umstack/react/toast`, `@umstack/vue/toast`, `@umstack/svelte/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast` and `um-toast-region`.
 
 ## Web Components
 
@@ -54,7 +54,7 @@ Standalone `Toast` and `ToastRegion` run the shared `ToastTimer` / `bindToastTim
 
 ### Toast queue (`createToastQueue`, `Toaster`, `useToast`)
 
-> **Adapter availability:** `Toaster` and `useToast` currently exist **only in `@umstack/react`**. The underlying framework-free `createToastQueue()` store lives in `@umstack/core` so other adapters can adopt it later.
+> **Adapter availability:** `Toaster` and `useToast` are available in `@umstack/react`, `@umstack/vue`, and `@umstack/svelte`. The underlying framework-free `createToastQueue()` store lives in `@umstack/core`.
 
 `createToastQueue({ maxVisible = 5, defaultDuration = 5000 })` creates an external queue usable outside React (for example in API clients or routers). Render `<Toaster queue={queue} />` (or omit `queue` to share the default queue with `useToast()`), which subscribes via `useSyncExternalStore` for SSR safety.
 
@@ -105,6 +105,40 @@ export function App() {
 - `dismiss(id)` removes a toast and invokes its `onClose` once; `clear()` dismisses all visible and waiting toasts.
 - `promise(target, { loading, success, error })` creates one persistent loading toast (`duration: 0`), updates it in place on settlement (`color: 'success'` or `'danger'`, default 5000ms), and returns the original promise without swallowing rejections.
 - Closing a focused toast in `<Toaster>` moves focus to the next toast's close button, or restores focus back to the element that held focus before entering the region.
+
+## Vue
+
+```vue
+<script setup lang="ts">
+import { Button, Toaster, createToastQueue, useToast } from '@umstack/vue'
+
+const appToasts = createToastQueue({ maxVisible: 3 })
+const toast = useToast(appToasts)
+</script>
+
+<template>
+  <Button @click="toast.add({ title: 'Saved', color: 'success' })">Save</Button>
+  <Toaster :queue="appToasts" placement="top-right" label="Notifications" />
+</template>
+```
+
+`<Toaster>` starts from the empty server snapshot for hydration safety, subscribes on mount, provides its queue to descendant `useToast()` calls, supports strings, VNodes, or reactive render functions as toast content, and manages focus restoration on dismissal.
+
+## Svelte
+
+```svelte
+<script lang="ts">
+  import { Button, Toaster, createToastQueue, useToast } from '@umstack/svelte'
+
+  const appToasts = createToastQueue({ maxVisible: 3 })
+  const toast = useToast(appToasts)
+</script>
+
+<Button onclick={() => toast.add({ title: 'Saved', color: 'success' })}>Save</Button>
+<Toaster queue={appToasts} placement="top-right" label="Notifications" />
+```
+
+`<Toaster>` starts from the empty server snapshot for hydration safety, subscribes in a client `$effect`, provides its queue via Svelte context to descendant `useToast()` calls, accepts strings or Svelte 5 `Snippet`s as toast content, and manages focus restoration on dismissal.
 
 ## Timing and presentation
 

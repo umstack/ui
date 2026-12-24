@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.
+Renders queued notifications. useToast() returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Available in React, Vue, and Svelte; see docs/components/toast.md.
 
 ## Web Components
 
@@ -41,15 +41,39 @@ export function Example() {
 
 ## Vue
 
-[adapter instructions](../../../packages/vue/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/vue/AGENTS.md) · [Toaster source](../../../packages/vue/src/Toaster.vue).
 
-Not yet available in this adapter.
+```vue
+<script setup lang="ts">
+import '@umstack/core/css'
+import { useToast } from '@umstack/vue'
+import { Button, Toaster } from '@umstack/vue'
+
+const toast = useToast()
+</script>
+
+<template>
+  <Button @click="toast.add({ title: 'Saved' })">Save</Button>
+  <Toaster placement="top-right" label="Notifications" />
+</template>
+```
 
 ## Svelte
 
-[adapter instructions](../../../packages/svelte/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/svelte/AGENTS.md) · [Toaster source](../../../packages/svelte/src/Toaster.svelte).
 
-Not yet available in this adapter.
+```svelte
+<script lang="ts">
+import '@umstack/core/css'
+import { useToast } from '@umstack/svelte'
+import { Button, Toaster } from '@umstack/svelte'
+
+const toast = useToast()
+</script>
+
+<Button onclick={() => toast.add({ title: 'Saved' })}>Save</Button>
+<Toaster placement="top-right" label="Notifications" />
+```
 
 ## Solid
 

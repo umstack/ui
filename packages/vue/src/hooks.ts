@@ -9,20 +9,29 @@ import {
   unref,
   watch,
 } from 'vue'
-import type { MaybeRef, MaybeRefOrGetter, Ref, WatchStopHandle } from 'vue'
+import type { MaybeRef, MaybeRefOrGetter, Ref, WatchStopHandle, WritableComputedRef } from 'vue'
 import {
   Announcer,
   CopyController,
   Debouncer,
   bindHotkey,
   createMediaQuery,
+  createStoredPreference,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
   reducedMotionQuery,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+  StoredPreferenceStore,
+} from '@umstack/core'
 
-export type { AnnouncementPoliteness, CopyState, ElementSize }
+export type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions }
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean
@@ -311,4 +320,103 @@ export function useAnnouncer(): UseAnnouncerReturn {
   return {
     announce: (message, politeness) => { announcer?.announce(message, politeness) },
   }
+}
+
+export interface UseStoredPreferenceReturn<T> {
+  value: WritableComputedRef<T>
+  setValue: (next: T | ((previous: T) => T)) => void
+  remove: () => void
+}
+
+const UNSET = Symbol('unset')
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values. The parsed value keeps its
+ * object identity until the stored text changes.
+ */
+export function useStoredPreference<T>(
+  key: MaybeRefOrGetter<string>,
+  options: MaybeRefOrGetter<StoredPreferenceOptions<T>>,
+): UseStoredPreferenceReturn<T> {
+  let activeKey = toValue(key)
+  const storeRef = shallowRef<StoredPreferenceStore>(createStoredPreference(activeKey))
+  // Start unset so SSR and initial hydration read defaultValue before reconciling with localStorage.
+  const raw = shallowRef<string | null>(null)
+
+  let cachedStore: StoredPreferenceStore | undefined
+  let cachedRaw: string | null = null
+  let hasCached = false
+  let cachedParsed: T | typeof UNSET = UNSET
+
+  function resolveStore(): StoredPreferenceStore {
+    const nextKey = toValue(key)
+    if (nextKey !== activeKey) {
+      activeKey = nextKey
+      storeRef.value = createStoredPreference(nextKey)
+    }
+    return storeRef.value
+  }
+
+  const parsed = computed<T | typeof UNSET>(() => {
+    const currentStore = storeRef.value
+    const currentRaw = raw.value
+    if (hasCached && currentStore === cachedStore && currentRaw === cachedRaw) {
+      return cachedParsed
+    }
+    cachedStore = currentStore
+    cachedRaw = currentRaw
+    hasCached = true
+    cachedParsed = parseStoredPreference<T | typeof UNSET>(currentRaw, UNSET, toValue(options).parse)
+    return cachedParsed
+  })
+
+  function setValue(next: T | ((previous: T) => T)) {
+    const store = resolveStore()
+    const { defaultValue, parse, serialize } = toValue(options)
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(store.getSnapshot(), defaultValue, parse))
+      : next
+    store.set(serializeStoredPreference(resolved, serialize))
+  }
+
+  function remove() {
+    resolveStore().remove()
+  }
+
+  const value = computed<T>({
+    get: () => (parsed.value === UNSET ? toValue(options).defaultValue : (parsed.value as T)),
+    set: (next) => { setValue(next) },
+  })
+
+  let stopWatch: WatchStopHandle | undefined
+  let stopStore: (() => void) | undefined
+
+  onMounted(() => {
+    stopWatch = watch(
+      () => toValue(key),
+      (nextKey) => {
+        stopStore?.()
+        if (nextKey !== activeKey) {
+          activeKey = nextKey
+          storeRef.value = createStoredPreference(nextKey)
+        }
+        const store = storeRef.value
+        raw.value = store.getSnapshot()
+        stopStore = store.subscribe(() => {
+          raw.value = store.getSnapshot()
+        })
+      },
+      { immediate: true },
+    )
+  })
+
+  onUnmounted(() => {
+    stopWatch?.()
+    stopWatch = undefined
+    stopStore?.()
+    stopStore = undefined
+  })
+
+  return { value, setValue, remove }
 }

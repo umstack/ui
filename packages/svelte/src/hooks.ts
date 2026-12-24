@@ -7,6 +7,7 @@ export {
   useInteractOutside,
   useElementSize,
   useAnnouncer,
+  useStoredPreference,
 } from './hooks.svelte.js'
 export type {
   MaybeGetter,
@@ -20,5 +21,11 @@ export type {
   UseInteractOutsideOptions,
   ElementSizeStore,
   AnnouncerHandle,
+  StoredPreference,
 } from './hooks.svelte.js'
-export type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+export type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+} from '@umstack/core'
