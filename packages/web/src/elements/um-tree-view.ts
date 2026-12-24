@@ -124,8 +124,6 @@ export class UmTreeView extends HTMLElement {
   private createContent(row: TreeRow): Node[] {
     const toggle = document.createElement('span')
     toggle.className = 'tree-view-toggle'
-    toggle.setAttribute('aria-hidden', 'true')
-    toggle.toggleAttribute('data-tree-toggle', row.expandable)
     const content = document.createElement('span')
     content.className = 'tree-view-content'
     if (row.kind === 'item' && this._renderItem) content.append(this._renderItem(row.item, row))
@@ -177,6 +175,8 @@ export class UmTreeView extends HTMLElement {
         entry.item = row.item
       }
       for (const [name, value] of Object.entries(row.attributes)) setAttribute(node, name, value)
+      const toggle = node.firstElementChild as HTMLElement
+      for (const [name, value] of Object.entries(row.toggleAttributes)) setAttribute(toggle, name, value)
       if (row.kind !== 'loading') setAttribute(node, 'tabindex', String(row.tabIndex))
       node.style.setProperty('--tree-view-level', String(row.level))
       if (this._tree!.children[index] !== node) this._tree!.insertBefore(node, this._tree!.children[index] ?? null)

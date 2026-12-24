@@ -66,9 +66,11 @@ Left and Right swap in right-to-left text. The tree has one tab stop: the last f
 
 Disabled items can be focused, so their state can be read out, but they cannot be selected, activated, opened, or closed.
 
-## Known limitation
+## Screen readers on touch devices
 
-With a selection mode, activating a row selects it, and only the arrow control or the arrow keys open a branch. The arrow control is hidden from assistive technology, so a touch screen reader without a keyboard may have no way to open a branch. Until that is settled, offer another way, such as `expandedKeys` driven by a button outside the tree, or a tree without a selection mode.
+With a selection mode, activating a row selects it. The arrow of a branch is then exposed as a button with the item's label and its expanded state, so it can be reached without arrow keys. It is not a tab stop. Such a row takes its accessible name from `label` and `description`, also with `renderItem`, so keep them complete. Without a selection mode, activating the row opens the branch and the arrow stays hidden from assistive technology.
+
+This has not been tried on a device yet.
 
 ## Not included
 

@@ -73,7 +73,7 @@ export function TreeView(props: TreeViewProps) {
             tabIndex={row.kind === 'loading' ? undefined : row.tabIndex}
             style={{ '--tree-view-level': row.level } as CSSProperties}
           >
-            <span className="tree-view-toggle" aria-hidden="true" data-tree-toggle={row.expandable ? '' : undefined} />
+            <span {...row.toggleAttributes} className="tree-view-toggle" />
             <span className="tree-view-content">
               {row.kind === 'item' && renderItem ? renderItem(row.item, row) : (
                 <>

@@ -112,7 +112,7 @@
         tabindex={row.kind === 'loading' ? undefined : row.tabIndex}
         style:--tree-view-level={row.level}
       >
-        <span class="tree-view-toggle" aria-hidden="true" data-tree-toggle={row.expandable ? '' : undefined}></span>
+        <span {...row.toggleAttributes} class="tree-view-toggle"></span>
         <span class="tree-view-content">
           {#if row.kind === 'item' && renderItem}
             {@render renderItem(row.item, row)}

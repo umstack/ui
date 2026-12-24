@@ -52,7 +52,7 @@ export function TreeView(handle: Handle<TreeViewProps>) {
               tabIndex={row.kind === 'loading' ? undefined : row.tabIndex}
               style={{ '--tree-view-level': String(row.level) }}
             >
-              <span class="tree-view-toggle" aria-hidden="true" data-tree-toggle={row.expandable ? '' : undefined} />
+              <span {...row.toggleAttributes} class="tree-view-toggle" />
               <span class="tree-view-content">
                 {row.kind === 'item' && props.renderItem ? props.renderItem(row.item, row) : row.text}
                 {row.kind === 'item' && !props.renderItem && row.item.description && <span class="tree-view-description">{row.item.description}</span>}

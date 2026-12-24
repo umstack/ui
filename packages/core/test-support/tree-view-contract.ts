@@ -162,6 +162,26 @@ export function treeViewContract(adapter: string, mount: (props: TreeViewTestPro
       expect(row('docs').getAttribute('aria-expanded')).toBe('true')
     })
 
+    it('names the disclosure control when a press on the row selects instead of opening', async () => {
+      const facts = (value: string) => {
+        const control = row(value).querySelector('.tree-view-toggle')!
+        return ['role', 'aria-label', 'aria-expanded', 'aria-hidden'].map(name => control.getAttribute(name))
+      }
+      const hidden = [null, null, null, 'true']
+      await setup({ defaultExpandedKeys: ['docs'] })
+      expect(facts('docs')).toEqual(hidden)
+      await view.update({ selectionMode: 'single' })
+      expect(facts('docs')).toEqual(['button', 'Documents', 'true', null])
+      expect(facts('notes')).toEqual(hidden)
+      expect(facts('locked')).toEqual(hidden)
+      // Otherwise the row's own name would repeat the control's.
+      expect(row('docs').getAttribute('aria-label')).toBe('Documents')
+      expect(row('notes').hasAttribute('aria-label')).toBe(false)
+      await toggle('docs')
+      expect(facts('docs')).toEqual(['button', 'Documents', 'false', null])
+      expect(tabStops()).toEqual(['docs'])
+    })
+
     it('keeps a collapsed selection and leaves hidden items out of ranges and select-all', async () => {
       const select = vi.fn()
       await setup({ selectionMode: 'multiple', defaultExpandedKeys: ['docs'], defaultSelectedKeys: ['notes'], onSelectionChange: select })

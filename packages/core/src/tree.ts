@@ -52,6 +52,8 @@ export interface TreeRow {
   tabIndex: 0 | -1
   /** ARIA and `data-*` attributes, identical in every adapter. */
   attributes: Record<string, string | undefined>
+  /** The same for the arrow control inside the row. */
+  toggleAttributes: Record<string, string | undefined>
 }
 
 interface TreeNode {
@@ -71,6 +73,8 @@ type TreeBranch =
   | { status: 'waiting' }
   | { status: 'error' }
   | { status: 'loaded'; children: readonly TreeItem[] }
+
+const hiddenToggle = { role: undefined, 'aria-label': undefined, 'aria-expanded': undefined, 'aria-hidden': 'true', 'data-tree-toggle': undefined }
 
 const itemKey = (value: string) => `item:${value}`
 
@@ -187,10 +191,14 @@ export class TreeState {
       const disabled = this.collection.isDisabled(value)
       const failed = node.pending && this.branches.get(value)?.status === 'error'
       const loading = expanded && node.pending && !failed
+      // Where a press on the row selects it, touch screen readers need the arrow to open the branch.
+      const namedToggle = expandable && !disabled && this.mode !== 'none'
       rows.push({
         key: itemKey(value), kind: 'item', item, text: item.label, level, expandable, expanded, selected, disabled, tabIndex: -1,
         attributes: {
           role: 'treeitem',
+          // Without a name of its own, the row would repeat the name of its arrow control.
+          'aria-label': namedToggle ? [item.label, item.description].filter(Boolean).join(', ') : undefined,
           'aria-level': String(level),
           'aria-posinset': String(node.position),
           'aria-setsize': String(node.setSize),
@@ -204,6 +212,11 @@ export class TreeState {
           'data-selected': selected ? 'true' : undefined,
           'data-disabled': disabled ? 'true' : undefined,
         },
+        toggleAttributes: {
+          ...hiddenToggle,
+          ...namedToggle && { role: 'button', 'aria-label': item.label, 'aria-expanded': String(expanded), 'aria-hidden': undefined },
+          'data-tree-toggle': expandable ? '' : undefined,
+        },
       })
       if (!expanded || !node.pending) continue
       const kind = failed ? 'error' : 'loading'
@@ -215,6 +228,7 @@ export class TreeState {
         attributes: failed
           ? { role: 'treeitem', 'aria-level': String(level + 1), 'aria-posinset': '1', 'aria-setsize': '1', 'data-kind': kind, 'data-tree-key': key }
           : { 'aria-hidden': 'true', 'data-kind': kind, 'data-tree-key': key },
+        toggleAttributes: hiddenToggle,
       })
     }
     const stop = this.tabStop(rows)

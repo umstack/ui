@@ -74,7 +74,7 @@ defineExpose({ focus: (options?: FocusOptions) => controller?.focus(undefined, o
         :tabindex="row.kind === 'loading' ? undefined : row.tabIndex"
         :style="{ '--tree-view-level': row.level }"
       >
-        <span class="tree-view-toggle" aria-hidden="true" :data-tree-toggle="row.expandable ? '' : undefined" />
+        <span v-bind="row.toggleAttributes" class="tree-view-toggle" />
         <span class="tree-view-content">
           <slot v-if="row.kind === 'item'" name="item" :item="row.item" :row="row">{{ row.text }}<span v-if="row.item.description" class="tree-view-description">{{ row.item.description }}</span></slot>
           <template v-else>{{ row.text }}</template>

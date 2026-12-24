@@ -45,6 +45,7 @@ export type { TreeItem, TreeRow }
           <div
             class="tree-view-item"
             [attr.role]="row.attributes['role']"
+            [attr.aria-label]="row.attributes['aria-label']"
             [attr.aria-level]="row.attributes['aria-level']"
             [attr.aria-posinset]="row.attributes['aria-posinset']"
             [attr.aria-setsize]="row.attributes['aria-setsize']"
@@ -60,7 +61,14 @@ export type { TreeItem, TreeRow }
             [attr.tabindex]="row.kind === 'loading' ? null : row.tabIndex"
             [style.--tree-view-level]="row.level"
           >
-            <span class="tree-view-toggle" aria-hidden="true" [attr.data-tree-toggle]="row.expandable ? '' : null"></span>
+            <span
+              class="tree-view-toggle"
+              [attr.role]="row.toggleAttributes['role']"
+              [attr.aria-label]="row.toggleAttributes['aria-label']"
+              [attr.aria-expanded]="row.toggleAttributes['aria-expanded']"
+              [attr.aria-hidden]="row.toggleAttributes['aria-hidden']"
+              [attr.data-tree-toggle]="row.toggleAttributes['data-tree-toggle']"
+            ></span>
             <span class="tree-view-content">
               @if (row.kind === 'item' && itemTemplate(); as template) {
                 <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row.item, row }" />
