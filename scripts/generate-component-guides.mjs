@@ -59,7 +59,8 @@ const inventory = new Map(await Promise.all(frameworkIds.map(async id => {
 function renderGuide(slug, example, rendered) {
   const primary = example.components[0]
   const at = resolve(docs, slug)
-  const title = inventory.get('web').get(slug).exportName.slice(2)
+  const title = inventory.get('web').get(slug)?.exportName.slice(2)
+    ?? [...inventory.values()].map(map => map.get(slug)?.exportName).find(Boolean)
   const parts = [
     generated,
     `# ${title}`,
@@ -67,7 +68,7 @@ function renderGuide(slug, example, rendered) {
     example.notes,
   ]
   for (const id of frameworkIds) {
-    const { code, fallback, language } = rendered.get(id)
+    const { code, fallback, unavailable, language } = rendered.get(id)
     const component = inventory.get(id).get(slug)
     const framework = frameworkNames[id]
     const relativePackage = relative(at, resolve(root, 'packages', id, 'AGENTS.md'))
@@ -78,6 +79,10 @@ function renderGuide(slug, example, rendered) {
     if (slug !== primary) {
       const anchor = framework.toLowerCase().replaceAll(' ', '-')
       parts.push(`Use this part in the [${framework} composition](../${primary}/AGENTS.md#${anchor}).`)
+      continue
+    }
+    if (unavailable) {
+      parts.push('Not yet available in this adapter.')
       continue
     }
     if (fallback) {

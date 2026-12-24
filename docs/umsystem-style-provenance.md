@@ -46,6 +46,8 @@ The following additional component recipes come from UMSystem application UI:
 - CopyButton: `app/src/features/calendar-events/components/VideoLinkButtons.tsx`.
 - SearchInput: `app/src/features/layout/default/components/HeaderSearch.tsx`.
 - NavLink: `app/src/features/layout/default/components/SidebarComponents.tsx`.
+- Toast queue (`createToastQueue`, `Toaster`, `useToast`): behavior adapted from `app/src/components/ui/Toasts.tsx` (max visible capacity, hover/focus pausing, focus restoration, and external queue model) without React Aria or Tailwind dependencies.
+- Stored preference (`createStoredPreference`, `useStoredPreference`): hydration-stable `useSyncExternalStore` subscription, volatile fallback for blocked `localStorage`, damaged-value recovery, and cross-tab sync adapted from `app/src/hooks/useStoredPreference.ts`.
 
 These components retain the library's Remix 3 interaction model and shared
 plain CSS tokens. Their focused tests cover their public behavior; CSS contract
