@@ -1,7 +1,30 @@
 import '@umstack/core/css/table'
-import { cls } from '@umstack/core'
 import type { TableLayout } from '@umstack/core'
-import { Children, type ReactNode, type Ref } from 'react'
+import { type CSSProperties, type ReactNode, type Ref } from 'react'
+
+function hasRenderableChildren(node: ReactNode): boolean {
+  if (node == null || typeof node === 'boolean') return false
+  if (Array.isArray(node)) return node.some(hasRenderableChildren)
+  return true
+}
+
+const SORT_BUTTON_STYLE: CSSProperties = {
+  appearance: 'none',
+  background: 'transparent',
+  border: 0,
+  padding: 0,
+  margin: 0,
+  font: 'inherit',
+  color: 'inherit',
+  letterSpacing: 'inherit',
+  textTransform: 'inherit',
+  textAlign: 'inherit',
+  cursor: 'inherit',
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: '0.25rem',
+  width: '100%',
+}
 
 export interface TableProps {
   'aria-label'?: string
@@ -31,7 +54,7 @@ export function Table({
   return (
     <div
       ref={ref}
-      className={cls('table-root', className)}
+      className={className ? `table-root ${className}` : 'table-root'}
       data-striped={striped ? 'true' : undefined}
       data-compact={compact ? 'true' : undefined}
       data-sticky-header={stickyHeader ? 'true' : undefined}
@@ -55,13 +78,14 @@ export interface TableHeaderProps {
 }
 
 export function TableHeader({ className, children }: TableHeaderProps) {
-  return <thead className={cls('table-header', className)}>{children}</thead>
+  return <thead className={className ? `table-header ${className}` : 'table-header'}>{children}</thead>
 }
 
 export interface TableColumnProps {
   pinned?: 'left' | 'right'
   sortable?: boolean
   sortDirection?: 'asc' | 'desc'
+  onSort?: (direction: 'asc' | 'desc') => void
   width?: string | number
   colSpan?: number
   className?: string
@@ -72,6 +96,7 @@ export function TableColumn({
   pinned,
   sortable,
   sortDirection,
+  onSort,
   width,
   colSpan,
   className,
@@ -80,19 +105,37 @@ export function TableColumn({
   const style = width !== undefined
     ? { width: typeof width === 'number' ? `${width}px` : width }
     : undefined
+  const ariaSort = sortDirection === 'asc'
+    ? 'ascending'
+    : sortDirection === 'desc'
+      ? 'descending'
+      : sortable
+        ? 'none'
+        : undefined
 
   return (
     <th
-      className={cls('table-column-header', className)}
+      className={className ? `table-column-header ${className}` : 'table-column-header'}
       scope="col"
       colSpan={colSpan}
       style={style}
       data-pinned={pinned}
       data-sortable={sortable ? '' : undefined}
       data-sort-direction={sortDirection}
-      aria-sort={sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : undefined}
+      aria-sort={ariaSort}
     >
-      {children}
+      {sortable ? (
+        <button
+          type="button"
+          className="table-sort-button"
+          style={SORT_BUTTON_STYLE}
+          onClick={onSort ? () => onSort(sortDirection === 'asc' ? 'desc' : 'asc') : undefined}
+        >
+          {children}
+        </button>
+      ) : (
+        children
+      )}
     </th>
   )
 }
@@ -106,9 +149,9 @@ export interface TableBodyProps {
 
 export function TableBody({ emptyContent, colSpan = 1, className, children }: TableBodyProps) {
   // Mapped rows arrive as an array, and an empty array is truthy.
-  const hasRows = Children.toArray(children).length > 0
+  const hasRows = hasRenderableChildren(children)
   return (
-    <tbody className={cls('table-body', className)}>
+    <tbody className={className ? `table-body ${className}` : 'table-body'}>
       {hasRows ? (
         children
       ) : emptyContent ? (
@@ -132,7 +175,7 @@ export interface TableRowProps {
 export function TableRow({ selected, disabled, className, children }: TableRowProps) {
   return (
     <tr
-      className={cls('table-row', className)}
+      className={className ? `table-row ${className}` : 'table-row'}
       data-selected={selected ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
     >
@@ -151,7 +194,7 @@ export interface TableCellProps {
 export function TableCell({ pinned, colSpan, className, children }: TableCellProps) {
   return (
     <td
-      className={cls('table-cell', className)}
+      className={className ? `table-cell ${className}` : 'table-cell'}
       colSpan={colSpan}
       data-pinned={pinned}
     >
@@ -166,5 +209,5 @@ export interface TableFooterProps {
 }
 
 export function TableFooter({ className, children }: TableFooterProps) {
-  return <div className={cls('table-footer', className)}>{children}</div>
+  return <div className={className ? `table-footer ${className}` : 'table-footer'}>{children}</div>
 }

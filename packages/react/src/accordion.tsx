@@ -1,8 +1,25 @@
 import '@umstack/core/css/accordion'
-import { cls } from '@umstack/core'
 import type { AccordionVariant, SelectionMode } from '@umstack/core'
-import { createContext, useContext, useCallback, useId, useRef, useEffect, type MouseEvent, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { createContext, useContext, useCallback, useId, useMemo, useRef, useEffect, type MouseEvent, type ReactNode, type Ref } from 'react'
+import { useMergedRef } from './merge-refs.js'
+
+const CHEVRON_ICON = (
+  <svg
+    aria-hidden="true"
+    fill="none"
+    height="1em"
+    viewBox="0 0 24 24"
+    width="1em"
+    stroke="currentColor"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    strokeWidth="1.5"
+  >
+    <path d="M15.5 19l-7-7 7-7" />
+  </svg>
+)
+
+const preventDisabledClick = (event: MouseEvent) => event.preventDefault()
 
 interface AccordionContextValue {
   compact?: boolean
@@ -50,11 +67,17 @@ export function Accordion({
     [selectionMode],
   )
 
+  const contextValue = useMemo<AccordionContextValue>(
+    () => ({ compact, disableAnimation, selectionMode, toggleItem }),
+    [compact, disableAnimation, selectionMode, toggleItem],
+  )
+  const setRootRef = useMergedRef(rootRef, ref)
+
   return (
-    <AccordionContext value={{ compact, disableAnimation, selectionMode, toggleItem }}>
+    <AccordionContext value={contextValue}>
       <div
-        ref={mergeRefs(rootRef, ref)}
-        className={cls('accordion', className)}
+        ref={setRootRef}
+        className={className ? `accordion ${className}` : 'accordion'}
         data-variant={variant}
         data-show-divider={showDivider ? 'true' : undefined}
         data-compact={compact ? 'true' : undefined}
@@ -105,7 +128,7 @@ export function AccordionItem({
   return (
     <details
       ref={detailsRef}
-      className={cls('accordion-item', className)}
+      className={className ? `accordion-item ${className}` : 'accordion-item'}
       data-key={key}
       data-disabled={disabled ? 'true' : undefined}
       data-compact={ctx?.compact ? 'true' : undefined}
@@ -117,7 +140,7 @@ export function AccordionItem({
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : undefined}
         // Keyboard activation of a summary dispatches click; CSS only blocks the pointer.
-        onClick={disabled ? (event: MouseEvent) => event.preventDefault() : undefined}
+        onClick={disabled ? preventDisabledClick : undefined}
       >
         <h2 className="accordion-heading">
           <span className="accordion-title-wrapper">
@@ -126,19 +149,7 @@ export function AccordionItem({
           </span>
         </h2>
         <span className="accordion-trigger-icon" aria-hidden="true">
-          <svg
-            aria-hidden="true"
-            fill="none"
-            height="1em"
-            viewBox="0 0 24 24"
-            width="1em"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.5"
-          >
-            <path d="M15.5 19l-7-7 7-7" />
-          </svg>
+          {CHEVRON_ICON}
         </span>
       </summary>
       <div className="accordion-content">{children}</div>

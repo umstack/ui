@@ -1,5 +1,5 @@
 import '@umstack/core/css/link'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { LinkColor, LinkUnderline, Size } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 

@@ -64,3 +64,20 @@ it('keeps the internal ref attached alongside a consumer ref', () => {
   })
   expect(container.firstElementChild?.getAttribute('data-scroll')).toBe('end')
 })
+
+it('does not detach and reattach a stable callback ref across unrelated rerenders', () => {
+  const calls: (HTMLDivElement | null)[] = []
+  const cleanup = vi.fn()
+  const stableRef = (node: HTMLDivElement | null) => { calls.push(node); return cleanup }
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  act(() => root.render(<Accordion ref={stableRef}>first</Accordion>))
+  const afterMount = calls.length
+  act(() => root.render(<Accordion ref={stableRef}>second</Accordion>))
+  act(() => root.render(<Accordion ref={stableRef}>third</Accordion>))
+  expect(calls.length).toBe(afterMount)
+  expect(cleanup).not.toHaveBeenCalled()
+  act(() => root.unmount())
+  expect(cleanup).toHaveBeenCalledOnce()
+})

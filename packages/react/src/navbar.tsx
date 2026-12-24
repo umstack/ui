@@ -1,5 +1,5 @@
 import '@umstack/core/css/navbar'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { NavbarMaxWidth } from '@umstack/core'
 import { type ReactNode, type Ref } from 'react'
 

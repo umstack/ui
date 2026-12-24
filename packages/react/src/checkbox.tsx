@@ -16,6 +16,19 @@ import {
 import { CheckboxGroupContext } from './checkbox-group-context.js'
 import { observeFormReset } from './form-reset.js'
 
+const CHECK_ICON = (
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={3}
+  >
+    <polyline points="4 12 10 18 20 6" />
+  </svg>
+)
+
 export interface CheckboxProps {
   'aria-label'?: string
   'aria-labelledby'?: string
@@ -150,7 +163,7 @@ export function Checkbox({
 
   useEffect(() => {
     sync()
-  })
+  }, [sync, snapshot, resolvedValue, checked, internalChecked, indeterminate, disabled, readOnly, required])
 
   useEffect(() => {
     const input = inputRef.current
@@ -245,18 +258,7 @@ export function Checkbox({
           onChange={handleChange}
         />
         <span className="checkbox-icon" aria-hidden="true">
-          {icon ?? (
-            <svg
-              viewBox="0 0 24 24"
-              width="1em"
-              height="1em"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={3}
-            >
-              <polyline points="4 12 10 18 20 6" />
-            </svg>
-          )}
+          {icon ?? CHECK_ICON}
         </span>
       </span>
       {children != null && <span className="checkbox-label">{children}</span>}

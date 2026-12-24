@@ -1,8 +1,11 @@
 import '@umstack/core/css/menu'
 import { clickOnActivationKey, cls } from '@umstack/core'
+import type { CollectionOptions } from '@umstack/core'
 import { useId, type ReactNode, type Ref, type MouseEventHandler } from 'react'
+import { CollectionContext, useCollection, useCollectionItem } from './collection.js'
 
-export interface MenuProps {
+export interface MenuProps extends CollectionOptions {
+  label?: string
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
@@ -12,28 +15,66 @@ export interface MenuProps {
 }
 
 export function Menu({
+  label,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledby,
   'aria-describedby': ariaDescribedby,
+  selectionMode,
+  selectedKeys,
+  defaultSelectedKeys,
+  disabledKeys,
+  disabled,
+  disallowEmptySelection,
+  orientation,
+  loop,
+  closeOnSelect,
+  onSelectionChange,
+  onAction,
+  onClose,
   className,
   children,
   ref,
 }: MenuProps) {
+  const { contextValue, rootProps } = useCollection(
+    'menu',
+    {
+      selectionMode,
+      selectedKeys,
+      defaultSelectedKeys,
+      disabledKeys,
+      disabled,
+      disallowEmptySelection,
+      orientation,
+      loop,
+      closeOnSelect,
+      onSelectionChange,
+      onAction,
+      onClose,
+    },
+    children,
+    ref,
+  )
+
   return (
-    <div
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledby}
-      aria-describedby={ariaDescribedby}
-      ref={ref}
-      className={cls('menu', className)}
-      role="menu"
-    >
-      {children}
-    </div>
+    <CollectionContext value={contextValue}>
+      <div
+        {...rootProps}
+        aria-label={ariaLabel ?? label}
+        aria-labelledby={ariaLabelledby}
+        aria-describedby={ariaDescribedby}
+        className={cls('menu', className)}
+        role="menu"
+      >
+        {children}
+      </div>
+    </CollectionContext>
   )
 }
 
 export interface MenuItemProps {
+  value?: string
+  textValue?: string
+  onAction?: (key: string) => void
   icon?: ReactNode
   shortcut?: string
   description?: ReactNode
@@ -48,6 +89,9 @@ export interface MenuItemProps {
 }
 
 export function MenuItem({
+  value,
+  textValue,
+  onAction,
   icon,
   shortcut,
   description,
@@ -60,19 +104,38 @@ export function MenuItem({
   ref,
   onClick,
 }: MenuItemProps) {
+  const fallbackKey = useId()
+  const itemKey = value ?? fallbackKey
+  const { ctx, setItemRef } = useCollectionItem(ref, onAction, Boolean(onClick))
+
+  const handleClick: MouseEventHandler<HTMLDivElement> | undefined =
+    disabled || !onClick
+      ? undefined
+      : ctx
+        ? (event) => {
+            if (ctx.isDisabled(itemKey)) return
+            onClick(event)
+          }
+        : onClick
+
   return (
     <div
-      ref={ref}
+      ref={setItemRef}
       className={cls('menu-item', className)}
       role="menuitem"
+      data-collection-item=""
+      data-key={itemKey}
+      data-text-value={textValue}
+      data-item-disabled={disabled ? '' : undefined}
+      data-selected-prop={String(Boolean(selected))}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : 0}
       data-active={active ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
       data-danger={danger ? 'true' : undefined}
-      onClick={disabled ? undefined : onClick}
-      onKeyDown={disabled ? undefined : clickOnActivationKey}
+      onClick={handleClick}
+      onKeyDown={ctx || disabled ? undefined : clickOnActivationKey}
     >
       {icon && <span className="menu-item-icon" aria-hidden="true">{icon}</span>}
       <span className="menu-item-content">
@@ -86,12 +149,14 @@ export function MenuItem({
 
 export interface MenuSectionProps {
   title?: string
+  'aria-label'?: string
   className?: string
   children?: ReactNode
 }
 
 export function MenuSection({
   title,
+  'aria-label': ariaLabel,
   className,
   children,
 }: MenuSectionProps) {
@@ -100,6 +165,7 @@ export function MenuSection({
     <div
       className={cls('menu-section', className)}
       role="group"
+      aria-label={title ? undefined : ariaLabel}
       aria-labelledby={title ? titleId : undefined}
     >
       {title && <div id={titleId} className="menu-section-title">{title}</div>}

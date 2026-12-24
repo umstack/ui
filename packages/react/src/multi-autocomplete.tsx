@@ -18,7 +18,7 @@ import type {
   SemanticColor,
   Size,
 } from '@umstack/core'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/autocomplete'
 
 export interface MultiAutocompleteProps
@@ -182,9 +182,11 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
     </label>
   ) : null
 
+  const setRootRef = useMergedRef(rootRef, ref)
+
   return (
     <div
-      ref={mergeRefs(rootRef, ref)}
+      ref={setRootRef}
       className={cls('autocomplete-wrapper', className)}
       data-variant={variant}
       data-color={color}

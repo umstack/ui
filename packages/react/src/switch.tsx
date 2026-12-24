@@ -1,8 +1,9 @@
 import '@umstack/core/css/switch'
-import { cls } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
 import { useLayoutEffect, useRef } from 'react'
-import type { ReactNode, Ref, ChangeEvent } from 'react'
+import type { ReactNode, Ref, ChangeEvent, MouseEvent } from 'react'
+
+const preventReadOnlyClick = (event: MouseEvent<HTMLInputElement>) => event.preventDefault()
 
 export interface SwitchProps {
   color?: SemanticColor
@@ -54,6 +55,8 @@ export function Switch({
   const inputValue = value ?? 'on'
   const inputRef = useRef<HTMLInputElement>(null)
   const initialChecked = useRef(defaultChecked ?? false)
+  const checkedRef = useRef(checked)
+  checkedRef.current = checked
 
   useLayoutEffect(() => {
     const input = inputRef.current
@@ -61,16 +64,16 @@ export function Switch({
     if (!input || !form) return
     let active = true
     const reset = (event: Event) => queueMicrotask(() => {
-      if (active && !event.defaultPrevented && checked !== undefined) input.checked = checked
+      if (active && !event.defaultPrevented && checkedRef.current !== undefined) input.checked = checkedRef.current
     })
     form.addEventListener('reset', reset)
     return () => { active = false; form.removeEventListener('reset', reset) }
-  }, [checked])
+  }, [])
 
   return (
     <label
       ref={ref}
-      className={cls('switch', className)}
+      className={className ? `switch ${className}` : 'switch'}
       data-color={color}
       data-size={size}
       data-disabled={disabled ? 'true' : undefined}
@@ -94,8 +97,8 @@ export function Switch({
         aria-labelledby={ariaLabelledby}
         aria-describedby={ariaDescribedby}
         required={required && !readOnly}
-        onClick={event => { if (readOnly) event.preventDefault() }}
-        onChange={event => { if (!disabled && !readOnly) onChange?.(event) }}
+        onClick={readOnly ? preventReadOnlyClick : undefined}
+        onChange={disabled || readOnly || !onChange ? undefined : onChange}
       />
       <span className="switch-wrapper" aria-hidden="true">
         {startContent && <span className="switch-start-content">{startContent}</span>}

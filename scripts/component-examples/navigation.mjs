@@ -166,20 +166,22 @@ export const examples = [
   },
   {
     components: ['listbox', 'listbox-item', 'listbox-section'],
-    notes: 'Give the collection an accessible name and keep option content noninteractive. Web and Remix use stable values for selection and built-in keyboard navigation. The other adapter examples show option state and structure. For a standard single-choice field, prefer Select and its native form behavior.',
+    notes: 'Give the collection an accessible name and keep option content noninteractive. Web, Remix and React use stable values for selection and built-in keyboard navigation. The other adapter examples show option state and structure. For a standard single-choice field, prefer Select and its native form behavior.',
     markup: listbox,
     variants: {
       web: keyedListbox.replace('selectionMode', 'selection-mode'),
       remix: keyedListbox,
+      react: keyedListbox,
     },
   },
   {
     components: ['menu', 'menu-item', 'menu-section', 'menu-divider'],
-    notes: 'Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web and Remix provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.',
+    notes: 'Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web, Remix and React provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.',
     markup: menu,
     variants: {
       web: keyedMenu,
       remix: keyedMenu,
+      react: keyedMenu,
     },
   },
   {

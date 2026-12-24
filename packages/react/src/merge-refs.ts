@@ -1,4 +1,4 @@
-import type { Ref, RefObject } from 'react'
+import { useMemo, type Ref, type RefObject } from 'react'
 
 /**
  * Builds a ref callback that keeps a component's internal ref and the consumer's `ref` prop in sync.
@@ -24,4 +24,15 @@ export function mergeRefs<T extends U, U>(internal: RefObject<T | null>, ref: Re
       detach?.()
     }
   }
+}
+
+/**
+ * Stable merged ref: returns the internal RefObject directly when the consumer omits `ref`,
+ * avoiding per-render closure allocations and spurious detach/reattach cycles on re-render.
+ */
+export function useMergedRef<T extends U, U>(
+  internal: RefObject<T | null>,
+  ref: Ref<U> | undefined,
+): Ref<T> {
+  return useMemo(() => (ref ? mergeRefs(internal, ref) : internal), [internal, ref])
 }

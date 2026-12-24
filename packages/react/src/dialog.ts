@@ -1,6 +1,6 @@
 import { DialogController, type DialogCloseDetails, type DialogOptions } from '@umstack/core'
-import { useId, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useId, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useMergedRef } from './merge-refs.js'
 
 export interface DialogProps {
   id?: string
@@ -35,7 +35,7 @@ export function useDialog(
   const controller = useRef<DialogController | null>(null)
   const [internalOpen, setInternalOpen] = useState(props.defaultOpen ?? false)
   const [, reconcileNativeClose] = useReducer((revision: number) => revision + 1, 0)
-  const setRef = useMemo(() => mergeRefs(elementRef, ref), [ref])
+  const setRef = useMergedRef(elementRef, ref)
   const open = props.open ?? internalOpen
 
   useLayoutEffect(() => {

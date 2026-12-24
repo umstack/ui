@@ -1,11 +1,11 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { expectDisabledSummaries } from '../../core/test-support/accordion-disabled.js'
 import { Accordion, AccordionItem } from '../src/accordion.js'
 
 let cleanup = () => {}
-afterEach(() => { cleanup(); document.body.replaceChildren() })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.replaceChildren() })
 
 function mount() {
   const container = document.createElement('div')
@@ -33,4 +33,12 @@ it('keeps generated item keys stable across renders', () => {
   draw('Renamed')
   expect(keys()).toEqual(before)
   expect(new Set(before).size).toBe(2)
+})
+
+it('does not rebind item toggle listeners when Accordion rerenders with unchanged group props', () => {
+  const { draw } = mount()
+  const addSpy = vi.spyOn(EventTarget.prototype, 'addEventListener')
+  draw('Renamed 1')
+  draw('Renamed 2')
+  expect(addSpy.mock.calls.filter(([type]) => type === 'toggle')).toHaveLength(0)
 })

@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { FloatingActionOptions } from '@umstack/core'
 import '@umstack/core/css/floating-action'
 

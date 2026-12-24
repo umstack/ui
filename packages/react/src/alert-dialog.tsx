@@ -1,7 +1,7 @@
 import '@umstack/core/css/alert-dialog'
-import { cls, type DialogCloseDetails } from '@umstack/core'
-import type { AlertDialogSize, ModalPlacement, ModalBackdrop, SemanticColor } from '@umstack/core'
+import type { AlertDialogSize, DialogCloseDetails, ModalPlacement, ModalBackdrop, SemanticColor } from '@umstack/core'
 import type { Ref, ReactNode } from 'react'
+import { cls } from './cls.js'
 import { useDialog, type DialogProps } from './dialog.js'
 
 export interface AlertDialogProps extends DialogProps {

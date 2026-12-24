@@ -1,5 +1,5 @@
 import '@umstack/core/css/toggle-button'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { ToggleVariant, SemanticColor, Size, Orientation } from '@umstack/core'
 import type { ReactNode, Ref, MouseEventHandler } from 'react'
 

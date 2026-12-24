@@ -1,5 +1,5 @@
 import '@umstack/core/css/skeleton'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Radius } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 

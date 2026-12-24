@@ -1,8 +1,8 @@
 import '@umstack/core/css/scroll-shadow'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Orientation, Size } from '@umstack/core'
 import { useRef, useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export interface ScrollShadowProps {
   size?: Size
@@ -55,9 +55,11 @@ export function ScrollShadow({
     updateScroll()
   }, [updateScroll])
 
+  const setInnerRef = useMergedRef(innerRef, ref)
+
   return (
     <div
-      ref={mergeRefs(innerRef, ref)}
+      ref={setInnerRef}
       className={cls('scroll-shadow', className)}
       data-size={size}
       data-orientation={orientation}

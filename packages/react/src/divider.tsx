@@ -1,5 +1,5 @@
 import '@umstack/core/css/divider'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Orientation } from '@umstack/core'
 import type { Ref } from 'react'
 

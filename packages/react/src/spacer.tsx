@@ -1,5 +1,5 @@
 import '@umstack/core/css/spacer'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Ref } from 'react'
 
 export interface SpacerProps {

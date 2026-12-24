@@ -30,7 +30,7 @@ export function SearchInput(p: SearchInputProps) {
   useLayoutEffect(() => {
     controller.current?.sync()
     setValue(controller.current?.value ?? '')
-  })
+  }, [p.value, p.defaultValue, p.debounceMs, p.disabled, p.readOnly, p.form])
   const clear = () => controller.current?.clear()
   const id = p.id ?? generated
   return (

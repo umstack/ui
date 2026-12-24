@@ -1,21 +1,29 @@
 import '@umstack/core/css/button'
 import '@umstack/core/css/ripple'
-import { cls, triggerRipple } from '@umstack/core'
+import { triggerRipple } from '@umstack/core/ripple'
 import type { ButtonVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import {
   createContext,
   useContext,
+  useMemo,
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type HTMLAttributes,
   type KeyboardEventHandler,
-  type MouseEvent,
   type MouseEventHandler,
   type PointerEvent,
   type PointerEventHandler,
   type ReactNode,
   type Ref,
 } from 'react'
+
+const DEFAULT_SPINNER = <span className="btn-spinner" aria-hidden="true" />
+const preventInactiveClick: MouseEventHandler<HTMLElement> = (event) => {
+  event.preventDefault()
+}
+const triggerPrimaryRipple: PointerEventHandler<HTMLElement> = (event) => {
+  if (event.button === 0) triggerRipple(event.currentTarget, event)
+}
 
 interface ButtonGroupContextValue {
   variant?: ButtonVariant
@@ -127,32 +135,23 @@ export function Button({
   const isDisabled = Boolean(disabled || group?.disabled)
   const isInactive = isDisabled || loading
 
-  const spinnerNode = loading
-    ? (spinner ?? <span className="btn-spinner" aria-hidden="true" />)
-    : null
+  const spinnerNode = loading ? (spinner ?? DEFAULT_SPINNER) : null
+  const startNode = spinnerNode && spinnerPlacement === 'start' ? spinnerNode : startContent
+  const endNode = spinnerNode && spinnerPlacement === 'end' ? spinnerNode : endContent
 
-  const content = (
-    <>
-      {spinnerNode && spinnerPlacement === 'start' ? spinnerNode : startContent}
-      {children}
-      {spinnerNode && spinnerPlacement === 'end' ? spinnerNode : endContent}
-    </>
-  )
+  const wantsRipple = !isInactive && !disableRipple && !disableAnimation
+  const handlePointerDown: PointerEventHandler<HTMLElement> | undefined = wantsRipple
+    ? onPointerDown
+      ? (event: PointerEvent<HTMLElement>) => {
+          onPointerDown(event)
+          if (event.button === 0) triggerRipple(event.currentTarget, event)
+        }
+      : triggerPrimaryRipple
+    : onPointerDown
 
-  const handlePointerDown = (event: PointerEvent<HTMLElement>) => {
-    onPointerDown?.(event)
-    if (event.button !== 0) return
-    if (isInactive || disableRipple || disableAnimation) return
-    triggerRipple(event.currentTarget, event)
-  }
-
-  const handleClick = (event: MouseEvent<HTMLElement>) => {
-    if (isInactive) {
-      event.preventDefault()
-      return
-    }
-    onClick?.(event)
-  }
+  const handleClick: MouseEventHandler<HTMLElement> | undefined = isInactive
+    ? preventInactiveClick
+    : onClick
 
   const sharedProps = {
     ...rest,
@@ -160,7 +159,7 @@ export function Button({
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
     'aria-busy': loading ? true : ariaBusy,
-    className: cls('btn', className),
+    className: className ? `btn ${className}` : 'btn',
     title,
     'data-variant': resolvedVariant,
     'data-color': resolvedColor,
@@ -191,7 +190,9 @@ export function Button({
         hrefLang={hrefLang}
         referrerPolicy={referrerPolicy}
       >
-        {content}
+        {startNode}
+        {children}
+        {endNode}
       </a>
     )
   }
@@ -216,7 +217,9 @@ export function Button({
       aria-disabled={ariaDisabled}
       disabled={isInactive}
     >
-      {content}
+      {startNode}
+      {children}
+      {endNode}
     </button>
   )
 }
@@ -252,8 +255,13 @@ export function ButtonGroup({
   ref,
   ...rest
 }: ButtonGroupProps) {
+  const contextValue = useMemo<ButtonGroupContextValue>(
+    () => ({ variant, color, size, radius, disabled }),
+    [variant, color, size, radius, disabled],
+  )
+
   return (
-    <ButtonGroupContext value={{ variant, color, size, radius, disabled }}>
+    <ButtonGroupContext value={contextValue}>
       <div
         {...rest}
         ref={ref as Ref<HTMLDivElement>}
@@ -262,7 +270,7 @@ export function ButtonGroup({
         aria-labelledby={ariaLabelledby}
         aria-describedby={ariaDescribedby}
         aria-disabled={disabled || undefined}
-        className={cls('btn-group', className)}
+        className={className ? `btn-group ${className}` : 'btn-group'}
         data-variant={variant}
         data-color={color}
         data-size={size}
