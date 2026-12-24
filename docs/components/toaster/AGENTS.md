@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders queued notifications. In Remix, React, Vue, and Svelte, useToast() returns the shared queue (pass handle in Remix to read an ancestor Toaster context); in Web Components, bind <um-toaster> to defaultToastQueue or a custom createToastQueue() instance. Supports maxVisible waiting promotion, promise() updates, timerRevision restarts, SSR safety, and focus restoration. Available in Web, Remix, React, Vue, and Svelte; see docs/components/toast.md.
+Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; in Remix pass handle to read an ancestor Toaster. Web Components bind <um-toaster> to defaultToastQueue or to the queue set on its queue property. For a separate queue, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration; see docs/components/toast.md.
 
 ## Web Components
 
@@ -106,20 +106,20 @@ const toast = useToast()
 
 ## Solid
 
-[adapter instructions](../../../packages/solid/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/solid/AGENTS.md) · [Toaster source](../../../packages/solid/src/toast.tsx).
 
-This example uses the Web Component inside the framework. Load its registration on the client.
-
-```jsx
+```tsx
 import '@umstack/core/css'
-import { defaultToastQueue } from '@umstack/web'
-import '@umstack/web'
+import { useToast } from '@umstack/solid'
+import { Button, Toaster } from '@umstack/solid'
 
 export function Example() {
+  const toast = useToast()
+
   return (
     <>
-      <button id="save-toast" type="button">Save</button>
-      <um-toaster placement="top-right" label="Notifications"></um-toaster>
+      <Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
+      <Toaster placement="top-right" label="Notifications" />
     </>
   )
 }
@@ -127,24 +127,24 @@ export function Example() {
 
 ## Angular
 
-[adapter instructions](../../../packages/angular/AGENTS.md) · no dedicated package export.
-
-This example uses the Web Component inside the framework. Load its registration on the client.
+[adapter instructions](../../../packages/angular/AGENTS.md) · [UmToaster source](../../../packages/angular/src/toast.component.ts).
 
 ```ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
+import { Component } from '@angular/core'
 import '@umstack/core/css'
-import { defaultToastQueue } from '@umstack/web'
-import '@umstack/web'
+import { injectToast } from '@umstack/angular'
+import { UmButton, UmToaster } from '@umstack/angular'
 
 @Component({
   selector: 'app-example',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [UmButton, UmToaster],
   template: `
-    <button id="save-toast" type="button">Save</button>
-    <um-toaster placement="top-right" label="Notifications"></um-toaster>
+    <um-btn (click)="toast.add({ title: 'Saved' })">Save</um-btn>
+    <um-toaster placement="top-right" label="Notifications" />
   `,
 })
-export class ExampleComponent {}
+export class ExampleComponent {
+  readonly toast = injectToast()
+}
 ```

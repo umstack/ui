@@ -1,6 +1,7 @@
 import { describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import '@umstack/core/css/tooltip'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
   viewChild,
@@ -15,12 +16,13 @@ let tooltipCounter = 0
 @Component({
   selector: 'um-tooltip',
   standalone: true,
-  styles: [`:host { display: inline; }`],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: inline' },
   template: `
     <span
       #triggerEl
       class="tooltip-trigger"
-      [style]="'anchor-name: ' + anchorName"
+      [style.anchor-name]="anchorName"
       [attr.aria-describedby]="!isDisabled() ? id : null"
       [attr.data-disabled]="isDisabled() ? '' : null"
       (pointerenter)="showTooltip(delay())"
@@ -39,8 +41,9 @@ let tooltipCounter = 0
       [attr.data-color]="color()"
       [attr.data-radius]="radius()"
       [attr.data-placement]="placement()"
-      [attr.data-side]="side"
-      [style]="'position-anchor: ' + anchorName + '; --tooltip-offset: ' + offset + 'px'"
+      [attr.data-side]="side()"
+      [style.position-anchor]="anchorName"
+      [style.--tooltip-offset.px]="offset()"
       [attr.role]="!isDisabled() ? 'tooltip' : null"
       [attr.aria-hidden]="isDisabled() ? 'true' : null"
       [attr.data-disabled]="isDisabled() ? '' : null"
@@ -72,8 +75,8 @@ export class UmTooltip implements OnDestroy {
 
   readonly id: string
   readonly anchorName: string
-  get side() { return tooltipPlacementSide(this.placement()) }
-  get offset() { return this.showArrow() ? 7 : 3 }
+  protected side() { return tooltipPlacementSide(this.placement()) }
+  protected offset() { return this.showArrow() ? 7 : 3 }
 
   constructor() {
     const count = tooltipCounter++

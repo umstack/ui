@@ -1,10 +1,11 @@
 import '@umstack/core/css/form'
-import { Component, input, output } from '@angular/core'
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import type { ValidationBehavior } from '@umstack/core'
 
 @Component({
   selector: 'um-form',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form
       [attr.aria-label]="ariaLabel()"

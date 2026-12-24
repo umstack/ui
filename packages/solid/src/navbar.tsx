@@ -21,8 +21,8 @@ export function Navbar(props: NavbarProps) {
       class={cls('navbar', props.class)}
       data-position={props.position}
       data-max-width={props.maxWidth}
-      {...(props.bordered ? { 'data-bordered': '' } : {})}
-      {...(props.blurred ? { 'data-blurred': '' } : {})}
+      data-bordered={props.bordered ? '' : undefined}
+      data-blurred={props.blurred ? '' : undefined}
       {...others}
     >
       <div class="navbar-container">

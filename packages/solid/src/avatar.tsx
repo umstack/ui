@@ -45,7 +45,7 @@ export function Avatar(props: AvatarProps) {
       data-color={props.color}
       data-size={props.size}
       data-radius={props.radius}
-      {...(props.bordered ? { 'data-bordered': '' } : {})}
+      data-bordered={props.bordered ? '' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
       {...others}
     >

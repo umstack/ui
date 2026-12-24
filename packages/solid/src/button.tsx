@@ -2,7 +2,7 @@ import '@umstack/core/css/button'
 import '@umstack/core/css/ripple'
 import { cls, triggerRipple } from '@umstack/core'
 import type { ButtonVariant, SemanticColor, Size, Radius } from '@umstack/core'
-import { createContext, omit, Show, untrack, useContext } from 'solid-js'
+import { createContext, isStatic, omit, Show, untrack, useContext } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { callHandler } from './events.js'
@@ -109,78 +109,88 @@ export function Button(props: ButtonProps) {
     triggerRipple(e.currentTarget, e)
   }
 
-  return (
-    <Show
-      when={props.href}
-      fallback={
-        <button
-          {...rest}
-          ref={handleRef}
-          type={props.type ?? 'button'}
-          class={cls('btn', props.class)}
-          name={props.name}
-          value={props.value}
-          form={props.form}
-          title={props.title}
-          disabled={inactive()}
-          aria-label={props['aria-label']}
-          aria-labelledby={props['aria-labelledby']}
-          aria-describedby={props['aria-describedby']}
-          aria-busy={props.loading ? 'true' : undefined}
-          data-variant={variant()}
-          data-color={color()}
-          data-size={size()}
-          data-radius={radius()}
-          data-full-width={props.fullWidth ? '' : undefined}
-          data-icon-only={props.iconOnly ? '' : undefined}
-          data-disable-animation={props.disableAnimation ? '' : undefined}
-          data-loading={props.loading ? 'true' : undefined}
-          data-disabled={inactive() ? 'true' : undefined}
-          onClick={handleClick}
-          onPointerDown={handlePointerDown}
-        >
-          <Show when={props.loading && placement() === 'start'}>
-            {props.spinner != null ? props.spinner : <span class="btn-spinner" aria-hidden="true" />}
-          </Show>
-          {props.children}
-          <Show when={props.loading && placement() === 'end'}>
-            {props.spinner != null ? props.spinner : <span class="btn-spinner" aria-hidden="true" />}
-          </Show>
-        </button>
-      }
-    >
-      <a
-        {...rest}
-        ref={handleRef}
-        class={cls('btn', props.class)}
-        href={inactive() ? undefined : props.href}
-        title={props.title}
-        aria-label={props['aria-label']}
-        aria-labelledby={props['aria-labelledby']}
-        aria-describedby={props['aria-describedby']}
-        aria-disabled={inactive() ? 'true' : undefined}
-        aria-busy={props.loading ? 'true' : undefined}
-        tabindex={inactive() ? -1 : undefined}
-        data-variant={variant()}
-        data-color={color()}
-        data-size={size()}
-        data-radius={radius()}
-        data-full-width={props.fullWidth ? '' : undefined}
-        data-icon-only={props.iconOnly ? '' : undefined}
-        data-disable-animation={props.disableAnimation ? '' : undefined}
-        data-loading={props.loading ? 'true' : undefined}
-        data-disabled={inactive() ? 'true' : undefined}
-        onClick={handleClick}
-        onPointerDown={handlePointerDown}
-      >
-        <Show when={props.loading && placement() === 'start'}>
-          {props.spinner != null ? props.spinner : <span class="btn-spinner" aria-hidden="true" />}
-        </Show>
+  const staticNoLoading = untrack(() => isStatic(props, 'loading') && !props.loading)
+  const staticHref = untrack(() => isStatic(props, 'href'))
+
+  const renderSpinner = () => (props.spinner != null ? props.spinner : <span class="btn-spinner" aria-hidden="true" />)
+  const renderChildren = () => {
+    if (staticNoLoading) return <>{props.children}</>
+    return (
+      <>
+        <Show when={props.loading && placement() === 'start'}>{renderSpinner()}</Show>
         {props.children}
-        <Show when={props.loading && placement() === 'end'}>
-          {props.spinner != null ? props.spinner : <span class="btn-spinner" aria-hidden="true" />}
-        </Show>
-      </a>
+        <Show when={props.loading && placement() === 'end'}>{renderSpinner()}</Show>
+      </>
+    )
+  }
+
+  const renderButton = () => (
+    <button
+      {...rest}
+      ref={handleRef}
+      type={props.type ?? 'button'}
+      class={cls('btn', props.class)}
+      name={props.name}
+      value={props.value}
+      form={props.form}
+      title={props.title}
+      disabled={inactive()}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
+      aria-describedby={props['aria-describedby']}
+      aria-busy={props.loading ? 'true' : undefined}
+      data-variant={variant()}
+      data-color={color()}
+      data-size={size()}
+      data-radius={radius()}
+      data-full-width={props.fullWidth ? '' : undefined}
+      data-icon-only={props.iconOnly ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
+      data-loading={props.loading ? 'true' : undefined}
+      data-disabled={inactive() ? 'true' : undefined}
+      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+    >
+      {renderChildren()}
+    </button>
+  )
+
+  const renderLink = () => (
+    <a
+      {...rest}
+      ref={handleRef}
+      class={cls('btn', props.class)}
+      href={inactive() ? undefined : props.href}
+      title={props.title}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
+      aria-describedby={props['aria-describedby']}
+      aria-disabled={inactive() ? 'true' : undefined}
+      aria-busy={props.loading ? 'true' : undefined}
+      tabindex={inactive() ? -1 : undefined}
+      data-variant={variant()}
+      data-color={color()}
+      data-size={size()}
+      data-radius={radius()}
+      data-full-width={props.fullWidth ? '' : undefined}
+      data-icon-only={props.iconOnly ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
+      data-loading={props.loading ? 'true' : undefined}
+      data-disabled={inactive() ? 'true' : undefined}
+      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+    >
+      {renderChildren()}
+    </a>
+  )
+
+  if (staticHref) {
+    return untrack(() => props.href) ? renderLink() : renderButton()
+  }
+
+  return (
+    <Show when={props.href} fallback={renderButton()}>
+      {renderLink()}
     </Show>
   )
 }

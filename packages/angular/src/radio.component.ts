@@ -58,7 +58,7 @@ export class UmRadio {
 
   protected readonly resolvedColor = computed(() => this.color() ?? this.group?.color())
   protected readonly resolvedSize = computed(() => this.size() ?? this.group?.size())
-  protected readonly resolvedName = computed(() => this.group?.name())
+  protected readonly resolvedName = computed(() => this.group?.resolvedName())
   protected readonly resolvedDisabled = computed(() => Boolean(this.group?.disabled() || this.disabled()))
   protected readonly resolvedRequired = computed(() => Boolean(this.group?.required()))
   protected readonly resolvedChecked = computed(() => {

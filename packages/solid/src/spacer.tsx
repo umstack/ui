@@ -17,7 +17,7 @@ export function Spacer(props: SpacerProps) {
       class={cls('spacer', props.class)}
       style={{ '--spacer-x': props.x, '--spacer-y': props.y }}
       aria-hidden="true"
-      {...(props.inline ? { 'data-inline': '' } : {})}
+      data-inline={props.inline ? '' : undefined}
       {...others}
     />
   )

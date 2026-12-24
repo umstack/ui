@@ -54,7 +54,7 @@ export function ScrollShadow(props: ScrollShadowProps) {
       data-size={props.size}
       data-orientation={props.orientation ?? 'vertical'}
       data-scroll={scroll()}
-      {...(props.hideScrollBar ? { 'data-hide-scrollbar': '' } : {})}
+      data-hide-scrollbar={props.hideScrollBar ? '' : undefined}
       onScroll={updateScroll}
       {...others}
     >

@@ -49,7 +49,7 @@ export function Accordion(props: AccordionProps) {
         data-variant={props.variant}
         data-show-divider={props.showDivider ? 'true' : undefined}
         data-compact={props.compact ? 'true' : undefined}
-        {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+        data-disable-animation={props.disableAnimation ? '' : undefined}
         onToggle={handleToggle}
         {...others}
       >
@@ -79,7 +79,7 @@ export function AccordionItem(props: AccordionItemProps) {
       class={cls('accordion-item', props.class)}
       data-disabled={props.disabled ? 'true' : undefined}
       data-compact={ctx?.compact ? 'true' : undefined}
-      {...(ctx?.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-disable-animation={ctx?.disableAnimation ? '' : undefined}
       open={props.defaultOpen || undefined}
       {...others}
     >

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. In all three, closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue templates). The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.
+Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React, Solid, and Vue reuse a Button or native button passed as the trigger. In Angular, mark it with the trigger attribute: <um-button trigger>Open</um-button>. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue, [closeOnSelect]="false" in Angular).
 
 ## Web Components
 
@@ -123,22 +123,19 @@ export function Example() {
 
 [adapter instructions](../../../packages/angular/AGENTS.md) · [UmDropdown source](../../../packages/angular/src/dropdown.component.ts).
 
-This example uses the Web Component inside the framework. Load its registration on the client.
-
 ```ts
-import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core'
+import { Component } from '@angular/core'
 import '@umstack/core/css'
-import '@umstack/web'
+import { UmDropdown, UmDropdownItem } from '@umstack/angular'
 
 @Component({
   selector: 'app-example',
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [UmDropdown, UmDropdownItem],
   template: `
-    <um-dropdown>
-      <button slot="trigger" type="button">Course actions</button>
+    <um-dropdown trigger="Course actions">
       <um-dropdown-item>View course</um-dropdown-item>
-      <um-dropdown-item disabled>Archive course</um-dropdown-item>
+      <um-dropdown-item [disabled]="true">Archive course</um-dropdown-item>
     </um-dropdown>
   `,
 })

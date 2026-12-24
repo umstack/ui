@@ -1,5 +1,6 @@
 import '@umstack/core/css/drawer'
 import {
+  ChangeDetectionStrategy,
   Component,
   input,
   model,
@@ -12,6 +13,7 @@ import { bindDialog } from './dialog-binding.js'
 @Component({
   selector: 'um-drw',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog
       #dialogEl
@@ -70,6 +72,7 @@ export class UmDrawer {
 @Component({
   selector: 'um-drw-header',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="drawer-header">
       <ng-content />
@@ -81,6 +84,7 @@ export class UmDrawerHeader {}
 @Component({
   selector: 'um-drw-body',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="drawer-body">
       <ng-content />
@@ -92,6 +96,7 @@ export class UmDrawerBody {}
 @Component({
   selector: 'um-drw-footer',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <footer class="drawer-footer">
       <ng-content />

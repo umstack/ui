@@ -54,7 +54,8 @@ export function BreadcrumbItem(props: BreadcrumbItemProps) {
   return (
     <li
       class={cls('breadcrumb-item', props.class)}
-      {...(props.isCurrent ? { 'data-current': '', 'aria-current': 'page' as const } : {})}
+      data-current={props.isCurrent ? '' : undefined}
+      aria-current={props.isCurrent ? 'page' : undefined}
       {...others}
     >
       {props.startContent}

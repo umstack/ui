@@ -4,7 +4,6 @@ import { NgTemplateOutlet } from '@angular/common'
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
   forwardRef,
   inject,
   InjectionToken,
@@ -118,14 +117,27 @@ export class UmButton {
 
   private readonly group = inject(BUTTON_GROUP_CONTEXT, { optional: true })
 
-  protected readonly resolvedVariant = computed(() => this.variant() ?? this.group?.variant() ?? 'solid')
-  protected readonly resolvedColor = computed(() => this.color() ?? this.group?.color() ?? 'default')
-  protected readonly resolvedSize = computed(() => this.size() ?? this.group?.size() ?? 'md')
-  protected readonly resolvedRadius = computed(() => this.radius() ?? this.group?.radius() ?? null)
-  protected readonly resolvedDisabled = computed(() => Boolean(this.disabled() || this.group?.disabled()))
-  protected readonly inactive = computed(() => this.resolvedDisabled() || this.loading())
-  protected readonly resolvedType = computed(() => this.type() ?? 'button')
-  protected readonly resolvedSpinnerPlacement = computed(() => this.spinnerPlacement() ?? 'start')
+  protected resolvedVariant(): ButtonVariant {
+    return this.variant() ?? this.group?.variant() ?? 'solid'
+  }
+  protected resolvedColor(): SemanticColor {
+    return this.color() ?? this.group?.color() ?? 'default'
+  }
+  protected resolvedSize(): Size {
+    return this.size() ?? this.group?.size() ?? 'md'
+  }
+  protected resolvedRadius(): Radius | null {
+    return this.radius() ?? this.group?.radius() ?? null
+  }
+  protected inactive(): boolean {
+    return Boolean(this.disabled() || this.group?.disabled() || this.loading())
+  }
+  protected resolvedType(): 'button' | 'submit' | 'reset' {
+    return this.type() ?? 'button'
+  }
+  protected resolvedSpinnerPlacement(): 'start' | 'end' {
+    return this.spinnerPlacement() ?? 'start'
+  }
 
   protected onClick(event: MouseEvent): void {
     if (this.inactive()) {

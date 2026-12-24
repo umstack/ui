@@ -43,8 +43,8 @@ export function Link(props: LinkProps) {
       data-color={props.color || 'primary'}
       data-size={props.size}
       data-underline={props.underline}
-      {...(props.block ? { 'data-block': '' } : {})}
-      {...(props.disableAnimation ? { 'data-disable-animation': '' } : {})}
+      data-block={props.block ? '' : undefined}
+      data-disable-animation={props.disableAnimation ? '' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
       target={props.external ? '_blank' : undefined}
       rel={props.external ? 'noreferrer' : undefined}

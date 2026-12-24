@@ -1,9 +1,12 @@
 import '@umstack/core/css/input-otp'
 import { cls } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
-import { createSignal, For, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, onSettled, Repeat, Show, untrack } from 'solid-js'
+import { observeFormReset } from './form-reset.js'
 
 export interface InputOTPProps {
+  'aria-label'?: string
+  name?: string
   value?: string
   defaultValue?: string
   length?: number
@@ -12,88 +15,201 @@ export interface InputOTPProps {
   color?: SemanticColor
   size?: Size
   class?: string
+  ref?: (el: HTMLDivElement) => void
   onChange?: (value: string) => void
+  onComplete?: (value: string) => void
+}
+
+function buildCells(value: string, length: number): string[] {
+  const digits = value.replace(/\D/g, '').slice(0, length)
+  return Array.from({ length }, (_, index) => digits[index] ?? '')
 }
 
 export function InputOTP(props: InputOTPProps) {
-
-  const length = () => props.length ?? 6
-  const [internalValue, setInternalValue] = createSignal(untrack(() => props.defaultValue || ''))
+  const resolvedLength = () => {
+    const raw = props.length ?? 6
+    return Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 6
+  }
   const isControlled = () => props.value !== undefined
-  const currentValue = () => (isControlled() ? props.value! : internalValue())
+  const initialDefault = untrack(() => props.defaultValue ?? '')
 
-  let inputRefs: HTMLInputElement[] = []
+  const initialCells = buildCells(
+    untrack(() => (props.value !== undefined ? props.value : initialDefault)),
+    untrack(resolvedLength),
+  )
+  const [localCells, setLocalCells] = createSignal<string[]>(initialCells)
+  let pendingCells: string[] | null = null
 
-  function updateValue(newValue: string) {
-    if (!isControlled()) {
-      setInternalValue(newValue)
+  const currentCells = createMemo(() => {
+    const len = resolvedLength()
+    const cells = localCells()
+    pendingCells = null
+    if (isControlled()) {
+      const normalized = (props.value ?? '').replace(/\D/g, '').slice(0, len)
+      return cells.length === len && cells.join('') === normalized
+        ? cells
+        : buildCells(props.value ?? '', len)
     }
-    props.onChange?.(newValue)
+    return cells.length === len
+      ? cells
+      : Array.from({ length: len }, (_, index) => cells[index] ?? '')
+  })
+
+  function readLatestCells(): string[] {
+    const len = untrack(resolvedLength)
+    if (pendingCells && pendingCells.length === len) return pendingCells
+    return untrack(currentCells)
   }
 
-  function onInput(index: number, e: Event) {
-    const target = e.target as HTMLInputElement
-    const digit = target.value
+  const joinedValue = createMemo(() => currentCells().join(''))
 
-    if (digit && !/^\d$/.test(digit)) {
-      target.value = currentValue()[index] || ''
+  let wrapperEl: HTMLDivElement | undefined
+  let inputRefs: (HTMLInputElement | undefined)[] = []
+  let lastCompleted: string | null = untrack(() => {
+    const initial = joinedValue()
+    return initial.length === resolvedLength() ? initial : null
+  })
+
+  createEffect(
+    () => [joinedValue(), resolvedLength()] as const,
+    ([joined, len]) => {
+      if (joined.length < len && lastCompleted !== null) {
+        lastCompleted = null
+      }
+      if (inputRefs.length > len) {
+        inputRefs = inputRefs.slice(0, len)
+      }
+    },
+  )
+
+  onSettled(() => {
+    const form = inputRefs[0]?.form ?? wrapperEl?.closest('form')
+    if (!form) return
+    return observeFormReset(form, () => {
+      const len = untrack(resolvedLength)
+      if (untrack(isControlled)) {
+        const cells = untrack(currentCells)
+        for (let i = 0; i < len; i++) {
+          const input = inputRefs[i]
+          if (input) input.value = cells[i] ?? ''
+        }
+        return
+      }
+      const resetCells = buildCells(initialDefault, len)
+      const resetJoined = resetCells.join('')
+      lastCompleted = resetJoined.length === len ? resetJoined : null
+      setLocalCells(resetCells)
+    })
+  })
+
+  function updateCells(next: string[]) {
+    const len = untrack(resolvedLength)
+    const nextJoined = next.join('')
+    pendingCells = next
+    setLocalCells(next)
+    untrack(() => props.onChange)?.(nextJoined)
+    if (nextJoined.length === len) {
+      if (lastCompleted !== nextJoined) {
+        lastCompleted = nextJoined
+        untrack(() => props.onComplete)?.(nextJoined)
+      }
+    } else {
+      lastCompleted = null
+    }
+  }
+
+  function handleInput(index: number, e: InputEvent & { currentTarget: HTMLInputElement }) {
+    const target = e.currentTarget
+    const cells = readLatestCells()
+    if (props.disabled || props.readOnly) {
+      target.value = cells[index] ?? ''
+      return
+    }
+    const raw = target.value
+    if (raw && !/^\d+$/.test(raw)) {
+      target.value = cells[index] ?? ''
       return
     }
 
-    const chars = currentValue().split('')
-    const len = length()
-    while (chars.length < len) chars.push('')
-    chars[index] = digit
-    updateValue(chars.join('').replace(/\s+$/, ''))
+    const len = untrack(resolvedLength)
+    const next = [...cells]
+    if (raw) {
+      for (let offset = 0; offset < raw.length && index + offset < len; offset++) {
+        next[index + offset] = raw[offset]!
+      }
+      target.value = next[index] ?? ''
+    } else {
+      next[index] = ''
+    }
 
-    if (digit && index < len - 1) {
-      inputRefs[index + 1]?.focus()
+    updateCells(next)
+
+    if (raw) {
+      const focusIndex = Math.min(index + raw.length, len - 1)
+      inputRefs[focusIndex]?.focus()
     }
   }
 
-  function onKeydown(index: number, e: KeyboardEvent) {
-    const len = length()
+  function handleKeydown(index: number, e: KeyboardEvent) {
+    if (props.disabled) return
+    const len = untrack(resolvedLength)
+    const cells = readLatestCells()
     if (e.key === 'Backspace') {
-      if (props.disabled || props.readOnly) return
-      if (!currentValue()[index] && index > 0) {
-        const chars = currentValue().split('')
-        while (chars.length < len) chars.push('')
-        chars[index - 1] = ''
-        updateValue(chars.join('').replace(/\s+$/, ''))
-        inputRefs[index - 1]?.focus()
-        e.preventDefault()
+      if (props.readOnly) return
+      e.preventDefault()
+      const target = cells[index] || index === 0 ? index : index - 1
+      if (cells[target] !== '') {
+        const next = [...cells]
+        next[target] = ''
+        updateCells(next)
       }
+      inputRefs[target]?.focus()
     } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault()
       inputRefs[index - 1]?.focus()
     } else if (e.key === 'ArrowRight' && index < len - 1) {
+      e.preventDefault()
       inputRefs[index + 1]?.focus()
     }
   }
 
-  function onPaste(e: ClipboardEvent) {
+  function handlePaste(e: ClipboardEvent) {
     e.preventDefault()
     if (props.disabled || props.readOnly) return
     const data = e.clipboardData?.getData('text') || ''
-    const len = length()
+    const len = untrack(resolvedLength)
     const digits = data.replace(/\D/g, '').slice(0, len)
     // Pasted text without digits must not erase the code already entered.
     if (!digits) return
-    updateValue(digits)
+    updateCells(buildCells(digits, len))
     const focusIndex = Math.min(digits.length, len - 1)
     inputRefs[focusIndex]?.focus()
   }
 
   return (
     <div
+      ref={(node: HTMLDivElement) => {
+        wrapperEl = node
+        untrack(() => props.ref?.(node))
+      }}
       class={cls('input-otp', props.class)}
       role="group"
-      aria-label="One-time password"
+      aria-label={props['aria-label'] ?? 'One-time password'}
       data-color={props.color}
       data-size={props.size}
       data-disabled={props.disabled ? 'true' : undefined}
+      data-readonly={props.readOnly ? 'true' : undefined}
     >
-      <For each={Array.from({ length: length() })} keyed={false}>
-        {(_, i) => (
+      <Show when={props.name}>
+        <input
+          type="hidden"
+          name={props.name}
+          value={joinedValue()}
+          disabled={props.disabled}
+        />
+      </Show>
+      <Repeat count={resolvedLength()}>
+        {(i) => (
           <input
             ref={(el) => {
               inputRefs[i] = el
@@ -104,17 +220,17 @@ export function InputOTP(props: InputOTPProps) {
             maxlength={1}
             pattern="[0-9]"
             autocomplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digit ${i + 1} of ${length()}`}
-            value={currentValue()[i] || ''}
+            aria-label={`Digit ${i + 1} of ${resolvedLength()}`}
+            value={currentCells()[i] ?? ''}
             disabled={props.disabled}
             readonly={props.readOnly}
-            onInput={(e) => onInput(i, e)}
-            onKeyDown={(e) => onKeydown(i, e)}
-            onPaste={onPaste}
-            onFocus={(e) => e.target.select()}
+            onInput={(e) => handleInput(i, e)}
+            onKeyDown={(e) => handleKeydown(i, e)}
+            onPaste={handlePaste}
+            onFocus={(e) => e.currentTarget.select()}
           />
         )}
-      </For>
+      </Repeat>
     </div>
   )
 }
