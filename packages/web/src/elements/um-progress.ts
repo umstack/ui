@@ -9,19 +9,53 @@ export class UmProgress extends HTMLElement {
   ]
 
   private _el: HTMLDivElement | null = null
+  private _progress: HTMLProgressElement | null = null
+  private _track: HTMLDivElement | null = null
+  private _indicator: HTMLDivElement | null = null
+  private _labelWrapper: HTMLDivElement | null = null
+  private _labelEl: HTMLSpanElement | null = null
+  private _valueEl: HTMLSpanElement | null = null
 
   connectedCallback() {
-    this._buildDom()
+    if (!this._el) this._buildDom()
+    this._patch()
   }
 
-  attributeChangedCallback() {
-    if (!this.isConnected || !this._el) return
-    this._buildDom()
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue || !this.isConnected || !this._el) return
+    this._patch()
   }
 
   private _buildDom() {
     const el = document.createElement('div')
     el.className = 'progress'
+
+    const progress = document.createElement('progress')
+    progress.className = 'progress-native'
+    progress.max = 100
+    el.appendChild(progress)
+
+    const track = document.createElement('div')
+    track.className = 'progress-track'
+    track.setAttribute('aria-hidden', 'true')
+
+    const indicator = document.createElement('div')
+    indicator.className = 'progress-indicator'
+    track.appendChild(indicator)
+    el.appendChild(track)
+
+    this._el = el
+    this._progress = progress
+    this._track = track
+    this._indicator = indicator
+    this.replaceChildren(el)
+  }
+
+  private _patch() {
+    const el = this._el!
+    const progress = this._progress!
+    const track = this._track!
+    const indicator = this._indicator!
 
     const value = Number(this.getAttribute('value') ?? 0)
     const min = Number(this.getAttribute('min') ?? 0)
@@ -37,57 +71,74 @@ export class UmProgress extends HTMLElement {
     const striped = this.hasAttribute('striped')
     const indeterminate = this.hasAttribute('indeterminate')
     const disableAnimation = this.hasAttribute('disable-animation')
-
-    const progress = document.createElement('progress')
-    progress.className = 'progress-native'
-    progress.max = 100
-    if (!indeterminate) progress.value = pct
     const displayValue = valueLabel || `${Math.round(pct)}%`
-    if (label) progress.setAttribute('aria-label', label)
-    if (!indeterminate) progress.setAttribute('aria-valuetext', displayValue)
-    el.appendChild(progress)
 
-    if (color) el.dataset.color = color
-    if (size) el.dataset.size = size
-    if (radius) el.dataset.radius = radius
-    if (striped) el.dataset.striped = ''
-    if (indeterminate) el.dataset.indeterminate = ''
-    if (disableAnimation) el.dataset.disableAnimation = ''
+    if (indeterminate) {
+      if (progress.hasAttribute('value')) progress.removeAttribute('value')
+      if (progress.hasAttribute('aria-valuetext')) progress.removeAttribute('aria-valuetext')
+      indicator.style.removeProperty('--progress-value')
+    } else {
+      if (progress.value !== pct || !progress.hasAttribute('value')) progress.value = pct
+      if (progress.getAttribute('aria-valuetext') !== displayValue) progress.setAttribute('aria-valuetext', displayValue)
+      const pctStr = `${pct}%`
+      if (indicator.style.getPropertyValue('--progress-value') !== pctStr) {
+        indicator.style.setProperty('--progress-value', pctStr)
+      }
+    }
+
+    if (label) {
+      if (progress.getAttribute('aria-label') !== label) progress.setAttribute('aria-label', label)
+    } else if (progress.hasAttribute('aria-label')) {
+      progress.removeAttribute('aria-label')
+    }
+
+    setData(el, 'color', color)
+    setData(el, 'size', size)
+    setData(el, 'radius', radius)
+    setData(el, 'striped', striped ? '' : null)
+    setData(el, 'indeterminate', indeterminate ? '' : null)
+    setData(el, 'disableAnimation', disableAnimation ? '' : null)
 
     if (label || showValueLabel) {
-      const wrapper = document.createElement('div')
-      wrapper.className = 'progress-label-wrapper'
-
+      if (!this._labelWrapper) {
+        this._labelWrapper = document.createElement('div')
+        this._labelWrapper.className = 'progress-label-wrapper'
+      }
       if (label) {
-        const labelEl = document.createElement('span')
-        labelEl.className = 'progress-label'
-        labelEl.textContent = label
-        wrapper.appendChild(labelEl)
+        if (!this._labelEl) {
+          this._labelEl = document.createElement('span')
+          this._labelEl.className = 'progress-label'
+        }
+        if (this._labelEl.textContent !== label) this._labelEl.textContent = label
+        if (this._labelEl.parentNode !== this._labelWrapper) {
+          this._labelWrapper.insertBefore(this._labelEl, this._labelWrapper.firstChild)
+        }
+      } else if (this._labelEl?.parentNode) {
+        this._labelEl.remove()
       }
 
       if (showValueLabel) {
-        const valueEl = document.createElement('span')
-        valueEl.className = 'progress-value'
-        valueEl.textContent = displayValue
-        wrapper.appendChild(valueEl)
+        if (!this._valueEl) {
+          this._valueEl = document.createElement('span')
+          this._valueEl.className = 'progress-value'
+        }
+        if (this._valueEl.textContent !== displayValue) this._valueEl.textContent = displayValue
+        if (this._valueEl.parentNode !== this._labelWrapper) this._labelWrapper.appendChild(this._valueEl)
+      } else if (this._valueEl?.parentNode) {
+        this._valueEl.remove()
       }
 
-      el.appendChild(wrapper)
+      if (this._labelWrapper.parentNode !== el) el.insertBefore(this._labelWrapper, track)
+    } else if (this._labelWrapper?.parentNode) {
+      this._labelWrapper.remove()
     }
+  }
+}
 
-    const track = document.createElement('div')
-    track.className = 'progress-track'
-    track.setAttribute('aria-hidden', 'true')
-
-    const indicator = document.createElement('div')
-    indicator.className = 'progress-indicator'
-    if (!indeterminate) {
-      indicator.style.setProperty('--progress-value', `${pct}%`)
-    }
-    track.appendChild(indicator)
-    el.appendChild(track)
-
-    this._el = el
-    this.replaceChildren(el)
+function setData(el: HTMLElement, name: string, value: string | null) {
+  if (value == null) {
+    if (name in el.dataset) delete el.dataset[name]
+  } else if (el.dataset[name] !== value) {
+    el.dataset[name] = value
   }
 }

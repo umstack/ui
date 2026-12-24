@@ -21,15 +21,16 @@ export class UmButton extends HTMLElement {
   connectedCallback() {
     this._captureSlot()
     this.refresh()
-    syncAriaAttributes(this, this.querySelector('.btn'))
+    syncAriaAttributes(this, this._el)
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue) return
     if (this.isConnected) {
       this._captureSlot()
       this.refresh()
     }
-    syncAriaAttributes(this, this.querySelector('.btn'))
+    syncAriaAttributes(this, this._el)
   }
 
   /** Re-reads own and inherited group attributes; called by `<um-button-group>` when it changes. */
@@ -86,17 +87,15 @@ export class UmButton extends HTMLElement {
     return this.hasAttribute('disabled') || this._group()?.hasAttribute('disabled') === true
   }
 
-  /** Own attribute, then the surrounding group's, then the reference default. */
-  private _appearance(name: typeof GROUP_ATTRIBUTES[number]) {
-    return this.getAttribute(name) || this._group()?.getAttribute(name) || DEFAULTS[name] || null
-  }
-
   private _patch(el: HTMLButtonElement | HTMLAnchorElement, isAnchor: boolean) {
+    const group = this._group()
     const isLoading = this.hasAttribute('loading')
-    const isDisabled = this._isDisabled()
+    const isDisabled = this.hasAttribute('disabled') || group?.hasAttribute('disabled') === true
     const inactive = isDisabled || isLoading
 
-    for (const name of GROUP_ATTRIBUTES) setData(el, name, this._appearance(name))
+    for (const name of GROUP_ATTRIBUTES) {
+      setData(el, name, this.getAttribute(name) || group?.getAttribute(name) || DEFAULTS[name] || null)
+    }
     el.toggleAttribute('data-full-width', this.hasAttribute('full-width'))
     el.toggleAttribute('data-icon-only', this.hasAttribute('icon-only'))
     el.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
@@ -125,9 +124,19 @@ export class UmButton extends HTMLElement {
   }
 
   private _patchContent(el: HTMLElement, isLoading: boolean) {
+    const content = this._slot ?? []
+    if (!isLoading) {
+      // Fast path: when not loading and no ripples exist, check childNodes directly without allocating arrays.
+      if (el.childNodes.length === content.length) {
+        let same = true
+        for (let i = 0; i < content.length; i++) {
+          if (el.childNodes[i] !== content[i]) { same = false; break }
+        }
+        if (same) return
+      }
+    }
     const placement = this.getAttribute('spinner-placement') === 'end' ? 'end' : 'start'
     const spinner = isLoading ? this._spinnerNodes() : []
-    const content = this._slot ?? []
     const next = placement === 'start' ? [...spinner, ...content] : [...content, ...spinner]
     // Ripples are transient children owned by triggerRipple; keep them across patches.
     const ripples = Array.from(el.children).filter((n) => n.classList.contains('ripple'))

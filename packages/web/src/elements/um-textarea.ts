@@ -10,99 +10,101 @@ export class UmTextarea extends HTMLElement {
     'clearable', 'minlength', 'maxlength',
   ]
 
+  private static _counter = 0
+
   private _textarea: HTMLTextAreaElement | null = null
   private _wrapper: HTMLElement | null = null
+  private _fieldWrapper: HTMLElement | null = null
   private _labelEl: HTMLLabelElement | null = null
   private _innerWrapper: HTMLElement | null = null
   private _helperEl: HTMLElement | null = null
+  private _helperTextEl: HTMLSpanElement | null = null
   private _clearBtn: HTMLButtonElement | null = null
-  private _baseId: string = ''
-  private _textareaId: string = ''
-  private _helperId: string = ''
-
-  private static _counter = 0
+  private _controller: AbortController | undefined
+  private _initialValue: string | undefined
+  private readonly _baseId = `um-textarea-${UmTextarea._counter++}`
 
   connectedCallback() {
-    this._baseId = this.id || `um-textarea-${UmTextarea._counter++}`
-    this._textareaId = `${this._baseId}-field`
-    this._helperId = `${this._baseId}-helper`
-    this._buildDom()
-    syncAriaAttributes(this, this.querySelector('textarea'))
+    this._initialValue ??= this.getAttribute('value') ?? ''
+    if (!this._wrapper) this._buildDom()
+    this._bindEvents()
+    this._patch()
+    syncAriaAttributes(this, this._textarea)
   }
 
-  attributeChangedCallback(name: string, _oldValue: string | null, newValue: string | null) {
-    if (!this.isConnected || !this._textarea) return
+  disconnectedCallback() {
+    this._controller?.abort()
+    this._controller = undefined
+  }
+
+  attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
+    if (!this.isConnected || oldValue === newValue || !this._textarea) return
 
     if (name === 'value') {
-      this._textarea.value = newValue ?? ''
-      return
-    }
-
-    if (name === 'label-placement' || name === 'label') {
-      const currentValue = this._textarea.value
-      this._buildDom()
-      this._textarea.value = currentValue
-      syncAriaAttributes(this, this.querySelector('textarea'))
+      this._initialValue = newValue ?? ''
+      this._textarea.defaultValue = this._initialValue
+      this._textarea.value = this._initialValue
       return
     }
 
     this._patch()
-    syncAriaAttributes(this, this.querySelector('textarea'))
+    syncAriaAttributes(this, this._textarea)
   }
 
   private _buildDom() {
-    const labelPlacement = this.getAttribute('label-placement') || 'outside'
+    const baseId = this.id || this._baseId
+    const textareaId = `${baseId}-field`
 
     const wrapper = document.createElement('div')
     wrapper.className = 'textarea-wrapper'
 
-    const labelText = this.getAttribute('label')
-    let labelEl: HTMLLabelElement | null = null
-    if (labelText) {
-      labelEl = document.createElement('label')
-      labelEl.className = 'textarea-label'
-      labelEl.textContent = labelText
-      labelEl.htmlFor = this._textareaId
-    }
-    this._labelEl = labelEl
-
-    if (labelEl && (labelPlacement === 'outside' || labelPlacement === 'outside-left')) {
-      wrapper.appendChild(labelEl)
-    }
-
     const fieldWrapper = document.createElement('div')
     fieldWrapper.className = 'textarea-field-wrapper'
-
-    if (labelEl && labelPlacement === 'inside') {
-      fieldWrapper.appendChild(labelEl)
-    }
 
     const innerWrapper = document.createElement('div')
     innerWrapper.className = 'textarea-inner-wrapper'
 
     const textarea = document.createElement('textarea')
     textarea.className = 'textarea'
-    textarea.id = this._textareaId
+    textarea.id = textareaId
+    textarea.defaultValue = this._initialValue ?? ''
+    textarea.value = this._initialValue ?? ''
+
+    innerWrapper.appendChild(textarea)
+    fieldWrapper.appendChild(innerWrapper)
+    wrapper.appendChild(fieldWrapper)
+
+    this._wrapper = wrapper
+    this._fieldWrapper = fieldWrapper
+    this._innerWrapper = innerWrapper
+    this._textarea = textarea
+
+    this.replaceChildren(wrapper)
+  }
+
+  private _bindEvents() {
+    const textarea = this._textarea
+    if (!textarea) return
+    this._controller?.abort()
+    this._controller = new AbortController()
+    const { signal } = this._controller
 
     textarea.addEventListener('input', () => {
+      if (!this.isConnected || textarea.disabled || textarea.readOnly) return
       this.dispatchEvent(new CustomEvent('um-value-change', {
         detail: { value: textarea.value },
         bubbles: true,
         composed: true,
       }))
-    })
+    }, { signal })
 
-    this._textarea = textarea
-    innerWrapper.appendChild(textarea)
+    if (this._clearBtn) this._bindClearButton(this._clearBtn, signal)
+  }
 
-    const clearBtn = document.createElement('button')
-    clearBtn.type = 'button'
-    clearBtn.className = 'clear-button'
-    clearBtn.setAttribute('aria-label', 'Clear textarea')
-    clearBtn.tabIndex = -1
-    clearBtn.appendChild(createXIcon())
-
+  private _bindClearButton(clearBtn: HTMLButtonElement, signal: AbortSignal) {
     clearBtn.addEventListener('click', () => {
+      const textarea = this._textarea
+      if (!this.isConnected || !textarea || textarea.disabled || textarea.readOnly) return
       textarea.value = ''
       textarea.focus()
       this.dispatchEvent(new CustomEvent('um-clear', {
@@ -114,32 +116,19 @@ export class UmTextarea extends HTMLElement {
         bubbles: true,
         composed: true,
       }))
-    })
-
-    this._clearBtn = clearBtn
-    innerWrapper.appendChild(clearBtn)
-
-    fieldWrapper.appendChild(innerWrapper)
-    wrapper.appendChild(fieldWrapper)
-
-    const helperEl = document.createElement('div')
-    helperEl.className = 'textarea-helper'
-    helperEl.id = this._helperId
-    this._helperEl = helperEl
-    wrapper.appendChild(helperEl)
-
-    this._wrapper = wrapper
-    this._innerWrapper = innerWrapper
-
-    this.replaceChildren(wrapper)
-    this._patch()
+    }, { signal })
   }
 
   private _patch() {
     const wrapper = this._wrapper!
+    const fieldWrapper = this._fieldWrapper!
+    const innerWrapper = this._innerWrapper!
     const textarea = this._textarea!
-    const clearBtn = this._clearBtn!
-    const helperEl = this._helperEl!
+
+    const baseId = this.id || this._baseId
+    const textareaId = `${baseId}-field`
+    const helperId = `${baseId}-helper`
+    if (textarea.id !== textareaId) textarea.id = textareaId
 
     const variant = this.getAttribute('variant')
     const color = this.getAttribute('color')
@@ -147,7 +136,6 @@ export class UmTextarea extends HTMLElement {
     const radius = this.getAttribute('radius')
     const labelPlacement = this.getAttribute('label-placement') || 'outside'
     const name = this.getAttribute('name')
-    const value = this.getAttribute('value') || ''
     const placeholder = this.getAttribute('placeholder') || ' '
     const label = this.getAttribute('label')
     const description = this.getAttribute('description')
@@ -156,74 +144,102 @@ export class UmTextarea extends HTMLElement {
     const isDisabled = this.hasAttribute('disabled')
     const isReadonly = this.hasAttribute('readonly')
     const isRequired = this.hasAttribute('required')
-    const clearableAttr = this.getAttribute('clearable')
-    const isClearable = clearableAttr !== 'false'
+    const isClearable = this.getAttribute('clearable') !== 'false'
     const minlength = this.getAttribute('minlength')
     const maxlength = this.getAttribute('maxlength')
-
     const isInvalid = errorMessage != null && errorMessage !== ''
 
-    if (variant) { wrapper.dataset.variant = variant } else { delete wrapper.dataset.variant }
-    if (color) { wrapper.dataset.color = color } else { delete wrapper.dataset.color }
-    if (size) { wrapper.dataset.size = size } else { delete wrapper.dataset.size }
-    if (radius) { wrapper.dataset.radius = radius } else { delete wrapper.dataset.radius }
-    wrapper.dataset.labelPlacement = labelPlacement
-    if (isDisabled) { wrapper.dataset.disabled = 'true' } else { delete wrapper.dataset.disabled }
-    if (isRequired) { wrapper.dataset.required = 'true' } else { delete wrapper.dataset.required }
-    if (isInvalid) { wrapper.dataset.invalid = 'true' } else { delete wrapper.dataset.invalid }
+    setData(wrapper, 'variant', variant)
+    setData(wrapper, 'color', color)
+    setData(wrapper, 'size', size)
+    setData(wrapper, 'radius', radius)
+    setData(wrapper, 'labelPlacement', labelPlacement)
+    setData(wrapper, 'disabled', isDisabled ? 'true' : null)
+    setData(wrapper, 'required', isRequired ? 'true' : null)
+    setData(wrapper, 'invalid', isInvalid ? 'true' : null)
 
-    if (this._labelEl && label) {
-      this._labelEl.textContent = label
-    } else if (this._labelEl && !label) {
+    // Move or update label without replacing textarea
+    if (label) {
+      if (!this._labelEl) {
+        this._labelEl = document.createElement('label')
+        this._labelEl.className = 'textarea-label'
+      }
+      if (this._labelEl.textContent !== label) this._labelEl.textContent = label
+      if (this._labelEl.htmlFor !== textareaId) this._labelEl.htmlFor = textareaId
+      if (labelPlacement === 'inside') {
+        if (this._labelEl.parentNode !== fieldWrapper || this._labelEl.nextSibling !== innerWrapper) {
+          fieldWrapper.insertBefore(this._labelEl, innerWrapper)
+        }
+      } else if (labelPlacement === 'outside' || labelPlacement === 'outside-left') {
+        if (this._labelEl.parentNode !== wrapper || this._labelEl.nextSibling !== fieldWrapper) {
+          wrapper.insertBefore(this._labelEl, fieldWrapper)
+        }
+      } else if (this._labelEl.parentNode) {
+        this._labelEl.remove()
+      }
+    } else if (this._labelEl?.parentNode) {
       this._labelEl.remove()
-      this._labelEl = null
     }
 
-    textarea.value = value
-    textarea.placeholder = placeholder
-    if (name) { textarea.name = name } else { textarea.removeAttribute('name') }
-    textarea.disabled = isDisabled
-    textarea.readOnly = isReadonly
-    textarea.required = isRequired
-    if (rows) { textarea.rows = parseInt(rows, 10) } else { textarea.removeAttribute('rows') }
-    if (isInvalid) { textarea.setAttribute('aria-invalid', 'true') } else { textarea.removeAttribute('aria-invalid') }
-    if (minlength) { textarea.minLength = parseInt(minlength, 10) } else { textarea.removeAttribute('minlength') }
-    if (maxlength) { textarea.maxLength = parseInt(maxlength, 10) } else { textarea.removeAttribute('maxlength') }
-
-    if (description || errorMessage) {
-      textarea.setAttribute('aria-describedby', this._helperId)
-    } else {
-      textarea.removeAttribute('aria-describedby')
-    }
+    if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder
+    setAttr(textarea, 'name', name)
+    if (textarea.disabled !== isDisabled) textarea.disabled = isDisabled
+    if (textarea.readOnly !== isReadonly) textarea.readOnly = isReadonly
+    if (textarea.required !== isRequired) textarea.required = isRequired
+    setAttr(textarea, 'rows', rows)
+    setAttr(textarea, 'aria-invalid', isInvalid ? 'true' : null)
+    setAttr(textarea, 'minlength', minlength)
+    setAttr(textarea, 'maxlength', maxlength)
+    setAttr(textarea, 'aria-describedby', description || errorMessage ? helperId : null)
 
     const showClear = isClearable && !isDisabled && !isReadonly
     if (showClear) {
-      if (!clearBtn.parentElement) {
-        this._innerWrapper!.appendChild(clearBtn)
+      if (!this._clearBtn) {
+        const clearBtn = document.createElement('button')
+        clearBtn.type = 'button'
+        clearBtn.className = 'clear-button'
+        clearBtn.setAttribute('aria-label', 'Clear textarea')
+        clearBtn.tabIndex = -1
+        clearBtn.appendChild(createXIcon())
+        this._clearBtn = clearBtn
+        if (this._controller) this._bindClearButton(clearBtn, this._controller.signal)
       }
-    } else {
-      if (clearBtn.parentElement) {
-        clearBtn.remove()
-      }
+      if (this._clearBtn.parentNode !== innerWrapper) innerWrapper.appendChild(this._clearBtn)
+    } else if (this._clearBtn?.parentNode) {
+      this._clearBtn.remove()
     }
 
-    while (helperEl.firstChild) {
-      helperEl.removeChild(helperEl.firstChild)
+    if (errorMessage || description) {
+      if (!this._helperEl) {
+        this._helperEl = document.createElement('div')
+        this._helperEl.className = 'textarea-helper'
+        this._helperTextEl = document.createElement('span')
+        this._helperEl.appendChild(this._helperTextEl)
+      }
+      if (this._helperEl.id !== helperId) this._helperEl.id = helperId
+      const nextClass = errorMessage ? 'input-error' : 'input-description'
+      const nextText = errorMessage || description || ''
+      if (this._helperTextEl!.className !== nextClass) this._helperTextEl!.className = nextClass
+      if (this._helperTextEl!.textContent !== nextText) this._helperTextEl!.textContent = nextText
+      if (this._helperEl.parentNode !== wrapper) wrapper.appendChild(this._helperEl)
+    } else if (this._helperEl?.parentNode) {
+      this._helperEl.remove()
     }
-    if (errorMessage) {
-      const errorEl = document.createElement('span')
-      errorEl.className = 'input-error'
-      errorEl.textContent = errorMessage
-      helperEl.appendChild(errorEl)
-      if (!helperEl.parentElement) wrapper.appendChild(helperEl)
-    } else if (description) {
-      const descEl = document.createElement('span')
-      descEl.className = 'input-description'
-      descEl.textContent = description
-      helperEl.appendChild(descEl)
-      if (!helperEl.parentElement) wrapper.appendChild(helperEl)
-    } else {
-      helperEl.remove()
-    }
+  }
+}
+
+function setAttr(el: Element, name: string, value: string | null) {
+  if (value == null) {
+    if (el.hasAttribute(name)) el.removeAttribute(name)
+  } else if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value)
+  }
+}
+
+function setData(el: HTMLElement, name: string, value: string | null) {
+  if (value == null) {
+    if (name in el.dataset) delete el.dataset[name]
+  } else if (el.dataset[name] !== value) {
+    el.dataset[name] = value
   }
 }

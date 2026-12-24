@@ -1,8 +1,15 @@
 import '@umstack/core/css/calendar'
 import { CalendarState } from '@umstack/core'
-import type { CalendarOptions, CalendarIdentifier, DayOfWeek } from '@umstack/core'
+import type { CalendarMonth, CalendarOptions, CalendarIdentifier, DayOfWeek } from '@umstack/core'
 
 let calendarId = 0
+
+interface MonthGridDom {
+  table: HTMLTableElement
+  headers: HTMLTableCellElement[]
+  body: HTMLTableSectionElement
+  rows: { tr: HTMLTableRowElement; cells: { td: HTMLTableCellElement; button: HTMLButtonElement }[] }[]
+}
 
 export class UmCalendar extends HTMLElement {
   static observedAttributes = ['value', 'default-value', 'focused-value', 'locale', 'calendar', 'first-day-of-week', 'visible-months', 'fixed-weeks', 'min', 'max', 'unavailable-dates', 'disabled', 'readonly', 'show-month-and-year-pickers', 'label', 'aria-label', 'color', 'description', 'error-message']
@@ -17,7 +24,8 @@ export class UmCalendar extends HTMLElement {
   private _year: HTMLInputElement | undefined
   private _helper: HTMLParagraphElement | undefined
   private _predicate: CalendarOptions['isDateUnavailable']
-  private _signature = ''
+  private _monthOptionsKey = ''
+  private _grids: MonthGridDom[] = []
 
   connectedCallback() {
     if (!this._state) this._state = new CalendarState({ ...this._options(), defaultValue: this.getAttribute('value') ?? this.getAttribute('default-value') ?? '', defaultFocusedValue: this.getAttribute('focused-value') ?? undefined })
@@ -46,10 +54,13 @@ export class UmCalendar extends HTMLElement {
   }
   private _options(): CalendarOptions {
     let unavailableDates: string[] = []
-    try {
-      const value = JSON.parse(this.getAttribute('unavailable-dates') || '[]')
-      if (Array.isArray(value)) unavailableDates = value.filter(item => typeof item === 'string')
-    } catch { /* An invalid attribute contributes no unavailable dates. */ }
+    const raw = this.getAttribute('unavailable-dates')
+    if (raw) {
+      try {
+        const value = JSON.parse(raw)
+        if (Array.isArray(value)) unavailableDates = value.filter(item => typeof item === 'string')
+      } catch { /* An invalid attribute contributes no unavailable dates. */ }
+    }
     return {
       locale: this.getAttribute('locale') ?? undefined, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
       firstDayOfWeek: this.getAttribute('first-day-of-week') as DayOfWeek | undefined,
@@ -94,13 +105,26 @@ export class UmCalendar extends HTMLElement {
     this._picker.append(this._month, this._year)
     this._months = document.createElement('div')
     this._months.className = 'calendar-months'
+    // Single delegated click listener instead of 42 per-cell listeners per month.
+    this._months.addEventListener('click', event => {
+      const dayBtn = (event.target as Element | null)?.closest?.<HTMLButtonElement>('button[data-date]')
+      if (!dayBtn || !this._months!.contains(dayBtn)) return
+      const value = this._state!.select(dayBtn.dataset.date!)
+      if (value === undefined) return
+      this._patch()
+      this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value }, bubbles: true, composed: true }))
+    })
     this._helper = document.createElement('p')
     this._helper.className = 'calendar-helper'
     this._helper.id = `um-calendar-${++calendarId}-helper`
     root.append(header, this._picker, this._months, this._helper)
     root.addEventListener('keydown', event => {
       if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
-      if (this._state!.key(event.key, event.shiftKey, getComputedStyle(root).direction === 'rtl')) {
+      const key = event.key
+      if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown'
+        && key !== 'Home' && key !== 'End' && key !== 'PageUp' && key !== 'PageDown') return
+      const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && getComputedStyle(root).direction === 'rtl'
+      if (this._state!.key(key, event.shiftKey, rtl)) {
         event.preventDefault()
         this._patch()
         root.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus()
@@ -117,79 +141,137 @@ export class UmCalendar extends HTMLElement {
     })
     this.replaceChildren(root)
   }
+  private _createMonthGrid(): MonthGridDom {
+    const table = document.createElement('table')
+    table.className = 'calendar-grid'
+    table.setAttribute('role', 'grid')
+    const headRow = table.createTHead().insertRow()
+    const headers: HTMLTableCellElement[] = []
+    for (let i = 0; i < 7; i++) {
+      const th = document.createElement('th')
+      th.scope = 'col'
+      headRow.appendChild(th)
+      headers.push(th)
+    }
+    const body = table.createTBody()
+    return { table, headers, body, rows: [] }
+  }
+  private _patchMonthGrid(grid: MonthGridDom, month: CalendarMonth, readOnlyStr: string) {
+    if (grid.table.getAttribute('aria-label') !== month.title) grid.table.setAttribute('aria-label', month.title)
+    if (grid.table.getAttribute('aria-readonly') !== readOnlyStr) grid.table.setAttribute('aria-readonly', readOnlyStr)
+    for (let i = 0; i < 7; i++) {
+      const th = grid.headers[i]!
+      const weekday = month.weekdays[i]!
+      if (th.abbr !== weekday.long) th.abbr = weekday.long
+      if (th.textContent !== weekday.short) th.textContent = weekday.short
+    }
+    const weekCount = month.weeks.length
+    while (grid.rows.length < weekCount) {
+      const tr = grid.body.insertRow()
+      const cells: { td: HTMLTableCellElement; button: HTMLButtonElement }[] = []
+      for (let d = 0; d < 7; d++) {
+        const td = tr.insertCell()
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'calendar-day'
+        td.appendChild(button)
+        cells.push({ td, button })
+      }
+      grid.rows.push({ tr, cells })
+    }
+    while (grid.rows.length > weekCount) {
+      grid.rows.pop()!.tr.remove()
+    }
+    for (let w = 0; w < weekCount; w++) {
+      const week = month.weeks[w]!
+      const row = grid.rows[w]!
+      for (let d = 0; d < 7; d++) {
+        const day = week[d]!
+        const { td, button } = row.cells[d]!
+        const selectedStr = String(day.selected)
+        if (td.getAttribute('aria-selected') !== selectedStr) td.setAttribute('aria-selected', selectedStr)
+        if (button.dataset.date !== day.value) button.dataset.date = day.value
+        if (button.textContent !== day.text) button.textContent = day.text
+        const tabIndex = day.focused && !day.disabled ? '0' : '-1'
+        if (button.getAttribute('tabindex') !== tabIndex) button.setAttribute('tabindex', tabIndex)
+        if (button.disabled !== day.disabled) button.disabled = day.disabled
+        if (button.getAttribute('aria-label') !== day.label) button.setAttribute('aria-label', day.label)
+        const ariaDisabled = String(day.disabled || day.unavailable)
+        if (button.getAttribute('aria-disabled') !== ariaDisabled) button.setAttribute('aria-disabled', ariaDisabled)
+        if (day.today) {
+          if (button.getAttribute('aria-current') !== 'date') button.setAttribute('aria-current', 'date')
+        } else if (button.hasAttribute('aria-current')) {
+          button.removeAttribute('aria-current')
+        }
+        setFlag(button, 'selected', day.selected)
+        setFlag(button, 'today', day.today)
+        setFlag(button, 'outside', day.outside)
+        setFlag(button, 'unavailable', day.unavailable)
+      }
+    }
+  }
   private _notifyFocus() { this.dispatchEvent(new CustomEvent('um-focus-change', { detail: { value: this.focusedValue }, bubbles: true, composed: true })) }
   private _patch() {
     if (!this._root || !this._state) return
     this._state.sync(this._options())
     const root = this._root
-    root.setAttribute('aria-label', this.getAttribute('aria-label') || this.getAttribute('label') || 'Calendar')
-    root.setAttribute('aria-disabled', String(this.hasAttribute('disabled')))
-    root.dataset.color = this.getAttribute('color') || 'primary'
+    const label = this.getAttribute('aria-label') || this.getAttribute('label') || 'Calendar'
+    if (root.getAttribute('aria-label') !== label) root.setAttribute('aria-label', label)
+    const disabledStr = String(this.hasAttribute('disabled'))
+    if (root.getAttribute('aria-disabled') !== disabledStr) root.setAttribute('aria-disabled', disabledStr)
+    const color = this.getAttribute('color') || 'primary'
+    if (root.dataset.color !== color) root.dataset.color = color
     this._previous!.disabled = this._state.previousDisabled
     this._next!.disabled = this._state.nextDisabled
     const months = this._state.months
-    this._title!.textContent = months.map(month => month.title).join(' – ')
-    this._picker!.hidden = !this.hasAttribute('show-month-and-year-pickers')
-    const options = Array.from({ length: this._state.monthsInYear }, (_, index) => ({ value: String(index + 1), text: this._state!.monthLabel(index + 1) }))
-    if (JSON.stringify(options) !== this._month!.dataset.options) {
-      this._month!.replaceChildren(...options.map(option => new Option(option.text, option.value)))
-      this._month!.dataset.options = JSON.stringify(options)
+    const title = months.length === 1 ? months[0]!.title : months.map(month => month.title).join(' – ')
+    if (this._title!.textContent !== title) this._title!.textContent = title
+    const showPickers = this.hasAttribute('show-month-and-year-pickers')
+    this._picker!.hidden = !showPickers
+    if (showPickers || this._month!.options.length === 0) {
+      const optionsKey = `${this._state.locale}|${this.getAttribute('calendar') ?? ''}|${this._state.year}|${this._state.monthsInYear}`
+      if (optionsKey !== this._monthOptionsKey) {
+        this._monthOptionsKey = optionsKey
+        const count = this._state.monthsInYear
+        const options = Array.from({ length: count }, (_, index) => new Option(this._state!.monthLabel(index + 1), String(index + 1)))
+        this._month!.replaceChildren(...options)
+      }
     }
     this._month!.value = String(this._state.month)
     this._year!.value = String(this._state.year)
     this._year!.max = String(this._state.yearsInEra)
     this._month!.disabled = this._year!.disabled = this.hasAttribute('disabled')
-    this._helper!.textContent = this.getAttribute('error-message') || this.getAttribute('description') || ''
-    this._helper!.hidden = !this._helper!.textContent
+    const helperText = this.getAttribute('error-message') || this.getAttribute('description') || ''
+    if (this._helper!.textContent !== helperText) this._helper!.textContent = helperText
+    this._helper!.hidden = !helperText
     if (this._helper!.hidden) root.removeAttribute('aria-describedby')
-    else root.setAttribute('aria-describedby', this._helper!.id)
+    else if (root.getAttribute('aria-describedby') !== this._helper!.id) root.setAttribute('aria-describedby', this._helper!.id)
     this._helper!.toggleAttribute('data-invalid', this.hasAttribute('error-message'))
-    const signature = JSON.stringify([months, this.hasAttribute('readonly')])
-    if (signature === this._signature) return
-    this._signature = signature
+
+    const readOnlyStr = String(this.hasAttribute('readonly'))
     const hadDayFocus = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) && document.activeElement.hasAttribute('data-date')
-    this._months!.replaceChildren(...months.map(month => {
-      const table = document.createElement('table')
-      table.className = 'calendar-grid'
-      table.setAttribute('role', 'grid')
-      table.setAttribute('aria-label', month.title)
-      table.setAttribute('aria-readonly', String(this.hasAttribute('readonly')))
-      const head = table.createTHead().insertRow()
-      for (const weekday of month.weekdays) {
-        const th = document.createElement('th')
-        th.scope = 'col'
-        th.abbr = weekday.long
-        th.textContent = weekday.short
-        head.append(th)
-      }
-      const body = table.createTBody()
-      for (const week of month.weeks) {
-        const row = body.insertRow()
-        for (const day of week) {
-          const cell = row.insertCell()
-          cell.setAttribute('aria-selected', String(day.selected))
-          const button = document.createElement('button')
-          button.type = 'button'
-          button.className = 'calendar-day'
-          button.dataset.date = day.value
-          button.textContent = day.text
-          button.tabIndex = day.focused && !day.disabled ? 0 : -1
-          button.disabled = day.disabled
-          button.setAttribute('aria-label', day.label)
-          button.setAttribute('aria-disabled', String(day.disabled || day.unavailable))
-          if (day.today) button.setAttribute('aria-current', 'date')
-          for (const key of ['selected', 'today', 'outside', 'unavailable'] as const) if (day[key]) button.setAttribute(`data-${key}`, 'true')
-          button.addEventListener('click', () => {
-            const value = this._state!.select(day.value)
-            if (value === undefined) return
-            this._patch()
-            this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value }, bubbles: true, composed: true }))
-          })
-          cell.append(button)
-        }
-      }
-      return table
-    }))
-    if (hadDayFocus) root.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')?.focus()
+    while (this._grids.length < months.length) {
+      const grid = this._createMonthGrid()
+      this._grids.push(grid)
+      this._months!.appendChild(grid.table)
+    }
+    while (this._grids.length > months.length) {
+      this._grids.pop()!.table.remove()
+    }
+    for (let i = 0; i < months.length; i++) {
+      this._patchMonthGrid(this._grids[i]!, months[i]!, readOnlyStr)
+    }
+    if (hadDayFocus) {
+      const target = root.querySelector<HTMLButtonElement>('[data-date][tabindex="0"]')
+      if (target && document.activeElement !== target) target.focus()
+    }
+  }
+}
+
+function setFlag(el: HTMLElement, name: string, active: boolean) {
+  if (active) {
+    if (el.dataset[name] !== 'true') el.dataset[name] = 'true'
+  } else if (name in el.dataset) {
+    delete el.dataset[name]
   }
 }

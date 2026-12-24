@@ -49,66 +49,36 @@ export class UmKbd extends HTMLElement {
   static observedAttributes = ['size', 'keys']
 
   private _el: HTMLElement | null = null
+  private _contentSpan: HTMLSpanElement | null = null
+  private _abbrs: HTMLElement[] = []
+  private _lastKeys: string | null | undefined = undefined
 
   connectedCallback() {
-    this._buildDom()
+    if (!this._el) this._buildDom()
+    this._patch()
   }
 
-  attributeChangedCallback() {
-    if (!this.isConnected || !this._el) return
-    this._buildDom()
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
+    if (oldValue === newValue || !this.isConnected || !this._el) return
+    this._patch()
   }
 
   private _buildDom() {
     const el = document.createElement('kbd')
     el.className = 'kbd'
 
-    // Add key symbols
-    const keysAttr = this.getAttribute('keys')
-    if (keysAttr) {
-      const keys = keysAttr.split(',').map((k) => k.trim()) as KbdKey[]
-      for (const key of keys) {
-        if (symbols[key]) {
-          const abbr = document.createElement('abbr')
-          abbr.className = 'kbd-abbr'
-          abbr.title = labels[key]
-          abbr.textContent = symbols[key]
-          el.appendChild(abbr)
-        }
-      }
-    }
-
-    // Move text/children (non-inner-element) into a span
-    const oldEl = this._el
-    const source = oldEl || this
-    const childNodes = Array.from(source.childNodes).filter(
-      (n) => !(n instanceof HTMLElement && n.tagName.toLowerCase() === 'kbd' && n.classList.contains('kbd'))
+    const contentNodes = Array.from(this.childNodes).filter(
+      (n) => !(n instanceof HTMLElement && n.tagName.toLowerCase() === 'kbd' && n.classList.contains('kbd')),
     )
-    if (oldEl) {
-      // Get non-abbr children from old inner element
-      const textChildren = Array.from(oldEl.childNodes).filter(
-        (n) => !(n instanceof HTMLElement && n.classList.contains('kbd-abbr'))
-      )
-      if (textChildren.length > 0) {
-        const span = document.createElement('span')
-        for (const child of textChildren) {
-          span.appendChild(child)
-        }
-        el.appendChild(span)
-      }
-    } else {
-      if (childNodes.length > 0) {
-        const span = document.createElement('span')
-        for (const child of childNodes) {
-          span.appendChild(child)
-        }
-        el.appendChild(span)
-      }
+    if (contentNodes.length > 0) {
+      const span = document.createElement('span')
+      for (const child of contentNodes) span.appendChild(child)
+      el.appendChild(span)
+      this._contentSpan = span
     }
 
     this._el = el
     this.replaceChildren(el)
-    this._patch()
   }
 
   private _patch() {
@@ -116,9 +86,37 @@ export class UmKbd extends HTMLElement {
 
     const size = this.getAttribute('size')
     if (size) {
-      el.dataset.size = size
-    } else {
+      if (el.dataset.size !== size) el.dataset.size = size
+    } else if ('size' in el.dataset) {
       delete el.dataset.size
+    }
+
+    const keysAttr = this.getAttribute('keys')
+    if (keysAttr !== this._lastKeys) {
+      this._lastKeys = keysAttr
+      const validKeys: KbdKey[] = []
+      if (keysAttr) {
+        for (const raw of keysAttr.split(',')) {
+          const key = raw.trim() as KbdKey
+          if (symbols[key]) validKeys.push(key)
+        }
+      }
+      const before = this._contentSpan?.parentNode === el ? this._contentSpan : null
+      for (let i = 0; i < validKeys.length; i++) {
+        const key = validKeys[i]!
+        let abbr = this._abbrs[i]
+        if (!abbr) {
+          abbr = document.createElement('abbr')
+          abbr.className = 'kbd-abbr'
+          this._abbrs.push(abbr)
+        }
+        abbr.title = labels[key]
+        abbr.textContent = symbols[key]
+        if (abbr.parentNode !== el) el.insertBefore(abbr, before)
+      }
+      while (this._abbrs.length > validKeys.length) {
+        this._abbrs.pop()!.remove()
+      }
     }
   }
 }

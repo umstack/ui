@@ -13,15 +13,23 @@ export class UmSearchInput extends HTMLElement {
   ]
 
   private readonly _baseId = `um-search-${UmSearchInput._counter++}`
+  private _wrapper: HTMLDivElement | null = null
+  private _field: HTMLDivElement | null = null
+  private _inner: HTMLDivElement | null = null
   private _input: HTMLInputElement | null = null
-  private _wrapper: HTMLElement | null = null
+  private _labelEl: HTMLLabelElement | null = null
   private _clear: HTMLButtonElement | null = null
+  private _helperEl: HTMLDivElement | null = null
+  private _helperTextEl: HTMLSpanElement | null = null
   private _value = ''
   private _initialValue = ''
   private _initialized = false
+  private _composing = false
   private _timer: ReturnType<typeof setTimeout> | undefined
   private _pending: string | undefined
   private _controller: AbortController | undefined
+  private _formController: AbortController | undefined
+  private _boundForm: HTMLFormElement | null = null
 
   get value() { return this._input?.value ?? this._value }
   set value(value: string) {
@@ -40,13 +48,19 @@ export class UmSearchInput extends HTMLElement {
       this._value = this.getAttribute('value') ?? this.defaultValue
       this._initialized = true
     }
-    this._render()
+    if (!this._wrapper) this._buildDom()
+    this._bindEvents()
+    this._patch()
   }
 
   disconnectedCallback() {
     this._cancel()
+    this._composing = false
     this._controller?.abort()
     this._controller = undefined
+    this._formController?.abort()
+    this._formController = undefined
+    this._boundForm = null
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
@@ -60,7 +74,11 @@ export class UmSearchInput extends HTMLElement {
     }
     if (!this.isConnected) return
     if (name === 'disabled' || name === 'readonly' || name === 'debounce-ms') this._cancel()
-    this._render()
+    if (!this._wrapper) {
+      this._buildDom()
+      this._bindEvents()
+    }
+    this._patch()
   }
 
   private _cancel() {
@@ -104,43 +122,16 @@ export class UmSearchInput extends HTMLElement {
     }
   }
 
-  private _render() {
-    const focused = this._input === document.activeElement
-    const start = this._input?.selectionStart
-    const end = this._input?.selectionEnd
-    if (this._input) this._value = this._input.value
-    this._controller?.abort()
-    const controller = new AbortController()
-    this._controller = controller
-    const { signal } = controller
-    const inputId = `${this.id || this._baseId}-field`
-    const helperId = `${inputId}-helper`
-    const labelText = this.getAttribute('label')
-    const description = this.getAttribute('description')
-    const errorMessage = this.getAttribute('error-message')
-    const disabled = this.hasAttribute('disabled')
-    const readOnly = this.hasAttribute('readonly')
-    const inside = this.getAttribute('label-placement') === 'inside'
+  private _buildDom() {
     const wrapper = document.createElement('div')
     wrapper.className = 'input-wrapper search-input-wrapper'
-    this._wrapper = wrapper
-    wrapper.dataset.variant = this.getAttribute('variant') ?? 'bordered'
-    wrapper.dataset.color = this.getAttribute('color') ?? 'default'
-    wrapper.dataset.size = this.getAttribute('size') ?? 'md'
-    wrapper.dataset.labelPlacement = this.getAttribute('label-placement') ?? 'outside'
-    if (this.hasAttribute('radius')) wrapper.dataset.radius = this.getAttribute('radius')!
-    if (disabled) wrapper.dataset.disabled = 'true'
-    if (this.hasAttribute('required')) wrapper.dataset.required = 'true'
-    if (errorMessage) wrapper.dataset.invalid = 'true'
-    if (this.hasAttribute('disable-animation')) wrapper.dataset.disableAnimation = 'true'
-    const label = labelText ? document.createElement('label') : null
-    if (label) { label.className = 'input-label'; label.htmlFor = inputId; label.textContent = labelText }
-    if (label && !inside) wrapper.append(label)
+
     const field = document.createElement('div')
     field.className = 'input-field-wrapper'
-    if (label && inside) field.append(label)
+
     const inner = document.createElement('div')
     inner.className = 'input-inner-wrapper'
+
     const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     icon.classList.add('search-input-icon')
     icon.setAttribute('aria-hidden', 'true')
@@ -155,87 +146,198 @@ export class UmSearchInput extends HTMLElement {
     path.setAttribute('d', 'm16 16 5 5')
     icon.append(circle, path)
     inner.append(icon)
+
     const input = document.createElement('input')
     input.className = 'input search-input'
     input.type = 'search'
-    input.id = inputId
     input.defaultValue = this.defaultValue
     input.value = this._value
-    input.placeholder = this.getAttribute('placeholder') ?? 'Search…'
-    input.autocomplete = (this.getAttribute('autocomplete') ?? 'off') as AutoFill
-    input.disabled = disabled
-    input.readOnly = readOnly
-    input.required = this.hasAttribute('required')
-    for (const name of ['name', 'form', 'minlength', 'maxlength', 'aria-labelledby']) {
-      if (this.hasAttribute(name)) input.setAttribute(name, this.getAttribute(name)!)
-    }
-    const ariaLabel = this.getAttribute('aria-label') ?? (!labelText && !this.hasAttribute('aria-labelledby') ? 'Search' : null)
-    if (ariaLabel) input.setAttribute('aria-label', ariaLabel)
-    if (errorMessage) input.setAttribute('aria-invalid', 'true')
-    if (description || errorMessage) input.setAttribute('aria-describedby', helperId)
-    let composing = false
+    inner.append(input)
+
+    field.append(inner)
+    wrapper.append(field)
+
+    this._wrapper = wrapper
+    this._field = field
+    this._inner = inner
+    this._input = input
+
+    this.replaceChildren(wrapper)
+  }
+
+  private _bindEvents() {
+    const input = this._input
+    if (!input) return
+    this._controller?.abort()
+    const controller = new AbortController()
+    this._controller = controller
+    const { signal } = controller
+
     input.addEventListener('compositionstart', () => {
-      composing = true
+      this._composing = true
       this._cancel()
     }, { signal })
     input.addEventListener('compositionend', () => {
-      if (!composing) return
-      composing = false
+      if (!this._composing) return
+      this._composing = false
       this._schedule(input.value)
     }, { signal })
     input.addEventListener('input', event => {
-      this._change(input.value, !composing && !(event instanceof InputEvent && event.isComposing))
+      this._change(input.value, !this._composing && !(event instanceof InputEvent && event.isComposing))
     }, { signal })
     input.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !composing && !event.isComposing) this._search(this._pending ?? input.value)
+      if (event.key === 'Enter' && !this._composing && !event.isComposing) this._search(this._pending ?? input.value)
     }, { signal })
-    this._input = input
-    inner.append(input)
-    this._clear = null
-    if (this.getAttribute('clearable') !== 'false' && !disabled && !readOnly) {
-      const clear = document.createElement('button')
-      clear.className = 'search-input-clear'
-      clear.type = 'button'
-      clear.setAttribute('aria-label', this.getAttribute('clear-label') ?? `Clear ${labelText ?? ariaLabel ?? 'search'}`)
-      const x = createXIcon()
-      x.setAttribute('aria-hidden', 'true')
-      clear.append(x)
-      clear.addEventListener('click', () => {
-        if (!this._value || this.hasAttribute('disabled') || this.hasAttribute('readonly')) return
-        input.value = ''
-        input.focus()
-        this._change('')
-        this.dispatchEvent(new CustomEvent('um-clear', { bubbles: true, composed: true }))
-      }, { signal })
-      this._clear = clear
-      inner.append(clear)
-    }
-    field.append(inner)
-    wrapper.append(field)
-    if (description || errorMessage) {
-      const helper = document.createElement('div')
-      helper.className = 'input-helper'
-      helper.id = helperId
-      const text = document.createElement('span')
-      text.className = errorMessage ? 'input-error' : 'input-description'
-      text.textContent = errorMessage || description
-      helper.append(text)
-      wrapper.append(helper)
-    }
-    this._syncFilled()
-    this.replaceChildren(wrapper)
-    input.form?.addEventListener('reset', event => {
+
+    if (this._clear) this._bindClearButton(this._clear, signal)
+    this._bindFormReset()
+  }
+
+  private _bindClearButton(clear: HTMLButtonElement, signal: AbortSignal) {
+    clear.addEventListener('click', () => {
+      const input = this._input
+      if (!this.isConnected || !input || !this._value || this.hasAttribute('disabled') || this.hasAttribute('readonly')) return
+      input.value = ''
+      input.focus()
+      this._change('')
+      this.dispatchEvent(new CustomEvent('um-clear', { bubbles: true, composed: true }))
+    }, { signal })
+  }
+
+  private _bindFormReset() {
+    const input = this._input
+    const form = input?.form ?? null
+    if (form === this._boundForm && this._formController && !this._formController.signal.aborted) return
+    this._formController?.abort()
+    this._boundForm = form
+    if (!form) { this._formController = undefined; return }
+    this._formController = new AbortController()
+    const { signal } = this._formController
+    form.addEventListener('reset', event => {
       queueMicrotask(() => {
         if (signal.aborted || event.defaultPrevented || !this.isConnected) return
         this._cancel()
         this._value = this.defaultValue
-        input.value = this._value
+        if (this._input) this._input.value = this._value
         this._syncFilled()
       })
     }, { signal })
-    if (focused && !disabled) {
-      input.focus()
-      if (start != null && end != null) input.setSelectionRange(start, end)
+  }
+
+  private _patch() {
+    const wrapper = this._wrapper!
+    const field = this._field!
+    const inner = this._inner!
+    const input = this._input!
+
+    const inputId = `${this.id || this._baseId}-field`
+    const helperId = `${inputId}-helper`
+    const labelText = this.getAttribute('label')
+    const description = this.getAttribute('description')
+    const errorMessage = this.getAttribute('error-message')
+    const disabled = this.hasAttribute('disabled')
+    const readOnly = this.hasAttribute('readonly')
+    const labelPlacement = this.getAttribute('label-placement') ?? 'outside'
+    const inside = labelPlacement === 'inside'
+
+    setData(wrapper, 'variant', this.getAttribute('variant') ?? 'bordered')
+    setData(wrapper, 'color', this.getAttribute('color') ?? 'default')
+    setData(wrapper, 'size', this.getAttribute('size') ?? 'md')
+    setData(wrapper, 'labelPlacement', labelPlacement)
+    setData(wrapper, 'radius', this.getAttribute('radius'))
+    setData(wrapper, 'disabled', disabled ? 'true' : null)
+    setData(wrapper, 'required', this.hasAttribute('required') ? 'true' : null)
+    setData(wrapper, 'invalid', errorMessage ? 'true' : null)
+    setData(wrapper, 'disableAnimation', this.hasAttribute('disable-animation') ? 'true' : null)
+
+    if (labelText) {
+      if (!this._labelEl) {
+        this._labelEl = document.createElement('label')
+        this._labelEl.className = 'input-label'
+      }
+      if (this._labelEl.textContent !== labelText) this._labelEl.textContent = labelText
+      if (this._labelEl.htmlFor !== inputId) this._labelEl.htmlFor = inputId
+      if (inside) {
+        if (this._labelEl.parentNode !== field || this._labelEl.nextSibling !== inner) {
+          field.insertBefore(this._labelEl, inner)
+        }
+      } else if (this._labelEl.parentNode !== wrapper || this._labelEl.nextSibling !== field) {
+        wrapper.insertBefore(this._labelEl, field)
+      }
+    } else if (this._labelEl?.parentNode) {
+      this._labelEl.remove()
     }
+
+    if (input.id !== inputId) input.id = inputId
+    if (input.defaultValue !== this.defaultValue) input.defaultValue = this.defaultValue
+    const placeholder = this.getAttribute('placeholder') ?? 'Search…'
+    if (input.placeholder !== placeholder) input.placeholder = placeholder
+    const autocomplete = (this.getAttribute('autocomplete') ?? 'off') as AutoFill
+    if (input.autocomplete !== autocomplete) input.autocomplete = autocomplete
+    if (input.disabled !== disabled) input.disabled = disabled
+    if (input.readOnly !== readOnly) input.readOnly = readOnly
+    const required = this.hasAttribute('required')
+    if (input.required !== required) input.required = required
+    for (const name of ['name', 'form', 'minlength', 'maxlength', 'aria-labelledby']) {
+      setAttr(input, name, this.getAttribute(name))
+    }
+    const ariaLabel = this.getAttribute('aria-label') ?? (!labelText && !this.hasAttribute('aria-labelledby') ? 'Search' : null)
+    setAttr(input, 'aria-label', ariaLabel)
+    setAttr(input, 'aria-invalid', errorMessage ? 'true' : null)
+    setAttr(input, 'aria-describedby', description || errorMessage ? helperId : null)
+
+    const showClear = this.getAttribute('clearable') !== 'false' && !disabled && !readOnly
+    if (showClear) {
+      if (!this._clear) {
+        const clear = document.createElement('button')
+        clear.className = 'search-input-clear'
+        clear.type = 'button'
+        const x = createXIcon()
+        x.setAttribute('aria-hidden', 'true')
+        clear.append(x)
+        this._clear = clear
+        if (this._controller) this._bindClearButton(clear, this._controller.signal)
+      }
+      setAttr(this._clear, 'aria-label', this.getAttribute('clear-label') ?? `Clear ${labelText ?? ariaLabel ?? 'search'}`)
+      if (this._clear.parentNode !== inner) inner.append(this._clear)
+    } else if (this._clear?.parentNode) {
+      this._clear.remove()
+    }
+
+    if (description || errorMessage) {
+      if (!this._helperEl) {
+        this._helperEl = document.createElement('div')
+        this._helperEl.className = 'input-helper'
+        this._helperTextEl = document.createElement('span')
+        this._helperEl.append(this._helperTextEl)
+      }
+      if (this._helperEl.id !== helperId) this._helperEl.id = helperId
+      const nextClass = errorMessage ? 'input-error' : 'input-description'
+      const nextText = errorMessage || description || ''
+      if (this._helperTextEl!.className !== nextClass) this._helperTextEl!.className = nextClass
+      if (this._helperTextEl!.textContent !== nextText) this._helperTextEl!.textContent = nextText
+      if (this._helperEl.parentNode !== wrapper) wrapper.append(this._helperEl)
+    } else if (this._helperEl?.parentNode) {
+      this._helperEl.remove()
+    }
+
+    this._syncFilled()
+    this._bindFormReset()
+  }
+}
+
+function setAttr(el: Element, name: string, value: string | null) {
+  if (value == null) {
+    if (el.hasAttribute(name)) el.removeAttribute(name)
+  } else if (el.getAttribute(name) !== value) {
+    el.setAttribute(name, value)
+  }
+}
+
+function setData(el: HTMLElement, name: string, value: string | null) {
+  if (value == null) {
+    if (name in el.dataset) delete el.dataset[name]
+  } else if (el.dataset[name] !== value) {
+    el.dataset[name] = value
   }
 }
