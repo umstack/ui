@@ -16,6 +16,9 @@ runs:
     - name: Build packages and verify exports
       shell: bash
       run: pnpm build
+    - name: Check component bundle sizes
+      shell: bash
+      run: pnpm size
     - name: Typecheck workspace
       shell: bash
       run: pnpm typecheck

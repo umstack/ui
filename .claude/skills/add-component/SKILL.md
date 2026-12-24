@@ -37,7 +37,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
 ## Finishing checks
 
 ```sh
-pnpm build
+pnpm size:update   # builds, then records the new entries in scripts/bench/bundle-sizes.json
 pnpm typecheck
 pnpm test
 pnpm docs:components --check

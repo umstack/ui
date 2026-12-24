@@ -12,6 +12,8 @@
     "docs:components": "node scripts/generate-component-guides.mjs",
     "playground": "pnpm --filter playground dev",
     "rehearse:publish": "node scripts/rehearse-publish.mjs",
+    "size": "node scripts/bench/bundle-size.mjs",
+    "size:update": "pnpm build && node scripts/bench/bundle-size.mjs --update",
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test"
