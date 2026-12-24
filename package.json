@@ -12,6 +12,7 @@
     "docs:components": "node scripts/generate-component-guides.mjs",
     "playground": "pnpm --filter playground dev",
     "rehearse:publish": "node scripts/rehearse-publish.mjs",
+    "tokens:figma": "node scripts/export-figma-tokens.mjs",
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test"
