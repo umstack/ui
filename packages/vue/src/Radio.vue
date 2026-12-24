@@ -20,7 +20,7 @@ const resolvedColor = computed(() => props.color ?? group?.props.color)
 const resolvedSize = computed(() => props.size ?? group?.props.size)
 const resolvedDisabled = computed(() => Boolean(group?.props.disabled || props.disabled))
 const resolvedRequired = computed(() => Boolean(group?.props.required))
-const resolvedName = computed(() => group?.props.name)
+const resolvedName = computed(() => group?.name?.value ?? group?.props.name)
 const resolvedChecked = computed(() =>
   group?.model?.value !== undefined ? group.model.value === props.value : undefined
 )
