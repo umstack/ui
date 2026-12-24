@@ -1,11 +1,14 @@
 import { clickOnActivationKey } from '@umstack/core'
+import type { CollectionOptions } from '@umstack/core'
 import '@umstack/core/css/menu'
-import { omit } from 'solid-js'
+import { createUniqueId, omit, Show, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { CollectionContext, useCollection, useCollectionItem } from './collection.js'
 import { callHandler } from './events.js'
 
-export interface MenuProps extends ParentProps {
+export interface MenuProps extends ParentProps, CollectionOptions {
+  label?: string
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
@@ -14,25 +17,56 @@ export interface MenuProps extends ParentProps {
 }
 
 const MENU_LOCAL_KEYS = [
-  'children', 'class', 'ref',
+  'children', 'class', 'ref', 'label', 'aria-label', 'aria-labelledby', 'aria-describedby',
+  'selectionMode', 'selectedKeys', 'defaultSelectedKeys', 'disabledKeys', 'disabled',
+  'disallowEmptySelection', 'orientation', 'loop', 'closeOnSelect',
+  'onSelectionChange', 'onAction', 'onClose',
 ] as const
 
 export function Menu(props: MenuProps) {
   const rest = omit(props, ...MENU_LOCAL_KEYS)
+  const { contextValue, setRoot, onClick, onKeyDown } = useCollection('menu', () => ({
+    selectionMode: props.selectionMode,
+    selectedKeys: props.selectedKeys,
+    defaultSelectedKeys: props.defaultSelectedKeys,
+    disabledKeys: props.disabledKeys,
+    disabled: props.disabled,
+    disallowEmptySelection: props.disallowEmptySelection,
+    orientation: props.orientation,
+    loop: props.loop,
+    closeOnSelect: props.closeOnSelect,
+    onSelectionChange: props.onSelectionChange,
+    onAction: props.onAction,
+    onClose: props.onClose,
+  }))
 
   return (
-    <div
-      ref={props.ref}
-      class={props.class ? `menu ${props.class}` : 'menu'}
-      role="menu"
-      {...rest}
-    >
-      {props.children}
-    </div>
+    <CollectionContext value={contextValue}>
+      <div
+        ref={(node) => {
+          setRoot(node)
+          untrack(() => props.ref?.(node))
+        }}
+        class={props.class ? `menu ${props.class}` : 'menu'}
+        role="menu"
+        data-collection="menu"
+        aria-label={props['aria-label'] ?? props.label}
+        aria-labelledby={props['aria-labelledby']}
+        aria-describedby={props['aria-describedby']}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        {...rest}
+      >
+        {props.children}
+      </div>
+    </CollectionContext>
   )
 }
 
 export interface MenuItemProps extends ParentProps {
+  value?: string
+  textValue?: string
+  onAction?: (key: string) => void
   icon?: JSX.Element
   shortcut?: string
   description?: JSX.Element
@@ -42,44 +76,69 @@ export interface MenuItemProps extends ParentProps {
   danger?: boolean
   class?: string
   ref?: (el: HTMLDivElement) => void
-  onClick?: JSX.EventHandler<HTMLDivElement, MouseEvent>
+  onClick?: JSX.EventHandlerUnion<HTMLDivElement, MouseEvent>
 }
 
 const MENU_ITEM_LOCAL_KEYS = [
-  'children', 'class', 'ref', 'icon', 'shortcut', 'description',
+  'children', 'class', 'ref', 'value', 'textValue', 'onAction',
+  'icon', 'shortcut', 'description',
   'active', 'selected', 'disabled', 'danger', 'onClick',
 ] as const
 
 export function MenuItem(props: MenuItemProps) {
   const rest = omit(props, ...MENU_ITEM_LOCAL_KEYS)
+  const fallbackKey = createUniqueId()
+  const itemKey = () => props.value ?? fallbackKey
+  const { ctx, setItem } = useCollectionItem({
+    key: itemKey,
+    disabled: () => props.disabled,
+    selected: () => props.selected,
+    textValue: () => props.textValue,
+    onAction: () => props.onAction,
+    hasOnClick: () => Boolean(props.onClick),
+  })
 
   return (
     <div
-      ref={props.ref}
+      ref={(node) => {
+        setItem(node)
+        untrack(() => props.ref?.(node))
+      }}
       class={props.class ? `menu-item ${props.class}` : 'menu-item'}
       role="menuitem"
-      aria-disabled={props.disabled ? 'true' : undefined}
-      tabindex={props.disabled ? -1 : 0}
+      data-collection-item=""
+      data-key={itemKey()}
+      data-text-value={props.textValue}
+      data-item-disabled={props.disabled ? '' : undefined}
+      data-selected-prop={String(Boolean(props.selected))}
+      aria-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
+      tabindex={ctx ? -1 : (props.disabled ? -1 : 0)}
       data-active={props.active ? 'true' : undefined}
-      data-selected={props.selected ? 'true' : undefined}
-      data-disabled={props.disabled ? 'true' : undefined}
+      data-selected={ctx ? undefined : (props.selected ? 'true' : undefined)}
+      data-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
       data-danger={props.danger ? 'true' : undefined}
-      onClick={event => {
-        if (props.disabled) {
+      onClick={(event) => {
+        if (props.disabled || ctx?.isDisabled(itemKey())) {
           event.preventDefault()
           return
         }
         callHandler(props.onClick, event)
       }}
-      onKeyDown={event => { if (!props.disabled) clickOnActivationKey(event) }}
+      onKeyDown={ctx ? undefined : (event) => { if (!props.disabled) clickOnActivationKey(event) }}
       {...rest}
     >
-      {props.icon && <span class="menu-item-icon" aria-hidden="true">{props.icon}</span>}
+      <Show when={props.icon}>
+        {(icon) => <span class="menu-item-icon" aria-hidden="true">{icon()}</span>}
+      </Show>
       <span class="menu-item-content">
         {props.children}
-        {props.description && <span class="menu-item-description">{props.description}</span>}
+        <Show when={props.description}>
+          {(content) => <span class="menu-item-description">{content()}</span>}
+        </Show>
       </span>
-      {props.shortcut && <span class="menu-item-shortcut">{props.shortcut}</span>}
+      <Show when={props.shortcut}>
+        {(shortcut) => <span class="menu-item-shortcut">{shortcut()}</span>}
+      </Show>
     </div>
   )
 }
@@ -104,7 +163,9 @@ export function MenuSection(props: MenuSectionProps) {
       aria-label={props['aria-label'] ?? props.title}
       {...rest}
     >
-      {props.title && <div class="menu-section-title">{props.title}</div>}
+      <Show when={props.title}>
+        {(title) => <div class="menu-section-title">{title()}</div>}
+      </Show>
       {props.children}
     </div>
   )

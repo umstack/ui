@@ -116,7 +116,7 @@ describe('Angular existing component accessibility regressions', () => {
           <um-menu-item (click)="activate('rename')">Rename <button type="button">Help</button></um-menu-item>
           <um-menu-item [disabled]="true" (click)="activate('delete')">Delete</um-menu-item>
         </um-menu>
-        <um-listbox aria-label="Cities">
+        <um-listbox aria-label="Cities" selectionMode="single">
           <um-listbox-item (click)="activate('lviv')">Lviv</um-listbox-item>
         </um-listbox>
       `,
@@ -130,8 +130,8 @@ describe('Angular existing component accessibility regressions', () => {
     }
     const [rename, remove] = host.querySelectorAll('[role="menuitem"]')
     expect([press(rename!, 'Enter'), press(rename!, 'a'), press(host.querySelector('[role="option"]')!, ' ')]).toEqual([true, false, true])
-    // The nested control handles its own keys, and a disabled item stays inert.
-    expect([press(rename!.querySelector('button')!, 'Enter'), press(remove!, 'Enter')]).toEqual([false, false])
+    // The nested control handles its own keys; disabled menu items stay focusable and inert.
+    expect([press(rename!.querySelector('button')!, 'Enter'), press(remove!, 'Enter')]).toEqual([false, true])
     expect(activate.mock.calls).toEqual([['rename'], ['lviv']])
   })
 
@@ -141,7 +141,7 @@ describe('Angular existing component accessibility regressions', () => {
       standalone: true,
       imports: [UmListbox, UmListboxSection, UmListboxItem, UmMenu, UmMenuSection, UmMenuItem],
       template: `
-        <um-listbox aria-label="Cities">
+        <um-listbox aria-label="Cities" selectionMode="single">
           <um-listbox-section title="West">
             <um-listbox-item [selected]="false" [disabled]="true">Lviv</um-listbox-item>
           </um-listbox-section>

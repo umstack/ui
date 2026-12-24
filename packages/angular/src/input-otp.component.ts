@@ -56,7 +56,7 @@ function buildCells(value: string, length: number): string[] {
           class="input-otp-cell"
           type="text"
           inputmode="numeric"
-          [maxLength]="1"
+          [maxLength]="$index === 0 ? resolvedLength() : 1"
           pattern="[0-9]"
           [autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
           [attr.aria-label]="'Digit ' + ($index + 1) + ' of ' + resolvedLength()"

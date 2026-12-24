@@ -120,3 +120,46 @@ it('shows the starting code again after a form reset, even when it was not edite
   expect(cells.map(cell => cell.value).join('')).toBe('1234')
   expect(new FormData(form).get('code')).toBe('1234')
 })
+
+it('accepts full code length on the first cell for one-time-code autofill and rejects non-digits', async () => {
+  const changes: string[] = []
+  const completed: string[] = []
+  class Host {
+    onChange(code: string) { changes.push(code) }
+    onComplete(code: string) { completed.push(code) }
+  }
+  Component({
+    standalone: true,
+    imports: [UmInputOtp],
+    template: `<form><um-input-otp name="otp" [length]="6" (valueChange)="onChange($event)" (complete)="onComplete($event)" /></form>`,
+  })(Host)
+
+  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  const host = document.createElement('div')
+  document.body.append(host)
+  const ref = createComponent(Host, { environmentInjector: app.injector, hostElement: host })
+  app.attachView(ref.hostView)
+  cleanups.push(() => { ref.destroy(); app.destroy() })
+  app.tick()
+
+  const form = host.querySelector('form')!
+  const cells = [...host.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
+  expect(cells[0]!.autocomplete).toBe('one-time-code')
+  expect(cells[0]!.maxLength).toBe(6)
+  expect(cells.slice(1).every(cell => cell.maxLength === 1 && cell.autocomplete === 'off')).toBe(true)
+
+  cells[0]!.value = '123456'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  app.tick()
+  expect(cells.map(c => c.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(changes).toEqual(['123456'])
+  expect(completed).toEqual(['123456'])
+  expect(new FormData(form).get('otp')).toBe('123456')
+
+  // Non-digit input in cell 0 is rejected without leaving extra characters.
+  cells[0]!.value = '1a'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  app.tick()
+  expect(cells.map(c => c.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(changes).toEqual(['123456'])
+})

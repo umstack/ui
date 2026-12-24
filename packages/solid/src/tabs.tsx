@@ -4,6 +4,7 @@ import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import {
   omit,
   createContext,
+  createUniqueId,
   useContext,
   createSignal,
   createMemo,
@@ -15,6 +16,7 @@ import {
 import type { JSX } from '@solidjs/web'
 
 interface TabsContextValue {
+  baseId: () => string
   selectedKey: () => string | undefined
   tabStopKey: () => string | undefined
   selectTab: (key: string) => void
@@ -23,6 +25,7 @@ interface TabsContextValue {
 const TabsContext = createContext<TabsContextValue | null>(null)
 
 export interface TabsProps extends ParentProps {
+  id?: string
   variant?: TabsVariant
   color?: SemanticColor
   size?: Size
@@ -37,10 +40,13 @@ export interface TabsProps extends ParentProps {
 
 export function Tabs(props: TabsProps) {
   const others = omit(props,
-    'variant', 'color', 'size', 'radius', 'fullWidth',
+    'id', 'variant', 'color', 'size', 'radius', 'fullWidth',
     'selectedKey', 'defaultSelectedKey', 'onSelectionChange',
     'class', 'children', 'ref'
   )
+
+  const generatedId = createUniqueId()
+  const baseId = () => props.id || `tabs-${generatedId}`
 
   const [internalKey, setInternalKey] = createSignal(untrack(() => props.defaultSelectedKey))
   const [enabledKeys, setEnabledKeys] = createSignal<string[] | undefined>(undefined)
@@ -80,11 +86,12 @@ export function Tabs(props: TabsProps) {
     props.onSelectionChange?.(key)
   }
 
-  const context = { selectedKey, tabStopKey, selectTab }
+  const context = { baseId, selectedKey, tabStopKey, selectTab }
 
   return (
     <TabsContext value={context}>
       <div
+        id={props.id}
         ref={node => {
           root = node
           untrack(() => { if (typeof props.ref === 'function') props.ref(node) })
@@ -160,15 +167,19 @@ export function Tab(props: TabProps) {
     }
   }
 
+  const encodedKey = () => encodeURIComponent(props.id)
+  const tabId = () => ctx ? `${ctx.baseId()}-tab-${encodedKey()}` : `tab-${encodedKey()}`
+  const panelId = () => ctx ? `${ctx.baseId()}-panel-${encodedKey()}` : `panel-${encodedKey()}`
+
   return (
     <button
       type="button"
       ref={btnRef}
       class={cls('tab', props.class)}
       role="tab"
-      id={`tab-${props.id}`}
+      id={tabId()}
       aria-selected={isSelected() ? 'true' : 'false'}
-      aria-controls={`panel-${props.id}`}
+      aria-controls={panelId()}
       data-key={props.id}
       data-selected={isSelected() ? 'true' : undefined}
       data-disabled={props.disabled ? 'true' : undefined}
@@ -193,13 +204,16 @@ export function TabPanel(props: TabPanelProps) {
   const ctx = useContext(TabsContext)
 
   const isHidden = () => ctx?.selectedKey() !== props.id
+  const encodedKey = () => encodeURIComponent(props.id)
+  const tabId = () => ctx ? `${ctx.baseId()}-tab-${encodedKey()}` : `tab-${encodedKey()}`
+  const panelId = () => ctx ? `${ctx.baseId()}-panel-${encodedKey()}` : `panel-${encodedKey()}`
 
   return (
     <div
       class={cls('tab-panel', props.class)}
       role="tabpanel"
-      id={`panel-${props.id}`}
-      aria-labelledby={`tab-${props.id}`}
+      id={panelId()}
+      aria-labelledby={tabId()}
       hidden={isHidden()}
       data-key={props.id}
       data-hidden={isHidden() ? 'true' : undefined}

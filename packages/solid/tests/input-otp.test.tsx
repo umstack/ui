@@ -1,9 +1,9 @@
 import { render } from '@solidjs/web'
 import { flush } from 'solid-js'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { InputOTP } from '../src/input-otp.js'
 
-afterEach(() => document.body.replaceChildren())
+afterEach(() => { vi.useRealTimers(); document.body.replaceChildren() })
 
 function mount(readOnly: boolean) {
   const container = document.createElement('div'); document.body.append(container)
@@ -76,5 +76,54 @@ it('preserves positional cells, submits hidden name value, and fires onComplete 
   cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
   flush()
   expect(completed).toEqual(['1279'])
+  dispose()
+})
+
+it('accepts full code length on the first cell for one-time-code autofill and rejects non-digits', () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const changes: string[] = []
+  const completed: string[] = []
+  const dispose = render(() => (
+    <form>
+      <InputOTP
+        length={6}
+        name="otp"
+        defaultValue="12"
+        onChange={value => changes.push(value)}
+        onComplete={value => completed.push(value)}
+      />
+    </form>
+  ), container)
+  flush()
+
+  const form = container.querySelector('form')!
+  const cells = [...container.querySelectorAll<HTMLInputElement>('.input-otp-cell')]
+  expect(cells[0]!.autocomplete).toBe('one-time-code')
+  expect(cells[0]!.maxLength).toBe(6)
+  expect(cells.slice(1).every(cell => cell.maxLength === 1 && cell.autocomplete === 'off')).toBe(true)
+
+  cells[0]!.value = '123456'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flush()
+  expect(cells.map(c => c.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(changes).toEqual(['123456'])
+  expect(completed).toEqual(['123456'])
+  expect(new FormData(form).get('otp')).toBe('123456')
+
+  // Non-digit input in cell 0 is rejected without corrupting cell 0.
+  cells[0]!.value = '1a'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flush()
+  expect(cells.map(c => c.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(changes).toEqual(['123456'])
+
+  // Native form reset restores the starting defaultValue.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  form.reset()
+  vi.runAllTimers()
+  flush()
+  expect(cells.map(c => c.value)).toEqual(['1', '2', '', '', '', ''])
+  expect(new FormData(form).get('otp')).toBe('12')
   dispose()
 })

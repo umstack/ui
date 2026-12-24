@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web, Remix and React provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.
+Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web, Remix, React, Solid and Angular provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.
 
 ## Web Components
 
@@ -124,9 +124,9 @@ export function Example() {
     <>
       <Menu aria-label="File actions">
         <MenuSection title="Manage file">
-          <MenuItem>Rename file</MenuItem>
+          <MenuItem value="rename">Rename file</MenuItem>
           <MenuDivider></MenuDivider>
-          <MenuItem danger>Delete file</MenuItem>
+          <MenuItem value="delete" danger>Delete file</MenuItem>
         </MenuSection>
       </Menu>
     </>
@@ -150,9 +150,9 @@ import { UmMenu, UmMenuSection, UmMenuItem, UmMenuDivider } from '@umstack/angul
   template: `
     <um-menu aria-label="File actions">
       <um-menu-section title="Manage file">
-        <um-menu-item>Rename file</um-menu-item>
+        <um-menu-item value="rename">Rename file</um-menu-item>
         <um-menu-divider></um-menu-divider>
-        <um-menu-item [danger]="true">Delete file</um-menu-item>
+        <um-menu-item value="delete" [danger]="true">Delete file</um-menu-item>
       </um-menu-section>
     </um-menu>
   `,

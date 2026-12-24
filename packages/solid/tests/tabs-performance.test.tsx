@@ -127,3 +127,61 @@ it('keeps a keyboard tab stop while the owner selects an unavailable tab', () =>
   expect(container.querySelector('[role="tabpanel"]:not([hidden])')).toBeNull()
   expect(change).not.toHaveBeenCalled()
 })
+
+it('scopes generated tab and panel IDs per Tabs instance, encodes keys, and preserves author-provided IDs', () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  cleanup = render(() => (
+    <div>
+      <Tabs defaultSelectedKey="summary">
+        <TabList ariaLabel="First group">
+          <Tab id="summary">Summary</Tab>
+          <Tab id="plan details/2026">Details</Tab>
+        </TabList>
+        <TabPanel id="summary">First summary</TabPanel>
+        <TabPanel id="plan details/2026">First details</TabPanel>
+      </Tabs>
+      <Tabs defaultSelectedKey="summary">
+        <TabList ariaLabel="Second group">
+          <Tab id="summary">Summary</Tab>
+          <Tab id="plan details/2026">Details</Tab>
+        </TabList>
+        <TabPanel id="summary">Second summary</TabPanel>
+        <TabPanel id="plan details/2026">Second details</TabPanel>
+      </Tabs>
+      <Tabs id="billing" defaultSelectedKey="summary">
+        <TabList ariaLabel="Billing group">
+          <Tab id="summary">Summary</Tab>
+        </TabList>
+        <TabPanel id="summary">Billing summary</TabPanel>
+      </Tabs>
+    </div>
+  ), container)
+  flush()
+
+  const roots = container.querySelectorAll<HTMLDivElement>('.tabs')
+  expect(roots[2]?.id).toBe('billing')
+
+  const allWithId = [...container.querySelectorAll<HTMLElement>('[id]')]
+  const ids = allWithId.map(el => el.id)
+  expect(new Set(ids).size).toBe(ids.length)
+
+  for (const group of roots) {
+    const tabs = [...group.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    const panels = [...group.querySelectorAll<HTMLDivElement>('[role="tabpanel"]')]
+    expect(tabs.length).toBeGreaterThan(0)
+    for (const tab of tabs) {
+      const panel = panels.find(p => p.dataset.key === tab.dataset.key)!
+      expect(tab.id).not.toBe('')
+      expect(panel.id).not.toBe('')
+      expect(tab.id).not.toContain(' ')
+      expect(panel.id).not.toContain(' ')
+      expect(tab.getAttribute('aria-controls')).toBe(panel.id)
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab.id)
+    }
+  }
+  const billingTab = roots[2]!.querySelector<HTMLButtonElement>('[role="tab"]')!
+  const billingPanel = roots[2]!.querySelector<HTMLDivElement>('[role="tabpanel"]')!
+  expect(billingTab.id).toBe('billing-tab-summary')
+  expect(billingPanel.id).toBe('billing-panel-summary')
+})

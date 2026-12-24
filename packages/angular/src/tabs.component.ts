@@ -2,9 +2,20 @@ import '@umstack/core/css/tabs'
 import {
   Component,
   ChangeDetectionStrategy,
+  computed,
+  inject,
+  Injectable,
   input,
 } from '@angular/core'
 import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
+
+@Injectable({ providedIn: 'root' })
+class TabsIdGenerator {
+  private count = 0
+  next(): string {
+    return `um-tabs-${++this.count}`
+  }
+}
 
 @Component({
   selector: 'um-tabs',
@@ -12,10 +23,12 @@ import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     style: 'display: contents',
+    '[attr.id]': 'null',
   },
   template: `
     <div
       class="tabs"
+      [attr.id]="id() || null"
       [attr.data-variant]="variant() || null"
       [attr.data-color]="color() || null"
       [attr.data-size]="size() || null"
@@ -27,11 +40,15 @@ import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
   `,
 })
 export class UmTabs {
+  readonly id = input<string | undefined>(undefined)
   readonly variant = input<TabsVariant | undefined>(undefined)
   readonly color = input<SemanticColor | undefined>(undefined)
   readonly size = input<Size | undefined>(undefined)
   readonly radius = input<Radius | undefined>(undefined)
   readonly fullWidth = input(false)
+
+  private readonly generatedId = inject(TabsIdGenerator).next()
+  readonly baseId = computed(() => this.id() || this.generatedId)
 }
 
 @Component({
@@ -67,9 +84,9 @@ export class UmTabList {
       type="button"
       class="tab"
       role="tab"
-      [id]="'tab-' + tabId()"
+      [id]="elementId()"
       [attr.aria-selected]="selected() ? 'true' : 'false'"
-      [attr.aria-controls]="'panel-' + tabId()"
+      [attr.aria-controls]="controlsId()"
       [attr.data-key]="tabId()"
       [attr.data-selected]="selected() ? 'true' : null"
       [attr.data-disabled]="disabled() ? 'true' : null"
@@ -84,6 +101,19 @@ export class UmTab {
   readonly tabId = input.required<string>()
   readonly selected = input(false)
   readonly disabled = input(false)
+
+  private readonly tabs = inject(UmTabs, { optional: true })
+  private readonly encodedKey = computed(() => encodeURIComponent(this.tabId()))
+
+  protected readonly elementId = computed(() => {
+    const base = this.tabs?.baseId()
+    return base ? `${base}-tab-${this.encodedKey()}` : `tab-${this.encodedKey()}`
+  })
+
+  protected readonly controlsId = computed(() => {
+    const base = this.tabs?.baseId()
+    return base ? `${base}-panel-${this.encodedKey()}` : `panel-${this.encodedKey()}`
+  })
 }
 
 @Component({
@@ -97,8 +127,8 @@ export class UmTab {
     <div
       class="tab-panel"
       role="tabpanel"
-      [id]="'panel-' + tabId()"
-      [attr.aria-labelledby]="'tab-' + tabId()"
+      [id]="elementId()"
+      [attr.aria-labelledby]="labelledById()"
       [attr.data-key]="tabId()"
       [attr.data-hidden]="hidden() ? 'true' : null"
       [hidden]="hidden()"
@@ -110,4 +140,17 @@ export class UmTab {
 export class UmTabPanel {
   readonly tabId = input.required<string>()
   readonly hidden = input(false)
+
+  private readonly tabs = inject(UmTabs, { optional: true })
+  private readonly encodedKey = computed(() => encodeURIComponent(this.tabId()))
+
+  protected readonly elementId = computed(() => {
+    const base = this.tabs?.baseId()
+    return base ? `${base}-panel-${this.encodedKey()}` : `panel-${this.encodedKey()}`
+  })
+
+  protected readonly labelledById = computed(() => {
+    const base = this.tabs?.baseId()
+    return base ? `${base}-tab-${this.encodedKey()}` : `tab-${this.encodedKey()}`
+  })
 }

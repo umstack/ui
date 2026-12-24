@@ -1,9 +1,11 @@
 import '@umstack/core/css/table'
+import { NgTemplateOutlet } from '@angular/common'
 import {
   Component,
   ChangeDetectionStrategy,
   input,
   computed,
+  output,
 } from '@angular/core'
 import type { TableLayout } from '@umstack/core'
 
@@ -60,11 +62,13 @@ export class UmTableHeader {}
 @Component({
   selector: 'um-table-column',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     style: 'display: contents',
   },
   template: `
+    <ng-template #headerContent><ng-content /></ng-template>
     <th
       class="table-column-header"
       scope="col"
@@ -73,8 +77,19 @@ export class UmTableHeader {}
       [attr.data-pinned]="pinned() || null"
       [attr.data-sortable]="sortable() ? '' : null"
       [attr.data-sort-direction]="sortDirection() || null"
+      [attr.aria-sort]="ariaSort()"
     >
-      <ng-content />
+      @if (sortable() && sortButton()) {
+        <button
+          type="button"
+          class="table-sort-button"
+          (click)="onSortClick()"
+        >
+          <ng-container [ngTemplateOutlet]="headerContent" />
+        </button>
+      } @else {
+        <ng-container [ngTemplateOutlet]="headerContent" />
+      }
     </th>
   `,
 })
@@ -82,14 +97,32 @@ export class UmTableColumn {
   readonly pinned = input<'left' | 'right' | undefined>(undefined)
   readonly sortable = input(false)
   readonly sortDirection = input<'asc' | 'desc' | undefined>(undefined)
+  /**
+   * When true alongside `[sortable]="true"`, renders `<button type="button" class="table-sort-button">`
+   * and emits `(sort)` on click. Leave false when projecting your own header button.
+   */
+  readonly sortButton = input(false)
   readonly width = input<string | number | undefined>(undefined)
   readonly colSpan = input<number | undefined>(undefined)
+
+  readonly sort = output<'asc' | 'desc'>()
 
   readonly resolvedWidth = computed(() => {
     const w = this.width()
     if (w === undefined) return null
     return typeof w === 'number' ? `${w}px` : w
   })
+
+  protected readonly ariaSort = computed<'ascending' | 'descending' | 'none' | null>(() => {
+    const dir = this.sortDirection()
+    if (dir === 'asc') return 'ascending'
+    if (dir === 'desc') return 'descending'
+    return this.sortable() ? 'none' : null
+  })
+
+  protected onSortClick(): void {
+    this.sort.emit(this.sortDirection() === 'asc' ? 'desc' : 'asc')
+  }
 }
 
 @Component({

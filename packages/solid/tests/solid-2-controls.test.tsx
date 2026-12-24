@@ -34,7 +34,8 @@ it('retains indexed OTP inputs and applies a controlled update in the next batch
   disposers.push(render(() => <InputOTP length={length()} value={value()} onChange={notify} />, host))
   const [first, second] = Array.from(host.querySelectorAll('input')) as [HTMLInputElement, HTMLInputElement]
   expect(first.inputMode).toBe('numeric')
-  expect(first.maxLength).toBe(1)
+  expect(first.maxLength).toBe(2)
+  expect(second.maxLength).toBe(1)
 
   first.value = '4'
   first.dispatchEvent(new InputEvent('input', { bubbles: true }))

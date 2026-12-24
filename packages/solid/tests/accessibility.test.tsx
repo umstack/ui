@@ -73,7 +73,7 @@ it('exposes disabled state, blocks clicks on disabled items, and names section g
           <MenuItem disabled icon="x" onClick={menuClick}>Delete</MenuItem>
         </MenuSection>
       </Menu>
-      <Listbox aria-label="Cities">
+      <Listbox aria-label="Cities" selectionMode="single">
         <ListboxSection title="Ukraine">
           <ListboxItem disabled onClick={listboxClick}>Odesa</ListboxItem>
           <ListboxItem>Kyiv</ListboxItem>

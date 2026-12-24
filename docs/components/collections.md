@@ -1,6 +1,6 @@
 # Listbox and Menu
 
-The Web Component, Remix, and React implementations share keyed selection, focus management, and keyboard behavior through `@umstack/core`'s `CollectionController`. Import from each package's main export or the `/listbox` and `/menu` subpaths. The playground's **List** page demonstrates Listbox; **Menu** has action, radio, checkbox, and close-request examples.
+The Web Component, Remix, React, Solid, and Angular implementations share keyed selection, focus management, and keyboard behavior through `@umstack/core`'s `CollectionController`. Import from each package's main export or the `/listbox` and `/menu` subpaths. The playground's **List** page demonstrates Listbox; **Menu** has action, radio, checkbox, and close-request examples.
 
 ## Remix
 
@@ -60,4 +60,4 @@ Multiple selection supports Shift with arrows/Home/End, Shift-click/Space, and C
 
 Use a visible label or `aria-label` on the collection. Prefer noninteractive content inside options; the listbox pattern does not support nested interactive controls. Event delegation ignores embedded controls so it does not hijack their actions.
 
-Remaining work includes virtualization, loading/empty-state rendering, richer item styling, overlay integration, and migration of Select/Table and the remaining framework adapters (Vue, Svelte, Solid, and Angular); Web/Remix Autocomplete now shares keyed selection with the separate combobox controller to the shared behavior.
+Remaining work includes virtualization, loading/empty-state rendering, richer item styling, overlay integration, and migration of Select/Table and the remaining framework adapters (Vue and Svelte); Web/Remix Autocomplete now shares keyed selection with the separate combobox controller to the shared behavior.

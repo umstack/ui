@@ -217,7 +217,7 @@ export function InputOTP(props: InputOTPProps) {
             class="input-otp-cell"
             type="text"
             inputmode="numeric"
-            maxlength={1}
+            maxlength={i === 0 ? resolvedLength() : 1}
             pattern="[0-9]"
             autocomplete={i === 0 ? 'one-time-code' : 'off'}
             aria-label={`Digit ${i + 1} of ${resolvedLength()}`}

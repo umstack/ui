@@ -55,6 +55,8 @@ export interface TableColumnProps extends ParentProps {
   pinned?: 'left' | 'right'
   sortable?: boolean
   sortDirection?: 'asc' | 'desc'
+  /** Renders the header of a sortable column as a button that requests the next direction. */
+  onSort?: (direction: 'asc' | 'desc') => void
   width?: string | number
   colSpan?: number
   class?: string
@@ -62,13 +64,25 @@ export interface TableColumnProps extends ParentProps {
 
 export function TableColumn(props: TableColumnProps) {
   const others = omit(props,
-    'pinned', 'sortable', 'sortDirection', 'width', 'colSpan', 'class', 'children'
+    'pinned', 'sortable', 'sortDirection', 'onSort', 'width', 'colSpan', 'class', 'children'
   )
 
   const style = (): JSX.CSSProperties | undefined => {
     if (props.width === undefined) return undefined
     return { width: typeof props.width === 'number' ? `${props.width}px` : props.width }
   }
+
+  const ariaSort = (): 'ascending' | 'descending' | 'none' | undefined =>
+    props.sortDirection === 'asc'
+      ? 'ascending'
+      : props.sortDirection === 'desc'
+        ? 'descending'
+        : props.sortable
+          ? 'none'
+          : undefined
+
+  // Resolve children once so toggling sortable/onSort or branching never creates header content twice.
+  const content = children(() => props.children)
 
   return (
     <th
@@ -79,9 +93,18 @@ export function TableColumn(props: TableColumnProps) {
       data-pinned={props.pinned}
       data-sortable={props.sortable ? '' : undefined}
       data-sort-direction={props.sortDirection}
+      aria-sort={ariaSort()}
       {...others}
     >
-      {props.children}
+      <Show when={props.sortable && Boolean(props.onSort)} fallback={content()}>
+        <button
+          type="button"
+          class="table-sort-button"
+          onClick={() => props.onSort?.(props.sortDirection === 'asc' ? 'desc' : 'asc')}
+        >
+          {content()}
+        </button>
+      </Show>
     </th>
   )
 }
@@ -102,11 +125,13 @@ export function TableBody(props: TableBodyProps) {
     <tbody class={cls('table-body', props.class)} {...others}>
       {rows()}
       <Show when={isEmpty() && props.emptyContent}>
-        <tr class="table-row table-empty-row">
-          <td class="table-cell table-empty" colspan={props.colSpan ?? 1}>
-            {props.emptyContent}
-          </td>
-        </tr>
+        {(content) => (
+          <tr class="table-row table-empty-row">
+            <td class="table-cell table-empty" colspan={props.colSpan ?? 1}>
+              {content()}
+            </td>
+          </tr>
+        )}
       </Show>
     </tbody>
   )

@@ -8,6 +8,7 @@ Applies to this package and all its components. Follow the [root guidance](../..
 - All components in this package are native Solid 2 implementations (including `button.tsx` and `input.tsx`); none wrap `um-*` Web Components or require `@umstack/web` registration.
 - `src/hooks.ts` exports shared interaction and media-query hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`) from both the root barrel and the `./hooks` subpath.
 - `src/dialog.tsx` connects Modal, Drawer, and AlertDialog to the core native dialog controller. Keep controller setup and cleanup inside the Solid owner lifecycle.
+- `src/collection.ts` connects `Listbox` and `Menu` to `@umstack/core`'s `CollectionController` with reactive option syncing, latest-callback reads, and single-activation click/keyboard dispatch.
 - Share framework-independent behavior, types, and styles through `@umstack/core`. Import the component stylesheet from `@umstack/core/css/<name>`; preserve its class names and `data-*` contract.
 - `tests/` contains actual Solid rendering tests; `vitest.config.ts` resolves shared core imports to source and uses jsdom with the Solid compiler plugin.
 
