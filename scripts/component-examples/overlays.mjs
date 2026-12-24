@@ -85,7 +85,7 @@ export const examples = [
   }),
   {
     components: ['popover'],
-    notes: 'Give the trigger a visible name. React and Solid accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Give the trigger a visible name. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. React and Solid accept an explicit accessible name on the popup. Use Modal for content that requires a named dialog in the other adapters. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
     markup: `<Popover trigger="Course details" aria-label="Course details">
   ${popoverDetails}
 </Popover>`,
@@ -110,7 +110,7 @@ export const examples = [
   },
   {
     components: ['dropdown', 'dropdown-item'],
-    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
+    notes: 'Use a named trigger and keep each action in its own DropdownItem. Connect enabled items to application actions and use disabled for unavailable actions. React and Vue reuse a Button or native button passed as the trigger. In Svelte, set triggerAsChild and spread the snippet’s props onto your own button: {#snippet trigger(props)}<Button {...props}>Open</Button>{/snippet}. In all three, closeOnSelect={false} keeps the menu open after a choice (:close-on-select="false" in Vue templates). The Angular example uses the Web Component for trigger-driven opening. The Angular wrapper’s trigger only updates its visibility model.',
     markup: `<Dropdown trigger="Course actions">
   ${dropdownItems}
 </Dropdown>`,

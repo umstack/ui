@@ -12,6 +12,7 @@ import {
   useSlots,
   watch,
   type ComponentPublicInstance,
+  type Slot,
 } from 'vue'
 import {
   hidePopup,
@@ -200,9 +201,10 @@ function handleMenuKeydown(e: KeyboardEvent) {
   e.stopPropagation()
 }
 
-function RenderTrigger() {
+// `content` makes this re-render when the parent passes a new slot function; `slots` is not reactive.
+function RenderTrigger({ content }: { content?: Slot }) {
   return renderOverlayTrigger({
-    slot: slots.trigger,
+    slot: content,
     triggerClassName: 'dropdown-trigger',
     popupId: id,
     fallbackTriggerId,
@@ -222,7 +224,7 @@ function RenderTrigger() {
 </script>
 
 <template>
-  <RenderTrigger />
+  <RenderTrigger :content="slots.trigger" />
   <div
     :id="id"
     ref="menuRef"

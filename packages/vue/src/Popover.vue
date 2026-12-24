@@ -13,6 +13,7 @@ import {
   useSlots,
   watch,
   type ComponentPublicInstance,
+  type Slot,
 } from 'vue'
 import {
   hidePopup,
@@ -112,9 +113,10 @@ function handleToggle(e: Event) {
   }
 }
 
-function RenderTrigger() {
+// `content` makes this re-render when the parent passes a new slot function; `slots` is not reactive.
+function RenderTrigger({ content }: { content?: Slot }) {
   return renderOverlayTrigger({
-    slot: slots.trigger,
+    slot: content,
     triggerClassName: 'popover-trigger',
     popupId: resolvedId.value,
     controlled,
@@ -128,7 +130,7 @@ function RenderTrigger() {
 </script>
 
 <template>
-  <RenderTrigger />
+  <RenderTrigger :content="slots.trigger" />
   <div
     :id="resolvedId"
     ref="popoverRef"

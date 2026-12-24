@@ -6,7 +6,7 @@
   import type { Snippet } from 'svelte'
   import type { ClassValue, HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements'
 
-  interface Props extends Omit<HTMLButtonAttributes, 'class' | 'color' | 'children' | 'onclick'> {
+  interface Props extends Omit<HTMLButtonAttributes, 'class' | 'color' | 'children' | 'onclick' | 'onpointerdown'> {
     'aria-label'?: string
     'aria-labelledby'?: string
     'aria-describedby'?: string
@@ -31,6 +31,7 @@
     children?: Snippet
     spinner?: Snippet
     onclick?: (e: MouseEvent) => void
+    onpointerdown?: (e: PointerEvent) => void
   }
 
   let {
@@ -58,12 +59,14 @@
     children,
     spinner,
     onclick,
+    onpointerdown,
     ...rest
   }: Props = $props()
 
   let isDisabled = $derived(disabled || loading)
 
   function onPointerDown(e: PointerEvent) {
+    onpointerdown?.(e)
     if (e.button !== 0) return
     if (disableRipple || disableAnimation || isDisabled) return
     triggerRipple(e.currentTarget as HTMLElement, e)

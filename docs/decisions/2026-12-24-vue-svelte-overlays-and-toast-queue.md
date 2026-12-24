@@ -42,6 +42,11 @@ Following the React overlay, toast queue, and stored preference work ([2026-12-2
   - Vue returns `{ value, setValue, remove }` where `value` is a `WritableComputedRef<T>` backed by a `shallowRef` raw snapshot and cached parse result, preserving exact object identity until the stored text or key changes and supporting `v-model` and in-place ref edits.
   - Svelte returns a `StoredPreference<T>` implementing Svelte's writable store contract (`$pref`, `set`, `update`, `remove`) plus a reactive `.value` property backed by `$state.raw`, using a plain `lastPublished` cache to avoid effect loops and preserve object identity until stored text changes.
 
+## Review changes before merging
+
+- Vue Dropdown and Popover ignored a trigger slot that was added, removed or replaced after mounting (render-function parents and `v-if` slots). The trigger renderer now receives the slot as a prop, so it re-renders with it.
+- Svelte `Button` accepted `onpointerdown` through its new rest attributes but never called it. It now runs before the ripple.
+
 ## Affected Boundaries
 
 - `packages/vue/src/{overlay,Dropdown,Popover,InputOTP,Toast,ToastRegion,Toaster,toast-queue,toast,dropdown,popover,hooks,index}.*`

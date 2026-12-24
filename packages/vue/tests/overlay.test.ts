@@ -316,3 +316,28 @@ describe('Vue Dropdown and Popover defect regressions', () => {
     app.unmount()
   })
 })
+
+it.each([['Dropdown', Dropdown], ['Popover', Popover]] as const)('renders %s trigger content from a parent render function or a conditional slot', async (_name, Overlay) => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const label = ref('Open')
+  const show = ref(true)
+  const app = createApp({
+    render: () => {
+      const text = label.value
+      return h(Overlay, null, show.value ? { trigger: () => h('button', text), default: () => 'Body' } : { default: () => 'Body' })
+    },
+  })
+  app.mount(container)
+  expect(container.querySelector('button')!.textContent).toBe('Open')
+  label.value = 'Renamed'
+  await nextTick()
+  expect(container.querySelector('button')!.textContent).toBe('Renamed')
+  show.value = false
+  await nextTick()
+  expect(container.querySelector('button')).toBeNull()
+  show.value = true
+  await nextTick()
+  expect(container.querySelectorAll('button')).toHaveLength(1)
+  app.unmount()
+})
