@@ -76,6 +76,10 @@ it('distributes multi-digit autofill across cells and submits via FormData when 
   await nextTick()
 
   const cells = [...container.querySelectorAll<HTMLInputElement>('input.input-otp-cell')]
+  expect(cells[0]!.autocomplete).toBe('one-time-code')
+  expect(cells[0]!.maxLength).toBe(6)
+  expect(cells.slice(1).every(cell => cell.maxLength === 1 && cell.autocomplete === 'off')).toBe(true)
+
   cells[0]!.value = '654321'
   cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
   await nextTick()
@@ -83,6 +87,13 @@ it('distributes multi-digit autofill across cells and submits via FormData when 
   expect(cells.map(cell => cell.value)).toEqual(['6', '5', '4', '3', '2', '1'])
   expect(value.value).toBe('654321')
   expect(new FormData(container.querySelector('form')!).get('code')).toBe('654321')
+
+  // Non-digit appended in cell 0 is rejected without leaving multi-char text in cell 0.
+  cells[0]!.value = '6a'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  expect(cells.map(cell => cell.value)).toEqual(['6', '5', '4', '3', '2', '1'])
+  expect(value.value).toBe('654321')
   app.unmount()
 })
 

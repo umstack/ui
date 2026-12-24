@@ -1,6 +1,6 @@
 # Listbox and Menu
 
-The Web Component, Remix, and React implementations share keyed selection, focus management, and keyboard behavior through `@umstack/core`'s `CollectionController`. Import from each package's main export or the `/listbox` and `/menu` subpaths. The playground's **List** page demonstrates Listbox; **Menu** has action, radio, checkbox, and close-request examples.
+The Web Component, Remix, React, Vue, and Svelte implementations share keyed selection, focus management, and keyboard behavior through `@umstack/core`'s `CollectionController`. Import from each package's main export or the `/listbox` and `/menu` subpaths. The playground's **List** page demonstrates Listbox; **Menu** has action, radio, checkbox, and close-request examples.
 
 ## Remix
 
@@ -52,6 +52,10 @@ The overlay owner handles close requests and focus restoration. Menu itself does
 
 Sections use `title`, or `aria-label` without a visible title. Changes to section titles preserve the child nodes. Reconnecting a collection or adding/removing items retains live state without duplicate listeners. Detached item keys are omitted from the public selection; a default or controlled key can become selected when its item arrives later.
 
+## Vue and Svelte
+
+Vue (`@umstack/vue`) supports `v-model:selected-keys` (or `v-model:selectedKeys`), `@selection-change`, `@action`, and Menu `@close`, plus item `@action` and `@click`. Svelte (`@umstack/svelte`) supports `bind:selectedKeys`, `onSelectionChange`, `onAction`, and Menu `onClose`, plus item `onAction` and `onclick`. Both adapters track in-place reactive mutations to `selectedKeys`, `disabledKeys`, and rendered items, preserve authored `selected` highlights when no `selectionMode` is set, and keep standalone items outside a collection working with Enter/Space activation.
+
 ## Keyboard and accessibility
 
 Each collection has one tab stop. Arrow keys move focus; Home/End reach the boundaries; typing a label prefix moves focus without selecting. Space/Enter activate. Horizontal navigation follows text direction. `loop="false"` stops at the boundaries. This separates focus from selection as described by the [WAI-ARIA Listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/).
@@ -60,4 +64,4 @@ Multiple selection supports Shift with arrows/Home/End, Shift-click/Space, and C
 
 Use a visible label or `aria-label` on the collection. Prefer noninteractive content inside options; the listbox pattern does not support nested interactive controls. Event delegation ignores embedded controls so it does not hijack their actions.
 
-Remaining work includes virtualization, loading/empty-state rendering, richer item styling, overlay integration, and migration of Select/Table and the remaining framework adapters (Vue, Svelte, Solid, and Angular); Web/Remix Autocomplete now shares keyed selection with the separate combobox controller to the shared behavior.
+Remaining work includes virtualization, loading/empty-state rendering, richer item styling, overlay integration, and migration of Select/Table and the remaining framework adapters (Solid and Angular); Web/Remix Autocomplete now shares keyed selection with the separate combobox controller to the shared behavior.
