@@ -7,6 +7,7 @@ import {
   onUnmounted,
   onUpdated,
   provide,
+  shallowRef,
   watchEffect,
   type InjectionKey,
   type Ref,
@@ -16,7 +17,8 @@ export interface CollectionContextValue {
   fromKey: boolean
   suppressClick: boolean
   isDisabled: (key: string) => boolean
-  sync: () => void
+  /** Ask for one synchronization after the current flush, however many items ask. */
+  invalidate: () => void
 }
 
 export const collectionContextKey: InjectionKey<CollectionContextValue> = Symbol('um-collection')
@@ -36,6 +38,7 @@ export function useCollection(
 ) {
   let controller: CollectionController | null = null
   let observer: MutationObserver | null = null
+  const revision = shallowRef(0)
 
   const sync = () => {
     if (!controller) return
@@ -46,12 +49,13 @@ export function useCollection(
     fromKey: false,
     suppressClick: false,
     isDisabled: (key: string) => Boolean(controller?.state.isDisabled(key)),
-    sync,
+    invalidate: () => { revision.value += 1 },
   }
 
   provide(collectionContextKey, ctx)
 
   watchEffect(() => {
+    revision.value
     const opts = readOptions()
     if (controller) controller.update(opts)
   }, { flush: 'post' })
@@ -133,16 +137,16 @@ export function useCollectionItem(
     }
     node.addEventListener('collectionaction', handleCollectionAction)
     cleanupListener = () => node.removeEventListener('collectionaction', handleCollectionAction)
-    ctx.sync()
+    ctx.invalidate()
   })
 
   onUpdated(() => {
-    ctx?.sync()
+    ctx?.invalidate()
   })
 
   onUnmounted(() => {
     cleanupListener()
-    ctx?.sync()
+    ctx?.invalidate()
   })
 
   return ctx

@@ -1,3 +1,4 @@
+import { CollectionController } from '@umstack/core'
 import { flushSync, mount, tick, unmount } from 'svelte'
 import { afterEach, expect, it, vi } from 'vitest'
 import CollectionItemsHarness from './CollectionItemsHarness.svelte'
@@ -248,4 +249,18 @@ it('supports Menu closeOnSelect={false}, menuitemcheckbox role, and bind:selecte
 
   expect(press(banana!, 'Escape')).toBe(true)
   expect(onClose).toHaveBeenCalledExactlyOnceWith('escape')
+})
+
+it('synchronizes once per change instead of once per item', async () => {
+  const update = vi.spyOn(CollectionController.prototype, 'update')
+  const { container, app } = render({ mode: 'reactive-mutations' })
+  for (const count of [40, 1]) {
+    update.mockClear()
+    ;(app as unknown as { setItemCount: (count: number) => void }).setItemCount(count)
+    flushSync()
+    await tick()
+    expect(update.mock.calls.length).toBeLessThanOrEqual(4)
+    expect(container.querySelectorAll('[role="option"]')).toHaveLength(count)
+    expect(container.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  }
 })

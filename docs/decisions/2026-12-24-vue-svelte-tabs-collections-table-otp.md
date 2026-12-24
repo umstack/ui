@@ -21,10 +21,15 @@ This change closes four behavioral and accessibility gaps in `@umstack/vue` and 
 3. **TableColumn sorting (`packages/vue/src/TableColumn.vue`; `packages/svelte/src/TableColumn.svelte`)**:
    - Added Vue `sort` emit and Svelte `onSort` callback (`'asc' | 'desc'`, starting at `'asc'` and toggling on click).
    - Rendered `<button type="button" class="table-sort-button">` only when `sortable` is set and a sort listener is attached (checked via live `getCurrentInstance()?.vnode.props` in Vue and `onSort` in Svelte), preventing nested buttons when an application renders its own header control.
-   - Added `aria-sort` (`ascending`, `descending`, `none` for sortable columns; absent otherwise).
+   - Added `aria-sort` (`ascending`, `descending`, `none` for other sortable columns; absent otherwise). A column with a sort direction announces it even without `sortable`, as in React; Web and Remix were aligned with that rule.
 
 4. **InputOTP first-cell `maxlength` (`packages/vue/src/InputOTP.vue`; `packages/svelte/src/InputOTP.svelte`)**:
    - Updated cell 0 to use `maxlength = resolvedLength` while cells `1..n-1` retain `maxlength = 1`, preventing browser `one-time-code` autofill from being truncated to a single character before distribution across cells. Existing multi-digit distribution, non-digit rejection, and single-fire `complete` behavior remain intact.
+
+## Review changes before merging
+
+- Every list item synchronized the whole collection when it mounted, updated or unmounted, so adding or re-rendering a list cost quadratic time (41 synchronizations in Vue and 83 in Svelte for 40 items). Items now call `invalidate()`, which leads to one synchronization after the flush.
+- The Vue collection tests advance a fake clock after mounting, because Vue drops a bubbling event fired in the same millisecond in which its listener was attached.
 
 ## Verification boundaries
 

@@ -138,13 +138,9 @@ export class UmTableColumn extends HTMLElement {
     const sortDirection = this.getAttribute('sort-direction')
     if (sortDirection) { el.dataset.sortDirection = sortDirection } else { delete el.dataset.sortDirection }
 
-    const ariaSort = !sortable
-      ? null
-      : sortDirection === 'asc'
-        ? 'ascending'
-        : sortDirection === 'desc'
-          ? 'descending'
-          : 'none'
+    // Matches React Aria column headers: sorted columns announce their direction, other sortable columns "none".
+    const ariaSort = sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending'
+      : sortable ? 'none' : null
     if (ariaSort) { el.setAttribute('aria-sort', ariaSort) } else { el.removeAttribute('aria-sort') }
 
     const wantSortButton = sortable && this.hasAttribute('sort-button')

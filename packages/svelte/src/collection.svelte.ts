@@ -7,7 +7,8 @@ export interface CollectionContext {
   fromKey: boolean
   suppressClick: boolean
   isDisabled: (key: string) => boolean
-  sync: () => void
+  /** Ask for one synchronization after the current flush, however many items ask. */
+  invalidate: () => void
 }
 
 export const collectionContextKey = Symbol('um-collection')
@@ -33,17 +34,13 @@ export function createCollection(
   readOptions: () => CollectionOptions,
 ) {
   let controller: CollectionController | undefined
-
-  const sync = () => {
-    if (!controller) return
-    controller.update(untrack(readOptions))
-  }
+  let revision = $state(0)
 
   const ctx: CollectionContext = {
     fromKey: false,
     suppressClick: false,
     isDisabled: (key: string) => Boolean(controller?.state.isDisabled(key)),
-    sync,
+    invalidate: () => untrack(() => { revision += 1 }),
   }
 
   setContext<CollectionContext>(collectionContextKey, ctx)
@@ -62,6 +59,7 @@ export function createCollection(
   }
 
   $effect(() => {
+    revision
     const opts = readOptions()
     untrack(() => {
       controller?.update(opts)
@@ -128,10 +126,10 @@ export function createCollectionItemAttachment(
       }
     }
     node.addEventListener('collectionaction', handleCollectionAction)
-    ctx.sync()
+    ctx.invalidate()
     return () => {
       node.removeEventListener('collectionaction', handleCollectionAction)
-      queueMicrotask(() => ctx.sync())
+      ctx.invalidate()
     }
   }
 }

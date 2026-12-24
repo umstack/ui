@@ -1,7 +1,7 @@
 <script lang="ts">
   import { clickOnActivationKey } from '@umstack/core'
   import '@umstack/core/css/menu'
-  import { untrack, type Snippet } from 'svelte'
+  import type { Snippet } from 'svelte'
   import { createCollectionItemAttachment, getCollectionContext } from './collection.svelte.js'
 
   interface Props {
@@ -47,7 +47,7 @@
     textValue
     disabled
     selected
-    untrack(() => ctx?.sync())
+    ctx?.invalidate()
   })
 
   function handleClick(event: MouseEvent) {

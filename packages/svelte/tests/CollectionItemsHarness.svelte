@@ -59,6 +59,10 @@
     disabledKeys.push('banana')
   }
 
+  export function setItemCount(count: number) {
+    items = Array.from({ length: count }, (_, index) => ({ value: `item-${index}`, label: `Item ${index}` }))
+  }
+
   export function replaceFirstItem() {
     items[0] = { value: 'apricot', label: 'Apricot' }
     selected[0] = 'apricot'

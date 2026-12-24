@@ -95,6 +95,9 @@ describe('UmTableColumn sorting accessibility', () => {
     expect(name.getAttribute('aria-sort')).toBe('none')
     nameHost.removeAttribute('sortable')
     expect(name.hasAttribute('aria-sort')).toBe(false)
+    // A column the application sorted itself still announces its order.
+    nameHost.setAttribute('sort-direction', 'asc')
+    expect(name.getAttribute('aria-sort')).toBe('ascending')
   })
 
   it('renders a sort button only with explicit sort-button opt-in, dispatches bubbling um-sort, and never nests buttons', () => {

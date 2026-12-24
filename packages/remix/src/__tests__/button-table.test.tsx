@@ -123,10 +123,12 @@ describe('Table accessibility and empty state', () => {
       <TableHeader><TableRow>
         <TableColumn setup={{ sortable: true }} sortDirection={direction}>Name</TableColumn>
         <TableColumn>Role</TableColumn>
+        <TableColumn sortDirection="asc">Sorted by the application</TableColumn>
       </TableRow></TableHeader>
     </Table>
     const container = mount(header('asc'))
-    const [name, role] = Array.from(container.querySelectorAll('th')) as [HTMLTableCellElement, HTMLTableCellElement]
+    const [name, role, sorted] = Array.from(container.querySelectorAll('th')) as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement]
+    expect(sorted.getAttribute('aria-sort')).toBe('ascending')
     expect(name.getAttribute('aria-sort')).toBe('ascending')
     expect(role.hasAttribute('aria-sort')).toBe(false)
     rerender(header('desc'))

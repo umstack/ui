@@ -97,13 +97,13 @@ export function TableColumn(handle: Handle<TableColumnProps & { setup?: TableCol
     const style = width !== undefined
       ? `width:${typeof width === 'number' ? `${width}px` : width}`
       : undefined
-    const ariaSort = !sortable
-      ? undefined
-      : sortDirection === 'asc'
-        ? 'ascending'
-        : sortDirection === 'desc'
-          ? 'descending'
-          : 'none'
+    const ariaSort = sortDirection === 'asc'
+      ? 'ascending'
+      : sortDirection === 'desc'
+        ? 'descending'
+        : sortable
+          ? 'none'
+          : undefined
 
     return (
       <th

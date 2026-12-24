@@ -1,5 +1,6 @@
+import { CollectionController } from '@umstack/core'
 import { createApp, h, nextTick, ref, type VNode } from 'vue'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Listbox from '../src/Listbox.vue'
 import ListboxItem from '../src/ListboxItem.vue'
 import ListboxSection from '../src/ListboxSection.vue'
@@ -8,13 +9,16 @@ import MenuItem from '../src/MenuItem.vue'
 import MenuSection from '../src/MenuSection.vue'
 
 let cleanup = () => {}
-afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.replaceChildren() })
+beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }))
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.body.replaceChildren() })
 
 function mount(render: () => VNode) {
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({ render })
   app.mount(container)
+  // Vue drops a bubbling event fired in the same millisecond its listener was attached.
+  vi.advanceTimersByTime(1)
   cleanup = () => app.unmount()
   return container
 }
@@ -351,4 +355,25 @@ it('supports Menu closeOnSelect=false, menuitemcheckbox role, v-model:selectedKe
   expect(rejected).toHaveBeenCalledExactlyOnceWith(['banana'])
   expect(lockedApple!.getAttribute('aria-selected')).toBe('true')
   expect(lockedBanana!.getAttribute('aria-selected')).toBe('false')
+})
+
+it('synchronizes once per change instead of once per item', async () => {
+  const keys = Array.from({ length: 40 }, (_, index) => `item-${index}`)
+  const items = ref(keys.slice(0, 1))
+  const suffix = ref('')
+  const update = vi.spyOn(CollectionController.prototype, 'update')
+  const container = mount(() => h(Listbox, { label: 'Many' }, {
+    default: () => items.value.map(value => h(ListboxItem, { key: value, value }, { default: () => value + suffix.value })),
+  }))
+  const calls = async (change: () => void) => {
+    update.mockClear()
+    change()
+    await nextTick()
+    await Promise.resolve()
+    return update.mock.calls.length
+  }
+  expect(await calls(() => { items.value = keys })).toBeLessThanOrEqual(4)
+  expect(container.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  expect(await calls(() => { suffix.value = '!' })).toBeLessThanOrEqual(4)
+  expect(await calls(() => { items.value = keys.slice(0, 1) })).toBeLessThanOrEqual(4)
 })
