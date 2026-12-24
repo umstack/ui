@@ -1,0 +1,49 @@
+{
+  "name": "@umstack/eslint-plugin",
+  "version": "0.1.0",
+  "description": "ESLint rules that catch umstack component mistakes TypeScript cannot see",
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "umstack",
+    "accessibility",
+    "react",
+    "remix",
+    "solid"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --emitDeclarationOnly && tsc -p tsconfig.check.json",
+    "test": "pnpm build && node --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "eslint": "^9.0.0 || ^10.0.0"
+  },
+  "devDependencies": {
+    "@types/estree": "^1.0.11",
+    "@types/estree-jsx": "^1.0.5",
+    "@types/node": "^26.6.12",
+    "@typescript-eslint/parser": "^8.77.0",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "eslint": "^10.17.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.4.5"
+  }
+}

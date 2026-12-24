@@ -40,6 +40,7 @@
 | `@umstack/angular` | `ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs` (`packages/angular/package.json:276`) | `tsc --noEmit` | `ngc` partial `.d.ts` copied from `.angular-build/` |
 | `@umstack/cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
 | `@umstack/mcp` | `vite build && tsc --emitDeclarationOnly && node --experimental-strip-types scripts/generate-catalog.ts` (`packages/mcp/package.json:24`) | `tsc -p tsconfig.check.json --noEmit` | `tsc` + consumer `NodeNext` check in `test` |
+| `@umstack/eslint-plugin` | `vite build && tsc --emitDeclarationOnly` (`packages/eslint-plugin/package.json`) | `tsc --emitDeclarationOnly && tsc -p tsconfig.check.json` | `tsc` |
 | `playground` | `pnpm typecheck && vite build` (`playground/package.json:7`) | `tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` | None (app bundle) |
 
 ## Export, Guide & Release Verification Gates
@@ -49,7 +50,7 @@
 | `scripts/workspace-packages.mjs` | `scripts/workspace-packages.mjs:4-18` | Shared package discovery across `packages/*`; skips non-package dirs, throws on malformed `package.json`. |
 | `scripts/check-package-exports.mjs` | `scripts/check-package-exports.mjs:6-24` | Runs at end of `pnpm build` (`package.json:10`). Verifies every `./`-prefixed `exports` target and every unprefixed `main`, `module`, `types`, `svelte`, `bin` path resolves to an existing **file** on disk (**1053 entry targets** across the 10 public packages; [2026-12-02-verify-package-entry-files.md](../decisions/2026-12-02-verify-package-entry-files.md)). |
 | `scripts/generate-component-guides.mjs` + `scripts/component-exports.ts` | `scripts/generate-component-guides.mjs:19-120`, `scripts/component-exports.ts:34-54` | Parses all 7 adapter `src/index.ts` barrels as plain text (supporting wildcard barrels), checks 100% coverage against `scripts/component-examples/*.mjs`, and verifies that one `docs/components/<slug>/AGENTS.md` per component (112 on disk) matches generated output (`pnpm docs:components --check`). |
-| `scripts/check-release.mjs` | `scripts/check-release.mjs:9-26` | Validates `vMAJOR.MINOR.PATCH[-prerelease]` tag (rejects build metadata / leading zeros), requires all **10** non-private packages to share that exact version (lockstep versioning), and outputs `dist-tag` (`latest` for stable, `next` for prerelease). |
+| `scripts/check-release.mjs` | `scripts/check-release.mjs:9-26` | Validates `vMAJOR.MINOR.PATCH[-prerelease]` tag (rejects build metadata / leading zeros), requires all **11** non-private packages to share that exact version (lockstep versioning), and outputs `dist-tag` (`latest` for stable, `next` for prerelease). |
 | `scripts/prepare-nightly.mjs` | `scripts/prepare-nightly.mjs:11-87` | Plans & rewrites disposable CI checkout manifests to `<base>-nightly.<UTC YYYYMMDDHHmmss>.<runId>.<attempt>`, rewriting internal `workspace:*` specs to `workspace:<version>` so published nightlies pin matching internal versions without touching Git or the lockfile. |
 
 ## CI/CD & Publishing Pipelines
@@ -109,6 +110,13 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   validates *all* requested component names before creating directories or writing files (so one
   typo leaves output untouched), skips existing files, deduplicates repeated names and printed
   peer dependencies, and exits non-zero on unknown commands or missing `-o`/`--output` values.
+
+### `@umstack/eslint-plugin` (`packages/eslint-plugin/`)
+- Seven rules for applications that import `@umstack/react`, `@umstack/remix` or `@umstack/solid`; no
+  Vue, Svelte, Angular or `um-*` coverage. Rules stay silent when a file does not show enough.
+- Depends on adapter contracts: dialog title parts, close callbacks, `Button`'s default type and Remix
+  construction-time `setup`. Change the matching rule when one of them changes
+  ([2026-12-24-eslint-plugin.md](../decisions/2026-12-24-eslint-plugin.md)).
 
 ### `playground` (`playground/`)
 - Private Vite 8 multi-framework demo & EN/UK documentation site (`pnpm dev`, port `3000`;

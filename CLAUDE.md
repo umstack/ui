@@ -16,6 +16,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 - `packages/svelte/` — `@umstack/svelte`: Svelte 5 adapter (native HTML, runes, `$bindable`, `$effect`)
 - `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates
 - `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/AGENTS.md](packages/mcp/AGENTS.md), [README](packages/mcp/README.md))
+- `packages/eslint-plugin/` — `@umstack/eslint-plugin`: ESLint rules for applications using the React, Remix and Solid adapters ([packages/eslint-plugin/AGENTS.md](packages/eslint-plugin/AGENTS.md))
 - `skills/` — distributable consumer skills (`umstack-components`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))
 - `playground/` — interactive catalog and multi-framework demos (`pnpm dev`, port 3000)
 - Additional area guides (each paired with a `@AGENTS.md` shim): [packages/core/src/css/AGENTS.md](packages/core/src/css/AGENTS.md), [packages/core/test-support/AGENTS.md](packages/core/test-support/AGENTS.md), [docs/AGENTS.md](docs/AGENTS.md), [scripts/AGENTS.md](scripts/AGENTS.md), [e2e/AGENTS.md](e2e/AGENTS.md), [.github/AGENTS.md](.github/AGENTS.md). Contributor skills, read-only reviewers, and hooks live in `.claude/`; [llms.txt](llms.txt) indexes guides for agents without MCP access.
@@ -31,7 +32,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 ```sh
 pnpm build                    # Build all packages + scripts/check-package-exports.mjs
 pnpm typecheck                # Build @umstack/core first, then typecheck all packages
-pnpm test                     # Run test scripts across all 11 workspace packages
+pnpm test                     # Run test scripts across all 12 workspace packages
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)

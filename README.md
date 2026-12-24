@@ -43,6 +43,7 @@ the playground; `pnpm dev` alone does not build them.
 | `@umstack/angular` | Angular adapter | [Angular](packages/angular/AGENTS.md) |
 | `@umstack/cli` | Copies the Remix `counter` and `toggle` starter templates | [CLI](packages/cli/AGENTS.md) |
 | `@umstack/mcp` | Read-only component discovery, source, and integration guidance for agents | [MCP](packages/mcp/README.md) |
+| `@umstack/eslint-plugin` | ESLint rules for umstack mistakes TypeScript accepts, in React, Remix and Solid | [ESLint plugin](packages/eslint-plugin/README.md) |
 | `playground` | Interactive component catalog and usage guide | [Playground](playground/AGENTS.md) |
 
 ## Use components in an application
@@ -165,6 +166,12 @@ for Codex or `.claude/skills/` for Claude Code. In this checkout they live under
 skills, the MCP snapshot, and installed components aligned with the same release.
 See the [MCP README](packages/mcp/README.md) for client configuration, installation,
 and all available tools. The server supplies guidance and does not modify apps.
+
+## ESLint plugin
+
+`@umstack/eslint-plugin` reports mistakes that TypeScript accepts, such as an icon-only
+button without a name or a dialog that cannot be closed. It checks React, Remix and
+Solid files. See the [rule list and setup](packages/eslint-plugin/README.md).
 
 ## Development and verification
 

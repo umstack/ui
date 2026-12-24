@@ -18,6 +18,7 @@ How the packages fit together:
    └─ playground        live catalog of all components
 @umstack/mcp       read-only component catalog for coding agents
 @umstack/cli       copies two Remix starter templates
+@umstack/eslint-plugin     lint rules for applications that use the React, Remix or Solid adapter
 ```
 
 The styles follow the look of `umsystem-ui`. Sibling web applications are possible users, but nothing
