@@ -132,6 +132,9 @@ A release then needs these steps, on an up-to-date `main`:
 notes are still waiting in `.changeset/`, or when `CHANGELOG.md` has no section for the version. A
 manual dry run only warns about the last two.
 
+The first public release follows the same steps, so it gets the version its notes produce. `0.1.0`
+is the unpublished starting point; do not tag it.
+
 For a release candidate, run `pnpm changeset pre enter rc` before step 2. Versions become
 `0.2.0-rc.0`, `0.2.0-rc.1` and so on, and publish under `next`. Run `pnpm changeset pre exit` before
 step 2 for the final `0.2.0`; its changelog section repeats the notes of all its candidates.

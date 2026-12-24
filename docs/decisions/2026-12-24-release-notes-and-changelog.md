@@ -19,6 +19,20 @@ Date: 2026-12-24
   READMEs and agent guides do not count as package changes. `pnpm changeset --empty` says "no release
   needed". Only a broken note fails the job, because it would also break the next release.
 
+## Follow-up choices
+
+The owner left these three choices to the agent on 2026-12-24.
+
+- **The first public release takes the version its notes produce.** `0.1.0` stays the unpublished
+  starting point. Tagging it would mean releasing before any note is waiting, and its changelog
+  section could not say what changed.
+- **A missing note stays a warning.** Much work reaches `main` through local merges that never run the
+  pull request job, so blocking would add friction without closing that gap. Reconsider it if a
+  release goes out with a visible change missing from the changelog.
+- **umstack stays on `0.x` for now.** Breaking changes remain `minor` notes. Consider `1.0.0` once the
+  packages are public and two releases in a row need no breaking change. The owner still confirms
+  that move, because a published version cannot be taken back.
+
 ## Reasoning and boundaries
 
 - Changesets writes one changelog per package by default. With ten packages in lockstep, one note
