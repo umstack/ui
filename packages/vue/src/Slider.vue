@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/slider'
 import { mergeAriaIds, progressPercent } from '@umstack/core'
-import { computed, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, watchEffect } from 'vue'
 import type { SemanticColor, Size } from '@umstack/core/types'
 
 const fieldId = useId()
@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<{
   min?: number
   max?: number
   step?: number
+  defaultValue?: number
   label?: string
   showValue?: boolean
   disabled?: boolean
@@ -29,12 +30,40 @@ const props = withDefaults(defineProps<{
   step: 1,
 })
 
-const resolvedValue = computed(() => {
-  const val = model.value ?? props.min
-  return Math.min(props.max, Math.max(props.min, val))
-})
+const inputRef = ref<HTMLInputElement | null>(null)
+const initial = props.defaultValue ?? model.value ?? props.min
 
+function clamp(v: number): number {
+  return Math.min(props.max, Math.max(props.min, v))
+}
+
+const resolvedValue = computed(() => clamp(model.value ?? initial))
 const pct = computed(() => progressPercent(resolvedValue.value, props.min, props.max))
+
+function sync() {
+  const input = inputRef.value
+  if (!input) return
+  input.defaultValue = String(clamp(initial))
+  input.value = String(resolvedValue.value)
+}
+
+watchEffect(sync, { flush: 'post' })
+
+let cleanup = () => {}
+onMounted(() => {
+  sync()
+  const form = inputRef.value?.form
+  if (!form) return
+  let active = true
+  const onReset = (event: Event) => queueMicrotask(() => {
+    if (!active || event.defaultPrevented) return
+    model.value = clamp(initial)
+    sync()
+  })
+  form.addEventListener('reset', onReset)
+  cleanup = () => { active = false; form.removeEventListener('reset', onReset) }
+})
+onUnmounted(() => cleanup())
 
 function onInput(event: Event) {
   model.value = Number((event.target as HTMLInputElement).value)
@@ -53,17 +82,18 @@ function onInput(event: Event) {
       <span v-if="showValue" class="slider-value">{{ resolvedValue }}</span>
     </div>
     <input
-        :id="fieldId"
-        :aria-label="ariaLabel"
-        :aria-labelledby="ariaLabelledby"
-        :aria-describedby="mergeAriaIds(ariaDescribedby)"
+      ref="inputRef"
+      :id="fieldId"
+      :aria-label="ariaLabel"
+      :aria-labelledby="ariaLabelledby"
+      :aria-describedby="mergeAriaIds(ariaDescribedby)"
       class="slider-input"
       type="range"
       :name="name"
-      :value="resolvedValue"
       :min="min"
       :max="max"
       :step="step"
+      :value="resolvedValue"
       :disabled="disabled"
       :style="{ '--slider-percent': `${pct}%` }"
       @input="onInput"

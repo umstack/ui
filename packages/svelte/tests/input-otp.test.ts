@@ -47,3 +47,63 @@ it('moves focus to the next cell after a digit', async () => {
   expect(document.activeElement).toBe(cells[1])
   await unmount(app)
 })
+
+it('preserves later digit positions when clearing a middle cell', async () => {
+  const { cells, app } = render({})
+  cells[1]!.value = ''
+  cells[1]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+  expect(cells.map(cell => cell.value)).toEqual(['1', '', '3', '4', '', ''])
+
+  cells[2]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))
+  flushSync()
+  expect(cells.map(cell => cell.value)).toEqual(['1', '', '', '4', '', ''])
+  await unmount(app)
+})
+
+it('distributes multi-digit autofill across cells and submits via FormData when named', async () => {
+  const form = document.createElement('form')
+  document.body.append(form)
+  const app = mount(InputOTP, { target: form, props: { name: 'code', length: 6, value: '' } })
+  flushSync()
+
+  const cells = [...form.querySelectorAll<HTMLInputElement>('input.input-otp-cell')]
+  cells[0]!.value = '654321'
+  cells[0]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+
+  expect(cells.map(cell => cell.value)).toEqual(['6', '5', '4', '3', '2', '1'])
+  expect(new FormData(form).get('code')).toBe('654321')
+  await unmount(app)
+})
+
+it('calls onComplete once when all digits are entered and again only after the code changes', async () => {
+  const container = document.createElement('div')
+  document.body.append(container)
+  const completed: string[] = []
+  const app = mount(InputOTP, {
+    target: container,
+    props: { length: 4, value: '123', onComplete: (code: string) => completed.push(code) },
+  })
+  flushSync()
+
+  const cells = [...container.querySelectorAll<HTMLInputElement>('input.input-otp-cell')]
+  cells[3]!.value = '4'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+  expect(completed).toEqual(['1234'])
+
+  // Pasting the same complete code must not invoke onComplete twice.
+  paste(cells[0]!, '1234')
+  expect(completed).toEqual(['1234'])
+
+  // Deleting a digit and entering a new final digit invokes onComplete again.
+  cells[3]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))
+  flushSync()
+  cells[3]!.value = '9'
+  cells[3]!.dispatchEvent(new Event('input', { bubbles: true }))
+  flushSync()
+  expect(completed).toEqual(['1234', '1239'])
+
+  await unmount(app)
+})

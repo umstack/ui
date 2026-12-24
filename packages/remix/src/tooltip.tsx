@@ -46,6 +46,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
   let focusFrame: number | undefined
   let disabled = false
   let describe: (() => void) | undefined
+  let describedTrigger: HTMLElement | undefined
   let hovered = false
   let escape: AbortController | undefined
 
@@ -120,10 +121,19 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
   function cleanup() {
     describe?.()
     describe = undefined
+    describedTrigger = undefined
     clearShowTimeout()
     clearHideTimeout()
     clearFocusFrame()
     closeTooltip()
+  }
+
+  function syncDescription() {
+    const wantTrigger = !disabled ? triggerEl : undefined
+    if (wantTrigger === describedTrigger) return
+    describe?.()
+    describe = wantTrigger ? describeTooltipTrigger(wantTrigger, id) : undefined
+    describedTrigger = wantTrigger
   }
 
   return () => {
@@ -135,10 +145,7 @@ export function Tooltip(handle: Handle<TooltipProps & { setup?: TooltipSetup }>)
   } = handle.props
 
     disabled = isDisabled
-    handle.queueTask(() => {
-      describe?.()
-      describe = triggerEl && !disabled ? describeTooltipTrigger(triggerEl, id) : undefined
-    })
+    handle.queueTask(syncDescription)
     if (disabled) {
       hovered = false
       clearShowTimeout()

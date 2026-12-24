@@ -30,7 +30,7 @@ export function CopyButton(p: CopyButtonProps) {
   }, [])
   useLayoutEffect(() => {
     controller.current?.sync()
-  })
+  }, [p.text, p.disabled, p.resetDelay])
   const status = state
   const copy = () => controller.current?.copy()
   const feedback =

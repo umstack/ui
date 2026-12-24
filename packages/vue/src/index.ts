@@ -41,6 +41,7 @@ export { Table, TableHeader, TableColumn, TableBody, TableRow, TableCell, TableF
 export { Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenuToggle, NavbarMenu } from './navbar'
 
 export { Popover } from './popover'
+export type { PopoverRole, OverlayTriggerAttrs, OverlayTriggerSlotProps } from './popover'
 export { Tooltip } from './tooltip'
 export { Dropdown, DropdownItem } from './dropdown'
 export { Select } from './select'
@@ -50,7 +51,17 @@ export { Drawer, DrawerHeader, DrawerBody, DrawerFooter } from './drawer'
 export { AlertDialog, AlertDialogHeader, AlertDialogHeading, AlertDialogBody, AlertDialogFooter, AlertDialogIcon } from './alert-dialog'
 export { Listbox, ListboxItem, ListboxSection } from './listbox'
 export { Menu, MenuItem, MenuSection, MenuDivider } from './menu'
-export { ToastRegion, Toast } from './toast'
+export { ToastRegion, Toast, Toaster, createToastQueue, useToast } from './toast'
+export type {
+  ToastContent,
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+} from './toast'
 
 export type {
   ButtonVariant,

@@ -1,7 +1,17 @@
 <script lang="ts">
   import '@umstack/core/css/popover'
+  import '@umstack/core/css/button'
+  import { controlledDismiss } from '@umstack/core'
   import type { PopoverPlacement } from '@umstack/core/types'
-  import { untrack, type Snippet } from 'svelte'
+  import { onMount, untrack, type Snippet } from 'svelte'
+  import { createAttachmentKey, type Attachment } from 'svelte/attachments'
+  import {
+    hidePopup,
+    resolveAriaHasPopup,
+    showPopup,
+    type OverlayTriggerProps,
+    type PopoverRole,
+  } from './overlay.js'
 
   interface Props {
     id?: string
@@ -9,75 +19,138 @@
     defaultOpen?: boolean
     placement?: PopoverPlacement
     showArrow?: boolean
-    role?: 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
+    role?: PopoverRole
     disableAnimation?: boolean
-    trigger?: Snippet
+    triggerAsChild?: boolean
+    trigger?: Snippet<[OverlayTriggerProps]>
     children?: Snippet
     onOpenChange?: (open: boolean) => void
   }
 
   let {
     id: propsId,
-    open = $bindable(),
+    open = $bindable<boolean | undefined>(undefined),
     defaultOpen = false,
     placement = 'bottom',
     showArrow = false,
     role = 'dialog',
     disableAnimation = false,
+    triggerAsChild = false,
     trigger,
     children,
     onOpenChange,
   }: Props = $props()
 
+  let triggerRef: HTMLElement | undefined = $state(undefined)
   let popoverRef: HTMLElement | undefined = $state(undefined)
 
   const generatedId = $props.id()
   const resolvedId = $derived(propsId || generatedId)
+  const attachmentKey = createAttachmentKey()
   const controlled = untrack(() => open !== undefined)
-  const triggerHasPopup = $derived(
-    role === 'dialog' || role === 'menu' || role === 'listbox' || role === 'tree'
-      ? role
-      : role === 'alertdialog'
-        ? 'dialog'
-        : undefined)
+  let nativeOpen = $state(untrack(() => Boolean(defaultOpen)))
+  const isOpen = $derived(controlled ? Boolean(open) : nativeOpen)
+  const triggerHasPopup = $derived(resolveAriaHasPopup(role))
+  let lastReportedOpen = untrack(() => isOpen)
+  let disposed = false
+
+  const dismiss = controlledDismiss(
+    () => [popoverRef, triggerRef],
+    () => {
+      if (controlled && open) {
+        open = false
+        onOpenChange?.(false)
+      }
+    },
+  )
+
+  onMount(() => {
+    if (!controlled && defaultOpen && popoverRef) {
+      showPopup(popoverRef, triggerRef)
+    }
+    return () => {
+      disposed = true
+      dismiss(false)
+      if (popoverRef) hidePopup(popoverRef)
+    }
+  })
 
   $effect(() => {
-    if (!popoverRef) return
-    try {
-      if ((open ?? defaultOpen) && !popoverRef.matches(':popover-open')) {
-        popoverRef.showPopover()
-      } else if (!(open ?? defaultOpen) && popoverRef.matches(':popover-open')) {
-        popoverRef.hidePopover()
-      }
-    } catch {}
+    if (!controlled || !popoverRef) return
+    if (open) showPopup(popoverRef, triggerRef)
+    else hidePopup(popoverRef)
+    dismiss(Boolean(open))
   })
 
   function handleTriggerClick(e: Event) {
-    if (!controlled) return
+    if (e.defaultPrevented || !controlled) return
     e.preventDefault()
-    open = !open
+    const next = !open
+    open = next
+    onOpenChange?.(next)
   }
 
+  const attachTrigger: Attachment<HTMLElement> = (element) => {
+    triggerRef = element
+    element.addEventListener('click', handleTriggerClick)
+    return () => {
+      element.removeEventListener('click', handleTriggerClick)
+      if (triggerRef === element) triggerRef = undefined
+    }
+  }
+
+  const triggerProps: OverlayTriggerProps = $derived({
+    type: 'button',
+    class: 'popover-trigger',
+    popovertarget: !controlled ? resolvedId : undefined,
+    'aria-controls': resolvedId,
+    'aria-haspopup': triggerHasPopup,
+    'aria-expanded': isOpen,
+    'data-open': isOpen ? 'true' : undefined,
+    [attachmentKey]: attachTrigger,
+  })
+
   function handleToggle(e: Event) {
+    if (disposed || !popoverRef) return
+    const domOpen = Boolean(popoverRef.matches(':popover-open'))
     const toggleEvent = e as ToggleEvent
-    const nextOpen = toggleEvent.newState === 'open'
-    if (controlled) open = nextOpen
-    onOpenChange?.(nextOpen)
+    const nextOpen = 'newState' in toggleEvent
+      ? toggleEvent.newState === 'open'
+      : domOpen
+    if (nextOpen !== domOpen) return
+    nativeOpen = nextOpen
+    if (controlled) {
+      if (Boolean(open) !== nextOpen) {
+        open = nextOpen
+        onOpenChange?.(nextOpen)
+      }
+    } else if (nextOpen !== lastReportedOpen) {
+      lastReportedOpen = nextOpen
+      onOpenChange?.(nextOpen)
+    }
   }
 </script>
 
 {#if trigger}
-  <button
-    type="button"
-    class="popover-trigger"
-    popovertarget={!controlled ? resolvedId : undefined}
-    aria-controls={resolvedId}
-    aria-haspopup={triggerHasPopup}
-    aria-expanded={controlled ? Boolean(open) : undefined}
-    onclick={handleTriggerClick}
-  >
-    {@render trigger()}
-  </button>
+  {#if triggerAsChild}
+    {@render trigger(triggerProps)}
+  {:else}
+    <button
+      bind:this={triggerRef}
+      type="button"
+      class="popover-trigger btn"
+      data-variant="flat"
+      data-color="default"
+      popovertarget={!controlled ? resolvedId : undefined}
+      aria-controls={resolvedId}
+      aria-haspopup={triggerHasPopup}
+      aria-expanded={isOpen}
+      data-open={isOpen ? 'true' : undefined}
+      onclick={handleTriggerClick}
+    >
+      {@render trigger(triggerProps)}
+    </button>
+  {/if}
 {/if}
 <div
   bind:this={popoverRef}

@@ -1,5 +1,5 @@
 import '@umstack/core/css/spinner'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
 import type { Ref } from 'react'
 

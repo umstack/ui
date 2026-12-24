@@ -6,11 +6,20 @@ import {
   Announcer,
   bindHotkey,
   CopyController,
+  createStoredPreference,
   Debouncer,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  ElementSize,
+  StoredPreferenceOptions,
+  StoredPreferenceStore,
+} from '@umstack/core'
 
 export type MaybeGetter<T> = T | (() => T)
 
@@ -245,5 +254,110 @@ export function useAnnouncer(): AnnouncerHandle {
     announce(message: string, politeness?: AnnouncementPoliteness) {
       announcer?.announce(message, politeness)
     },
+  }
+}
+
+export interface StoredPreference<T> extends Readable<T> {
+  value: T
+  set: (next: T | ((previous: T) => T)) => void
+  update: (updater: (previous: T) => T) => void
+  remove: () => void
+}
+
+const UNSET = Symbol('unset')
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values. Exposes both the Svelte
+ * writable store contract (`$pref`) and a reactive `.value` property while
+ * keeping parsed object identity stable until the stored text changes.
+ */
+export function useStoredPreference<T>(
+  key: MaybeGetter<string>,
+  options: MaybeGetter<StoredPreferenceOptions<T>>,
+): StoredPreference<T> {
+  const initialOptions = untrack(() => resolve(options))
+  let lastPublished = initialOptions.defaultValue
+  let current = $state.raw<T>(lastPublished)
+  const store = writable<T>(lastPublished)
+
+  let activeKey = untrack(() => resolve(key))
+  let activeStore: StoredPreferenceStore = createStoredPreference(activeKey)
+  let lastRaw: string | null = null
+  let hasCached = false
+  let cachedParsed: T | typeof UNSET = UNSET
+
+  function publish(next: T) {
+    if (Object.is(lastPublished, next)) return
+    lastPublished = next
+    current = next
+    store.set(next)
+  }
+
+  function syncFromRaw(raw: string | null, opts: StoredPreferenceOptions<T>, forceKeyChange = false) {
+    if (!hasCached || forceKeyChange || raw !== lastRaw) {
+      lastRaw = raw
+      hasCached = true
+      cachedParsed = parseStoredPreference<T | typeof UNSET>(raw, UNSET, opts.parse)
+    }
+    publish(cachedParsed === UNSET ? opts.defaultValue : (cachedParsed as T))
+  }
+
+  function ensureStore(): StoredPreferenceStore {
+    const resolvedKey = resolve(key)
+    if (resolvedKey !== activeKey) {
+      activeKey = resolvedKey
+      activeStore = createStoredPreference(resolvedKey)
+      hasCached = false
+    }
+    return activeStore
+  }
+
+  $effect(() => {
+    const nextKey = resolve(key)
+    const opts = untrack(() => resolve(options))
+    if (nextKey !== activeKey) {
+      activeKey = nextKey
+      activeStore = createStoredPreference(nextKey)
+      hasCached = false
+    }
+    const prefStore = activeStore
+    syncFromRaw(prefStore.getSnapshot(), opts, true)
+    return prefStore.subscribe(() => {
+      syncFromRaw(prefStore.getSnapshot(), untrack(() => resolve(options)))
+    })
+  })
+
+  $effect(() => {
+    const fallback = resolve(options).defaultValue
+    if (hasCached && cachedParsed === UNSET) {
+      publish(fallback)
+    }
+  })
+
+  function setValue(next: T | ((previous: T) => T)) {
+    const prefStore = ensureStore()
+    const opts = untrack(() => resolve(options))
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(prefStore.getSnapshot(), opts.defaultValue, opts.parse))
+      : next
+    prefStore.set(serializeStoredPreference(resolved, opts.serialize))
+  }
+
+  function remove() {
+    ensureStore().remove()
+  }
+
+  return {
+    subscribe: store.subscribe,
+    get value() {
+      return current
+    },
+    set value(next: T) {
+      setValue(next)
+    },
+    set: setValue,
+    update: (updater) => setValue(updater),
+    remove,
   }
 }

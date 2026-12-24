@@ -1,5 +1,5 @@
 import '@umstack/core/css/badge'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { BadgeVariant, SemanticColor, Size, BadgePlacement, BadgeShape } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 

@@ -170,21 +170,21 @@
 		}
 	}
 
-	.date-picker-wrapper:not([data-variant]) .date-picker-field-wrapper:has([aria-invalid="true"]),
-	.date-picker-wrapper[data-variant="flat"] .date-picker-field-wrapper:has([aria-invalid="true"]),
+	.date-picker-wrapper:not([data-variant]) .date-picker-field-wrapper:is(:has(:user-invalid), :has([aria-invalid="true"])),
+	.date-picker-wrapper[data-variant="flat"] .date-picker-field-wrapper:is(:has(:user-invalid), :has([aria-invalid="true"])),
 	.date-picker-wrapper[data-invalid="true"]:not([data-variant]) .date-picker-field-wrapper,
 	.date-picker-wrapper[data-invalid="true"][data-variant="flat"] .date-picker-field-wrapper {
 		box-shadow: inset 0 0 0 2px var(--um-danger);
 	}
 
-	.date-picker-wrapper[data-variant="bordered"] .date-picker-field-wrapper:has([aria-invalid="true"]),
+	.date-picker-wrapper[data-variant="bordered"] .date-picker-field-wrapper:is(:has(:user-invalid), :has([aria-invalid="true"])),
 	.date-picker-wrapper[data-invalid="true"][data-variant="bordered"] .date-picker-field-wrapper,
-	.date-picker-wrapper[data-variant="faded"] .date-picker-field-wrapper:has([aria-invalid="true"]),
+	.date-picker-wrapper[data-variant="faded"] .date-picker-field-wrapper:is(:has(:user-invalid), :has([aria-invalid="true"])),
 	.date-picker-wrapper[data-invalid="true"][data-variant="faded"] .date-picker-field-wrapper {
 		border-color: var(--um-danger);
 	}
 
-	.date-picker-wrapper[data-variant="underlined"] .date-picker-field-wrapper:has([aria-invalid="true"]),
+	.date-picker-wrapper[data-variant="underlined"] .date-picker-field-wrapper:is(:has(:user-invalid), :has([aria-invalid="true"])),
 	.date-picker-wrapper[data-invalid="true"][data-variant="underlined"] .date-picker-field-wrapper {
 		border-bottom-color: var(--um-danger);
 	}

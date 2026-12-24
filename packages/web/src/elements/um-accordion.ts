@@ -3,6 +3,7 @@ import { CollectionState } from '@umstack/core'
 import { readStringArrayAttribute } from './attributes.js'
 
 let nextItemId = 0
+let nextAccordionId = 0
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
 export class UmAccordion extends HTMLElement {
@@ -12,6 +13,7 @@ export class UmAccordion extends HTMLElement {
   ]
 
   private _el: HTMLElement | null = null
+  private readonly _groupName = `um-accordion-${++nextAccordionId}`
   private readonly _state = new CollectionState()
   private readonly _seeded = new WeakSet<HTMLDetailsElement>()
   private _selectedKeys: string[] | undefined
@@ -123,9 +125,16 @@ export class UmAccordion extends HTMLElement {
     for (const child of Array.from(this.childNodes)) if (child !== this._el) this._el.appendChild(child)
     const items = this._refresh()
     const selected = new Set(this._state.selectedKeys)
+    const controlled = this._selectedKeys !== undefined || this.hasAttribute('selected-keys')
+    const nativeExclusive = !controlled && this.getAttribute('selection-mode') === 'single'
     for (const item of items) {
       const disabled = this._state.isDisabled(item.dataset.key!)
       const open = selected.has(item.dataset.key!)
+      if (nativeExclusive && !disabled) {
+        if (item.getAttribute('name') !== this._groupName) item.setAttribute('name', this._groupName)
+      } else if (item.hasAttribute('name')) {
+        item.removeAttribute('name')
+      }
       if (item.open !== open) item.open = open
       const trigger = item.querySelector<HTMLElement>(':scope > .accordion-trigger')!
       trigger.setAttribute('aria-expanded', String(open))
@@ -161,6 +170,7 @@ export class UmAccordion extends HTMLElement {
   }
 
   private _handleKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
     const trigger = event.target as Element
     if (!(trigger instanceof HTMLElement) || !trigger.matches('.accordion-trigger') || !this._owns(trigger)) return
     const triggers = Array.from(this._el!.querySelectorAll<HTMLElement>('.accordion-trigger'))

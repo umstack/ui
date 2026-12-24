@@ -40,7 +40,7 @@ export function Select(props: SelectProps) {
   }))
   const selectRef = useRef<HTMLSelectElement>(null)
   useLayoutEffect(() => controller.connect(selectRef.current!), [controller])
-  useLayoutEffect(() => controller.sync())
+  useLayoutEffect(() => controller.sync(), [controller, props.value, props.options, props.disabled])
   const id = useId()
   const helperId = `${id}-helper`
   const { label, name, placeholder, description, errorMessage, disabled, required, options = [],

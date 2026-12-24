@@ -98,11 +98,13 @@ describe('UmProgressCircle', () => {
     document.body.appendChild(el)
 
     const offset25 = CIRCUMFERENCE - (25 / 100) * CIRCUMFERENCE
-    let fill = el.querySelector('.progress-circle-fill') as SVGCircleElement
+    const progress = el.querySelector('progress')
+    const fill = el.querySelector('.progress-circle-fill') as SVGCircleElement
     expect(fill.getAttribute('stroke-dashoffset')).toBe(String(offset25))
 
     el.setAttribute('value', '75')
-    fill = el.querySelector('.progress-circle-fill') as SVGCircleElement
+    expect(el.querySelector('progress')).toBe(progress)
+    expect(el.querySelector('.progress-circle-fill')).toBe(fill)
     const offset75 = CIRCUMFERENCE - (75 / 100) * CIRCUMFERENCE
     expect(fill.getAttribute('stroke-dashoffset')).toBe(String(offset75))
 

@@ -294,3 +294,19 @@ it('hydrates server-rendered Button cleanly in StrictMode', async () => {
   await act(() => { ssrButton.click() })
   expect(onClick).toHaveBeenCalledOnce()
 })
+
+it('keeps ButtonGroup context stable across rerenders when group props do not change', async () => {
+  let childRenders = 0
+  function TrackedButton() {
+    childRenders++
+    return <Button>Save</Button>
+  }
+  const child = <TrackedButton />
+  const { render } = await mount(
+    <ButtonGroup color="primary" size="sm" data-tick="0">{child}</ButtonGroup>,
+  )
+  const afterMount = childRenders
+  await render(<ButtonGroup color="primary" size="sm" data-tick="1">{child}</ButtonGroup>)
+  await render(<ButtonGroup color="primary" size="sm" data-tick="2">{child}</ButtonGroup>)
+  expect(childRenders).toBe(afterMount)
+})

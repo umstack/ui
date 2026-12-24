@@ -22,14 +22,13 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useMemo,
   useRef,
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
   type Ref,
 } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export type {
   ToastQueue,
@@ -123,14 +122,14 @@ function ToastView({
 }: InternalToastProps) {
   const activeDuration = duration !== undefined && Number.isFinite(duration) && duration > 0 ? duration : 0
   const toastRef = useRef<HTMLDivElement>(null)
-  const setRef = useMemo(() => mergeRefs(toastRef, ref), [ref])
+  const setRef = useMergedRef(toastRef, ref)
   const timerRef = useRef<ToastTimer | null>(null)
   const onCloseRef = useRef(onClose)
   const closedRef = useRef(false)
 
   useEffect(() => {
     onCloseRef.current = onClose
-  })
+  }, [onClose])
 
   const triggerClose = useCallback(() => {
     if (closedRef.current) return
@@ -235,7 +234,7 @@ export function Toaster({
   )
 
   const regionRef = useRef<HTMLDivElement>(null)
-  const setRegionRef = useMemo(() => mergeRefs(regionRef, ref), [ref])
+  const setRegionRef = useMergedRef(regionRef, ref)
   const previousFocusRef = useRef<HTMLElement | null>(null)
   const focusedToastRef = useRef<{ id: string; index: number } | null>(null)
   const pendingFocusRef = useRef<{ index: number } | null>(null)

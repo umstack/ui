@@ -22,7 +22,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 import { observeFormReset } from './form-reset.js'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/date-input'
 
 export interface DateInputProps extends DateFieldOptions {
@@ -229,9 +229,11 @@ export function DateInput(props: DateInputProps) {
     </label>
   ) : null
 
+  const setRootRef = useMergedRef(rootRef, ref)
+
   return (
     <div
-      ref={mergeRefs(rootRef, ref)}
+      ref={setRootRef}
       className={cls('date-input date-picker-wrapper', className)}
       data-variant={variant}
       data-color={color}

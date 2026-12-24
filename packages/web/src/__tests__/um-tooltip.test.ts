@@ -65,4 +65,27 @@ describe('UmTooltip', () => {
 
     el.remove()
   })
+
+  it('retains its trigger description observer across content and placement updates', () => {
+    const OrigMO = globalThis.MutationObserver
+    let created = 0
+    globalThis.MutationObserver = class extends OrigMO {
+      constructor(cb: MutationCallback) { super(cb); created++ }
+    } as typeof MutationObserver
+    try {
+      const el = document.createElement('um-tooltip') as UmTooltip
+      el.setAttribute('content', 'Initial')
+      el.innerHTML = '<button>Trigger</button>'
+      document.body.appendChild(el)
+      expect(created).toBe(1)
+      created = 0
+      el.setAttribute('content', 'Updated')
+      el.setAttribute('placement', 'bottom')
+      el.setAttribute('color', 'primary')
+      expect(created).toBe(0)
+      el.remove()
+    } finally {
+      globalThis.MutationObserver = OrigMO
+    }
+  })
 })

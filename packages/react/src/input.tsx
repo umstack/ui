@@ -1,5 +1,5 @@
 import '@umstack/core/css/input'
-import { cls, mergeAriaIds, xIcon } from '@umstack/core'
+import { mergeAriaIds, xIcon } from '@umstack/core'
 import type {
   InputVariant,
   SemanticColor,
@@ -9,7 +9,6 @@ import type {
   ValidationState,
 } from '@umstack/core'
 import {
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -20,11 +19,61 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
+import { cls } from './cls.js'
 import { observeFormReset } from './form-reset.js'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import { setNativeValue } from './native-value.js'
 
 const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
+const CLEAR_ICON = (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d={xIcon} />
+  </svg>
+)
+
+const EYE_OFF_ICON = (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+    <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+    <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+    <path d="m2 2 20 20" />
+  </svg>
+)
+
+const EYE_ICON = (
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+
+const preventMouseDown = (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault()
+const noopChange = () => {}
 
 type NativeInputAttributes = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -130,7 +179,7 @@ export function Input({
   const inputId = id ?? generatedId
   const helperId = `${inputId}-helper`
   const internalInputRef = useRef<HTMLInputElement>(null)
-  const setInputRef = mergeRefs(internalInputRef, inputRef)
+  const setInputRef = useMergedRef(internalInputRef, inputRef)
 
   const [revealed, setRevealed] = useState(false)
   const pendingSelectionRef = useRef<PendingSelection | null>(null)
@@ -145,7 +194,9 @@ export function Input({
   const resolvedType = canReveal && revealed ? 'text' : type
   const hasHelper = Boolean(errorMessage || description)
 
+  const isControlled = value !== undefined
   useEffect(() => {
+    if (!isControlled) return
     const form = internalInputRef.current?.form
     if (!form) return
     return observeFormReset(form, () => {
@@ -153,7 +204,7 @@ export function Input({
         internalInputRef.current.value = controlledValueRef.current
       }
     })
-  }, [])
+  }, [isControlled])
 
   useIsomorphicLayoutEffect(() => {
     const pending = pendingSelectionRef.current
@@ -167,33 +218,36 @@ export function Input({
     }
   }, [revealed])
 
-  const handleChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      onChange?.(e)
-      onValueChange?.(e.target.value)
-    },
-    [onChange, onValueChange],
-  )
-
-  const handleClear = useCallback(() => {
-    const input = internalInputRef.current
-    if (!input || input.disabled || input.readOnly) return
-    setNativeValue(input, '')
-    input.focus()
-    onClear?.()
-  }, [onClear])
-
-  const handleToggleReveal = useCallback(() => {
-    const input = internalInputRef.current
-    if (input) {
-      pendingSelectionRef.current = {
-        start: input.selectionStart,
-        end: input.selectionEnd,
-        direction: input.selectionDirection,
+  const handleChange = onValueChange
+    ? (e: ChangeEvent<HTMLInputElement>) => {
+        onChange?.(e)
+        onValueChange(e.target.value)
       }
-    }
-    setRevealed((prev) => !prev)
-  }, [])
+    : (onChange ?? (isControlled ? noopChange : undefined))
+
+  const handleClear = showClearButton
+    ? () => {
+        const input = internalInputRef.current
+        if (!input || input.disabled || input.readOnly) return
+        setNativeValue(input, '')
+        input.focus()
+        onClear?.()
+      }
+    : undefined
+
+  const handleToggleReveal = canReveal
+    ? () => {
+        const input = internalInputRef.current
+        if (input) {
+          pendingSelectionRef.current = {
+            start: input.selectionStart,
+            end: input.selectionEnd,
+            direction: input.selectionDirection,
+          }
+        }
+        setRevealed((prev) => !prev)
+      }
+    : undefined
 
   const labelEl = label ? (
     <label htmlFor={inputId} className="input-label">{label}</label>
@@ -242,7 +296,11 @@ export function Input({
             pattern={pattern}
             aria-label={ariaLabel}
             aria-labelledby={ariaLabelledby}
-            aria-describedby={mergeAriaIds(ariaDescribedby, hasHelper ? helperId : undefined)}
+            aria-describedby={
+              ariaDescribedby && hasHelper
+                ? mergeAriaIds(ariaDescribedby, helperId)
+                : (ariaDescribedby || (hasHelper ? helperId : undefined))
+            }
             aria-invalid={ariaInvalid ?? (isInvalid || undefined)}
             onChange={handleChange}
           />
@@ -254,17 +312,7 @@ export function Input({
               tabIndex={-1}
               onClick={handleClear}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={xIcon} />
-              </svg>
+              {CLEAR_ICON}
             </button>
           )}
           {canReveal && (
@@ -273,38 +321,10 @@ export function Input({
               className="input-reveal-btn"
               aria-label={revealLabel}
               aria-pressed={revealed}
-              onMouseDown={(e) => e.preventDefault()}
+              onMouseDown={preventMouseDown}
               onClick={handleToggleReveal}
             >
-              {revealed ? (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
-                  <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
-                  <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
-                  <path d="m2 2 20 20" />
-                </svg>
-              ) : (
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-              )}
+              {revealed ? EYE_OFF_ICON : EYE_ICON}
             </button>
           )}
           {endContent}

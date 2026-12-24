@@ -91,11 +91,19 @@ it('distributes multi-digit one-time-code autofill forward and fires onComplete 
     onComplete,
   })
   expect(container.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Verification code')
+  expect(cells[0]!.autocomplete).toBe('one-time-code')
+  expect(cells[0]!.maxLength).toBe(6)
+  expect(cells.slice(1).every(cell => cell.maxLength === 1 && cell.autocomplete === 'off')).toBe(true)
 
   setCellInput(cells[0]!, '123456')
   expect(values()).toEqual(['1', '2', '3', '4', '5', '6'])
   expect(onChange).toHaveBeenCalledExactlyOnceWith('123456')
   expect(onComplete).toHaveBeenCalledExactlyOnceWith('123456')
+
+  // Non-digit appended in cell 0 is rejected without leaving multi-char text in cell 0
+  setCellInput(cells[0]!, '1a')
+  expect(values()).toEqual(['1', '2', '3', '4', '5', '6'])
+  expect(onChange).toHaveBeenCalledTimes(1)
 
   // Re-pasting the identical completed code does not re-fire onComplete
   paste(cells[0]!, '123456')

@@ -3,7 +3,7 @@ import { describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 
 import '@umstack/core/css/tooltip'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core/types'
-import { ref, onUnmounted, useId, watchEffect } from 'vue'
+import { computed, onUnmounted, ref, useId, watchEffect } from 'vue'
 
 const props = withDefaults(defineProps<{
   content: string
@@ -26,8 +26,8 @@ const autoId = useId()
 const id = `tooltip-${autoId}`
 const anchorName = `--tooltip-anchor-${autoId}`
 
-const side = tooltipPlacementSide(props.placement)
-const offset = props.showArrow ? 7 : 3
+const side = computed(() => tooltipPlacementSide(props.placement))
+const offset = computed(() => (props.showArrow ? 7 : 3))
 
 const tooltipRef = ref<HTMLElement | null>(null)
 const triggerRef = ref<HTMLElement | null>(null)

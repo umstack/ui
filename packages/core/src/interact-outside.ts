@@ -1,3 +1,49 @@
+import { callListener } from './call-listener.js'
+
+interface OutsideEntry {
+  elements: () => Iterable<Element | null | undefined>
+  listener: (event: PointerEvent) => void
+  startedOutside: boolean
+}
+
+interface DocumentOutsideRegistry {
+  entries: Set<OutsideEntry>
+  controller: AbortController
+}
+
+const registries = new WeakMap<Document, DocumentOutsideRegistry>()
+
+function isOutside(entry: OutsideEntry, path: EventTarget[]): boolean {
+  for (const element of entry.elements()) if (element && path.includes(element)) return false
+  return true
+}
+
+function getRegistry(doc: Document): DocumentOutsideRegistry {
+  let registry = registries.get(doc)
+  if (registry) return registry
+  const entries = new Set<OutsideEntry>()
+  const controller = new AbortController()
+  const options = { capture: true, signal: controller.signal }
+  doc.addEventListener('pointerdown', event => {
+    const path = event.composedPath()
+    for (const entry of entries) entry.startedOutside = isOutside(entry, path)
+  }, options)
+  doc.addEventListener('pointercancel', () => {
+    for (const entry of entries) entry.startedOutside = false
+  }, options)
+  doc.addEventListener('pointerup', event => {
+    const path = event.composedPath()
+    for (const entry of [...entries]) {
+      const outside = entry.startedOutside && isOutside(entry, path)
+      entry.startedOutside = false
+      if (outside && entries.has(entry)) callListener(entry.listener, event)
+    }
+  }, options)
+  registry = { entries, controller }
+  registries.set(doc, registry)
+  return registry
+}
+
 /**
  * Report a completed press outside every given element. A press that starts or
  * ends inside, or turns into a scroll, is ignored. Pass the trigger along with
@@ -9,20 +55,15 @@ export function observeInteractOutside(
   listener: (event: PointerEvent) => void,
 ): () => void {
   if (typeof document === 'undefined') return () => {}
-  let startedOutside = false
-  const isOutside = (event: Event) => {
-    const path = event.composedPath()
-    for (const element of elements()) if (element && path.includes(element)) return false
-    return true
+  const doc = document
+  const registry = getRegistry(doc)
+  const entry: OutsideEntry = { elements, listener, startedOutside: false }
+  registry.entries.add(entry)
+  return () => {
+    registry.entries.delete(entry)
+    if (registry.entries.size === 0) {
+      registry.controller.abort()
+      if (registries.get(doc) === registry) registries.delete(doc)
+    }
   }
-  const controller = new AbortController()
-  const options = { capture: true, signal: controller.signal }
-  document.addEventListener('pointerdown', event => { startedOutside = isOutside(event) }, options)
-  document.addEventListener('pointercancel', () => { startedOutside = false }, options)
-  document.addEventListener('pointerup', event => {
-    const outside = startedOutside && isOutside(event)
-    startedOutside = false
-    if (outside) listener(event)
-  }, options)
-  return () => controller.abort()
 }

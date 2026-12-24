@@ -1,5 +1,5 @@
 import '@umstack/core/css/image'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Shadow, Radius } from '@umstack/core'
 import { useState, useCallback, type Ref } from 'react'
 

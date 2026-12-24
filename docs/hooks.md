@@ -16,7 +16,7 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 | Border-box size measurement | `observeElementSize` | `useElementSize` / `injectElementSize` |
 | Screen-reader announcements | `Announcer` | `useAnnouncer` / `injectAnnouncer` |
 | Media queries & reduced motion | `createMediaQuery` | `useMediaQuery`, `useReducedMotion` / `injectMediaQuery`, `injectReducedMotion` |
-| Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Solid) / `injectStoredPreference` (Angular) |
+| Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Vue, Svelte, Solid) / `injectStoredPreference` (Angular) |
 
 ---
 
@@ -880,7 +880,7 @@ Call `injectMediaQuery(query, fallback?)` or `injectReducedMotion()` in an Angul
 
 ## Stored preferences (`useStoredPreference` / `injectStoredPreference`)
 
-> **Adapter availability:** `useStoredPreference` is available in **`@umstack/react`** and **`@umstack/solid`**; `injectStoredPreference` is available in **`@umstack/angular`**. The underlying framework-free `createStoredPreference` store lives in `@umstack/core` so the remaining adapters can adopt it later.
+> **Adapter availability:** `useStoredPreference` is available in `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, and `@umstack/solid`; `injectStoredPreference` is available in `@umstack/angular`. The underlying framework-free `createStoredPreference` store lives in `@umstack/core`.
 
 `useStoredPreference(key, { defaultValue, parse?, serialize? })` (and Angular's `injectStoredPreference`) reads and writes a `localStorage`-backed value:
 
@@ -960,3 +960,45 @@ export class SidebarToggle {
   })
 }
 ```
+
+### Vue
+
+```vue
+<script setup lang="ts">
+import { useStoredPreference } from '@umstack/vue'
+
+const { value: collapsed, setValue: setCollapsed } = useStoredPreference('sidebar-collapsed', {
+  defaultValue: false,
+  parse: raw => raw === 'true',
+  serialize: value => String(value),
+})
+</script>
+
+<template>
+  <button type="button" @click="setCollapsed(prev => !prev)">
+    {{ collapsed ? 'Expand' : 'Collapse' }}
+  </button>
+</template>
+```
+
+`value` is a writable computed ref that keeps parsed object identity until the stored text changes; `setValue(prev => next)` performs synchronous functional updates and `remove()` clears the stored key.
+
+### Svelte
+
+```svelte
+<script lang="ts">
+  import { useStoredPreference } from '@umstack/svelte'
+
+  const collapsed = useStoredPreference('sidebar-collapsed', {
+    defaultValue: false,
+    parse: raw => raw === 'true',
+    serialize: value => String(value),
+  })
+</script>
+
+<button type="button" onclick={() => collapsed.update(prev => !prev)}>
+  {$collapsed ? 'Expand' : 'Collapse'}
+</button>
+```
+
+The returned object implements Svelte's writable store contract (`$collapsed`, `set`, `update`, `remove`) and exposes a reactive `.value` property backed by `$state.raw` so parsed objects preserve identity until the stored text changes.

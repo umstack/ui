@@ -1,5 +1,5 @@
 import '@umstack/core/css/snippet'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import { useRef, useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
 

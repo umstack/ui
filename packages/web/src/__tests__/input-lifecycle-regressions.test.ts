@@ -58,6 +58,24 @@ describe('input lifecycle regressions', () => {
     clear.click()
     expect(change).not.toHaveBeenCalled()
   })
+
+  it('preserves the input element, focus, selection, and draft across attribute updates', () => {
+    const el = mount('um-input-lifecycle', 'value="initial" label="Email"')
+    const input = el.querySelector('input')!
+    input.focus()
+    enter(input, 'user@example')
+    input.setSelectionRange(2, 6)
+    el.setAttribute('error-message', 'Invalid email')
+    el.setAttribute('label-placement', 'inside')
+    el.setAttribute('placeholder', 'you@domain.com')
+    el.setAttribute('color', 'danger')
+    expect(el.querySelector('input')).toBe(input)
+    expect(input.value).toBe('user@example')
+    expect(document.activeElement).toBe(input)
+    expect(input.selectionStart).toBe(2)
+    expect(input.selectionEnd).toBe(6)
+    expect(el.querySelector('.input-field-wrapper > .input-label')?.textContent).toBe('Email')
+  })
 })
 
 describe('OTP editing regressions', () => {

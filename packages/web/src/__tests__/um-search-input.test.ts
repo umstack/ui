@@ -163,15 +163,17 @@ describe('UmSearchInput', () => {
     const id = old.id
     el.setAttribute('description', 'Search by name')
     const input = el.querySelector('input')!
+    expect(input).toBe(old)
     expect(input.id).toBe(id)
     expect(input.value).toBe('Ada')
     expect(document.activeElement).toBe(input)
     expect(input.selectionStart).toBe(1)
     expect(input.selectionEnd).toBe(2)
-    // Detached fields no longer retain their event listeners.
-    old.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
-    expect(search).not.toHaveBeenCalled()
     vi.runAllTimers()
+    expect(values(search)).toEqual(['Ada'])
+    // Disconnected fields no longer dispatch search events.
+    el.remove()
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
     expect(values(search)).toEqual(['Ada'])
   })
 

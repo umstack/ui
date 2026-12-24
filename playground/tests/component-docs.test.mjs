@@ -52,11 +52,14 @@ test('parseComponentGuide extracts all 7 frameworks and adapter notes from gener
   assert.equal(parsed.angular.language, 'ts')
   for (const id of FRAMEWORK_IDS) assert.equal(parsed[id].registerWeb, false, `${id} button must not need @umstack/web`)
 
-  // Angular's popover example deliberately uses the Web Component.
+  // Overlays are native in every adapter; only a guide that says so is a fallback.
   const popoverDoc = readFileSync(new URL('../../docs/components/popover/AGENTS.md', import.meta.url), 'utf8')
   const popover = docs.parseComponentGuide(popoverDoc)
-  assert.equal(popover.angular.fallback, true)
-  assert.equal(popover.react.fallback, false)
+  for (const id of ['angular', 'react']) assert.equal(popover[id].fallback, false, `${id} popover must be native`)
+  const webFallback = docs.parseComponentGuide(
+    popoverDoc.replace('## Angular\n', '## Angular\n\nThis example uses the Web Component inside the framework.\n'),
+  )
+  assert.equal(webFallback.angular.fallback, true)
 })
 
 test('every registry entry resolves to valid multi-framework docs and verified package exports', () => {

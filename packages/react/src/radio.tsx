@@ -1,11 +1,11 @@
 import '@umstack/core/css/radio'
-import { cls } from '@umstack/core'
 import type { SemanticColor, Size, Orientation } from '@umstack/core'
 import {
   createContext,
   useCallback,
   useContext,
   useId,
+  useMemo,
   type ChangeEvent,
   type ReactNode,
   type Ref,
@@ -72,19 +72,22 @@ export function RadioGroup({
     [onChange, onValueChange],
   )
 
+  const contextValue = useMemo<RadioGroupContextValue>(
+    () => ({
+      name: resolvedName,
+      value,
+      defaultValue,
+      color,
+      size,
+      disabled,
+      required,
+      onChange: handleChange,
+    }),
+    [resolvedName, value, defaultValue, color, size, disabled, required, handleChange],
+  )
+
   return (
-    <RadioGroupContext
-      value={{
-        name: resolvedName,
-        value,
-        defaultValue,
-        color,
-        size,
-        disabled,
-        required,
-        onChange: handleChange,
-      }}
-    >
+    <RadioGroupContext value={contextValue}>
       <div
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
@@ -93,7 +96,7 @@ export function RadioGroup({
         aria-disabled={disabled ? 'true' : undefined}
         aria-required={required ? 'true' : undefined}
         ref={ref}
-        className={cls('radio-group', className)}
+        className={className ? `radio-group ${className}` : 'radio-group'}
         role="radiogroup"
         data-orientation={orientation}
         data-disabled={disabled ? 'true' : undefined}
@@ -148,7 +151,7 @@ export function Radio({
   return (
     <label
       ref={ref}
-      className={cls('radio', className)}
+      className={className ? `radio ${className}` : 'radio'}
       data-color={resolvedColor}
       data-size={resolvedSize}
     >

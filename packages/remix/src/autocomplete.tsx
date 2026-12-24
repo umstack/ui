@@ -77,6 +77,8 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
     if (!state) state = new AutocompleteState(options)
     else state.sync(options)
     const current = state
+    const selectedKeys = current.selectedKeys
+    const selectedSet = new Set(selectedKeys)
     const error = controller?.error ?? (props.errorMessage || (props.validationBehavior === 'aria' ? state.validationMessage : ''))
     const described = [props.description && `${id}-description`, error && `${id}-error`].filter(Boolean).join(' ') || undefined
     const view = state.window(controller?.scrollTop ?? 0)
@@ -126,16 +128,22 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
             data-virtualized={state.virtualized ? '' : undefined}>
             <div id={`${id}-listbox`} class="autocomplete-items" role="listbox" aria-label={options.label} style={{ paddingBlockStart: `${view.before}px`, paddingBlockEnd: `${view.after}px` }}>
               {[...groups].map(([section, rows]) => <div key={section ?? ''} role={section ? 'group' : undefined} aria-label={section}>
-                {rows.map(row => row.heading ? <div key={row.key} class="autocomplete-section-title" aria-hidden="true">{row.heading}</div> : (
-                  <div key={row.key} id={`${id}-option-${encodeURIComponent(row.item!.value)}`} class="autocomplete-item" role="option" data-option-key={row.item!.value}
-                    aria-label={row.item!.label} aria-selected={current.selectedKeys.includes(row.item!.value)} aria-disabled={current.isDisabled(row.item!.value)}
-                    aria-posinset={row.position} aria-setsize={view.total} data-active={current.activeKey === row.item!.value ? 'true' : undefined}
-                    data-selected={current.selectedKeys.includes(row.item!.value) ? 'true' : undefined} data-disabled={current.isDisabled(row.item!.value) ? 'true' : undefined}>
-                    {props.renderItem ? props.renderItem(row.item!, current.selectedKeys.includes(row.item!.value)) : <span class="autocomplete-item-content">{row.item!.label}
-                      {row.item!.description && <span class="autocomplete-item-description">{row.item!.description}</span>}
-                    </span>}
-                  </div>
-                ))}
+                {rows.map(row => {
+                  if (row.heading) return <div key={row.key} class="autocomplete-section-title" aria-hidden="true">{row.heading}</div>
+                  const item = row.item!
+                  const isSelected = selectedSet.has(item.value)
+                  const isDisabled = current.isDisabled(item.value)
+                  return (
+                    <div key={row.key} id={`${id}-option-${encodeURIComponent(item.value)}`} class="autocomplete-item" role="option" data-option-key={item.value}
+                      aria-label={item.label} aria-selected={isSelected} aria-disabled={isDisabled}
+                      aria-posinset={row.position} aria-setsize={view.total} data-active={current.activeKey === item.value ? 'true' : undefined}
+                      data-selected={isSelected ? 'true' : undefined} data-disabled={isDisabled ? 'true' : undefined}>
+                      {props.renderItem ? props.renderItem(item, isSelected) : <span class="autocomplete-item-content">{item.label}
+                        {item.description && <span class="autocomplete-item-description">{item.description}</span>}
+                      </span>}
+                    </div>
+                  )
+                })}
               </div>)}
             </div>
             <div class="autocomplete-empty" aria-hidden="true" hidden={!props.loading && !!view.total}>{status}</div>

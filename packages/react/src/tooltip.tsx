@@ -2,7 +2,7 @@ import '@umstack/core/css/tooltip'
 import { cls, describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core'
 import { useCallback, useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export interface TooltipProps {
   content: ReactNode
@@ -92,7 +92,7 @@ export function Tooltip({
     return triggerRef.current && !isDisabled ? describeTooltipTrigger(triggerRef.current, id) : undefined
   }, [isDisabled, id])
 
-  const setRef = mergeRefs(tooltipRef, ref)
+  const setRef = useMergedRef(tooltipRef, ref)
 
   return (
     <>

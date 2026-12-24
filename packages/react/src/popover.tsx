@@ -1,9 +1,9 @@
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
 import type { PopoverPlacement } from '@umstack/core'
-import { cls } from '@umstack/core'
-import { useId, useMemo, type AriaAttributes, type ReactNode, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useId, type AriaAttributes, type ReactNode, type Ref } from 'react'
+import { cls } from './cls.js'
+import { useMergedRef } from './merge-refs.js'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
 
 export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
@@ -58,7 +58,7 @@ export function Popover({
     onOpenChange,
   })
 
-  const setRef = useMemo(() => mergeRefs(popupRef, ref), [popupRef, ref])
+  const setRef = useMergedRef(popupRef, ref)
 
   const { element: triggerElement } = useOverlayTrigger({
     trigger,

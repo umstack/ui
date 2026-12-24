@@ -76,4 +76,22 @@ describe('UmKbd', () => {
 
     el.remove()
   })
+
+  it('preserves the kbd element and avoids nesting spans across attribute updates', () => {
+    const el = document.createElement('um-kbd') as UmKbd
+    el.setAttribute('keys', 'command')
+    el.textContent = 'K'
+    document.body.appendChild(el)
+
+    const kbd = el.querySelector('.kbd')
+    el.setAttribute('size', 'sm')
+    el.setAttribute('size', 'lg')
+    el.setAttribute('keys', 'command,shift')
+
+    expect(el.querySelector('.kbd')).toBe(kbd)
+    expect(el.querySelectorAll('span')).toHaveLength(1)
+    expect(el.querySelector('span')!.textContent).toBe('K')
+
+    el.remove()
+  })
 })

@@ -157,8 +157,12 @@ export class UmTooltip extends HTMLElement {
     const showArrow = this.hasAttribute('show-arrow')
     const disabled = this._disabled
 
-    this._describe?.()
-    this._describe = disabled ? undefined : describeTooltipTrigger(trigger, this._id)
+    if (disabled) {
+      this._describe?.()
+      this._describe = undefined
+    } else if (!this._describe) {
+      this._describe = describeTooltipTrigger(trigger, this._id)
+    }
 
     trigger.style.setProperty('anchor-name', this._anchorName)
     trigger.toggleAttribute('data-disabled', disabled)

@@ -1,5 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { TimelineItemOptions } from '@umstack/core'
 import '@umstack/core/css/timeline'
 

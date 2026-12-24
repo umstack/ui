@@ -1,11 +1,12 @@
 <script lang="ts">
   import '@umstack/core/css/button'
   import '@umstack/core/css/ripple'
-  import { cls, triggerRipple } from '@umstack/core'
+  import { triggerRipple } from '@umstack/core'
   import type { ButtonVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import type { ClassValue, HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements'
 
-  interface Props {
+  interface Props extends Omit<HTMLButtonAttributes, 'class' | 'color' | 'children' | 'onclick' | 'onpointerdown'> {
     'aria-label'?: string
     'aria-labelledby'?: string
     'aria-describedby'?: string
@@ -26,9 +27,11 @@
     value?: string
     form?: string
     title?: string
+    class?: ClassValue
     children?: Snippet
     spinner?: Snippet
     onclick?: (e: MouseEvent) => void
+    onpointerdown?: (e: PointerEvent) => void
   }
 
   let {
@@ -52,14 +55,18 @@
     value,
     form,
     title,
+    class: className,
     children,
     spinner,
     onclick,
+    onpointerdown,
+    ...rest
   }: Props = $props()
 
   let isDisabled = $derived(disabled || loading)
 
   function onPointerDown(e: PointerEvent) {
+    onpointerdown?.(e)
     if (e.button !== 0) return
     if (disableRipple || disableAnimation || isDisabled) return
     triggerRipple(e.currentTarget as HTMLElement, e)
@@ -68,11 +75,12 @@
 
 {#if href && !isDisabled}
   <a
+    {...(rest as HTMLAnchorAttributes)}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledby}
     aria-describedby={ariaDescribedby}
     {href}
-    class={cls('btn')}
+    class={['btn', className]}
     data-variant={variant}
     data-color={color}
     data-size={size}
@@ -81,6 +89,7 @@
     data-icon-only={iconOnly || undefined}
     data-disable-animation={disableAnimation || undefined}
     {title}
+    {onclick}
     onpointerdown={onPointerDown}
   >
     {#if loading && spinnerPlacement === 'start'}
@@ -93,10 +102,11 @@
   </a>
 {:else}
   <button
+    {...rest}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledby}
     aria-describedby={ariaDescribedby}
-    class={cls('btn')}
+    class={['btn', className]}
     data-variant={variant}
     data-color={color}
     data-size={size}

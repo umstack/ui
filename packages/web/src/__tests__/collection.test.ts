@@ -223,3 +223,24 @@ it('menu requests close on activation/Escape/Tab and can keep selection menus op
   item.click()
   expect(close).toHaveBeenCalledTimes(3)
 })
+
+it('uses one MutationObserver for a mounted collection with many items', () => {
+  const OrigMO = globalThis.MutationObserver
+  let created = 0
+  globalThis.MutationObserver = class extends OrigMO {
+    constructor(cb: MutationCallback) { super(cb); created++ }
+  } as typeof MutationObserver
+  try {
+    const lb = document.createElement('um-listbox')
+    for (let i = 0; i < 20; i++) {
+      const item = document.createElement('um-listbox-item')
+      item.setAttribute('value', `k-${i}`)
+      item.textContent = `Item ${i}`
+      lb.append(item)
+    }
+    document.body.append(lb)
+    expect(created).toBe(1)
+  } finally {
+    globalThis.MutationObserver = OrigMO
+  }
+})

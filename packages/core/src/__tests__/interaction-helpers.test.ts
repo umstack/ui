@@ -29,6 +29,29 @@ it('ignores drags across the boundary and presses that become scrolling', () => 
   expect(listener).toHaveBeenCalledOnce()
 })
 
+it('shares document pointer listeners across multiple observeInteractOutside registrations', () => {
+  const panel = document.createElement('div')
+  document.body.append(panel)
+  const addSpy = vi.spyOn(document, 'addEventListener')
+  const cleanups = Array.from({ length: 5 }, () => observeInteractOutside(() => [panel], vi.fn()))
+  expect(addSpy.mock.calls.filter(([type]) => type.startsWith('pointer'))).toHaveLength(3)
+  cleanups.forEach(cleanup => cleanup())
+  addSpy.mockRestore()
+})
+
+it('reports an outside press to every listener when one of them throws', () => {
+  const report = vi.fn()
+  vi.stubGlobal('reportError', report)
+  const other = vi.fn()
+  const stops = [observeInteractOutside(() => [], () => { throw new Error('broken') }), observeInteractOutside(() => [], other)]
+  document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+  document.body.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+  expect(other).toHaveBeenCalledOnce()
+  expect(report).toHaveBeenCalledExactlyOnceWith(new Error('broken'))
+  stops.forEach(stop => stop())
+  vi.unstubAllGlobals()
+})
+
 it('flushes a pending value once and drops cancelled work', () => {
   const commit = vi.fn()
   const debouncer = new Debouncer<string>(() => 200, commit)

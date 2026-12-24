@@ -127,11 +127,13 @@ describe('UmProgress', () => {
     el.setAttribute('value', '25')
     document.body.appendChild(el)
 
-    let indicator = el.querySelector('.progress-indicator') as HTMLDivElement
+    const progress = el.querySelector('progress')
+    const indicator = el.querySelector('.progress-indicator') as HTMLDivElement
     expect(indicator.style.getPropertyValue('--progress-value')).toBe('25%')
 
     el.setAttribute('value', '75')
-    indicator = el.querySelector('.progress-indicator') as HTMLDivElement
+    expect(el.querySelector('progress')).toBe(progress)
+    expect(el.querySelector('.progress-indicator')).toBe(indicator)
     expect(indicator.style.getPropertyValue('--progress-value')).toBe('75%')
 
     el.remove()

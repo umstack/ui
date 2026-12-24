@@ -2,7 +2,7 @@ import '@umstack/core/css/autocomplete'
 import { cls, mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
 import { useState, useRef, useCallback, useEffect, useId, type Ref, type ReactNode } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export interface AutocompleteProps {
   'aria-label'?: string
@@ -192,9 +192,11 @@ export function Autocomplete({
 
   const labelEl = label ? <label className="autocomplete-label" htmlFor={inputId}>{label}</label> : null
 
+  const setWrapperRef = useMergedRef(wrapperRef, ref)
+
   return (
     <div
-      ref={mergeRefs(wrapperRef, ref)}
+      ref={setWrapperRef}
       className={cls('autocomplete-wrapper', className)}
       data-variant={variant}
       data-color={color}

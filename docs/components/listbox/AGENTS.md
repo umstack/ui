@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the collection an accessible name and keep option content noninteractive. Web and Remix use stable values for selection and built-in keyboard navigation. The other adapter examples show option state and structure. For a standard single-choice field, prefer Select and its native form behavior.
+Give the collection an accessible name and keep option content noninteractive. Web, Remix and React use stable values for selection and built-in keyboard navigation. The other adapter examples show option state and structure. For a standard single-choice field, prefer Select and its native form behavior.
 
 ## Web Components
 
@@ -59,8 +59,8 @@ export function Example() {
     <>
       <Listbox aria-label="Course" selectionMode="single">
         <ListboxSection title="Computer science">
-          <ListboxItem selected>Algorithms</ListboxItem>
-          <ListboxItem>Operating systems</ListboxItem>
+          <ListboxItem value="algorithms" selected>Algorithms</ListboxItem>
+          <ListboxItem value="systems">Operating systems</ListboxItem>
         </ListboxSection>
       </Listbox>
     </>

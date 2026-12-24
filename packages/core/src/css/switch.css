@@ -122,6 +122,11 @@
 			outline: 2px solid var(--um-focus);
 			outline-offset: 2px;
 		}
+
+		.switch-input:user-invalid + &,
+		.switch-input[aria-invalid="true"] + & {
+			box-shadow: 0 0 0 2px var(--um-danger);
+		}
 	}
 
 	.switch-start-content,

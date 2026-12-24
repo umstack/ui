@@ -20,13 +20,13 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | DateInput, Calendar, DatePicker | Native inputs, calendar table, select/button navigation and Popover API. Segmented dates, unavailable dates and international calendars require custom composition; a plain date input would change the contract. |
 | Form | Native `form`. |
 | Modal, Drawer, AlertDialog | Native `dialog` and shared lifecycle/controller. `alertdialog` adds semantics without replacing modal behavior. |
-| Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. |
+| Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. Vue and Svelte also use `<details name>` for single selection. |
 | Popover, Tooltip, Dropdown | Native Popover API and native invoker where appropriate. Tooltip retains hover/focus timing and accessible description association. |
 | DropdownItem | **Changed:** native `button type="button"` with real disabled behavior. Content is a label/icon, not another interactive control. |
 | Menu, MenuItem, MenuSection | ARIA composite: preserve its explicit contract for embedded interactive descendants. Wrapping the whole item in a button would create invalid nested controls. |
 | MenuDivider, Divider | **Changed:** MenuDivider uses `hr` across adapters; Divider already does. |
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
-| Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. |
+| Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |
 | Table, TableHeader, TableBody, TableRow, TableColumn, TableCell, TableFooter | Native table structure, with layout containers only outside the table. |
 | Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenu, NavbarMenuToggle | Semantic page/header containers and native toggle buttons; retain links supplied as content. |
 | Breadcrumbs, BreadcrumbItem, Pagination, NavLink | Native `nav`, lists, links and buttons. |
@@ -38,7 +38,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Stat | Native `dl`, `dt`, `dd` where implemented. |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |
 | Card, CardHeader, CardBody, CardFooter | Structural container, `header` and `footer`. A card can contain actions; turning the whole container into a button is invalid for interactive descendants. `pressable` styling alone is not an action API; use an actual button/link for the action. |
-| Alert, Toast, ToastRegion | Status/alert semantics on containers, with native dismiss buttons; HTML has no matching notification control. |
+| Alert, Toast, ToastRegion | Status/alert semantics on containers, with native dismiss buttons; HTML has no matching notification control. Remix, Vue, and Svelte toast regions use a manual popover for the top layer. Vue and Svelte mark a leaving Alert or Toast `inert`. |
 | Badge, Chip, EmptyState, ScrollShadow, Skeleton, Spacer, Spinner | Presentation/status containers; native dismiss buttons where applicable. There is no more specific HTML control to substitute. |
 
 Not every family is exported by every adapter. Framework adapters do not need `@umstack/web` or custom-element registration.
@@ -59,6 +59,27 @@ Core tests cover numeric normalization and native Select state/form ownership. M
 
 Select accessibility tests mount all seven adapters, including Angular's compiled package. The Chromium playground test checks the combobox's computed name and description, focus, and submitted value as validation changes.
 
-References: [HTML select](https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element), [HTML progress](https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element).
+## 2026-12-24 Core, Web & Remix native HTML/CSS review
+
+Reviewed `packages/{core,web,remix}/src` against current HTML and CSS features (`dialog`, `popover`, `details[name]`, `select`, `input` types, form-associated behavior, `inert`, CSS anchor positioning, scroll-driven animations, `field-sizing`, `:user-invalid`, and `content-visibility`):
+
+### Adopted
+
+- **Exclusive `details[name]` on Accordion (`@umstack/web`, `@umstack/remix`):** Uncontrolled `selectionMode="single"` accordions now assign a shared per-accordion `name` attribute to enabled `<details>` items, delegating exclusive disclosure (including browser Find-in-Page auto-expand) to native HTML while keeping `CollectionState`, `disallowEmptySelection`, and change events intact. Controlled accordions, `multiple` mode, and disabled items omit `name` so controlled rejection and disabled guards cannot be bypassed.
+- **Native `:user-invalid` styling (`@umstack/core` CSS):** Extended `:user-invalid` support (already present in `input.css`, `textarea.css`, `select.css`, `number-input.css`, `checkbox.css`, `radio.css`, and `autocomplete.css`) to `switch.css`, `search-input.css`, and `date-picker.css`.
+- **Already native in scope:** `<dialog>` + `showModal()` (`DialogController`), Popover API (`popover="auto"`/`"manual"` + `popovertarget` + `showPopover({ source })`), CSS Anchor Positioning (`position-area`, `position-try-fallbacks`, `anchor-name`, `position-anchor`), `field-sizing: content` on `.textarea`, native `<select>`/`<option>`, native `<progress>`, and native `::details-content` transitions.
+
+### Intentionally left alone (documented contract or browser baseline)
+
+- **`dialog` `closedby` attribute:** Not adopted; `closedby` is not yet cross-browser Baseline, and `DialogController` must allow controlled owners to reject close requests (`onRequestClose`) and guard against pointer drags starting inside the dialog.
+- **`popover="hint"` for Tooltip:** Kept `popover="manual"`; `popover="hint"` lacks Baseline Safari/Firefox support and does not replace configurable `delay`/`closeDelay` timers or WCAG 1.4.13 hover/focus/Escape rules. Controlled Popover and Dropdown also retain `popover="manual"` + `ControlledDismiss` because `popover="auto"` dismisses before a controlled owner can reject closing.
+- **`ElementInternals` / form-associated custom elements:** Not used because `@umstack/web` custom elements render real native `<input>`, `<textarea>`, and `<select>` controls in light DOM, giving full native `FormData`, Constraint Validation, `<label for>`, and `form.reset()` participation without Shadow DOM encapsulation costs.
+- **`inert` on disabled form groups:** Native `<dialog>.showModal()` already makes background content inert. Disabled `CheckboxGroup` uses native `<fieldset disabled>` and individual controls use `disabled`; applying `inert` would hide disabled controls from assistive technology instead of exposing their disabled state.
+- **`NumberInput` `input type="text" inputmode="decimal"`:** Kept instead of `type="number"` because `type="number"` discards non-numeric drafts, varies by locale for decimal input, and mutates on wheel scroll, breaking the documented text-draft and stepper contract.
+- **`Switch` `role="switch"` on `<input type="checkbox">`:** Kept instead of `<input type="checkbox" switch>`, which is Safari-only and non-standard.
+- **`ScrollShadow` JS `observeScrollShadow` vs CSS `animation-timeline: scroll()`:** Kept JS scroll/resize observation because CSS scroll-driven animations lack Baseline Safari/Firefox support and adapter contracts assert the `data-scroll` attribute.
+- **`content-visibility: auto` on collection rows:** Not adopted for Listbox, Menu, Table or Timeline. Skipped rows stop contributing their width, so a content-sized popup can resize while it scrolls; layout containment does not apply to table rows; and paint containment would clip the Timeline connector. Long Autocomplete lists are already virtualized.
+
+References: [HTML select](https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element), [HTML progress](https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element), [HTML details name](https://html.spec.whatwg.org/multipage/interactive-elements.html#attr-details-name).
 
 Validated snapshot (committed base `0399709` plus this task): `pnpm build`, `pnpm typecheck` and `pnpm test` passed, with 818 package entry paths and 1,187 tests. Browser test sources were updated but were not run. The shared checkout was concurrently changing dependencies and unrelated components, so its transient full-suite failures are not claimed as verified by this snapshot.

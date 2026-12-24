@@ -19,21 +19,17 @@
   }: Props = $props()
 </script>
 
-<button type="button" {disabled}
+<button
+  type="button"
+  {disabled}
   class="dropdown-item"
   role="menuitem"
-  tabindex={disabled ? -1 : 0}
+  tabindex={-1}
   data-active={active ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}
   data-danger={danger ? 'true' : undefined}
   aria-disabled={disabled || undefined}
   onclick={(event) => { if (!disabled) onclick?.(event) }}
-  onkeydown={(event) => {
-    if (!disabled && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault()
-      event.currentTarget.click()
-    }
-  }}
 >
   {#if children}{@render children()}{/if}
 </button>

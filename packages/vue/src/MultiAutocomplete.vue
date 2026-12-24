@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, onUpdated, ref, useAttrs, useId } from 'vue'
+import { computed, isProxy, onMounted, onUnmounted, onUpdated, ref, toRaw, useAttrs, useId } from 'vue'
 import { AutocompleteController, AutocompleteState, mergeAriaIds, xIcon } from '@umstack/core'
 import type { AutocompleteItem, AutocompleteOptions, AutocompleteRow } from '@umstack/core'
 import type { MultiAutocompleteProps } from './date-collection-types.js'
@@ -44,9 +44,18 @@ const version = ref(0)
 let controller: AutocompleteController | undefined
 let abortController: AbortController | undefined
 
+// The state scans every item on each keystroke, which is slow through reactive
+// proxies. Track in-place edits once here, then hand over the raw list.
+function trackedItems() {
+  const { items } = props
+  if (!items || !isProxy(items)) return items
+  for (const item of items) for (const key in item) void item[key as keyof AutocompleteItem]
+  return toRaw(items)
+}
+
 function buildOptions(): AutocompleteOptions {
   return {
-    items: props.items,
+    items: trackedItems(),
     selectionMode: 'multiple',
     selectedKeys: props.value,
     defaultSelectedKeys: props.defaultValue,
@@ -87,10 +96,18 @@ function buildOptions(): AutocompleteOptions {
 
 const state = new AutocompleteState(buildOptions())
 
-const view = computed(() => {
-  version.value
+// Only synchronize external props when props actually change, avoiding a second
+// full state.sync() pass on every internal keystroke or scroll update.
+let syncEpoch = 0
+const syncedProps = computed(() => {
   const options = buildOptions()
   state.sync(options)
+  return { epoch: ++syncEpoch, label: options.label! }
+})
+
+const view = computed(() => {
+  const { label } = syncedProps.value
+  version.value
   const error = controller?.error ?? (props.errorMessage || (props.validationBehavior === 'aria' ? state.validationMessage : ''))
   const described = mergeAriaIds(
     props.ariaDescribedby,
@@ -115,7 +132,7 @@ const view = computed(() => {
       : `${win.total} suggestion${win.total === 1 ? '' : 's'} available.`
   const selectedSet = new Set(state.selectedKeys)
   return {
-    label: options.label!,
+    label,
     error,
     described,
     window: win,

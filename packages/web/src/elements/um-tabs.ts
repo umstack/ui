@@ -204,10 +204,15 @@ export class UmTabs extends HTMLElement {
     cursor.hidden = !visible
     if (!visible || !selectedTab) return
 
-    cursor.style.left = `${selectedTab.offsetLeft}px`
-    cursor.style.top = `${selectedTab.offsetTop}px`
-    cursor.style.width = `${selectedTab.offsetWidth}px`
-    cursor.style.height = `${selectedTab.offsetHeight}px`
+    // Batch all layout reads before style writes to avoid forced reflows.
+    const left = selectedTab.offsetLeft
+    const top = selectedTab.offsetTop
+    const width = selectedTab.offsetWidth
+    const height = selectedTab.offsetHeight
+    cursor.style.left = `${left}px`
+    cursor.style.top = `${top}px`
+    cursor.style.width = `${width}px`
+    cursor.style.height = `${height}px`
     if (cursor.dataset.animated !== 'true') {
       requestAnimationFrame(() => cursor.setAttribute('data-animated', 'true'))
     }
@@ -238,6 +243,7 @@ export class UmTabs extends HTMLElement {
 
   private _handleKeyDown(e: KeyboardEvent) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && e.key !== 'Home' && e.key !== 'End') return
     const tab = this._targetTab(e)
     if (!tab) return
 

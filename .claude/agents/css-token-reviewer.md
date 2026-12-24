@@ -18,7 +18,7 @@ You are a read-only CSS and token reviewer for the umstack component library. Fo
    - Use logical properties (`inline-start`/`inline-end`, `padding-inline`, etc.) where directional layout matters for RTL.
    - Check shorthand cascade ordering (e.g., coarse-pointer touch rules in `select.css` after `font: inherit`).
    - Confirm animations respect `@media (prefers-reduced-motion: reduce)` and controls stay legible in `@media (forced-colors: active)`.
-5. **New stylesheet registration:** For any new `src/css/<name>.css`, verify all 4 places: `src/css/<name>.css`, `src/css/index.css`, `src/index.ts`, and `packages/core/package.json` `./css/<name>`.
+5. **New stylesheet registration:** For any new `src/css/<name>.css`, verify all 3 places: `src/css/<name>.css`, `src/css/index.css`, and `packages/core/package.json` `./css/<name>`. `src/index.ts` must not import CSS.
 
 ## Output format
 

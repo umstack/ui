@@ -1,5 +1,6 @@
 import { accessibilityAttributes, stepNumberValue, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/number-input'
+import { setAttr, setData } from './dom.js'
 
 export class UmNumberInput extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -12,133 +13,96 @@ export class UmNumberInput extends HTMLElement {
 
   private static _counter = 0
 
+  private _wrapper: HTMLDivElement | null = null
+  private _fieldWrapper: HTMLDivElement | null = null
+  private _innerWrapper: HTMLDivElement | null = null
   private _input: HTMLInputElement | null = null
+  private _labelEl: HTMLLabelElement | null = null
+  private _stepperWrapper: HTMLDivElement | null = null
+  private _incBtn: HTMLButtonElement | null = null
+  private _decBtn: HTMLButtonElement | null = null
+  private _helperEl: HTMLDivElement | null = null
+  private _helperTextEl: HTMLSpanElement | null = null
   private readonly _baseId = `um-number-input-${UmNumberInput._counter++}`
   private _controller: AbortController | undefined
   private _initialValue: string | undefined
 
   connectedCallback() {
-    this._render()
-    syncAriaAttributes(this, this.querySelector('input.number-input'))
+    this._initialValue ??= this.getAttribute('value') ?? ''
+    if (!this._wrapper) this._buildDom()
+    this._bindEvents()
+    this._patch()
+    syncAriaAttributes(this, this._input)
   }
 
   disconnectedCallback() {
     this._controller?.abort()
+    this._controller = undefined
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
     if (!this.isConnected || oldValue === newValue) return
 
-    if (name === 'value') this._initialValue = newValue ?? ''
-    if (name === 'value' && this._input) {
-      this._input.defaultValue = this._initialValue!
-      this._input.value = newValue ?? ''
+    if (name === 'value') {
+      this._initialValue = newValue ?? ''
+      if (this._input) {
+        this._input.defaultValue = this._initialValue
+        this._input.value = this._initialValue
+      }
       return
     }
 
-    this._render()
-    syncAriaAttributes(this, this.querySelector('input.number-input'))
+    if (!this._wrapper) {
+      this._buildDom()
+      this._bindEvents()
+    }
+    this._patch()
+    syncAriaAttributes(this, this._input)
   }
 
-  private _render() {
-    const focused = this._input === document.activeElement
-    const selectionStart = this._input?.selectionStart
-    const selectionEnd = this._input?.selectionEnd
-    const draft = this._input?.value
-    this._controller?.abort()
-    this._controller = new AbortController()
-    const { signal } = this._controller
-    this._initialValue ??= this.getAttribute('value') ?? ''
-    const variant = this.getAttribute('variant')
-    const color = this.getAttribute('color')
-    const size = this.getAttribute('size')
-    const radius = this.getAttribute('radius')
-    const labelPlacement = this.getAttribute('label-placement') || 'outside'
-    const name = this.getAttribute('name')
-    const value = draft ?? this.getAttribute('value') ?? ''
-    const min = this.getAttribute('min')
-    const max = this.getAttribute('max')
-    const step = this.getAttribute('step')
-    const placeholder = this.getAttribute('placeholder') || ''
-    const label = this.getAttribute('label')
-    const description = this.getAttribute('description')
-    const errorMessage = this.getAttribute('error-message')
-    const isDisabled = this.hasAttribute('disabled')
-    const isReadonly = this.hasAttribute('readonly')
-    const isRequired = this.hasAttribute('required')
-    const hideStepper = this.hasAttribute('hide-stepper')
-    const fullWidth = this.getAttribute('full-width') !== 'false'
-
-    const isInvalid = errorMessage != null && errorMessage !== ''
+  private _buildDom() {
     const baseId = this.id || this._baseId
     const inputId = `${baseId}-field`
-    const helperId = `${baseId}-helper`
 
-    // Wrapper
     const wrapper = document.createElement('div')
     wrapper.className = 'number-input-wrapper'
 
-    if (variant) wrapper.dataset.variant = variant
-    if (color) wrapper.dataset.color = color
-    if (size) wrapper.dataset.size = size
-    if (radius) wrapper.dataset.radius = radius
-    wrapper.dataset.labelPlacement = labelPlacement
-    if (isDisabled) wrapper.dataset.disabled = 'true'
-    if (isRequired) wrapper.dataset.required = 'true'
-    if (isInvalid) wrapper.dataset.invalid = 'true'
-    if (fullWidth) wrapper.dataset.fullWidth = 'true'
-
-    // Label
-    let labelEl: HTMLLabelElement | null = null
-    if (label) {
-      labelEl = document.createElement('label')
-      labelEl.className = 'number-input-label'
-      labelEl.textContent = label
-      labelEl.htmlFor = inputId
-    }
-
-    // Outside label
-    if (labelEl && labelPlacement !== 'inside') {
-      wrapper.appendChild(labelEl)
-    }
-
-    // Field wrapper
     const fieldWrapper = document.createElement('div')
     fieldWrapper.className = 'number-input-field-wrapper'
 
-    // Inside label
-    if (labelEl && labelPlacement === 'inside') {
-      fieldWrapper.appendChild(labelEl)
-    }
-
-    // Inner wrapper
     const innerWrapper = document.createElement('div')
     innerWrapper.className = 'number-input-inner-wrapper'
 
-    // Input
     const input = document.createElement('input')
     input.className = 'number-input'
     input.id = inputId
     input.type = 'text'
     input.inputMode = 'decimal'
-    input.defaultValue = this._initialValue
-    input.value = value
+    input.defaultValue = this._initialValue ?? ''
+    input.value = this._initialValue ?? ''
     input.autocomplete = 'off'
-    if (placeholder) input.placeholder = placeholder
-    if (name) input.name = name
-    if (isDisabled) input.disabled = true
-    if (isReadonly) input.readOnly = true
-    if (isRequired) input.required = true
-    if (min) input.setAttribute('min', min)
-    if (max) input.setAttribute('max', max)
-    if (step) input.setAttribute('step', step)
-    if (isInvalid) input.setAttribute('aria-invalid', 'true')
-    if (description || errorMessage) {
-      input.setAttribute('aria-describedby', helperId)
-    }
+
+    innerWrapper.appendChild(input)
+    fieldWrapper.appendChild(innerWrapper)
+    wrapper.appendChild(fieldWrapper)
+
+    this._wrapper = wrapper
+    this._fieldWrapper = fieldWrapper
+    this._innerWrapper = innerWrapper
+    this._input = input
+
+    this.replaceChildren(wrapper)
+  }
+
+  private _bindEvents() {
+    const input = this._input
+    if (!input) return
+    this._controller?.abort()
+    this._controller = new AbortController()
+    const { signal } = this._controller
 
     input.addEventListener('input', () => {
-      if (input.disabled || input.readOnly) return
+      if (!this.isConnected || input.disabled || input.readOnly) return
       this.dispatchEvent(new CustomEvent('um-value-change', {
         detail: { value: input.value },
         bubbles: true,
@@ -148,69 +112,139 @@ export class UmNumberInput extends HTMLElement {
 
     input.addEventListener('keydown', event => {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-      if (input.disabled || input.readOnly) return
+      if (!this.isConnected || input.disabled || input.readOnly) return
       event.preventDefault()
       this._step(input, event.key === 'ArrowUp' ? 'up' : 'down')
     }, { signal })
 
-    this._input = input
-    innerWrapper.appendChild(input)
+    if (this._incBtn) this._bindStepperButton(this._incBtn, 'up', signal)
+    if (this._decBtn) this._bindStepperButton(this._decBtn, 'down', signal)
+  }
 
-    // Stepper
-    if (!hideStepper && !isReadonly) {
-      const stepperWrapper = document.createElement('div')
-      stepperWrapper.className = 'number-input-stepper-wrapper'
+  private _bindStepperButton(btn: HTMLButtonElement, direction: 'up' | 'down', signal: AbortSignal) {
+    btn.addEventListener('click', () => {
+      if (this.isConnected && this._input) this._step(this._input, direction)
+    }, { signal })
+  }
 
-      const incBtn = this._createStepperButton('up', 'Increase value', input, isDisabled)
-      const decBtn = this._createStepperButton('down', 'Decrease value', input, isDisabled)
-
-      stepperWrapper.appendChild(incBtn)
-      stepperWrapper.appendChild(decBtn)
-      innerWrapper.appendChild(stepperWrapper)
-    }
-
-    fieldWrapper.appendChild(innerWrapper)
-    wrapper.appendChild(fieldWrapper)
-
-    // Helper text
-    if (errorMessage || description) {
-      const helper = document.createElement('div')
-      helper.className = 'input-helper'
-      helper.id = helperId
-
-      if (errorMessage) {
-        const errorEl = document.createElement('span')
-        errorEl.className = 'input-error'
-        errorEl.textContent = errorMessage
-        helper.appendChild(errorEl)
-      } else if (description) {
-        const descEl = document.createElement('span')
-        descEl.className = 'input-description'
-        descEl.textContent = description
-        helper.appendChild(descEl)
-      }
-
-      wrapper.appendChild(helper)
-    }
-
-    this.replaceChildren(wrapper)
-    if (focused && !isDisabled) {
-      input.focus()
-      if (selectionStart != null && selectionEnd != null) input.setSelectionRange(selectionStart, selectionEnd)
+  private _ensureStepper() {
+    if (this._stepperWrapper) return
+    const stepperWrapper = document.createElement('div')
+    stepperWrapper.className = 'number-input-stepper-wrapper'
+    const incBtn = this._createStepperButton('up', 'Increase value')
+    const decBtn = this._createStepperButton('down', 'Decrease value')
+    stepperWrapper.append(incBtn, decBtn)
+    this._stepperWrapper = stepperWrapper
+    this._incBtn = incBtn
+    this._decBtn = decBtn
+    if (this._controller) {
+      this._bindStepperButton(incBtn, 'up', this._controller.signal)
+      this._bindStepperButton(decBtn, 'down', this._controller.signal)
     }
   }
 
-  private _createStepperButton(
-    direction: 'up' | 'down',
-    ariaLabel: string,
-    input: HTMLInputElement,
-    isDisabled: boolean,
-  ): HTMLButtonElement {
+  private _patch() {
+    const wrapper = this._wrapper!
+    const fieldWrapper = this._fieldWrapper!
+    const innerWrapper = this._innerWrapper!
+    const input = this._input!
+
+    const baseId = this.id || this._baseId
+    const inputId = `${baseId}-field`
+    const helperId = `${baseId}-helper`
+    if (input.id !== inputId) input.id = inputId
+
+    const variant = this.getAttribute('variant') || null
+    const color = this.getAttribute('color') || null
+    const size = this.getAttribute('size') || null
+    const radius = this.getAttribute('radius') || null
+    const labelPlacement = this.getAttribute('label-placement') || 'outside'
+    const name = this.getAttribute('name') || null
+    const min = this.getAttribute('min') || null
+    const max = this.getAttribute('max') || null
+    const step = this.getAttribute('step') || null
+    const placeholder = this.getAttribute('placeholder') || ''
+    const label = this.getAttribute('label')
+    const description = this.getAttribute('description')
+    const errorMessage = this.getAttribute('error-message')
+    const isDisabled = this.hasAttribute('disabled')
+    const isReadonly = this.hasAttribute('readonly')
+    const isRequired = this.hasAttribute('required')
+    const hideStepper = this.hasAttribute('hide-stepper')
+    const fullWidth = this.getAttribute('full-width') !== 'false'
+    const isInvalid = errorMessage != null && errorMessage !== ''
+
+    setData(wrapper, 'variant', variant)
+    setData(wrapper, 'color', color)
+    setData(wrapper, 'size', size)
+    setData(wrapper, 'radius', radius)
+    setData(wrapper, 'labelPlacement', labelPlacement)
+    setData(wrapper, 'disabled', isDisabled ? 'true' : null)
+    setData(wrapper, 'required', isRequired ? 'true' : null)
+    setData(wrapper, 'invalid', isInvalid ? 'true' : null)
+    setData(wrapper, 'fullWidth', fullWidth ? 'true' : null)
+
+    if (label) {
+      if (!this._labelEl) {
+        this._labelEl = document.createElement('label')
+        this._labelEl.className = 'number-input-label'
+      }
+      if (this._labelEl.textContent !== label) this._labelEl.textContent = label
+      if (this._labelEl.htmlFor !== inputId) this._labelEl.htmlFor = inputId
+      if (labelPlacement === 'inside') {
+        if (this._labelEl.parentNode !== fieldWrapper || this._labelEl.nextSibling !== innerWrapper) {
+          fieldWrapper.insertBefore(this._labelEl, innerWrapper)
+        }
+      } else if (this._labelEl.parentNode !== wrapper || this._labelEl.nextSibling !== fieldWrapper) {
+        wrapper.insertBefore(this._labelEl, fieldWrapper)
+      }
+    } else if (this._labelEl?.parentNode) {
+      this._labelEl.remove()
+    }
+
+    setAttr(input, 'placeholder', placeholder || null)
+    setAttr(input, 'name', name)
+    if (input.disabled !== isDisabled) input.disabled = isDisabled
+    if (input.readOnly !== isReadonly) input.readOnly = isReadonly
+    if (input.required !== isRequired) input.required = isRequired
+    setAttr(input, 'min', min)
+    setAttr(input, 'max', max)
+    setAttr(input, 'step', step)
+    setAttr(input, 'aria-invalid', isInvalid ? 'true' : null)
+    setAttr(input, 'aria-describedby', description || errorMessage ? helperId : null)
+
+    if (!hideStepper && !isReadonly) {
+      this._ensureStepper()
+      if (this._incBtn!.disabled !== isDisabled) this._incBtn!.disabled = isDisabled
+      if (this._decBtn!.disabled !== isDisabled) this._decBtn!.disabled = isDisabled
+      if (this._stepperWrapper!.parentNode !== innerWrapper) innerWrapper.appendChild(this._stepperWrapper!)
+    } else if (this._stepperWrapper?.parentNode) {
+      this._stepperWrapper.remove()
+    }
+
+    if (errorMessage || description) {
+      if (!this._helperEl) {
+        this._helperEl = document.createElement('div')
+        this._helperEl.className = 'input-helper'
+        this._helperTextEl = document.createElement('span')
+        this._helperEl.appendChild(this._helperTextEl)
+      }
+      if (this._helperEl.id !== helperId) this._helperEl.id = helperId
+      const nextClass = errorMessage ? 'input-error' : 'input-description'
+      const nextText = errorMessage || description || ''
+      if (this._helperTextEl!.className !== nextClass) this._helperTextEl!.className = nextClass
+      if (this._helperTextEl!.textContent !== nextText) this._helperTextEl!.textContent = nextText
+      if (this._helperEl.parentNode !== wrapper) wrapper.appendChild(this._helperEl)
+    } else if (this._helperEl?.parentNode) {
+      this._helperEl.remove()
+    }
+  }
+
+  private _createStepperButton(direction: 'up' | 'down', ariaLabel: string): HTMLButtonElement {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'number-input-stepper'
     btn.setAttribute('aria-label', ariaLabel)
-    if (isDisabled) btn.disabled = true
 
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     svg.classList.add('number-input-stepper-icon')
@@ -226,8 +260,6 @@ export class UmNumberInput extends HTMLElement {
     path.setAttribute('d', direction === 'up' ? 'M6 14l6-6 6 6' : 'M6 10l6 6 6-6')
     svg.appendChild(path)
     btn.appendChild(svg)
-
-    btn.addEventListener('click', () => this._step(input, direction), { signal: this._controller!.signal })
 
     return btn
   }
@@ -245,5 +277,4 @@ export class UmNumberInput extends HTMLElement {
     input.focus()
     input.dispatchEvent(new Event('input', { bubbles: true }))
   }
-
 }

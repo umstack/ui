@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { EmptyStateOptions } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 export interface EmptyStateProps extends EmptyStateOptions {

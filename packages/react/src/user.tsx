@@ -1,5 +1,5 @@
 import '@umstack/core/css/user'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import { Avatar, type AvatarProps } from './avatar.js'
 import type { ReactNode, Ref } from 'react'
 

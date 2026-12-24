@@ -38,19 +38,25 @@ describe('number input editing regressions', () => {
     expect(el.querySelector('input')!.value).toBe(expected)
   })
 
-  it('ignores stale controls after rerender and disconnect', () => {
+  it('preserves controls across presentation updates and ignores detached or disconnected controls', () => {
     const el = mount('value="2"')
     const change = vi.fn()
     el.addEventListener('um-value-change', change)
-    const staleInput = el.querySelector('input')!
-    const staleButton = el.querySelector('button')!
-    el.setAttribute('size', 'lg')
-    staleButton.click()
-    staleInput.dispatchEvent(new Event('input', { bubbles: true }))
-    expect(change).not.toHaveBeenCalled()
+    const input = el.querySelector('input')!
     const button = el.querySelector('button')!
+    el.setAttribute('size', 'lg')
+    expect(el.querySelector('input')).toBe(input)
+    expect(el.querySelector('button')).toBe(button)
+    el.setAttribute('disabled', '')
+    button.click()
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(change).not.toHaveBeenCalled()
+    el.removeAttribute('disabled')
+    el.setAttribute('hide-stepper', '')
+    expect(el.querySelector('button')).toBeNull()
     el.remove()
     button.click()
+    input.dispatchEvent(new Event('input', { bubbles: true }))
     expect(change).not.toHaveBeenCalled()
   })
 

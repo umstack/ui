@@ -11,7 +11,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
 
 1. **Design the shared core contract (`packages/core/`)**
    - Add shared prop/appearance types in `packages/core/src/types.ts` and framework-independent state/controllers under `packages/core/src/`.
-   - Add styles in `packages/core/src/css/<slug>.css` inside `@layer components` using `--um-*` tokens (follow [packages/core/src/css/AGENTS.md](../../../packages/core/src/css/AGENTS.md)): register it in `src/css/index.css`, `src/index.ts`, and `packages/core/package.json` `./css/<slug>`.
+   - Add styles in `packages/core/src/css/<slug>.css` inside `@layer components` using `--um-*` tokens (follow [packages/core/src/css/AGENTS.md](../../../packages/core/src/css/AGENTS.md)): register it in `src/css/index.css` and `packages/core/package.json` `./css/<slug>`.
    - Add unit tests in `packages/core/src/__tests__/` and, for interactive components, a shared adapter contract in `packages/core/test-support/` (follow [packages/core/test-support/AGENTS.md](../../../packages/core/test-support/AGENTS.md)).
    - Build core so adapters resolve the new exports:
      ```sh

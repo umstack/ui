@@ -72,6 +72,14 @@
     onvaluechange?.(val)
   }
 
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
+    if (disabled || readOnly) return
+    e.preventDefault()
+    handleStep(e.key === 'ArrowUp' ? 1 : -1)
+  }
+
   function handleStep(direction: 1 | -1) {
     if (!inputEl || inputEl.disabled || inputEl.readOnly) return
 
@@ -128,6 +136,7 @@
         {max}
         {step}
         oninput={onInput}
+        onkeydown={onKeydown}
       />
       {#if endContent}
         {@render endContent()}

@@ -102,10 +102,13 @@ describe('Svelte hooks specifics', () => {
       'Announcer',
       'bindHotkey',
       'CopyController',
+      'createStoredPreference',
       'Debouncer',
       'observeElementSize',
       'observeInteractOutside',
-      `${body}\nreturn { useDisclosure, useCopy, useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer }`,
+      'parseStoredPreference',
+      'serializeStoredPreference',
+      `${body}\nreturn { useDisclosure, useCopy, useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer, useStoredPreference }`,
     )
     const serverHooks = factory(
       () => {},
@@ -115,9 +118,12 @@ describe('Svelte hooks specifics', () => {
       core.Announcer,
       core.bindHotkey,
       core.CopyController,
+      core.createStoredPreference,
       core.Debouncer,
       core.observeElementSize,
       core.observeInteractOutside,
+      core.parseStoredPreference,
+      core.serializeStoredPreference,
     )
     vi.stubGlobal('document', undefined)
     vi.stubGlobal('window', undefined)
@@ -130,6 +136,7 @@ describe('Svelte hooks specifics', () => {
     const debounced = serverHooks.useDebouncedValue(() => 'hello', 200)
     const size = serverHooks.useElementSize(() => undefined)
     const announcer = serverHooks.useAnnouncer()
+    const pref = serverHooks.useStoredPreference('sidebar', { defaultValue: { columns: 2 } })
     serverHooks.useHotkey('mod+k', () => {})
     serverHooks.useInteractOutside(() => undefined, () => {})
 
@@ -137,6 +144,8 @@ describe('Svelte hooks specifics', () => {
     expect(svelteStore.get(copy)).toBe('idle')
     expect(svelteStore.get(debounced)).toBe('hello')
     expect(svelteStore.get(size)).toEqual({ width: 0, height: 0 })
+    expect(svelteStore.get(pref)).toEqual({ columns: 2 })
+    expect(pref.value).toEqual({ columns: 2 })
     expect(() => copy.copy()).not.toThrow()
     expect(() => announcer.announce('Saved')).not.toThrow()
   })

@@ -94,6 +94,24 @@ describe('CalendarState', () => {
     state.setMonthYear(2, 2567)
     expect(state.focusedValue).toBe('2024-02-16')
   })
+
+  it('reuses locale number formatters across month pages and refreshes when locale changes', () => {
+    const state = new CalendarState({ defaultValue: '2026-01-15', locale: 'en-US' })
+    void state.months
+    const numbers = vi.spyOn(Intl, 'NumberFormat')
+    try {
+      state.page(1)
+      void state.months
+      state.page(1)
+      void state.months
+      expect(numbers).not.toHaveBeenCalled()
+      state.sync({ locale: 'ar-EG' })
+      expect(state.months[0]!.weeks[1]![0]!.text).toMatch(/[٠-٩]/)
+      expect(numbers).toHaveBeenCalledTimes(1)
+    } finally {
+      numbers.mockRestore()
+    }
+  })
 })
 
 describe('DateFieldState', () => {
