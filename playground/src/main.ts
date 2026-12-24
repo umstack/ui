@@ -4,7 +4,8 @@ import { renderComponentPage } from './views/component-page'
 import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
 import { renderNotFound } from './views/not-found'
-import { createSearchDialog } from './views/search-dialog'
+import { createSearchPalette } from './views/search-palette'
+import { describeHotkey } from '@umstack/core'
 import { disposePreview } from './previews'
 import { getLocale, setLocale, subscribeLocale, t, type Locale } from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
@@ -24,7 +25,8 @@ const routeAnnouncer = document.getElementById('route-announcer')!
 const settingsEl = document.getElementById('playground-settings')!
 const mobileLayout = window.matchMedia('(max-width: 768px)')
 
-const isApplePlatform = /(Mac|iPhone|iPad|iPod)/i.test(navigator.platform || navigator.userAgent)
+const searchHotkey = 'mod+k'
+const searchHint = describeHotkey(searchHotkey)
 const scrollMemory = new ScrollMemory({ storage: safeSessionStorage() })
 const sidebarState = new SidebarState()
 
@@ -65,12 +67,12 @@ function syncTopbarOffset() {
   document.documentElement.style.setProperty('--topbar-h', `${bottom}px`)
 }
 
-function openSearchDialog(initialQuery?: string) {
-  if (navigationOpen) setNavigationOpen(false)
-  searchDialog.open(initialQuery)
-}
-
-const searchDialog = createSearchDialog({
+const searchPalette = createSearchPalette({
+  hotkey: searchHotkey,
+  // The sidebar becomes inert, so focus must move to the toggle to have somewhere to return.
+  onBeforeOpen() {
+    if (navigationOpen) setNavigationOpen(false, true)
+  },
   onSelect(slug) {
     const nextHash = `#${slug}`
     if (location.hash === nextHash) {
@@ -79,7 +81,6 @@ const searchDialog = createSearchDialog({
     }
     location.hash = nextHash
   },
-  fallbackFocus: () => searchTrigger,
 })
 
 function renderSettings() {
@@ -115,7 +116,8 @@ function renderSettings() {
   const searchLabel = searchTrigger.querySelector('.topbar__search-label')
   if (searchLabel) searchLabel.textContent = t('search.trigger')
   const searchKbd = searchTrigger.querySelector('.topbar__search-kbd')
-  if (searchKbd) searchKbd.textContent = isApplePlatform ? '⌘K' : 'Ctrl K'
+  if (searchKbd) searchKbd.textContent = searchHint.keys.join(' ')
+  searchTrigger.setAttribute('aria-keyshortcuts', searchHint.ariaKeyShortcuts)
   const skipLink = document.getElementById('skip-link')
   if (skipLink) skipLink.textContent = t('nav.skipToContent')
   if (activeId === language.id || activeId === theme.id) document.getElementById(activeId)?.focus()
@@ -133,7 +135,7 @@ function setNavigationOpen(open: boolean, restoreFocus = false) {
 }
 
 searchTrigger.addEventListener('click', () => {
-  openSearchDialog()
+  searchPalette.open()
 })
 
 navigationToggle.addEventListener('click', () => {
@@ -154,15 +156,7 @@ window.addEventListener('resize', () => {
 })
 
 document.addEventListener('keydown', (event) => {
-  if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey &&
-      (event.key.toLowerCase() === 'k' || event.code === 'KeyK')) {
-    event.preventDefault()
-    if (searchDialog.isOpen()) searchDialog.close()
-    else openSearchDialog()
-    return
-  }
-
-  if (searchDialog.isOpen()) return
+  if (searchPalette.isOpen()) return
 
   if (event.key === 'Escape' && navigationOpen) {
     setNavigationOpen(false, true)
@@ -257,11 +251,11 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       sidebar.setActive(null)
       renderNotFound(mainEl, {
         slug: parsed.slug,
-        onOpenSearch: openSearchDialog,
+        onOpenSearch: searchPalette.open,
       })
     } else {
       sidebar.setActive(null)
-      renderHome(mainEl, { onOpenSearch: openSearchDialog })
+      renderHome(mainEl, { onOpenSearch: searchPalette.open })
     }
 
     mainEl.scrollTo({ top: targetScrollTop, left: 0, behavior: 'instant' })
@@ -274,7 +268,7 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
 subscribeLocale(() => {
   sidebar.dispose()
   sidebar = renderSidebar(sidebarEl, sidebarState)
-  searchDialog.updateLocale()
+  searchPalette.updateLocale()
   renderSettings()
   route({ announce: false, preserveScroll: true, scrollSidebar: false })
   setNavigationOpen(navigationOpen)

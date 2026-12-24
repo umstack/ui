@@ -121,7 +121,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .search-dialog,
   .topbar__search,
   .home__category-pill {
     transition: none;

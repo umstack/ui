@@ -40,6 +40,19 @@ test('the open mobile catalog in the dark theme has no axe violations', async ({
   await expectNoViolations(page, testInfo)
 })
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the open search palette in the ${colorScheme} theme has no axe violations`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await page.goto('/#button')
+    await page.locator('#search-trigger').click()
+    await expect(page.getByRole('dialog', { name: 'Search components' }).getByRole('option').first()).toBeVisible()
+    await expectNoViolations(page, testInfo)
+    await page.getByRole('combobox', { name: 'Search components' }).fill('no-component-matches-this-query')
+    await expect(page.getByRole('dialog', { name: 'Search components' }).getByRole('option')).toHaveCount(0)
+    await expectNoViolations(page, testInfo)
+  })
+}
+
 test('a visible native modal has no axe violations', async ({ page }, testInfo) => {
   await page.goto('/#modal')
   await page.getByRole('button', { name: 'Default (md)', exact: true }).click()
