@@ -89,10 +89,6 @@ export function ListboxItem(props: ListboxItemProps) {
   const fallbackKey = createUniqueId()
   const itemKey = () => props.value ?? fallbackKey
   const { ctx, setItem } = useCollectionItem({
-    key: itemKey,
-    disabled: () => props.disabled,
-    selected: () => props.selected,
-    textValue: () => props.textValue,
     onAction: () => props.onAction,
     hasOnClick: () => Boolean(props.onClick),
   })
@@ -110,12 +106,12 @@ export function ListboxItem(props: ListboxItemProps) {
       data-text-value={props.textValue}
       data-item-disabled={props.disabled ? '' : undefined}
       data-selected-prop={String(Boolean(props.selected))}
-      aria-selected={ctx ? undefined : (props.selected ? 'true' : 'false')}
-      aria-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
-      data-selected={ctx ? undefined : (props.selected ? 'true' : undefined)}
+      aria-selected={props.selected ? 'true' : 'false'}
+      aria-disabled={props.disabled ? 'true' : undefined}
+      data-selected={props.selected ? 'true' : undefined}
       data-active={props.active ? 'true' : undefined}
-      data-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
-      tabindex={ctx ? -1 : (props.disabled ? -1 : 0)}
+      data-disabled={props.disabled ? 'true' : undefined}
+      tabindex={props.disabled ? -1 : 0}
       onClick={(event) => {
         if (props.disabled || ctx?.isDisabled(itemKey())) {
           event.preventDefault()

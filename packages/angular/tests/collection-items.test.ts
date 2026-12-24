@@ -1,4 +1,5 @@
 import '@angular/compiler'
+import { CollectionController } from '@umstack/core'
 import { Component, createComponent, provideZonelessChangeDetection, signal } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -412,4 +413,59 @@ it('supports controlled owner rejection and closeOnSelect=false on UmMenu', asyn
   expect(onClose).not.toHaveBeenCalled()
   expect(press(b!, 'Escape')).toBe(true)
   expect(onClose).toHaveBeenCalledExactlyOnceWith('escape')
+})
+
+it('synchronizes once per change instead of once per item', async () => {
+  const keys = Array.from({ length: 40 }, (_, index) => `item-${index}`)
+  class Host {
+    readonly items = signal(keys.slice(0, 1))
+    readonly suffix = signal('')
+    readonly selected = signal(false)
+  }
+  Component({
+    standalone: true,
+    imports: [UmListbox, UmListboxItem],
+    template: `
+      <um-listbox label="Many">
+        @for (item of items(); track item) {
+          <um-listbox-item [value]="item" [textValue]="item + suffix()" [selected]="selected()">{{ item }}</um-listbox-item>
+        }
+      </um-listbox>
+    `,
+  })(Host)
+  const update = vi.spyOn(CollectionController.prototype, 'update')
+  const { app, host, instance } = await renderHost(Host)
+  const calls = async (change: () => void) => {
+    update.mockClear()
+    change()
+    app.tick()
+    await Promise.resolve()
+    return update.mock.calls.length
+  }
+  expect(await calls(() => instance.items.set(keys))).toBeLessThanOrEqual(4)
+  expect(host.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  expect(await calls(() => instance.suffix.set('!'))).toBeLessThanOrEqual(4)
+  expect(await calls(() => instance.selected.set(true))).toBeLessThanOrEqual(4)
+  expect(host.querySelectorAll('[aria-selected="true"]')).toHaveLength(40)
+  expect(host.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  expect(await calls(() => instance.items.set(keys.slice(1, 2)))).toBeLessThanOrEqual(4)
+  expect(host.querySelector<HTMLElement>('[role="option"]')!.tabIndex).toBe(0)
+})
+
+it('renders the authored item state before the collection takes over', async () => {
+  class Host {}
+  Component({
+    standalone: true,
+    imports: [UmListbox, UmListboxItem, UmMenu, UmMenuItem],
+    template: `
+      <um-listbox label="Fruit"><um-listbox-item [selected]="true">Apple</um-listbox-item></um-listbox>
+      <um-menu label="File"><um-menu-item [disabled]="true">Delete</um-menu-item></um-menu>
+    `,
+  })(Host)
+  // Server rendering never runs the controller, so a stubbed one leaves the authored HTML visible.
+  vi.spyOn(CollectionController.prototype, 'update').mockImplementation(() => {})
+  const { host } = await renderHost(Host)
+  const state = (role: string, ...names: string[]) => names.map(name => host.querySelector(`[role="${role}"]`)!.getAttribute(name))
+  expect(state('option', 'aria-selected', 'data-selected', 'tabindex')).toEqual(['true', 'true', '0'])
+  expect(state('menuitem', 'aria-disabled', 'data-disabled', 'tabindex')).toEqual(['true', 'true', '-1'])
 })

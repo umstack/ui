@@ -23,11 +23,22 @@ export interface CollectionContext {
   fromKey: boolean
   suppressClick: boolean
   isDisabled: (key: string) => boolean
-  sync: () => void
 }
 
 export const COLLECTION_CONTEXT = new InjectionToken<CollectionContext>('UM_COLLECTION_CONTEXT')
 
+/** Runs the item's own click handlers for a keyboard activation, without activating the collection again. */
+export function clickItemFromKeyboard(context: CollectionContext | null, event: Event): void {
+  if (!context?.fromKey) return
+  context.suppressClick = true
+  try {
+    (event.currentTarget as HTMLElement).click()
+  } finally {
+    context.suppressClick = false
+  }
+}
+
+// Items never sync the collection themselves: one observer batch covers any number of changed items.
 const MUTATION_OPTIONS: MutationObserverInit = {
   childList: true,
   subtree: true,
@@ -96,7 +107,6 @@ export function bindCollection(options: BindCollectionOptions): CollectionBindin
     fromKey: false,
     suppressClick: false,
     isDisabled: (key) => Boolean(controller?.state.isDisabled(key)),
-    sync,
   }
 
   afterRenderEffect(() => {

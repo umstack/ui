@@ -90,10 +90,6 @@ export function MenuItem(props: MenuItemProps) {
   const fallbackKey = createUniqueId()
   const itemKey = () => props.value ?? fallbackKey
   const { ctx, setItem } = useCollectionItem({
-    key: itemKey,
-    disabled: () => props.disabled,
-    selected: () => props.selected,
-    textValue: () => props.textValue,
     onAction: () => props.onAction,
     hasOnClick: () => Boolean(props.onClick),
   })
@@ -111,11 +107,11 @@ export function MenuItem(props: MenuItemProps) {
       data-text-value={props.textValue}
       data-item-disabled={props.disabled ? '' : undefined}
       data-selected-prop={String(Boolean(props.selected))}
-      aria-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
-      tabindex={ctx ? -1 : (props.disabled ? -1 : 0)}
+      aria-disabled={props.disabled ? 'true' : undefined}
+      tabindex={props.disabled ? -1 : 0}
       data-active={props.active ? 'true' : undefined}
-      data-selected={ctx ? undefined : (props.selected ? 'true' : undefined)}
-      data-disabled={ctx ? undefined : (props.disabled ? 'true' : undefined)}
+      data-selected={props.selected ? 'true' : undefined}
+      data-disabled={props.disabled ? 'true' : undefined}
       data-danger={props.danger ? 'true' : undefined}
       onClick={(event) => {
         if (props.disabled || ctx?.isDisabled(itemKey())) {

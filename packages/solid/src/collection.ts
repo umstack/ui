@@ -7,11 +7,11 @@ export interface CollectionContextValue {
   fromKey: () => boolean
   setSuppressClick: (value: boolean) => void
   isDisabled: (key: string) => boolean
-  sync: () => void
 }
 
 export const CollectionContext = createContext<CollectionContextValue | null>(null)
 
+// Items never sync the collection themselves: one observer batch covers any number of changed items.
 const MUTATION_OPTIONS: MutationObserverInit = {
   childList: true,
   subtree: true,
@@ -85,7 +85,6 @@ export function useCollection(
     fromKey: () => fromKey,
     setSuppressClick: (value) => { suppressClick = value },
     isDisabled: (key) => Boolean(controller?.state.isDisabled(key)),
-    sync,
   }
 
   const onClick: JSX.EventHandler<HTMLDivElement, MouseEvent> = (event) => {
@@ -111,52 +110,27 @@ export function useCollection(
 }
 
 export interface UseCollectionItemOptions {
-  key: () => string
-  disabled: () => boolean | undefined
-  selected: () => boolean | undefined
-  textValue: () => string | undefined
   onAction: () => ((key: string) => void) | undefined
   hasOnClick: () => boolean
 }
 
 export function useCollectionItem(options: UseCollectionItemOptions) {
   const ctx = useContext(CollectionContext)
-  let itemEl: HTMLDivElement | undefined
 
-  if (ctx) {
-    onSettled(() => {
-      const node = itemEl
-      if (!node) return
-      ctx.sync()
-      const handleCollectionAction = (event: Event) => {
-        const key = (event as CustomEvent<{ key: string }>).detail.key
-        untrack(options.onAction)?.(key)
-        if (ctx.fromKey() && untrack(options.hasOnClick)) {
-          ctx.setSuppressClick(true)
-          try {
-            node.click()
-          } finally {
-            ctx.setSuppressClick(false)
-          }
-        }
-      }
-      node.addEventListener('collectionaction', handleCollectionAction)
-      return () => {
-        node.removeEventListener('collectionaction', handleCollectionAction)
-        ctx.sync()
+  const setItem = (node: HTMLDivElement) => {
+    if (!ctx) return
+    node.addEventListener('collectionaction', (event) => {
+      const { key } = (event as CustomEvent<{ key: string }>).detail
+      untrack(options.onAction)?.(key)
+      if (!ctx.fromKey() || !untrack(options.hasOnClick)) return
+      ctx.setSuppressClick(true)
+      try {
+        node.click()
+      } finally {
+        ctx.setSuppressClick(false)
       }
     })
-
-    createEffect(
-      () => [options.key(), options.disabled(), options.selected(), options.textValue()] as const,
-      () => {
-        ctx.sync()
-      },
-    )
   }
 
-  return {
-    ctx,
-    setItem: (node: HTMLDivElement) => { itemEl = node },
-  }
+  return { ctx, setItem }
 }

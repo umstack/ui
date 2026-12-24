@@ -1,3 +1,4 @@
+import { CollectionController } from '@umstack/core'
 import { createSignal, flush, For, Show } from 'solid-js'
 import { render } from '@solidjs/web'
 import type { JSX } from '@solidjs/web'
@@ -343,4 +344,48 @@ it('creates item JSX slots only once in ListboxItem and MenuItem', () => {
   expect(startCreated).toHaveBeenCalledOnce()
   expect(descCreated).toHaveBeenCalledOnce()
   expect(iconCreated).toHaveBeenCalledOnce()
+})
+
+it('synchronizes once per change instead of once per item', async () => {
+  const keys = Array.from({ length: 40 }, (_, index) => `item-${index}`)
+  const [items, setItems] = createSignal(keys.slice(0, 1))
+  const [suffix, setSuffix] = createSignal('')
+  const [selected, setSelected] = createSignal(false)
+  const update = vi.spyOn(CollectionController.prototype, 'update')
+  const container = mount(() => (
+    <Listbox label="Many">
+      <For each={items()}>
+        {value => <ListboxItem value={value} textValue={value + suffix()} selected={selected()}>{value}</ListboxItem>}
+      </For>
+    </Listbox>
+  ))
+  const calls = async (change: () => void) => {
+    update.mockClear()
+    change()
+    flush()
+    await Promise.resolve()
+    return update.mock.calls.length
+  }
+  expect(await calls(() => setItems(keys))).toBeLessThanOrEqual(4)
+  expect(container.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  expect(await calls(() => setSuffix('!'))).toBeLessThanOrEqual(4)
+  expect(await calls(() => setSelected(true))).toBeLessThanOrEqual(4)
+  expect(container.querySelectorAll('[aria-selected="true"]')).toHaveLength(40)
+  expect(container.querySelectorAll('[role="option"][tabindex="0"]')).toHaveLength(1)
+  expect(await calls(() => setItems(keys.slice(1, 2)))).toBeLessThanOrEqual(4)
+  expect(container.querySelector<HTMLElement>('[role="option"]')!.tabIndex).toBe(0)
+})
+
+it('renders the authored item state before the collection takes over', () => {
+  // Server rendering never runs the controller, so a stubbed one leaves the authored HTML visible.
+  vi.spyOn(CollectionController.prototype, 'update').mockImplementation(() => {})
+  const container = mount(() => (
+    <>
+      <Listbox label="Fruit"><ListboxItem selected>Apple</ListboxItem></Listbox>
+      <Menu label="File"><MenuItem disabled>Delete</MenuItem></Menu>
+    </>
+  ))
+  const state = (role: string, ...names: string[]) => names.map(name => container.querySelector(`[role="${role}"]`)!.getAttribute(name))
+  expect(state('option', 'aria-selected', 'data-selected', 'tabindex')).toEqual(['true', 'true', '0'])
+  expect(state('menuitem', 'aria-disabled', 'data-disabled', 'tabindex')).toEqual(['true', 'true', '-1'])
 })

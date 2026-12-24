@@ -2,20 +2,18 @@ import { clickOnActivationKey } from '@umstack/core'
 import type { Orientation, SelectionMode } from '@umstack/core'
 import '@umstack/core/css/menu'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
   inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
 import {
   bindCollection,
+  clickItemFromKeyboard,
   COLLECTION_CONTEXT,
   CollectionItemIdGenerator,
 } from './collection.js'
@@ -99,7 +97,6 @@ export class UmMenu {
   host: { style: 'display: contents' },
   template: `
     <div
-      #itemEl
       class="menu-item"
       role="menuitem"
       data-collection-item=""
@@ -107,13 +104,14 @@ export class UmMenu {
       [attr.data-text-value]="textValue() ?? null"
       [attr.data-item-disabled]="disabled() ? '' : null"
       [attr.data-selected-prop]="selected() ? 'true' : 'false'"
-      [attr.tabindex]="inCollection ? null : (disabled() ? -1 : 0)"
-      [attr.aria-disabled]="inCollection ? null : (disabled() ? 'true' : null)"
+      [attr.tabindex]="disabled() ? -1 : 0"
+      [attr.aria-disabled]="disabled() ? 'true' : null"
       [attr.data-active]="active() ? 'true' : null"
-      [attr.data-selected]="inCollection ? null : (selected() ? 'true' : null)"
-      [attr.data-disabled]="inCollection ? null : (disabled() ? 'true' : null)"
+      [attr.data-selected]="selected() ? 'true' : null"
+      [attr.data-disabled]="disabled() ? 'true' : null"
       [attr.data-danger]="danger() ? 'true' : null"
       (click)="onClick($event)"
+      (collectionaction)="onCollectionAction($event)"
       (keydown)="onKeydown($event)"
     >
       <ng-content />
@@ -130,47 +128,13 @@ export class UmMenuItem {
 
   readonly action = output<string>()
 
-  private readonly itemEl = viewChild<ElementRef<HTMLDivElement>>('itemEl')
   private readonly collection = inject(COLLECTION_CONTEXT, { optional: true })
   private readonly fallbackKey = inject(CollectionItemIdGenerator).next()
-  protected readonly inCollection = this.collection !== null
   protected readonly itemKey = computed(() => this.value() ?? this.fallbackKey)
 
-  constructor() {
-    if (!this.collection) return
-    const ctx = this.collection
-    const destroyRef = inject(DestroyRef)
-    let boundNode: HTMLDivElement | null = null
-
-    afterRenderEffect(() => {
-      this.itemKey()
-      this.disabled()
-      this.selected()
-      this.textValue()
-
-      const node = this.itemEl()?.nativeElement
-      if (node && node !== boundNode) {
-        boundNode = node
-        const handleCollectionAction = (event: Event) => {
-          const key = (event as CustomEvent<{ key: string }>).detail.key
-          this.action.emit(key)
-          if (ctx.fromKey) {
-            ctx.suppressClick = true
-            try {
-              node.click()
-            } finally {
-              ctx.suppressClick = false
-            }
-          }
-        }
-        node.addEventListener('collectionaction', handleCollectionAction)
-        destroyRef.onDestroy(() => {
-          node.removeEventListener('collectionaction', handleCollectionAction)
-          ctx.sync()
-        })
-      }
-      untracked(() => ctx.sync())
-    })
+  protected onCollectionAction(event: Event): void {
+    this.action.emit((event as CustomEvent<{ key: string }>).detail.key)
+    clickItemFromKeyboard(this.collection, event)
   }
 
   protected onClick(event: MouseEvent): void {
@@ -181,7 +145,7 @@ export class UmMenuItem {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (!this.inCollection && !this.disabled()) clickOnActivationKey(event)
+    if (!this.collection && !this.disabled()) clickOnActivationKey(event)
   }
 }
 

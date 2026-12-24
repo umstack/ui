@@ -110,3 +110,23 @@ it('leaves authored header controls alone when a sortable column has no onSort',
   expect(container.querySelector('th button.table-sort-button')).toBeNull()
   expect(container.querySelector('th')!.getAttribute('aria-sort')).toBe('none')
 })
+
+it('keeps the header content when the sort handler is added and removed', () => {
+  const [sortable, setSortable] = createSignal(false)
+  const container = mount(() => (
+    <Table aria-label="Courses">
+      <TableHeader>
+        <TableRow>
+          <TableColumn sortable onSort={sortable() ? () => {} : undefined}><span>Title</span></TableColumn>
+        </TableRow>
+      </TableHeader>
+    </Table>
+  ))
+  const header = container.querySelector('th')!
+  for (const on of [true, false, true]) {
+    setSortable(on)
+    flush()
+    expect(header.querySelectorAll('button')).toHaveLength(on ? 1 : 0)
+    expect(header.textContent).toBe('Title')
+  }
+})

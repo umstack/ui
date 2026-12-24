@@ -28,6 +28,13 @@ Following the React parity pass (`2026-12-24-react-parity-and-performance.md`), 
 4. **InputOTP first-cell `maxLength`**:
    - Updated cell 0 to `resolvedLength()` while cells `1..n-1` stay at `1` in both `packages/solid/src/input-otp.tsx` and `packages/angular/src/input-otp.component.ts`. Existing multi-digit distribution, non-digit rejection, single `onComplete`/`complete` emission per code, hidden named input, and form reset behavior remain intact.
 
+## Review changes before merging
+
+- **One synchronization per change.** Every item used to synchronize the whole collection itself, so adding 40 items ran 79 (Solid) and 40 (Angular) full synchronizations. Items no longer synchronize at all: the collection's `MutationObserver` already watches item insertion, removal, text, and the `data-*` attributes that carry `value`, `textValue`, `selected`, and `disabled`, and handles any number of changed items in one batch before the next paint. Tests cap this at four updates per change.
+- **Authored state in the first HTML.** Items inside a collection now render `selected` and `disabled` state and a tab stop before the controller starts, as React, Vue, and Svelte do, so server-rendered markup is correct without JavaScript.
+- Angular items listen for `collectionaction` in the template and share `clickItemFromKeyboard`, which replaces the constructor code duplicated in `UmListboxItem` and `UmMenuItem`.
+- Angular inputs compare by reference, so changing a `selectedKeys` or `disabledKeys` array in place is not detected. Pass a new array or set.
+
 ## Affected Boundaries
 
 - `packages/solid/src/{tabs,collection,listbox,menu,table,input-otp}.ts(x)` and `packages/solid/tests/*`
