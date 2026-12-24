@@ -270,7 +270,7 @@ export const examples = [
   },
   {
     components: ['carousel', 'carousel-slide'],
-    notes: 'Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. autoplay is off by default and always renders a pause button. Translate every name through labels.',
+    notes: 'Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. loop continues endlessly and sets CSS order on the slides, so do not set it yourself. orientation="vertical" takes its height from --carousel-block-size. mouseDrag is opt-in because it replaces selecting text. A slide thumbnail is an image URL shown in its indicator. autoplay is off by default and always renders a pause button. Translate every name through labels.',
     markup: `<Carousel label="Campus news" slidesPerView={2}>
   <CarouselSlide label="Open day">Meet the teachers on 12 September.</CarouselSlide>
   <CarouselSlide label="Library">The reading room is open until 22:00.</CarouselSlide>

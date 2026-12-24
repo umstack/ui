@@ -26,7 +26,7 @@ carouselContract('React', async initial => {
       <StrictMode>
         <Carousel {...props}>
           {slides.map(slide => (
-            <CarouselSlide key={slide.id} label={slide.label}><button type="button">Open {slide.id}</button></CarouselSlide>
+            <CarouselSlide key={slide.id} label={slide.label} thumbnail={slide.thumbnail}><button type="button">Open {slide.id}</button></CarouselSlide>
           ))}
         </Carousel>
       </StrictMode>,

@@ -11,7 +11,7 @@ carouselContract('Vue', async initial => {
     render() {
       const { slides, ...props } = state
       return h(Carousel, props, () => slides.map(slide =>
-        h(CarouselSlide, { key: slide.id, label: slide.label }, () => h('button', { type: 'button' }, `Open ${slide.id}`))))
+        h(CarouselSlide, { key: slide.id, label: slide.label, thumbnail: slide.thumbnail }, () => h('button', { type: 'button' }, `Open ${slide.id}`))))
     },
   })
   app.mount(container)

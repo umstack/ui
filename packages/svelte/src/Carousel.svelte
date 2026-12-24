@@ -14,14 +14,14 @@
   import '@umstack/core/css/carousel'
 
   let {
-    index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, autoplay, autoplayInterval,
+    index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, orientation, mouseDrag, autoplay, autoplayInterval,
     hideControls, hideIndicators, disableAnimation, labels, class: className, style, children, ...rest
   }: CarouselProps = $props()
 
   let root: HTMLElement
   let controller: CarouselController | undefined
   const options: CarouselOptions = $derived({
-    index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, autoplay, autoplayInterval,
+    index, defaultIndex, onIndexChange, label, slidesPerView, slidesPerMove, loop, orientation, mouseDrag, autoplay, autoplayInterval,
     hideControls, hideIndicators, disableAnimation, labels,
   })
   const slides = $derived(carouselStyle({ slidesPerView })['--carousel-slides-per-view'])
@@ -46,6 +46,7 @@
   {style}
   style:--carousel-slides-per-view={slides}
   aria-label={label}
+  data-orientation={orientation}
   data-disable-animation={disableAnimation ? '' : undefined}
 >
   {#if autoplay}

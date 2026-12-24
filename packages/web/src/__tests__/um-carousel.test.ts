@@ -7,7 +7,7 @@ import type { UmCarousel } from '../elements/um-carousel.js'
 function apply(element: UmCarousel, props: Partial<CarouselTestProps>) {
   const attributes = {
     label: 'label', index: 'index', defaultIndex: 'default-index', slidesPerView: 'slides-per-view', slidesPerMove: 'slides-per-move',
-    loop: 'loop', autoplay: 'autoplay', autoplayInterval: 'autoplay-interval', hideControls: 'hide-controls',
+    loop: 'loop', orientation: 'orientation', mouseDrag: 'mouse-drag', autoplay: 'autoplay', autoplayInterval: 'autoplay-interval', hideControls: 'hide-controls',
     hideIndicators: 'hide-indicators', disableAnimation: 'disable-animation',
   } as const
   for (const [prop, attribute] of Object.entries(attributes) as [keyof typeof attributes, string][]) {
@@ -19,10 +19,11 @@ function apply(element: UmCarousel, props: Partial<CarouselTestProps>) {
   if ('labels' in props) element.labels = props.labels
 }
 
-function createSlide({ id, label }: CarouselTestSlide) {
+function createSlide({ id, label, thumbnail }: CarouselTestSlide) {
   const slide = document.createElement('um-carousel-slide')
   slide.id = id
   if (label) slide.setAttribute('label', label)
+  if (thumbnail) slide.setAttribute('thumbnail', thumbnail)
   slide.innerHTML = `<button type="button">Open ${id}</button>`
   return slide
 }

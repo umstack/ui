@@ -23,6 +23,8 @@ Component({
       [slidesPerView]="props().slidesPerView"
       [slidesPerMove]="props().slidesPerMove"
       [loop]="props().loop"
+      [orientation]="props().orientation"
+      [mouseDrag]="props().mouseDrag"
       [autoplay]="props().autoplay"
       [autoplayInterval]="props().autoplayInterval"
       [hideControls]="props().hideControls"
@@ -32,7 +34,7 @@ Component({
       (indexChange)="onIndexChange($event)"
     >
       @for (slide of props().slides; track slide.id) {
-        <um-carousel-slide [label]="slide.label"><button type="button">Open {{ slide.id }}</button></um-carousel-slide>
+        <um-carousel-slide [label]="slide.label" [thumbnail]="slide.thumbnail"><button type="button">Open {{ slide.id }}</button></um-carousel-slide>
       }
     </um-carousel>
   `,

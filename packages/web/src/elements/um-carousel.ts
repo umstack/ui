@@ -35,8 +35,8 @@ function createPart(tag: 'button' | 'div', name: string, attributes: Record<stri
 
 /** Slides are um-carousel-slide children. Fires um-change with the first visible slide's index. */
 export class UmCarousel extends HTMLElement {
-  static observedAttributes = ['index', 'label', 'aria-labelledby', 'slides-per-view', 'slides-per-move', 'loop', 'autoplay',
-    'autoplay-interval', 'hide-controls', 'hide-indicators', 'disable-animation']
+  static observedAttributes = ['index', 'label', 'aria-labelledby', 'slides-per-view', 'slides-per-move', 'loop', 'orientation',
+    'mouse-drag', 'autoplay', 'autoplay-interval', 'hide-controls', 'hide-indicators', 'disable-animation']
 
   private root: HTMLElement | undefined
   private readonly rotation = createPart('button', 'rotation', { type: 'button', hidden: '' })
@@ -106,6 +106,8 @@ export class UmCarousel extends HTMLElement {
     return Number.isFinite(result) ? result : undefined
   }
 
+  private get vertical(): boolean { return this.getAttribute('orientation') === 'vertical' }
+
   private options(): CarouselOptions {
     return {
       label: this.getAttribute('label') ?? '',
@@ -114,6 +116,8 @@ export class UmCarousel extends HTMLElement {
       slidesPerView: this.number('slides-per-view'),
       slidesPerMove: this.number('slides-per-move'),
       loop: this.hasAttribute('loop'),
+      orientation: this.vertical ? 'vertical' : 'horizontal',
+      mouseDrag: this.hasAttribute('mouse-drag'),
       autoplay: this.hasAttribute('autoplay'),
       autoplayInterval: this.number('autoplay-interval'),
       labels: this.localized,
@@ -134,6 +138,7 @@ export class UmCarousel extends HTMLElement {
     const slides = carouselStyle({ slidesPerView: this.number('slides-per-view') })['--carousel-slides-per-view']
     if (slides === undefined) root.style.removeProperty('--carousel-slides-per-view')
     else root.style.setProperty('--carousel-slides-per-view', slides)
+    root.dataset.orientation = this.vertical ? 'vertical' : 'horizontal'
     root.toggleAttribute('data-disable-animation', this.hasAttribute('disable-animation'))
 
     const controls = !this.hasAttribute('hide-controls')
@@ -154,7 +159,7 @@ export class UmCarousel extends HTMLElement {
 }
 
 export class UmCarouselSlide extends HTMLElement {
-  static observedAttributes = ['label']
+  static observedAttributes = ['label', 'thumbnail']
 
   connectedCallback() {
     this.classList.add('carousel-slide')
@@ -165,8 +170,10 @@ export class UmCarouselSlide extends HTMLElement {
   attributeChangedCallback() { this.patch() }
 
   private patch() {
-    const label = this.getAttribute('label')
-    if (label === null) delete this.dataset.label
-    else this.dataset.label = label
+    for (const name of ['label', 'thumbnail'] as const) {
+      const value = this.getAttribute(name)
+      if (value === null) delete this.dataset[name]
+      else this.dataset[name] = value
+    }
   }
 }

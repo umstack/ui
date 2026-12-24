@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. autoplay is off by default and always renders a pause button. Translate every name through labels.
+Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. loop continues endlessly and sets CSS order on the slides, so do not set it yourself. orientation="vertical" takes its height from --carousel-block-size. mouseDrag is opt-in because it replaces selecting text. A slide thumbnail is an image URL shown in its indicator. autoplay is off by default and always renders a pause button. Translate every name through labels.
 
 ## Web Components
 

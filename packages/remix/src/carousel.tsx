@@ -36,6 +36,7 @@ export function Carousel(handle: Handle<CarouselProps>) {
         class={cls('carousel', props.class)}
         style={carouselStyle(props)}
         aria-label={props.label}
+        data-orientation={props.orientation}
         data-disable-animation={props.disableAnimation ? '' : undefined}
         mix={[bind, props.mix]}
       >
@@ -73,7 +74,7 @@ export function CarouselSlide(handle: Handle<CarouselSlideProps>) {
   return () => {
     const props = handle.props
     return (
-      <div class={cls('carousel-slide', props.class)} role="group" data-label={props.label} mix={props.mix}>
+      <div class={cls('carousel-slide', props.class)} role="group" data-label={props.label} data-thumbnail={props.thumbnail} mix={props.mix}>
         {props.children}
       </div>
     )

@@ -28,6 +28,8 @@ export function Carousel(props: CarouselProps) {
     slidesPerView,
     slidesPerMove,
     loop,
+    orientation,
+    mouseDrag,
     autoplay,
     autoplayInterval,
     hideControls,
@@ -63,6 +65,7 @@ export function Carousel(props: CarouselProps) {
       className={cls('carousel', className)}
       style={{ ...carouselStyle({ slidesPerView }), ...style } as CSSProperties}
       aria-label={label}
+      data-orientation={orientation}
       data-disable-animation={disableAnimation ? '' : undefined}
     >
       {autoplay && (
@@ -92,9 +95,9 @@ export interface CarouselSlideProps extends CarouselSlideOptions, HTMLAttributes
   ref?: Ref<HTMLDivElement>
 }
 
-export function CarouselSlide({ label, className, children, ...rest }: CarouselSlideProps) {
+export function CarouselSlide({ label, thumbnail, className, children, ...rest }: CarouselSlideProps) {
   return (
-    <div {...rest} className={cls('carousel-slide', className)} role="group" data-label={label}>
+    <div {...rest} className={cls('carousel-slide', className)} role="group" data-label={label} data-thumbnail={thumbnail}>
       {children}
     </div>
   )

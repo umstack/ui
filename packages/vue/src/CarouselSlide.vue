@@ -7,5 +7,5 @@ defineSlots<{ default?: () => unknown }>()
 </script>
 
 <template>
-  <div class="carousel-slide" role="group" :data-label="label"><slot /></div>
+  <div class="carousel-slide" role="group" :data-label="label" :data-thumbnail="thumbnail"><slot /></div>
 </template>

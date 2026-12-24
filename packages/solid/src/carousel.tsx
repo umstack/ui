@@ -20,7 +20,7 @@ export interface CarouselProps extends CarouselOptions, Omit<JSX.HTMLAttributes<
 }
 
 export function Carousel(props: CarouselProps) {
-  const rest = omit(props, 'index', 'defaultIndex', 'onIndexChange', 'label', 'slidesPerView', 'slidesPerMove', 'loop', 'autoplay',
+  const rest = omit(props, 'index', 'defaultIndex', 'onIndexChange', 'label', 'slidesPerView', 'slidesPerMove', 'loop', 'orientation', 'mouseDrag', 'autoplay',
     'autoplayInterval', 'hideControls', 'hideIndicators', 'disableAnimation', 'labels', 'class', 'style', 'ref', 'children')
   let root!: HTMLElement
   let controller: CarouselController | undefined
@@ -31,7 +31,7 @@ export function Carousel(props: CarouselProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.index, props.slidesPerView, props.slidesPerMove, props.loop, props.autoplay, props.autoplayInterval,
+    () => [props.index, props.slidesPerView, props.slidesPerMove, props.loop, props.orientation, props.mouseDrag, props.autoplay, props.autoplayInterval,
       props.hideControls, props.hideIndicators, props.labels, props.class, props.style],
     () => { untrack(() => controller?.sync()) },
   )
@@ -43,6 +43,7 @@ export function Carousel(props: CarouselProps) {
       class={['carousel', props.class]}
       style={style()}
       aria-label={props.label}
+      data-orientation={props.orientation}
       data-disable-animation={props.disableAnimation ? '' : undefined}
     >
       <Show when={props.autoplay}>
@@ -71,9 +72,9 @@ export interface CarouselSlideProps extends CarouselSlideOptions, Omit<JSX.HTMLA
 }
 
 export function CarouselSlide(props: CarouselSlideProps) {
-  const rest = omit(props, 'label', 'class', 'children')
+  const rest = omit(props, 'label', 'thumbnail', 'class', 'children')
   return (
-    <div {...rest} class={['carousel-slide', props.class]} role="group" data-label={props.label}>
+    <div {...rest} class={['carousel-slide', props.class]} role="group" data-label={props.label} data-thumbnail={props.thumbnail}>
       {props.children}
     </div>
   )

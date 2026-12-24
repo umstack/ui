@@ -36,6 +36,7 @@ export type { CarouselLabels }
       [class]="cls('carousel', class())"
       [style.--carousel-slides-per-view]="styles()['--carousel-slides-per-view'] ?? null"
       [attr.aria-label]="label()"
+      [attr.data-orientation]="orientation() ?? null"
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
     >
       @if (autoplay()) {
@@ -67,6 +68,8 @@ export class UmCarousel {
   readonly slidesPerView = input<number | undefined>(undefined)
   readonly slidesPerMove = input<number | undefined>(undefined)
   readonly loop = input<boolean | undefined>(undefined)
+  readonly orientation = input<'horizontal' | 'vertical' | undefined>(undefined)
+  readonly mouseDrag = input<boolean | undefined>(undefined)
   readonly autoplay = input<boolean | undefined>(undefined)
   readonly autoplayInterval = input<number | undefined>(undefined)
   readonly hideControls = input<boolean | undefined>(undefined)
@@ -91,6 +94,8 @@ export class UmCarousel {
     slidesPerView: this.slidesPerView(),
     slidesPerMove: this.slidesPerMove(),
     loop: this.loop(),
+    orientation: this.orientation(),
+    mouseDrag: this.mouseDrag(),
     autoplay: this.autoplay(),
     autoplayInterval: this.autoplayInterval(),
     hideControls: this.hideControls(),
@@ -122,9 +127,10 @@ export class UmCarousel {
   selector: 'um-carousel-slide',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'carousel-slide', role: 'group', '[attr.data-label]': 'label() ?? null' },
+  host: { class: 'carousel-slide', role: 'group', '[attr.data-label]': 'label() ?? null', '[attr.data-thumbnail]': 'thumbnail() ?? null' },
   template: '<ng-content />',
 })
 export class UmCarouselSlide {
   readonly label = input<string | undefined>(undefined)
+  readonly thumbnail = input<string | undefined>(undefined)
 }

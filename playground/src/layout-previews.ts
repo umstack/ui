@@ -565,12 +565,15 @@ export function scrollAreaPreview(c: HTMLElement) {
   )
 }
 
-const carouselCard = (title: string, text: string) => `
-  <um-carousel-slide label="${title}">
+const carouselCard = (title: string, text: string, thumbnail = '') => `
+  <um-carousel-slide label="${title}"${thumbnail && ` thumbnail="${thumbnail}"`}>
     <div style="display:grid;gap:0.5rem;block-size:100%;box-sizing:border-box;padding:1.25rem;border-radius:var(--um-radius-large);background:var(--um-default-100)">
       <strong>${title}</strong><span>${text}</span><a href="#carousel">Read more<span style="position:absolute;clip-path:inset(50%)"> about ${title}</span></a>
     </div>
   </um-carousel-slide>`
+
+const carouselThumbnail = (hue: number) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path fill="hsl(${hue} 60% 55%)" d="M0 0h4v3H0z"/><circle cx="2" cy="1.5" r="0.8" fill="white"/></svg>`)}`
 
 export function carouselPreview(c: HTMLElement) {
   const news = [
@@ -589,6 +592,13 @@ export function carouselPreview(c: HTMLElement) {
     `),
     section('Three slides per view', `<um-carousel label="More campus news" slides-per-view="3" style="inline-size:100%">${news}</um-carousel>`),
     section('Automatic rotation with a pause button', `<um-carousel label="Highlights" autoplay autoplay-interval="5000" style="inline-size:100%">${news}</um-carousel>`),
+    section('Endless loop with mouse dragging', `<um-carousel label="Endless campus news" loop mouse-drag style="inline-size:100%">${news}</um-carousel>`),
+    section('Thumbnails', `
+      <um-carousel label="Campus tour" style="inline-size:100%">
+        ${['Library', 'Main hall', 'Garden', 'Laboratory'].map((title, index) => carouselCard(title, 'One stop of the campus tour.', carouselThumbnail(index * 90))).join('')}
+      </um-carousel>
+    `),
+    section('Vertical', `<um-carousel label="Vertical campus news" orientation="vertical" style="inline-size:100%;--carousel-block-size:12rem">${news}</um-carousel>`),
     section('RTL and looping', `<div dir="rtl" style="inline-size:100%"><um-carousel label="Looping campus news" loop>${news}</um-carousel></div>`),
     section('Add and remove slides', `
       <div style="inline-size:100%;display:grid;gap:0.75rem">

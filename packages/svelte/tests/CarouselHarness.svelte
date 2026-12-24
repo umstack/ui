@@ -10,6 +10,6 @@
 
 <Carousel {...options}>
   {#each slides as slide (slide.id)}
-    <CarouselSlide label={slide.label}><button type="button">Open {slide.id}</button></CarouselSlide>
+    <CarouselSlide label={slide.label} thumbnail={slide.thumbnail}><button type="button">Open {slide.id}</button></CarouselSlide>
   {/each}
 </Carousel>

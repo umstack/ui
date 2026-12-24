@@ -13,7 +13,7 @@ carouselContract('Solid', async initial => {
   const destroy = render(() => (
     <Carousel {...props()}>
       <For each={slides()} keyed={slide => slide.id}>
-        {slide => <CarouselSlide label={slide().label}><button type="button">Open {slide().id}</button></CarouselSlide>}
+        {slide => <CarouselSlide label={slide().label} thumbnail={slide().thumbnail}><button type="button">Open {slide().id}</button></CarouselSlide>}
       </For>
     </Carousel>
   ), container)

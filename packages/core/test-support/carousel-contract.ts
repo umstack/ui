@@ -5,6 +5,7 @@ import { stubCarouselLayout } from '../src/__tests__/carousel-layout.js'
 export interface CarouselTestSlide {
   id: string
   label?: string
+  thumbnail?: string
 }
 export interface CarouselTestProps extends CarouselOptions {
   slides: CarouselTestSlide[]
@@ -235,6 +236,71 @@ export function carouselContract(adapter: string, mount: (props: CarouselTestPro
       expect(get('previous').hasAttribute('aria-disabled')).toBe(false)
       await click(get('previous'))
       expect(current()).toBe(2)
+    })
+
+    it('loops endlessly without copying slides', async () => {
+      const change = vi.fn()
+      await setup({ loop: true, onIndexChange: change })
+      const buttons = all('.carousel-slide button')
+      const first = () => all('.carousel-slide').findIndex(slide => slide.offsetLeft === get('viewport').scrollLeft)
+      for (const expected of [1, 2, 0]) {
+        const before = get('viewport').scrollLeft
+        await click(get('next'))
+        expect(first()).toBe(expected)
+        expect(get('viewport').scrollLeft).toBeGreaterThanOrEqual(before)
+        get('viewport').dispatchEvent(new Event('scrollend'))
+      }
+      await swipe(0)
+      expect(change.mock.calls).toEqual([[1], [2], [0], [2]])
+      expect(all('.carousel-slide button')).toEqual(buttons)
+      await view.update({ loop: false })
+      expect(all('.carousel-slide').map(slide => slide.style.order)).toEqual(['', '', ''])
+      expect(get('viewport').scrollLeft).toBe(200)
+    })
+
+    it('scrolls vertically when asked', async () => {
+      await setup({ orientation: 'vertical' })
+      expect(view.container.querySelector<HTMLElement>('.carousel')!.dataset.orientation).toBe('vertical')
+      const press = (key: string) => get('viewport').dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      press('ArrowRight')
+      press('ArrowDown')
+      await view.flush()
+      expect(current()).toBe(1)
+      expect([get('viewport').scrollTop, get('viewport').scrollLeft]).toEqual([100, 0])
+      await view.update({ orientation: 'horizontal' })
+      expect(get('viewport').scrollLeft).toBe(100)
+    })
+
+    it('shows thumbnails in the indicators', async () => {
+      await setup({ slides: [{ id: 'a', label: 'Open day', thumbnail: '/a.jpg' }, { id: 'b', thumbnail: '/b.jpg' }, { id: 'c' }] })
+      const images = () => all('.carousel-indicator').map(button => button.querySelector('img')?.getAttribute('src'))
+      expect(images()).toEqual(['/a.jpg', '/b.jpg', undefined])
+      expect(all('.carousel-indicator img').map(image => image.getAttribute('alt'))).toEqual(['', ''])
+      expect(names('.carousel-indicator')).toEqual(['Open day', '2 of 3', '3 of 3'])
+      await click(all('.carousel-indicator')[1]!)
+      expect(current()).toBe(1)
+      await view.update({ slides: slides('b', 'c') })
+      expect(view.container.querySelector('.carousel')!.hasAttribute('data-thumbnails')).toBe(adapter === 'Web')
+    })
+
+    it('drags with a mouse only when asked', async () => {
+      const change = vi.fn()
+      await setup({ onIndexChange: change })
+      const drag = async () => {
+        const fire = (target: EventTarget, type: string, clientX: number, buttons: number) => target.dispatchEvent(
+          Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, buttons }), { pointerType: 'mouse', pointerId: 1 }))
+        fire(get('viewport'), 'pointerdown', 90, 1)
+        fire(window, 'pointermove', 40, 1)
+        fire(window, 'pointerup', 40, 0)
+        get('viewport').dispatchEvent(new Event('scrollend'))
+        await view.flush()
+      }
+      await drag()
+      expect(change).not.toHaveBeenCalled()
+      await view.update({ mouseDrag: true })
+      await drag()
+      expect(change).toHaveBeenCalledExactlyOnceWith(1)
+      expect(get('viewport').scrollLeft).toBe(100)
     })
 
     it('stops timers and listeners after it is removed', async () => {

@@ -39,6 +39,7 @@ onBeforeUnmount(() => controller?.disconnect())
     class="carousel"
     :style="carouselStyle(props)"
     :aria-label="label"
+    :data-orientation="orientation"
     :data-disable-animation="disableAnimation ? '' : undefined"
   >
     <button v-if="autoplay" type="button" class="carousel-rotation" hidden>
