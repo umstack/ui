@@ -1,4 +1,5 @@
 import { CollectionState } from './collection.js'
+import { foldSearchText } from './search-text.js'
 import type { AutocompleteItem, SelectionMode, ValidationBehavior } from './types.js'
 
 export interface AutocompleteOptions {
@@ -44,18 +45,6 @@ export interface AutocompleteWindow {
   total: number
 }
 
-function isAscii(value: string): boolean {
-  for (let i = 0; i < value.length; i++) {
-    if (value.charCodeAt(i) > 127) return false
-  }
-  return true
-}
-
-function normalizeSearchText(value: string, locale?: string) {
-  const lowered = value.toLocaleLowerCase(locale)
-  return isAscii(lowered) ? lowered : lowered.normalize('NFD').replace(/\p{Diacritic}/gu, '')
-}
-
 function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
@@ -63,7 +52,7 @@ function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export function autocompleteContains(text: string, query: string, locale?: string) {
-  return normalizeSearchText(text, locale).includes(normalizeSearchText(query, locale))
+  return foldSearchText(text, locale).includes(foldSearchText(query, locale))
 }
 
 /** Selection is keyed; input text and the active suggestion have independent state. */
@@ -125,8 +114,8 @@ export class AutocompleteState {
     if (!query || this.options.filter === false || !this.currentItems.length) return this.currentItems
     const { filter, locale } = this.options
     if (filter) return this.currentItems.filter(item => filter.call(this.options, item.textValue ?? item.label, query))
-    const normalizedQuery = normalizeSearchText(query, locale)
-    return this.currentItems.filter(item => normalizeSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
+    const normalizedQuery = foldSearchText(query, locale)
+    return this.currentItems.filter(item => foldSearchText(item.textValue ?? item.label, locale).includes(normalizedQuery))
   }
   get filteredItems() {
     const filtered = this.getFiltered()

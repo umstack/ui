@@ -198,6 +198,27 @@ it('uses locale-aware casing and a caller-provided filter', () => {
   expect(state.filteredItems.map(item => item.value)).toEqual(['cafe'])
 })
 
+it('matches Ukrainian letters, apostrophes and accents like the command palette', () => {
+  const found = (labels: string[], query: string) => {
+    const state = new AutocompleteState({ items: labels.map(label => ({ value: label, label })), locale: 'uk' })
+    state.input(query)
+    return state.filteredItems.map(item => item.label)
+  }
+  expect(found(['Край', 'Кран'], 'краи')).toEqual([])
+  expect(found(['Край', 'Кран'], 'край')).toEqual(['Край'])
+  expect(found(['Київ', 'Кіото'], 'киів')).toEqual([])
+  expect(found(['Київ', 'Кіото'], 'ки\u0456\u0308в')).toEqual(['Київ'])
+  expect(found(["Кам'янець", 'Камінь'], 'камʼян')).toEqual(["Кам'янець"])
+  expect(found(['Ґалаґан', 'Галич'], 'га')).toEqual(['Ґалаґан', 'Галич'])
+  expect(found(['Café'], 'cafe')).toEqual(['Café'])
+})
+
+it('keeps vowel signs and partly typed syllables of other scripts searchable', () => {
+  expect(autocompleteContains('दिल्ली', 'दल')).toBe(false)
+  expect(autocompleteContains('दिल्ली', 'दि')).toBe(true)
+  expect(autocompleteContains('한국', '하')).toBe(true)
+})
+
 it('retains a query when a controlled owner synchronously accepts clearing the selection', () => {
   let selectedKeys = ['cafe']
   const options = { items, selectedKeys, onSelectionChange: (keys: string[]) => {

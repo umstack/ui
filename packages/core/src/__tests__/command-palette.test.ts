@@ -26,9 +26,11 @@ describe('command search text', () => {
     ['Мои\u0306 і\u0308жак', 'мой їжак'],
     ['за\u0301мок', 'замок'],
     ['Résumé', 'resume'],
+    // A Hangul syllable that is still being typed.
+    ['한국', '하'],
   ])('finds %s by %s', (label, query) => expect(matches(label, query)).toBe(true))
 
-  it.each([['Мій', 'міи'], ['Їжа', 'іжа'], ['Кит', 'кіт']])('keeps the letters of %s apart from %s', (label, query) => {
+  it.each([['Мій', 'міи'], ['Їжа', 'іжа'], ['Кит', 'кіт'], ['दिल्ली', 'दल']])('keeps the letters of %s apart from %s', (label, query) => {
     expect(matches(label, query)).toBe(false)
   })
 
