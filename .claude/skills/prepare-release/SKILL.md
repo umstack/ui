@@ -35,9 +35,10 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/pub
    node scripts/check-release.mjs --dry-run
    pnpm rehearse:publish
    ```
-   - The dry run warns until `repository`, `homepage`, and `bugs` are set; a real release fails on them.
+   - The dry run warns when a public package lacks `repository`, `homepage`, or `bugs`; a real release fails on them.
    - The rehearsal rebuilds first (right after `pnpm build`, use `node scripts/rehearse-publish.mjs --skip-build`) and only talks to a localhost registry for `@umstack/*`.
 
 5. **Check decision records and handoff**
    - Confirm substantive changes have records in `docs/decisions/`.
+   - Remind the owner that a pushed tag only stages the release on npm, and that they must [approve it](../../../docs/publishing.md#approve-a-release). Never approve or reject staged versions yourself.
    - Report exact commands run, pass/fail counts, and anything not run locally (such as Chromium `pnpm test:e2e`, which runs in CI before publication).

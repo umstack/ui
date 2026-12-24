@@ -10,6 +10,15 @@
     "templates"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrew-shpak/umstack.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/andrew-shpak/umstack#readme",
+  "bugs": {
+    "url": "https://github.com/andrew-shpak/umstack/issues"
+  },
   "publishConfig": {
     "access": "public"
   },

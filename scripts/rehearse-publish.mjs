@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import {
   encodeRegistryPackageName,
   findWorkspaceRanges,
+  lookupVersion,
   normalizeRegistryUrl,
   npmrcRegistryKey,
   publishTarballDirectory,
@@ -54,6 +55,8 @@ export function buildVerdaccioConfig({ storageDir, htpasswdPath, packageNames })
     'middlewares:',
     '  audit:',
     '    enabled: false',
+    'flags:',
+    '  stage: true',
     'log:',
     '  type: stdout',
     '  format: pretty',
@@ -182,6 +185,95 @@ async function verifyPublishedRegistryMetadata(registryUrl, publicPackages) {
     assert.ok(publishedManifest, `Expected ${manifest.name}@${manifest.version} in local registry`)
     assertPublishedManifestClean(publishedManifest)
   }
+}
+
+/** Start a throwaway Verdaccio that keeps all of its state inside `dir`. */
+async function startVerdaccio({ dir, packageNames, onSpawn }) {
+  await mkdir(dir, { recursive: true })
+  const port = await allocateLoopbackPort()
+  const registryUrl = assertLocalhostRegistry(`http://127.0.0.1:${port}`)
+  const configPath = join(dir, 'verdaccio.yaml')
+  await writeFile(configPath, buildVerdaccioConfig({
+    storageDir: join(dir, 'storage'),
+    htpasswdPath: join(dir, 'htpasswd'),
+    packageNames,
+  }), { mode: 0o600 })
+
+  let stderr = ''
+  const child = spawn(join(repoRoot, 'node_modules', '.bin', 'verdaccio'), ['--config', configPath, '--listen', `127.0.0.1:${port}`], {
+    cwd: dir,
+    env: { ...process.env, HOME: join(dir, 'home') },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  onSpawn(child)
+  child.stderr.on('data', chunk => { stderr += chunk.toString() })
+  try {
+    await waitForRegistry(registryUrl, child)
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nVerdaccio stderr:\n${stderr}`)
+  }
+  console.log(`Started throwaway Verdaccio registry at ${registryUrl}`)
+  return registryUrl
+}
+
+async function stopProcess(child) {
+  if (child.exitCode !== null) return
+  const exited = new Promise(resolveExit => child.once('exit', resolveExit))
+  child.kill('SIGTERM')
+  const timer = setTimeout(() => child.kill('SIGKILL'), 3000)
+  await exited
+  clearTimeout(timer)
+}
+
+/** Rehearse a tagged release: stage, approve part of it, re-run the job, then approve the rest. */
+async function rehearseStagedRelease({ registryUrl, tarballsDir, publicPackages, tempRoot }) {
+  const authToken = await createVerdaccioToken(registryUrl)
+  const npmrcPath = join(tempRoot, 'approver.npmrc')
+  await writeFile(npmrcPath, `${npmrcRegistryKey(registryUrl)}=${authToken}\n`, { mode: 0o600 })
+  const stageAll = () => publishTarballDirectory({
+    dir: tarballsDir,
+    registryUrl,
+    tag: 'latest',
+    access: 'public',
+    authToken,
+    requireAuth: true,
+    localhostOnly: true,
+    stage: true,
+  })
+  const approve = stageIds => runCommand(
+    'pnpm',
+    ['stage', 'approve', ...stageIds, '--registry', registryUrl, '--npmrc-auth-file', npmrcPath],
+    { label: 'pnpm stage approve' },
+  )
+  const countLive = async () => {
+    const statuses = await Promise.all(publicPackages.map(({ manifest }) =>
+      lookupVersion(registryUrl, manifest.name, manifest.version, { authToken })))
+    return statuses.filter(state => state === 'published').length
+  }
+
+  const { staged } = await stageAll()
+  assert.equal(staged.length, publicPackages.length, 'Expected every public package to be staged')
+  assert.ok(staged.every(pkg => pkg.stageId), 'Expected a stage id for every staged package')
+  assert.equal(await countLive(), 0, 'Staged packages must not be installable before approval')
+
+  const core = staged.find(pkg => pkg.name === '@umstack/core')
+  assert.ok(core, 'Expected @umstack/core among the staged packages')
+  approve([core.stageId])
+  assert.equal(await countLive(), 1, 'Expected only the approved package to be live')
+
+  const rerun = await stageAll()
+  assert.deepEqual(rerun.skipped.map(pkg => pkg.name), ['@umstack/core'])
+  assert.equal(rerun.alreadyStaged.length, publicPackages.length - 1, 'Expected the re-run to leave pending versions alone')
+
+  approve(staged.filter(pkg => pkg !== core).map(pkg => pkg.stageId))
+  assert.equal(await countLive(), publicPackages.length, 'Expected every approved package to be live')
+  for (const { name, version, shasum } of staged) {
+    const response = await fetch(`${registryUrl}/${encodeRegistryPackageName(name)}`)
+    const metadata = await response.json()
+    assert.equal(metadata.versions[version].dist.shasum, shasum, `${name}: approved bytes differ from the verified tarball`)
+    assert.equal(metadata['dist-tags'].latest, version, `${name}: approval did not move the latest tag`)
+  }
+  console.log(`Verified staged release: ${staged.length} packages staged, partly approved, re-run, then fully approved.`)
 }
 
 async function verifyMcpBinary(binPath, cwd, env) {
@@ -599,28 +691,14 @@ export async function rehearsePublish({ skipBuild = false, registry } = {}) {
 
   const tempRoot = await mkdtemp(join(tmpdir(), 'umstack-rehearse-'))
   await chmod(tempRoot, 0o700)
-  const storageDir = join(tempRoot, 'verdaccio-storage')
-  const htpasswdPath = join(tempRoot, 'htpasswd')
-  const configPath = join(tempRoot, 'verdaccio.yaml')
   const tarballsDir = join(tempRoot, 'tarballs')
-  await mkdir(storageDir, { recursive: true })
   await mkdir(tarballsDir, { recursive: true })
 
-  let verdaccioProcess = null
+  const registries = []
+  const onSpawn = child => registries.push(child)
+  const packageNames = publicPackages.map(({ manifest }) => manifest.name)
   const cleanup = async () => {
-    if (verdaccioProcess && verdaccioProcess.exitCode === null) {
-      verdaccioProcess.kill('SIGTERM')
-      await new Promise(resolveWait => {
-        const timer = setTimeout(() => {
-          if (verdaccioProcess && verdaccioProcess.exitCode === null) verdaccioProcess.kill('SIGKILL')
-          resolveWait()
-        }, 3000)
-        verdaccioProcess.once('exit', () => {
-          clearTimeout(timer)
-          resolveWait()
-        })
-      })
-    }
+    await Promise.all(registries.map(stopProcess))
     await rm(tempRoot, { recursive: true, force: true })
   }
 
@@ -638,35 +716,14 @@ export async function rehearsePublish({ skipBuild = false, registry } = {}) {
       label: 'pnpm pack workspace packages',
     })
 
-    // Start throwaway Verdaccio on an ephemeral loopback port.
-    let registryUrl
-    if (registry) {
-      registryUrl = assertLocalhostRegistry(registry)
-    } else {
-      const port = await allocateLoopbackPort()
-      registryUrl = assertLocalhostRegistry(`http://127.0.0.1:${port}`)
-      const configYaml = buildVerdaccioConfig({
-        storageDir,
-        htpasswdPath,
-        packageNames: publicPackages.map(({ manifest }) => manifest.name),
-      })
-      await writeFile(configPath, configYaml, { mode: 0o600 })
+    // Tagged releases: staged on npm, then approved by a person.
+    const stagingRegistryUrl = await startVerdaccio({ dir: join(tempRoot, 'staging-registry'), packageNames, onSpawn })
+    await rehearseStagedRelease({ registryUrl: stagingRegistryUrl, tarballsDir, publicPackages, tempRoot })
 
-      const verdaccioBin = join(repoRoot, 'node_modules', '.bin', 'verdaccio')
-      let verdaccioStderr = ''
-      verdaccioProcess = spawn(verdaccioBin, ['--config', configPath, '--listen', `127.0.0.1:${port}`], {
-        cwd: tempRoot,
-        env: { ...process.env, HOME: join(tempRoot, 'verdaccio-home') },
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
-      verdaccioProcess.stderr.on('data', chunk => { verdaccioStderr += chunk.toString() })
-      try {
-        await waitForRegistry(registryUrl, verdaccioProcess)
-      } catch (error) {
-        throw new Error(`${error instanceof Error ? error.message : String(error)}\nVerdaccio stderr:\n${verdaccioStderr}`)
-      }
-      console.log(`Started throwaway Verdaccio registry at ${registryUrl}`)
-    }
+    // Nightlies: published directly, on a separate registry that starts empty.
+    const registryUrl = registry
+      ? assertLocalhostRegistry(registry)
+      : await startVerdaccio({ dir: join(tempRoot, 'registry'), packageNames, onSpawn })
 
     const authToken = await createVerdaccioToken(registryUrl)
 
