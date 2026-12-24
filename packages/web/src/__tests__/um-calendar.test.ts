@@ -28,6 +28,14 @@ it('renders a named date grid and changes selection with keyboard and pointer ac
   expect(day(node, '2024-02-28').parentElement!.getAttribute('aria-selected')).toBe('true')
 })
 
+it('reuses day grid buttons when paging months', () => {
+  const node = mount({ locale: 'en-US', 'default-value': '2026-01-15', 'fixed-weeks': '' })
+  const firstDayBtn = node.querySelector<HTMLButtonElement>('.calendar-day')!
+  node.querySelector<HTMLButtonElement>('button[aria-label="Next month"]')!.click()
+  expect(node.querySelector('.calendar-day')).toBe(firstDayBtn)
+  expect(node.querySelector('[role="grid"]')!.getAttribute('aria-label')).toBe('February 2026')
+})
+
 it('prevents unavailable, out-of-range, disabled and readonly selection', () => {
   const node = mount({ 'default-value': '2026-09-15', locale: 'en-US', min: '2026-09-10', max: '2026-09-20', 'unavailable-dates': '["2026-09-16"]' })
   expect(day(node, '2026-09-09').disabled).toBe(true)

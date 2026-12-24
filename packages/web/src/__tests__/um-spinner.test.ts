@@ -93,9 +93,11 @@ describe('UmSpinner', () => {
     const el = document.createElement('um-spinner') as UmSpinner
     document.body.appendChild(el)
 
+    const root = el.querySelector('.spinner')
     expect(el.querySelectorAll('.spinner-wave-bar').length).toBe(0)
 
     el.setAttribute('variant', 'wave')
+    expect(el.querySelector('.spinner')).toBe(root)
     expect(el.querySelectorAll('.spinner-wave-bar').length).toBe(3)
 
     el.remove()

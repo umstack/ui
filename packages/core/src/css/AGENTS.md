@@ -17,7 +17,7 @@ Read [core package instructions](../../AGENTS.md) and [NextUI v2 style compariso
 - **Light/dark key parity and full HSL colors:** Both theme blocks in `theme.css` must define identical `--um-*` key sets with full `hsl(...)` values (for plain-CSS `color-mix()`). Preserve `--um-danger-solid` (`danger-600` in light, `danger-300` in dark).
 - **Keep NextUI v2 / UMSystem recipes:** Do not migrate to HeroUI v3 styles unless requested; `style-contract.test.ts` and `umsystem-style-parity.test.ts` pin captured values.
 - **Cascade order matters:** Keep component rules in `@layer components`. In `select.css`, keep the `@media (pointer: coarse)` touch-sizing rule *after* `font: inherit` so the shorthand does not reset `font-size`.
-- **New stylesheet = 4 places:** Add `src/css/<name>.css`, `@import './<name>.css'` in `src/css/index.css`, side-effect import in `src/index.ts`, and `"./css/<name>"` in `packages/core/package.json`.
+- **New stylesheet = 3 places:** Add `src/css/<name>.css`, `@import './<name>.css'` in `src/css/index.css`, and `"./css/<name>"` in `packages/core/package.json`. Do not import CSS in `src/index.ts`: the built entry never carried it, and source-aliased apps would load every stylesheet. Each adapter component imports its own `@umstack/core/css/<name>`.
 
 ## Verification
 

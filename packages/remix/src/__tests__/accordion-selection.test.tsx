@@ -125,4 +125,20 @@ describe('Accordion keyed selection', () => {
     expect(details(container, 'new').open).toBe(false)
     expect(changed).not.toHaveBeenCalled()
   })
+
+  it('assigns native details[name] only in uncontrolled single mode on enabled items', () => {
+    const container = mount(view({ selectionMode: 'single', disabledKeys: ['c'] }))
+    const aName = details(container, 'a').getAttribute('name')
+    expect(aName).toBeTruthy()
+    expect(details(container, 'b').getAttribute('name')).toBe(aName)
+    expect(details(container, 'c').hasAttribute('name')).toBe(false)
+
+    root.render(view({ selectionMode: 'multiple' }))
+    root.flush()
+    expect(details(container, 'a').hasAttribute('name')).toBe(false)
+
+    root.render(view({ selectionMode: 'single', selectedKeys: ['a'] }))
+    root.flush()
+    expect(details(container, 'a').hasAttribute('name')).toBe(false)
+  })
 })

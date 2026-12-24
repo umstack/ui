@@ -13,7 +13,7 @@ import {
 } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
 import { useState, useRef, useCallback, useEffect, useId, type Ref } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export interface DatePickerProps {
   'aria-label'?: string
@@ -159,9 +159,11 @@ export function DatePicker({
 
   const labelEl = label ? <label className="date-picker-label" htmlFor={inputId}>{label}</label> : null
 
+  const setWrapperRef = useMergedRef(wrapperRef, ref)
+
   return (
     <div
-      ref={mergeRefs(wrapperRef, ref)}
+      ref={setWrapperRef}
       className={cls('date-picker-wrapper', className)}
       data-variant={variant}
       data-color={color}

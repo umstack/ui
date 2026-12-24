@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { NavLinkOptions } from '@umstack/core'
 import '@umstack/core/css/nav-link'
 export interface NavLinkProps extends NavLinkOptions {

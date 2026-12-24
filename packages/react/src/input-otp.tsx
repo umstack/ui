@@ -1,5 +1,5 @@
 import '@umstack/core/css/input-otp'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { SemanticColor, Size } from '@umstack/core'
 import {
   useState,
@@ -11,7 +11,7 @@ import {
   type Ref,
 } from 'react'
 import { observeFormReset } from './form-reset.js'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 export interface InputOTPProps {
   'aria-label'?: string
@@ -73,7 +73,7 @@ export function InputOTP({
   const joinedValue = currentCells.join('')
 
   const wrapperRef = useRef<HTMLDivElement>(null)
-  const setWrapperRef = mergeRefs(wrapperRef, ref)
+  const setWrapperRef = useMergedRef(wrapperRef, ref)
   const inputsRef = useRef<(HTMLInputElement | null)[]>([])
 
   const lastCompletedRef = useRef<string | null>(
@@ -224,7 +224,7 @@ export function InputOTP({
           className="input-otp-cell"
           type="text"
           inputMode="numeric"
-          maxLength={1}
+          maxLength={i === 0 ? resolvedLength : 1}
           pattern="[0-9]"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           aria-label={`Digit ${i + 1} of ${resolvedLength}`}

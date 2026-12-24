@@ -102,3 +102,12 @@ it('forwards descriptions and label refs and disposes queued reset work', async 
   await Promise.resolve()
   expect(input.checked).toBe(false)
 })
+
+it('does not rebind the form reset listener when checked toggles', () => {
+  const { form, update } = mount({ checked: false, onChange: () => {} })
+  const addSpy = vi.spyOn(form, 'addEventListener')
+  update({ checked: true })
+  update({ checked: false })
+  update({ checked: true })
+  expect(addSpy.mock.calls.filter(([type]) => type === 'reset')).toHaveLength(0)
+})

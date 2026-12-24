@@ -1,5 +1,5 @@
 import '@umstack/core/css/avatar'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { SemanticColor, Size, Radius } from '@umstack/core'
 import { useState, useCallback, type ReactNode, type Ref } from 'react'
 

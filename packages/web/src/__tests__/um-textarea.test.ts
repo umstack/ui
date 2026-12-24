@@ -145,4 +145,27 @@ describe('UmTextarea', () => {
 
     el.remove()
   })
+
+  it('preserves the textarea node, focus, and live draft across attribute and label updates', () => {
+    const el = document.createElement('um-textarea') as UmTextarea
+    el.setAttribute('label', 'Notes')
+    el.setAttribute('value', 'initial')
+    document.body.appendChild(el)
+
+    const textarea = el.querySelector('textarea') as HTMLTextAreaElement
+    textarea.focus()
+    textarea.value = 'user draft'
+
+    el.setAttribute('error-message', 'Too short')
+    el.setAttribute('label', 'Updated notes')
+    el.setAttribute('label-placement', 'inside')
+    el.setAttribute('rows', '4')
+
+    expect(el.querySelector('textarea')).toBe(textarea)
+    expect(textarea.value).toBe('user draft')
+    expect(document.activeElement).toBe(textarea)
+    expect(el.querySelector('.textarea-field-wrapper > .textarea-label')?.textContent).toBe('Updated notes')
+
+    el.remove()
+  })
 })

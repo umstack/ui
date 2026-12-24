@@ -34,14 +34,26 @@ interface AccordionEntry {
 class AccordionContext extends EventTarget {
   props: AccordionProps = {}
   items = new Set<AccordionEntry>()
+  readonly groupName: string
   private selection = new CollectionState()
+  private selectedSet = new Set<string>()
   private ownsSelection = false
   private disabledKeys = new Set<string>()
   private closingSiblings = false
 
+  constructor(groupName: string) {
+    super()
+    this.groupName = groupName
+  }
+
   get managesSelection() { return this.ownsSelection || this.props.selectedKeys !== undefined }
+  get nativeExclusive() { return this.props.selectionMode === 'single' && this.props.selectedKeys === undefined }
   isDisabled(item: AccordionEntry) { return item.disabled() || this.disabledKeys.has(item.key()) }
-  isSelected(item: AccordionEntry) { return this.selection.selectedKeys.includes(item.key()) }
+  isSelected(item: AccordionEntry) { return this.selectedSet.has(item.key()) }
+
+  private refreshSelectedSet() {
+    this.selectedSet = new Set(this.selection.selectedKeys)
+  }
 
   configure() {
     if (this.props.defaultSelectedKeys !== undefined) this.ownsSelection = true
@@ -59,13 +71,15 @@ class AccordionContext extends EventTarget {
       for (const key of accepted) this.selection.setSelected(key, true)
       this.ownsSelection = true
     }
+    this.refreshSelectedSet()
   }
 
   request(item: AccordionEntry, open: boolean) {
     this.configure()
-    const before = new Set(this.selection.selectedKeys)
+    const before = new Set(this.selectedSet)
     if (before.has(item.key()) === open) return
     const next = this.selection.toggle(item.key())
+    this.refreshSelectedSet()
     for (const entry of this.items) entry.sync()
     if (!next) return
     const requested = new Set(next)
@@ -96,7 +110,7 @@ class AccordionContext extends EventTarget {
 export function Accordion(handle: Handle<AccordionProps & { setup?: AccordionSetup }, AccordionContext>) {
   const setup = handle.props.setup ?? {}
 
-  const context = new AccordionContext()
+  const context = new AccordionContext(`${handle.id}-accordion`)
   handle.context.set(context)
   let selectionMode: SelectionMode | undefined
   let initialized = false
@@ -130,6 +144,7 @@ export function Accordion(handle: Handle<AccordionProps & { setup?: AccordionSet
         data-compact={compact ? 'true' : undefined}
         {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
         mix={[on<HTMLElement, 'keydown'>('keydown', event => {
+          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
           const trigger = (event.target as Element).closest<HTMLElement>('.accordion-trigger')
           const root = event.currentTarget
           if (!trigger || trigger.closest('.accordion') !== root || event.target !== trigger) return
@@ -231,6 +246,7 @@ export function AccordionItem(handle: Handle<AccordionItemProps & { setup?: Acco
     return (
       <details
         class={cls('accordion-item', className)}
+        name={context?.nativeExclusive && current.open === undefined && !disabled ? context.groupName : undefined}
         data-key={key()}
         data-disabled={disabled ? 'true' : undefined}
         data-compact={compact ? 'true' : undefined}

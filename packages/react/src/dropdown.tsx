@@ -1,10 +1,8 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/button'
-import { cls } from '@umstack/core'
 import {
   useCallback,
   useId,
-  useMemo,
   useRef,
   type KeyboardEvent,
   type MouseEvent,
@@ -12,7 +10,8 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { cls } from './cls.js'
+import { useMergedRef } from './merge-refs.js'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
 
 export interface DropdownProps {
@@ -130,7 +129,7 @@ export function Dropdown({
     event.stopPropagation()
   }, [closeMenu, focusItem, getItems, popupRef])
 
-  const setRef = useMemo(() => mergeRefs(popupRef, ref), [popupRef, ref])
+  const setRef = useMergedRef(popupRef, ref)
 
   const { hasTrigger, triggerId, element: triggerElement } = useOverlayTrigger({
     trigger,

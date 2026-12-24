@@ -1,5 +1,5 @@
 import '@umstack/core/css/form'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { ValidationBehavior } from '@umstack/core'
 import type { FormEventHandler, ReactNode, Ref } from 'react'
 

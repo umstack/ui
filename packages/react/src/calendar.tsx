@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { CalendarState, cls, mergeAriaIds } from '@umstack/core'
 import type { CalendarOptions, SemanticColor } from '@umstack/core'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/calendar'
 
 export interface CalendarProps extends CalendarOptions {
@@ -109,9 +109,11 @@ export function Calendar(props: CalendarProps) {
 
   const months = state.months
 
+  const setRootRef = useMergedRef(rootRef, ref)
+
   return (
     <div
-      ref={mergeRefs(rootRef, ref)}
+      ref={setRootRef}
       className={cls('calendar', className)}
       role="group"
       aria-label={ariaLabel ?? label ?? 'Calendar'}

@@ -116,6 +116,19 @@ export class CollectionState {
   }
 }
 
+function isAscii(value: string): boolean {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 127) return false
+  }
+  return true
+}
+
+function normalizeTypeahead(value: string): string {
+  return isAscii(value)
+    ? value.toLocaleLowerCase()
+    : value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
+}
+
 /** Buffered, accent-insensitive label navigation with repeated-character cycling. */
 export class CollectionTypeahead {
   private query = ''
@@ -123,16 +136,15 @@ export class CollectionTypeahead {
   reset() { this.query = ''; this.lastTime = 0 }
 
   search(items: readonly CollectionItem[], current: string | undefined, character: string, time = Date.now()): string | undefined {
-    const normalize = (value: string) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase()
     if (time - this.lastTime > 500) this.query = ''
     this.lastTime = time
-    this.query += normalize(character)
+    this.query += normalizeTypeahead(character)
     const repeated = [...this.query].every(letter => letter === this.query[0])
     const query = repeated ? this.query[0]! : this.query
     const start = items.findIndex(item => item.key === current)
     for (let offset = repeated || this.query.length === 1 ? 1 : 0; offset <= items.length; offset++) {
       const item = items[(start + offset + items.length) % items.length]
-      if (item && normalize(item.textValue.trim()).startsWith(query)) return item.key
+      if (item && normalizeTypeahead(item.textValue.trim()).startsWith(query)) return item.key
     }
     return undefined
   }
@@ -143,6 +155,10 @@ export class CollectionController {
   readonly state = new CollectionState()
   private options: CollectionOptions = {}
   private nodes = new Map<string, HTMLElement>()
+  private candidateKeys: string[] = []
+  private candidateIndex = new Map<string, number>()
+  private activeKey: string | undefined
+  private paintedSelected = new Set<string>()
   private seeds = new Map<HTMLElement, { key: string; selected: string | null }>()
   private typeahead = new CollectionTypeahead()
   private focused: HTMLElement | undefined
@@ -156,59 +172,162 @@ export class CollectionController {
     this.options = options
     const nodes = [...this.root.querySelectorAll<HTMLElement>('[data-collection-item]')]
       .filter(node => node.closest('[data-collection]') === this.root)
-    this.nodes = new Map(nodes.map(node => [node.dataset.key!, node]))
-    const items = nodes.map(node => ({ key: node.dataset.key!, textValue: node.dataset.textValue ?? node.textContent ?? '', disabled: node.hasAttribute('data-item-disabled') }))
-    this.state.update({ ...options, defaultSelectedKeys: options.defaultSelectedKeys ?? nodes.filter(node => node.getAttribute('data-selected-prop') === 'true').map(node => node.dataset.key!) }, items)
+    this.nodes = new Map()
+    const items: CollectionItem[] = []
+    const defaultSelected: string[] | undefined = options.defaultSelectedKeys === undefined ? [] : undefined
+    for (const node of nodes) {
+      const key = node.dataset.key!
+      this.nodes.set(key, node)
+      items.push({ key, textValue: node.dataset.textValue ?? node.textContent ?? '', disabled: node.hasAttribute('data-item-disabled') })
+      if (defaultSelected && node.getAttribute('data-selected-prop') === 'true') defaultSelected.push(key)
+    }
+    this.state.update({ ...options, defaultSelectedKeys: options.defaultSelectedKeys ?? defaultSelected }, items)
     for (const node of nodes) {
       const selected = node.getAttribute('data-selected-prop')
       const previous = this.seeds.get(node)
       if (selected !== null && ((previous && (previous.selected !== selected || previous.key !== node.dataset.key))
-        || (!this.seeds.has(node) && selected === 'true' && options.defaultSelectedKeys === undefined))) this.state.setSelected(node.dataset.key!, selected === 'true')
+        || (!previous && selected === 'true' && options.defaultSelectedKeys === undefined))) this.state.setSelected(node.dataset.key!, selected === 'true')
     }
     this.seeds = new Map(nodes.map(node => [node, { key: node.dataset.key!, selected: node.getAttribute('data-selected-prop') }]))
+    this.candidateKeys = []
+    this.candidateIndex = new Map()
+    if (!this.options.disabled) {
+      for (const key of this.nodes.keys()) {
+        if (this.kind === 'menu' || !this.state.isDisabled(key)) {
+          this.candidateIndex.set(key, this.candidateKeys.length)
+          this.candidateKeys.push(key)
+        }
+      }
+    }
     this.paint()
   }
 
   private candidates(): CollectionItem[] {
-    return [...this.nodes].filter(([key]) => !this.options.disabled && (this.kind === 'menu' || !this.state.isDisabled(key)))
-      .map(([key, node]) => ({ key, textValue: node.dataset.textValue ?? node.textContent ?? '' }))
+    const result: CollectionItem[] = []
+    for (const key of this.candidateKeys) {
+      const node = this.nodes.get(key)!
+      result.push({ key, textValue: node.dataset.textValue ?? node.textContent ?? '' })
+    }
+    return result
+  }
+
+  private resolveActive(selected: Set<string>): string | undefined {
+    const focusedKey = this.focused?.dataset.key
+    if (focusedKey !== undefined && this.candidateIndex.has(focusedKey)) return focusedKey
+    for (const key of this.candidateKeys) {
+      if (selected.has(key) && !this.state.isDisabled(key)) return key
+    }
+    for (const key of this.candidateKeys) {
+      if (!this.state.isDisabled(key)) return key
+    }
+    return this.candidateKeys[0]
+  }
+
+  private applyItemSelection(node: HTMLElement, isSelected: boolean, attrName: string) {
+    if (isSelected) {
+      if (node.dataset.selected !== 'true') node.dataset.selected = 'true'
+    } else if ('selected' in node.dataset) {
+      delete node.dataset.selected
+    }
+    // Without a mode nothing is selectable, but an option may still show authored state.
+    if (this.state.mode === 'none' && !(isSelected && attrName === 'aria-selected')) {
+      if (node.hasAttribute(attrName)) node.removeAttribute(attrName)
+    } else {
+      const next = String(isSelected)
+      if (node.getAttribute(attrName) !== next) node.setAttribute(attrName, next)
+    }
   }
 
   private paint() {
     const selected = new Set(this.state.selectedKeys)
     const focusedKey = this.focused?.dataset.key
-    const candidates = this.candidates()
-    const active = candidates.find(item => item.key === focusedKey)?.key
-      ?? candidates.find(item => selected.has(item.key) && !this.state.isDisabled(item.key))?.key
-      ?? candidates.find(item => !this.state.isDisabled(item.key))?.key ?? candidates[0]?.key
-    this.root.tabIndex = active !== undefined || this.options.disabled ? -1 : 0
-    this.root.setAttribute('aria-orientation', this.options.orientation ?? 'vertical')
-    if (this.options.disabled) this.root.setAttribute('aria-disabled', 'true')
-    else this.root.removeAttribute('aria-disabled')
-    if (this.kind === 'listbox' && this.state.mode === 'multiple') this.root.setAttribute('aria-multiselectable', 'true')
-    else this.root.removeAttribute('aria-multiselectable')
+    const active = this.resolveActive(selected)
+    const rootTabIndex = active !== undefined || this.options.disabled ? '-1' : '0'
+    if (this.root.getAttribute('tabindex') !== rootTabIndex) this.root.setAttribute('tabindex', rootTabIndex)
+    const orientation = this.options.orientation ?? 'vertical'
+    if (this.root.getAttribute('aria-orientation') !== orientation) this.root.setAttribute('aria-orientation', orientation)
+    if (this.options.disabled) {
+      if (this.root.getAttribute('aria-disabled') !== 'true') this.root.setAttribute('aria-disabled', 'true')
+    } else if (this.root.hasAttribute('aria-disabled')) {
+      this.root.removeAttribute('aria-disabled')
+    }
+    if (this.kind === 'listbox' && this.state.mode === 'multiple') {
+      if (this.root.getAttribute('aria-multiselectable') !== 'true') this.root.setAttribute('aria-multiselectable', 'true')
+    } else if (this.root.hasAttribute('aria-multiselectable')) {
+      this.root.removeAttribute('aria-multiselectable')
+    }
+    const role = this.kind === 'listbox' ? 'option' : this.state.mode === 'multiple' ? 'menuitemcheckbox' : this.state.mode === 'single' ? 'menuitemradio' : 'menuitem'
+    const unusedAttr = this.kind === 'listbox' ? 'aria-checked' : 'aria-selected'
+    const selectionAttr = this.kind === 'listbox' ? 'aria-selected' : 'aria-checked'
     for (const [key, node] of this.nodes) {
       const disabled = this.state.isDisabled(key)
-      const isSelected = selected.has(key)
-      node.tabIndex = key === active ? 0 : -1
-      node.setAttribute('role', this.kind === 'listbox' ? 'option' : this.state.mode === 'multiple' ? 'menuitemcheckbox' : this.state.mode === 'single' ? 'menuitemradio' : 'menuitem')
-      if (disabled) { node.dataset.disabled = 'true'; node.setAttribute('aria-disabled', 'true') }
-      else { delete node.dataset.disabled; node.removeAttribute('aria-disabled') }
-      if (isSelected) node.dataset.selected = 'true'
-      else delete node.dataset.selected
-      node.removeAttribute(this.kind === 'listbox' ? 'aria-checked' : 'aria-selected')
-      const attribute = this.kind === 'listbox' ? 'aria-selected' : 'aria-checked'
-      if (this.state.mode === 'none') node.removeAttribute(attribute)
-      else node.setAttribute(attribute, String(isSelected))
+      const isSelected = this.state.mode === 'none' ? node.dataset.selectedProp === 'true' : selected.has(key)
+      const tabIndex = key === active ? '0' : '-1'
+      if (node.getAttribute('tabindex') !== tabIndex) node.setAttribute('tabindex', tabIndex)
+      if (node.getAttribute('role') !== role) node.setAttribute('role', role)
+      if (disabled) {
+        if (node.dataset.disabled !== 'true') node.dataset.disabled = 'true'
+        if (node.getAttribute('aria-disabled') !== 'true') node.setAttribute('aria-disabled', 'true')
+      } else {
+        if ('disabled' in node.dataset) delete node.dataset.disabled
+        if (node.hasAttribute('aria-disabled')) node.removeAttribute('aria-disabled')
+      }
+      if (node.hasAttribute(unusedAttr)) node.removeAttribute(unusedAttr)
+      this.applyItemSelection(node, isSelected, selectionAttr)
     }
+    this.activeKey = active
+    this.paintedSelected = selected
     const lostFocus = this.focused && !this.root.contains(this.focused) && document.activeElement === document.body
-    const disabledFocus = this.focused === document.activeElement && !candidates.some(item => item.key === focusedKey)
+    const disabledFocus = this.focused === document.activeElement && (focusedKey === undefined || !this.candidateIndex.has(focusedKey))
     const populatedFocus = document.activeElement === this.root && active !== undefined
     if (!this.options.disabled && this.focusInside && (lostFocus || disabledFocus || populatedFocus)) this.focus(active)
   }
 
+  private paintFocus() {
+    const active = this.resolveActive(this.paintedSelected)
+    if (active !== this.activeKey) {
+      if (this.activeKey !== undefined) {
+        const previous = this.nodes.get(this.activeKey)
+        if (previous && previous.getAttribute('tabindex') !== '-1') previous.setAttribute('tabindex', '-1')
+      }
+      if (active !== undefined) {
+        const next = this.nodes.get(active)
+        if (next && next.getAttribute('tabindex') !== '0') next.setAttribute('tabindex', '0')
+      }
+      this.activeKey = active
+    }
+    const rootTabIndex = active !== undefined || this.options.disabled ? '-1' : '0'
+    if (this.root.getAttribute('tabindex') !== rootTabIndex) this.root.setAttribute('tabindex', rootTabIndex)
+    const focusedKey = this.focused?.dataset.key
+    const disabledFocus = this.focused === document.activeElement && (focusedKey === undefined || !this.candidateIndex.has(focusedKey))
+    const populatedFocus = document.activeElement === this.root && active !== undefined
+    if (!this.options.disabled && this.focusInside && (disabledFocus || populatedFocus)) this.focus(active)
+  }
+
+  private paintSelection() {
+    const selected = new Set(this.state.selectedKeys)
+    const selectionAttr = this.kind === 'listbox' ? 'aria-selected' : 'aria-checked'
+    for (const key of this.paintedSelected) {
+      if (!selected.has(key)) {
+        const node = this.nodes.get(key)
+        if (node) this.applyItemSelection(node, false, selectionAttr)
+      }
+    }
+    for (const key of selected) {
+      if (!this.paintedSelected.has(key)) {
+        const node = this.nodes.get(key)
+        if (node) this.applyItemSelection(node, true, selectionAttr)
+      }
+    }
+    this.paintedSelected = selected
+    this.paintFocus()
+  }
+
   focus(key?: string, options?: FocusOptions) {
-    const node = key !== undefined ? this.nodes.get(key) : [...this.nodes.values()].find(item => item.tabIndex === 0)
+    const node = key !== undefined
+      ? this.nodes.get(key)
+      : (this.activeKey !== undefined ? this.nodes.get(this.activeKey) : undefined)
+        ?? [...this.nodes.values()].find(item => item.tabIndex === 0)
     const target = node ?? this.root
     target.focus(options)
     if (!options?.preventScroll) node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
@@ -218,14 +337,14 @@ export class CollectionController {
     if (event.target === this.root) {
       this.focusInside = true
       this.focused = undefined
-      this.paint()
+      this.paintFocus()
       return
     }
     const node = this.eventItem(event)
     if (!node) return
     this.focused = node
     this.focusInside = true
-    this.paint()
+    this.paintFocus()
   }
   focusOut(event: FocusEvent) {
     if (!event.relatedTarget || !this.root.contains(event.relatedTarget as Node)) {
@@ -245,7 +364,7 @@ export class CollectionController {
   }
 
   private notify(next: string[] | undefined) {
-    this.paint()
+    this.paintSelection()
     if (next) this.options.onSelectionChange?.(next)
   }
 
@@ -289,20 +408,24 @@ export class CollectionController {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault(); this.typeahead.reset(); if (!event.repeat) this.activate(node, event.shiftKey); return
     }
-    const items = this.candidates()
-    const index = items.findIndex(item => item.key === key)
+    const keys = this.candidateKeys
     const horizontal = this.options.orientation === 'horizontal'
-    const rtl = getComputedStyle(this.root).direction === 'rtl'
-    const forward = horizontal ? rtl ? 'ArrowLeft' : 'ArrowRight' : 'ArrowDown'
-    const backward = horizontal ? rtl ? 'ArrowRight' : 'ArrowLeft' : 'ArrowUp'
     let next: string | undefined
-    if (event.key === 'Home') next = items[0]?.key
-    else if (event.key === 'End') next = items.at(-1)?.key
-    else if (event.key === forward || event.key === backward) {
+    if (event.key === 'Home') {
+      next = keys[0]
+    } else if (event.key === 'End') {
+      next = keys.at(-1)
+    } else if ((!horizontal && (event.key === 'ArrowDown' || event.key === 'ArrowUp'))
+      || (horizontal && (event.key === 'ArrowLeft' || event.key === 'ArrowRight'))) {
+      const index = this.candidateIndex.get(key) ?? -1
+      const rtl = horizontal && getComputedStyle(this.root).direction === 'rtl'
+      const forward = horizontal ? rtl ? 'ArrowLeft' : 'ArrowRight' : 'ArrowDown'
       const offset = event.key === forward ? 1 : -1
       const position = index + offset
-      next = items[this.options.loop === false ? Math.max(0, Math.min(position, items.length - 1)) : (position + items.length) % items.length]?.key
-    } else if (event.key.length === 1) next = this.typeahead.search(items, key, event.key)
+      next = keys[this.options.loop === false ? Math.max(0, Math.min(position, keys.length - 1)) : (position + keys.length) % keys.length]
+    } else if (event.key.length === 1) {
+      next = this.typeahead.search(this.candidates(), key, event.key)
+    }
     if (next === undefined) return
     event.preventDefault()
     if (event.key.length > 1) this.typeahead.reset()

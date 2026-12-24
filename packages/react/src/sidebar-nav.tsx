@@ -1,5 +1,5 @@
 import { useState, type DetailsHTMLAttributes, type HTMLAttributes, type ReactNode, type Ref, type ToggleEvent } from 'react'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { SidebarNavGroupOptions, SidebarNavOptions } from '@umstack/core'
 import '@umstack/core/css/sidebar-nav'
 

@@ -1,5 +1,5 @@
 import '@umstack/core/css/kbd'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { Size, KbdKey } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 

@@ -13,7 +13,7 @@ import { CheckboxGroupState, cls, mergeAriaIds } from '@umstack/core'
 import type { CheckboxGroupConfiguration, CheckboxGroupSnapshot } from '@umstack/core'
 import { CheckboxGroupContext } from './checkbox-group-context.js'
 import { observeFormReset } from './form-reset.js'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/checkbox-group'
 
 export interface CheckboxGroupProps
@@ -176,11 +176,13 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
     [snapshot, select, reportInvalid, register],
   )
 
+  const setFieldsetRef = useMergedRef(fieldsetRef, ref)
+
   return (
     <CheckboxGroupContext value={contextValue}>
       <fieldset
         {...rest}
-        ref={mergeRefs(fieldsetRef, ref)}
+        ref={setFieldsetRef}
         className={cls('checkbox-group', className)}
         disabled={disabled}
         aria-describedby={mergeAriaIds(ariaDescribedby, snapshot.helperId)}

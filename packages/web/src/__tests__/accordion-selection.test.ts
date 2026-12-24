@@ -126,4 +126,20 @@ describe('Accordion keyed selection', () => {
     expect(root.selectedKeys).toEqual(['d'])
     expect(changed).toHaveBeenCalledOnce()
   })
+
+  it('assigns native details[name] only in uncontrolled single mode on enabled items', async () => {
+    const root = mount(`selection-mode="single" disabled-keys='["c"]'`)
+    await settle()
+    const aName = details(root, 'a').getAttribute('name')
+    expect(aName).toBeTruthy()
+    expect(details(root, 'b').getAttribute('name')).toBe(aName)
+    expect(details(root, 'c').hasAttribute('name')).toBe(false)
+
+    root.setAttribute('selection-mode', 'multiple')
+    expect(details(root, 'a').hasAttribute('name')).toBe(false)
+
+    root.setAttribute('selection-mode', 'single')
+    root.setAttribute('selected-keys', '["a"]')
+    expect(details(root, 'a').hasAttribute('name')).toBe(false)
+  })
 })

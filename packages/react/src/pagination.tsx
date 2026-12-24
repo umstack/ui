@@ -19,7 +19,7 @@ import {
   paginationTarget,
 } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/pagination'
 
 export interface PaginationProps
@@ -152,10 +152,12 @@ export function Pagination({
     }
   }
 
+  const setNavRef = useMergedRef(navRef, ref)
+
   return (
     <nav
       {...rest}
-      ref={mergeRefs(navRef, ref)}
+      ref={setNavRef}
       className={cls('pagination', classNames?.base, className)}
       aria-label={ariaLabel ?? label ?? 'Pagination'}
       data-size={size}

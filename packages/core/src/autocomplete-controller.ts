@@ -86,15 +86,41 @@ export class AutocompleteController {
     this.state.remove(key)
     this.pendingFocus = before.slice(index + 1).find(value => !this.state.isDisabled(value)) ?? null
   }
+  private findActiveRowIndex(activeKey: string | undefined): number {
+    if (activeKey === undefined) return -1
+    const items = this.state.filteredItems
+    // Match AutocompleteState.createWindow grouping order without allocating row objects.
+    const groups = new Map<string | undefined, number>()
+    let targetSection: string | undefined
+    let targetIndexInSection = -1
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i]!
+      const section = item.section
+      const count = groups.get(section) ?? 0
+      if (targetIndexInSection < 0 && item.value === activeKey) {
+        targetSection = section
+        targetIndexInSection = count
+      }
+      groups.set(section, count + 1)
+    }
+    if (targetIndexInSection < 0) return -1
+    let offset = 0
+    for (const [section, count] of groups) {
+      if (section) offset++
+      if (section === targetSection) return offset + targetIndexInSection
+      offset += count
+    }
+    return -1
+  }
   private key(event: KeyboardEvent) {
     const { input, root, popup } = this.elements
     if (event.isComposing || event.keyCode === 229 || !this.state.editable || event.ctrlKey || event.metaKey) return
     const target = event.target as HTMLElement
     const removeKey = target.dataset.removeKey
-    const rtl = getComputedStyle(root).direction === 'rtl'
     if (removeKey !== undefined) {
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); this.remove(removeKey); this.render() }
       else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const rtl = getComputedStyle(root).direction === 'rtl'
         const keys = this.state.selectedKeys.filter(key => !this.state.isDisabled(key))
         const direction = (event.key === 'ArrowLeft') !== rtl ? -1 : 1
         this.pendingFocus = keys[keys.indexOf(removeKey) + direction] ?? null
@@ -104,28 +130,33 @@ export class AutocompleteController {
       return
     }
     if (target !== input) return
-    if (this.state.multiple && !input.value && (event.key === 'Backspace' || event.key === (rtl ? 'ArrowRight' : 'ArrowLeft'))) {
-      const last = this.state.selectedKeys.filter(key => !this.state.isDisabled(key)).at(-1)
-      if (last !== undefined) {
-        event.preventDefault()
-        if (event.key === 'Backspace') { this.state.remove(last); this.pendingFocus = null }
-        else this.pendingFocus = last
-        this.render()
+    if (this.state.multiple && !input.value && (event.key === 'Backspace' || event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      const isBackArrow = event.key === 'Backspace' || event.key === (getComputedStyle(root).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft')
+      if (isBackArrow) {
+        const last = this.state.selectedKeys.filter(key => !this.state.isDisabled(key)).at(-1)
+        if (last !== undefined) {
+          event.preventDefault()
+          if (event.key === 'Backspace') { this.state.remove(last); this.pendingFocus = null }
+          else this.pendingFocus = last
+          this.render()
+        }
+        return
       }
-      return
     }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || this.state.isOpen && (event.key === 'Home' || event.key === 'End')) {
       event.preventDefault()
       this.state.navigate(event.key === 'Home' ? 'first' : event.key === 'End' ? 'last' : event.key === 'ArrowDown' ? 1 : -1)
       if (this.state.virtualized) {
-        const row = this.state.rows.findIndex(row => row.item?.value === this.state.activeKey)
-        const style = getComputedStyle(popup)
-        const paddingStart = parseFloat(style.paddingTop) || 0
-        const paddingEnd = parseFloat(style.paddingBottom) || 0
-        const height = popup.clientHeight || this.state.maxListboxHeight
-        const top = row * this.state.itemHeight + paddingStart
-        if (top < popup.scrollTop + paddingStart) popup.scrollTop = top - paddingStart
-        else if (top + this.state.itemHeight > popup.scrollTop + height - paddingEnd) popup.scrollTop = top + this.state.itemHeight + paddingEnd - height
+        const row = this.findActiveRowIndex(this.state.activeKey)
+        if (row >= 0) {
+          const style = getComputedStyle(popup)
+          const paddingStart = parseFloat(style.paddingTop) || 0
+          const paddingEnd = parseFloat(style.paddingBottom) || 0
+          const height = popup.clientHeight || this.state.maxListboxHeight
+          const top = row * this.state.itemHeight + paddingStart
+          if (top < popup.scrollTop + paddingStart) popup.scrollTop = top - paddingStart
+          else if (top + this.state.itemHeight > popup.scrollTop + height - paddingEnd) popup.scrollTop = top + this.state.itemHeight + paddingEnd - height
+        }
       }
     } else if (event.key === 'Enter' && this.state.isOpen && this.state.activeKey !== undefined) {
       event.preventDefault()
@@ -140,15 +171,27 @@ export class AutocompleteController {
     const { input, popup, listbox, root } = this.elements
     const options = this.state.options
     this.syncForm()
-    input.setAttribute('aria-expanded', String(this.state.isOpen))
-    input.setAttribute('aria-required', String(!!options.required))
-    input.setAttribute('aria-invalid', String(!!this.error))
-    listbox.setAttribute('aria-busy', String(!!options.loading))
-    if (this.state.multiple) listbox.setAttribute('aria-multiselectable', 'true')
-    else listbox.removeAttribute('aria-multiselectable')
-    const active = [...listbox.querySelectorAll<HTMLElement>('[data-option-key]')].find(node => node.dataset.optionKey === this.state.activeKey)
-    if (this.state.isOpen && active) input.setAttribute('aria-activedescendant', active.id)
-    else input.removeAttribute('aria-activedescendant')
+    const expanded = String(this.state.isOpen)
+    if (input.getAttribute('aria-expanded') !== expanded) input.setAttribute('aria-expanded', expanded)
+    const required = String(!!options.required)
+    if (input.getAttribute('aria-required') !== required) input.setAttribute('aria-required', required)
+    const invalid = String(!!this.error)
+    if (input.getAttribute('aria-invalid') !== invalid) input.setAttribute('aria-invalid', invalid)
+    const busy = String(!!options.loading)
+    if (listbox.getAttribute('aria-busy') !== busy) listbox.setAttribute('aria-busy', busy)
+    if (this.state.multiple) {
+      if (listbox.getAttribute('aria-multiselectable') !== 'true') listbox.setAttribute('aria-multiselectable', 'true')
+    } else if (listbox.hasAttribute('aria-multiselectable')) {
+      listbox.removeAttribute('aria-multiselectable')
+    }
+    const active = this.state.isOpen && this.state.activeKey !== undefined
+      ? [...listbox.querySelectorAll<HTMLElement>('[data-option-key]')].find(node => node.dataset.optionKey === this.state.activeKey)
+      : undefined
+    if (active) {
+      if (input.getAttribute('aria-activedescendant') !== active.id) input.setAttribute('aria-activedescendant', active.id)
+    } else if (input.hasAttribute('aria-activedescendant')) {
+      input.removeAttribute('aria-activedescendant')
+    }
     if (active && this.state.isOpen && !this.state.virtualized) active.scrollIntoView?.({ block: 'nearest' })
     if (root.isConnected && this.open !== this.state.isOpen) {
       this.open = this.state.isOpen

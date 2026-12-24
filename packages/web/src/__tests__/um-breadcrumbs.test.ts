@@ -111,4 +111,23 @@ describe('UmBreadcrumbItem', () => {
 
     el.remove()
   })
+
+  it('patches link attributes in place without replacing the list item or anchor', () => {
+    const el = document.createElement('um-breadcrumb-item') as UmBreadcrumbItem
+    el.setAttribute('href', '/home')
+    el.textContent = 'Home'
+    document.body.appendChild(el)
+
+    const li = el.querySelector('.breadcrumb-item')
+    const anchor = el.querySelector('a.breadcrumb-link')
+    el.setAttribute('href', '/settings')
+    el.setAttribute('disabled', '')
+    el.removeAttribute('disabled')
+
+    expect(el.querySelector('.breadcrumb-item')).toBe(li)
+    expect(el.querySelector('a.breadcrumb-link')).toBe(anchor)
+    expect(anchor?.getAttribute('href')).toBe('/settings')
+
+    el.remove()
+  })
 })

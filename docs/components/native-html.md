@@ -59,6 +59,27 @@ Core tests cover numeric normalization and native Select state/form ownership. M
 
 Select accessibility tests mount all seven adapters, including Angular's compiled package. The Chromium playground test checks the combobox's computed name and description, focus, and submitted value as validation changes.
 
-References: [HTML select](https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element), [HTML progress](https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element).
+## 2026-12-24 Core, Web & Remix native HTML/CSS review
+
+Reviewed `packages/{core,web,remix}/src` against current HTML and CSS features (`dialog`, `popover`, `details[name]`, `select`, `input` types, form-associated behavior, `inert`, CSS anchor positioning, scroll-driven animations, `field-sizing`, `:user-invalid`, and `content-visibility`):
+
+### Adopted
+
+- **Exclusive `details[name]` on Accordion (`@umstack/web`, `@umstack/remix`):** Uncontrolled `selectionMode="single"` accordions now assign a shared per-accordion `name` attribute to enabled `<details>` items, delegating exclusive disclosure (including browser Find-in-Page auto-expand) to native HTML while keeping `CollectionState`, `disallowEmptySelection`, and change events intact. Controlled accordions, `multiple` mode, and disabled items omit `name` so controlled rejection and disabled guards cannot be bypassed.
+- **Native `:user-invalid` styling (`@umstack/core` CSS):** Extended `:user-invalid` support (already present in `input.css`, `textarea.css`, `select.css`, `number-input.css`, `checkbox.css`, `radio.css`, and `autocomplete.css`) to `switch.css`, `search-input.css`, and `date-picker.css`.
+- **Already native in scope:** `<dialog>` + `showModal()` (`DialogController`), Popover API (`popover="auto"`/`"manual"` + `popovertarget` + `showPopover({ source })`), CSS Anchor Positioning (`position-area`, `position-try-fallbacks`, `anchor-name`, `position-anchor`), `field-sizing: content` on `.textarea`, native `<select>`/`<option>`, native `<progress>`, and native `::details-content` transitions.
+
+### Intentionally left alone (documented contract or browser baseline)
+
+- **`dialog` `closedby` attribute:** Not adopted; `closedby` is not yet cross-browser Baseline, and `DialogController` must allow controlled owners to reject close requests (`onRequestClose`) and guard against pointer drags starting inside the dialog.
+- **`popover="hint"` for Tooltip:** Kept `popover="manual"`; `popover="hint"` lacks Baseline Safari/Firefox support and does not replace configurable `delay`/`closeDelay` timers or WCAG 1.4.13 hover/focus/Escape rules. Controlled Popover and Dropdown also retain `popover="manual"` + `ControlledDismiss` because `popover="auto"` dismisses before a controlled owner can reject closing.
+- **`ElementInternals` / form-associated custom elements:** Not used because `@umstack/web` custom elements render real native `<input>`, `<textarea>`, and `<select>` controls in light DOM, giving full native `FormData`, Constraint Validation, `<label for>`, and `form.reset()` participation without Shadow DOM encapsulation costs.
+- **`inert` on disabled form groups:** Native `<dialog>.showModal()` already makes background content inert. Disabled `CheckboxGroup` uses native `<fieldset disabled>` and individual controls use `disabled`; applying `inert` would hide disabled controls from assistive technology instead of exposing their disabled state.
+- **`NumberInput` `input type="text" inputmode="decimal"`:** Kept instead of `type="number"` because `type="number"` discards non-numeric drafts, varies by locale for decimal input, and mutates on wheel scroll, breaking the documented text-draft and stepper contract.
+- **`Switch` `role="switch"` on `<input type="checkbox">`:** Kept instead of `<input type="checkbox" switch>`, which is Safari-only and non-standard.
+- **`ScrollShadow` JS `observeScrollShadow` vs CSS `animation-timeline: scroll()`:** Kept JS scroll/resize observation because CSS scroll-driven animations lack Baseline Safari/Firefox support and adapter contracts assert the `data-scroll` attribute.
+- **`content-visibility: auto` on collection rows:** Not adopted for Listbox, Menu, Table or Timeline. Skipped rows stop contributing their width, so a content-sized popup can resize while it scrolls; layout containment does not apply to table rows; and paint containment would clip the Timeline connector. Long Autocomplete lists are already virtualized.
+
+References: [HTML select](https://html.spec.whatwg.org/multipage/form-elements.html#the-select-element), [HTML progress](https://html.spec.whatwg.org/multipage/form-elements.html#the-progress-element), [HTML details name](https://html.spec.whatwg.org/multipage/interactive-elements.html#attr-details-name).
 
 Validated snapshot (committed base `0399709` plus this task): `pnpm build`, `pnpm typecheck` and `pnpm test` passed, with 818 package entry paths and 1,187 tests. Browser test sources were updated but were not run. The shared checkout was concurrently changing dependencies and unrelated components, so its transient full-suite failures are not claimed as verified by this snapshot.

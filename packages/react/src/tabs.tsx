@@ -1,9 +1,11 @@
 import '@umstack/core/css/tabs'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import {
   createContext,
   useContext,
+  useId,
+  useMemo,
   useState,
   useCallback,
   useRef,
@@ -12,9 +14,10 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { mergeRefs } from './merge-refs.js'
+import { useMergedRef } from './merge-refs.js'
 
 interface TabsContextValue {
+  baseId: string
   selectedKey: string | undefined
   tabStopKey: string | undefined
   selectTab: (key: string) => void
@@ -27,6 +30,7 @@ interface TabsContextValue {
 const TabsContext = createContext<TabsContextValue | null>(null)
 
 export interface TabsProps {
+  id?: string
   variant?: TabsVariant
   color?: SemanticColor
   size?: Size
@@ -41,6 +45,7 @@ export interface TabsProps {
 }
 
 export function Tabs({
+  id,
   variant,
   color,
   size,
@@ -53,6 +58,8 @@ export function Tabs({
   children,
   ref,
 }: TabsProps) {
+  const generatedId = useId()
+  const baseId = id ?? `tabs-${generatedId}`
   const [internalKey, setInternalKey] = useState<string | undefined>(defaultSelectedKey)
   const [enabledKeys, setEnabledKeys] = useState<string[]>()
   const isControlled = controlledKey !== undefined
@@ -126,10 +133,18 @@ export function Tabs({
     return () => observer.disconnect()
   }, [enabledKeys, selectedKey, variant])
 
+  const contextValue = useMemo<TabsContextValue>(
+    () => ({ baseId, selectedKey, tabStopKey, selectTab, registerTab, unregisterTab, cursorRef, variant }),
+    [baseId, selectedKey, tabStopKey, selectTab, registerTab, unregisterTab, variant],
+  )
+
+  const setRootRef = useMergedRef(rootRef, ref)
+
   return (
-    <TabsContext value={{ selectedKey, tabStopKey, selectTab, registerTab, unregisterTab, cursorRef, variant }}>
+    <TabsContext value={contextValue}>
       <div
-        ref={mergeRefs(rootRef, ref)}
+        id={id}
+        ref={setRootRef}
         className={cls('tabs', className)}
         data-variant={variant}
         data-color={color}
@@ -208,15 +223,19 @@ export function Tab({ id, disabled, className, children }: TabProps) {
     }
   }
 
+  const encodedKey = encodeURIComponent(id)
+  const tabId = ctx ? `${ctx.baseId}-tab-${encodedKey}` : `tab-${encodedKey}`
+  const panelId = ctx ? `${ctx.baseId}-panel-${encodedKey}` : `panel-${encodedKey}`
+
   return (
     <button
       type="button"
       ref={btnRef}
       className={cls('tab', className)}
       role="tab"
-      id={`tab-${id}`}
+      id={tabId}
       aria-selected={isSelected}
-      aria-controls={`panel-${id}`}
+      aria-controls={panelId}
       data-key={id}
       data-selected={isSelected ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
@@ -239,13 +258,16 @@ export interface TabPanelProps {
 export function TabPanel({ id, className, children }: TabPanelProps) {
   const ctx = useContext(TabsContext)
   const isHidden = ctx?.selectedKey !== id
+  const encodedKey = encodeURIComponent(id)
+  const tabId = ctx ? `${ctx.baseId}-tab-${encodedKey}` : `tab-${encodedKey}`
+  const panelId = ctx ? `${ctx.baseId}-panel-${encodedKey}` : `panel-${encodedKey}`
 
   return (
     <div
       className={cls('tab-panel', className)}
       role="tabpanel"
-      id={`panel-${id}`}
-      aria-labelledby={`tab-${id}`}
+      id={panelId}
+      aria-labelledby={tabId}
       hidden={isHidden}
       data-key={id}
       data-hidden={isHidden ? 'true' : undefined}

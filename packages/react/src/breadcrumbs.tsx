@@ -1,5 +1,5 @@
 import '@umstack/core/css/breadcrumbs'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 

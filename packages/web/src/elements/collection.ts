@@ -7,8 +7,12 @@ function moveContent(host: HTMLElement, container: HTMLElement, prefix: Node[] =
     container.replaceChildren(...prefix, ...host.childNodes)
     host.replaceChildren(container)
   } else {
-    const additions = [...host.childNodes].filter(node => node !== container)
-    if (additions.length) container.append(...additions)
+    let node = host.firstChild
+    while (node) {
+      const next = node.nextSibling
+      if (node !== container) container.appendChild(node)
+      node = next
+    }
   }
 }
 
@@ -28,6 +32,7 @@ export abstract class CollectionElement extends HTMLElement {
   private _lifecycle: AbortController | undefined
   private _selectedKeys: string[] | undefined
   private _disabledKeys: string[] | undefined
+  private _mounting = false
 
   get selectedKeys(): string[] { return this._controller?.state.selectedKeys ?? [...(this._selectedKeys ?? readStringArrayAttribute(this, 'selected-keys') ?? this.defaultSelectedKeys)] }
   set selectedKeys(keys: Iterable<string>) { this._selectedKeys = [...keys]; this.syncCollection() }
@@ -37,29 +42,46 @@ export abstract class CollectionElement extends HTMLElement {
   set disabledKeys(keys: Iterable<string>) { this._disabledKeys = [...keys]; this.syncCollection() }
 
   connectedCallback() {
-    if (!this._wrapper) {
-      this._wrapper = document.createElement('div')
-      this._wrapper.className = this.kind
-      this._wrapper.setAttribute('role', this.kind)
-      this._wrapper.dataset.collection = this.kind
-      this._wrapper.append(...this.childNodes)
-      this.replaceChildren(this._wrapper)
-      this._controller = new CollectionController(this._wrapper, this.kind)
-      this._selectedKeys ??= readStringArrayAttribute(this, 'selected-keys')
+    this._mounting = true
+    try {
+      if (!this._wrapper) {
+        this._wrapper = document.createElement('div')
+        this._wrapper.className = this.kind
+        this._wrapper.setAttribute('role', this.kind)
+        this._wrapper.dataset.collection = this.kind
+        const children = [...this.childNodes]
+        // Append the wrapper before moving children so child custom elements
+        // stay connected inside this host and avoid detached observer creation.
+        this.appendChild(this._wrapper)
+        for (const child of children) this._wrapper.appendChild(child)
+        this._controller = new CollectionController(this._wrapper, this.kind)
+        this._selectedKeys ??= readStringArrayAttribute(this, 'selected-keys')
+      }
+      this._lifecycle?.abort()
+      this._lifecycle = new AbortController()
+      const { signal } = this._lifecycle
+      this._wrapper.addEventListener('click', event => this._controller!.click(event), { signal })
+      this._wrapper.addEventListener('keydown', event => this._controller!.keydown(event), { signal })
+      this._wrapper.addEventListener('focusin', event => this._controller!.focusIn(event), { signal })
+      this._wrapper.addEventListener('focusout', event => this._controller!.focusOut(event), { signal })
+      this._observer?.disconnect()
+      this._observer = new MutationObserver(records => {
+        let adoptRoot = false
+        for (const record of records) {
+          if (record.type === 'childList') {
+            if (record.target === this) adoptRoot = true
+            else if (record.target instanceof CollectionItemElement || record.target instanceof CollectionSectionElement) {
+              record.target.adoptContent()
+            }
+          }
+        }
+        if (adoptRoot) moveContent(this, this._wrapper!)
+        this.syncCollection()
+      })
+      this._observer.observe(this, { subtree: true, childList: true, characterData: true })
+    } finally {
+      this._mounting = false
     }
-    this._lifecycle?.abort()
-    this._lifecycle = new AbortController()
-    const { signal } = this._lifecycle
-    this._wrapper.addEventListener('click', event => this._controller!.click(event), { signal })
-    this._wrapper.addEventListener('keydown', event => this._controller!.keydown(event), { signal })
-    this._wrapper.addEventListener('focusin', event => this._controller!.focusIn(event), { signal })
-    this._wrapper.addEventListener('focusout', event => this._controller!.focusOut(event), { signal })
-    this._observer?.disconnect()
-    this._observer = new MutationObserver(() => {
-      moveContent(this, this._wrapper!)
-      this.syncCollection()
-    })
-    this._observer.observe(this, { subtree: true, childList: true, characterData: true })
     this.syncCollection()
   }
 
@@ -70,15 +92,26 @@ export abstract class CollectionElement extends HTMLElement {
   }
   override focus(options?: FocusOptions) { this._controller?.focus(undefined, options) }
 
+  /** @internal Called by descendant items when mounting or updating attributes. */
+  notifyItemChange() {
+    if (!this._mounting) this.syncCollection()
+  }
+
   /** @internal Refresh descendant metadata without rebuilding content. */
   syncCollection() {
     if (!this._wrapper || !this._controller) return
     const label = this.getAttribute('aria-label') ?? this.getAttribute('label')
-    if (label) this._wrapper.setAttribute('aria-label', label)
-    else this._wrapper.removeAttribute('aria-label')
+    if (label) {
+      if (this._wrapper.getAttribute('aria-label') !== label) this._wrapper.setAttribute('aria-label', label)
+    } else if (this._wrapper.hasAttribute('aria-label')) {
+      this._wrapper.removeAttribute('aria-label')
+    }
     const labelledby = this.getAttribute('aria-labelledby')
-    if (labelledby) this._wrapper.setAttribute('aria-labelledby', labelledby)
-    else this._wrapper.removeAttribute('aria-labelledby')
+    if (labelledby) {
+      if (this._wrapper.getAttribute('aria-labelledby') !== labelledby) this._wrapper.setAttribute('aria-labelledby', labelledby)
+    } else if (this._wrapper.hasAttribute('aria-labelledby')) {
+      this._wrapper.removeAttribute('aria-labelledby')
+    }
     this._controller.update({
       selectionMode: (this.getAttribute('selection-mode') ?? 'none') as CollectionOptions['selectionMode'],
       selectedKeys: this._selectedKeys,
@@ -109,41 +142,66 @@ export abstract class CollectionItemElement extends HTMLElement {
   private _observer: MutationObserver | undefined
 
   connectedCallback() {
+    if (!this.isConnected) return
     if (!this._item) {
       this._item = document.createElement('div')
       this._item.className = `${this.kind}-item`
       this._item.setAttribute('data-collection-item', '')
-      this._item.append(...this.childNodes)
-      this.replaceChildren(this._item)
+      while (this.firstChild) this._item.appendChild(this.firstChild)
+      this.appendChild(this._item)
     }
     this._patch()
     this._observer?.disconnect()
-    this._observer = watchContent(this, this._item)
+    this._observer = undefined
+    // When owned by a CollectionElement, its single subtree observer delegates child adoption.
+    if (!this.closest('um-listbox, um-menu')) {
+      this._observer = watchContent(this, this._item)
+    }
   }
-  disconnectedCallback() { this._observer?.disconnect() }
+  disconnectedCallback() { this._observer?.disconnect(); this._observer = undefined }
   attributeChangedCallback() { this._patch() }
+
+  /** @internal Adopt nodes appended directly to the host element. */
+  adoptContent() {
+    if (this._item) moveContent(this, this._item)
+  }
 
   private _patch() {
     if (!this._item) return
     const item = this._item
-    item.setAttribute('role', this.kind === 'listbox' ? 'option' : 'menuitem')
-    item.dataset.key = this.getAttribute('value') ?? (this.id || this._key)
+    const role = this.kind === 'listbox' ? 'option' : 'menuitem'
+    if (item.getAttribute('role') !== role) item.setAttribute('role', role)
+    const key = this.getAttribute('value') ?? (this.id || this._key)
+    if (item.dataset.key !== key) item.dataset.key = key
     const text = this.getAttribute('text-value')
-    if (text !== null) item.dataset.textValue = text
-    else delete item.dataset.textValue
+    if (text !== null) {
+      if (item.dataset.textValue !== text) item.dataset.textValue = text
+    } else if ('textValue' in item.dataset) {
+      delete item.dataset.textValue
+    }
     const selected = this.hasAttribute('selected')
     const disabled = this.hasAttribute('disabled')
-    item.dataset.selectedProp = String(selected)
+    const selectedStr = String(selected)
+    if (item.dataset.selectedProp !== selectedStr) item.dataset.selectedProp = selectedStr
     item.toggleAttribute('data-item-disabled', disabled)
-    for (const key of ['selected', 'active', 'disabled', 'danger']) {
-      if (this.hasAttribute(key)) item.setAttribute(`data-${key}`, 'true')
-      else item.removeAttribute(`data-${key}`)
+    for (const attr of ['selected', 'active', 'disabled', 'danger']) {
+      if (this.hasAttribute(attr)) {
+        if (item.getAttribute(`data-${attr}`) !== 'true') item.setAttribute(`data-${attr}`, 'true')
+      } else if (item.hasAttribute(`data-${attr}`)) {
+        item.removeAttribute(`data-${attr}`)
+      }
     }
-    item.tabIndex = disabled ? -1 : 0
-    if (disabled) item.setAttribute('aria-disabled', 'true')
-    else item.removeAttribute('aria-disabled')
-    if (this.kind === 'listbox') item.setAttribute('aria-selected', String(selected))
-    this.closest<CollectionElement>('um-listbox, um-menu')?.syncCollection?.()
+    const tabIndex = disabled ? '-1' : '0'
+    if (item.getAttribute('tabindex') !== tabIndex) item.setAttribute('tabindex', tabIndex)
+    if (disabled) {
+      if (item.getAttribute('aria-disabled') !== 'true') item.setAttribute('aria-disabled', 'true')
+    } else if (item.hasAttribute('aria-disabled')) {
+      item.removeAttribute('aria-disabled')
+    }
+    if (this.kind === 'listbox' && item.getAttribute('aria-selected') !== selectedStr) {
+      item.setAttribute('aria-selected', selectedStr)
+    }
+    this.closest<CollectionElement>('um-listbox, um-menu')?.notifyItemChange?.()
   }
 }
 
@@ -155,27 +213,42 @@ export abstract class CollectionSectionElement extends HTMLElement {
   private _observer: MutationObserver | undefined
 
   connectedCallback() {
+    if (!this.isConnected) return
     if (!this._section) {
       this._section = document.createElement('div')
       this._section.className = `${this.kind}-section`
       this._section.setAttribute('role', 'group')
       this._title = document.createElement('div')
       this._title.className = `${this.kind}-section-title`
-      this._section.append(this._title, ...this.childNodes)
-      this.replaceChildren(this._section)
+      this._section.appendChild(this._title)
+      while (this.firstChild) this._section.appendChild(this.firstChild)
+      this.appendChild(this._section)
     }
     this._patch()
     this._observer?.disconnect()
-    this._observer = watchContent(this, this._section, [this._title!])
+    this._observer = undefined
+    if (!this.closest('um-listbox, um-menu')) {
+      this._observer = watchContent(this, this._section, [this._title!])
+    }
   }
-  disconnectedCallback() { this._observer?.disconnect() }
+  disconnectedCallback() { this._observer?.disconnect(); this._observer = undefined }
   attributeChangedCallback() { this._patch() }
+
+  /** @internal Adopt nodes appended directly to the host element. */
+  adoptContent() {
+    if (this._section && this._title) moveContent(this, this._section, [this._title])
+  }
+
   private _patch() {
     if (!this._section || !this._title) return
-    this._title.textContent = this.getAttribute('title') ?? ''
-    this._title.hidden = !this._title.textContent
+    const title = this.getAttribute('title') ?? ''
+    if (this._title.textContent !== title) this._title.textContent = title
+    this._title.hidden = !title
     const label = this.getAttribute('aria-label') ?? this.getAttribute('title')
-    if (label) this._section.setAttribute('aria-label', label)
-    else this._section.removeAttribute('aria-label')
+    if (label) {
+      if (this._section.getAttribute('aria-label') !== label) this._section.setAttribute('aria-label', label)
+    } else if (this._section.hasAttribute('aria-label')) {
+      this._section.removeAttribute('aria-label')
+    }
   }
 }

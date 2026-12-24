@@ -1,5 +1,5 @@
 import '@umstack/core/css/card'
-import { cls } from '@umstack/core'
+import { cls } from './cls.js'
 import type { CardRadius, Shadow } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
 
