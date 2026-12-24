@@ -20,13 +20,13 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | DateInput, Calendar, DatePicker | Native inputs, calendar table, select/button navigation and Popover API. Segmented dates, unavailable dates and international calendars require custom composition; a plain date input would change the contract. |
 | Form | Native `form`. |
 | Modal, Drawer, AlertDialog | Native `dialog` and shared lifecycle/controller. `alertdialog` adds semantics without replacing modal behavior. |
-| Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. |
+| Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. Vue and Svelte also use `<details name>` for single selection. |
 | Popover, Tooltip, Dropdown | Native Popover API and native invoker where appropriate. Tooltip retains hover/focus timing and accessible description association. |
 | DropdownItem | **Changed:** native `button type="button"` with real disabled behavior. Content is a label/icon, not another interactive control. |
 | Menu, MenuItem, MenuSection | ARIA composite: preserve its explicit contract for embedded interactive descendants. Wrapping the whole item in a button would create invalid nested controls. |
 | MenuDivider, Divider | **Changed:** MenuDivider uses `hr` across adapters; Divider already does. |
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
-| Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. |
+| Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |
 | Table, TableHeader, TableBody, TableRow, TableColumn, TableCell, TableFooter | Native table structure, with layout containers only outside the table. |
 | Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenu, NavbarMenuToggle | Semantic page/header containers and native toggle buttons; retain links supplied as content. |
 | Breadcrumbs, BreadcrumbItem, Pagination, NavLink | Native `nav`, lists, links and buttons. |
@@ -38,7 +38,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Stat | Native `dl`, `dt`, `dd` where implemented. |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |
 | Card, CardHeader, CardBody, CardFooter | Structural container, `header` and `footer`. A card can contain actions; turning the whole container into a button is invalid for interactive descendants. `pressable` styling alone is not an action API; use an actual button/link for the action. |
-| Alert, Toast, ToastRegion | Status/alert semantics on containers, with native dismiss buttons; HTML has no matching notification control. |
+| Alert, Toast, ToastRegion | Status/alert semantics on containers, with native dismiss buttons; HTML has no matching notification control. Remix, Vue, and Svelte toast regions use a manual popover for the top layer. Vue and Svelte mark a leaving Alert or Toast `inert`. |
 | Badge, Chip, EmptyState, ScrollShadow, Skeleton, Spacer, Spinner | Presentation/status containers; native dismiss buttons where applicable. There is no more specific HTML control to substitute. |
 
 Not every family is exported by every adapter. Framework adapters do not need `@umstack/web` or custom-element registration.

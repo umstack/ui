@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, onUpdated, ref, toRaw, useAttrs, useId } from 'vue'
+import { computed, isProxy, onMounted, onUnmounted, onUpdated, ref, toRaw, useAttrs, useId } from 'vue'
 import { AutocompleteController, AutocompleteState, mergeAriaIds, xIcon } from '@umstack/core'
 import type { AutocompleteItem, AutocompleteOptions, AutocompleteRow } from '@umstack/core'
 import type { MultiAutocompleteProps } from './date-collection-types.js'
@@ -44,10 +44,18 @@ const version = ref(0)
 let controller: AutocompleteController | undefined
 let abortController: AbortController | undefined
 
+// The state scans every item on each keystroke, which is slow through reactive
+// proxies. Track in-place edits once here, then hand over the raw list.
+function trackedItems() {
+  const { items } = props
+  if (!items || !isProxy(items)) return items
+  for (const item of items) for (const key in item) void item[key as keyof AutocompleteItem]
+  return toRaw(items)
+}
+
 function buildOptions(): AutocompleteOptions {
-  if (props.items) void props.items.length
   return {
-    items: props.items ? toRaw(props.items) : undefined,
+    items: trackedItems(),
     selectionMode: 'multiple',
     selectedKeys: props.value,
     defaultSelectedKeys: props.defaultValue,

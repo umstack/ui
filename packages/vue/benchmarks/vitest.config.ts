@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['benchmarks/**/*.bench.ts'],
     fileParallelism: false,
+    testTimeout: 60_000,
+    silent: false,
   },
 })

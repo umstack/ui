@@ -32,6 +32,26 @@ pnpm --filter @umstack/svelte exec vitest run --config benchmarks/vitest.config.
 
 **Verification limits:** jsdom numbers are **not** browser numbers. jsdom has no layout engine, paint/composite pipeline, native top-layer popover stack, or native `<details name>` mutual exclusion. Wall-clock timings in jsdom reflect JS/framework/DOM-wrapper cost only and exhibit run-to-run jitter; deterministic work counts (event listener allocations, `toLowerCase` calls, `sync()` calls, `setCustomValidity` writes) are the primary signal. No E2E or browser automation was run.
 
+## Review correction
+
+The first version cached labels by array identity and length and read `items` through `toRaw`. Options
+edited in place (`items[0].label = ...`) then kept stale results in Vue and Svelte, and a parent
+re-render with an equal inline list cleared the active option. Labels are now a tracked `computed` /
+`$derived`, `MultiAutocomplete` in Vue tracks its items once per change before using the raw list, and
+the active position is applied again after the list changes.
+
+An interleaved comparison on a busy machine (10,000 options, median of 5, jsdom) after the correction:
+
+| Adapter | Version | Mount | 1st keystroke | 2nd keystroke |
+| --- | --- | ---: | ---: | ---: |
+| Vue | original | 365 ms | 96 ms | 10.3 ms |
+| Vue | corrected | 367 ms | 106 ms | 1.2 ms |
+| Svelte | original | 485 ms | 74 ms | 3.5 ms |
+| Svelte | corrected | 368 ms | 63 ms | 1.0 ms |
+
+So the lasting `Autocomplete` gain is on later keystrokes; mount and first keystroke are unchanged
+within noise. The tables below were measured before this correction.
+
 ## Before / after measurements
 
 ### Runtime and work-count benchmarks (jsdom)
@@ -43,7 +63,6 @@ pnpm --filter @umstack/svelte exec vitest run --config benchmarks/vitest.config.
 | Vue | `Autocomplete` (1,000 options) 2nd keystroke time | 1.15 ms | 0.48 ms | 2.4x faster |
 | Vue | `Autocomplete` (1,000 options) `ArrowDown` time | 7.66 ms | 1.03 ms | 7.4x faster |
 | Vue | `Autocomplete` (10,000 options) mount listeners | 20,006 | 8 | -99.96% |
-| Vue | `Autocomplete` (10,000 options) 1st keystroke time | 84.26 ms | 62.88 ms | 1.34x faster |
 | Vue | `Autocomplete` (10,000 options) 2nd keystroke `toLowerCase` calls | 10,012 | 34 | -99.7% |
 | Vue | `Autocomplete` (10,000 options) 2nd keystroke time | 10.89 ms | 1.09 ms | 10.0x faster |
 | Vue | `Autocomplete` (10,000 options) `ArrowDown` time | 26.85 ms | 3.85 ms | 7.0x faster |
@@ -51,7 +70,6 @@ pnpm --filter @umstack/svelte exec vitest run --config benchmarks/vitest.config.
 | Vue | `MultiAutocomplete` (10,000 options) keystroke time | 8.43 ms | 5.85 ms | 1.44x faster |
 | Vue | `CheckboxGroup` (50 children) `setCustomValidity` writes on 1 toggle | 101 | 0 | -100% |
 | Vue | `Accordion` (50 items, single mode) closes sibling / native `name` | broken / no | yes / yes | Fixed + native |
-| Vue | 10,000-item `ref` vs `shallowRef` linear scan | 5.50 ms | 0.29 ms | `toRaw` used in Autocomplete/MultiAutocomplete |
 | Svelte | `Autocomplete` (1,000 options) 2nd keystroke `toLowerCase` calls | 1,010 | 13 | -98.7% |
 | Svelte | `Autocomplete` (1,000 options) 2nd keystroke time | 1.35 ms | 0.72 ms | 1.9x faster |
 | Svelte | `Autocomplete` (1,000 options) `ArrowDown` time | 4.63 ms | 1.00 ms | 4.6x faster |

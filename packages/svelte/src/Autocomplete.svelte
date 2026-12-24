@@ -75,34 +75,18 @@
     if (defaultValue && !value) value = defaultValue
   })
 
-  // Lazily normalize labels keyed to the current items array + length so
-  // initial mount with an empty query pays zero normalization overhead.
-  let cachedItems: AutocompleteItem[] | undefined
-  let cachedLength = -1
-  let cachedLabels: string[] = []
-
-  function getLowerLabels(raw: AutocompleteItem[]): string[] {
-    if (cachedItems === raw && cachedLength === raw.length) return cachedLabels
-    const len = raw.length
-    const labels = new Array<string>(len)
-    for (let i = 0; i < len; i++) {
-      labels[i] = raw[i]!.label.toLowerCase()
-    }
-    cachedItems = raw
-    cachedLength = len
-    cachedLabels = labels
-    return labels
-  }
+  // Lazy, so mounting with an empty query pays nothing. Later keystrokes reuse
+  // the normalized labels until an item changes.
+  const lowerLabels = $derived(items.map(item => item.label.toLowerCase()))
 
   let filteredItems = $derived.by(() => {
-    const raw = items
-    if (!value) return raw
+    // Always a new array, so the effect below also runs after an in-place edit.
+    if (!value) return [...items]
     const query = value.toLowerCase()
-    const labels = getLowerLabels(raw)
     const result: AutocompleteItem[] = []
-    for (let i = 0; i < raw.length; i++) {
-      if (labels[i]!.includes(query)) result.push(raw[i]!)
-    }
+    lowerLabels.forEach((label, index) => {
+      if (label.includes(query)) result.push(items[index]!)
+    })
     return result
   })
   let isInvalid = $derived(errorMessage != null && errorMessage !== '')
@@ -127,14 +111,13 @@
     }
   }
 
+  // Options may have moved or been replaced, so mark the active position again.
   $effect(() => {
-    filteredItems
+    const { length } = filteredItems
     untrack(() => {
-      if (activeOptionEl) {
-        activeOptionEl.removeAttribute('data-active')
-        activeOptionEl = null
-      }
-      activeIndex = -1
+      const index = activeIndex
+      setActiveIndex(-1)
+      if (index < length) setActiveIndex(index)
     })
   })
 

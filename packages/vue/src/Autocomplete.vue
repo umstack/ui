@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/autocomplete'
-import { computed, onMounted, ref, toRaw, useId, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
 
@@ -52,25 +52,9 @@ const selectedValue = ref('')
 let activeIndex = -1
 let activeOptionEl: HTMLElement | null = null
 
-// Lazily normalized labels keyed to the current raw items array + length so
-// initial mount with an empty query pays zero normalization overhead and
-// subsequent keystrokes reuse normalized labels without re-lowercasing.
-let cachedRawItems: AutocompleteItem[] | undefined
-let cachedLength = -1
-let cachedLabels: string[] = []
-
-function getLowerLabels(raw: AutocompleteItem[]): string[] {
-  if (cachedRawItems === raw && cachedLength === raw.length) return cachedLabels
-  const len = raw.length
-  const labels = new Array<string>(len)
-  for (let i = 0; i < len; i++) {
-    labels[i] = raw[i]!.label.toLowerCase()
-  }
-  cachedRawItems = raw
-  cachedLength = len
-  cachedLabels = labels
-  return labels
-}
+// Lazy, so mounting with an empty query pays nothing. Reading through the prop
+// tracks in-place edits, and later keystrokes reuse the normalized labels.
+const lowerLabels = computed(() => props.items.map(item => item.label.toLowerCase()))
 
 // Initialize from defaultValue
 onMounted(() => {
@@ -80,16 +64,13 @@ onMounted(() => {
 })
 
 const filteredItems = computed(() => {
-  void props.items.length
-  const raw = toRaw(props.items)
-  const rawQuery = inputValue.value
-  if (!rawQuery) return raw
-  const query = rawQuery.toLowerCase()
-  const labels = getLowerLabels(raw)
+  // Always a new array, so watchers also run after an in-place edit.
+  if (!inputValue.value) return [...props.items]
+  const query = inputValue.value.toLowerCase()
   const result: AutocompleteItem[] = []
-  for (let i = 0; i < raw.length; i++) {
-    if (labels[i]!.includes(query)) result.push(raw[i]!)
-  }
+  lowerLabels.value.forEach((label, index) => {
+    if (label.includes(query)) result.push(props.items[index]!)
+  })
   return result
 })
 
@@ -121,9 +102,12 @@ function setActiveIndex(next: number) {
   }
 }
 
-watch(filteredItems, () => {
+// Options may have moved or been replaced, so mark the active position again.
+watch(filteredItems, (items) => {
+  const index = activeIndex
   setActiveIndex(-1)
-})
+  if (index < items.length) setActiveIndex(index)
+}, { flush: 'post' })
 
 function syncPopover(show: boolean) {
   const el = listboxRef.value
