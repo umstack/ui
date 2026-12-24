@@ -12,6 +12,7 @@ import {
 import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
+import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmDateInput } from '@umstack/angular/date-input'
@@ -270,6 +271,26 @@ Component({
     </div>
   `,
 })(BannerHost)
+
+class CarouselHost {
+  readonly courses = courses
+  readonly tileStyle = tileStyle
+  readonly index = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmCarousel, UmCarouselSlide],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-carousel label="Angular courses" [slidesPerView]="2" [index]="index()" (indexChange)="index.set($event)">
+        @for (course of courses; track course) {
+          <um-carousel-slide [label]="course"><div [style]="tileStyle">{{ course }}</div></um-carousel-slide>
+        }
+      </um-carousel>
+      <output>First visible course: {{ courses[index()] }}</output>
+    </div>
+  `,
+})(CarouselHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -638,6 +659,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
   hooks: HooksHost,
+  carousel: CarouselHost,
 }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {

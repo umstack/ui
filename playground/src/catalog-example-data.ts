@@ -4,7 +4,7 @@ import type { AutocompleteItem, SemanticColor } from '@umstack/core'
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'hooks'
+  | 'checkbox-group' | 'pagination' | 'hooks' | 'carousel'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

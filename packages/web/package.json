@@ -285,6 +285,10 @@
     "./sidebar-nav": {
       "types": "./dist/elements/um-sidebar-nav.d.ts",
       "import": "./dist/elements/um-sidebar-nav.js"
+    },
+    "./carousel": {
+      "types": "./dist/elements/um-carousel.d.ts",
+      "import": "./dist/elements/um-carousel.js"
     }
   },
   "sideEffects": [

@@ -77,6 +77,7 @@ export default defineConfig({
         banner: resolve(import.meta.dirname, 'src/banner.tsx'),
         'floating-action': resolve(import.meta.dirname, 'src/floating-action.tsx'),
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.tsx'),
+        carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },
       formats: ['es'],

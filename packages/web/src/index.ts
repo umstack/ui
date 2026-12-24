@@ -111,6 +111,7 @@ export { UmKeyValue, UmKeyValueItem } from './elements/um-key-value.js'
 export { UmBanner } from './elements/um-banner.js'
 export { UmFloatingAction } from './elements/um-floating-action.js'
 export { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
+export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export type {
   LayoutAlign,
   LayoutJustify,
@@ -127,4 +128,7 @@ export type {
   FloatingActionOptions,
   SidebarNavOptions,
   SidebarNavGroupOptions,
+  CarouselLabels,
+  CarouselOptions,
+  CarouselSlideOptions,
 } from '@umstack/core'

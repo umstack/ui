@@ -5,6 +5,7 @@ import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
+import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { NavLink } from '@umstack/react/nav-link'
@@ -237,6 +238,21 @@ function BannerDemo() {
         </div>
       )}
       <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function CarouselDemo() {
+  const [index, setIndex] = useState(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <Carousel label="React courses" slidesPerView={2} index={index} onIndexChange={setIndex}>
+        {courses.map(course => (
+          <CarouselSlide key={course} label={course}><div style={tileStyle}>{course}</div></CarouselSlide>
+        ))}
+      </Carousel>
+      <output>First visible course: {courses[index]}</output>
     </div>
   )
 }
@@ -573,6 +589,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
     case 'hooks': return <HooksDemo />
+    case 'carousel': return <CarouselDemo />
   }
 }
 

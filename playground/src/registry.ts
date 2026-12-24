@@ -991,6 +991,33 @@ form.addEventListener('submit', event => {
 //   <um-key-value-item label="Format">Hybrid</um-key-value-item>
 // </um-key-value>`,
   },
+  {
+    name: 'Carousel',
+    slug: 'carousel',
+    category: 'Data Display',
+    description: 'Accessible slides on native scroll snapping, with buttons, indicators, several slides per view, and optional rotation.',
+    status: 'stable',
+    props: [
+      { name: 'label / aria-labelledby', type: 'string', description: 'Accessible name for the region. Describe the content without the word carousel. Framework adapters: label is required.' },
+      { name: 'index / default-index', type: 'number', default: '0', description: 'Controlled or initial first visible slide, counted from 0. A controlled owner must accept each change. Framework adapters: index / defaultIndex.' },
+      { name: 'slides-per-view / slides-per-move', type: 'number', default: '1 / all visible', description: 'Visible slides and the step of each move. For responsive counts, omit slides-per-view and set --carousel-slides-per-view in CSS. Framework adapters: slidesPerView / slidesPerMove.' },
+      { name: 'loop', type: 'boolean', default: 'false', description: 'Let previous and next continue past the ends.' },
+      { name: 'autoplay / autoplay-interval', type: 'boolean / number', default: 'false / 6000', description: 'Rotate slides and show a pause button. Rotation stops on focus, hover, and reduced motion. Framework adapters: autoplayInterval.' },
+      { name: 'hide-controls / hide-indicators', type: 'boolean', default: 'false', description: 'Remove the arrow buttons or the slide indicators. The slides stay scrollable. Framework adapters: hideControls / hideIndicators.' },
+      { name: 'disable-animation', type: 'boolean', default: 'false', description: 'Jump between slides without smooth scrolling. Framework adapters: disableAnimation.' },
+      { name: 'labels', type: 'Partial<CarouselLabels>', description: 'Property only. Localize button names, positions, and announced roles.' },
+      { name: 'CarouselSlide: label', type: 'string', description: 'Name of one slide. Defaults to its position, such as 2 of 5.' },
+      { name: 'um-change', type: 'CustomEvent<{ index: number }>', description: 'Position after a button, key, swipe, or rotation. Framework adapters: onIndexChange; Vue also supports v-model:index and Angular [(index)].' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-carousel label="Campus news" slides-per-view="2">
+//   <um-carousel-slide label="Open day">Meet the teachers.</um-carousel-slide>
+//   <um-carousel-slide label="Library">New opening hours.</um-carousel-slide>
+//   <um-carousel-slide label="Sports week">Join a team.</um-carousel-slide>
+// </um-carousel>
+// document.querySelector('um-carousel').addEventListener('um-change', event => console.log(event.detail.index))`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

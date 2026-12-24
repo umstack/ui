@@ -26,6 +26,7 @@ export default defineConfig({
         banner: resolve(import.meta.dirname, 'src/banner.ts'),
         'floating-action': resolve(import.meta.dirname, 'src/floating-action.ts'),
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.ts'),
+        carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

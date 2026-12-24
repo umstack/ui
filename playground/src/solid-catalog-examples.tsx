@@ -5,6 +5,7 @@ import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
+import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { NavLink } from '@umstack/solid/nav-link'
@@ -225,6 +226,21 @@ function BannerDemo() {
         </div>
       </Show>
       <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function CarouselDemo() {
+  const [index, setIndex] = createSignal(0)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <Carousel label="Solid courses" slidesPerView={2} index={index()} onIndexChange={next => setIndex(next)}>
+        <For each={courses}>
+          {course => <CarouselSlide label={course}><div style={tileStyle}>{course}</div></CarouselSlide>}
+        </For>
+      </Carousel>
+      <output>First visible course: {courses[index()]}</output>
     </div>
   )
 }
@@ -556,6 +572,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
     </Switch>
   )
 }

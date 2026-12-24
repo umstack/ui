@@ -7,6 +7,7 @@ import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPrevie
 import {
   aspectRatioPreview,
   bannerPreview,
+  carouselPreview,
   containerPreview,
   counterPreview,
   dividerPreview,
@@ -133,6 +134,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  carousel: withCatalogPreview(carouselPreview, 'carousel'),
 }
 
 let activeCleanup: (() => void) | undefined

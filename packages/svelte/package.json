@@ -334,6 +334,11 @@
       "svelte": "./dist/sidebar-nav.js",
       "import": "./dist/sidebar-nav.js"
     },
+    "./carousel": {
+      "types": "./dist/carousel.d.ts",
+      "svelte": "./dist/carousel.js",
+      "import": "./dist/carousel.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",
