@@ -14,7 +14,8 @@
     "rehearse:publish": "node scripts/rehearse-publish.mjs",
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:visual": "node scripts/visual-tests.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

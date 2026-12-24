@@ -7,9 +7,10 @@
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
-    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+    "typecheck": "tsc --noEmit && tsc -p visual && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
+    "@umstack/core": "workspace:*",
     "@umstack/web": "workspace:*",
     "@umstack/remix": "workspace:*",
     "@remix-run/component": "^1.5.0",
@@ -30,6 +31,7 @@
     "@angular/platform-browser": "^22.3.4"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
     "@typescript/native": "npm:typescript@^7.1.2",
     "vite": "^8.4.5",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

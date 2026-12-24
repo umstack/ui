@@ -65,7 +65,7 @@ pnpm peers check              # Verifies peer ranges (when manifests/dependencie
 
 Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
 
-The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
+The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. `pnpm test:visual` compares component screenshots in a container and is also run only on request; see [visual tests](docs/visual-tests.md). A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
 
 ## Communication, shell, and security
 

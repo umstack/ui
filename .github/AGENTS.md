@@ -6,7 +6,7 @@ Read [repository instructions](../AGENTS.md) first. This directory owns CI verif
 
 - `actions/setup/action.yml`: composite action installing the manifest-pinned pnpm (`pnpm/action-setup`) and requested Node major (`24` or `26`) with pnpm lockfile caching.
 - `actions/verify/action.yml`: shared composite gate run before merging or publishing (`scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, Chromium install, `pnpm test:e2e`, and browser report upload).
-- `workflows/ci.yml`: PR and `main` push matrix across Node `24` (engine floor) and `26` (current LTS), plus the `rehearse-publish` job.
+- `workflows/ci.yml`: PR and `main` push matrix across Node `24` (engine floor) and `26` (current LTS), plus the `rehearse-publish` job and the separate `visual` screenshot job on an arm64 runner ([docs/visual-tests.md](../docs/visual-tests.md)).
 - `workflows/publish.yml`: `v*` tag and manual (dry run by default) publication to npm and GitHub Packages. See [Package publishing](../docs/publishing.md).
 - `workflows/nightly.yml`: scheduled (`02:17 UTC`) and manual default-branch nightly publication workflow (`docs/nightly-builds.md`).
 - `dependabot.yml`: weekly grouped updates for `github-actions`.

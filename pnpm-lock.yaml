@@ -503,6 +503,9 @@ importers:
       '@umstack/angular':
         specifier: workspace:*
         version: link:../packages/angular
+      '@umstack/core':
+        specifier: workspace:*
+        version: link:../packages/core
       '@umstack/react':
         specifier: workspace:*
         version: link:../packages/react
@@ -537,6 +540,9 @@ importers:
         specifier: ^3.5.48
         version: 3.5.48(@typescript/typescript6@6.0.2)
     devDependencies:
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@solidjs/vite-plugin':
         specifier: ^3.0.1
         version: 3.0.1(@babel/core@8.1.0)(@solidjs/web@2.0.6(solid-js@2.0.6))(solid-js@2.0.6)(vite@8.4.5(@types/node@26.6.12))
@@ -711,6 +717,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -3183,6 +3192,8 @@ snapshots:
   '@exodus/bytes@1.16.0(@noble/hashes@2.2.0)':
     optionalDependencies:
       '@noble/hashes': 2.2.0
+
+  '@fontsource-variable/inter@5.3.2': {}
 
   '@internationalized/date@3.12.4':
     dependencies:
