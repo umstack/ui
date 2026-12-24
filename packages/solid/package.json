@@ -2,7 +2,18 @@
   "name": "@umstack/solid",
   "version": "0.1.0",
   "description": "SolidJS adapter for @umstack/core web components",
+  "keywords": [
+    "umstack",
+    "solid",
+    "solidjs",
+    "design-system",
+    "ui",
+    "components"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

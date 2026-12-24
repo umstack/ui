@@ -2,7 +2,17 @@
   "name": "library-cli",
   "version": "0.1.0",
   "description": "CLI to add library components into your Remix 3 app",
+  "keywords": [
+    "umstack",
+    "cli",
+    "remix",
+    "components",
+    "templates"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
     "library": "./dist/index.js"

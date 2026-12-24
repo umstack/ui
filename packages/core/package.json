@@ -2,14 +2,25 @@
   "name": "@umstack/core",
   "version": "0.1.0",
   "description": "Shared utilities, types and CSS for the umstack design system",
+  "keywords": [
+    "umstack",
+    "design-system",
+    "ui",
+    "components",
+    "css",
+    "accessibility"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./types": {
       "types": "./dist/types.d.ts"

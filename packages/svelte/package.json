@@ -2,7 +2,18 @@
   "name": "@umstack/svelte",
   "version": "0.1.0",
   "description": "Svelte 5 adapter for umstack UI components",
+  "keywords": [
+    "umstack",
+    "svelte",
+    "svelte5",
+    "design-system",
+    "ui",
+    "components"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "svelte": "./dist/index.js",
   "main": "./dist/index.js",
@@ -14,166 +25,207 @@
       "import": "./dist/index.js"
     },
     "./button": {
+      "types": "./dist/button.d.ts",
       "svelte": "./dist/button.js",
       "import": "./dist/button.js"
     },
     "./input": {
+      "types": "./dist/input.d.ts",
       "svelte": "./dist/input.js",
       "import": "./dist/input.js"
     },
     "./modal": {
+      "types": "./dist/modal.d.ts",
       "svelte": "./dist/modal.js",
       "import": "./dist/modal.js"
     },
     "./divider": {
+      "types": "./dist/divider.d.ts",
       "svelte": "./dist/divider.js",
       "import": "./dist/divider.js"
     },
     "./spacer": {
+      "types": "./dist/spacer.d.ts",
       "svelte": "./dist/spacer.js",
       "import": "./dist/spacer.js"
     },
     "./skeleton": {
+      "types": "./dist/skeleton.d.ts",
       "svelte": "./dist/skeleton.js",
       "import": "./dist/skeleton.js"
     },
     "./code": {
+      "types": "./dist/code.d.ts",
       "svelte": "./dist/code.js",
       "import": "./dist/code.js"
     },
     "./kbd": {
+      "types": "./dist/kbd.d.ts",
       "svelte": "./dist/kbd.js",
       "import": "./dist/kbd.js"
     },
     "./spinner": {
+      "types": "./dist/spinner.d.ts",
       "svelte": "./dist/spinner.js",
       "import": "./dist/spinner.js"
     },
     "./progress": {
+      "types": "./dist/progress.d.ts",
       "svelte": "./dist/progress.js",
       "import": "./dist/progress.js"
     },
     "./progress-circle": {
+      "types": "./dist/progress-circle.d.ts",
       "svelte": "./dist/progress-circle.js",
       "import": "./dist/progress-circle.js"
     },
     "./link": {
+      "types": "./dist/link.d.ts",
       "svelte": "./dist/link.js",
       "import": "./dist/link.js"
     },
     "./checkbox": {
+      "types": "./dist/checkbox.d.ts",
       "svelte": "./dist/checkbox.js",
       "import": "./dist/checkbox.js"
     },
     "./radio": {
+      "types": "./dist/radio.d.ts",
       "svelte": "./dist/radio.js",
       "import": "./dist/radio.js"
     },
     "./switch": {
+      "types": "./dist/switch.d.ts",
       "svelte": "./dist/switch.js",
       "import": "./dist/switch.js"
     },
     "./slider": {
+      "types": "./dist/slider.d.ts",
       "svelte": "./dist/slider.js",
       "import": "./dist/slider.js"
     },
     "./toggle-button": {
+      "types": "./dist/toggle-button.d.ts",
       "svelte": "./dist/toggle-button.js",
       "import": "./dist/toggle-button.js"
     },
     "./textarea": {
+      "types": "./dist/textarea.d.ts",
       "svelte": "./dist/textarea.js",
       "import": "./dist/textarea.js"
     },
     "./card": {
+      "types": "./dist/card.d.ts",
       "svelte": "./dist/card.js",
       "import": "./dist/card.js"
     },
     "./alert": {
+      "types": "./dist/alert.d.ts",
       "svelte": "./dist/alert.js",
       "import": "./dist/alert.js"
     },
     "./avatar": {
+      "types": "./dist/avatar.d.ts",
       "svelte": "./dist/avatar.js",
       "import": "./dist/avatar.js"
     },
     "./badge": {
+      "types": "./dist/badge.d.ts",
       "svelte": "./dist/badge.js",
       "import": "./dist/badge.js"
     },
     "./chip": {
+      "types": "./dist/chip.d.ts",
       "svelte": "./dist/chip.js",
       "import": "./dist/chip.js"
     },
     "./image": {
+      "types": "./dist/image.d.ts",
       "svelte": "./dist/image.js",
       "import": "./dist/image.js"
     },
     "./scroll-shadow": {
+      "types": "./dist/scroll-shadow.d.ts",
       "svelte": "./dist/scroll-shadow.js",
       "import": "./dist/scroll-shadow.js"
     },
     "./snippet": {
+      "types": "./dist/snippet.d.ts",
       "svelte": "./dist/snippet.js",
       "import": "./dist/snippet.js"
     },
     "./user": {
+      "types": "./dist/user.d.ts",
       "svelte": "./dist/user.js",
       "import": "./dist/user.js"
     },
     "./breadcrumbs": {
+      "types": "./dist/breadcrumbs.d.ts",
       "svelte": "./dist/breadcrumbs.js",
       "import": "./dist/breadcrumbs.js"
     },
     "./number-input": {
+      "types": "./dist/number-input.d.ts",
       "svelte": "./dist/number-input.js",
       "import": "./dist/number-input.js"
     },
     "./accordion": {
+      "types": "./dist/accordion.d.ts",
       "svelte": "./dist/accordion.js",
       "import": "./dist/accordion.js"
     },
     "./tabs": {
+      "types": "./dist/tabs.d.ts",
       "svelte": "./dist/tabs.js",
       "import": "./dist/tabs.js"
     },
     "./upload": {
+      "types": "./dist/upload.d.ts",
       "svelte": "./dist/upload.js",
       "import": "./dist/upload.js"
     },
     "./input-otp": {
+      "types": "./dist/input-otp.d.ts",
       "svelte": "./dist/input-otp.js",
       "import": "./dist/input-otp.js"
     },
     "./table": {
+      "types": "./dist/table.d.ts",
       "svelte": "./dist/table.js",
       "import": "./dist/table.js"
     },
     "./navbar": {
+      "types": "./dist/navbar.d.ts",
       "svelte": "./dist/navbar.js",
       "import": "./dist/navbar.js"
     },
     "./popover": {
+      "types": "./dist/popover.d.ts",
       "svelte": "./dist/popover.js",
       "import": "./dist/popover.js"
     },
     "./tooltip": {
+      "types": "./dist/tooltip.d.ts",
       "svelte": "./dist/tooltip.js",
       "import": "./dist/tooltip.js"
     },
     "./dropdown": {
+      "types": "./dist/dropdown.d.ts",
       "svelte": "./dist/dropdown.js",
       "import": "./dist/dropdown.js"
     },
     "./select": {
+      "types": "./dist/select.d.ts",
       "svelte": "./dist/select.js",
       "import": "./dist/select.js"
     },
     "./drawer": {
+      "types": "./dist/drawer.d.ts",
       "svelte": "./dist/drawer.js",
       "import": "./dist/drawer.js"
     },
     "./alert-dialog": {
+      "types": "./dist/alert-dialog.d.ts",
       "svelte": "./dist/alert-dialog.js",
       "import": "./dist/alert-dialog.js"
     },
@@ -210,32 +262,32 @@
     "./empty-state": {
       "types": "./dist/empty-state.d.ts",
       "svelte": "./dist/empty-state.js",
-      "default": "./dist/empty-state.js"
+      "import": "./dist/empty-state.js"
     },
     "./stat": {
       "types": "./dist/stat.d.ts",
       "svelte": "./dist/stat.js",
-      "default": "./dist/stat.js"
+      "import": "./dist/stat.js"
     },
     "./nav-link": {
       "types": "./dist/nav-link.d.ts",
       "svelte": "./dist/nav-link.js",
-      "default": "./dist/nav-link.js"
+      "import": "./dist/nav-link.js"
     },
     "./copy-button": {
       "types": "./dist/copy-button.d.ts",
       "svelte": "./dist/copy-button.js",
-      "default": "./dist/copy-button.js"
+      "import": "./dist/copy-button.js"
     },
     "./search-input": {
       "types": "./dist/search-input.d.ts",
       "svelte": "./dist/search-input.js",
-      "default": "./dist/search-input.js"
+      "import": "./dist/search-input.js"
     },
     "./stepper": {
       "types": "./dist/stepper.d.ts",
       "svelte": "./dist/stepper.js",
-      "default": "./dist/stepper.js"
+      "import": "./dist/stepper.js"
     },
     "./calendar": {
       "types": "./dist/calendar.d.ts",

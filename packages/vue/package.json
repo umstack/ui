@@ -2,7 +2,18 @@
   "name": "@umstack/vue",
   "version": "0.1.0",
   "description": "Vue 3.5+ adapter for @umstack/core web components",
+  "keywords": [
+    "umstack",
+    "vue",
+    "vue3",
+    "design-system",
+    "ui",
+    "components"
+  ],
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
