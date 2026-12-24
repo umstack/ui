@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, onUpdated, ref, useAttrs, useId } from 'vue'
+import { computed, onMounted, onUnmounted, onUpdated, ref, toRaw, useAttrs, useId } from 'vue'
 import { AutocompleteController, AutocompleteState, mergeAriaIds, xIcon } from '@umstack/core'
 import type { AutocompleteItem, AutocompleteOptions, AutocompleteRow } from '@umstack/core'
 import type { MultiAutocompleteProps } from './date-collection-types.js'
@@ -45,8 +45,9 @@ let controller: AutocompleteController | undefined
 let abortController: AbortController | undefined
 
 function buildOptions(): AutocompleteOptions {
+  if (props.items) void props.items.length
   return {
-    items: props.items,
+    items: props.items ? toRaw(props.items) : undefined,
     selectionMode: 'multiple',
     selectedKeys: props.value,
     defaultSelectedKeys: props.defaultValue,
@@ -87,10 +88,18 @@ function buildOptions(): AutocompleteOptions {
 
 const state = new AutocompleteState(buildOptions())
 
-const view = computed(() => {
-  version.value
+// Only synchronize external props when props actually change, avoiding a second
+// full state.sync() pass on every internal keystroke or scroll update.
+let syncEpoch = 0
+const syncedProps = computed(() => {
   const options = buildOptions()
   state.sync(options)
+  return { epoch: ++syncEpoch, label: options.label! }
+})
+
+const view = computed(() => {
+  const { label } = syncedProps.value
+  version.value
   const error = controller?.error ?? (props.errorMessage || (props.validationBehavior === 'aria' ? state.validationMessage : ''))
   const described = mergeAriaIds(
     props.ariaDescribedby,
@@ -115,7 +124,7 @@ const view = computed(() => {
       : `${win.total} suggestion${win.total === 1 ? '' : 's'} available.`
   const selectedSet = new Set(state.selectedKeys)
   return {
-    label: options.label!,
+    label,
     error,
     described,
     window: win,
