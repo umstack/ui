@@ -40,7 +40,7 @@
 | `@umstack/angular` | `ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs` (`packages/angular/package.json:276`) | `tsc --noEmit` | `ngc` partial `.d.ts` copied from `.angular-build/` |
 | `@umstack/cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
 | `@umstack/mcp` | `vite build && tsc --emitDeclarationOnly && node --experimental-strip-types scripts/generate-catalog.ts` (`packages/mcp/package.json:24`) | `tsc -p tsconfig.check.json --noEmit` | `tsc` + consumer `NodeNext` check in `test` |
-| `@umstack/eslint-plugin` | `vite build && tsc --emitDeclarationOnly` (`packages/eslint-plugin/package.json`) | `tsc --emitDeclarationOnly && tsc -p tsconfig.check.json` | `tsc` |
+| `@umstack/oxlint-plugin` | `vite build && tsc --emitDeclarationOnly` (`packages/oxlint-plugin/package.json`) | `tsc --emitDeclarationOnly && tsc -p tsconfig.check.json` | `tsc` |
 | `playground` | `pnpm typecheck && vite build` (`playground/package.json:7`) | `tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` | None (app bundle) |
 
 ## Export, Guide & Release Verification Gates
@@ -111,12 +111,12 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   typo leaves output untouched), skips existing files, deduplicates repeated names and printed
   peer dependencies, and exits non-zero on unknown commands or missing `-o`/`--output` values.
 
-### `@umstack/eslint-plugin` (`packages/eslint-plugin/`)
+### `@umstack/oxlint-plugin` (`packages/oxlint-plugin/`)
 - Seven rules for applications that import `@umstack/react`, `@umstack/remix` or `@umstack/solid`; no
   Vue, Svelte, Angular or `um-*` coverage. Rules stay silent when a file does not show enough.
 - Depends on adapter contracts: dialog title parts, close callbacks, `Button`'s default type and Remix
   construction-time `setup`. Change the matching rule when one of them changes
-  ([2026-12-24-eslint-plugin.md](../decisions/2026-12-24-eslint-plugin.md)).
+  ([2026-12-24-oxlint-plugin.md](../decisions/2026-12-24-oxlint-plugin.md)).
 
 ### `playground` (`playground/`)
 - Private Vite 8 multi-framework demo & EN/UK documentation site (`pnpm dev`, port `3000`;

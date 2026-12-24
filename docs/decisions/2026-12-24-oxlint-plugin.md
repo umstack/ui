@@ -1,11 +1,16 @@
-# ESLint plugin for umstack mistakes TypeScript accepts
+# Oxlint plugin for umstack mistakes TypeScript accepts
 
 Date: 2026-12-24
 
 ## Decision
 
-Add `@umstack/eslint-plugin`, an eleventh public package, with seven rules and a `recommended` flat
-config that turns on all of them as errors. The rules cover JSX for React, Remix 3 and Solid 2.
+Add `@umstack/oxlint-plugin`, an eleventh public package, with seven rules and a `recommended.json` config
+that turns on all of them as errors. The rules cover JSX for React, Remix 3 and Solid 2.
+
+**No ESLint.** The first version was an ESLint plugin. The owner then said: "you should not use eslint, switch
+every where to rest alternatives", read as Rust alternatives. umsystem-ui made the same choice (Oxlint and
+Oxfmt). The ESLint package was never published, so it was replaced, not deprecated. Nothing else in this
+repository used ESLint.
 
 | Rule | Evidence |
 | --- | --- |
@@ -30,12 +35,15 @@ config that turns on all of them as errors. The rules cover JSX for React, Remix
 - **Rejected rules.** TypeScript already reports setup-only props and `onClick` on the Remix `Button`. Wrapping
   `um-*` elements in an adapter is a rule for this repository, not for applications. A `disabled="false"` rule
   for `um-*` elements would mostly concern HTML files, which these rules do not read.
-- **Other linters.** The same bundle ran in Oxlint 1.99 with the same findings. Its plugin support is alpha, so
-  this is documented as tried, not supported by tests.
-- **Vue, Svelte and Angular** need other parsers and rule code. They are left out.
+- **The rules are JavaScript, the linter is Rust.** Oxlint loads rules from other packages only through its
+  JavaScript plugin API, which it marks as alpha. A rule in Rust would have to be accepted into Oxlint itself. If
+  the alpha API changes, the rules and the `oxlint ^1.98.0` peer range need an update.
+- **Biome was not tried.** Oxlint already ran these rules, and umsystem-ui has moved from Biome to Oxfmt.
+- **Oxlint 1.98.0 is locked here** although 1.99.0 exists, because 1.99.0 was three days old.
+- **Vue, Svelte and Angular** are left out. Oxlint plugins cannot read their templates.
 
 The plugin joins the lockstep version. The build, export check, packing and publish scripts find packages in
-`packages/*`, so they needed no change. The publish rehearsal now installs `eslint` for the plugin's types and
+`packages/*`, so they needed no change. The publish rehearsal now installs `oxlint` as the plugin's peer and
 imports the plugin without a DOM.
 
 `test/repository.test.ts` lints the playground, the generated component examples and the CLI templates, and
@@ -53,7 +61,8 @@ checks that every component named by a rule is still exported by the three adapt
 
 - Plugin typecheck and 161 tests passed, with correct and incorrect code for each rule. MCP tests (16), workspace script
   tests (44), the component guide check, the peer check and the release dry run (11 packages) passed.
-- ESLint 10.17 runs in the tests. ESLint 9 and Oxlint 1.99 were run once by hand on two sample files; each reported the
-  same seven findings.
-- Not checked: a real application, because no project uses `@umstack/*` with ESLint yet. The playground JSX mostly
-  spreads props or uses native elements, so passing there is weak evidence about false alarms.
+- The tests use Oxlint's own `RuleTester` and its command line, version 1.98.0. The packed plugin was also installed
+  once in an empty project with Oxlint 1.99.0, where `.oxlintrc.json` and `oxlint.config.ts` both reported all seven
+  mistakes in two sample files.
+- Not checked: suggestions in an editor, and a real application, because no
+  project uses `@umstack/*` with Oxlint yet. The playground JSX mostly spreads props or uses native elements, so passing there is weak evidence about false alarms.

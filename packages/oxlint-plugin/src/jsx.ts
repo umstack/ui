@@ -1,13 +1,4 @@
-import type { Scope, SourceCode } from 'eslint'
-import type { Node } from 'estree'
-import type {
-  JSXAttribute,
-  JSXElement,
-  JSXExpressionContainer,
-  JSXFragment,
-  JSXSpreadChild,
-  JSXText,
-} from 'estree-jsx'
+import type { ESTree, Scope, SourceCode, Variable } from '@oxlint/plugins'
 
 export type Framework = 'react' | 'remix' | 'solid'
 
@@ -24,27 +15,34 @@ export type StaticValue = { known: true; value: unknown } | { known: false }
 export type Content =
   | { type: 'text' }
   | { type: 'opaque' }
-  | { type: 'element'; node: JSXElement }
+  | { type: 'element'; node: ESTree.JSXElement }
 
-type Child = JSXText | JSXExpressionContainer | JSXSpreadChild | JSXElement | JSXFragment
+type Child = ESTree.JSXText | ESTree.JSXExpressionContainer | ESTree.JSXSpreadChild | ESTree.JSXElement | ESTree.JSXFragment
 
 const adapterSource = /^@umstack\/(react|remix|solid)(?:\/|$)/
 const unknownValue: StaticValue = { known: false }
 
-/** ESTree nodes with the `parent` link ESLint adds during traversal. */
-export function parentOf(node: Node): Node | undefined {
-  return (node as Node & { parent?: Node }).parent
+/** The parent, or `undefined` for the program itself. */
+export function parentOf(node: ESTree.Node): ESTree.Node | undefined {
+  return node.parent ?? undefined
 }
 
-function findVariable(sourceCode: SourceCode, node: Node, name: string): Scope.Variable | undefined {
-  for (let scope: Scope.Scope | null = sourceCode.getScope(node); scope; scope = scope.upper) {
+/** Every ancestor, nearest first. */
+export function ancestorsOf(node: ESTree.Node): ESTree.Node[] {
+  const ancestors: ESTree.Node[] = []
+  for (let parent = parentOf(node); parent; parent = parentOf(parent)) ancestors.push(parent)
+  return ancestors
+}
+
+function findVariable(sourceCode: SourceCode, node: ESTree.Node, name: string): Variable | undefined {
+  for (let scope: Scope | null = sourceCode.getScope(node); scope; scope = scope.upper) {
     const variable = scope.set.get(name)
     if (variable) return variable
   }
   return undefined
 }
 
-function importOf(sourceCode: SourceCode, node: Node, name: string) {
+function importOf(sourceCode: SourceCode, node: ESTree.Node, name: string) {
   const definition = findVariable(sourceCode, node, name)?.defs[0]
   if (definition?.type !== 'ImportBinding' || definition.parent?.type !== 'ImportDeclaration') return undefined
   const source = String(definition.parent.source.value)
@@ -54,7 +52,7 @@ function importOf(sourceCode: SourceCode, node: Node, name: string) {
   return { source, imported: imported.type === 'Identifier' ? imported.name : String(imported.value) }
 }
 
-export function elementKind(sourceCode: SourceCode, element: JSXElement): ElementKind {
+export function elementKind(sourceCode: SourceCode, element: ESTree.JSXElement): ElementKind {
   const tag = element.openingElement.name
   if (tag.type === 'JSXNamespacedName') return { type: 'native', name: `${tag.namespace.name}:${tag.name.name}` }
 
@@ -84,15 +82,15 @@ export function elementKind(sourceCode: SourceCode, element: JSXElement): Elemen
 }
 
 /** Remove TypeScript-only wrappers such as `value as const` and `value!`. */
-export function unwrap(expression: Node): Node {
-  let current = expression as Node & { expression?: Node }
+export function unwrap(expression: ESTree.Node): ESTree.Node {
+  let current = expression as ESTree.Node & { expression?: ESTree.Node }
   while (/^TS(?:As|Satisfies|NonNull|TypeAssertion)/.test(current.type) && current.expression) {
     current = current.expression as typeof current
   }
   return current
 }
 
-export function staticValue(expression: Node): StaticValue {
+export function staticValue(expression: ESTree.Node): StaticValue {
   const node = unwrap(expression)
   if (node.type === 'Literal') return { known: true, value: node.value }
   if (node.type === 'Identifier' && node.name === 'undefined') return { known: true, value: undefined }
@@ -102,21 +100,21 @@ export function staticValue(expression: Node): StaticValue {
   return unknownValue
 }
 
-export function hasSpread(element: JSXElement): boolean {
+export function hasSpread(element: ESTree.JSXElement): boolean {
   return element.openingElement.attributes.some(attribute => attribute.type === 'JSXSpreadAttribute')
 }
 
-export function attributeName(attribute: JSXAttribute): string {
+export function attributeName(attribute: ESTree.JSXAttribute): string {
   const { name } = attribute
   return name.type === 'JSXIdentifier' ? name.name : `${name.namespace.name}:${name.name.name}`
 }
 
-export function findAttribute(element: JSXElement, name: string): JSXAttribute | undefined {
-  return element.openingElement.attributes.findLast((attribute): attribute is JSXAttribute =>
+export function findAttribute(element: ESTree.JSXElement, name: string): ESTree.JSXAttribute | undefined {
+  return element.openingElement.attributes.findLast((attribute): attribute is ESTree.JSXAttribute =>
     attribute.type === 'JSXAttribute' && attributeName(attribute) === name)
 }
 
-function attributeValue(attribute: JSXAttribute): StaticValue {
+function attributeValue(attribute: ESTree.JSXAttribute): StaticValue {
   const { value } = attribute
   if (!value) return { known: true, value: true }
   if (value.type === 'Literal') return { known: true, value: value.value }
@@ -124,14 +122,14 @@ function attributeValue(attribute: JSXAttribute): StaticValue {
 }
 
 /** The object literal passed to a Remix component's `setup`, when it is written inline. */
-export function setupObject(element: JSXElement) {
+export function setupObject(element: ESTree.JSXElement) {
   const value = findAttribute(element, 'setup')?.value
   if (value?.type !== 'JSXExpressionContainer') return undefined
   const expression = unwrap(value.expression)
   return expression.type === 'ObjectExpression' ? expression : undefined
 }
 
-function setupValue(element: JSXElement, name: string): StaticValue | undefined {
+function setupValue(element: ESTree.JSXElement, name: string): StaticValue | undefined {
   if (!findAttribute(element, 'setup')) return undefined
   const setup = setupObject(element)
   if (!setup) return unknownValue
@@ -144,7 +142,7 @@ function setupValue(element: JSXElement, name: string): StaticValue | undefined 
 }
 
 /** Read a prop, including one given through Remix `setup`. Returns `undefined` when it is not set. */
-export function readProp(element: JSXElement, name: string): StaticValue | undefined {
+export function readProp(element: ESTree.JSXElement, name: string): StaticValue | undefined {
   const attribute = findAttribute(element, name)
   return attribute ? attributeValue(attribute) : setupValue(element, name)
 }
@@ -159,7 +157,7 @@ export function mayHaveText(value: StaticValue | undefined): boolean {
   return !value.known || (value.value != null && value.value !== false && String(value.value).trim() !== '')
 }
 
-function expressionContent(expression: Node, sourceCode: SourceCode): Content[] {
+function expressionContent(expression: ESTree.Node, sourceCode: SourceCode): Content[] {
   const node = unwrap(expression)
   if (node.type === 'JSXEmptyExpression') return []
   if (node.type === 'JSXElement' || node.type === 'JSXFragment') return childContent([node], sourceCode)
@@ -198,7 +196,7 @@ function childContent(children: readonly Child[], sourceCode: SourceCode): Conte
 }
 
 /** Content passed through an attribute, such as `startContent`. */
-export function attributeContent(element: JSXElement, name: string, sourceCode: SourceCode): Content[] {
+export function attributeContent(element: ESTree.JSXElement, name: string, sourceCode: SourceCode): Content[] {
   const value = findAttribute(element, name)?.value
   if (!value) return []
   if (value.type === 'Literal') return String(value.value).trim() ? [{ type: 'text' }] : []
@@ -208,7 +206,7 @@ export function attributeContent(element: JSXElement, name: string, sourceCode: 
 const rawContentProps = ['dangerouslySetInnerHTML', 'innerHTML', 'textContent', 'innerText']
 
 /** What an element renders between its tags, with fragments and conditions flattened. */
-export function elementContent(element: JSXElement, sourceCode: SourceCode): Content[] {
+export function elementContent(element: ESTree.JSXElement, sourceCode: SourceCode): Content[] {
   if (rawContentProps.some(name => findAttribute(element, name))) return [{ type: 'opaque' }]
   const children = childContent(element.children, sourceCode)
   if (children.length > 0) return children
@@ -217,7 +215,7 @@ export function elementContent(element: JSXElement, sourceCode: SourceCode): Con
 }
 
 /** True when the element sits between JSX tags, so nothing can clone it and add children. */
-export function isJsxChild(element: JSXElement): boolean {
+export function isJsxChild(element: ESTree.JSXElement): boolean {
   let parent = parentOf(element)
   while (parent && ['JSXExpressionContainer', 'ConditionalExpression', 'LogicalExpression'].includes(parent.type)) {
     parent = parentOf(parent)

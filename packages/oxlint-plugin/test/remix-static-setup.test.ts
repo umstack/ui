@@ -1,5 +1,4 @@
-import plugin from '../dist/index.js'
-import { tester } from './support.ts'
+import { testRule } from './support.ts'
 
 /** A Remix component: `state` runs once, `jsx` is returned by each render. */
 const component = (state: string, jsx: string, beforeReturn = '') => `
@@ -15,7 +14,7 @@ export function Example(handle) {
 const toggle = `let danger = false
   const flip = () => { danger = !danger; handle.update() }`
 
-tester.run('remix-static-setup', plugin.rules['remix-static-setup'], {
+testRule('remix-static-setup', {
   valid: [
     { name: 'constant setup', code: component('', `<Button setup={{ color: 'danger' }}>Save</Button>`) },
     { name: 'value fixed before the first render', code: component(`let color = 'primary'\nif (handle.props.danger) color = 'danger'`, `<Button setup={{ color }}>Save</Button>`) },

@@ -1,12 +1,11 @@
-import plugin from '../dist/index.js'
-import { file, tester } from './support.ts'
+import { file, testRule } from './support.ts'
 
 const names = 'Modal, Drawer, AlertDialog'
 const react = (jsx: string) => file('react', names, jsx)
 const remix = (jsx: string) => file('remix', names, jsx)
 const solid = (jsx: string) => file('solid', names, jsx)
 
-tester.run('dialog-open-change', plugin.rules['dialog-open-change'], {
+testRule('dialog-open-change', {
   valid: [
     { name: 'onOpenChange', code: react(`<Modal open={open} onOpenChange={setOpen} onClose={reset} />`) },
     { name: 'uncontrolled', code: react(`<Modal defaultOpen onClose={reset} />`) },

@@ -168,7 +168,7 @@
       "packages": [
         "@umstack/cli",
         "@umstack/mcp",
-        "@umstack/eslint-plugin",
+        "@umstack/oxlint-plugin",
         "playground"
       ],
       "anchors": [

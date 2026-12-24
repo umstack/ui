@@ -1,10 +1,9 @@
-import plugin from '../dist/index.js'
-import { file, tester } from './support.ts'
+import { file, testRule } from './support.ts'
 
 const names = 'Checkbox, Radio, Switch, Input, NumberInput, Select, Slider, Textarea, Card, CardBody'
 const react = (jsx: string) => file('react', names, jsx)
 
-tester.run('field-accessible-name', plugin.rules['field-accessible-name'], {
+testRule('field-accessible-name', {
   valid: [
     { name: 'text children', code: react(`<div><Checkbox>Remember me</Checkbox><Switch>{label}</Switch><Radio value="a">A</Radio></div>`) },
     { name: 'label prop', code: react(`<div><Input label="Email" /><Select label={t('role')} /><Slider label="Volume" /></div>`) },

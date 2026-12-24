@@ -1,7 +1,6 @@
-import type { Rule } from 'eslint'
-import type { JSXElement } from 'estree-jsx'
+import type { ESTree, Rule } from '@oxlint/plugins'
 import { childLabelledFields, propLabelledFields, remixLabelOnlyFields } from '../components.js'
-import { elementContent, elementKind, findAttribute, hasSpread, mayHaveText, readProp } from '../jsx.js'
+import { ancestorsOf, elementContent, elementKind, findAttribute, hasSpread, mayHaveText, readProp } from '../jsx.js'
 import { hasExplicitName, mayProvideName } from '../names.js'
 
 /** A `<label>` cannot sensibly wrap these, so nothing above them can name the field. */
@@ -10,7 +9,7 @@ const labelBoundaries = new Set([
   'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
 ])
 
-export const fieldAccessibleName: Rule.RuleModule = {
+export const fieldAccessibleName: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Require a label on form fields', recommended: true },
@@ -23,9 +22,9 @@ export const fieldAccessibleName: Rule.RuleModule = {
     const { sourceCode } = context
 
     /** False when a wrapper this file cannot see into, or a `<label>`, may supply the name. */
-    function isVisiblyUnlabelled(element: JSXElement): boolean {
+    function isVisiblyUnlabelled(element: ESTree.JSXElement): boolean {
       let hasContainer = false
-      for (const ancestor of sourceCode.getAncestors(element).toReversed()) {
+      for (const ancestor of ancestorsOf(element)) {
         // An element passed as a prop is rendered wherever its receiver decides.
         if (ancestor.type === 'JSXAttribute') return false
         if (ancestor.type !== 'JSXElement') continue
@@ -43,7 +42,7 @@ export const fieldAccessibleName: Rule.RuleModule = {
     }
 
     return {
-      JSXElement(node: JSXElement) {
+      JSXElement(node: ESTree.JSXElement) {
         const kind = elementKind(sourceCode, node)
         if (kind.type !== 'umstack') return
         const usesChildren = childLabelledFields.has(kind.name)

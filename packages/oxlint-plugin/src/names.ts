@@ -1,5 +1,4 @@
-import type { SourceCode } from 'eslint'
-import type { JSXElement } from 'estree-jsx'
+import type { ESTree, SourceCode } from '@oxlint/plugins'
 import {
   elementContent,
   elementKind,
@@ -19,11 +18,11 @@ const selfNamingTags = new Set([
   'input', 'select', 'textarea', 'iframe', 'object', 'embed', 'video', 'audio', 'meter', 'progress', 'output', 'slot',
 ])
 
-export function hasExplicitName(element: JSXElement): boolean {
+export function hasExplicitName(element: ESTree.JSXElement): boolean {
   return ariaNames.some(name => mayHaveText(readProp(element, name)))
 }
 
-function isUnnamedIcon(kind: ElementKind & { type: 'foreign' }, element: JSXElement, iconOnly: boolean): boolean {
+function isUnnamedIcon(kind: ElementKind & { type: 'foreign' }, element: ESTree.JSXElement, iconOnly: boolean): boolean {
   if (kind.source === undefined || element.children.length > 0) return false
   if (iconNameProps.some(name => findAttribute(element, name))) return false
   const isPackage = !/^[.~#]|^@\//.test(kind.source)

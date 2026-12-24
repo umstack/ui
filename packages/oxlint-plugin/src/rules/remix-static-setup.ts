@@ -1,26 +1,24 @@
-import type { Rule, Scope } from 'eslint'
-import type { Node } from 'estree'
-import type { JSXAttribute } from 'estree-jsx'
-import { attributeName, elementKind, findAttribute, parentOf } from '../jsx.js'
+import type { ESTree, Reference, Rule, Scope, Variable } from '@oxlint/plugins'
+import { ancestorsOf, attributeName, elementKind, findAttribute, parentOf } from '../jsx.js'
 
 const functionTypes = new Set(['ArrowFunctionExpression', 'FunctionDeclaration', 'FunctionExpression'])
 
-function contains(outer: Node, inner: Node): boolean {
-  return outer.range![0] <= inner.range![0] && inner.range![1] <= outer.range![1]
+function contains(outer: ESTree.Node, inner: ESTree.Node): boolean {
+  return outer.start <= inner.start && inner.end <= outer.end
 }
 
 /** Whether the statement runs in a function that also renders the element, not in one of its event handlers. */
-function sharesFunction(statement: Node, element: Node): boolean {
+function sharesFunction(statement: ESTree.Node, element: ESTree.Node): boolean {
   let owner = parentOf(statement)
   while (owner && !functionTypes.has(owner.type)) owner = parentOf(owner)
   return owner === undefined || contains(owner, element)
 }
 
-function functionScope(scope: Scope.Scope): Scope.Scope {
+function functionScope(scope: Scope): Scope {
   return scope.variableScope
 }
 
-export const remixStaticSetup: Rule.RuleModule = {
+export const remixStaticSetup: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Disallow changing state in the `setup` prop of Remix components', recommended: true },
@@ -34,11 +32,11 @@ export const remixStaticSetup: Rule.RuleModule = {
     const { sourceCode } = context
 
     /** State that an event handler or task reassigns before it asks for another render. */
-    function changesAfterMount(variable: Scope.Variable): boolean {
+    function changesAfterMount(variable: Variable): boolean {
       return variable.references.some(reference => {
         if (!reference.isWrite() || reference.init) return false
-        let writer: Node | undefined
-        for (let scope: Scope.Scope | null = functionScope(reference.from); scope && scope !== functionScope(variable.scope); scope = scope.upper && functionScope(scope.upper)) {
+        let writer: ESTree.Node | undefined
+        for (let scope: Scope | null = functionScope(reference.from); scope && scope !== functionScope(variable.scope); scope = scope.upper && functionScope(scope.upper)) {
           writer = scope.block
         }
         return writer !== undefined && /\.update\(/.test(sourceCode.getText(writer))
@@ -46,13 +44,13 @@ export const remixStaticSetup: Rule.RuleModule = {
     }
 
     /** The author may render the element only once the value has settled, as in `if (!user) return <Loading />`. */
-    function isGuarded(variable: Scope.Variable, element: Node): boolean {
+    function isGuarded(variable: Variable, element: ESTree.Node): boolean {
       return variable.references.some(({ identifier }) => {
-        for (let node: Node = identifier, parent = parentOf(node); parent; node = parent, parent = parentOf(node)) {
+        for (let node: ESTree.Node = identifier, parent = parentOf(node); parent; node = parent, parent = parentOf(node)) {
           if (functionTypes.has(parent.type)) return false
           if (parent.type === 'IfStatement' || parent.type === 'SwitchStatement') {
             const test = parent.type === 'IfStatement' ? parent.test : parent.discriminant
-            return node === test && identifier.range![0] < element.range![0] && sharesFunction(parent, element)
+            return node === test && identifier.start < element.start && sharesFunction(parent, element)
           }
           if (parent.type === 'ConditionalExpression' && node === parent.test) return contains(parent, element)
           if (parent.type === 'LogicalExpression' && node === parent.left) {
@@ -63,10 +61,10 @@ export const remixStaticSetup: Rule.RuleModule = {
       })
     }
 
-    function referencesIn(attribute: JSXAttribute): Scope.Reference[] {
-      const found: Scope.Reference[] = []
+    function referencesIn(attribute: ESTree.JSXAttribute): Reference[] {
+      const found: Reference[] = []
       const container = functionScope(sourceCode.getScope(attribute))
-      const visit = (scope: Scope.Scope) => {
+      const visit = (scope: Scope) => {
         for (const reference of scope.references) {
           if (contains(attribute, reference.identifier)) found.push(reference)
         }
@@ -77,13 +75,13 @@ export const remixStaticSetup: Rule.RuleModule = {
       return found
     }
 
-    function hasKey(attribute: JSXAttribute): boolean {
-      return sourceCode.getAncestors(attribute).some(ancestor =>
+    function hasKey(attribute: ESTree.JSXAttribute): boolean {
+      return ancestorsOf(attribute).some(ancestor =>
         ancestor.type === 'JSXElement' && findAttribute(ancestor, 'key') !== undefined)
     }
 
     return {
-      JSXAttribute(node: JSXAttribute) {
+      JSXAttribute(node: ESTree.JSXAttribute) {
         if (attributeName(node) !== 'setup') return
         const opening = parentOf(node)
         const element = opening && parentOf(opening)
@@ -91,7 +89,7 @@ export const remixStaticSetup: Rule.RuleModule = {
         const kind = elementKind(sourceCode, element)
         if (kind.type !== 'umstack' || kind.framework !== 'remix' || hasKey(node)) return
 
-        const reported = new Set<Scope.Variable>()
+        const reported = new Set<Variable>()
         for (const { identifier, resolved } of referencesIn(node)) {
           if (!resolved || reported.has(resolved)) continue
           if (!changesAfterMount(resolved) || isGuarded(resolved, element)) continue

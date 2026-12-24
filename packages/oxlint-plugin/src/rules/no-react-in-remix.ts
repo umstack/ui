@@ -1,12 +1,11 @@
-import type { Rule } from 'eslint'
-import type { ExportAllDeclaration, ExportNamedDeclaration, ImportDeclaration } from 'estree'
+import type { ESTree, Rule } from '@oxlint/plugins'
 
 const remixSource = /^(?:@umstack\/remix|@remix-run\/component)(?:\/|$)/
 const reactSource = /^(?:react|react-dom|@umstack\/react)(?:\/|$)/
 
-type SourceDeclaration = ImportDeclaration | ExportNamedDeclaration | ExportAllDeclaration
+type SourceDeclaration = ESTree.ImportDeclaration | ESTree.ExportNamedDeclaration | ESTree.ExportAllDeclaration
 
-export const noReactInRemix: Rule.RuleModule = {
+export const noReactInRemix: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Disallow React imports in files that use the Remix 3 component runtime', recommended: true },

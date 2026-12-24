@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { Linter } from 'eslint'
 import plugin from '../dist/index.js'
+import { runOxlint } from './support.ts'
 
 const packageFile = (path: string) => readFile(new URL(`../${path}`, import.meta.url), 'utf8')
+const ruleNames = Object.keys(plugin.rules).sort()
 
-test('the recommended config runs with ESLint\'s own parser and every rule enabled', () => {
+test('Oxlint loads the recommended config and reports every rule', async () => {
   const code = `import { useState } from 'react'
 import { Button, Checkbox, Modal, ModalBody } from '@umstack/remix'
 export function Example(handle) {
@@ -21,23 +22,16 @@ export function Example(handle) {
     </form>
   )
 }`
-  const messages = new Linter().verify(code, [
-    plugin.configs.recommended,
-    { languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },
-  ])
-  assert.deepEqual(
-    messages.map(({ ruleId }) => ruleId).sort(),
-    Object.keys(plugin.rules).map(name => `@umstack/${name}`).sort(),
-  )
+  const diagnostics = await runOxlint([{ path: 'example.jsx', content: code }])
+  assert.deepEqual(diagnostics.map(({ code }) => code).sort(), ruleNames.map(name => `@umstack(${name})`))
 })
 
-test('the built plugin reports the package name and version', async () => {
-  const { name, version } = JSON.parse(await packageFile('package.json'))
-  assert.equal(plugin.meta?.name, name)
-  assert.equal(plugin.meta?.version, version)
+test('the recommended config turns on every rule as an error', async () => {
+  const { rules } = JSON.parse(await packageFile('recommended.json')) as { rules: Record<string, string> }
+  assert.deepEqual(rules, Object.fromEntries(ruleNames.map(name => [`@umstack/${name}`, 'error'])))
 })
 
 test('the README has a section for every rule', async () => {
   const headings = [...(await packageFile('README.md')).matchAll(/^### `([^`]+)`$/gm)].map(match => match[1])
-  assert.deepEqual(headings.sort(), Object.keys(plugin.rules).sort())
+  assert.deepEqual(headings.sort(), ruleNames)
 })

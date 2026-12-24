@@ -1,11 +1,11 @@
 {
-  "name": "@umstack/eslint-plugin",
+  "name": "@umstack/oxlint-plugin",
   "version": "0.1.0",
-  "description": "ESLint rules that catch umstack component mistakes TypeScript cannot see",
+  "description": "Oxlint rules that catch umstack component mistakes TypeScript cannot see",
   "keywords": [
-    "eslint",
-    "eslintplugin",
-    "eslint-plugin",
+    "oxlint",
+    "oxlint-plugin",
+    "oxc",
     "umstack",
     "accessibility",
     "react",
@@ -26,7 +26,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "recommended.json"
   ],
   "scripts": {
     "build": "vite build && tsc --emitDeclarationOnly",
@@ -34,15 +35,13 @@
     "test": "pnpm build && node --test test/*.test.ts"
   },
   "peerDependencies": {
-    "eslint": "^9.0.0 || ^10.0.0"
+    "oxlint": "^1.98.0"
   },
   "devDependencies": {
-    "@types/estree": "^1.0.11",
-    "@types/estree-jsx": "^1.0.5",
+    "@oxlint/plugins": "^1.98.0",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/parser": "^8.77.0",
     "@typescript/native": "npm:typescript@^7.1.2",
-    "eslint": "^10.17.0",
+    "oxlint": "^1.98.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.5"
   }

@@ -1,7 +1,6 @@
-import plugin from '../dist/index.js'
-import { tester } from './support.ts'
+import { testRule } from './support.ts'
 
-tester.run('no-react-in-remix', plugin.rules['no-react-in-remix'], {
+testRule('no-react-in-remix', {
   valid: [
     { name: 'Remix only', code: `import { on } from '@remix-run/component'\nimport { Button } from '@umstack/remix/button'` },
     { name: 'React only', code: `import { useState } from 'react'\nimport { Button } from '@umstack/react'` },

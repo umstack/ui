@@ -2,7 +2,7 @@
 
 ## Scope and package guides
 
-This is a pnpm workspace for a shared component system, framework adapters, Web Components, a CLI, an MCP server with consumer skills, an ESLint plugin, and a playground. Read this file and the relevant package's `AGENTS.md` before editing. Package guides describe the actual implementation and any migration gaps; do not assume every adapter has the same component coverage or behavior. Keep `AGENTS.md` and [CLAUDE.md](CLAUDE.md) in sync when repository guidance changes.
+This is a pnpm workspace for a shared component system, framework adapters, Web Components, a CLI, an MCP server with consumer skills, an Oxlint plugin, and a playground. Read this file and the relevant package's `AGENTS.md` before editing. Package guides describe the actual implementation and any migration gaps; do not assume every adapter has the same component coverage or behavior. Keep `AGENTS.md` and [CLAUDE.md](CLAUDE.md) in sync when repository guidance changes.
 
 Read `docs/components/<slug>/AGENTS.md` before working on a public component. These guides link the source and include an example for each framework. Edit the examples in [scripts/component-examples/](scripts/component-examples/) and regenerate the guides with `pnpm docs:components`. Use the [media query and reduced motion guide](docs/hooks.md) for framework-native lifecycle examples.
 
@@ -18,7 +18,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/angular/` | [Angular adapter](packages/angular/AGENTS.md) |
 | `packages/cli/` | [Component-copying CLI](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
-| `packages/eslint-plugin/` | [ESLint rules for applications using the React, Remix and Solid adapters](packages/eslint-plugin/AGENTS.md) |
+| `packages/oxlint-plugin/` | [Oxlint rules for applications using the React, Remix and Solid adapters](packages/oxlint-plugin/AGENTS.md) |
 | `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
 | `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |
@@ -64,7 +64,7 @@ pnpm docs:components --check  # Verifies generated component guides (when exampl
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 
-Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, `eslint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
+Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, `oxlint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
 
 The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
 

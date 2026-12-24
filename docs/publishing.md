@@ -2,7 +2,7 @@
 
 All eleven public workspace packages (`@umstack/core`, `@umstack/web`, `@umstack/remix`,
 `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, `@umstack/solid`,
-`@umstack/angular`, `@umstack/cli`, `@umstack/mcp`, and `@umstack/eslint-plugin`) are
+`@umstack/angular`, `@umstack/cli`, `@umstack/mcp`, and `@umstack/oxlint-plugin`) are
 versioned in lockstep and published through GitHub Actions.
 
 ## Registries
@@ -82,7 +82,7 @@ running a non-dry-run nightly:
 
    Replace `<owner>/<repo>` with the real GitHub repository path and `<dir>` with each
    package folder (`core`, `web`, `remix`, `react`, `vue`, `svelte`, `solid`, `angular`,
-   `cli`, `mcp`, `eslint-plugin`).
+   `cli`, `mcp`, `oxlint-plugin`).
 
 3. **Bootstrap each package once on npmjs.com and configure Trusted Publishing.**
    - Ensure the `@umstack` npm organization/scope exists and you have publish rights.
@@ -145,7 +145,7 @@ was just run. The script:
   - all `@umstack/core` CSS subpaths resolve to non-empty `.css` files,
   - every runtime export subpath across `@umstack/core`, `@umstack/web`,
     `@umstack/remix`, `@umstack/react`, `@umstack/vue`, `@umstack/solid`,
-    `@umstack/angular`, `@umstack/mcp`, and `@umstack/eslint-plugin` imports cleanly,
+    `@umstack/angular`, `@umstack/mcp`, and `@umstack/oxlint-plugin` imports cleanly,
   - every `@umstack/svelte` subpath compiles and bundles with Vite + Svelte 5,
   - TypeScript resolves declarations for every non-CSS export subpath,
   - the `library` CLI binary (`list` and `add counter`), `npx @umstack/cli list`, and

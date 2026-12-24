@@ -1,5 +1,4 @@
-import type { Rule } from 'eslint'
-import type { JSXAttribute, JSXElement } from 'estree-jsx'
+import type { ESTree, Rule } from '@oxlint/plugins'
 import { dialogHeadings } from '../components.js'
 import {
   elementKind,
@@ -11,14 +10,14 @@ import {
   type Framework,
 } from '../jsx.js'
 
-function ignoresArguments(handler: JSXAttribute): boolean {
+function ignoresArguments(handler: ESTree.JSXAttribute): boolean {
   if (handler.value?.type !== 'JSXExpressionContainer') return false
   const expression = unwrap(handler.value.expression)
   return (expression.type === 'ArrowFunctionExpression' || expression.type === 'FunctionExpression')
     && expression.params.length === 0
 }
 
-export const dialogOpenChange: Rule.RuleModule = {
+export const dialogOpenChange: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Require a close request handler on controlled dialogs', recommended: true },
@@ -35,7 +34,7 @@ export const dialogOpenChange: Rule.RuleModule = {
   create(context) {
     const { sourceCode } = context
 
-    function mayIgnoreEscape(element: JSXElement, framework: Framework, component: string): boolean {
+    function mayIgnoreEscape(element: ESTree.JSXElement, framework: Framework, component: string): boolean {
       const flags = ['noKeyboardDismiss', 'keyboardDismissDisabled']
       if (component === 'Drawer') {
         flags.push('noDismiss')
@@ -49,7 +48,7 @@ export const dialogOpenChange: Rule.RuleModule = {
     }
 
     return {
-      JSXElement(node: JSXElement) {
+      JSXElement(node: ESTree.JSXElement) {
         const kind = elementKind(sourceCode, node)
         if (kind.type !== 'umstack' || !dialogHeadings.has(kind.name)) return
         const { framework, name: component } = kind

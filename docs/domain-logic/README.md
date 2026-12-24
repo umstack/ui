@@ -7,7 +7,7 @@
 > (`@layer base` / `@layer components`), Vite 8, Vitest 5, pnpm `12.30.1` workspace
 > (`Node >=24.15.0`, CI matrix on Node `24` and `26`).
 > **Verified at HEAD:** `d2494ac` (`2026-12-22`, full read) — 11 workspace
-> packages (10 public at `0.1.0`, 1 private `playground`; `@umstack/eslint-plugin` was added on `2026-12-24`), 1053 manifest entry targets,
+> packages (10 public at `0.1.0`, 1 private `playground`; `@umstack/oxlint-plugin` was added on `2026-12-24`), 1053 manifest entry targets,
 > 69 core CSS files, 44 decision records under `docs/decisions/`, 180 Markdown docs under `docs/`,
 > and 13 chat-mined owner rulings in [chat-logic.md](chat-logic.md).
 > **Cross-Repo Neighbors:** See [Cross-Project Connections](#cross-project-connections) below for
@@ -38,7 +38,7 @@
 | `@umstack/angular` | `packages/angular/` | `@angular/core ^22.3.3`, `@angular/common ^22.3.3` | 67 exports (137 targets, 112 comps) | `vitest run` (`dist/`) |
 | `@umstack/cli` | `packages/cli/` | Node ESM (`bin: library`) | 0 subpath exports (1 bin target) | `node --test` |
 | `@umstack/mcp` | `packages/mcp/` | `@modelcontextprotocol/server@2.6.0`, `zod@4.6.7` | 1 export + `bin` + `dist/skills/` (3 targets) | `node --test` + `tsc` |
-| `@umstack/eslint-plugin` | `packages/eslint-plugin/` | `eslint ^9.0.0 \|\| ^10.0.0` | 1 export (4 targets), 7 rules for React, Remix and Solid JSX | `node --test` (`dist/`) |
+| `@umstack/oxlint-plugin` | `packages/oxlint-plugin/` | `oxlint ^1.98.0` | 1 export (4 targets), 7 rules for React, Remix and Solid JSX | `node --test` (`dist/`) |
 | `playground` | `playground/` | Private Vite 8 demo site (port `3000`) | Private (not published) | `node --test` |
 
 ## System Logic Graph
@@ -53,7 +53,7 @@ flowchart TD
   moreNativeAdapters["Native Adapters (@umstack/react, @umstack/solid, @umstack/angular)"]
   playground["playground (Multi-Framework Vite Demos & Registry)"]
   cli["@umstack/cli (Remix counter/toggle Templates)"]
-  eslintPlugin["@umstack/eslint-plugin (Consumer Lint Rules)"]
+  oxlintPlugin["@umstack/oxlint-plugin (Consumer Lint Rules)"]
   exportsCheck["Export & Guide Gates (check-package-exports, generate-component-guides)"]
   mcp["@umstack/mcp + skills/ (Static Text Snapshot + Stdio Server)"]
   verifyGate["CI & Release Gate (verify action: peers, build, typecheck, test, E2E)"]
@@ -83,7 +83,7 @@ flowchart TD
   moreNativeAdapters --> exportsCheck
   cli --> exportsCheck
   mcp --> exportsCheck
-  eslintPlugin --> exportsCheck
+  oxlintPlugin --> exportsCheck
   exportsCheck --> verifyGate
   verifyGate --> publish
 ```

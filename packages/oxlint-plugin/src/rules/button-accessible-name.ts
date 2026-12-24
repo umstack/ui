@@ -1,7 +1,7 @@
-import type { Rule } from 'eslint'
-import type { JSXElement } from 'estree-jsx'
+import type { ESTree, Rule } from '@oxlint/plugins'
 import { contentNamedControls } from '../components.js'
 import {
+  ancestorsOf,
   attributeContent,
   elementContent,
   elementKind,
@@ -13,7 +13,7 @@ import {
 } from '../jsx.js'
 import { hasExplicitName, mayProvideName } from '../names.js'
 
-export const buttonAccessibleName: Rule.RuleModule = {
+export const buttonAccessibleName: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Require an accessible name on buttons and links that show only an icon', recommended: true },
@@ -26,8 +26,8 @@ export const buttonAccessibleName: Rule.RuleModule = {
   create(context) {
     const { sourceCode } = context
 
-    function isInsideLabel(element: JSXElement): boolean {
-      return sourceCode.getAncestors(element).some(ancestor => {
+    function isInsideLabel(element: ESTree.JSXElement): boolean {
+      return ancestorsOf(element).some(ancestor => {
         if (ancestor.type !== 'JSXElement') return false
         const kind = elementKind(sourceCode, ancestor)
         return kind.type === 'native' && kind.name === 'label'
@@ -35,7 +35,7 @@ export const buttonAccessibleName: Rule.RuleModule = {
     }
 
     return {
-      JSXElement(node: JSXElement) {
+      JSXElement(node: ESTree.JSXElement) {
         const kind = elementKind(sourceCode, node)
         if (kind.type !== 'umstack' || !contentNamedControls.has(kind.name)) return
         if (hasSpread(node) || hasExplicitName(node)) return

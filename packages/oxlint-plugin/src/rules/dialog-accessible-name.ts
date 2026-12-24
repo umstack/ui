@@ -1,5 +1,4 @@
-import type { Rule } from 'eslint'
-import type { JSXElement } from 'estree-jsx'
+import type { ESTree, Rule } from '@oxlint/plugins'
 import { dialogBodies, dialogHeadings } from '../components.js'
 import {
   elementContent,
@@ -12,7 +11,7 @@ import {
   type Content,
 } from '../jsx.js'
 
-export const dialogAccessibleName: Rule.RuleModule = {
+export const dialogAccessibleName: Rule = {
   meta: {
     type: 'problem',
     docs: { description: 'Require a title or label on dialogs', recommended: true },
@@ -27,7 +26,7 @@ export const dialogAccessibleName: Rule.RuleModule = {
     const { sourceCode } = context
 
     return {
-      JSXElement(node: JSXElement) {
+      JSXElement(node: ESTree.JSXElement) {
         const kind = elementKind(sourceCode, node)
         if (kind.type !== 'umstack' || hasSpread(node)) return
         const heading = dialogHeadings.get(kind.name)

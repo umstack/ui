@@ -1,5 +1,4 @@
-import plugin from '../dist/index.js'
-import { file, tester } from './support.ts'
+import { file, testRule } from './support.ts'
 
 const names = 'Button, ButtonGroup, Form, Input, Modal, ModalFooter, Tooltip, Popover'
 const react = (jsx: string) => file('react', names, jsx)
@@ -7,7 +6,7 @@ const remix = (jsx: string) => file('remix', names, jsx)
 const solid = (jsx: string) => file('solid', names, jsx)
 const idle = (output: string) => [{ messageId: 'idle', suggestions: [{ messageId: 'submit', output }] }]
 
-tester.run('form-submit-button', plugin.rules['form-submit-button'], {
+testRule('form-submit-button', {
   valid: [
     { name: 'submit type', code: react(`<form onSubmit={save}><Button type="submit">Save</Button></form>`) },
     { name: 'click handler', code: react(`<form onSubmit={save}><Button onClick={save}>Save</Button></form>`) },

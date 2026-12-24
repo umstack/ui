@@ -1,34 +1,42 @@
-# @umstack/eslint-plugin
+# @umstack/oxlint-plugin
 
-ESLint rules for applications that use umstack. They report mistakes that TypeScript accepts but
-that break at run time or for people who use assistive technology.
+[Oxlint](https://oxc.rs/docs/guide/usage/linter) rules for applications that use umstack. They report
+mistakes that TypeScript accepts but that break at run time or for people who use assistive technology.
 
 ```sh
-pnpm add -D @umstack/eslint-plugin eslint
+pnpm add -D @umstack/oxlint-plugin oxlint
 ```
 
-ESLint 9 or 10 with a flat config is required.
+Oxlint 1.98 or newer is required. Extend the recommended config, which turns on every rule as an error:
 
-```js
-// eslint.config.js
-import umstack from '@umstack/eslint-plugin'
-import { defineConfig } from 'eslint/config'
-import tseslint from 'typescript-eslint'
-
-export default defineConfig(
-  {
-    files: ['**/*.{jsx,tsx}'],
-    extends: [umstack.configs.recommended],
-    languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: { ecmaFeatures: { jsx: true } },
-    },
-  },
-)
+```jsonc
+// .oxlintrc.json
+{
+  "extends": ["./node_modules/@umstack/oxlint-plugin/recommended.json"]
+}
 ```
 
-`recommended` turns on every rule as an error. The rules have no options and need no type
-information. To choose rules yourself, register the plugin as `@umstack` and list them.
+In a TypeScript config, import the same file:
+
+```ts
+// oxlint.config.ts
+import { defineConfig, type OxlintConfig } from 'oxlint'
+import umstack from './node_modules/@umstack/oxlint-plugin/recommended.json' with { type: 'json' }
+
+export default defineConfig({ extends: [umstack as OxlintConfig] })
+```
+
+The rules have no options. To choose rules yourself, list the plugin and the rules you want:
+
+```jsonc
+{
+  "jsPlugins": ["@umstack/oxlint-plugin"],
+  "rules": { "@umstack/button-accessible-name": "error" }
+}
+```
+
+Oxlint is written in Rust. Rules from other packages run through its JavaScript plugin support, which
+Oxlint still marks as alpha.
 
 ## What is covered
 
@@ -145,15 +153,3 @@ return () => (
 
 Some components, such as `Modal`, also accept their setup options as regular props. Those stay current, so
 prefer them.
-
-## Oxlint
-
-The built plugin also runs through Oxlint's JavaScript plugin support, which Oxlint still marks as alpha.
-It was tried once with Oxlint 1.99 and is not part of the automated tests.
-
-```json
-{
-  "jsPlugins": ["@umstack/eslint-plugin"],
-  "rules": { "@umstack/button-accessible-name": "error" }
-}
-```

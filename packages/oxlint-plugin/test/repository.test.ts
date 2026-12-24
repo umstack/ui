@@ -2,50 +2,41 @@ import assert from 'node:assert/strict'
 import { glob, readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import typescriptParser from '@typescript-eslint/parser'
-import { Linter } from 'eslint'
 import { registry } from '../../cli/src/registry.ts'
 import { readComponentExports } from '../../../scripts/component-exports.ts'
-import plugin from '../dist/index.js'
 import * as components from '../src/components.ts'
+import { runOxlint } from './support.ts'
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
-const linter = new Linter()
-const config: Linter.Config[] = [
-  { files: ['**/*.tsx'], languageOptions: { parser: typescriptParser, parserOptions: { ecmaFeatures: { jsx: true } } } },
-  plugin.configs.recommended,
-]
 
-/** Returns one readable line per finding, including code that could not be parsed. */
-function lint(name: string, code: string): string[] {
-  return linter.verify(code, config, { filename: 'example.tsx' })
-    .map(({ line, ruleId, message }) => `${name}:${line} ${ruleId} ${message}`)
+/** Fails on any finding, including code that could not be parsed. */
+async function assertClean(files: { path: string; content: string }[]) {
+  assert.ok(files.length > 0)
+  const findings = (await runOxlint(files)).map(({ filename, labels, code, message }) =>
+    `${filename}:${labels[0]?.span.line} ${code} ${message}`)
+  assert.deepEqual(findings, [])
 }
 
 async function read(pattern: string) {
   const files: { path: string; content: string }[] = []
   for await (const path of glob(pattern, { cwd: root })) files.push({ path, content: await readFile(`${root}${path}`, 'utf8') })
-  assert.ok(files.length > 0, `Nothing matches ${pattern}`)
   return files
 }
 
 test('the playground has no findings', async () => {
-  const files = await read('playground/src/**/*.tsx')
-  assert.deepEqual(files.flatMap(({ path, content }) => lint(path, content)), [])
+  await assertClean(await read('playground/src/**/*.tsx'))
 })
 
 test('the generated component examples have no findings', async () => {
   const guides = await read('docs/components/*/AGENTS.md')
   const examples = guides.flatMap(({ path, content }) =>
-    [...content.matchAll(/```tsx\n([\s\S]*?)```/g)].map(match => ({ path, code: match[1] ?? '' })))
-  assert.ok(examples.some(({ code }) => code.includes('@umstack/react')))
-  assert.deepEqual(examples.flatMap(({ path, code }) => lint(path, code)), [])
+    [...content.matchAll(/```tsx\n([\s\S]*?)```/g)].map((match, index) => ({ path: `${path}.${index}.tsx`, content: match[1] ?? '' })))
+  assert.ok(examples.some(({ content }) => content.includes('@umstack/react')))
+  await assertClean(examples)
 })
 
-test('the CLI templates have no findings', () => {
-  const files = registry.flatMap(entry => entry.files)
-  assert.ok(files.length > 0)
-  assert.deepEqual(files.flatMap(({ name, content }) => lint(name, content)), [])
+test('the CLI templates have no findings', async () => {
+  await assertClean(registry.flatMap(entry => entry.files.map(({ name, content }) => ({ path: `${entry.name}/${name}`, content }))))
 })
 
 test('every component a rule names is exported by the React, Remix and Solid adapters', async () => {

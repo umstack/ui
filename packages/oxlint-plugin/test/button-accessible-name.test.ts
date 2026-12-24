@@ -1,10 +1,9 @@
-import plugin from '../dist/index.js'
-import { file, tester } from './support.ts'
+import { file, testRule } from './support.ts'
 
 const missing = [{ messageId: 'missing' }]
 const react = (jsx: string, extra?: string) => file('react', 'Button, ToggleButton, Link, Tooltip, Spinner, Stack', jsx, extra)
 
-tester.run('button-accessible-name', plugin.rules['button-accessible-name'], {
+testRule('button-accessible-name', {
   valid: [
     { name: 'aria-label', code: react(`<Button iconOnly aria-label="Delete"><svg /></Button>`) },
     { name: 'dynamic aria-label', code: react(`<Button iconOnly aria-label={t('delete')}><svg /></Button>`) },
