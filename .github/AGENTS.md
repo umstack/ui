@@ -1,0 +1,30 @@
+# Agent instructions for `.github/`
+
+Read [repository instructions](../AGENTS.md) first. This directory owns CI verification, release/nightly publishing workflows, shared composite actions, and action dependency updates.
+
+## Structure
+
+- `actions/setup/action.yml`: composite action installing the manifest-pinned pnpm (`pnpm/action-setup`) and requested Node major (`24` or `26`) with pnpm lockfile caching.
+- `actions/verify/action.yml`: shared composite gate run before merging or publishing (`scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, Chromium install, `pnpm test:e2e`, and browser report upload).
+- `workflows/ci.yml`: PR and `main` push matrix across Node `24` (engine floor) and `26` (current LTS).
+- `workflows/publish.yml`: tag-triggered (`v*`) package publication workflow.
+- `workflows/nightly.yml`: scheduled (`02:17 UTC`) and manual default-branch nightly publication workflow (`docs/nightly-builds.md`).
+- `dependabot.yml`: weekly grouped updates for `github-actions`.
+
+## Conventions and traps
+
+- **Pin third-party actions to full commit SHAs** with a trailing `# vN` version comment (matching `actions/checkout`, `actions/setup-node`, `actions/upload-artifact`, and `pnpm/action-setup`).
+- **Keep least-privilege defaults:** Keep `permissions: contents: read` at workflow level and `persist-credentials: false` on `actions/checkout`. Scope secrets (such as `NPM_TOKEN`) only to the step that needs them.
+- **Share gates through `actions/verify`:** Do not duplicate build/typecheck/test/E2E steps inline across workflows; keep CI and release workflows aligned via the composite action.
+- **Match `package.json` `engines`:** Keep the Node matrix in `ci.yml` and default in `actions/setup/action.yml` aligned with the root `package.json` `engines.node` floor (`>=24.15.0`).
+- **Frozen strict-peer install:** Always keep `--frozen-lockfile --strict-peer-dependencies` and `pnpm peers check` ahead of verification.
+
+## Verification
+
+Run the local scripts exercised by CI:
+
+```sh
+node --test scripts/tests/*.test.mjs
+pnpm docs:components --check
+pnpm peers check
+```

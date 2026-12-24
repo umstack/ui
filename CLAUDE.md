@@ -15,9 +15,10 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 - `packages/remix/` — `@umstack/remix`: Remix 3 adapter (`@remix-run/component` `Handle<Props>`, zero-arg render closure, `mix={[on(...)]}`, `ref(...)`; never import React)
 - `packages/svelte/` — `@umstack/svelte`: Svelte 5 adapter (native HTML, runes, `$bindable`, `$effect`)
 - `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates
-- `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/README.md](packages/mcp/README.md))
-- `skills/` — distributable consumer skills (`umstack-components`, `umstack-remix`)
+- `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/AGENTS.md](packages/mcp/AGENTS.md), [README](packages/mcp/README.md))
+- `skills/` — distributable consumer skills (`umstack-components`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))
 - `playground/` — interactive catalog and multi-framework demos (`pnpm dev`, port 3000)
+- Additional area guides (each paired with a `@AGENTS.md` shim): [packages/core/src/css/AGENTS.md](packages/core/src/css/AGENTS.md), [packages/core/test-support/AGENTS.md](packages/core/test-support/AGENTS.md), [docs/AGENTS.md](docs/AGENTS.md), [scripts/AGENTS.md](scripts/AGENTS.md), [e2e/AGENTS.md](e2e/AGENTS.md), [.github/AGENTS.md](.github/AGENTS.md). Contributor skills, read-only reviewers, and hooks live in `.claude/`; [llms.txt](llms.txt) indexes guides for agents without MCP access.
 
 ## Architecture & CSS Pattern
 

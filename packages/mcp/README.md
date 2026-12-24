@@ -1,6 +1,6 @@
 # @umstack/mcp
 
-A read-only Model Context Protocol server for consuming umstack in another project. It ships component exports and source, framework setup, integration guides, and two portable agent skills. No checkout of this monorepo is needed at runtime.
+A read-only Model Context Protocol server for consuming umstack in another project. It ships component exports and source, framework setup, integration guides, and three portable agent skills. No checkout of this monorepo is needed at runtime.
 
 The server uses stdio. It does not modify the consuming project, install components, call external services, or require credentials. Node.js 24.12+ is required. Package fetching still needs registry access unless the package is already installed or cached.
 
@@ -80,6 +80,7 @@ The package contains:
 
 - `dist/skills/umstack-components`: selecting a framework, discovering APIs, shared styling, and Web Components.
 - `dist/skills/umstack-remix`: the Remix 3 setup/render split, state, events, forms, and dialogs.
+- `dist/skills/umstack-solid`: Solid 2 runtime setup (`@solidjs/web`), reactive props, `omit`, and hooks.
 
 After installing `@umstack/mcp` as a development dependency in a consuming project, copy the complete directories into its skill directory. Use one of these commands, depending on the agent:
 
@@ -88,11 +89,13 @@ After installing `@umstack/mcp` as a development dependency in a consuming proje
 mkdir -p .agents/skills
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-components .agents/skills/
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-remix .agents/skills/
+cp -R node_modules/@umstack/mcp/dist/skills/umstack-solid .agents/skills/
 
 # Claude Code
 mkdir -p .claude/skills
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-components .claude/skills/
 cp -R node_modules/@umstack/mcp/dist/skills/umstack-remix .claude/skills/
+cp -R node_modules/@umstack/mcp/dist/skills/umstack-solid .claude/skills/
 ```
 
 Review existing directories before copying to avoid mixing versions of a skill. In the source checkout the same directories live under `skills/`. Skill discovery locations follow the [Codex skills documentation](https://developers.openai.com/codex/skills) and [Claude Code skills documentation](https://code.claude.com/docs/en/skills).

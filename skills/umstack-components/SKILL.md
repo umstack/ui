@@ -31,7 +31,7 @@ If MCP is unavailable, inspect installed exports and declaration files directly.
 
 Read peer dependency ranges from the selected package rather than assuming framework versions from its name. Install only the selected adapter and any direct dependencies imported by the app. The adapter depends on `@umstack/core`; declare core directly when importing its CSS or utilities.
 
-For Remix 3, load the companion `umstack-remix` skill. Never introduce React imports or React hooks into Remix code.
+For Remix 3, load the companion `umstack-remix` skill. Never introduce React imports or React hooks into Remix code. For Solid 2, load the companion `umstack-solid` skill so `@solidjs/web` and Solid 2 APIs are used instead of Solid 1 conventions.
 
 ## Include the shared styles
 
