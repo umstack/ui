@@ -55,13 +55,14 @@ describe('UmInputOtp', () => {
     el.remove()
   })
 
-  it('cells have numeric input mode', () => {
+  it('cells have numeric input mode and first cell accepts full code length', () => {
     const el = document.createElement('um-input-otp') as UmInputOtp
     document.body.appendChild(el)
 
-    const cell = el.querySelector('.input-otp-cell') as HTMLInputElement
-    expect(cell.inputMode).toBe('numeric')
-    expect(cell.maxLength).toBe(1)
+    const cells = Array.from(el.querySelectorAll<HTMLInputElement>('.input-otp-cell'))
+    expect(cells[0]!.inputMode).toBe('numeric')
+    expect(cells[0]!.maxLength).toBe(6)
+    expect(cells.slice(1).every((cell) => cell.inputMode === 'numeric' && cell.maxLength === 1)).toBe(true)
 
     el.remove()
   })

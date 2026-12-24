@@ -157,7 +157,7 @@ export const examples = [
   },
   {
     components: ['table', 'table-header', 'table-column', 'table-body', 'table-row', 'table-cell', 'table-footer'],
-    notes: 'Name the native table and use column headers for the data. TableFooter renders summary content in a div. Place it after the framework table. Web accepts the footer as a child and moves it outside the native table.',
+    notes: 'Name the native table and use column headers for the data. For sortable columns, React and Remix render a native sort button only when sortable and onSort are both supplied; Web renders a sort button and emits bubbling um-sort events only when both sortable and sort-button are present (so authored header buttons are never nested). TableFooter renders summary content in a div. Place it after the framework table. Web accepts the footer as a child and moves it outside the native table.',
     markup: tableWithFooter,
     variants: {
       web: table.replace('</Table>', `  ${tableFooter}\n</Table>`),

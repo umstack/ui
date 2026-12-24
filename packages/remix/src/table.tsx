@@ -1,3 +1,4 @@
+import { on } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { TableLayout } from '@umstack/core'
@@ -71,7 +72,10 @@ export interface TableColumnSetup {
 
 export interface TableColumnProps {
   class?: string
+  sortable?: boolean
   sortDirection?: 'asc' | 'desc'
+  /** Renders the header of a sortable column as a button that requests the next direction. */
+  onSort?: (direction: 'asc' | 'desc') => void
   colSpan?: number
   children?: RemixNode
 }
@@ -79,14 +83,27 @@ export interface TableColumnProps {
 export function TableColumn(handle: Handle<TableColumnProps & { setup?: TableColumnSetup }>) {
   const setup = handle.props.setup ?? {}
 
-  const { pinned, sortable, width } = setup
+  const { pinned, width } = setup
+  const sortMix = [
+    on<HTMLButtonElement, 'click'>('click', () => {
+      const current = handle.props
+      current.onSort?.(current.sortDirection === 'asc' ? 'desc' : 'asc')
+    }),
+  ]
 
   return () => {
-    const { class: className, sortDirection, colSpan, children } = handle.props
+    const { class: className, sortable = setup.sortable, sortDirection, onSort, colSpan, children } = handle.props
 
     const style = width !== undefined
       ? `width:${typeof width === 'number' ? `${width}px` : width}`
       : undefined
+    const ariaSort = !sortable
+      ? undefined
+      : sortDirection === 'asc'
+        ? 'ascending'
+        : sortDirection === 'desc'
+          ? 'descending'
+          : 'none'
 
     return (
       <th
@@ -97,9 +114,15 @@ export function TableColumn(handle: Handle<TableColumnProps & { setup?: TableCol
         data-pinned={pinned}
         data-sortable={sortable ? '' : undefined}
         data-sort-direction={sortDirection}
-        aria-sort={sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending' : sortable ? 'none' : undefined}
+        aria-sort={ariaSort}
       >
-        {children}
+        {sortable && onSort ? (
+          <button type="button" class="table-sort-button" mix={sortMix}>
+            {children}
+          </button>
+        ) : (
+          children
+        )}
       </th>
     )
   }

@@ -7,10 +7,13 @@ export class UmInputOtp extends HTMLElement {
   private _wrapper: HTMLDivElement | null = null
   private _inputs: HTMLInputElement[] = []
   private _digits: string[] | undefined
+  private _lastCompleted: string | null = null
   private _cellsController: AbortController | undefined
 
   connectedCallback() {
     this._digits ??= this._fromValue(this.getAttribute('value') || '')
+    const joined = this._digits.join('')
+    this._lastCompleted = joined.length === this._length ? joined : null
     this._buildDom()
     syncAriaAttributes(this, this.querySelector('[role="group"]'))
   }
@@ -22,7 +25,11 @@ export class UmInputOtp extends HTMLElement {
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
     if (oldValue === newValue) return
-    if (name === 'value') this._digits = this._fromValue(newValue || '')
+    if (name === 'value') {
+      this._digits = this._fromValue(newValue || '')
+      const joined = this._digits.join('')
+      this._lastCompleted = joined.length === this._length ? joined : null
+    }
     if (!this.isConnected || !this._wrapper) return
     this._patch()
     syncAriaAttributes(this, this.querySelector('[role="group"]'))
@@ -66,13 +73,15 @@ export class UmInputOtp extends HTMLElement {
     const length = this._length
     const previous = this._digits ?? []
     this._digits = Array.from({ length }, (_, index) => previous[index] ?? '')
+    const joined = this._digits.join('')
+    this._lastCompleted = joined.length === length ? joined : null
 
     for (let i = 0; i < length; i++) {
       const input = document.createElement('input')
       input.className = 'input-otp-cell'
       input.type = 'text'
       input.inputMode = 'numeric'
-      input.maxLength = 1
+      input.maxLength = i === 0 ? length : 1
       input.pattern = '[0-9]'
       input.autocomplete = i === 0 ? 'one-time-code' : 'off'
       input.setAttribute('aria-label', `Digit ${i + 1} of ${length}`)
@@ -163,6 +172,20 @@ export class UmInputOtp extends HTMLElement {
         composed: true,
       }),
     )
+    if (value.length === this._length) {
+      if (this._lastCompleted !== value) {
+        this._lastCompleted = value
+        this.dispatchEvent(
+          new CustomEvent('um-complete', {
+            detail: { value },
+            bubbles: true,
+            composed: true,
+          }),
+        )
+      }
+    } else {
+      this._lastCompleted = null
+    }
   }
 
   private _patch() {

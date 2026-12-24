@@ -242,4 +242,48 @@ describe('OTP interactions', () => {
     expect(change).toHaveBeenCalledOnce()
     expect(change.mock.calls[0]![0].detail).toEqual({ value: '1234' })
   })
+
+  it('gives cell 0 full code maxlength, keeps other cells at 1, and emits um-complete once per completed code', () => {
+    const element = mount('', 6)
+    const inputs = cells(element)
+    expect(inputs[0]!.maxLength).toBe(6)
+    expect(inputs[0]!.autocomplete).toBe('one-time-code')
+    expect(inputs.slice(1).every(input => input.maxLength === 1 && input.autocomplete === 'off')).toBe(true)
+
+    const completed: Array<{ value: string; bubbles: boolean; composed: boolean }> = []
+    const onComplete = (event: Event) => {
+      const custom = event as CustomEvent<{ value: string }>
+      completed.push({ value: custom.detail.value, bubbles: event.bubbles, composed: event.composed })
+    }
+    document.body.addEventListener('um-complete', onComplete)
+    try {
+      // Multi-digit autofill distributes digits and emits um-complete once.
+      enter(inputs[0]!, '123456')
+      expect(inputs.map(input => input.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+      expect(completed).toEqual([{ value: '123456', bubbles: true, composed: true }])
+
+      // Non-digit input is rejected without firing um-complete.
+      enter(inputs[0]!, '1a')
+      expect(inputs.map(input => input.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+      expect(completed).toHaveLength(1)
+
+      // Re-pasting the same completed code does not re-emit um-complete.
+      paste(inputs[0]!, '123456')
+      expect(completed).toHaveLength(1)
+
+      // Becoming incomplete and re-completing emits um-complete again.
+      key(inputs[5]!, 'Backspace')
+      expect(inputs.map(input => input.value)).toEqual(['1', '2', '3', '4', '5', ''])
+      enter(inputs[5]!, '6')
+      expect(completed).toHaveLength(2)
+
+      // Resizing updates cell 0 maxlength to the new length.
+      element.setAttribute('length', '4')
+      const resized = cells(element)
+      expect(resized[0]!.maxLength).toBe(4)
+      expect(resized.slice(1).every(input => input.maxLength === 1)).toBe(true)
+    } finally {
+      document.body.removeEventListener('um-complete', onComplete)
+    }
+  })
 })

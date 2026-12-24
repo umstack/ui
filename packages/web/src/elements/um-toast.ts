@@ -1,7 +1,38 @@
 import '@umstack/core/css/toast'
-import { bindToastTimer, ToastTimer } from '@umstack/core'
-import type { SemanticColor, ToastPlacement, ToastVariant } from '@umstack/core'
+import { bindToastTimer, createToastQueue as createCoreToastQueue, ToastTimer } from '@umstack/core'
+import type {
+  SemanticColor,
+  ToastPlacement,
+  ToastPromiseOptions,
+  ToastPromiseValue,
+  ToastQueue,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueOptions,
+  ToastQueueSnapshot,
+  ToastVariant,
+} from '@umstack/core'
 import { createXIcon } from '../icons.js'
+
+export type {
+  ToastQueue,
+  ToastQueueOptions,
+  ToastQueueItem,
+  ToastQueueItemOptions,
+  ToastQueueSnapshot,
+  ToastPromiseValue,
+  ToastPromiseOptions,
+}
+
+export type UmToastContent = string | Node
+
+export function createToastQueue<TContent = UmToastContent>(
+  options?: ToastQueueOptions,
+): ToastQueue<TContent> {
+  return createCoreToastQueue<TContent>(options)
+}
+
+export const defaultToastQueue = createToastQueue<UmToastContent>()
 
 export interface UmToastOptions {
   title?: string
@@ -160,5 +191,342 @@ export class UmToast extends HTMLElement {
     progress.style.setProperty('--toast-duration', `${this._duration}ms`)
     progress.style.setProperty('--toast-delay', `${this._timer.remainingTime - this._duration}ms`)
     this._el!.append(progress)
+  }
+}
+
+interface ToasterEntry {
+  id: string
+  el: HTMLDivElement
+  body: HTMLDivElement
+  title: HTMLDivElement
+  description: HTMLDivElement
+  icon: HTMLSpanElement | undefined
+  action: HTMLDivElement | undefined
+  close: HTMLButtonElement | undefined
+  timer: ToastTimer
+  unbind: (() => void) | undefined
+  duration: number | undefined
+  timerRevision: number | undefined
+}
+
+function setToastContent(container: HTMLElement, value: UmToastContent | undefined): boolean {
+  if (value === undefined || value === null || value === '') {
+    container.textContent = ''
+    return false
+  }
+  if (value instanceof Node) {
+    if (container.childNodes.length !== 1 || container.firstChild !== value) {
+      container.replaceChildren(value)
+    }
+    return true
+  }
+  const text = String(value)
+  if (container.childNodes.length !== 1 || container.firstChild?.nodeType !== Node.TEXT_NODE || container.firstChild.nodeValue !== text) {
+    container.textContent = text
+  }
+  return true
+}
+
+export class UmToaster extends HTMLElement {
+  static observedAttributes = ['placement', 'label']
+
+  private _queue: ToastQueue<UmToastContent> | undefined
+  private _wrapper: HTMLDivElement | undefined
+  private _unsubscribe: (() => void) | undefined
+  private _focusController: AbortController | undefined
+  private _entries = new Map<string, ToasterEntry>()
+  private _previousFocus: HTMLElement | null = null
+  private _focusedToast: { id: string; index: number } | null = null
+  private _pendingFocus: { index: number } | null = null
+  private _visibleIds: string[] = []
+
+  get queue(): ToastQueue<UmToastContent> {
+    return this._queue ?? defaultToastQueue
+  }
+
+  set queue(next: ToastQueue<UmToastContent> | null | undefined) {
+    const resolved = next ?? undefined
+    if (this._queue === resolved) return
+    this._queue = resolved
+    this._unsubscribe?.()
+    this._unsubscribe = undefined
+    this._clearEntries()
+    this._focusedToast = null
+    this._pendingFocus = null
+    this._visibleIds = []
+    if (!this.isConnected) return
+    this._subscribe()
+    this._sync()
+  }
+
+  connectedCallback() {
+    this._ensureWrapper()
+    this._patchRegion()
+    if (typeof this._wrapper!.showPopover === 'function' && !this._wrapper!.matches(':popover-open')) {
+      this._wrapper!.showPopover()
+    }
+    this._bindFocus()
+    this._subscribe()
+    this._sync()
+  }
+
+  disconnectedCallback() {
+    this._unsubscribe?.()
+    this._unsubscribe = undefined
+    this._focusController?.abort()
+    this._focusController = undefined
+    for (const entry of this._entries.values()) {
+      entry.unbind?.()
+      entry.unbind = undefined
+    }
+    if (this._wrapper && typeof this._wrapper.hidePopover === 'function' && this._wrapper.matches(':popover-open')) {
+      this._wrapper.hidePopover()
+    }
+  }
+
+  attributeChangedCallback() {
+    this._patchRegion()
+  }
+
+  private _ensureWrapper() {
+    if (this._wrapper) return
+    const wrapper = document.createElement('div')
+    wrapper.className = 'toast-region'
+    wrapper.popover = 'manual'
+    wrapper.setAttribute('role', 'region')
+    wrapper.setAttribute('aria-live', 'polite')
+    this._wrapper = wrapper
+    this.replaceChildren(wrapper)
+  }
+
+  private _patchRegion() {
+    if (!this._wrapper) return
+    this._wrapper.dataset.placement = (this.getAttribute('placement') || 'bottom-right') as ToastPlacement
+    this._wrapper.setAttribute('aria-label', this.getAttribute('label') || 'Notifications')
+  }
+
+  private _bindFocus() {
+    const region = this._wrapper!
+    this._focusController?.abort()
+    this._focusController = new AbortController()
+    const { signal } = this._focusController
+
+    region.addEventListener('focusin', (event: FocusEvent) => {
+      if (event.relatedTarget instanceof HTMLElement && !region.contains(event.relatedTarget)) {
+        this._previousFocus = event.relatedTarget
+      }
+      const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-toast-id]') : null
+      const id = target?.dataset.toastId
+      if (id) {
+        const index = this._visibleIds.indexOf(id)
+        this._focusedToast = { id, index: Math.max(0, index) }
+      }
+    }, { signal })
+
+    region.addEventListener('focusout', (event: FocusEvent) => {
+      if (event.relatedTarget instanceof Node && !region.contains(event.relatedTarget)) {
+        this._focusedToast = null
+      }
+    }, { signal })
+  }
+
+  private _subscribe() {
+    this._unsubscribe?.()
+    this._unsubscribe = this.queue.subscribe(() => {
+      if (this.isConnected) this._sync()
+    })
+  }
+
+  private _clearEntries() {
+    for (const entry of this._entries.values()) {
+      entry.unbind?.()
+      entry.unbind = undefined
+      entry.timer.stop()
+      entry.el.remove()
+    }
+    this._entries.clear()
+  }
+
+  private _dismiss(id: string) {
+    const index = this._visibleIds.indexOf(id)
+    const entry = this._entries.get(id)
+    if (entry?.el.contains(document.activeElement)) {
+      this._pendingFocus = { index: Math.max(0, index) }
+    }
+    entry?.timer.stop()
+    this.queue.dismiss(id)
+  }
+
+  private _createEntry(item: ToastQueueItem<UmToastContent>): ToasterEntry {
+    const el = document.createElement('div')
+    el.className = 'toast'
+    el.setAttribute('role', 'alert')
+    el.dataset.toastId = item.id
+
+    const body = document.createElement('div')
+    body.className = 'toast-body'
+    const title = document.createElement('div')
+    title.className = 'toast-title'
+    const description = document.createElement('div')
+    description.className = 'toast-description'
+    body.append(title, description)
+    el.append(body)
+
+    const entry: ToasterEntry = {
+      id: item.id,
+      el,
+      body,
+      title,
+      description,
+      icon: undefined,
+      action: undefined,
+      close: undefined,
+      timer: new ToastTimer(() => this._dismiss(item.id)),
+      unbind: undefined,
+      duration: undefined,
+      timerRevision: undefined,
+    }
+    return entry
+  }
+
+  private _patchEntry(entry: ToasterEntry, item: ToastQueueItem<UmToastContent>) {
+    const { el, body, title, description } = entry
+
+    if (item.color) el.dataset.color = item.color
+    else delete el.dataset.color
+    if (item.variant) el.dataset.variant = item.variant
+    else delete el.dataset.variant
+
+    if (item.icon !== undefined && item.icon !== '') {
+      if (!entry.icon) {
+        entry.icon = document.createElement('span')
+        entry.icon.className = 'toast-icon'
+        entry.icon.setAttribute('aria-hidden', 'true')
+      }
+      setToastContent(entry.icon, item.icon)
+      if (entry.icon.parentNode !== el) el.insertBefore(entry.icon, body)
+    } else if (entry.icon) {
+      entry.icon.remove()
+      entry.icon = undefined
+    }
+
+    title.hidden = !setToastContent(title, item.title)
+    description.hidden = !setToastContent(description, item.description)
+
+    if (item.action !== undefined && item.action !== '') {
+      if (!entry.action) {
+        entry.action = document.createElement('div')
+        entry.action.className = 'toast-action'
+      }
+      setToastContent(entry.action, item.action)
+      if (entry.action.parentNode !== el) {
+        el.insertBefore(entry.action, entry.close ?? el.querySelector('.toast-progress'))
+      }
+    } else if (entry.action) {
+      entry.action.remove()
+      entry.action = undefined
+    }
+
+    if (item.closeable) {
+      if (!entry.close) {
+        const close = document.createElement('button')
+        close.type = 'button'
+        close.className = 'toast-close'
+        close.setAttribute('aria-label', 'Dismiss')
+        const icon = createXIcon()
+        icon.setAttribute('width', '1em')
+        icon.setAttribute('height', '1em')
+        icon.setAttribute('aria-hidden', 'true')
+        close.append(icon)
+        close.addEventListener('click', () => this._dismiss(entry.id))
+        entry.close = close
+      }
+      if (entry.close.parentNode !== el) {
+        el.insertBefore(entry.close, el.querySelector('.toast-progress'))
+      }
+    } else if (entry.close) {
+      entry.close.remove()
+      entry.close = undefined
+    }
+
+    const wasUnbound = !entry.unbind
+    if (wasUnbound) {
+      entry.unbind = bindToastTimer(el, entry.timer)
+    }
+
+    const duration = Number.isFinite(item.duration) && item.duration > 0 ? item.duration : 0
+    if (entry.duration !== duration || entry.timerRevision !== item.timerRevision) {
+      entry.duration = duration
+      entry.timerRevision = item.timerRevision
+      entry.timer.start(duration)
+      this._resetEntryProgress(entry)
+    } else if (wasUnbound) {
+      this._resetEntryProgress(entry)
+    }
+  }
+
+  private _resetEntryProgress(entry: ToasterEntry) {
+    entry.el.querySelector('.toast-progress')?.remove()
+    if (!entry.duration || entry.timer.remainingTime <= 0) return
+    const progress = document.createElement('div')
+    progress.className = 'toast-progress'
+    progress.setAttribute('aria-hidden', 'true')
+    progress.style.setProperty('--toast-duration', `${entry.duration}ms`)
+    progress.style.setProperty('--toast-delay', `${entry.timer.remainingTime - entry.duration}ms`)
+    entry.el.append(progress)
+  }
+
+  private _sync() {
+    const wrapper = this._wrapper
+    if (!wrapper) return
+
+    const visible = this.queue.getSnapshot().visible
+    const nextIds = new Set(visible.map((item) => item.id))
+    const focused = this._focusedToast
+    const focusedRemoved = focused !== null && !nextIds.has(focused.id)
+    const pending = this._pendingFocus
+
+    for (const [id, entry] of this._entries) {
+      if (!nextIds.has(id)) {
+        entry.unbind?.()
+        entry.unbind = undefined
+        entry.timer.stop()
+        entry.el.remove()
+        this._entries.delete(id)
+      }
+    }
+
+    for (let index = 0; index < visible.length; index++) {
+      const item = visible[index]!
+      let entry = this._entries.get(item.id)
+      if (!entry) {
+        entry = this._createEntry(item)
+        this._entries.set(item.id, entry)
+      }
+      this._patchEntry(entry, item)
+      const currentAtIndex = wrapper.children[index]
+      if (currentAtIndex !== entry.el) {
+        wrapper.insertBefore(entry.el, currentAtIndex ?? null)
+      }
+    }
+
+    this._visibleIds = visible.map((item) => item.id)
+
+    if (pending || focusedRemoved) {
+      const targetIndex = pending ? pending.index : focused!.index
+      this._pendingFocus = null
+      this._focusedToast = null
+
+      const toasts = Array.from(wrapper.querySelectorAll<HTMLElement>('.toast'))
+      const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
+        ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
+        ?? wrapper.querySelector<HTMLButtonElement>('.toast-close')
+
+      if (nextClose?.isConnected) {
+        nextClose.focus()
+      } else if (this._previousFocus?.isConnected) {
+        this._previousFocus.focus()
+      }
+    }
   }
 }
