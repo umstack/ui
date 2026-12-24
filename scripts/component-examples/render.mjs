@@ -73,7 +73,12 @@ export function renderMarkup(source, grammar, getComponent) {
 }
 
 export function renderFrameworkExample(example, id, inventory) {
-  const fallback = id !== 'web' && (example.useWeb?.includes(id) || example.components.some(slug => !inventory.get(id).has(slug)))
+  const hasOwn = example.components.every(slug => inventory.get(id).has(slug))
+  const hasWeb = example.components.every(slug => inventory.get('web').has(slug))
+  const fallback = id !== 'web' && (example.useWeb?.includes(id) || !hasOwn)
+  if ((id === 'web' && !hasWeb) || (fallback && !hasWeb)) {
+    return { fallback: false, unavailable: true, language: '', code: '' }
+  }
   const grammar = fallback ? 'web' : id
   const { markup, used } = renderMarkup(example.variants?.[grammar] ?? example.markup, grammar,
     slug => inventory.get(grammar).get(slug))

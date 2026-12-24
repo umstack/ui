@@ -1,8 +1,12 @@
 import '@umstack/core/css/popover'
+import '@umstack/core/css/button'
 import type { PopoverPlacement } from '@umstack/core'
 import { cls } from '@umstack/core'
-import { useEffect, useId, useRef, type ReactNode, type Ref } from 'react'
+import { useId, useMemo, type AriaAttributes, type ReactNode, type Ref } from 'react'
 import { mergeRefs } from './merge-refs.js'
+import { useOverlay, useOverlayTrigger } from './overlay.js'
+
+export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
 
 export interface PopoverProps {
   'aria-label'?: string
@@ -14,12 +18,18 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void
   placement?: PopoverPlacement
   showArrow?: boolean
-  role?: 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
+  role?: PopoverRole
   disableAnimation?: boolean
   trigger?: ReactNode
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLElement>
+}
+
+function resolveAriaHasPopup(role: PopoverRole): AriaAttributes['aria-haspopup'] {
+  if (role === 'tooltip') return undefined
+  if (role === 'alertdialog') return 'dialog'
+  return role
 }
 
 export function Popover({
@@ -41,68 +51,29 @@ export function Popover({
 }: PopoverProps) {
   const autoId = useId()
   const resolvedId = propsId || `popover-${autoId}`
-  const popoverRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const controlled = open !== undefined
 
-  useEffect(() => {
-    const el = popoverRef.current
-    if (!el) return
+  const { controlled, isOpen, popupRef, triggerRef, requestToggle } = useOverlay({
+    open,
+    defaultOpen,
+    onOpenChange,
+  })
 
-    if (!controlled && defaultOpen) {
-      try { el.showPopover() } catch {}
-    }
-  }, [])
+  const setRef = useMemo(() => mergeRefs(popupRef, ref), [popupRef, ref])
 
-  useEffect(() => {
-    const el = popoverRef.current
-    if (!el || !controlled) return
-
-    try {
-      if (open && !el.matches(':popover-open')) {
-        el.showPopover()
-      } else if (!open && el.matches(':popover-open')) {
-        el.hidePopover()
-      }
-    } catch {}
-  }, [open, controlled])
-
-  useEffect(() => {
-    const el = popoverRef.current
-    if (!el) return
-
-    const handleToggle = (e: Event) => {
-      const toggleEvent = e as ToggleEvent
-      const nextOpen = toggleEvent.newState === 'open'
-      onOpenChange?.(nextOpen)
-    }
-
-    el.addEventListener('toggle', handleToggle)
-    return () => el.removeEventListener('toggle', handleToggle)
-  }, [onOpenChange])
-
-  const setRef = mergeRefs(popoverRef, ref)
+  const { element: triggerElement } = useOverlayTrigger({
+    trigger,
+    triggerClassName: 'popover-trigger',
+    popupId: resolvedId,
+    controlled,
+    isOpen,
+    hasPopup: resolveAriaHasPopup(role),
+    triggerRef,
+    onControlledClick: requestToggle,
+  })
 
   return (
     <>
-      {trigger && (
-        <button
-          ref={triggerRef}
-          type="button"
-          className="popover-trigger"
-          popoverTarget={!controlled ? resolvedId : undefined}
-          aria-controls={resolvedId}
-          aria-haspopup={role as 'dialog' | 'menu' | 'listbox' | 'tree' | 'true'}
-          aria-expanded={controlled ? Boolean(open) : undefined}
-          onClick={(e) => {
-            if (!controlled) return
-            e.preventDefault()
-            onOpenChange?.(!open)
-          }}
-        >
-          {trigger}
-        </button>
-      )}
+      {triggerElement}
       <div
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}

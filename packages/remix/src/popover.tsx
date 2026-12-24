@@ -1,9 +1,11 @@
 import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
+import { cls, controlledDismiss } from '@umstack/core'
 import type { PopoverPlacement } from '@umstack/core'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
+
+export { controlledDismiss }
 
 export interface PopoverSetup {
   placement?: PopoverPlacement
@@ -20,32 +22,6 @@ export interface PopoverProps {
   trigger?: RemixNode
   class?: string
   children?: RemixNode
-}
-
-/**
- * Listens for Escape and outside pointerdown while a controlled overlay is open,
- * since a `popover="manual"` element gets no native light dismiss.
- */
-export function controlledDismiss(inside: () => Array<Element | undefined>, requestClose: () => void) {
-  let abort: AbortController | undefined
-  return (active: boolean) => {
-    if (active === (abort !== undefined)) return
-    if (!active) {
-      abort?.abort()
-      abort = undefined
-      return
-    }
-    abort = new AbortController()
-    const { signal } = abort
-    document.addEventListener('pointerdown', (event) => {
-      const target = event.target
-      if (target instanceof Node && inside().some((node) => node?.contains(target))) return
-      requestClose()
-    }, { capture: true, signal })
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) requestClose()
-    }, { signal })
-  }
 }
 
 export function Popover(handle: Handle<PopoverProps & { setup?: PopoverSetup }>) {

@@ -167,4 +167,15 @@ export const examples = [
 </ToastRegion>`,
     },
   },
+  {
+    components: ['toaster'],
+    notes: 'Renders queued notifications from createToastQueue() with maxVisible waiting promotion, promise() updates, SSR safety via useSyncExternalStore, and focus restoration. Currently available in React only; see docs/components/toast.md.',
+    markup: `<Toaster queue={queue} placement="top-right" label="Notifications" />`,
+    variantSetup: {
+      react: {
+        imports: ["import { createToastQueue } from '@umstack/react'"],
+        body: 'const queue = createToastQueue()',
+      },
+    },
+  },
 ]

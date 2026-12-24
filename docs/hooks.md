@@ -16,6 +16,7 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 | Border-box size measurement | `observeElementSize` | `useElementSize` / `injectElementSize` |
 | Screen-reader announcements | `Announcer` | `useAnnouncer` / `injectAnnouncer` |
 | Media queries & reduced motion | `createMediaQuery` | `useMediaQuery`, `useReducedMotion` / `injectMediaQuery`, `injectReducedMotion` |
+| Stored preferences (React only so far) | `createStoredPreference` | `useStoredPreference` (`@umstack/react` only) |
 
 ---
 
@@ -874,3 +875,49 @@ export class MotionStatus {
 ```
 
 Call `injectMediaQuery(query, fallback?)` or `injectReducedMotion()` in an Angular injection context, such as a component field initializer.
+
+---
+
+## Stored preferences (`useStoredPreference`)
+
+> **Adapter availability:** `useStoredPreference` currently exists **only in `@umstack/react`**. The underlying framework-free `createStoredPreference` store lives in `@umstack/core` so other adapters can adopt it later.
+
+`useStoredPreference(key, { defaultValue, parse?, serialize? })` reads and writes a `localStorage`-backed value with `useSyncExternalStore`:
+
+- **Hydration-stable:** server rendering and the initial hydration pass read the server snapshot (`defaultValue`), then reconcile with `localStorage` on the client without mismatch warnings.
+- **Synchronized:** updates propagate immediately to all components sharing `key` in the same tab and across browser tabs via `storage` events (including `localStorage.clear()`).
+- **Resilient:** tolerates blocked or throwing `localStorage` by falling back to an in-memory store, and falls back to `defaultValue` when stored values are damaged or `parse` throws.
+- **Functional updates:** `setValue(previous => next)` reads the latest stored value synchronously, so back-to-back updates compose cleanly.
+
+### Web Components and vanilla JavaScript
+
+```ts
+import { createStoredPreference, parseStoredPreference, serializeStoredPreference } from '@umstack/core'
+
+const store = createStoredPreference('sidebar-collapsed')
+const stop = store.subscribe(() => {
+  const collapsed = parseStoredPreference(store.getSnapshot(), false, raw => raw === 'true')
+  document.documentElement.dataset.sidebarCollapsed = String(collapsed)
+})
+store.set(serializeStoredPreference(true, String))
+stop()
+```
+
+### React
+
+```tsx
+import { useStoredPreference } from '@umstack/react'
+
+export function SidebarToggle() {
+  const [collapsed, setCollapsed] = useStoredPreference('sidebar-collapsed', {
+    defaultValue: false,
+    parse: raw => raw === 'true',
+    serialize: value => String(value),
+  })
+  return (
+    <button type="button" onClick={() => setCollapsed(prev => !prev)}>
+      {collapsed ? 'Expand' : 'Collapse'}
+    </button>
+  )
+}
+```

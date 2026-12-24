@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import {
   Announcer,
   CopyController,
   Debouncer,
   bindHotkey,
+  createStoredPreference,
   observeElementSize,
   observeInteractOutside,
+  parseStoredPreference,
+  serializeStoredPreference,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize } from '@umstack/core'
+import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
+export type { StoredPreferenceOptions }
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean
@@ -235,4 +239,33 @@ export function useAnnouncer(): AnnouncerResult {
   }, [])
 
   return { announce }
+}
+
+/**
+ * Hydration-stable preference synced across components and browser tabs,
+ * tolerating blocked storage and damaged values.
+ */
+export function useStoredPreference<T>(
+  key: string,
+  options: StoredPreferenceOptions<T>,
+): readonly [T, (next: T | ((previous: T) => T)) => void] {
+  const store = useMemo(() => createStoredPreference(key), [key])
+  const optionsRef = useRef(options)
+
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const raw = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)
+  const value = parseStoredPreference(raw, options.defaultValue, options.parse)
+
+  const setValue = useCallback((next: T | ((previous: T) => T)) => {
+    const { defaultValue, parse, serialize } = optionsRef.current
+    const resolved = typeof next === 'function'
+      ? (next as (previous: T) => T)(parseStoredPreference(store.getSnapshot(), defaultValue, parse))
+      : next
+    store.set(serializeStoredPreference(resolved, serialize))
+  }, [store])
+
+  return [value, setValue] as const
 }
