@@ -4,19 +4,48 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Available in React, Vue, Svelte, Solid, and Angular; see docs/components/toast.md.
+Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; in Remix pass handle to read an ancestor Toaster. Web Components bind <um-toaster> to defaultToastQueue or to the queue set on its queue property. For a separate queue, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration; see docs/components/toast.md.
 
 ## Web Components
 
-[adapter instructions](../../../packages/web/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/web/AGENTS.md) · [UmToaster source](../../../packages/web/src/elements/um-toast.ts).
 
-Not yet available in this adapter.
+```html
+<script type="module">
+  import '@umstack/web'
+  import { defaultToastQueue } from '@umstack/web'
+
+  document.getElementById('save-toast')?.addEventListener('click', () => {
+    defaultToastQueue.add({ title: 'Saved' })
+  })
+</script>
+
+<button id="save-toast" type="button">Save</button>
+<um-toaster placement="top-right" label="Notifications"></um-toaster>
+```
 
 ## Remix
 
-[adapter instructions](../../../packages/remix/AGENTS.md) · no dedicated package export.
+[adapter instructions](../../../packages/remix/AGENTS.md) · [Toaster source](../../../packages/remix/src/toast.tsx).
 
-Not yet available in this adapter.
+```tsx
+import type { Handle } from '@remix-run/component'
+import '@umstack/core/css'
+import { on } from '@remix-run/component'
+import { useToast } from '@umstack/remix'
+import { Button, Toaster } from '@umstack/remix'
+
+export function Example(handle: Handle) {
+  const toast = useToast(handle)
+
+  return () => (
+    <>
+      <Button mix={on('click', () => toast.add({ title: 'Saved' }))}>Save</Button>
+      <Toaster placement="top-right" label="Notifications" />
+    </>
+  )
+}
+```
 
 ## React
 

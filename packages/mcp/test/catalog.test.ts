@@ -7,12 +7,11 @@ const root = new URL('../../../', import.meta.url)
 const catalog: Catalog = JSON.parse(await readFile(new URL('../dist/catalog.json', import.meta.url), 'utf8'))
 
 test('catalog exposes real adapter coverage rather than the legacy CLI or planned entries', () => {
-  // Known parity gaps, listed exactly so a new gap fails and a closed one must be removed here.
-  const partial: Record<string, string[]> = { toaster: ['angular', 'react', 'solid', 'svelte', 'vue'] }
   const every = catalog.frameworks.map(framework => framework.id).sort()
   assert.equal(every.length, 7)
+  // Every component ships in every adapter, so a new parity gap fails here.
   for (const component of catalog.components) {
-    assert.deepEqual(Object.keys(component.implementations).sort(), partial[component.slug] ?? every, component.slug)
+    assert.deepEqual(Object.keys(component.implementations).sort(), every, component.slug)
   }
   assert.equal(catalog.components.some(component => component.slug === 'floating-action'), true)
   // The CLI template and the Chip-based demo are not adapter exports.

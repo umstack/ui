@@ -1,6 +1,7 @@
 <script lang="ts">
   import '@umstack/core/css/tabs'
-  import type { Snippet } from 'svelte'
+  import { getContext, type Snippet } from 'svelte'
+  import { tabsContextKey, type TabsContext } from './tabs-context.js'
 
   interface Props {
     tabId: string
@@ -10,15 +11,20 @@
   }
 
   let { tabId, selected, disabled, children }: Props = $props()
+
+  const ctx = getContext<TabsContext | undefined>(tabsContextKey)
+  const encodedKey = $derived(encodeURIComponent(tabId))
+  const resolvedTabId = $derived(ctx ? `${ctx.baseId}-tab-${encodedKey}` : `tab-${encodedKey}`)
+  const resolvedPanelId = $derived(ctx ? `${ctx.baseId}-panel-${encodedKey}` : `panel-${encodedKey}`)
 </script>
 
 <button
   type="button"
   class="tab"
   role="tab"
-  id={`tab-${tabId}`}
+  id={resolvedTabId}
   aria-selected={Boolean(selected)}
-  aria-controls={`panel-${tabId}`}
+  aria-controls={resolvedPanelId}
   data-key={tabId}
   data-selected={selected ? 'true' : undefined}
   data-disabled={disabled ? 'true' : undefined}

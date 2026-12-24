@@ -167,10 +167,14 @@ export const examples = [
   },
   {
     components: ['toaster'],
-    notes: 'Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; for a separate one, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration. Available in React, Vue, Svelte, Solid, and Angular; see docs/components/toast.md.',
+    notes: 'Renders queued notifications. useToast() (injectToast() in Angular) returns the shared queue; in Remix pass handle to read an ancestor Toaster. Web Components bind <um-toaster> to defaultToastQueue or to the queue set on its queue property. For a separate queue, call createToastQueue() once outside the component. Supports maxVisible waiting promotion, promise() updates, SSR safety, and focus restoration; see docs/components/toast.md.',
     markup: `<Button onClick={() => toast.add({ title: 'Saved' })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
     variants: {
+      web: `<button id="save-toast" type="button">Save</button>
+<Toaster placement="top-right" label="Notifications"></Toaster>`,
+      remix: `<Button mix={on('click', () => toast.add({ title: 'Saved' }))}>Save</Button>
+<Toaster placement="top-right" label="Notifications" />`,
       angular: `<Button (click)="toast.add({ title: 'Saved' })">Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
       vue: `<Button @click="toast.add({ title: 'Saved' })">Save</Button>
@@ -179,6 +183,16 @@ export const examples = [
 <Toaster placement="top-right" label="Notifications" />`,
     },
     variantSetup: {
+      web: {
+        imports: ["import { defaultToastQueue } from '@umstack/web'"],
+        body: `document.getElementById('save-toast')?.addEventListener('click', () => {
+  defaultToastQueue.add({ title: 'Saved' })
+})`,
+      },
+      remix: {
+        imports: ["import { on } from '@remix-run/component'", "import { useToast } from '@umstack/remix'"],
+        body: 'const toast = useToast(handle)',
+      },
       react: {
         imports: ["import { useToast } from '@umstack/react'"],
         body: 'const toast = useToast()',

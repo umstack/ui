@@ -1,6 +1,6 @@
 # Toast
 
-Available from `@umstack/react/toast`, `@umstack/vue/toast`, `@umstack/svelte/toast`, `@umstack/solid/toast`, `@umstack/angular/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast` and `um-toast-region`.
+Available from `@umstack/react/toast`, `@umstack/vue/toast`, `@umstack/svelte/toast`, `@umstack/solid/toast`, `@umstack/angular/toast`, `@umstack/remix/toast`, `@umstack/web/toast`, and the main package exports. Styles are available at `@umstack/core/css/toast`. Import `@umstack/web` to register `um-toast`, `um-toast-region`, and `um-toaster`.
 
 ## Web Components
 
@@ -26,6 +26,31 @@ A close button or timeout dispatches a cancelable, bubbling `um-dismiss` event w
 
 If a close removes the focused toast, focus moves to another toast's close button when available, or back to the element from which focus entered the toast. Close buttons are `type="button"` and do not submit enclosing forms.
 
+### Toast queue (`createToastQueue`, `defaultToastQueue`, `<um-toaster>`)
+
+`<um-toaster>` subscribes to a `@umstack/core` toast queue via its `queue` property (defaulting to `defaultToastQueue`) and accepts `placement` and `label` attributes.
+
+```html
+<um-toaster placement="top-right" label="Notifications"></um-toaster>
+```
+
+```ts
+import '@umstack/web'
+import { createToastQueue, type UmToaster } from '@umstack/web'
+
+const appToasts = createToastQueue({ maxVisible: 3 })
+const toaster = document.querySelector<UmToaster>('um-toaster')!
+toaster.queue = appToasts
+
+appToasts.add({
+  title: 'Saved',
+  description: 'Your changes are safe.',
+  color: 'success',
+})
+```
+
+String values for `title`, `description`, `icon`, and `action` are always written as text (`textContent`), never parsed as HTML; pass a DOM `Node` when an interactive action element is needed. `<um-toaster>` promotes waiting toasts by `maxVisible`, restarts timers and `.toast-progress` on `timerRevision` changes, pauses timers cleanly across disconnect/reconnect, and restores focus to the next close button or the previously focused element on dismissal.
+
 ## Remix
 
 ```tsx
@@ -46,7 +71,44 @@ export function SaveNotice(handle: Handle) {
 }
 ```
 
-Remix calls the current `onClose` callback and leaves removal and focus restoration to the parent. `duration`, `title`, `icon`, `children`, `class`, and `onClose` are render props; `color`, `variant`, and `closeable` are setup options. `ToastRegion` accepts a `label` render prop, defaulting to `Notifications`.
+Remix calls the current `onClose` callback and leaves removal and focus restoration to the parent. `duration`, `title`, `icon`, `action`, `color`, `variant`, `closeable`, `children`, `class`, and `onClose` are render props (`color`, `variant`, and `closeable` also work in `setup`). `ToastRegion` accepts `placement` and `label` render props, defaulting `label` to `Notifications`.
+
+### Toast queue (`createToastQueue`, `Toaster`, `useToast`)
+
+```tsx
+import { on, type Handle } from '@remix-run/component'
+import { createToastQueue, Toaster, useToast } from '@umstack/remix'
+
+export const appToasts = createToastQueue({ maxVisible: 3 })
+
+export function SaveButton(handle: Handle) {
+  const toast = useToast(handle)
+  return () => (
+    <button
+      type="button"
+      mix={on('click', () => {
+        void toast.promise(fetch('/api/save', { method: 'POST' }), {
+          loading: 'Saving...',
+          success: 'Saved',
+          error: 'Could not save changes',
+        })
+      })}
+    >
+      Save
+    </button>
+  )
+}
+
+export function App() {
+  return () => (
+    <Toaster queue={appToasts} placement="top-right" label="Notifications">
+      <SaveButton />
+    </Toaster>
+  )
+}
+```
+
+`<Toaster>` starts from the empty server snapshot for SSR safety, subscribes on the client via `handle.queueTask()`, provides its active queue via Remix context to descendant `useToast(handle)` calls (`useToast()` without arguments returns `defaultToastQueue`, and `useToast(queue)` returns an explicit queue), restarts timers and progress indicators on `timerRevision`, and restores focus to the next close button or previously focused element on dismissal.
 
 ## React
 
@@ -54,7 +116,7 @@ Standalone `Toast` and `ToastRegion` run the shared `ToastTimer` / `bindToastTim
 
 ### Toast queue (`createToastQueue`, `Toaster` / `UmToaster`, `useToast` / `injectToast`)
 
-> **Adapter availability:** `Toaster` and `useToast` are available in `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, and `@umstack/solid`; `UmToaster`, `injectToast`, and `provideToastQueue` are available in `@umstack/angular`. The underlying framework-free `createToastQueue()` store lives in `@umstack/core`.
+> **Adapter availability:** `Toaster` and `useToast` are available in `@umstack/react`, `@umstack/remix`, `@umstack/vue`, `@umstack/svelte`, and `@umstack/solid`; `UmToaster`, `injectToast`, and `provideToastQueue` in `@umstack/angular`; `<um-toaster>` (`UmToaster`, `createToastQueue`, `defaultToastQueue`) in `@umstack/web`. The underlying framework-free `createToastQueue()` store lives in `@umstack/core`.
 
 `createToastQueue({ maxVisible = 5, defaultDuration = 5000 })` creates an external queue usable outside UI components (for example in API clients or routers). Render `<Toaster queue={queue} />` / `<um-toaster [queue]="queue" />` (or omit `queue` to share the default queue with `useToast()` / `injectToast()`). React subscribes via `useSyncExternalStore`; Solid and Angular initialize from `getServerSnapshot()` and subscribe on client render for SSR safety.
 

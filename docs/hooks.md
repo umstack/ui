@@ -16,7 +16,7 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 | Border-box size measurement | `observeElementSize` | `useElementSize` / `injectElementSize` |
 | Screen-reader announcements | `Announcer` | `useAnnouncer` / `injectAnnouncer` |
 | Media queries & reduced motion | `createMediaQuery` | `useMediaQuery`, `useReducedMotion` / `injectMediaQuery`, `injectReducedMotion` |
-| Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Vue, Svelte, Solid) / `injectStoredPreference` (Angular) |
+| Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Remix, Vue, Svelte, Solid) / `injectStoredPreference` (Angular) |
 
 ---
 
@@ -880,7 +880,7 @@ Call `injectMediaQuery(query, fallback?)` or `injectReducedMotion()` in an Angul
 
 ## Stored preferences (`useStoredPreference` / `injectStoredPreference`)
 
-> **Adapter availability:** `useStoredPreference` is available in `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, and `@umstack/solid`; `injectStoredPreference` is available in `@umstack/angular`. The underlying framework-free `createStoredPreference` store lives in `@umstack/core`.
+> **Adapter availability:** `useStoredPreference` is available in `@umstack/react`, `@umstack/remix`, `@umstack/vue`, `@umstack/svelte`, and `@umstack/solid`; `injectStoredPreference` is available in `@umstack/angular`. `@umstack/web` has no hooks concept: Web Components and vanilla JavaScript applications use the underlying framework-free `createStoredPreference` store from `@umstack/core` directly.
 
 `useStoredPreference(key, { defaultValue, parse?, serialize? })` (and Angular's `injectStoredPreference`) reads and writes a `localStorage`-backed value:
 
@@ -922,6 +922,28 @@ export function SidebarToggle() {
   )
 }
 ```
+
+### Remix
+
+```tsx
+import { on, type Handle } from '@remix-run/component'
+import { useStoredPreference } from '@umstack/remix'
+
+export function SidebarToggle(handle: Handle) {
+  const collapsed = useStoredPreference(handle, 'sidebar-collapsed', {
+    defaultValue: false,
+    parse: raw => raw === 'true',
+    serialize: value => String(value),
+  })
+  return () => (
+    <button type="button" mix={on('click', () => collapsed.setValue(prev => !prev))}>
+      {collapsed.value() ? 'Expand' : 'Collapse'}
+    </button>
+  )
+}
+```
+
+Call `useStoredPreference(handle, key, options)` during setup (both `key` and `options` accept values or accessors) and read `value()` in the render closure. Parsed objects keep their identity until the stored text changes; `setValue(prev => next)` performs synchronous functional updates and `remove()` clears the stored key. During SSR it renders `defaultValue` without touching `window` or `localStorage`, then reconciles on the client via `handle.queueTask()`.
 
 ### Solid
 

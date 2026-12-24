@@ -88,9 +88,18 @@ export class UmTableHeader extends HTMLElement {
 }
 
 export class UmTableColumn extends HTMLElement {
-  static observedAttributes = ['pinned', 'sortable', 'sort-direction', 'width']
+  static observedAttributes = ['pinned', 'sortable', 'sort-button', 'sort-direction', 'width']
 
   private _el: HTMLTableCellElement | null = null
+  private _sortButton: HTMLButtonElement | null = null
+  private _onSortClick = () => {
+    const direction: 'asc' | 'desc' = this.getAttribute('sort-direction') === 'asc' ? 'desc' : 'asc'
+    this.dispatchEvent(new CustomEvent('um-sort', {
+      detail: { direction },
+      bubbles: true,
+      composed: true,
+    }))
+  }
 
   connectedCallback() {
     if (this._el) return
@@ -123,15 +132,34 @@ export class UmTableColumn extends HTMLElement {
     const pinned = this.getAttribute('pinned')
     if (pinned) { el.dataset.pinned = pinned } else { delete el.dataset.pinned }
 
-    if (this.hasAttribute('sortable')) { el.dataset.sortable = '' } else { delete el.dataset.sortable }
+    const sortable = this.hasAttribute('sortable')
+    if (sortable) { el.dataset.sortable = '' } else { delete el.dataset.sortable }
 
     const sortDirection = this.getAttribute('sort-direction')
     if (sortDirection) { el.dataset.sortDirection = sortDirection } else { delete el.dataset.sortDirection }
 
     // Matches React Aria column headers: sorted columns announce their direction, other sortable columns "none".
     const ariaSort = sortDirection === 'asc' ? 'ascending' : sortDirection === 'desc' ? 'descending'
-      : this.hasAttribute('sortable') ? 'none' : null
+      : sortable ? 'none' : null
     if (ariaSort) { el.setAttribute('aria-sort', ariaSort) } else { el.removeAttribute('aria-sort') }
+
+    const wantSortButton = sortable && this.hasAttribute('sort-button')
+    if (wantSortButton) {
+      if (!this._sortButton && !el.querySelector('button')) {
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.className = 'table-sort-button'
+        button.addEventListener('click', this._onSortClick)
+        while (el.firstChild) button.appendChild(el.firstChild)
+        el.appendChild(button)
+        this._sortButton = button
+      }
+    } else if (this._sortButton) {
+      const button = this._sortButton
+      this._sortButton = null
+      while (button.firstChild) el.insertBefore(button.firstChild, button)
+      button.remove()
+    }
 
     const width = this.getAttribute('width')
     if (width) { el.style.width = width } else { el.style.removeProperty('width') }

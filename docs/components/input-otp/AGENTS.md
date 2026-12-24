@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use the length specified by the verification flow. Preserve paste, supported one-time-code autofill, and per-digit labels. Read the completed code through the adapter’s value callback or binding.
+Use the length specified by the verification flow. Cell 0 accepts the full code length so one-time-code autofill distributes across cells while remaining cells keep maxlength 1. Preserve paste, per-digit labels, and completion callbacks/events (onComplete in Remix/React/Svelte, @complete in Vue, um-complete in Web).
 
 ## Web Components
 

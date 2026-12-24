@@ -123,16 +123,71 @@ describe('Table accessibility and empty state', () => {
       <TableHeader><TableRow>
         <TableColumn setup={{ sortable: true }} sortDirection={direction}>Name</TableColumn>
         <TableColumn>Role</TableColumn>
+        <TableColumn sortDirection="asc">Sorted by the application</TableColumn>
       </TableRow></TableHeader>
     </Table>
     const container = mount(header('asc'))
-    const [name, role] = Array.from(container.querySelectorAll('th')) as [HTMLTableCellElement, HTMLTableCellElement]
+    const [name, role, sorted] = Array.from(container.querySelectorAll('th')) as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement]
+    expect(sorted.getAttribute('aria-sort')).toBe('ascending')
     expect(name.getAttribute('aria-sort')).toBe('ascending')
     expect(role.hasAttribute('aria-sort')).toBe(false)
     rerender(header('desc'))
     expect(name.getAttribute('aria-sort')).toBe('descending')
     rerender(header())
     expect(name.getAttribute('aria-sort')).toBe('none')
+  })
+
+  it('renders a sort button only when sortable and onSort are provided, toggling asc and desc without submitting forms', () => {
+    const firstSort = vi.fn()
+    const latestSort = vi.fn()
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+
+    const renderTable = (direction?: 'asc' | 'desc', onSort: (dir: 'asc' | 'desc') => void = firstSort) => (
+      <form mix={[/* native submit check via DOM listener */]}>
+        <Table aria-label="Courses">
+          <TableHeader>
+            <TableRow>
+              <TableColumn setup={{ sortable: true }} sortDirection={direction} onSort={onSort}>Title</TableColumn>
+              <TableColumn setup={{ sortable: true }}><button type="button" class="authored">Custom</button></TableColumn>
+              <TableColumn>Department</TableColumn>
+            </TableRow>
+          </TableHeader>
+        </Table>
+      </form>
+    )
+
+    const container = mount(renderTable(undefined, firstSort))
+    container.querySelector('form')!.addEventListener('submit', onSubmit)
+
+    const [titleTh, customTh, deptTh] = Array.from(container.querySelectorAll('th')) as HTMLTableCellElement[]
+    expect(titleTh!.getAttribute('aria-sort')).toBe('none')
+    expect(customTh!.getAttribute('aria-sort')).toBe('none')
+    expect(deptTh!.hasAttribute('aria-sort')).toBe(false)
+
+    // Custom header button is never nested inside another button when onSort is omitted.
+    expect(customTh!.querySelectorAll('button')).toHaveLength(1)
+    expect(customTh!.querySelector('.table-sort-button')).toBeNull()
+    expect(deptTh!.querySelector('button')).toBeNull()
+
+    const sortButton = titleTh!.querySelector<HTMLButtonElement>('button.table-sort-button')!
+    expect(sortButton).not.toBeNull()
+    expect(sortButton.type).toBe('button')
+    expect(sortButton.textContent).toBe('Title')
+
+    sortButton.click()
+    expect(firstSort).toHaveBeenCalledExactlyOnceWith('asc')
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    rerender(renderTable('asc', latestSort))
+    expect(titleTh!.getAttribute('aria-sort')).toBe('ascending')
+    sortButton.click()
+    expect(latestSort).toHaveBeenCalledExactlyOnceWith('desc')
+    expect(firstSort).toHaveBeenCalledTimes(1)
+
+    rerender(renderTable('desc', latestSort))
+    expect(titleTh!.getAttribute('aria-sort')).toBe('descending')
+    sortButton.click()
+    expect(latestSort).toHaveBeenLastCalledWith('asc')
   })
 
   it('shows the empty state when mapped rows are empty and hides it once rows arrive', () => {

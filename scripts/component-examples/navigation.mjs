@@ -67,24 +67,18 @@ ${table.split('\n').map(line => `  ${line}`).join('\n')}
 
 const listbox = `<Listbox aria-label="Course" selectionMode="single">
   <ListboxSection title="Computer science">
-    <ListboxItem selected>Algorithms</ListboxItem>
-    <ListboxItem>Operating systems</ListboxItem>
+    <ListboxItem value="algorithms" selected>Algorithms</ListboxItem>
+    <ListboxItem value="systems">Operating systems</ListboxItem>
   </ListboxSection>
 </Listbox>`
-const keyedListbox = listbox
-  .replace('<ListboxItem selected>', '<ListboxItem value="algorithms" selected>')
-  .replace('<ListboxItem>', '<ListboxItem value="systems">')
 
 const menu = `<Menu aria-label="File actions">
   <MenuSection title="Manage file">
-    <MenuItem>Rename file</MenuItem>
+    <MenuItem value="rename">Rename file</MenuItem>
     <MenuDivider></MenuDivider>
-    <MenuItem danger>Delete file</MenuItem>
+    <MenuItem value="delete" danger>Delete file</MenuItem>
   </MenuSection>
 </Menu>`
-const keyedMenu = menu
-  .replace('<MenuItem>', '<MenuItem value="rename">')
-  .replace('<MenuItem danger>', '<MenuItem value="delete" danger>')
 
 export const examples = [
   {
@@ -157,7 +151,7 @@ export const examples = [
   },
   {
     components: ['table', 'table-header', 'table-column', 'table-body', 'table-row', 'table-cell', 'table-footer'],
-    notes: 'Name the native table and use column headers for the data. TableFooter renders summary content in a div. Place it after the framework table. Web accepts the footer as a child and moves it outside the native table.',
+    notes: 'Name the native table and use column headers for the data. For sortable columns, React and Remix render a native sort button only when sortable and onSort are both supplied; Web renders a sort button and emits bubbling um-sort events only when both sortable and sort-button are present (so authored header buttons are never nested). TableFooter renders summary content in a div. Place it after the framework table. Web accepts the footer as a child and moves it outside the native table.',
     markup: tableWithFooter,
     variants: {
       web: table.replace('</Table>', `  ${tableFooter}\n</Table>`),
@@ -166,27 +160,14 @@ export const examples = [
   },
   {
     components: ['listbox', 'listbox-item', 'listbox-section'],
-    notes: 'Give the collection an accessible name and keep option content noninteractive. Web, Remix, React, Solid and Angular use stable values for selection and built-in keyboard navigation. The other adapter examples show option state and structure. For a standard single-choice field, prefer Select and its native form behavior.',
+    notes: 'Give the collection an accessible name and keep option content noninteractive. All adapters use stable values for selection and built-in keyboard navigation. For a standard single-choice field, prefer Select and its native form behavior.',
     markup: listbox,
-    variants: {
-      web: keyedListbox.replace('selectionMode', 'selection-mode'),
-      remix: keyedListbox,
-      react: keyedListbox,
-      solid: keyedListbox,
-      angular: keyedListbox,
-    },
+    variants: { web: listbox.replace('selectionMode', 'selection-mode') },
   },
   {
     components: ['menu', 'menu-item', 'menu-section', 'menu-divider'],
-    notes: 'Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web, Remix, React, Solid and Angular provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.',
+    notes: 'Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. All adapters provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.',
     markup: menu,
-    variants: {
-      web: keyedMenu,
-      remix: keyedMenu,
-      react: keyedMenu,
-      solid: keyedMenu,
-      angular: keyedMenu,
-    },
   },
   {
     components: ['sidebar-nav', 'sidebar-nav-group'],

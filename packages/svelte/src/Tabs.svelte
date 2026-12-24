@@ -1,9 +1,11 @@
 <script lang="ts">
   import '@umstack/core/css/tabs'
   import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
-  import type { Snippet } from 'svelte'
+  import { setContext, type Snippet } from 'svelte'
+  import { tabsContextKey, type TabsContext } from './tabs-context.js'
 
   interface Props {
+    id?: string
     variant?: TabsVariant
     color?: SemanticColor
     size?: Size
@@ -12,7 +14,10 @@
     children?: Snippet
   }
 
+  const generatedId = $props.id()
+
   let {
+    id,
     variant,
     color,
     size,
@@ -20,9 +25,18 @@
     fullWidth,
     children,
   }: Props = $props()
+
+  const baseId = $derived(id ?? `tabs-${generatedId}`)
+
+  setContext<TabsContext>(tabsContextKey, {
+    get baseId() {
+      return baseId
+    },
+  })
 </script>
 
 <div
+  {id}
   class="tabs"
   data-variant={variant}
   data-color={color}

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. Web, Remix, React, Solid and Angular provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.
+Name the menu, group related commands and keep dividers decorative. Wire application actions using each adapter’s event API. All adapters provide collection keyboard navigation and close requests. For a popup, the owner is responsible for dismissing it and restoring focus to its trigger.
 
 ## Web Components
 

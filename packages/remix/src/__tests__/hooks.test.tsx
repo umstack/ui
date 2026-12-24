@@ -13,6 +13,7 @@ import {
   useInteractOutside,
   useMediaQuery,
   useReducedMotion,
+  useStoredPreference,
 } from '../hooks.js'
 
 function ContractExample(handle: Handle) {
@@ -286,5 +287,142 @@ describe('Remix hooks specifics', () => {
     expect(controls!.disclosure.isOpen()).toBe(false)
     controls!.announcer.announce('After dispose')
     expect(document.querySelector('[data-um-announcer]')).toBeNull()
+  })
+
+  it('syncs useStoredPreference across components and tabs, supports functional updates and remove, and tolerates damaged or blocked storage', () => {
+    try { localStorage.clear() } catch {}
+    const options = {
+      defaultValue: 0,
+      parse: (raw: string) => {
+        const n = Number(raw)
+        if (!Number.isFinite(n)) throw new Error('bad number')
+        return n
+      },
+      serialize: (value: number) => String(value),
+    }
+
+    function Counter(handle: Handle<{ label: string }>) {
+      const pref = useStoredPreference(handle, 'remix-counter-pref', options)
+      return () => (
+        <div>
+          <output data-label={handle.props.label}>{String(pref.value())}</output>
+          <button
+            type="button"
+            data-inc={handle.props.label}
+            mix={on('click', () => {
+              pref.setValue(prev => prev + 1)
+              pref.setValue(prev => prev + 1)
+            })}
+          >
+            +2
+          </button>
+          <button type="button" data-clear={handle.props.label} mix={on('click', () => pref.remove())}>
+            Clear
+          </button>
+        </div>
+      )
+    }
+
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    root.render(<div><Counter label="a" /><Counter label="b" /></div>)
+    root.flush()
+
+    const outA = host.querySelector('[data-label="a"]')!
+    const outB = host.querySelector('[data-label="b"]')!
+    expect(outA.textContent).toBe('0')
+    expect(outB.textContent).toBe('0')
+
+    host.querySelector<HTMLButtonElement>('[data-inc="a"]')!.click()
+    root.flush()
+    expect(outA.textContent).toBe('2')
+    expect(outB.textContent).toBe('2')
+    expect(localStorage.getItem('remix-counter-pref')).toBe('2')
+
+    localStorage.setItem('remix-counter-pref', '10')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'remix-counter-pref', newValue: '10' }))
+    root.flush()
+    expect(outA.textContent).toBe('10')
+    expect(outB.textContent).toBe('10')
+
+    host.querySelector<HTMLButtonElement>('[data-clear="a"]')!.click()
+    root.flush()
+    expect(outA.textContent).toBe('0')
+    expect(outB.textContent).toBe('0')
+
+    // Damaged stored value falls back to defaultValue; blocked storage falls back to volatile memory.
+    localStorage.setItem('remix-counter-pref', 'not-a-number')
+    window.dispatchEvent(new StorageEvent('storage', { key: 'remix-counter-pref', newValue: 'not-a-number' }))
+    root.flush()
+    expect(outA.textContent).toBe('0')
+
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Blocked', 'SecurityError')
+    })
+    host.querySelector<HTMLButtonElement>('[data-inc="a"]')!.click()
+    root.flush()
+    expect(outA.textContent).toBe('2')
+    expect(outB.textContent).toBe('2')
+    vi.restoreAllMocks()
+    try { localStorage.clear() } catch {}
+  })
+
+  it('keeps parsed object identity in useStoredPreference until stored text changes and stays SSR-safe', async () => {
+    try { localStorage.clear() } catch {}
+    localStorage.setItem('remix-layout-pref', '{"columns":2}')
+
+    const observed: Array<{ columns: number }> = []
+    let setLayout!: (next: { columns: number }) => void
+
+    function Layout(handle: Handle<{ tick: number }>) {
+      const pref = useStoredPreference(handle, 'remix-layout-pref', () => ({
+        defaultValue: { columns: 1 },
+        // Inline parse every render must not invalidate the cached object when raw text is unchanged.
+        parse: (raw: string) => JSON.parse(raw) as { columns: number },
+      }))
+      setLayout = pref.setValue
+      return () => {
+        const val = pref.value()
+        observed.push(val)
+        return <output>{`${handle.props.tick}:${val.columns}`}</output>
+      }
+    }
+
+    // SSR renders defaultValue without touching window/document/localStorage.
+    vi.stubGlobal('document', undefined)
+    vi.stubGlobal('window', undefined)
+    let html = ''
+    try {
+      html = await renderToString(<Layout tick={0} />)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(html).toContain('<output>0:1</output>')
+
+    observed.length = 0
+    const host = document.createElement('div')
+    document.body.append(host)
+    root = createRoot(host)
+    root.render(<Layout tick={0} />)
+    root.flush()
+    expect(host.querySelector('output')!.textContent).toBe('0:2')
+    const firstObject = observed.at(-1)!
+
+    root.render(<Layout tick={1} />)
+    root.flush()
+    expect(host.querySelector('output')!.textContent).toBe('1:2')
+    expect(observed.at(-1)).toBe(firstObject)
+
+    setLayout({ columns: 3 })
+    root.flush()
+    expect(host.querySelector('output')!.textContent).toBe('1:3')
+    expect(observed.at(-1)).not.toBe(firstObject)
+    expect(observed.at(-1)).toEqual({ columns: 3 })
+
+    try { localStorage.clear() } catch {}
   })
 })

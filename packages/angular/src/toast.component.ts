@@ -20,6 +20,7 @@ import {
   ToastTimer,
   bindToastTimer,
   createToastQueue as createCoreToastQueue,
+  restoreToastFocus,
 } from '@umstack/core'
 import type {
   SemanticColor,
@@ -326,17 +327,7 @@ export class UmToaster {
       this.pendingFocus = null
       this.focusedToast = null
 
-      const region = this.regionCmp()?.regionEl()?.nativeElement
-      const toasts = region ? Array.from(region.querySelectorAll<HTMLElement>('.toast')) : []
-      const nextClose = toasts[targetIndex]?.querySelector<HTMLButtonElement>('.toast-close')
-        ?? toasts[targetIndex - 1]?.querySelector<HTMLButtonElement>('.toast-close')
-        ?? region?.querySelector<HTMLButtonElement>('.toast-close')
-
-      if (nextClose?.isConnected) {
-        nextClose.focus()
-      } else if (this.previousFocus?.isConnected) {
-        this.previousFocus.focus()
-      }
+      restoreToastFocus(this.regionCmp()?.regionEl()?.nativeElement, targetIndex, this.previousFocus)
     })
   }
 

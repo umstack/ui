@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   UmTable,
   UmTableHeader,
@@ -95,6 +95,68 @@ describe('UmTableColumn sorting accessibility', () => {
     expect(name.getAttribute('aria-sort')).toBe('none')
     nameHost.removeAttribute('sortable')
     expect(name.hasAttribute('aria-sort')).toBe(false)
+    // A column the application sorted itself still announces its order.
+    nameHost.setAttribute('sort-direction', 'asc')
+    expect(name.getAttribute('aria-sort')).toBe('ascending')
+  })
+
+  it('renders a sort button only with explicit sort-button opt-in, dispatches bubbling um-sort, and never nests buttons', () => {
+    const host = mount(`<form>
+      <um-table>
+        <um-table-header><um-table-row>
+          <um-table-column sortable sort-button>Name</um-table-column>
+          <um-table-column sortable><button type="button" class="authored">Custom</button></um-table-column>
+          <um-table-column sortable sort-button><button type="button" class="existing">Existing</button></um-table-column>
+          <um-table-column>Status</um-table-column>
+        </um-table-row></um-table-header>
+      </um-table>
+    </form>`)
+
+    const form = host.querySelector('form')!
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('submit', onSubmit)
+
+    const [nameCol, customCol, existingCol, statusCol] = Array.from(host.querySelectorAll<UmTableColumn>('um-table-column'))
+    expect(nameCol!.querySelector('th')!.getAttribute('aria-sort')).toBe('none')
+    expect(customCol!.querySelector('th')!.getAttribute('aria-sort')).toBe('none')
+    expect(statusCol!.querySelector('th')!.hasAttribute('aria-sort')).toBe(false)
+
+    // Without sort-button or with an authored button, no nested button is created.
+    expect(customCol!.querySelectorAll('button')).toHaveLength(1)
+    expect(customCol!.querySelector('.table-sort-button')).toBeNull()
+    expect(existingCol!.querySelectorAll('button')).toHaveLength(1)
+    expect(existingCol!.querySelector('.table-sort-button')).toBeNull()
+    expect(statusCol!.querySelector('button')).toBeNull()
+
+    const sortButton = nameCol!.querySelector<HTMLButtonElement>('th > button.table-sort-button')!
+    expect(sortButton).not.toBeNull()
+    expect(sortButton.type).toBe('button')
+    expect(sortButton.textContent).toBe('Name')
+
+    const events: Array<{ direction: string; bubbles: boolean; composed: boolean }> = []
+    host.addEventListener('um-sort', (event) => {
+      const custom = event as CustomEvent<{ direction: 'asc' | 'desc' }>
+      events.push({ direction: custom.detail.direction, bubbles: event.bubbles, composed: event.composed })
+    })
+
+    sortButton.click()
+    expect(events).toEqual([{ direction: 'asc', bubbles: true, composed: true }])
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    nameCol!.setAttribute('sort-direction', 'asc')
+    expect(nameCol!.querySelector('th')!.getAttribute('aria-sort')).toBe('ascending')
+    sortButton.click()
+    expect(events.at(-1)?.direction).toBe('desc')
+
+    nameCol!.setAttribute('sort-direction', 'desc')
+    expect(nameCol!.querySelector('th')!.getAttribute('aria-sort')).toBe('descending')
+    sortButton.click()
+    expect(events.at(-1)?.direction).toBe('asc')
+
+    // Removing sort-button unwraps the header label back into <th> without losing text.
+    nameCol!.removeAttribute('sort-button')
+    expect(nameCol!.querySelector('.table-sort-button')).toBeNull()
+    expect(nameCol!.querySelector('th')!.textContent).toBe('Name')
   })
 })
 

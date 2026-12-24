@@ -407,4 +407,36 @@ describe('InputOTP', () => {
     key(inputs[1]!, 'Backspace')
     expect(change).not.toHaveBeenCalled()
   })
+
+  it('sets cell 0 maxLength to the code length and fires onComplete once per completed code using the latest handler', () => {
+    const firstComplete = vi.fn()
+    const latestComplete = vi.fn()
+    const container = mount(<InputOTP length={6} onComplete={firstComplete} />)
+    const inputs = [...container.querySelectorAll('input')]
+
+    expect(inputs[0]!.maxLength).toBe(6)
+    expect(inputs[0]!.autocomplete).toBe('one-time-code')
+    expect(inputs.slice(1).every(input => input.maxLength === 1 && input.autocomplete === 'off')).toBe(true)
+
+    enter(inputs[0]!, '123456')
+    expect(inputs.map(input => input.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(firstComplete).toHaveBeenCalledExactlyOnceWith('123456')
+
+    // Non-digit entry is rejected without firing onComplete again.
+    enter(inputs[0]!, '1a')
+    expect(inputs.map(input => input.value)).toEqual(['1', '2', '3', '4', '5', '6'])
+    expect(firstComplete).toHaveBeenCalledTimes(1)
+
+    // Re-pasting the identical completed code does not re-fire onComplete.
+    paste(inputs[0]!, '123456')
+    expect(firstComplete).toHaveBeenCalledTimes(1)
+
+    // Updating handler, removing a digit, and re-completing calls only the latest callback.
+    root.render(<InputOTP length={6} onComplete={latestComplete} />)
+    root.flush()
+    key(inputs[5]!, 'Backspace')
+    enter(inputs[5]!, '6')
+    expect(firstComplete).toHaveBeenCalledTimes(1)
+    expect(latestComplete).toHaveBeenCalledExactlyOnceWith('123456')
+  })
 })

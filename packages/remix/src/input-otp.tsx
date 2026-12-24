@@ -16,6 +16,7 @@ export interface InputOTPProps {
   disabled?: boolean
   readOnly?: boolean
   onValueChange?: (value: string) => void
+  onComplete?: (value: string) => void
   class?: string
 }
 
@@ -27,6 +28,8 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
   let length = 6
   let cells: string[] | undefined
   let currentCells: string[] = []
+  let lastCompleted: string | null = null
+  let initialized = false
   const inputRefs: Array<HTMLInputElement | undefined> = []
 
   const fromValue = (value: string) => {
@@ -40,12 +43,21 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
   }
   const emitChange = (next: string[]) => {
     if (props.disabled || props.readOnly) return
+    const joined = next.join('')
     if (props.value === undefined) {
       cells = next
       currentCells = next
     }
     syncCells()
-    props.onValueChange?.(next.join(''))
+    props.onValueChange?.(joined)
+    if (joined.length === length) {
+      if (lastCompleted !== joined) {
+        lastCompleted = joined
+        props.onComplete?.(joined)
+      }
+    } else {
+      lastCompleted = null
+    }
     syncCells()
     handle.update()
   }
@@ -61,6 +73,13 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
       ? fromValue(current.value)
       : Array.from({ length }, (_, index) => cells![index] ?? '')
     cells = currentCells
+    const joined = currentCells.join('')
+    if (!initialized) {
+      initialized = true
+      lastCompleted = joined.length === length ? joined : null
+    } else if (joined.length < length && lastCompleted !== null) {
+      lastCompleted = null
+    }
     handle.queueTask(syncCells)
 
     return (
@@ -78,7 +97,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
             class="input-otp-cell"
             type="text"
             inputMode="numeric"
-            maxLength={1}
+            maxLength={i === 0 ? length : 1}
             pattern="[0-9]"
             autocomplete={i === 0 ? 'one-time-code' : 'off'}
             aria-label={`Digit ${i + 1} of ${length}`}

@@ -6,6 +6,8 @@
     pinned?: 'left' | 'right'
     sortable?: boolean
     sortDirection?: 'asc' | 'desc'
+    /** Renders the header of a sortable column as a button that requests the next direction. */
+    onSort?: (direction: 'asc' | 'desc') => void
     width?: string | number
     colSpan?: number
     children?: Snippet
@@ -15,6 +17,7 @@
     pinned,
     sortable,
     sortDirection,
+    onSort,
     width,
     colSpan,
     children,
@@ -24,6 +27,16 @@
     width !== undefined
       ? `width:${typeof width === 'number' ? `${width}px` : width}`
       : undefined
+  )
+
+  let ariaSort = $derived<'ascending' | 'descending' | 'none' | undefined>(
+    sortDirection === 'asc'
+      ? 'ascending'
+      : sortDirection === 'desc'
+        ? 'descending'
+        : sortable
+          ? 'none'
+          : undefined
   )
 </script>
 
@@ -35,6 +48,17 @@
   data-pinned={pinned}
   data-sortable={sortable ? '' : undefined}
   data-sort-direction={sortDirection}
+  aria-sort={ariaSort}
 >
-  {#if children}{@render children()}{/if}
+  {#if sortable && onSort}
+    <button
+      type="button"
+      class="table-sort-button"
+      onclick={() => onSort(sortDirection === 'asc' ? 'desc' : 'asc')}
+    >
+      {#if children}{@render children()}{/if}
+    </button>
+  {:else if children}
+    {@render children()}
+  {/if}
 </th>
