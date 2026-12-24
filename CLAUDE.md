@@ -32,6 +32,9 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 pnpm build                    # Build all packages + scripts/check-package-exports.mjs
 pnpm typecheck                # Build @umstack/core first, then typecheck all packages
 pnpm test                     # Run test scripts across all 11 workspace packages
+pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
+pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
+pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
@@ -55,5 +58,6 @@ pnpm dev                      # Start playground dev server (port 3000)
 
 - Every workspace package (plus `node --test scripts/tests/*.test.mjs`) has automated tests. Keep tests high-signal and deterministic (no duplicate/smoke-only checks or real timer sleeps; clean up DOM in `afterEach`).
 - Bug and regression fixes are **test-first** (failing test before the change, passing after) and open their report with a short **root-cause** paragraph (`file:line`, mechanism, and confirmation level).
-- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, and Playwright E2E. **CD** (`.github/workflows/publish.yml`) publishes `@umstack/*` packages on `v*` tags.
+- Lint with **Oxlint** only (no ESLint, Prettier or Biome). There is no formatter: match the surrounding code and do not reformat files.
+- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `pnpm lint`, `pnpm check:unused`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm check:published-types`, `pnpm test`, and Playwright E2E. `dependency-audit.yml` runs `pnpm check:dependencies` weekly and on lockfile changes. **CD** (`.github/workflows/publish.yml`) publishes `@umstack/*` packages on `v*` tags.
 - Follow [AGENTS.md](AGENTS.md) for English replies, findings-before-dialog, Neon default agents, zsh quoting/arrays, secret and `~/.t3` boundaries, scoped dirty-tree commits, Conventional Commits (`type(scope): summary`), decision records in `docs/decisions/`, and omitting `Co-Authored-By` trailers.

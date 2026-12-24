@@ -34,6 +34,7 @@ Each guide directory above includes a one-line `CLAUDE.md` (`@AGENTS.md`) so Cla
 - Prefer native HTML controls in every adapter wherever the component contract permits it. Use ARIA composites only for behavior HTML does not supply. See the [native HTML audit](docs/components/native-html.md) for foundations and exceptions.
 - Follow [HeroUI parity notes](docs/heroui-parity.md) for component scope and [NextUI v2 styles](docs/nextui-v2-styles.md) for visual styling; do not replace NextUI v2 styles with v3 styling unless explicitly requested.
 - Use **pnpm**, with the version in [package.json](package.json). Respect its Node engine requirement.
+- Lint with **Oxlint** only; do not add ESLint, Prettier or Biome. Fix a finding or explain it in an `oxlint-disable-next-line` comment. There is no formatter: match the surrounding code and do not reformat files.
 - Use **tsgo** for TypeScript checks and declaration emit, through package scripts. Keep the framework-specific Vue/Svelte/Angular compiler tooling used by those scripts.
 - **Remix is not React.** In `packages/remix/` and Remix examples/templates, never import `react`/`react-dom` or use React hooks. Use `@remix-run/component`, its handle lifecycle, and individual `@remix-run/*` packages rather than the `remix` meta-package. Other adapters use their own framework APIs.
 - Keep shared styling and reusable state/controller logic in `packages/core/`; preserve the CSS classes, `data-*` attributes, and `--um-*` theme properties consumed by adapters. Core must not depend on an adapter or framework runtime.
@@ -59,6 +60,9 @@ Run these from the repository root:
 pnpm build                    # Recursive package builds, then scripts/check-package-exports.mjs
 pnpm typecheck                # Builds core first, then runs package typecheck scripts
 pnpm test                     # Runs test scripts across all workspace packages
+pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
+pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
+pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```

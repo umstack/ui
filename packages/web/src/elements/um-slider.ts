@@ -43,6 +43,7 @@ export class UmSlider extends HTMLElement {
     // A changed value attribute is both the new reset default and the live value.
     if (name === 'value') this._input.value = this._input.defaultValue
     // Re-assigning sanitizes the live value against changed constraints (not every engine does it eagerly).
+    // oxlint-disable-next-line eslint/no-self-assign -- the setter does the work
     else if (name === 'min' || name === 'max' || name === 'step') this._input.value = this._input.value
     this._sync()
     syncAriaAttributes(this, this.querySelector('input[type="range"]'))

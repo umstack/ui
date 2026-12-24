@@ -1,0 +1,147 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Only rules that catch mistakes. Style rules stay off: see docs/decisions/2026-12-24-workspace-quality-tools.md.
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "jsx-a11y"],
+  "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
+  "ignorePatterns": ["**/dist/**", "**/fixtures/**"],
+  "rules": {
+    "import/no-cycle": "error",
+    "import/no-self-import": "error",
+    "vitest/no-focused-tests": "error",
+    "vitest/no-disabled-tests": "error",
+
+    // A bare read is how Vue, Svelte, Solid and Angular effects subscribe to a value.
+    "eslint/no-unused-expressions": "off",
+    // Components take props out of the rest object so they do not reach the DOM.
+    "eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "ignoreRestSiblings": true }],
+    // Scripts strip terminal colours.
+    "eslint/no-control-regex": "off",
+
+    // Shared contract helpers (packages/core/test-support) hold the assertions, and Vitest accepts a message argument.
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expect*", "assert", "assert.*"] }],
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    // Parameterized suites assert the parts that differ between controls.
+    "vitest/no-conditional-expect": "off",
+    "vitest/no-conditional-tests": "off",
+    "vitest/require-mock-type-parameters": "off",
+
+    // The copies are needed: these loops change the live NodeList or Set they walk.
+    "unicorn/no-useless-spread": "off",
+    "unicorn/no-new-array": "off",
+    // Cannot see the default export that Vite adds to `?raw` imports.
+    "import/default": "off",
+    "import/namespace": "off",
+
+    // These misread the native-control and roving-focus patterns in docs/components/native-html.md:
+    // a checkbox with role="switch" already has a checked state, and spread or conditional labels look missing.
+    "jsx-a11y/click-events-have-key-events": "off",
+    "jsx-a11y/control-has-associated-label": "off",
+    "jsx-a11y/interactive-supports-focus": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    "jsx-a11y/no-redundant-roles": "off",
+    "jsx-a11y/no-static-element-interactions": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/role-has-required-aria-props": "off"
+  },
+  "overrides": [
+    {
+      "files": ["packages/react/**", "playground/src/react-*.tsx"],
+      "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "jsx-a11y", "react"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        // React Compiler rules. The compiler is not used here, and components keep the latest props in refs.
+        "react/refs": "off",
+        "react/immutability": "off",
+        "react/purity": "off",
+        "react/set-state-in-effect": "off",
+        "react/static-components": "off"
+      }
+    },
+    {
+      // Deliberate dependency lists: the helper reads only refs and the ids already listed.
+      "files": [
+        "packages/react/src/checkbox-group.tsx",
+        "packages/react/src/hooks.ts",
+        "packages/react/src/multi-autocomplete.tsx"
+      ],
+      "plugins": ["typescript", "unicorn", "oxc", "import", "vitest", "jsx-a11y", "react"],
+      "rules": { "react/exhaustive-deps": "off" }
+    },
+    {
+      // Solid and Svelte assign element refs through the template.
+      "files": ["packages/solid/**", "packages/svelte/**", "playground/src/**"],
+      "rules": { "eslint/no-unassigned-vars": "off" }
+    },
+    {
+      "files": ["**/*.bench.ts", "**/*.bench.tsx"],
+      "rules": { "vitest/expect-expect": "off" }
+    },
+    {
+      // Core stays free of frameworks and adapters.
+      "files": ["packages/core/src/**"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", {
+          "patterns": [{
+            "regex": "^(react|react-dom|vue|svelte|solid-js|@solidjs|@angular|@remix-run|@umstack)(/|$)",
+            "message": "@umstack/core must not depend on a framework or an adapter."
+          }]
+        }]
+      }
+    },
+    {
+      // Adapters render native HTML and never wrap another adapter.
+      "files": ["packages/{react,vue,svelte,solid,angular}/src/**"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", {
+          "patterns": [{
+            "regex": "^@umstack/(web|remix|react|vue|svelte|solid|angular|cli|mcp)(/|$)",
+            "message": "Adapters may import only @umstack/core."
+          }]
+        }]
+      }
+    },
+    {
+      // Remix is not React.
+      "files": ["packages/remix/**", "playground/src/remix-*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", {
+          "patterns": [
+            {
+              "regex": "^react(-dom)?(/|$)",
+              "message": "Remix code uses @remix-run/component, never React."
+            },
+            {
+              "regex": "^remix(/|$)",
+              "message": "Import the individual @remix-run/* package instead of the remix meta-package."
+            }
+          ]
+        }]
+      }
+    },
+    {
+      "files": ["packages/remix/src/*.{ts,tsx}"],
+      "rules": {
+        "eslint/no-restricted-imports": ["error", {
+          "patterns": [
+            {
+              "regex": "^react(-dom)?(/|$)",
+              "message": "Remix code uses @remix-run/component, never React."
+            },
+            {
+              "regex": "^remix(/|$)",
+              "message": "Import the individual @remix-run/* package instead of the remix meta-package."
+            },
+            {
+              "regex": "^@umstack/(web|remix|react|vue|svelte|solid|angular|cli|mcp)(/|$)",
+              "message": "Adapters may import only @umstack/core."
+            }
+          ]
+        }]
+      }
+    }
+  ]
+}

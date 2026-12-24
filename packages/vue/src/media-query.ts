@@ -1,1 +1,1 @@
-export { useMediaQuery, useReducedMotion } from './hooks.js'
+export { useReducedMotion } from './hooks.js'

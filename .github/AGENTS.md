@@ -5,10 +5,11 @@ Read [repository instructions](../AGENTS.md) first. This directory owns CI verif
 ## Structure
 
 - `actions/setup/action.yml`: composite action installing the manifest-pinned pnpm (`pnpm/action-setup`) and requested Node major (`24` or `26`) with pnpm lockfile caching.
-- `actions/verify/action.yml`: shared composite gate run before merging or publishing (`scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, Chromium install, `pnpm test:e2e`, and browser report upload).
+- `actions/verify/action.yml`: shared composite gate run before merging or publishing (`pnpm lint`, `pnpm check:unused`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm check:published-types`, `pnpm test`, Chromium install, `pnpm test:e2e`, and browser report upload).
 - `workflows/ci.yml`: PR and `main` push matrix across Node `24` (engine floor) and `26` (current LTS), plus the `rehearse-publish` job.
 - `workflows/publish.yml`: `v*` tag and manual (dry run by default) publication to npm and GitHub Packages. See [Package publishing](../docs/publishing.md).
 - `workflows/nightly.yml`: scheduled (`02:17 UTC`) and manual default-branch nightly publication workflow (`docs/nightly-builds.md`).
+- `workflows/dependency-audit.yml`: `pnpm check:dependencies` (known vulnerabilities and registry signatures) weekly, by hand, and when a pull request changes the lockfile. Kept apart from `verify` so a new advisory does not block unrelated work or a release.
 - `dependabot.yml`: weekly grouped updates for `github-actions`.
 
 ## Conventions and traps

@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // Report code nothing uses, not a needless `export` keyword.
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [
+        ".claude/hooks/*.mjs",
+        "scripts/*.mjs",
+        "scripts/bench/*.{mjs,bench.tsx}",
+        "scripts/bench/vitest.config.ts"
+      ],
+      "ignoreDependencies": [
+        // scripts/rehearse-publish.mjs starts it by path.
+        "verdaccio",
+        // scripts/check-package-types.mjs starts `attw` by path.
+        "@arethetypeswrong/cli",
+        // scripts/bench runs with the Vitest installed in packages/remix.
+        "vitest",
+        // tsconfig.base.json names the JSX runtime; each package installs its own.
+        "@remix-run/component"
+      ]
+    },
+    "packages/svelte": {
+      "entry": ["benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"]
+    },
+    "packages/vue": {
+      "entry": ["benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"]
+    },
+    "playground": {
+      // Loaded through Vite by path from the tests.
+      "entry": ["tests/fixtures/*.ts"]
+    }
+  }
+}

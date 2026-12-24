@@ -7,6 +7,12 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Lint workspace
+      shell: bash
+      run: pnpm lint
+    - name: Check for unused code and dependencies
+      shell: bash
+      run: pnpm check:unused
     - name: Test build and release tooling
       shell: bash
       run: node --test scripts/tests/*.test.mjs
@@ -19,6 +25,9 @@ runs:
     - name: Typecheck workspace
       shell: bash
       run: pnpm typecheck
+    - name: Verify published types
+      shell: bash
+      run: pnpm check:published-types
     - name: Test packages
       shell: bash
       run: pnpm test
