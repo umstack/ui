@@ -3,7 +3,9 @@
 All ten public workspace packages (`@umstack/core`, `@umstack/web`, `@umstack/remix`,
 `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, `@umstack/solid`,
 `@umstack/angular`, `@umstack/cli`, and `@umstack/mcp`) are versioned in lockstep and
-published through GitHub Actions.
+published through GitHub Actions. [Changesets](https://github.com/changesets/changesets) keeps the
+notes and calculates the next version. It does not publish: do not use `changeset publish`,
+`changeset pack`, or `changeset git-tag` here.
 
 ## Registries
 
@@ -17,6 +19,7 @@ published through GitHub Actions.
 
 - **CI (`.github/workflows/ci.yml`):** Runs Node 24/26 verification plus the
   `rehearse-publish` job (`pnpm rehearse:publish`) on pull requests and pushes to `main`.
+  Pull requests also get a reminder when a public package changed without a release note.
 - **Tagged Releases (`.github/workflows/publish.yml`):** Triggered by `v*` tags (stable
   `vMAJOR.MINOR.PATCH` -> `latest`, prerelease `vMAJOR.MINOR.PATCH-rc.1` -> `next`) or
   manual `workflow_dispatch` (defaults to `dry_run: true`).
@@ -105,10 +108,33 @@ running a non-dry-run nightly:
    - Confirm `prepare-and-verify`, `publish-npm` (dry-run), and
      `publish-github-packages` (dry-run) all succeed and review the step summaries.
 
-5. **Cut a release.**
-   - Align `"version"` across all 10 `packages/*/package.json` manifests (for example
-     `0.1.0` or `0.1.0-rc.1`), commit, and push the matching tag (`v0.1.0` or
-     `v0.1.0-rc.1`).
+5. **Cut the first release** with the steps below. The manifests already say `0.1.0`, which was never
+   tagged. To release exactly that version, tag a commit that has no notes waiting in `.changeset/`;
+   otherwise the first release takes the next version.
+
+## Cut a release
+
+Each change brings its own note; [.changeset/README.md](../.changeset/README.md) says when and how.
+A release then needs these steps, on an up-to-date `main`:
+
+1. Preview the result: `pnpm changeset status --verbose`. The strongest note decides the version:
+   from `0.1.0`, `patch` gives `0.1.1`, `minor` gives `0.2.0`, and `major` gives `1.0.0`.
+2. Run `pnpm version:packages`. It sets the same version in every public package, adds a section to
+   [CHANGELOG.md](../CHANGELOG.md), updates the versions in `README.md`,
+   `packages/mcp/README.md` and the playground header, and deletes the used notes. It does not
+   commit, tag or publish.
+3. Read the diff and improve the changelog text if needed. Commit it, for example as
+   `chore(release): version 0.2.0`.
+4. Push the commit, then tag it with the same version (`v0.2.0`) and push the tag. The workflow
+   verifies and publishes as before.
+
+`scripts/check-release.mjs` stops a tagged release when a package version differs from the tag, when
+notes are still waiting in `.changeset/`, or when `CHANGELOG.md` has no section for the version. A
+manual dry run only warns about the last two.
+
+For a release candidate, run `pnpm changeset pre enter rc` before step 2. Versions become
+`0.2.0-rc.0`, `0.2.0-rc.1` and so on, and publish under `next`. Run `pnpm changeset pre exit` before
+step 2 for the final `0.2.0`; its changelog section repeats the notes of all its candidates.
 
 ## Installing from GitHub Packages
 

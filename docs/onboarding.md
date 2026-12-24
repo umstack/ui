@@ -120,7 +120,9 @@ Example: add an `outline` variant to Button.
 6. Show it: edit `playground/src/registry.ts` and, if it needs a demo, `playground/src/previews.ts`.
 7. Change the examples in `scripts/component-examples/`, then run `pnpm docs:components`.
 8. Run the checks from section 4. Add a record to [docs/decisions](decisions) with the reason.
-9. Commit with a subject like `feat(core): add outline variant to button`.
+9. Add a release note with `pnpm changeset`. The rules are in
+   [.changeset/README.md](../.changeset/README.md).
+10. Commit with a subject like `feat(core): add outline variant to button`.
 
 ## 7. Things that surprise people
 

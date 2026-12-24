@@ -53,6 +53,9 @@ Download `umstack-nightly-<version>` from the workflow run to inspect or install
 without the registry (supply both the core and adapter tarballs when installing locally).
 Artifacts remain available if registry publication fails.
 
+Nightlies ignore the release notes in `.changeset/`: they neither need nor use them, and their base
+version is the one in the manifests.
+
 The workflow changes manifests only in its disposable checkout, after the frozen install
 and before building so generated package metadata has the nightly version. It does not
 commit versions, update the lockfile, create Git tags, or create GitHub releases. The
