@@ -34,6 +34,7 @@ export default defineConfig({
         'elements/um-funnel-chart': resolve(import.meta.dirname, 'src/elements/um-funnel-chart.ts'),
         'elements/um-treemap': resolve(import.meta.dirname, 'src/elements/um-treemap.ts'),
         'elements/um-live-chart': resolve(import.meta.dirname, 'src/elements/um-live-chart.ts'),
+        'elements/um-interactive-chart': resolve(import.meta.dirname, 'src/elements/um-interactive-chart.ts'),
         'elements/um-product-tour': resolve(import.meta.dirname, 'src/elements/um-product-tour.ts'),
         'elements/um-kanban': resolve(import.meta.dirname, 'src/elements/um-kanban.ts'),
         'elements/um-chat-message': resolve(import.meta.dirname, 'src/elements/um-chat-message.ts'),

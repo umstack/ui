@@ -38,6 +38,7 @@ export default defineConfig({
         'funnel-chart': resolve(import.meta.dirname, 'src/funnel-chart.tsx'),
         treemap: resolve(import.meta.dirname, 'src/treemap.tsx'),
         'live-chart': resolve(import.meta.dirname, 'src/live-chart.tsx'),
+        'interactive-chart': resolve(import.meta.dirname, 'src/interactive-chart.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),

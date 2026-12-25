@@ -99,6 +99,7 @@ export default defineConfig({
         'funnel-chart': resolve(import.meta.dirname, 'src/funnel-chart.tsx'),
         treemap: resolve(import.meta.dirname, 'src/treemap.tsx'),
         'live-chart': resolve(import.meta.dirname, 'src/live-chart.tsx'),
+        'interactive-chart': resolve(import.meta.dirname, 'src/interactive-chart.tsx'),
         'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },

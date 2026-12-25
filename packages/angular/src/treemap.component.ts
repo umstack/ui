@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { treemapView } from '@umstack/core'
-import type { ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, TreemapItem } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, TreemapItem } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
 import '@umstack/core/css/treemap'
 
@@ -28,7 +28,7 @@ export class UmTreemap {
   readonly exportFilename = input<string | undefined>(undefined)
   readonly items = input.required<readonly TreemapItem[]>()
   readonly height = input<number | undefined>(undefined)
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
   protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport) =>
     treemapView(readSignals({

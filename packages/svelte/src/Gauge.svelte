@@ -6,13 +6,13 @@
 
   let {
     label, description, hideLabel, locale, formatValue, labels,
-    zoomable, zoomOptions, exportable, exportFilename, onExport,
+    exportable, exportFilename, onExport,
     value, min, max, unit, target, targetLabel, zones, color, size, startAngle, endAngle,
     ...rest
   }: GaugeProps = $props()
   const create = (id: string) => gaugeView({
     label, description, hideLabel, locale, formatValue, labels,
-    zoomable, zoomOptions, exportable, exportFilename,
+    exportable, exportFilename,
     value, min, max, unit, target, targetLabel, zones, color, size, startAngle, endAngle,
   }, id)
 </script>

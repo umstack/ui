@@ -1,18 +1,20 @@
-import { ChartShapeController, initialChartShapeState, isZoomed, zoomPercent } from '@umstack/core'
+import { ChartShapeController, chartToolbar, initialChartShapeState, isPointShown } from '@umstack/core'
 import type {
-  ChartColor,
   ChartShapeKey,
   ChartShapeLabels,
   ChartShapeMark,
-  ChartShapeOptions,
   ChartShapePoint,
   ChartShapeState,
   ChartShapeView,
   ChartTable,
   ChartZoomOptions,
   ChartZoomViewport,
+  LiveChartMemory,
 } from '@umstack/core'
+import { numberFrom } from './chart-attributes.js'
 import { setAttr } from './dom.js'
+
+export { colorFrom, parseArray as parseJsonArray, parseRecords as parseJsonRecords } from './chart-attributes.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 let nextChartShapeId = 0
@@ -25,7 +27,7 @@ function fill<T extends Element>(element: T, attributes: Attributes, children: (
   return element
 }
 
-export const html = <K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: (Node | string)[]) =>
+const html = <K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: (Node | string)[]) =>
   fill(document.createElement(tag), attributes, children)
 
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: Node[]) =>
@@ -36,24 +38,6 @@ const markPaths = (marks: ChartShapeMark[]) => marks.map(({ kind, color, d, fill
 
 const keySymbol = (marks: ChartShapeMark[]) =>
   svg('svg', { class: 'chart-key', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...markPaths(marks))
-
-export function parseJsonArray(raw: string | null): unknown[] {
-  if (raw === null) return []
-  try {
-    const value: unknown = JSON.parse(raw)
-    return Array.isArray(value) ? value : []
-  } catch { return [] }
-}
-
-export const parseJsonRecords = (raw: string | null) =>
-  parseJsonArray(raw).filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
-
-export const numberFrom = (element: Element, name: string) => {
-  const value = element.getAttribute(name)
-  return value === null ? undefined : Number(value)
-}
-
-export const colorFrom = (element: Element) => numberFrom(element, 'color') as ChartColor | undefined
 
 class ShapeDataTable {
   private readonly toggle = html('summary', { class: 'chart-data-toggle' })
@@ -82,22 +66,23 @@ class ShapeDataTable {
 
 export const baseShapeAttributes = ['label', 'description', 'hide-label', 'locale', 'zoomable', 'exportable', 'export-filename']
 
-/** Shared base custom element for shape charts (Histogram, ScatterChart, Gauge, FunnelChart, Treemap, LiveChart). */
-export abstract class UmChartShapeBase extends HTMLElement {
+/** Shared base custom element for charts with zoom, pause, or export controls. */
+export abstract class UmChartShapeBase<Labels extends object = ChartShapeLabels> extends HTMLElement {
   private readonly chartId = `wcs-${++nextChartShapeId}`
-  protected state: ChartShapeState = initialChartShapeState
+  private state: ChartShapeState = initialChartShapeState
   private controller: ChartShapeController | undefined
   private view: ChartShapeView | undefined
   private root: HTMLElement | undefined
-  private customLabels: Partial<ChartShapeLabels> | undefined
+  private customLabels: Partial<Labels> | undefined
   private customFormat: ((value: number) => string) | undefined
   private customZoomOptions: ChartZoomOptions | undefined
   private queued = false
 
   private readonly caption = html('figcaption', { class: 'chart-caption' })
-  private readonly toolbar = html('div', { class: 'chart-toolbar', role: 'toolbar' })
+  private readonly toolbar = html('div', { class: 'chart-toolbar', role: 'group' })
+  private readonly buttons = new Map<string, HTMLButtonElement>()
   private readonly plot = html('div', { class: 'chart-plot', dir: 'ltr' })
-  private readonly image = svg('svg', { class: 'chart-image', role: 'img' })
+  private readonly image = svg('svg', { class: 'chart-image' })
   private readonly behind = svg('g')
   private readonly drawing = svg('g')
   private readonly above = svg('g')
@@ -105,19 +90,19 @@ export abstract class UmChartShapeBase extends HTMLElement {
   private readonly labelsLayer = svg('g')
   // An empty form owner keeps the control out of submission, reset, and validation.
   private readonly cursor = html('input', { class: 'chart-cursor', type: 'range', form: '', min: 0, step: 1 })
-  private readonly statusRegion = html('p', { class: 'chart-live-status', role: 'status', 'aria-live': 'polite' })
+  private readonly statusRegion = html('p', { class: 'chart-live-status', role: 'status' })
   private readonly overlay: Element[] = []
   private readonly data = new ShapeDataTable()
   private meterElement: HTMLMeterElement | undefined
   private legend: HTMLElement | undefined
 
-  protected abstract createView(id: string, width?: number, zoom?: ChartZoomViewport): ChartShapeView
+  protected abstract createView(id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory): ChartShapeView
 
-  protected onViewCreated(_view: ChartShapeView) {}
+  /** The reader pressed pause or resume. */
   protected onPausedToggle(_paused: boolean) {}
 
   get labels() { return this.customLabels }
-  set labels(value: Partial<ChartShapeLabels> | undefined) { this.customLabels = value; this.invalidate() }
+  set labels(value: Partial<Labels> | undefined) { this.customLabels = value; this.invalidate() }
   get formatValue() { return this.customFormat }
   set formatValue(value: ((value: number) => string) | undefined) { this.customFormat = value; this.invalidate() }
   get zoomOptions() { return this.customZoomOptions }
@@ -133,16 +118,11 @@ export abstract class UmChartShapeBase extends HTMLElement {
     this.draw()
     this.controller = new ChartShapeController(this.root, () => this.view!, {
       onStateChange: next => {
-        const needsRedraw = next.width !== this.state.width
-          || next.paused !== this.state.paused
-          || next.announcement !== this.state.announcement
-          || next.zoom.x !== this.state.zoom.x
-          || next.zoom.y !== this.state.zoom.y
-          || next.zoom.scaleX !== this.state.zoom.scaleX
-          || next.zoom.scaleY !== this.state.zoom.scaleY
+        const previous = this.state
         this.state = next
-        if (needsRedraw) this.draw()
+        if (next.width !== previous.width || next.zoom !== previous.zoom || next.paused !== previous.paused) this.draw()
         else this.showPoint()
+        this.showStatus()
       },
       onPausedChange: paused => {
         this.onPausedToggle(paused)
@@ -171,7 +151,7 @@ export abstract class UmChartShapeBase extends HTMLElement {
     })
   }
 
-  protected baseOptions(): ChartShapeOptions {
+  protected baseOptions() {
     return {
       label: this.getAttribute('label') ?? '',
       description: this.getAttribute('description') ?? undefined,
@@ -188,19 +168,13 @@ export abstract class UmChartShapeBase extends HTMLElement {
 
   protected numberAttribute(name: string) { return numberFrom(this, name) }
 
-  protected syncExternalPaused(paused: boolean) {
-    this.controller?.syncPaused(paused)
-  }
-
   private draw() {
     const root = this.root!
-    const view = this.createView(this.chartId, this.state.width, this.state.zoom)
+    const view = this.createView(this.chartId, this.state.width, this.state.zoom, this.view?.memory)
     this.view = view
-    this.onViewCreated(view)
-    this.controller?.syncZoomController()
 
     root.dataset.type = view.type
-    setAttr(root, 'data-zoomable', view.toolbar.zoomable ? 'true' : null)
+    setAttr(root, 'data-zoomable', view.toolbar.zoomable ? '' : null)
     setAttr(root, 'aria-labelledby', view.titleId)
     setAttr(root, 'aria-describedby', view.description ? view.descriptionId : null)
 
@@ -212,7 +186,9 @@ export abstract class UmChartShapeBase extends HTMLElement {
 
     this.drawToolbar(view)
 
-    setAttr(this.image, 'aria-label', view.imageLabel)
+    setAttr(this.image, 'role', view.imageHidden ? null : 'img')
+    setAttr(this.image, 'aria-label', view.imageHidden ? null : view.imageLabel)
+    setAttr(this.image, 'aria-hidden', view.imageHidden ? 'true' : null)
     setAttr(this.image, 'viewBox', view.viewBox)
     setAttr(this.image, 'width', String(view.width))
     setAttr(this.image, 'height', String(view.height))
@@ -222,8 +198,8 @@ export abstract class UmChartShapeBase extends HTMLElement {
       ...view.grid.map(({ d, baseline }) => svg('path', { class: 'chart-grid', 'data-baseline': baseline ? '' : undefined, d })),
       ...markPaths(view.marks),
     )
-    this.axis.replaceChildren(...view.axis.map(({ x, y, text, anchor }) => {
-      const label = svg('text', { class: 'chart-axis', x, y, 'text-anchor': anchor })
+    this.axis.replaceChildren(...view.axis.map(({ x, y, text, anchor, role }) => {
+      const label = svg('text', { class: 'chart-axis', x, y, 'text-anchor': anchor, 'data-role': role })
       label.textContent = text
       return label
     }))
@@ -236,51 +212,48 @@ export abstract class UmChartShapeBase extends HTMLElement {
     this.drawMeter(view)
 
     setAttr(this.cursor, 'max', String(view.lastIndex))
-    setAttr(this.cursor, 'tabindex', view.count > 0 ? null : '-1')
+    setAttr(this.cursor, 'tabindex', view.explorable && view.count > 0 ? null : '-1')
+    setAttr(this.cursor, 'aria-hidden', view.explorable ? null : 'true')
     setAttr(this.cursor, 'aria-label', view.exploreLabel)
 
     this.drawLegend(view.legend)
     this.data.draw(root, view.tableLabel, view.table)
-    this.statusRegion.textContent = this.state.announcement
-    if (this.statusRegion.parentNode !== root) root.append(this.statusRegion)
+    if (this.statusRegion !== root.lastElementChild) root.append(this.statusRegion)
     this.showPoint()
+    this.controller?.sync()
+  }
+
+  private showStatus() {
+    const { announcement, failed } = this.state
+    if (this.statusRegion.textContent !== announcement) this.statusRegion.textContent = announcement
+    setAttr(this.statusRegion, 'data-failed', failed ? '' : null)
   }
 
   private drawToolbar(view: ChartShapeView) {
-    const { zoomable, exportable, live, labels } = view.toolbar
-    if (!zoomable && !exportable && !live) {
+    const toolbar = chartToolbar(view, this.state)
+    if (!toolbar) {
       this.toolbar.remove()
       return
     }
-    const zoomed = isZoomed(this.state.zoom)
-    const buttons: Element[] = []
-    if (live) {
-      buttons.push(html('button', {
-        type: 'button',
-        class: 'chart-action',
-        'data-chart-action': 'toggle-pause',
-        'aria-pressed': String(this.state.paused),
-      }, this.state.paused ? labels.resume : labels.pause))
-    }
-    if (zoomable) {
-      buttons.push(
-        html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'zoom-in', 'aria-label': labels.zoomIn }, '+'),
-        html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'zoom-out', 'aria-label': labels.zoomOut, disabled: zoomed ? undefined : '' }, '−'),
-        html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'zoom-reset', disabled: zoomed ? undefined : '' }, labels.zoomReset),
-      )
-      if (zoomed) {
-        buttons.push(html('span', { class: 'chart-zoom-badge', 'aria-hidden': 'true' }, `${zoomPercent(this.state.zoom)}%`))
+    setAttr(this.toolbar, 'aria-label', toolbar.name)
+    const elements: Element[] = toolbar.actions.map(({ action, text, label, disabled }) => {
+      // The same button every time: a new one would lose the focus of the one that was just pressed.
+      let button = this.buttons.get(action)
+      if (!button) {
+        button = html('button', { type: 'button', class: 'chart-action', 'data-chart-action': action })
+        this.buttons.set(action, button)
       }
-    }
-    if (exportable) {
-      buttons.push(
-        html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'export-svg' }, labels.exportSvg),
-        html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'export-png' }, labels.exportPng),
-        ...(view.table ? [html('button', { type: 'button', class: 'chart-action', 'data-chart-action': 'export-csv' }, labels.exportCsv)] : []),
-      )
-    }
-    setAttr(this.toolbar, 'aria-label', `${view.label}`)
-    this.toolbar.replaceChildren(...buttons)
+      if (button.textContent !== text) button.textContent = text
+      setAttr(button, 'aria-label', label ?? null)
+      setAttr(button, 'aria-disabled', disabled ? 'true' : null)
+      return button
+    })
+    elements.push(...toolbar.badges.map(text => html('span', { class: 'chart-badge' }, text)))
+    for (const child of [...this.toolbar.children]) if (!elements.includes(child)) child.remove()
+    elements.forEach((element, index) => {
+      const current = this.toolbar.children[index]
+      if (current !== element) this.toolbar.insertBefore(element, current ?? null)
+    })
     if (this.toolbar.parentNode !== this.root) this.caption.after(this.toolbar)
   }
 
@@ -315,7 +288,7 @@ export abstract class UmChartShapeBase extends HTMLElement {
   private showPoint() {
     const view = this.view!
     const point = view.point(this.state.index)
-    const active = this.state.active && view.count > 0
+    const active = isPointShown(view, this.state)
     this.cursor.value = String(Math.min(this.state.index, view.lastIndex))
     setAttr(this.cursor, 'aria-valuetext', point.valueText)
 
@@ -324,6 +297,11 @@ export abstract class UmChartShapeBase extends HTMLElement {
 
     for (const element of this.overlay.splice(0)) element.remove()
     if (view.empty) this.overlay.push(html('p', { class: 'chart-empty' }, view.empty))
+    if (view.center && !active) {
+      this.overlay.push(html('div', { class: 'chart-center', 'aria-hidden': 'true' },
+        html('span', { class: 'chart-center-value' }, view.center.value),
+        html('span', { class: 'chart-center-label' }, view.center.label)))
+    }
     if (active) this.overlay.push(this.tooltip(point))
     this.plot.append(...this.overlay)
   }

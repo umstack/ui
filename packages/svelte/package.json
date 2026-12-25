@@ -453,6 +453,11 @@
       "svelte": "./dist/live-chart.js",
       "import": "./dist/live-chart.js"
     },
+    "./interactive-chart": {
+      "types": "./dist/interactive-chart.d.ts",
+      "svelte": "./dist/interactive-chart.js",
+      "import": "./dist/interactive-chart.js"
+    },
     "./natural-date-input": {
       "types": "./dist/natural-date-input.d.ts",
       "svelte": "./dist/natural-date-input.js",

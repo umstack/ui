@@ -1,58 +1,44 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import { ChartShapeController, initialChartShapeState, isZoomed, zoomPercent } from '@umstack/core'
-import type { ChartShapeState, ChartShapeView, ChartZoomViewport } from '@umstack/core'
+import { ChartShapeController, chartToolbar, initialChartShapeState, isPointShown } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeState, ChartShapeView, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
-  create: (id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) => ChartShapeView
-  paused?: boolean
+  create: (id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView
 }>()
 
 const emit = defineEmits<{
   'update:paused': [paused: boolean]
   pausedChange: [paused: boolean]
-  export: [format: 'svg' | 'png' | 'csv', filename: string]
+  export: [format: ChartExportFormat, filename: string]
 }>()
 
 const id = useId()
 const root = ref<HTMLElement>()
 const state = shallowRef<ChartShapeState>(initialChartShapeState)
-let previousDomain: readonly [number, number] | undefined
 let controller: ChartShapeController | undefined
 
-const view = computed(() => {
-  const next = props.create(id, state.value.width, state.value.zoom, previousDomain)
-  if (next.domain) previousDomain = next.domain
-  return next
-})
+// Reading a value moves through `state` on every pointer event; only these fields change the drawing.
+const width = computed(() => state.value.width)
+const zoom = computed(() => state.value.zoom)
+const paused = computed(() => state.value.paused)
+const view = computed<ChartShapeView>(previous => props.create(id, width.value, zoom.value, previous?.memory, paused.value))
 const point = computed(() => view.value.point(state.value.index))
-const active = computed(() => state.value.active && view.value.count > 0)
-const zoomed = computed(() => isZoomed(state.value.zoom))
-const effectivePaused = computed(() => props.paused ?? state.value.paused)
-const showToolbar = computed(() => {
-  const t = view.value.toolbar
-  return t.zoomable || t.exportable || t.live
-})
+const active = computed(() => isPointShown(view.value, state.value))
+const toolbar = computed(() => chartToolbar(view.value, state.value))
 
-watch(() => props.paused, next => {
-  if (next !== undefined) controller?.syncPaused(next)
-})
-watch(view, () => {
-  controller?.syncZoomController()
-})
-
+watch(view, () => controller?.sync(), { flush: 'post' })
 onMounted(() => {
   controller = new ChartShapeController(root.value!, () => view.value, {
     onStateChange: next => { state.value = next },
-    onPausedChange: paused => {
-      emit('update:paused', paused)
-      emit('pausedChange', paused)
+    onPausedChange: next => {
+      emit('update:paused', next)
+      emit('pausedChange', next)
     },
     onExport: (format, filename) => emit('export', format, filename),
   })
-  if (props.paused !== undefined) controller.syncPaused(props.paused)
 })
 onBeforeUnmount(() => {
   controller?.dispose()
@@ -65,7 +51,7 @@ onBeforeUnmount(() => {
     ref="root"
     class="chart"
     :data-type="view.type"
-    :data-zoomable="view.toolbar.zoomable ? 'true' : undefined"
+    :data-zoomable="view.toolbar.zoomable ? '' : undefined"
     :aria-labelledby="view.titleId"
     :aria-describedby="view.description ? view.descriptionId : undefined"
   >
@@ -73,25 +59,17 @@ onBeforeUnmount(() => {
       <span class="chart-title" :id="view.titleId">{{ view.label }}</span>
       <span v-if="view.description" class="chart-description" :id="view.descriptionId">{{ view.description }}</span>
     </figcaption>
-    <div v-if="showToolbar" class="chart-toolbar" role="toolbar" :aria-label="view.label">
+    <div v-if="toolbar" class="chart-toolbar" role="group" :aria-label="toolbar.name">
       <button
-        v-if="view.toolbar.live"
+        v-for="item in toolbar.actions"
+        :key="item.action"
         type="button"
         class="chart-action"
-        data-chart-action="toggle-pause"
-        :aria-pressed="effectivePaused ? 'true' : 'false'"
-      >{{ effectivePaused ? view.toolbar.labels.resume : view.toolbar.labels.pause }}</button>
-      <template v-if="view.toolbar.zoomable">
-        <button type="button" class="chart-action" data-chart-action="zoom-in" :aria-label="view.toolbar.labels.zoomIn">+</button>
-        <button type="button" class="chart-action" data-chart-action="zoom-out" :aria-label="view.toolbar.labels.zoomOut" :disabled="!zoomed">−</button>
-        <button type="button" class="chart-action" data-chart-action="zoom-reset" :disabled="!zoomed">{{ view.toolbar.labels.zoomReset }}</button>
-        <span v-if="zoomed" class="chart-zoom-badge" aria-hidden="true">{{ zoomPercent(state.zoom) }}%</span>
-      </template>
-      <template v-if="view.toolbar.exportable">
-        <button type="button" class="chart-action" data-chart-action="export-svg">{{ view.toolbar.labels.exportSvg }}</button>
-        <button type="button" class="chart-action" data-chart-action="export-png">{{ view.toolbar.labels.exportPng }}</button>
-        <button v-if="view.table" type="button" class="chart-action" data-chart-action="export-csv">{{ view.toolbar.labels.exportCsv }}</button>
-      </template>
+        :data-chart-action="item.action"
+        :aria-label="item.label"
+        :aria-disabled="item.disabled || undefined"
+      >{{ item.text }}</button>
+      <span v-for="text in toolbar.badges" :key="`badge-${text}`" class="chart-badge">{{ text }}</span>
     </div>
     <div class="chart-plot" dir="ltr">
       <meter
@@ -105,8 +83,9 @@ onBeforeUnmount(() => {
       >{{ view.meter.valueText }}</meter>
       <svg
         class="chart-image"
-        role="img"
-        :aria-label="view.imageLabel"
+        :role="view.imageHidden ? undefined : 'img'"
+        :aria-label="view.imageHidden ? undefined : view.imageLabel"
+        :aria-hidden="view.imageHidden || undefined"
         :viewBox="view.viewBox"
         :width="view.width"
         :height="view.height"
@@ -157,6 +136,7 @@ onBeforeUnmount(() => {
           v-for="label in view.axis"
           :key="label.key"
           class="chart-axis"
+          :data-role="label.role"
           :x="label.x"
           :y="label.y"
           :text-anchor="label.anchor"
@@ -172,6 +152,10 @@ onBeforeUnmount(() => {
         >{{ label.text }}</text>
       </svg>
       <p v-if="view.empty" class="chart-empty">{{ view.empty }}</p>
+      <div v-if="view.center && !active" class="chart-center" aria-hidden="true">
+        <span class="chart-center-value">{{ view.center.value }}</span>
+        <span class="chart-center-label">{{ view.center.label }}</span>
+      </div>
       <input
         class="chart-cursor"
         type="range"
@@ -180,7 +164,8 @@ onBeforeUnmount(() => {
         :max="view.lastIndex"
         :step="1"
         :value="Math.min(state.index, view.lastIndex)"
-        :tabindex="view.count > 0 ? undefined : -1"
+        :tabindex="view.explorable && view.count > 0 ? undefined : -1"
+        :aria-hidden="view.explorable ? undefined : true"
         :aria-label="view.exploreLabel"
         :aria-valuetext="point.valueText"
       />
@@ -245,6 +230,6 @@ onBeforeUnmount(() => {
         </table>
       </div>
     </details>
-    <p class="chart-live-status" role="status" aria-live="polite">{{ state.announcement }}</p>
+    <p class="chart-live-status" role="status" :data-failed="state.failed ? '' : undefined">{{ state.announcement }}</p>
   </figure>
 </template>

@@ -9,7 +9,7 @@ export type ScatterChartProps = ScatterChartOptions & ShapeFigureProps
 /** Two-dimensional numeric scatter plot with distinct marker shapes per series and zoom/pan support. */
 export function ScatterChart(props: ScatterChartProps) {
   const rest = omit(props, 'series', 'xLabel', 'yLabel', 'formatX', 'formatY', 'xMin', 'xMax', 'yMin', 'yMax', 'height')
-  return <ChartShapeFrame create={(id, width, zoom) => scatterChartView(props, id, width, zoom)} rest={rest} onExport={props.onExport} />
+  return <ChartShapeFrame create={(id, width, zoom) => scatterChartView(props, id, width, zoom)} rest={rest} />
 }
 
 export type { ScatterChartOptions, ScatterPoint, ScatterSeries } from '@umstack/core'

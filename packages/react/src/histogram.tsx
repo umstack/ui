@@ -1,10 +1,10 @@
 import { histogramView } from '@umstack/core'
-import type { HistogramOptions } from '@umstack/core'
+import type { ChartExportFormat, HistogramOptions } from '@umstack/core'
 import { ChartShapeFrame, type ShapeFigureProps } from './chart-shape-frame.js'
 import '@umstack/core/css/histogram'
 
 export interface HistogramProps extends HistogramOptions, ShapeFigureProps {
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
 /** Frequency or density histogram of continuous numeric observations. */

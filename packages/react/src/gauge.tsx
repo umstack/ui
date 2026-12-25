@@ -1,10 +1,10 @@
 import { gaugeView } from '@umstack/core'
-import type { GaugeOptions } from '@umstack/core'
+import type { ChartExportFormat, GaugeOptions } from '@umstack/core'
 import { ChartShapeFrame, type ShapeFigureProps } from './chart-shape-frame.js'
 import '@umstack/core/css/gauge'
 
 export interface GaugeProps extends GaugeOptions, ShapeFigureProps {
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
 /** Arc gauge with optional named threshold zones, target marker, native meter, and data table. */

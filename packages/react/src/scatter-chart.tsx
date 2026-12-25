@@ -1,10 +1,10 @@
 import { scatterChartView } from '@umstack/core'
-import type { ScatterChartOptions } from '@umstack/core'
+import type { ChartExportFormat, ScatterChartOptions } from '@umstack/core'
 import { ChartShapeFrame, type ShapeFigureProps } from './chart-shape-frame.js'
 import '@umstack/core/css/scatter-chart'
 
 export interface ScatterChartProps extends ScatterChartOptions, ShapeFigureProps {
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
 /** Two-dimensional numeric scatter plot with distinct marker shapes per series and zoom/pan support. */

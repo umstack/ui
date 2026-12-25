@@ -6,6 +6,7 @@
   import { FunnelChart } from '../src/funnel-chart.js'
   import { Treemap } from '../src/treemap.js'
   import { LiveChart } from '../src/live-chart.js'
+  import { InteractiveChart } from '../src/interactive-chart.js'
 
   let { initial }: { initial: ChartShapeTestProps } = $props()
   // svelte-ignore state_referenced_locally
@@ -23,6 +24,8 @@
   <FunnelChart {...current} />
 {:else if current.kind === 'treemap'}
   <Treemap {...current} />
+{:else if current.kind === 'interactive-chart'}
+  <InteractiveChart {...current} />
 {:else}
   <LiveChart {...current} />
 {/if}

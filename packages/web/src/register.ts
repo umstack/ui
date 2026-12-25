@@ -193,6 +193,7 @@ import { UmGauge } from './elements/um-gauge.js'
 import { UmFunnelChart } from './elements/um-funnel-chart.js'
 import { UmTreemap } from './elements/um-treemap.js'
 import { UmLiveChart } from './elements/um-live-chart.js'
+import { UmInteractiveChart } from './elements/um-interactive-chart.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 
 customElements.define('um-empty-state', UmEmptyState)
@@ -242,4 +243,5 @@ customElements.define('um-gauge', UmGauge)
 customElements.define('um-funnel-chart', UmFunnelChart)
 customElements.define('um-treemap', UmTreemap)
 customElements.define('um-live-chart', UmLiveChart)
+customElements.define('um-interactive-chart', UmInteractiveChart)
 customElements.define('um-natural-date-input', UmNaturalDateInput)

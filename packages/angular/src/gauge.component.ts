@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { gaugeView } from '@umstack/core'
-import type { ChartColor, ChartShapeLabels, ChartValue, ChartZoomOptions, GaugeZone } from '@umstack/core'
+import type { ChartColor, ChartExportFormat, ChartShapeLabels, ChartValue, GaugeZone } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
 import '@umstack/core/css/gauge'
 
@@ -22,8 +22,6 @@ export class UmGauge {
   readonly locale = input<string | undefined>(undefined)
   readonly formatValue = input<((value: number) => string) | undefined>(undefined)
   readonly labels = input<Partial<ChartShapeLabels> | undefined>(undefined)
-  readonly zoomable = input(false)
-  readonly zoomOptions = input<ChartZoomOptions | undefined>(undefined)
   readonly exportable = input(false)
   readonly exportFilename = input<string | undefined>(undefined)
   readonly value = input.required<ChartValue>()
@@ -37,7 +35,7 @@ export class UmGauge {
   readonly size = input<number | undefined>(undefined)
   readonly startAngle = input<number | undefined>(undefined)
   readonly endAngle = input<number | undefined>(undefined)
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
   protected readonly create = (id: string) =>
     gaugeView(readSignals({
@@ -47,8 +45,6 @@ export class UmGauge {
       locale: this.locale,
       formatValue: this.formatValue,
       labels: this.labels,
-      zoomable: this.zoomable,
-      zoomOptions: this.zoomOptions,
       exportable: this.exportable,
       exportFilename: this.exportFilename,
       value: this.value,

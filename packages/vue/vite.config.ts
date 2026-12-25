@@ -48,6 +48,7 @@ export default defineConfig({
         'funnel-chart': resolve(import.meta.dirname, 'src/funnel-chart.ts'),
         treemap: resolve(import.meta.dirname, 'src/treemap.ts'),
         'live-chart': resolve(import.meta.dirname, 'src/live-chart.ts'),
+        'interactive-chart': resolve(import.meta.dirname, 'src/interactive-chart.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

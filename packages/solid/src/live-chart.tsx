@@ -17,11 +17,9 @@ export function LiveChart(props: LiveChartProps) {
   )
   return (
     <ChartShapeFrame
-      create={(id, width, zoom, previousDomain) => liveChartView(props, id, width, zoom, previousDomain)}
+      create={(id, width, zoom, memory, paused) => liveChartView(props, id, width, zoom, memory, paused)}
       rest={rest}
-      paused={props.paused}
       onPausedChange={props.onPausedChange}
-      onExport={props.onExport}
     />
   )
 }

@@ -212,6 +212,7 @@ export { UmGauge } from './elements/um-gauge.js'
 export { UmFunnelChart } from './elements/um-funnel-chart.js'
 export { UmTreemap } from './elements/um-treemap.js'
 export { UmLiveChart } from './elements/um-live-chart.js'
+export { UmInteractiveChart } from './elements/um-interactive-chart.js'
 export type {
   ChartShapeLabels,
   ChartShapeOptions,

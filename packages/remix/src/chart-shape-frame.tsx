@@ -1,74 +1,53 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import {
-  ChartShapeController,
-  cls,
-  initialChartShapeState,
-  isZoomed,
-  zoomPercent,
-} from '@umstack/core'
-import type {
-  ChartShapeMark,
-  ChartShapeOptions,
-  ChartShapeView,
-  ChartTable,
-  ChartZoomViewport,
-} from '@umstack/core'
+import { ChartShapeController, chartToolbar, cls, initialChartShapeState, isPointShown } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeMark, ChartShapeView, ChartTable, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 
 export interface ShapeFigureProps {
   class?: string
   mix?: MixValue<HTMLElement>
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
-export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & { paused?: boolean; onPausedChange?: (paused: boolean) => void }>(
+export function chartShape<Props extends ShapeFigureProps & { onPausedChange?: (paused: boolean) => void }>(
   handle: Handle<Props>,
-  create: (options: Props, id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) => ChartShapeView,
+  create: (options: Props, id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView,
 ) {
   let state = initialChartShapeState
-  let previousDomain: readonly [number, number] | undefined
   let view = create(handle.props, handle.id)
-  if (view.domain) previousDomain = view.domain
   let controller: ChartShapeController | undefined
 
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    controller = new ChartShapeController(node, () => view, {
+    const current = new ChartShapeController(node, () => view, {
       onStateChange: next => {
         state = next
         if (!handle.signal.aborted) void handle.update()
       },
-      onPausedChange: paused => {
-        handle.props.onPausedChange?.(paused)
-      },
-      onExport: (format, filename) => {
-        handle.props.onExport?.(format, filename)
-      },
-    })
-    if (handle.props.paused !== undefined) controller.syncPaused(handle.props.paused)
+      onPausedChange: paused => handle.props.onPausedChange?.(paused),
+      onExport: (format, filename) => handle.props.onExport?.(format, filename),
+    }, state.paused)
+    controller = current
     signal.addEventListener('abort', () => {
-      controller?.dispose()
-      controller = undefined
+      current.dispose()
+      if (controller === current) controller = undefined
     }, { once: true })
   })
 
   return () => {
     const props = handle.props
-    if (props.paused !== undefined) controller?.syncPaused(props.paused)
-    view = create(props, handle.id, state.width, state.zoom, previousDomain)
-    if (view.domain) previousDomain = view.domain
-    controller?.syncZoomController()
+    view = create(props, handle.id, state.width, state.zoom, view.memory, state.paused)
+    // The controller may change the state again, which has to wait for this render.
+    handle.queueTask(() => controller?.sync())
 
     const point = view.point(state.index)
-    const active = state.active && view.count > 0
-    const zoomed = isZoomed(state.zoom)
-    const effectivePaused = props.paused ?? state.paused
-    const showToolbar = view.toolbar.zoomable || view.toolbar.exportable || view.toolbar.live
+    const active = isPointShown(view, state)
+    const toolbar = chartToolbar(view, state)
 
     return (
       <figure
         class={cls('chart', props.class)}
         data-type={view.type}
-        data-zoomable={view.toolbar.zoomable ? 'true' : undefined}
+        data-zoomable={view.toolbar.zoomable ? '' : undefined}
         aria-labelledby={view.titleId}
         aria-describedby={view.description ? view.descriptionId : undefined}
         mix={[bind, props.mix]}
@@ -77,33 +56,21 @@ export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & 
           <span class="chart-title" id={view.titleId}>{view.label}</span>
           {view.description && <span class="chart-description" id={view.descriptionId}>{view.description}</span>}
         </figcaption>
-        {showToolbar && (
-          <div class="chart-toolbar" role="toolbar" aria-label={view.label}>
-            {view.toolbar.live && (
+        {toolbar && (
+          <div class="chart-toolbar" role="group" aria-label={toolbar.name}>
+            {toolbar.actions.map(({ action, text, label, disabled }) => (
               <button
+                key={action}
                 type="button"
                 class="chart-action"
-                data-chart-action="toggle-pause"
-                aria-pressed={effectivePaused ? 'true' : 'false'}
+                data-chart-action={action}
+                aria-label={label}
+                aria-disabled={disabled ? 'true' : undefined}
               >
-                {effectivePaused ? view.toolbar.labels.resume : view.toolbar.labels.pause}
+                {text}
               </button>
-            )}
-            {view.toolbar.zoomable && (
-              <>
-                <button type="button" class="chart-action" data-chart-action="zoom-in" aria-label={view.toolbar.labels.zoomIn}>+</button>
-                <button type="button" class="chart-action" data-chart-action="zoom-out" aria-label={view.toolbar.labels.zoomOut} disabled={!zoomed}>−</button>
-                <button type="button" class="chart-action" data-chart-action="zoom-reset" disabled={!zoomed}>{view.toolbar.labels.zoomReset}</button>
-                {zoomed && <span class="chart-zoom-badge" aria-hidden="true">{zoomPercent(state.zoom)}%</span>}
-              </>
-            )}
-            {view.toolbar.exportable && (
-              <>
-                <button type="button" class="chart-action" data-chart-action="export-svg">{view.toolbar.labels.exportSvg}</button>
-                <button type="button" class="chart-action" data-chart-action="export-png">{view.toolbar.labels.exportPng}</button>
-                {view.table && <button type="button" class="chart-action" data-chart-action="export-csv">{view.toolbar.labels.exportCsv}</button>}
-              </>
-            )}
+            ))}
+            {toolbar.badges.map(text => <span key={`badge-${text}`} class="chart-badge">{text}</span>)}
           </div>
         )}
         <div class="chart-plot" dir="ltr">
@@ -121,8 +88,9 @@ export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & 
           )}
           <svg
             class="chart-image"
-            role="img"
-            aria-label={view.imageLabel}
+            role={view.imageHidden ? undefined : 'img'}
+            aria-label={view.imageHidden ? undefined : view.imageLabel}
+            aria-hidden={view.imageHidden ? 'true' : undefined}
             viewBox={view.viewBox}
             width={view.width}
             height={view.height}
@@ -142,14 +110,20 @@ export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & 
             ))}
             {renderMarks(view.marks)}
             {active && renderMarks(point.marks, 'point-')}
-            {view.axis.map(({ key, x, y, text, anchor }) => (
-              <text key={`axis-${key}`} class="chart-axis" x={x} y={y} text-anchor={anchor}>{text}</text>
+            {view.axis.map(({ key, x, y, text, anchor, role }) => (
+              <text key={`axis-${key}`} class="chart-axis" x={x} y={y} text-anchor={anchor} data-role={role}>{text}</text>
             ))}
             {view.shapeLabels.map(({ key, x, y, text, anchor, role }) => (
               <text key={`label-${key}`} class="chart-shape-label" data-role={role} x={x} y={y} text-anchor={anchor}>{text}</text>
             ))}
           </svg>
           {view.empty && <p class="chart-empty">{view.empty}</p>}
+          {view.center && !active && (
+            <div class="chart-center" aria-hidden="true">
+              <span class="chart-center-value">{view.center.value}</span>
+              <span class="chart-center-label">{view.center.label}</span>
+            </div>
+          )}
           <input
             key="cursor"
             class="chart-cursor"
@@ -159,7 +133,8 @@ export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & 
             max={view.lastIndex}
             step={1}
             value={String(Math.min(state.index, view.lastIndex))}
-            tabIndex={view.count > 0 ? undefined : -1}
+            tabIndex={view.explorable && view.count > 0 ? undefined : -1}
+            aria-hidden={view.explorable ? undefined : 'true'}
             aria-label={view.exploreLabel}
             aria-valuetext={point.valueText}
           />
@@ -189,7 +164,7 @@ export function chartShape<Props extends ChartShapeOptions & ShapeFigureProps & 
           </ul>
         )}
         {view.table && dataTable(view.tableLabel, view.table)}
-        <p class="chart-live-status" role="status" aria-live="polite">{state.announcement}</p>
+        <p class="chart-live-status" role="status" data-failed={state.failed ? '' : undefined}>{state.announcement}</p>
       </figure>
     )
   }

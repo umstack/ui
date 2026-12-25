@@ -6,22 +6,19 @@ import {
   ElementRef,
   Injectable,
   afterNextRender,
+  afterRenderEffect,
   computed,
-  effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
-import {
-  ChartShapeController,
-  initialChartShapeState,
-  isZoomed,
-  zoomPercent,
-} from '@umstack/core'
-import type { ChartShapeState, ChartShapeView, ChartZoomViewport } from '@umstack/core'
+import { ChartShapeController, chartToolbar, initialChartShapeState, isPointShown } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeState, ChartShapeView, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 
 @Injectable({ providedIn: 'root' })
 class ChartShapeIdGenerator {
@@ -49,7 +46,7 @@ class ChartShapeIdGenerator {
       #root
       class="chart"
       [attr.data-type]="view().type"
-      [attr.data-zoomable]="view().toolbar.zoomable ? 'true' : null"
+      [attr.data-zoomable]="view().toolbar.zoomable ? '' : null"
       [attr.aria-labelledby]="view().titleId"
       [attr.aria-describedby]="view().description ? view().descriptionId : null"
     >
@@ -59,30 +56,19 @@ class ChartShapeIdGenerator {
           <span class="chart-description" [id]="view().descriptionId">{{ view().description }}</span>
         }
       </figcaption>
-      @if (showToolbar()) {
-        <div class="chart-toolbar" role="toolbar" [attr.aria-label]="view().label">
-          @if (view().toolbar.live) {
+      @if (toolbar(); as bar) {
+        <div class="chart-toolbar" role="group" [attr.aria-label]="bar.name">
+          @for (item of bar.actions; track item.action) {
             <button
               type="button"
               class="chart-action"
-              data-chart-action="toggle-pause"
-              [attr.aria-pressed]="effectivePaused() ? 'true' : 'false'"
-            >{{ effectivePaused() ? view().toolbar.labels.resume : view().toolbar.labels.pause }}</button>
+              [attr.data-chart-action]="item.action"
+              [attr.aria-label]="item.label ?? null"
+              [attr.aria-disabled]="item.disabled ? 'true' : null"
+            >{{ item.text }}</button>
           }
-          @if (view().toolbar.zoomable) {
-            <button type="button" class="chart-action" data-chart-action="zoom-in" [attr.aria-label]="view().toolbar.labels.zoomIn">+</button>
-            <button type="button" class="chart-action" data-chart-action="zoom-out" [attr.aria-label]="view().toolbar.labels.zoomOut" [disabled]="!zoomed()">−</button>
-            <button type="button" class="chart-action" data-chart-action="zoom-reset" [disabled]="!zoomed()">{{ view().toolbar.labels.zoomReset }}</button>
-            @if (zoomed()) {
-              <span class="chart-zoom-badge" aria-hidden="true">{{ zoomPct() }}%</span>
-            }
-          }
-          @if (view().toolbar.exportable) {
-            <button type="button" class="chart-action" data-chart-action="export-svg">{{ view().toolbar.labels.exportSvg }}</button>
-            <button type="button" class="chart-action" data-chart-action="export-png">{{ view().toolbar.labels.exportPng }}</button>
-            @if (view().table) {
-              <button type="button" class="chart-action" data-chart-action="export-csv">{{ view().toolbar.labels.exportCsv }}</button>
-            }
+          @for (text of bar.badges; track text) {
+            <span class="chart-badge">{{ text }}</span>
           }
         </div>
       }
@@ -99,8 +85,9 @@ class ChartShapeIdGenerator {
         }
         <svg
           class="chart-image"
-          role="img"
-          [attr.aria-label]="view().imageLabel"
+          [attr.role]="view().imageHidden ? null : 'img'"
+          [attr.aria-label]="view().imageHidden ? null : view().imageLabel"
+          [attr.aria-hidden]="view().imageHidden ? 'true' : null"
           [attr.viewBox]="view().viewBox"
           [attr.width]="view().width"
           [attr.height]="view().height"
@@ -125,7 +112,7 @@ class ChartShapeIdGenerator {
             <ng-container [ngTemplateOutlet]="paths" [ngTemplateOutletContext]="{ $implicit: point().marks }" />
           }
           @for (label of view().axis; track label.key) {
-            <text class="chart-axis" [attr.x]="label.x" [attr.y]="label.y" [attr.text-anchor]="label.anchor">{{ label.text }}</text>
+            <text class="chart-axis" [attr.data-role]="label.role ?? null" [attr.x]="label.x" [attr.y]="label.y" [attr.text-anchor]="label.anchor">{{ label.text }}</text>
           }
           @for (label of view().shapeLabels; track label.key) {
             <text class="chart-shape-label" [attr.data-role]="label.role ?? null" [attr.x]="label.x" [attr.y]="label.y" [attr.text-anchor]="label.anchor">{{ label.text }}</text>
@@ -133,6 +120,12 @@ class ChartShapeIdGenerator {
         </svg>
         @if (view().empty) {
           <p class="chart-empty">{{ view().empty }}</p>
+        }
+        @if (!active() && view().center; as center) {
+          <div class="chart-center" aria-hidden="true">
+            <span class="chart-center-value">{{ center.value }}</span>
+            <span class="chart-center-label">{{ center.label }}</span>
+          </div>
         }
         <input
           class="chart-cursor"
@@ -142,7 +135,8 @@ class ChartShapeIdGenerator {
           step="1"
           [max]="view().lastIndex"
           [value]="cursorValue()"
-          [attr.tabindex]="view().count > 0 ? null : -1"
+          [attr.tabindex]="view().explorable && view().count > 0 ? null : -1"
+          [attr.aria-hidden]="view().explorable ? null : 'true'"
           [attr.aria-label]="view().exploreLabel"
           [attr.aria-valuetext]="point().valueText"
         />
@@ -202,61 +196,49 @@ class ChartShapeIdGenerator {
           </div>
         </details>
       }
-      <p class="chart-live-status" role="status" aria-live="polite">{{ state().announcement }}</p>
+      <p class="chart-live-status" role="status" [attr.data-failed]="state().failed ? '' : null">{{ state().announcement }}</p>
     </figure>
   `,
 })
 export class UmChartShapeFrame {
-  readonly create = input.required<(id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) => ChartShapeView>()
-  readonly paused = input<boolean | undefined>(undefined)
+  readonly create = input.required<(id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView>()
   readonly pausedChange = output<boolean>()
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
   private readonly id = inject(ChartShapeIdGenerator).next()
   private readonly root = viewChild.required<ElementRef<HTMLElement>>('root')
   protected readonly state = signal<ChartShapeState>(initialChartShapeState)
-  private previousDomain: readonly [number, number] | undefined
   private controller: ChartShapeController | undefined
 
-  protected readonly view = computed(() => {
-    const current = this.state()
-    const next = this.create()(this.id, current.width, current.zoom, this.previousDomain)
-    if (next.domain) this.previousDomain = next.domain
-    return next
-  })
+  // Reading a value moves through `state` on every pointer event; only these fields change the drawing.
+  private readonly width = computed(() => this.state().width)
+  private readonly zoom = computed(() => this.state().zoom)
+  private readonly paused = computed(() => this.state().paused)
+  protected readonly view = linkedSignal<string, ChartShapeView>({
+    source: () => this.id,
+    computation: (id, previous) => this.create()(id, this.width(), this.zoom(), previous?.value.memory, this.paused()),
+  }).asReadonly()
   protected readonly point = computed(() => this.view().point(this.state().index))
-  protected readonly active = computed(() => this.state().active && this.view().count > 0)
+  protected readonly active = computed(() => isPointShown(this.view(), this.state()))
   protected readonly cursorValue = computed(() => Math.min(this.state().index, this.view().lastIndex))
-  protected readonly zoomed = computed(() => isZoomed(this.state().zoom))
-  protected readonly zoomPct = computed(() => zoomPercent(this.state().zoom))
-  protected readonly effectivePaused = computed(() => this.paused() ?? this.state().paused)
-  protected readonly showToolbar = computed(() => {
-    const t = this.view().toolbar
-    return t.zoomable || t.exportable || t.live
-  })
+  protected readonly toolbar = computed(() => chartToolbar(this.view(), this.state()))
 
   constructor() {
     const destroyRef = inject(DestroyRef)
-    effect(() => {
-      void this.view()
-      this.controller?.syncZoomController()
-    })
-    effect(() => {
-      const nextPaused = this.paused()
-      if (nextPaused !== undefined) this.controller?.syncPaused(nextPaused)
-    })
     afterNextRender(() => {
       this.controller = new ChartShapeController(this.root().nativeElement, () => this.view(), {
         onStateChange: state => this.state.set(state),
         onPausedChange: paused => this.pausedChange.emit(paused),
         onExport: (format, filename) => this.chartExport.emit({ format, filename }),
       })
-      const initialPaused = this.paused()
-      if (initialPaused !== undefined) this.controller.syncPaused(initialPaused)
       destroyRef.onDestroy(() => {
         this.controller?.dispose()
         this.controller = undefined
       })
+    })
+    afterRenderEffect(() => {
+      this.view()
+      untracked(() => this.controller?.sync())
     })
   }
 }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { histogramView } from '@umstack/core'
-import type { ChartColor, ChartShapeLabels, ChartValue, ChartZoomOptions, ChartZoomViewport, HistogramBinRule } from '@umstack/core'
+import type { ChartColor, ChartExportFormat, ChartShapeLabels, ChartValue, ChartZoomOptions, ChartZoomViewport, HistogramBinRule } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
 import '@umstack/core/css/histogram'
 
@@ -34,7 +34,7 @@ export class UmHistogram {
   readonly density = input(false)
   readonly color = input<ChartColor | undefined>(undefined)
   readonly height = input<number | undefined>(undefined)
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
   protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport) =>
     histogramView(readSignals({

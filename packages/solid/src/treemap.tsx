@@ -9,7 +9,7 @@ export type TreemapProps = TreemapOptions & ShapeFigureProps
 /** Proportional squarified treemap with group textures, 2D keyboard navigation, and zoom/export. */
 export function Treemap(props: TreemapProps) {
   const rest = omit(props, 'items', 'height')
-  return <ChartShapeFrame create={(id, width, zoom) => treemapView(props, id, width, zoom)} rest={rest} onExport={props.onExport} />
+  return <ChartShapeFrame create={(id, width, zoom) => treemapView(props, id, width, zoom)} rest={rest} />
 }
 
 export type { TreemapItem, TreemapOptions } from '@umstack/core'

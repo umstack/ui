@@ -1,13 +1,8 @@
-import { createMemo, createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import {
-  ChartShapeController,
-  cls,
-  initialChartShapeState,
-  isZoomed,
-  zoomPercent,
-} from '@umstack/core'
+import { ChartShapeController, chartToolbar, cls, initialChartShapeState, isPointShown } from '@umstack/core'
 import type {
+  ChartExportFormat,
   ChartShapeKey,
   ChartShapeMark,
   ChartShapeOptions,
@@ -15,6 +10,8 @@ import type {
   ChartShapeView,
   ChartTable,
   ChartZoomViewport,
+  ChartZoomableOptions,
+  LiveChartMemory,
 } from '@umstack/core'
 
 export type ShapeFigureProps = Omit<
@@ -22,15 +19,13 @@ export type ShapeFigureProps = Omit<
   'children' | 'class' | 'color' | 'ref' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'
 > & {
   class?: string
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
 export function ChartShapeFrame(props: {
-  create: (id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) => ChartShapeView
-  rest: ChartShapeOptions & ShapeFigureProps
-  paused?: boolean
+  create: (id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView
+  rest: Omit<ChartShapeOptions & ChartZoomableOptions, 'labels'> & { labels?: unknown } & ShapeFigureProps
   onPausedChange?: (paused: boolean) => void
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
 }) {
   const id = createUniqueId()
   const attributes = omit(
@@ -39,43 +34,29 @@ export function ChartShapeFrame(props: {
     'zoomable', 'zoomOptions', 'exportable', 'exportFilename', 'class', 'onExport',
   )
   const [state, setState] = createSignal<ChartShapeState>(initialChartShapeState)
-  let previousDomain: readonly [number, number] | undefined
-  let controller: ChartShapeController | undefined
-
-  const view = createMemo(() => {
-    const current = state()
-    const next = props.create(id, current.width, current.zoom, previousDomain)
-    if (next.domain) previousDomain = next.domain
-    return next
-  })
+  // Reading a value moves through `state` on every pointer event; only these fields change the drawing.
+  const width = createMemo(() => state().width)
+  const zoom = createMemo(() => state().zoom)
+  const paused = createMemo(() => state().paused)
+  const view = createMemo<ChartShapeView>(previous => props.create(id, width(), zoom(), previous?.memory, paused()))
   const point = createMemo(() => view().point(state().index))
-  const active = createMemo(() => state().active && view().count > 0)
-  const zoomed = createMemo(() => isZoomed(state().zoom))
-  const effectivePaused = createMemo(() => props.paused ?? state().paused)
-  const showToolbar = createMemo(() => {
-    const t = view().toolbar
-    return t.zoomable || t.exportable || t.live
-  })
+  const active = createMemo(() => isPointShown(view(), state()))
+  const toolbar = createMemo(() => chartToolbar(view(), state()))
 
   let root!: HTMLElement
+  let controller: ChartShapeController | undefined
   onSettled(() => {
     controller = untrack(() => new ChartShapeController(root, () => untrack(view), {
       onStateChange: next => { setState(next) },
-      onPausedChange: paused => props.onPausedChange?.(paused),
-      onExport: (format, filename) => props.onExport?.(format, filename),
+      onPausedChange: next => props.onPausedChange?.(next),
+      onExport: (format, filename) => props.rest.onExport?.(format, filename),
     }))
-    if (props.paused !== undefined) controller.syncPaused(props.paused)
     return () => {
       controller?.dispose()
       controller = undefined
     }
   })
-
-  onSettled(() => {
-    void view()
-    controller?.syncZoomController()
-    if (props.paused !== undefined) controller?.syncPaused(props.paused)
-  })
+  createEffect(view, () => { controller?.sync() })
 
   return (
     <figure
@@ -83,7 +64,7 @@ export function ChartShapeFrame(props: {
       ref={node => { root = node }}
       class={cls('chart', props.rest.class)}
       data-type={view().type}
-      data-zoomable={view().toolbar.zoomable ? 'true' : undefined}
+      data-zoomable={view().toolbar.zoomable ? '' : undefined}
       aria-labelledby={view().titleId}
       aria-describedby={view().description ? view().descriptionId : undefined}
     >
@@ -93,34 +74,25 @@ export function ChartShapeFrame(props: {
           <span class="chart-description" id={view().descriptionId}>{view().description}</span>
         </Show>
       </figcaption>
-      <Show when={showToolbar()}>
-        <div class="chart-toolbar" role="toolbar" aria-label={view().label}>
-          <Show when={view().toolbar.live}>
-            <button
-              type="button"
-              class="chart-action"
-              data-chart-action="toggle-pause"
-              aria-pressed={effectivePaused() ? 'true' : 'false'}
-            >
-              {effectivePaused() ? view().toolbar.labels.resume : view().toolbar.labels.pause}
-            </button>
-          </Show>
-          <Show when={view().toolbar.zoomable}>
-            <button type="button" class="chart-action" data-chart-action="zoom-in" aria-label={view().toolbar.labels.zoomIn}>+</button>
-            <button type="button" class="chart-action" data-chart-action="zoom-out" aria-label={view().toolbar.labels.zoomOut} disabled={!zoomed()}>−</button>
-            <button type="button" class="chart-action" data-chart-action="zoom-reset" disabled={!zoomed()}>{view().toolbar.labels.zoomReset}</button>
-            <Show when={zoomed()}>
-              <span class="chart-zoom-badge" aria-hidden="true">{zoomPercent(state().zoom)}%</span>
-            </Show>
-          </Show>
-          <Show when={view().toolbar.exportable}>
-            <button type="button" class="chart-action" data-chart-action="export-svg">{view().toolbar.labels.exportSvg}</button>
-            <button type="button" class="chart-action" data-chart-action="export-png">{view().toolbar.labels.exportPng}</button>
-            <Show when={view().table}>
-              <button type="button" class="chart-action" data-chart-action="export-csv">{view().toolbar.labels.exportCsv}</button>
-            </Show>
-          </Show>
-        </div>
+      <Show when={toolbar()}>
+        {bar => (
+          <div class="chart-toolbar" role="group" aria-label={bar().name}>
+            <For each={bar().actions} keyed={item => item.action}>
+              {item => (
+                <button
+                  type="button"
+                  class="chart-action"
+                  data-chart-action={item().action}
+                  aria-label={item().label}
+                  aria-disabled={item().disabled ? 'true' : undefined}
+                >
+                  {item().text}
+                </button>
+              )}
+            </For>
+            <For each={bar().badges} keyed={false}>{text => <span class="chart-badge">{text()}</span>}</For>
+          </div>
+        )}
       </Show>
       <div class="chart-plot" dir="ltr">
         <Show when={view().meter}>
@@ -139,8 +111,9 @@ export function ChartShapeFrame(props: {
         </Show>
         <svg
           class="chart-image"
-          role="img"
-          aria-label={view().imageLabel}
+          role={view().imageHidden ? undefined : 'img'}
+          aria-label={view().imageHidden ? undefined : view().imageLabel}
+          aria-hidden={view().imageHidden ? 'true' : undefined}
           viewBox={view().viewBox}
           width={view().width}
           height={view().height}
@@ -163,13 +136,21 @@ export function ChartShapeFrame(props: {
           <ShapeMarks marks={view().marks} />
           <Show when={active()}><ShapeMarks marks={point().marks} /></Show>
           <For each={view().axis}>
-            {label => <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>}
+            {label => <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor} data-role={label.role}>{label.text}</text>}
           </For>
           <For each={view().shapeLabels}>
             {label => <text class="chart-shape-label" data-role={label.role} x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>}
           </For>
         </svg>
         <Show when={view().empty}><p class="chart-empty">{view().empty}</p></Show>
+        <Show when={!active() && view().center}>
+          {center => (
+            <div class="chart-center" aria-hidden="true">
+              <span class="chart-center-value">{center().value}</span>
+              <span class="chart-center-label">{center().label}</span>
+            </div>
+          )}
+        </Show>
         <input
           class="chart-cursor"
           type="range"
@@ -178,7 +159,8 @@ export function ChartShapeFrame(props: {
           max={view().lastIndex}
           step={1}
           value={Math.min(state().index, view().lastIndex)}
-          tabindex={view().count > 0 ? undefined : -1}
+          tabindex={view().explorable && view().count > 0 ? undefined : -1}
+          aria-hidden={view().explorable ? undefined : 'true'}
           aria-label={view().exploreLabel}
           aria-valuetext={point().valueText}
         />
@@ -199,7 +181,7 @@ export function ChartShapeFrame(props: {
       </div>
       <Show when={view().legend.length > 0}><ShapeLegend items={view().legend} /></Show>
       <Show when={view().table}>{table => <ShapeDataTable label={view().tableLabel} table={table()} />}</Show>
-      <p class="chart-live-status" role="status" aria-live="polite">{state().announcement}</p>
+      <p class="chart-live-status" role="status" data-failed={state().failed ? '' : undefined}>{state().announcement}</p>
     </figure>
   )
 }

@@ -26,24 +26,18 @@
     line-height: 1.25;
     cursor: pointer;
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled="true"]) {
       background: var(--um-default-100);
     }
 
-    &:disabled {
+    /* Not `disabled`: the button that was just pressed would lose the focus. */
+    &[aria-disabled="true"] {
       opacity: 0.5;
       cursor: not-allowed;
     }
-
-    &[aria-pressed="true"] {
-      border-color: var(--um-primary);
-      background: var(--um-primary-50);
-      color: var(--um-primary);
-    }
   }
 
-  .chart-zoom-badge,
-  .chart-live-badge {
+  .chart-badge {
     display: inline-flex;
     align-items: center;
     padding-block: 0.125rem;
@@ -56,11 +50,17 @@
   }
 
   .chart-live-status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    margin: 0;
+
+    &:not([data-failed]) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    /* A download that does not start leaves no other trace on the screen. */
+    &[data-failed] { color: var(--um-danger); }
   }
 
   .chart-meter-native {
@@ -86,8 +86,9 @@
     }
   }
 
-  .chart[data-zoomable="true"] .chart-plot {
-    touch-action: none;
+  /* One finger still scrolls the page (`pan-y` in chart.css). Dragging must not select the labels. */
+  .chart[data-zoomable] .chart-image {
+    user-select: none;
   }
 
   .chart-mark {
@@ -104,11 +105,11 @@
       stroke-linejoin: round;
       paint-order: stroke;
     }
-    &[data-kind="target"] {
-      fill: none;
+    .chart[data-type="gauge"] &[data-kind="target"] {
       stroke: var(--um-foreground);
       stroke-width: 2.5;
       stroke-linecap: round;
+      stroke-dasharray: none;
     }
     &:is([data-kind="stage"], [data-kind="tile"]) {
       fill: var(--chart-color, var(--um-chart-1));
@@ -185,10 +186,13 @@
       background: ButtonFace;
       color: ButtonText;
     }
-    .chart-action[aria-pressed="true"] {
-      border-color: Highlight;
-      background: Highlight;
-      color: HighlightText;
+    .chart-action[aria-disabled="true"] {
+      border-color: GrayText;
+      color: GrayText;
+      opacity: 1;
+    }
+    .chart-live-status[data-failed] {
+      color: CanvasText;
     }
     .chart-mark {
       &[data-kind="track"] {
@@ -203,9 +207,6 @@
       &[data-kind="needle"] {
         fill: Highlight;
         stroke: Canvas;
-      }
-      &[data-kind="target"] {
-        stroke: Highlight;
       }
     }
     .chart-shape-label {

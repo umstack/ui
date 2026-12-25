@@ -376,6 +376,10 @@
       "types": "./dist/live-chart.d.ts",
       "import": "./dist/live-chart.js"
     },
+    "./interactive-chart": {
+      "types": "./dist/interactive-chart.d.ts",
+      "import": "./dist/interactive-chart.js"
+    },
     "./natural-date-input": {
       "types": "./dist/natural-date-input.d.ts",
       "import": "./dist/natural-date-input.js"

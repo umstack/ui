@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { scatterChartView } from '@umstack/core'
-import type { ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, ScatterSeries } from '@umstack/core'
+import type { ChartExportFormat, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, ScatterSeries } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
 import '@umstack/core/css/scatter-chart'
 
@@ -36,7 +36,7 @@ export class UmScatterChart {
   readonly yMin = input<number | undefined>(undefined)
   readonly yMax = input<number | undefined>(undefined)
   readonly height = input<number | undefined>(undefined)
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
   protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport) =>
     scatterChartView(readSignals({

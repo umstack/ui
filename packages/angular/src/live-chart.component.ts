@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core'
 import { liveChartView } from '@umstack/core'
-import type { ChartSeries, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport } from '@umstack/core'
+import type { ChartExportFormat, ChartSeries, ChartShapeLabels, ChartZoomOptions, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 import { UmChartShapeFrame, readSignals } from './chart-shape-frame.js'
 import '@umstack/core/css/live-chart'
 
@@ -13,7 +13,7 @@ export type { LiveChartOptions } from '@umstack/core'
   imports: [UmChartShapeFrame],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<um-chart-shape-frame [create]="create" [paused]="paused()" (pausedChange)="pausedChange.emit($event)" (chartExport)="chartExport.emit($event)" />`,
+  template: `<um-chart-shape-frame [create]="create" (pausedChange)="pausedChange.emit($event)" (chartExport)="chartExport.emit($event)" />`,
 })
 export class UmLiveChart {
   readonly label = input.required<string>()
@@ -39,9 +39,9 @@ export class UmLiveChart {
   readonly gutterWidth = input<number | undefined>(undefined)
   readonly height = input<number | undefined>(undefined)
   readonly pausedChange = output<boolean>()
-  readonly chartExport = output<{ format: 'svg' | 'png' | 'csv'; filename: string }>()
+  readonly chartExport = output<{ format: ChartExportFormat; filename: string }>()
 
-  protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) =>
+  protected readonly create = (id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, pausedHere?: boolean) =>
     liveChartView(readSignals({
       label: this.label,
       description: this.description,
@@ -65,5 +65,5 @@ export class UmLiveChart {
       pendingCount: this.pendingCount,
       gutterWidth: this.gutterWidth,
       height: this.height,
-    }), id, width, zoom, previousDomain)
+    }), id, width, zoom, memory, pausedHere)
 }

@@ -7,6 +7,7 @@ import { Gauge } from '../src/gauge.js'
 import { FunnelChart } from '../src/funnel-chart.js'
 import { Treemap } from '../src/treemap.js'
 import { LiveChart } from '../src/live-chart.js'
+import { InteractiveChart } from '../src/interactive-chart.js'
 
 const components = {
   histogram: Histogram,
@@ -15,6 +16,7 @@ const components = {
   'funnel-chart': FunnelChart,
   treemap: Treemap,
   'live-chart': LiveChart,
+  'interactive-chart': InteractiveChart,
 }
 
 chartShapesContract('Solid', ({ kind, ...initial }, container) => {

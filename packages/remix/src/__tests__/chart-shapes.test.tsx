@@ -8,6 +8,7 @@ import { Gauge } from '../gauge.js'
 import { FunnelChart } from '../funnel-chart.js'
 import { Treemap } from '../treemap.js'
 import { LiveChart } from '../live-chart.js'
+import { InteractiveChart } from '../interactive-chart.js'
 
 const node = (props: ChartShapeTestProps) => {
   switch (props.kind) {
@@ -17,6 +18,7 @@ const node = (props: ChartShapeTestProps) => {
     case 'funnel-chart': { const { kind, ...rest } = props; return <FunnelChart {...rest} /> }
     case 'treemap': { const { kind, ...rest } = props; return <Treemap {...rest} /> }
     case 'live-chart': { const { kind, ...rest } = props; return <LiveChart {...rest} /> }
+    case 'interactive-chart': { const { kind, ...rest } = props; return <InteractiveChart {...rest} /> }
   }
 }
 

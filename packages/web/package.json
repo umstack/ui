@@ -383,6 +383,10 @@
       "types": "./dist/elements/um-live-chart.d.ts",
       "import": "./dist/elements/um-live-chart.js"
     },
+    "./interactive-chart": {
+      "types": "./dist/elements/um-interactive-chart.d.ts",
+      "import": "./dist/elements/um-interactive-chart.js"
+    },
     "./natural-date-input": {
       "types": "./dist/elements/um-natural-date-input.d.ts",
       "import": "./dist/elements/um-natural-date-input.js"

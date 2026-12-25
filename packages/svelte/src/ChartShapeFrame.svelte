@@ -1,48 +1,41 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import type { HTMLAttributes } from 'svelte/elements'
-  import { ChartShapeController, cls, initialChartShapeState, isZoomed, zoomPercent } from '@umstack/core'
-  import type { ChartShapeMark, ChartShapeState, ChartShapeView, ChartZoomViewport } from '@umstack/core'
+  import { ChartShapeController, chartToolbar, cls, initialChartShapeState, isPointShown } from '@umstack/core'
+  import type {
+    ChartExportFormat, ChartShapeMark, ChartShapeState, ChartShapeView, ChartZoomViewport, LiveChartMemory,
+  } from '@umstack/core'
 
   let {
     create,
-    paused,
     onPausedChange,
     onExport,
     class: className,
     ...rest
   }: HTMLAttributes<HTMLElement> & {
-    create: (id: string, width?: number, zoom?: ChartZoomViewport, previousDomain?: readonly [number, number]) => ChartShapeView
-    paused?: boolean
+    create: (id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory, paused?: boolean) => ChartShapeView
     onPausedChange?: (paused: boolean) => void
-    onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+    onExport?: (format: ChartExportFormat, filename: string) => void
   } = $props()
 
   const id = $props.id()
   let root: HTMLElement
   let chart = $state.raw<ChartShapeState>(initialChartShapeState)
-  let previousDomain: readonly [number, number] | undefined
+  let memory: LiveChartMemory | undefined
   let controller: ChartShapeController | undefined
 
+  // Reading a value moves through the state on every pointer event; only these fields change the drawing.
+  const width = $derived(chart.width)
+  const zoom = $derived(chart.zoom)
+  const paused = $derived(chart.paused)
   const view = $derived.by(() => {
-    const next = create(id, chart.width, chart.zoom, previousDomain)
-    if (next.domain) previousDomain = next.domain
+    const next = create(id, width, zoom, memory, paused)
+    memory = next.memory
     return next
   })
   const point = $derived(view.point(chart.index))
-  const active = $derived(chart.active && view.count > 0)
-  const zoomed = $derived(isZoomed(chart.zoom))
-  const effectivePaused = $derived(paused ?? chart.paused)
-  const showToolbar = $derived(view.toolbar.zoomable || view.toolbar.exportable || view.toolbar.live)
-
-  $effect(() => {
-    void view
-    controller?.syncZoomController()
-  })
-
-  $effect(() => {
-    if (paused !== undefined) controller?.syncPaused(paused)
-  })
+  const active = $derived(isPointShown(view, chart))
+  const toolbar = $derived(chartToolbar(view, chart))
 
   onMount(() => {
     controller = new ChartShapeController(root, () => view, {
@@ -50,11 +43,14 @@
       onPausedChange: next => onPausedChange?.(next),
       onExport: (format, filename) => onExport?.(format, filename),
     })
-    if (paused !== undefined) controller.syncPaused(paused)
     return () => {
       controller?.dispose()
       controller = undefined
     }
+  })
+  $effect(() => {
+    void view
+    untrack(() => controller?.sync())
   })
 </script>
 
@@ -77,7 +73,7 @@
   bind:this={root}
   class={cls('chart', className as string | undefined)}
   data-type={view.type}
-  data-zoomable={view.toolbar.zoomable ? 'true' : undefined}
+  data-zoomable={view.toolbar.zoomable ? '' : undefined}
   aria-labelledby={view.titleId}
   aria-describedby={view.description ? view.descriptionId : undefined}
 >
@@ -85,27 +81,18 @@
     <span class="chart-title" id={view.titleId}>{view.label}</span>
     {#if view.description}<span class="chart-description" id={view.descriptionId}>{view.description}</span>{/if}
   </figcaption>
-  {#if showToolbar}
-    <div class="chart-toolbar" role="toolbar" aria-label={view.label}>
-      {#if view.toolbar.live}
+  {#if toolbar}
+    <div class="chart-toolbar" role="group" aria-label={toolbar.name}>
+      {#each toolbar.actions as { action, text, label, disabled } (action)}
         <button
           type="button"
           class="chart-action"
-          data-chart-action="toggle-pause"
-          aria-pressed={effectivePaused ? 'true' : 'false'}
-        >{effectivePaused ? view.toolbar.labels.resume : view.toolbar.labels.pause}</button>
-      {/if}
-      {#if view.toolbar.zoomable}
-        <button type="button" class="chart-action" data-chart-action="zoom-in" aria-label={view.toolbar.labels.zoomIn}>+</button>
-        <button type="button" class="chart-action" data-chart-action="zoom-out" aria-label={view.toolbar.labels.zoomOut} disabled={!zoomed}>−</button>
-        <button type="button" class="chart-action" data-chart-action="zoom-reset" disabled={!zoomed}>{view.toolbar.labels.zoomReset}</button>
-        {#if zoomed}<span class="chart-zoom-badge" aria-hidden="true">{zoomPercent(chart.zoom)}%</span>{/if}
-      {/if}
-      {#if view.toolbar.exportable}
-        <button type="button" class="chart-action" data-chart-action="export-svg">{view.toolbar.labels.exportSvg}</button>
-        <button type="button" class="chart-action" data-chart-action="export-png">{view.toolbar.labels.exportPng}</button>
-        {#if view.table}<button type="button" class="chart-action" data-chart-action="export-csv">{view.toolbar.labels.exportCsv}</button>{/if}
-      {/if}
+          data-chart-action={action}
+          aria-label={label}
+          aria-disabled={disabled || undefined}
+        >{text}</button>
+      {/each}
+      {#each toolbar.badges as text (text)}<span class="chart-badge">{text}</span>{/each}
     </div>
   {/if}
   <div class="chart-plot" dir="ltr">
@@ -121,8 +108,9 @@
     {/if}
     <svg
       class="chart-image"
-      role="img"
-      aria-label={view.imageLabel}
+      role={view.imageHidden ? undefined : 'img'}
+      aria-label={view.imageHidden ? undefined : view.imageLabel}
+      aria-hidden={view.imageHidden || undefined}
       viewBox={view.viewBox}
       width={view.width}
       height={view.height}
@@ -143,13 +131,19 @@
       {@render paths(view.marks)}
       {#if active}{@render paths(point.marks)}{/if}
       {#each view.axis as label (label.key)}
-        <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>
+        <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor} data-role={label.role}>{label.text}</text>
       {/each}
       {#each view.shapeLabels as label (label.key)}
         <text class="chart-shape-label" data-role={label.role} x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>
       {/each}
     </svg>
     {#if view.empty}<p class="chart-empty">{view.empty}</p>{/if}
+    {#if view.center && !active}
+      <div class="chart-center" aria-hidden="true">
+        <span class="chart-center-value">{view.center.value}</span>
+        <span class="chart-center-label">{view.center.label}</span>
+      </div>
+    {/if}
     <input
       class="chart-cursor"
       type="range"
@@ -158,7 +152,8 @@
       max={view.lastIndex}
       step={1}
       value={Math.min(chart.index, view.lastIndex)}
-      tabindex={view.count > 0 ? undefined : -1}
+      tabindex={view.explorable && view.count > 0 ? undefined : -1}
+      aria-hidden={view.explorable ? undefined : true}
       aria-label={view.exploreLabel}
       aria-valuetext={point.valueText}
     />
@@ -208,5 +203,5 @@
       </div>
     </details>
   {/if}
-  <p class="chart-live-status" role="status" aria-live="polite">{chart.announcement}</p>
+  <p class="chart-live-status" role="status" data-failed={chart.failed ? '' : undefined}>{chart.announcement}</p>
 </figure>

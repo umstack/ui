@@ -9,7 +9,7 @@ export type FunnelChartProps = FunnelChartOptions & ShapeFigureProps
 /** Process funnel chart with proportional stages, textures, step conversion, and data table. */
 export function FunnelChart(props: FunnelChartProps) {
   const rest = omit(props, 'stages', 'height', 'showPercentages')
-  return <ChartShapeFrame create={(id, width) => funnelChartView(props, id, width)} rest={rest} onExport={props.onExport} />
+  return <ChartShapeFrame create={(id, width) => funnelChartView(props, id, width)} rest={rest} />
 }
 
 export type { FunnelChartOptions, FunnelStage } from '@umstack/core'

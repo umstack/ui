@@ -86,4 +86,5 @@ declare module '@umstack/core/css/gauge';
 declare module '@umstack/core/css/funnel-chart';
 declare module '@umstack/core/css/treemap';
 declare module '@umstack/core/css/live-chart';
+declare module '@umstack/core/css/interactive-chart';
 declare module '@umstack/core/css/natural-date-input';

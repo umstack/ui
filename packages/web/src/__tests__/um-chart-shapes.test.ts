@@ -9,6 +9,7 @@ const tagByKind: Record<ChartShapeTestProps['kind'], string> = {
   'funnel-chart': 'um-funnel-chart',
   treemap: 'um-treemap',
   'live-chart': 'um-live-chart',
+  'interactive-chart': 'um-interactive-chart',
 }
 
 function applyProps(element: HTMLElement, props: ChartShapeTestProps) {
@@ -21,10 +22,11 @@ function applyProps(element: HTMLElement, props: ChartShapeTestProps) {
   set('description', props.description)
   set('hide-label', props.hideLabel)
   set('locale', props.locale)
-  set('zoomable', props.zoomable)
+  if ('zoomable' in props) set('zoomable', props.zoomable)
   set('exportable', props.exportable)
   set('export-filename', props.exportFilename)
-  Object.assign(element, { labels: props.labels, formatValue: props.formatValue, zoomOptions: props.zoomOptions })
+  Object.assign(element, { labels: props.labels, formatValue: props.formatValue })
+  if ('zoomOptions' in props) Object.assign(element, { zoomOptions: props.zoomOptions })
 
   switch (props.kind) {
     case 'histogram':
@@ -74,11 +76,34 @@ function applyProps(element: HTMLElement, props: ChartShapeTestProps) {
       set('domain-padding', props.domainPadding)
       set('shrink-rate', props.shrinkRate)
       set('zero-baseline', props.zeroBaseline)
-      set('paused', props.paused)
+      // The element owns its pause, so an absent property leaves the attribute that the button has set.
+      if (props.paused !== undefined) set('paused', props.paused)
       set('pending-count', props.pendingCount)
       set('gutter-width', props.gutterWidth)
       set('height', props.height)
       Object.assign(element, { categories: props.categories, series: props.series })
+      break
+    case 'interactive-chart':
+      set('type', props.type)
+      set('layout', props.layout)
+      set('stacked', props.stacked)
+      set('size', props.size)
+      set('hide-total', props.hideTotal)
+      set('height', props.height)
+      set('bar-layout', props.barLayout)
+      set('zero-baseline', props.zeroBaseline === false ? 'false' : undefined)
+      set('secondary-zero-baseline', props.secondaryZeroBaseline === false ? 'false' : undefined)
+      set('primary-axis-label', props.primaryAxisLabel)
+      set('secondary-axis-label', props.secondaryAxisLabel)
+      set('min', props.min)
+      set('max', props.max)
+      set('secondary-min', props.secondaryMin)
+      set('secondary-max', props.secondaryMax)
+      set('hide-legend', props.hideLegend)
+      Object.assign(element, {
+        categories: props.categories, series: props.series, items: props.items, targets: props.targets, ranges: props.ranges,
+        comparison: props.comparison, formatSecondaryValue: props.formatSecondaryValue,
+      })
       break
   }
 }
@@ -89,6 +114,11 @@ chartShapesContract('web', (props, host) => {
   element.addEventListener('um-paused-change', event => {
     onPausedChange?.((event as CustomEvent<{ paused: boolean }>).detail.paused)
   })
+  let { onExport } = props
+  element.addEventListener('um-export', event => {
+    const { format, filename } = (event as CustomEvent<{ format: 'svg' | 'png' | 'csv'; filename: string }>).detail
+    onExport?.(format, filename)
+  })
   applyProps(element, props)
   host.append(element)
   const flush = () => new Promise<void>(resolve => queueMicrotask(resolve))
@@ -96,12 +126,13 @@ chartShapesContract('web', (props, host) => {
     container: host,
     update: next => {
       onPausedChange = next.kind === 'live-chart' ? next.onPausedChange : undefined
+      onExport = next.onExport
       applyProps(element, next)
     },
     flush,
     destroy: () => { element.remove() },
   }
-})
+}, { controlledPause: false })
 
 describe('web chart shapes JSON attribute parsing', () => {
   it('reads JSON attributes cleanly and handles malformed JSON without throwing', async () => {

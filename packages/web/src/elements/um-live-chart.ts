@@ -1,5 +1,5 @@
 import { liveChartView } from '@umstack/core'
-import type { ChartColor, ChartSeries, ChartShapeView, ChartZoomViewport } from '@umstack/core'
+import type { ChartColor, ChartSeries, ChartZoomViewport, LiveChartMemory } from '@umstack/core'
 import { UmChartShapeBase, baseShapeAttributes, parseJsonArray, parseJsonRecords } from './chart-shape-base.js'
 import '@umstack/core/css/live-chart'
 
@@ -21,7 +21,6 @@ export class UmLiveChart extends UmChartShapeBase {
 
   private categoryList: readonly string[] | undefined
   private seriesList: readonly ChartSeries[] | undefined
-  private previousDomain: readonly [number, number] | undefined
 
   get categories(): readonly string[] {
     return this.categoryList ?? parseJsonArray(this.getAttribute('categories')).map(item => String(item ?? ''))
@@ -31,18 +30,13 @@ export class UmLiveChart extends UmChartShapeBase {
   get series(): readonly ChartSeries[] { return this.seriesList ?? parseSeries(this.getAttribute('series')) }
   set series(value: readonly ChartSeries[] | undefined) { this.seriesList = value; this.invalidate() }
 
-  get paused(): boolean { return this.hasAttribute('paused') || this.state.paused }
-  set paused(value: boolean) {
-    if (value) this.setAttribute('paused', '')
-    else this.removeAttribute('paused')
-    this.syncExternalPaused(value)
-  }
+  /** The attribute is the only owner of the pause, so the button changes it as well. */
+  get paused(): boolean { return this.hasAttribute('paused') }
+  set paused(value: boolean) { this.toggleAttribute('paused', Boolean(value)) }
 
-  protected override onViewCreated(view: ChartShapeView) {
-    if (view.domain) this.previousDomain = view.domain
-  }
+  protected override onPausedToggle(paused: boolean) { this.paused = paused }
 
-  protected override createView(id: string, width?: number, zoom?: ChartZoomViewport) {
+  protected override createView(id: string, width?: number, zoom?: ChartZoomViewport, memory?: LiveChartMemory) {
     return liveChartView({
       ...this.baseOptions(),
       categories: this.categories,
@@ -57,6 +51,6 @@ export class UmLiveChart extends UmChartShapeBase {
       pendingCount: this.numberAttribute('pending-count'),
       gutterWidth: this.numberAttribute('gutter-width'),
       height: this.numberAttribute('height'),
-    }, id, width, zoom, this.previousDomain)
+    }, id, width, zoom, memory)
   }
 }
