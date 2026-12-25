@@ -44,6 +44,20 @@ describe('CommentThread model', () => {
 })
 
 describe('CommentThreadController', () => {
+  it('trims a very long address in one pass and does not link it', () => {
+    const root = document.createElement('section')
+    const slices = vi.spyOn(String.prototype, 'slice')
+    const body = `https://example.edu/${'.'.repeat(5000)} https://example.edu/${'a'.repeat(5000)} https://example.edu/ok).`
+    const controller = new CommentThreadController(root, () => ({ comments: [{ id: 'x', author: 'Guest', body }] }))
+    controller.connect()
+    const calls = slices.mock.calls.length
+    slices.mockRestore()
+    expect(calls).toBeLessThan(100)
+    expect(root.querySelector('.comment-thread-text')!.textContent).toBe(body)
+    expect([...root.querySelectorAll('.comment-thread-text a')].map(link => link.getAttribute('href'))).toEqual(['https://example.edu/', 'https://example.edu/ok'])
+    controller.disconnect()
+  })
+
   it('handles inline replies, empty validation, Escape cancel, safe text, and resolve/reopen', () => {
     const root = document.createElement('section')
     root.className = 'comment-thread'

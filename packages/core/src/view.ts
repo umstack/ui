@@ -3,15 +3,17 @@
  * The same description becomes server markup (`viewToHtml`) and live elements (`patchView`), so both always agree.
  * Text is only ever written as text.
  */
-export interface ViewElement {
-  tag: string
-  /** Keeps the element across changes of position. Elements without a key are matched by tag and first class. */
-  key: string | undefined
-  attributes: ReadonlyMap<string, string>
-  style: Readonly<Record<string, string>> | undefined
-  /** Live value of a text field or select. Written only when it differs, so the caret stays. */
-  value: string | undefined
-  children: readonly (ViewElement | string)[]
+export class ViewElement {
+  constructor(
+    readonly tag: string,
+    /** Keeps the element across changes of position. Elements without a key are matched by tag and first class. */
+    readonly key: string | undefined,
+    readonly attributes: ReadonlyMap<string, string>,
+    readonly style: Readonly<Record<string, string>> | undefined,
+    /** Live value of a text field or select. Written only when it differs, so the caret stays. */
+    readonly value: string | undefined,
+    readonly children: readonly (ViewElement | string)[],
+  ) {}
 }
 
 export type ViewContent = ViewElement | string | false | null | undefined | readonly ViewContent[]
@@ -25,10 +27,11 @@ export interface ViewAttributes {
   [name: string]: ViewAttribute | Readonly<Record<string, string>>
 }
 
+/** Only `view()` makes elements. An object from untrusted data, such as JSON where a text was promised, becomes text. */
 function flatten(content: readonly ViewContent[], into: (ViewElement | string)[] = []): (ViewElement | string)[] {
   for (const item of content) {
     if (Array.isArray(item)) flatten(item as readonly ViewContent[], into)
-    else if (item) into.push(item as ViewElement | string)
+    else if (item) into.push(item instanceof ViewElement ? item : String(item))
   }
   return into
 }
@@ -51,7 +54,7 @@ export function view(tag: string, options: ViewAttributes = {}, ...children: Vie
   }
   // An option has no live value of its own; its select does.
   if (tag === 'option' && value !== undefined) attributes.set('value', value)
-  return { tag, key, attributes, style, value: tag === 'option' ? undefined : value, children: flatten(children) }
+  return new ViewElement(tag, key, attributes, style, tag === 'option' ? undefined : value, flatten(children))
 }
 
 const voidTags = new Set(['img', 'input'])

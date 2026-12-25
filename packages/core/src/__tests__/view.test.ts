@@ -25,6 +25,19 @@ describe('view markup', () => {
     expect(root.querySelector('input')!.value).toBe(attack)
   })
 
+  it('reads an object from untrusted data as text, never as an element', () => {
+    // The answer of a server can hold any JSON where a text was promised.
+    const forged = JSON.parse('{"tag":"img","attributes":[["src","x"],["onerror","alert(1)"]],"children":[]}') as string
+    const live = mountRoot()
+    patchView(live, view('p', {}, 'By ', forged, [forged]))
+    const server = document.createElement('div')
+    server.innerHTML = viewToHtml(view('p', {}, 'By ', forged, [forged]))
+    for (const root of [live, server]) {
+      expect(root.querySelector('img')).toBeNull()
+      expect(root.textContent).toBe('By [object Object][object Object]')
+    }
+  })
+
   it('writes the same elements as the live view, with the chosen option', () => {
     const content = view('div', { 'data-on': true, 'data-off': false, 'aria-expanded': false, hidden: undefined },
       view('select', { value: 'b' }, view('option', { value: 'a' }, 'A'), view('option', { value: 'b' }, 'B')))

@@ -148,15 +148,20 @@ export function countComments(comments: readonly CommentItem[]): CommentCounts {
   return { total, resolved, unresolved: total - resolved }
 }
 
+const maxLinkLength = 2048
+const sentenceEnd = new Set('.,;:!?\'’”»…')
+
 /** Text with its web addresses as links. The text comes from other people, so the links carry no trust. */
 function linkedText(text: string): ViewContent {
   const parts: ViewContent[] = []
   let end = 0
   for (const { 0: match, index } of text.matchAll(/\bhttps?:\/\/[^\s<>"]+/gi)) {
     // Punctuation after an address belongs to the sentence. So does a bracket that the address did not open.
-    let address = match
-    while (/[.,;:!?'’”»…]$/.test(address) || address.endsWith(')') && !address.includes('(')) address = address.slice(0, -1)
-    const link = safeLink(address)
+    const ownsBracket = match.includes('(')
+    let length = match.length
+    while (sentenceEnd.has(match[length - 1]!) || match[length - 1] === ')' && !ownsBracket) length--
+    const address = match.slice(0, length)
+    const link = length > maxLinkLength ? undefined : safeLink(address)
     if (!link) continue
     parts.push(text.slice(end, index), view('a', { class: 'comment-thread-link', href: link.href, rel: 'nofollow ugc noopener noreferrer' }, address))
     end = index + address.length
