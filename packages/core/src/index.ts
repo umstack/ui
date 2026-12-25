@@ -189,8 +189,10 @@ export type { AvatarImageStatus, AvatarImageOptions, AvatarGroupOptions } from '
 
 export { CopyController } from './copy-button.js'
 export type { CopyState, CopyControllerOptions } from './copy-button.js'
-export { accessibilityAttributes, mergeAriaIds, syncAriaAttributes, describeTooltipTrigger } from './a11y.js'
-export type { AccessibilityProps } from './a11y.js'
+export { accessibilityAttributes, mergeAriaIds, syncAriaAttributes, describeTooltipTrigger, normalizeAccessibleText, checkLabelInName, labelInNameMatches } from './a11y.js'
+export type { AccessibilityProps, LabelInNameResult } from './a11y.js'
+export { formatErrorMessage, checkErrorMessage } from './error-message.js'
+export type { ErrorMessageCheck, ErrorMessageIssue, ErrorMessageIssueCode } from './error-message.js'
 export { createMediaQuery, reducedMotionQuery } from './media-query.js'
 
 export * from './application-components.js'
@@ -214,7 +216,7 @@ export { observeInteractOutside } from './interact-outside.js'
 export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
-export type { AnnouncementPoliteness } from './announcer.js'
+export type { AnnouncementPoliteness, AnnouncerOptions, AnnounceOptions } from './announcer.js'
 
 export {
   CarouselController,

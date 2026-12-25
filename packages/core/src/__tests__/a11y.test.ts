@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeTooltipTrigger, mergeAriaIds, syncAriaAttributes } from '../a11y.js'
+import { checkLabelInName, describeTooltipTrigger, labelInNameMatches, mergeAriaIds, normalizeAccessibleText, syncAriaAttributes } from '../a11y.js'
 
 describe('accessible names and descriptions', () => {
   it('merges optional ID references without duplicating existing help', () => {
@@ -48,5 +48,30 @@ describe('accessible names and descriptions', () => {
     expect(input.hasAttribute('aria-describedby')).toBe(false)
     root.append(document.createElement('button')); await Promise.resolve()
     expect(root.lastElementChild!.hasAttribute('aria-describedby')).toBe(false)
+  })
+})
+
+describe('WCAG 2.5.3 label in name', () => {
+  it('normalizes whitespace, case, punctuation, and Ukrainian letters', () => {
+    expect(normalizeAccessibleText('  Save   course! ')).toBe('save course')
+    expect(normalizeAccessibleText('Зберегти\nкурс — 2026')).toBe('зберегти курс 2026')
+    expect(normalizeAccessibleText('×')).toBe('')
+  })
+
+  it('accepts spoken names that include the visible text and ignores icon-only symbols', () => {
+    expect(labelInNameMatches('Save', 'Save course changes')).toBe(true)
+    expect(labelInNameMatches('Email *', 'Email address (required)')).toBe(true)
+    expect(labelInNameMatches('Копіювати', 'Копіювати посилання на курс')).toBe(true)
+    expect(labelInNameMatches('×', 'Close dialog')).toBe(true)
+  })
+
+  it('rejects spoken names that replace or contradict visible text', () => {
+    expect(checkLabelInName('Submit', 'Send form')).toEqual({
+      matches: false,
+      visible: 'submit',
+      name: 'send form',
+    })
+    expect(labelInNameMatches('Save course', 'Confirm')).toBe(false)
+    expect(labelInNameMatches('Зберегти', 'Підтвердити')).toBe(false)
   })
 })

@@ -81,7 +81,7 @@ export class CheckboxGroupState {
 
   get error(): string {
     if (this.options.disabled) return ''
-    if (this.options.validationState === 'invalid') return this.options.errorMessage || 'Invalid selection.'
+    if (this.options.validationState === 'invalid') return this.options.errorMessage || 'This selection is not valid. Choose a different option.'
     const error = this.options.validate?.(this.value)
       || (this.options.required && this.value.length === 0 ? 'Select at least one option.' : '')
     return error ? this.options.errorMessage || error : ''
