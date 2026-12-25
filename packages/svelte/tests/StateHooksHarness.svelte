@@ -28,7 +28,7 @@
   const unsaved = useUnsavedChanges()
   const draft = useFormDraft<{ title: string; password?: string }>({ key: 'sh-contract-draft', version: 1 })
   let restoredTitle = $state('')
-  const action = useAsyncAction(() => env.runAsyncAction())
+  const action = useAsyncAction((): Promise<string> => env.runAsyncAction(action.signal()))
   let loading = $state(false)
   const spinnerVisible = useDelayedLoading(() => loading, { delayMs: 200, minDurationMs: 400 })
   let step = $state(0)
@@ -37,6 +37,8 @@
   const net = useNetworkStatus()
   const viewport = useInViewport()
   const scroll = useScrollPosition()
+  const pageScroll = useScrollPosition()
+  const missingScroll = useScrollPosition(() => undefined)
   const fullscreen = useFullscreen()
   const visibility = usePageVisibility()
   const idle = useIdle({ timeoutMs: 5000 })
@@ -55,13 +57,16 @@
 <div>
   <button type="button" data-sh="dirty-toggle" onclick={() => unsaved.setDirty(!$unsaved.dirty)}>Dirty</button>
   <output data-sh="dirty">{String($unsaved.dirty)}</output>
+  <button type="button" data-sh="leave" onclick={() => { void unsaved.guardNavigation(env.navigate) }}>Leave</button>
 
   <output data-sh="draft-has">{String($draft.hasDraft)}</output>
   <output data-sh="draft-title">{restoredTitle}</output>
   <button type="button" data-sh="draft-restore" onclick={() => { restoredTitle = draft.restore()?.title ?? '' }}>Restore</button>
   <button type="button" data-sh="draft-save" onclick={() => { draft.save({ title: 'Геометрія', password: 'secret' }) }}>Save</button>
+  <button type="button" data-sh="draft-clear" onclick={() => draft.clear()}>Clear</button>
 
   <button type="button" data-sh="action-run" onclick={() => { void action.run() }}>Run</button>
+  <button type="button" data-sh="action-cancel" onclick={() => action.cancel()}>Cancel</button>
   <output data-sh="action-status">{$action.status}</output>
   <output data-sh="action-count">{String($action.runCount)}</output>
 
@@ -76,6 +81,7 @@
 
   <output data-sh="table-state">{`${$table.sort?.column ?? 'none'}:${$table.sort?.direction ?? 'none'}:${$table.page}:${$table.pageSize}`}</output>
   <button type="button" data-sh="table-sort" onclick={() => table.toggleSort('name')}>Sort</button>
+  <button type="button" data-sh="table-sync" onclick={() => table.syncFromLocation()}>Sync</button>
 
   <output data-sh="net-quality">{$net.quality}</output>
   <div {@attach viewport.attach} data-sh="viewport-box">Box</div>
@@ -83,6 +89,8 @@
 
   <div {@attach scroll.attach} data-sh="scroller">Scroll</div>
   <output data-sh="scroll-info">{`${$scroll.y}:${$scroll.directionY}`}</output>
+  <output data-sh="page-scroll">{`${$pageScroll.y}:${$pageScroll.directionY}`}</output>
+  <output data-sh="missing-scroll">{`${$missingScroll.y}:${$missingScroll.directionY}`}</output>
 
   <div {@attach fullscreen.attach} data-sh="fs-box">FS</div>
   <button type="button" data-sh="fs-toggle" onclick={() => { void fullscreen.toggle() }}>FS Toggle</button>
@@ -115,5 +123,7 @@
 
   <output data-sh="dictation-status">{`${$dictation.status}:${$dictation.onDevice}`}</output>
   <button type="button" data-sh="dictation-start" onclick={() => { dictation.start() }}>Start Dictation</button>
+  <button type="button" data-sh="dictation-stop" onclick={() => dictation.stop()}>Stop Dictation</button>
+  <output data-sh="dictation-text">{$dictation.transcript}</output>
   <button type="button" data-sh="dictation-allow" onclick={() => dictation.acknowledgeDisclosure()}>Allow</button>
 </div>

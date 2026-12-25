@@ -171,6 +171,8 @@ export interface AsyncActionStore<TArgs extends unknown[], TResult> extends Read
   run: (...args: TArgs) => Promise<TResult | undefined>
   cancel: () => void
   reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  signal: () => AbortSignal | undefined
 }
 
 export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -193,6 +195,7 @@ export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
     run: (...args) => controller.run(...args),
     cancel: () => controller.cancel(),
     reset: () => controller.reset(),
+    signal: () => controller.signal,
   }
 }
 
@@ -274,6 +277,8 @@ export interface TableUrlStateStore extends Readable<TableUrlState> {
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
   reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  syncFromLocation: () => void
 }
 
 export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlStateStore {
@@ -292,6 +297,7 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): TableUrlSt
     setPage: page => get()?.setPage(page),
     setPageSize: size => get()?.setPageSize(size),
     reset: () => get()?.reset(),
+    syncFromLocation: () => get()?.syncFromLocation(),
   }
 }
 
@@ -327,37 +333,19 @@ export function useInViewport(
     supported: false,
   })
   const state = readonly(store)
-  let controller: InViewportController | undefined
-
-  onMount(() => {
-    controller = new InViewportController(options)
+  const controller = new InViewportController(options)
+  controller.subscribe(() => store.set(controller.getSnapshot()))
+  const observe = (element: Element | null | undefined) => {
+    controller.observe(element)
     store.set(controller.getSnapshot())
-    const unsub = controller.subscribe(() => {
-      if (controller) store.set(controller.getSnapshot())
-    })
-    return () => {
-      unsub()
-      controller?.dispose()
-      controller = undefined
-    }
-  })
-
-  if (target) {
-    $effect(() => {
-      const element = target()
-      controller?.observe(element ?? null)
-    })
   }
 
+  if (target) $effect(() => observe(target()))
+  onMount(() => () => controller.dispose())
+
   const attach: Attachment<Element> = (element) => {
-    const local = new InViewportController(options)
-    local.observe(element)
-    store.set(local.getSnapshot())
-    const unsub = local.subscribe(() => store.set(local.getSnapshot()))
-    return () => {
-      unsub()
-      local.dispose()
-    }
+    observe(element)
+    return () => controller.observe(null)
   }
 
   return { subscribe: state.subscribe, attach }
@@ -382,29 +370,26 @@ export function useScrollPosition(
   })
   const state = readonly(store)
 
+  const observe = (next: Window | Element | null | undefined) => {
+    const controller = new ScrollPositionController(options)
+    controller.observe(next)
+    store.set(controller.getSnapshot())
+    controller.subscribe(() => store.set(controller.getSnapshot()))
+    return () => controller.dispose()
+  }
+
+  let attached = false
   if (target) {
-    $effect(() => {
-      const resolved = target()
-      const local = new ScrollPositionController(options)
-      local.observe(resolved)
-      store.set(local.getSnapshot())
-      const unsub = local.subscribe(() => store.set(local.getSnapshot()))
-      return () => {
-        unsub()
-        local.dispose()
-      }
-    })
+    // An element that is not mounted yet is not the page.
+    $effect(() => observe(target() ?? null))
+  } else {
+    // Attachments run before `onMount`, so an unattached hook follows the page.
+    onMount(() => (attached ? undefined : observe(undefined)))
   }
 
   const attach: Attachment<Element> = (element) => {
-    const local = new ScrollPositionController(options)
-    local.observe(element)
-    store.set(local.getSnapshot())
-    const unsub = local.subscribe(() => store.set(local.getSnapshot()))
-    return () => {
-      unsub()
-      local.dispose()
-    }
+    attached = true
+    return observe(element)
   }
 
   return { subscribe: state.subscribe, attach }
