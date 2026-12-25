@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { cls } from '@umstack/core'
+  import { cls, getEmptyStateIllustration } from '@umstack/core'
   import type { EmptyStateOptions } from '@umstack/core'
   import '@umstack/core/css/empty-state'
   type Props = EmptyStateOptions & {
@@ -13,6 +13,7 @@
   }
   let p: Props = $props()
   const id = $props.id()
+  const illustration = $derived(p.icon == null ? getEmptyStateIllustration(p.illustration) : undefined)
 </script>
 
 <section
@@ -26,6 +27,16 @@
 >
   {#if p.icon != null}<div class="empty-state-icon" aria-hidden="true">
       {@render p.icon?.()}
+    </div>{:else if illustration}<div
+      class="empty-state-illustration"
+      data-illustration={illustration.name}
+      aria-hidden="true"
+    >
+      <svg viewBox={illustration.viewBox} fill="none" aria-hidden="true" focusable="false">
+        {#each illustration.shapes as shape, index (index)}
+          <svelte:element this={shape.tag} {...shape.attrs} />
+        {/each}
+      </svg>
     </div>{/if}
   <div class="empty-state-body">
     <svelte:element

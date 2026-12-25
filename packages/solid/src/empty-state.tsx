@@ -1,6 +1,6 @@
 import { dynamic, type JSX } from '@solidjs/web'
-import { createUniqueId } from 'solid-js'
-import { cls } from '@umstack/core'
+import { createUniqueId, For, Show } from 'solid-js'
+import { cls, getEmptyStateIllustration } from '@umstack/core'
 import type { EmptyStateOptions } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 export interface EmptyStateProps extends EmptyStateOptions {
@@ -15,6 +15,7 @@ export interface EmptyStateProps extends EmptyStateOptions {
 export function EmptyState(p: EmptyStateProps) {
   const id = createUniqueId()
   const Heading = dynamic(() => `h${p.headingLevel ?? 3}` as const)
+  const illustration = () => (p.icon == null ? getEmptyStateIllustration(p.illustration) : undefined)
   return (
     <section
       class={cls('empty-state', p.class)}
@@ -30,6 +31,22 @@ export function EmptyState(p: EmptyStateProps) {
           {p.icon}
         </div>
       )}
+      <Show when={illustration()}>
+        {(item) => (
+          <div class="empty-state-illustration" data-illustration={item().name} aria-hidden="true">
+            <svg viewBox={item().viewBox} fill="none" aria-hidden="true" focusable="false">
+              <For each={item().shapes}>
+                {(shape) =>
+                  shape.tag === 'path' ? <path {...shape.attrs} />
+                  : shape.tag === 'rect' ? <rect {...shape.attrs} />
+                  : shape.tag === 'circle' ? <circle {...shape.attrs} />
+                  : <line {...shape.attrs} />
+                }
+              </For>
+            </svg>
+          </div>
+        )}
+      </Show>
       <div class="empty-state-body">
         <Heading
           class="empty-state-title"

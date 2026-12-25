@@ -1,6 +1,6 @@
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls } from '@umstack/core'
-import type { Shadow } from '@umstack/core'
+import { cls, getEmptyStateIllustration } from '@umstack/core'
+import type { EmptyStateIllustrationName, Shadow } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 
 export interface EmptyStateSetup {
@@ -8,6 +8,7 @@ export interface EmptyStateSetup {
   variant?: 'framed' | 'unframed'
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6
   shadow?: Shadow
+  illustration?: EmptyStateIllustrationName
   disableAnimation?: boolean
 }
 
@@ -15,12 +16,13 @@ export interface EmptyStateProps {
   title: RemixNode
   description?: string
   icon?: RemixNode
+  illustration?: EmptyStateIllustrationName
   action?: RemixNode
   children?: RemixNode
   class?: string
 }
 
-/** A labelled empty collection with a decorative icon and optional next actions. */
+/** A labelled empty collection with a decorative icon or theme-colored illustration and optional next actions. */
 export function EmptyState(handle: Handle<EmptyStateProps & { setup?: EmptyStateSetup }>) {
   const setup = handle.props.setup ?? {}
 
@@ -30,7 +32,8 @@ export function EmptyState(handle: Handle<EmptyStateProps & { setup?: EmptyState
   const descriptionId = `${handle.id}-empty-state-description`
 
   return () => {
-    const { title, description, icon, action, children, class: className } = handle.props
+    const { title, description, icon, illustration: propIllustration, action, children, class: className } = handle.props
+    const illustration = icon == null ? getEmptyStateIllustration(propIllustration ?? setup.illustration) : undefined
     return (
     <section
       class={cls('empty-state', className)}
@@ -42,6 +45,18 @@ export function EmptyState(handle: Handle<EmptyStateProps & { setup?: EmptyState
       aria-describedby={description ? descriptionId : undefined}
     >
       {icon != null && <div class="empty-state-icon" aria-hidden="true">{icon}</div>}
+      {illustration && (
+        <div class="empty-state-illustration" data-illustration={illustration.name} aria-hidden="true">
+          <svg viewBox={illustration.viewBox} fill="none" aria-hidden="true" focusable="false">
+            {illustration.shapes.map((shape, index) =>
+              shape.tag === 'path' ? <path key={index} {...shape.attrs} />
+              : shape.tag === 'rect' ? <rect key={index} {...shape.attrs} />
+              : shape.tag === 'circle' ? <circle key={index} {...shape.attrs} />
+              : <line key={index} {...shape.attrs} />,
+            )}
+          </svg>
+        </div>
+      )}
       <div class="empty-state-body">
         <Title class="empty-state-title" id={titleId}>{title}</Title>
         {description && <p class="empty-state-description" id={descriptionId}>{description}</p>}

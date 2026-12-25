@@ -393,3 +393,15 @@ export type {
   EmailThemeOptions,
   InlineStyleMap,
 } from './email-styles.js'
+export {
+  createEmptyStateIllustrationElement,
+  emptyStateIllustrationNames,
+  getEmptyStateIllustration,
+  isEmptyStateIllustration,
+  renderEmptyStateIllustrationSvg,
+} from './empty-state-illustrations.js'
+export type {
+  EmptyStateIllustration,
+  EmptyStateIllustrationName,
+  EmptyStateShape,
+} from './empty-state-illustrations.js'
