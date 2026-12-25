@@ -43,18 +43,24 @@ export interface RuntimeThemeValidationResult {
 const COLOR_FAMILIES = ['foreground', 'default', 'primary', 'secondary', 'success', 'warning', 'danger'] as const
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const
 
-const colorTokens = new Set<string>([
-  'background', 'foreground', 'divider', 'focus', 'overlay', 'white', 'black',
-  'content1', 'content1-foreground', 'content2', 'content2-foreground',
-  'content3', 'content3-foreground', 'content4', 'content4-foreground',
-  'danger-solid', 'danger-solid-foreground', 'tabs-default-cursor',
-  ...COLOR_FAMILIES.flatMap(family => [
-    ...(family === 'foreground' ? [] : [family, `${family}-foreground`]),
-    ...SHADES.map(shade => `${family}-${shade}`),
-  ]),
-  ...Array.from({ length: 8 }, (_, index) => `chart-${index + 1}`),
-  ...Array.from({ length: 8 }, (_, index) => `chart-cvd-${index + 1}`),
-])
+let cachedColorTokens: Set<string> | undefined
+function getColorTokens(): Set<string> {
+  if (!cachedColorTokens) {
+    cachedColorTokens = new Set<string>([
+      'background', 'foreground', 'divider', 'focus', 'overlay', 'white', 'black',
+      'content1', 'content1-foreground', 'content2', 'content2-foreground',
+      'content3', 'content3-foreground', 'content4', 'content4-foreground',
+      'danger-solid', 'danger-solid-foreground', 'tabs-default-cursor',
+      ...COLOR_FAMILIES.flatMap(family => [
+        ...(family === 'foreground' ? [] : [family, `${family}-foreground`]),
+        ...SHADES.map(shade => `${family}-${shade}`),
+      ]),
+      ...Array.from({ length: 8 }, (_, index) => `chart-${index + 1}`),
+      ...Array.from({ length: 8 }, (_, index) => `chart-cvd-${index + 1}`),
+    ])
+  }
+  return cachedColorTokens
+}
 
 const dimensionRanges: Readonly<Record<string, readonly [min: number, max: number, units: readonly ('px' | 'rem')[]]>> = {
   'radius-small': [0, 32, ['px', 'rem']],
@@ -74,15 +80,14 @@ const dimensionRanges: Readonly<Record<string, readonly [min: number, max: numbe
   'line-height-large': [1, 4.5, ['rem', 'px']],
 }
 
-const opacityTokens = new Set(['opacity-disabled', 'opacity-hover'])
-const durationTokens = new Set([
+const OPACITY_TOKENS = ['opacity-disabled', 'opacity-hover'] as const
+const DURATION_TOKENS = [
   'transition-duration', 'duration-enter',
   'motion-instant', 'motion-fast', 'motion-normal', 'motion-moderate', 'motion-slow', 'motion-slower',
-])
-
-const GENERIC_FONTS = new Set([
+] as const
+const GENERIC_FONTS = [
   'serif', 'sans-serif', 'monospace', 'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded',
-])
+] as const
 
 const UNSAFE_CSS = /[;{}<>\\]|url\s*\(|expression\s*\(|@import/i
 const SAFE_TENANT_ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/
@@ -107,7 +112,7 @@ function validateFonts(input: string | readonly string[]): string[] | null {
 }
 
 function formatFontStack(fonts: readonly string[]): string {
-  return fonts.map(name => (GENERIC_FONTS.has(name) ? name : `"${name}"`)).join(', ')
+  return fonts.map(name => ((GENERIC_FONTS as readonly string[]).includes(name) ? name : `"${name}"`)).join(', ')
 }
 
 function validateTokenValue(name: string, rawValue: unknown): string | null {
@@ -115,9 +120,10 @@ function validateTokenValue(name: string, rawValue: unknown): string | null {
   const value = rawValue.trim()
   if (!value || value.length > 160 || UNSAFE_CSS.test(value)) return null
 
-  if (colorTokens.has(name)) {
+  const colors = getColorTokens()
+  if (colors.has(name)) {
     const ref = /^var\(\s*--um-([\w-]+)\s*\)$/.exec(value)?.[1]
-    if (ref && colorTokens.has(ref)) return `var(--um-${ref})`
+    if (ref && colors.has(ref)) return `var(--um-${ref})`
     const parsed = parseColor(value)
     if (!parsed) return null
     if (parsed.alpha < 1 && name !== 'divider' && name !== 'overlay') return null
@@ -139,7 +145,7 @@ function validateTokenValue(name: string, rawValue: unknown): string | null {
     return `${amount}${unit}`
   }
 
-  if (opacityTokens.has(name)) {
+  if ((OPACITY_TOKENS as readonly string[]).includes(name)) {
     const match = /^(0(?:\.\d+)?|1(?:\.0+)?|\.\d+)$/.exec(value)
     if (!match) return null
     const num = Number(match[1])
@@ -147,7 +153,7 @@ function validateTokenValue(name: string, rawValue: unknown): string | null {
     return String(num)
   }
 
-  if (durationTokens.has(name)) {
+  if ((DURATION_TOKENS as readonly string[]).includes(name)) {
     const match = /^(\d+(?:\.\d{1,3})?)(ms|s)$/.exec(value)
     if (!match) return null
     const ms = match[2] === 's' ? Number(match[1]) * 1000 : Number(match[1])
@@ -342,7 +348,10 @@ interface AppliedState {
   setTenant: boolean
 }
 
-const appliedStates = new WeakMap<HTMLElement, AppliedState>()
+let appliedStates: WeakMap<HTMLElement, AppliedState> | undefined
+function getAppliedStates(): WeakMap<HTMLElement, AppliedState> {
+  return (appliedStates ??= new WeakMap())
+}
 
 export interface ApplyRuntimeThemeOptions {
   target?: HTMLElement | null
@@ -382,7 +391,8 @@ export function applyRuntimeTheme(
   for (const [k, v] of Object.entries(theme.shared)) next.set(`--um-${k}`, v)
   for (const [k, v] of Object.entries(scheme === 'dark' ? theme.dark : theme.light)) next.set(`--um-${k}`, v)
 
-  const prev = appliedStates.get(target)
+  const states = getAppliedStates()
+  const prev = states.get(target)
   if (prev) {
     for (const prop of prev.properties) {
       if (!next.has(prop)) target.style.removeProperty(prop)
@@ -413,20 +423,20 @@ export function applyRuntimeTheme(
     setTextSize: Boolean(theme.textSize),
     setTenant: Boolean(theme.id),
   }
-  appliedStates.set(target, state)
+  states.set(target, state)
 
   return {
     theme,
     errors,
     appliedProperties,
     dispose() {
-      const current = appliedStates.get(target)
+      const current = states.get(target)
       if (current !== state) return
       for (const prop of state.properties) target.style.removeProperty(prop)
       if (state.setDensity) target.removeAttribute('data-density')
       if (state.setTextSize) target.removeAttribute('data-text-size')
       if (state.setTenant) target.removeAttribute('data-tenant')
-      appliedStates.delete(target)
+      states.delete(target)
     },
   }
 }
