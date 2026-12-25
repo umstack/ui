@@ -25,6 +25,9 @@ const ukLabels: NaturalDateInputLabels = {
   cleared: 'Дату очищено',
   required: 'Введіть дату.',
   invalid: 'Не вдалося розпізнати дату. Спробуйте «завтра», «15 січня» або «2026-01-15».',
+  beforeMin: min => `Дата має бути не раніше ${min}.`,
+  afterMax: max => `Дата має бути не пізніше ${max}.`,
+  unavailable: 'Ця дата недоступна.',
   unaccepted: 'Натисніть Enter або «Прийняти», щоб підтвердити розпізнану дату.',
 }
 

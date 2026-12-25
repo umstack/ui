@@ -146,10 +146,64 @@ export function naturalDateInputContract(
 
       await typeText('not a date')
       expect(preview()).toBeNull()
-      input().dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      // Half-typed text is not an error until the user leaves the field.
+      expect(errorEl().hidden).toBe(true)
+      input().blur()
       await settle()
       expect(errorEl().hidden).toBe(false)
       expect(input().getAttribute('aria-invalid')).toBe('true')
+    })
+
+    it('passes its texts, limits and year rule through to the field', async () => {
+      await start({
+        ...base,
+        preferFuture: true,
+        description: 'Lecture day',
+        errorMessage: 'Taken',
+        isDateUnavailable: iso => iso === '2027-01-15',
+        labels: { accept: 'Прийняти', interpreted: formatted => `Розпізнано: ${formatted}`, unavailable: 'Зайнято' },
+      })
+      await typeText('15 січня')
+      expect(preview()?.textContent).toContain('2027-01-15')
+      expect(preview()?.textContent).toContain('Розпізнано: ')
+      expect(preview()?.textContent).toContain('Зайнято')
+      expect(acceptButton()?.textContent?.trim()).toBe('Прийняти')
+      const described = (input().getAttribute('aria-describedby') ?? '').split(' ')
+        .map(id => host.querySelector(`[id="${id}"]`)?.textContent?.trim())
+      expect(described).toHaveLength(3)
+      expect(described).toContain('Lecture day')
+      expect(described).toContain('Taken')
+    })
+
+    it('announces the interpretation in a live region that is always on the page', async () => {
+      await start(base)
+      const region = statusEl()
+      expect(region.getAttribute('role')).toBe('status')
+      await typeText('завтра')
+      expect(statusEl()).toBe(region)
+      expect(region.textContent).toContain('2026')
+      // A live region that contains the button would repeat it with every change.
+      expect(acceptButton()!.closest('[role="status"], [aria-live]')).toBeNull()
+    })
+
+    it('stops Enter from submitting text it does not understand, and Escape brings the date back', async () => {
+      await start({ ...base, defaultValue: '2026-12-25', validationBehavior: 'aria' })
+      const shown = input().value
+      await typeText('someday')
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      input().dispatchEvent(enter)
+      await settle()
+      expect(enter.defaultPrevented).toBe(true)
+      expect(errorEl().hidden).toBe(false)
+      expect(input().value).toBe('someday')
+
+      await press('Escape')
+      expect(input().value).toBe(shown)
+      expect(errorEl().hidden).toBe(true)
+
+      const submit = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+      input().dispatchEvent(submit)
+      expect(submit.defaultPrevented).toBe(false)
     })
 
     it('respects disabled and readOnly states', async () => {

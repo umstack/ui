@@ -24,6 +24,12 @@ export interface NaturalDateInputLabels {
   cleared: string
   required: string
   invalid: string
+  /** Problem with a date before `min`. */
+  beforeMin: (min: string) => string
+  /** Problem with a date after `max`. */
+  afterMax: (max: string) => string
+  /** Problem with a date in `unavailableDates` or refused by `isDateUnavailable`. */
+  unavailable: string
   /** Validation message when the user leaves the field with an unconfirmed interpretation. */
   unaccepted: string
 }
@@ -80,7 +86,7 @@ export interface NaturalDateInputView {
   customValidity: string
   behavior: ValidationBehavior
   locked: boolean
-  /** Polite screen-reader announcement. */
+  /** Polite screen-reader announcement: the interpretation while typing, then the result. */
   status: string
 }
 
@@ -94,6 +100,9 @@ const defaultLabels: NaturalDateInputLabels = {
   cleared: 'Date cleared',
   required: 'Please enter a date.',
   invalid: 'Could not understand this date. Try "tomorrow", "15 Jan", or "2026-01-15".',
+  beforeMin: min => `Date must be on or after ${min}.`,
+  afterMax: max => `Date must be on or before ${max}.`,
+  unavailable: 'This date is unavailable.',
   unaccepted: 'Press Enter or Accept to confirm the interpreted date.',
 }
 
@@ -133,6 +142,9 @@ export class NaturalDateInputState {
   /** Committed canonical ISO value (`YYYY-MM-DD`) or empty string. */
   get value(): string { return normalizeIso(this.rawValue) }
 
+  /** True while the text differs from the accepted date. */
+  get hasDraft(): boolean { return this.draft !== undefined }
+
   private format(iso: string): string {
     return iso ? formatNaturalDate(iso, this.locale) : ''
   }
@@ -146,12 +158,11 @@ export class NaturalDateInputState {
   }
 
   private constraintProblem(iso: string): string {
-    return dateValidation(iso, {
-      min: this.options.min,
-      max: this.options.max,
-      unavailableDates: this.options.unavailableDates,
-      isDateUnavailable: this.options.isDateUnavailable,
-    })
+    const { min, max, unavailableDates, isDateUnavailable } = this.options
+    const { labels } = this
+    if (min && dateValidation(iso, { min })) return labels.beforeMin(min)
+    if (max && dateValidation(iso, { max })) return labels.afterMax(max)
+    return dateValidation(iso, { unavailableDates, isDateUnavailable }) && labels.unavailable
   }
 
   sync(options: NaturalDateInputOptions): void {
@@ -189,7 +200,10 @@ export class NaturalDateInputState {
   /** Records live text input. Updates the visible interpretation without accepting it yet. */
   input(text: string): void {
     if (this.locked) return
-    this.draft = text
+    // Undoing an edit brings the accepted date back, in any language.
+    this.draft = text === this.format(this.value) ? undefined : text
+    // Half-typed text is not an error yet. Leaving the field or pressing Enter checks it.
+    this.touched = false
     this.status = ''
   }
 
@@ -234,9 +248,10 @@ export class NaturalDateInputState {
 
   /** Cancels an unaccepted draft and restores the last accepted display text. */
   cancel(): void {
-    if (this.draft === undefined) return
     this.draft = undefined
     this.requested = undefined
+    this.touched = false
+    this.status = ''
   }
 
   /** Clears both the draft and committed value. */
@@ -310,7 +325,7 @@ export class NaturalDateInputState {
       }
     }
 
-    const error = errorMessage || (this.touched || behavior === 'aria' ? problem : '')
+    const error = errorMessage || (this.touched || (behavior === 'aria' && !hasDraft) ? problem : '')
     const showClear = Boolean(clearable) && Boolean(displayText || acceptedIso) && !this.locked
 
     return {
@@ -329,10 +344,10 @@ export class NaturalDateInputState {
         error ? `${this.id}-error` : undefined,
       ),
       error,
-      customValidity: behavior === 'native' ? (errorMessage || problem) : '',
+      customValidity: behavior === 'native' ? problem : '',
       behavior,
       locked: this.locked,
-      status: this.status,
+      status: this.status || (pending ? `${pending.label}. ${pending.problem || labels.hint}` : ''),
     }
   }
 }
@@ -383,23 +398,11 @@ export function connectNaturalDateInput(
   root.addEventListener('keydown', event => {
     if (!isInput(event.target) || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'Enter') {
-      const view = state.view
-      if (view.pending || event.target.value.trim() !== '') {
-        const result = state.accept()
-        if (result.accepted || view.pending) {
-          event.preventDefault()
-          update(result.value)
-        }
-      } else {
-        const result = state.accept()
-        if (result.accepted) {
-          event.preventDefault()
-          update(result.value)
-        }
-      }
-      return
-    }
-    if (event.key === 'Escape' && state.view.pending) {
+      // With nothing to confirm, Enter submits the form as in any text field.
+      if (!state.hasDraft) return
+      event.preventDefault()
+      update(state.accept().value)
+    } else if (event.key === 'Escape' && state.hasDraft) {
       event.preventDefault()
       state.cancel()
       update()

@@ -154,8 +154,6 @@ export class UmNaturalDateInput extends HTMLElement {
     this._clear.dataset.naturalDateClear = 'true'
     this._clear.append(createXIcon())
     this._preview.id = `${baseId}-preview`
-    this._preview.setAttribute('role', 'status')
-    this._preview.setAttribute('aria-live', 'polite')
     this._previewMeta.append(this._previewIso, this._previewHint)
     this._previewBody.append(this._previewText, this._previewMeta)
     this._accept.type = 'button'

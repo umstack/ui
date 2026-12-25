@@ -110,8 +110,6 @@ export function NaturalDateInput(handle: Handle<NaturalDateInputProps>) {
           <div
             id={`${id}-preview`}
             class="natural-date-input-preview"
-            role="status"
-            aria-live="polite"
             data-invalid={view.pending.canAccept ? undefined : 'true'}
           >
             <div class="natural-date-input-preview-body">

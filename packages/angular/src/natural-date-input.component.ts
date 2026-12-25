@@ -84,8 +84,6 @@ let nextNaturalDateInputId = 0
         <div
           [id]="id + '-preview'"
           class="natural-date-input-preview"
-          role="status"
-          aria-live="polite"
           [attr.data-invalid]="pending.canAccept ? null : 'true'"
         >
           <div class="natural-date-input-preview-body">
