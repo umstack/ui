@@ -1,13 +1,6 @@
-import { clamp, dimension, isValue, numberFormats, round, truncate } from './chart.js'
+import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, truncate } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import {
-  ShapeTextures,
-  emptyShapePoint,
-  resolveShapeLabels,
-  safeShapeId,
-  shapeFrame,
-  shapeIdentities,
-} from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 
 export interface FunnelStage {
@@ -39,7 +32,7 @@ export function funnelChartView(
   measuredWidth?: number,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue }).value
+  const format = numberFormats(options).value
   const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
   const stages = options.stages ?? []
   const width = dimension(measuredWidth, 640, 180)
@@ -47,8 +40,8 @@ export function funnelChartView(
   const height = dimension(options.height, defaultHeight, 140)
   const showPercentages = options.showPercentages !== false
 
-  const styles = shapeIdentities(stages.map(stage => stage.color))
-  const textures = new ShapeTextures(safeShapeId(id))
+  const styles = chartIdentities(stages.map(stage => stage.color))
+  const textures = new ChartTextures(safeId(id))
 
   const resolved = stages.map((stage, index) => {
     const value = isValue(stage.value) ? stage.value : undefined

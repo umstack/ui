@@ -1,5 +1,5 @@
-import { clamp, emptyPoint, round } from './chart.js'
-import type { ChartColor, ChartOptions, ChartPattern, ChartPoint, ChartTable } from './chart.js'
+import { clamp, emptyPoint, round, safeId } from './chart.js'
+import type { ChartMark, ChartOptions, ChartPattern, ChartPoint, ChartSummary, ChartTable } from './chart.js'
 import { downloadChartCsv, downloadChartPng, downloadChartSvg, sanitizeExportFilename } from './chart-export.js'
 import type { ChartCsvData } from './chart-export.js'
 import type { LiveChartMemory } from './live-chart.js'
@@ -26,8 +26,27 @@ export interface ChartShapeSummary {
   outside?: number
 }
 
+/** Every string of the zoom, pause, and export controls. */
+export interface ChartControlLabels {
+  /** Name of the group of buttons. */
+  controls: string
+  zoomIn: string
+  zoomOut: string
+  zoomReset: string
+  panLeft: string
+  panRight: string
+  panUp: string
+  panDown: string
+  zoomLevel: (percent: number) => string
+  exportSvg: string
+  exportPng: string
+  exportCsv: string
+  exportDone: (format: string) => string
+  exportFailed: string
+}
+
 /** Every string a shape chart adds on its own. Override them to localize it. */
-export interface ChartShapeLabels {
+export interface ChartShapeLabels extends ChartControlLabels {
   dataTable: string
   empty: string
   missing: string
@@ -36,8 +55,6 @@ export interface ChartShapeLabels {
   share: string
   total: string
   explore: string
-  /** Name of the group of zoom, pause, and export buttons. */
-  controls: string
   bin: string
   count: string
   density: string
@@ -57,34 +74,24 @@ export interface ChartShapeLabels {
   /** Added to a scatter point that covers others. */
   overlapping: (count: number) => string
   range: (from: string, to: string) => string
-  zoomIn: string
-  zoomOut: string
-  zoomReset: string
-  panLeft: string
-  panRight: string
-  panUp: string
-  panDown: string
-  zoomLevel: (percent: number) => string
-  exportSvg: string
-  exportPng: string
-  exportCsv: string
-  exportDone: (format: string) => string
-  exportFailed: string
   pause: string
   resume: string
   liveStatus: (paused: boolean, buffered: number) => string
   summary: (summary: ChartShapeSummary) => string
 }
 
-export interface ChartShapeOptions extends Omit<ChartOptions, 'labels'> {
-  labels?: Partial<ChartShapeLabels>
+export interface ChartExportOptions {
   /** Show buttons that save the chart as an SVG or PNG picture and its raw numbers as CSV. */
   exportable?: boolean
   /** Base filename for exported files (defaults to the chart label). */
   exportFilename?: string
 }
 
-export interface ZoomableChartOptions extends ChartShapeOptions {
+export interface ChartShapeOptions extends Omit<ChartOptions, 'labels'>, ChartExportOptions {
+  labels?: Partial<ChartShapeLabels>
+}
+
+export interface ChartZoomableOptions {
   /**
    * Zoom and move with Ctrl or Cmd and the wheel, a pinch, dragging, the keys `+`, `-`, `0` and Shift with an arrow,
    * or the buttons. A plain wheel and one finger keep scrolling the page.
@@ -94,29 +101,10 @@ export interface ZoomableChartOptions extends ChartShapeOptions {
   zoomOptions?: ChartZoomOptions
 }
 
-export interface ChartShapeMark {
-  key: string
-  kind:
-    | 'line'
-    | 'marker'
-    | 'bar'
-    | 'slice'
-    | 'texture'
-    | 'dot'
-    | 'cell'
-    | 'zero'
-    | 'missing'
-    | 'outline'
-    | 'track'
-    | 'arc'
-    | 'needle'
-    | 'target'
-    | 'stage'
-    | 'tile'
-  color: string
-  d: string
-  fill?: string
-  level?: number
+export interface ZoomableChartOptions extends ChartShapeOptions, ChartZoomableOptions {}
+
+export interface ChartShapeMark extends Omit<ChartMark, 'kind'> {
+  kind: ChartMark['kind'] | 'track' | 'arc' | 'needle' | 'stage' | 'tile'
 }
 
 export interface ChartShapeText {
@@ -154,24 +142,11 @@ export interface ChartShapeToolbar {
   live: boolean
   /** Accessible name of the group. */
   name: string
-  labels: {
-    zoomIn: string
-    zoomOut: string
-    zoomReset: string
-    panLeft: string
-    panRight: string
-    panUp: string
-    panDown: string
-    exportSvg: string
-    exportPng: string
-    exportCsv: string
-    pause: string
-    resume: string
-  }
+  labels: ChartControlLabels & Partial<Pick<ChartShapeLabels, 'pause' | 'resume'>>
 }
 
 export interface ChartShapeView {
-  type: ChartShapeType
+  type: ChartShapeType | ChartSummary['type']
   label: string
   description?: string
   hideLabel: boolean
@@ -221,6 +196,8 @@ export interface ChartShapeView {
   zoomArea?: { left: number; top: number; right: number; bottom: number }
   /** Place of a point in the whole, unzoomed drawing: 0 to 1 from the left and from the top. */
   position?: (index: number) => { x: number; y: number }
+  /** Whether the zoomed part draws a point, also when its middle lies outside. */
+  isShown?: (index: number) => boolean
   /** Number of points to explore, also outside the zoomed part. */
   count: number
   lastIndex: number
@@ -306,9 +283,6 @@ export function resolveShapeLabels(options: Pick<ChartShapeOptions, 'labels'>): 
   return labels
 }
 
-/** Framework ids may contain colons or other characters invalid in SVG `url(#…)`. */
-export const safeShapeId = (id: string) => `chart-shape-${id.replace(/[^\w-]/g, '_')}`
-
 export function shapeFrame(
   options: ZoomableChartOptions,
   id: string,
@@ -318,7 +292,7 @@ export function shapeFrame(
   zoomAxis?: ChartZoomAxis,
   live = false,
 ) {
-  const base = safeShapeId(id)
+  const base = safeId(id)
   return {
     type: summary.type,
     label: options.label,
@@ -329,132 +303,41 @@ export function shapeFrame(
     imageLabel: `${options.label}. ${labels.summary(summary)}`,
     exploreLabel: `${options.label}. ${labels.explore}`,
     tableLabel: labels.dataTable,
-    locale: options.locale,
     imageHidden: false,
     explorable: true,
+    ...chartControls(options, labels, summary.type, zoomAxis, live),
+    liveStatusText: live ? labels.liveStatus : undefined,
+  }
+}
+
+/** The part of a view that describes its zoom, pause, and export controls. */
+export function chartControls<Labels extends ChartControlLabels>(
+  options: Pick<ChartOptions, 'label' | 'locale'> & ChartExportOptions & ChartZoomableOptions,
+  labels: Labels,
+  fallbackName: string,
+  zoomAxis?: ChartZoomAxis,
+  live = false,
+) {
+  return {
+    locale: options.locale,
     toolbar: {
       zoomable: options.zoomable === true && zoomAxis !== undefined,
       exportable: options.exportable === true,
       live,
       name: `${options.label}. ${labels.controls}`,
-      labels: {
-        zoomIn: labels.zoomIn,
-        zoomOut: labels.zoomOut,
-        zoomReset: labels.zoomReset,
-        panLeft: labels.panLeft,
-        panRight: labels.panRight,
-        panUp: labels.panUp,
-        panDown: labels.panDown,
-        exportSvg: labels.exportSvg,
-        exportPng: labels.exportPng,
-        exportCsv: labels.exportCsv,
-        pause: labels.pause,
-        resume: labels.resume,
-      },
+      labels,
     },
-    zoomAxis: zoomAxis ?? 'both',
+    zoomAxis: zoomAxis ?? ('both' as const),
     zoomOptions: options.zoomOptions,
     zoomAnnouncement: (viewport: ChartZoomViewport) => labels.zoomLevel(zoomPercent(viewport)),
-    liveStatusText: live ? labels.liveStatus : undefined,
-    exportFilename: options.exportFilename?.replace(/\.(?:csv|svg|png)$/i, '') || sanitizeExportFilename(options.label || summary.type, 'csv').replace(/\.csv$/, ''),
+    exportFilename: options.exportFilename?.replace(/\.(?:csv|svg|png)$/i, '')
+      || sanitizeExportFilename(options.label || fallbackName, 'csv').replace(/\.csv$/, ''),
     exportDone: labels.exportDone,
     exportFailed: labels.exportFailed,
   }
 }
 
 export const emptyShapePoint = (valueText: string): ChartShapePoint => emptyPoint(valueText) as ChartShapePoint
-
-// ── Shared non-color identity: marker shapes & SVG textures ──
-
-const MARKER_SHAPES: (readonly (readonly [number, number])[])[] = [
-  [],
-  [[-0.9, -0.9], [0.9, -0.9], [0.9, 0.9], [-0.9, 0.9]],
-  [[0, -1.15], [1.1, 0.85], [-1.1, 0.85]],
-  [[0, -1.25], [1.25, 0], [0, 1.25], [-1.25, 0]],
-  [[-1.1, -0.85], [1.1, -0.85], [0, 1.15]],
-  [[-0.4, -1.2], [0.4, -1.2], [0.4, -0.4], [1.2, -0.4], [1.2, 0.4], [0.4, 0.4], [0.4, 1.2], [-0.4, 1.2], [-0.4, 0.4], [-1.2, 0.4], [-1.2, -0.4], [-0.4, -0.4]],
-  [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]],
-  [[-1.25, 0], [-0.6, -1.1], [0.6, -1.1], [1.25, 0], [0.6, 1.1], [-0.6, 1.1]],
-]
-
-/** Shapes 0–7 are solid; 8–15 repeat them hollow so series stay distinct without color. */
-export function shapeMarkerPath(shape: number, x: number, y: number, radius: number): string {
-  const points = MARKER_SHAPES[shape % 8]!
-  const outline = (size: number, reverse: boolean) => {
-    if (points.length === 0) {
-      const arc = `a${round(size)} ${round(size)} 0 1 ${reverse ? 1 : 0}`
-      return `M${round(x - size)} ${round(y)}${arc} ${round(size * 2)} 0${arc} ${round(-size * 2)} 0Z`
-    }
-    const path = points.map(([dx, dy]) => `${round(x + dx * size)} ${round(y + dy * size)}`)
-    return `M${(reverse ? path.reverse() : path).join('L')}Z`
-  }
-  return outline(radius, false) + (shape < 8 ? '' : outline(radius / 2, true))
-}
-
-const TEXTURES: { size: number; d: string }[] = [
-  { size: 0, d: '' },
-  { size: 8, d: 'M-2 2L2 -2M0 8L8 0M6 10L10 6' },
-  { size: 8, d: 'M-2 6L2 10M0 0L8 8M6 -2L10 2' },
-  { size: 6, d: 'M3 2.5V3.5' },
-  { size: 10, d: 'M0 0L10 10M0 10L10 0' },
-  { size: 8, d: 'M0 6L4 2L8 6' },
-  { size: 10, d: 'M3 3H7V7H3Z' },
-  { size: 14, d: 'M-2 2L2 -2M0 14L14 0M12 16L16 12' },
-  { size: 6, d: 'M3 0V6' },
-  { size: 6, d: 'M0 3H6' },
-  { size: 10, d: 'M5 0V10M0 5H10' },
-  { size: 10, d: 'M5 2L8 8H2Z' },
-  { size: 14, d: 'M-2 12L2 16M0 0L14 14M12 -2L16 2' },
-  { size: 10, d: 'M5 2.5V7.5M2.5 5H7.5' },
-  { size: 8, d: 'M2 1V4M6 5V8' },
-  { size: 12, d: 'M6 5.5V6.5' },
-]
-
-export interface ShapeIdentity {
-  color: string
-  shape: number
-}
-
-/** Assigns unique color slots (1–8, then `other`) and unique shapes/textures (0–15). */
-export function shapeIdentities(colors: readonly (ChartColor | undefined)[]): ShapeIdentity[] {
-  const slots: (number | undefined)[] = colors.map(color => (Number.isInteger(color) && color! >= 1 && color! <= 8 ? color : undefined))
-  const taken = new Set(slots)
-  slots.forEach((slot, index) => {
-    if (slot || index >= 8 || taken.has(index + 1)) return
-    slots[index] = index + 1
-    taken.add(index + 1)
-  })
-  const shapes = new Set<number>()
-  return slots.map((assigned, index) => {
-    const slot = assigned ?? [1, 2, 3, 4, 5, 6, 7, 8].find(candidate => !taken.has(candidate))
-    if (slot) taken.add(slot)
-    const own = slot && !shapes.has(slot - 1) ? slot - 1 : undefined
-    const shape = own ?? [8, 9, 10, 11, 12, 13, 14, 15].find(candidate => !shapes.has(candidate)) ?? index % 16
-    shapes.add(shape)
-    return { color: slot ? String(slot) : 'other', shape }
-  })
-}
-
-export class ShapeTextures {
-  private readonly used = new Map<number, ChartPattern>()
-  constructor(private readonly id: string) {}
-
-  fill(kind: ChartShapeMark['kind'], key: string, { color, shape }: ShapeIdentity, d: string): ChartShapeMark[] {
-    const mark: ChartShapeMark = { key, kind, color, d }
-    if (shape === 0) return [mark]
-    const id = `${this.id}-texture-${shape}`
-    if (!this.used.has(shape)) this.used.set(shape, { id, ...TEXTURES[shape]! })
-    return [mark, { key: `${key}-texture`, kind: 'texture', color, d, fill: `url(#${id})` }]
-  }
-
-  swatch(kind: ChartShapeMark['kind'], key: string, style: ShapeIdentity): ChartShapeMark[] {
-    return this.fill(kind, key, style, 'M4 1H12A3 3 0 0 1 15 4V12A3 3 0 0 1 12 15H4A3 3 0 0 1 1 12V4A3 3 0 0 1 4 1Z')
-  }
-
-  get patterns(): ChartPattern[] {
-    return [...this.used.values()]
-  }
-}
 
 // ── State and controls ─────────────────────────────────────
 
@@ -483,8 +366,7 @@ export const initialChartShapeState: ChartShapeState = {
 
 /** Whether the readout of the current point belongs on screen: a zoomed chart can have moved away from it. */
 export function isPointShown(view: ChartShapeView, state: ChartShapeState): boolean {
-  if (!state.active || view.count === 0) return false
-  return !view.toolbar.zoomable || !view.position || isInViewport(state.zoom, view.position(Math.min(state.index, view.lastIndex)))
+  return state.active && view.count > 0 && (view.isShown?.(Math.min(state.index, view.lastIndex)) ?? true)
 }
 
 export interface ChartToolbarAction {
@@ -506,7 +388,7 @@ export function chartToolbar(view: ChartShapeView, state: ChartShapeState): { na
   const largest = view.zoomOptions?.maxScale ?? 16
   // rtl: the plot is always left to right, so the arrows show the direction on screen.
   const actions = [
-    ...(live ? [button('toggle-pause', view.paused ?? state.paused ? labels.resume : labels.pause)] : []),
+    ...(live ? [button('toggle-pause', ((view.paused ?? state.paused) ? labels.resume : labels.pause) ?? '')] : []),
     ...(zoomable ? [
       button('zoom-in', '+', labels.zoomIn, Math.max(state.zoom.scaleX, state.zoom.scaleY) >= largest),
       button('zoom-out', '−', labels.zoomOut, !zoomed),
@@ -614,10 +496,8 @@ export class ChartShapeController {
       if (button && button.getAttribute('aria-disabled') !== 'true') this.act(button.dataset.chartAction!)
     }, { signal: this.events.signal })
 
-    if (view().type !== 'gauge') {
-      this.resize(plot.clientWidth)
-      this.stopSize = observeElementSize(plot, ({ width }) => this.resize(width))
-    }
+    this.resize(plot.clientWidth)
+    this.stopSize = observeElementSize(plot, ({ width }) => this.resize(width))
 
     this.sync()
   }

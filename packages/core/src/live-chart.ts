@@ -1,12 +1,6 @@
-import { categoryAxis, chartTicks, clamp, dimension, isValue, numberFormats, round, textWidth, truncate } from './chart.js'
+import { categoryAxis, chartIdentities, chartTicks, clamp, dimension, isValue, markerPath, numberFormats, round, textWidth, truncate } from './chart.js'
 import type { ChartSeries, ChartValue } from './chart.js'
-import {
-  emptyShapePoint,
-  resolveShapeLabels,
-  shapeFrame,
-  shapeIdentities,
-  shapeMarkerPath,
-} from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -261,7 +255,7 @@ export function liveChartView(
   paused = false,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const formats = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue })
+  const formats = numberFormats(options)
   const width = dimension(measuredWidth, 640, 140)
   const height = dimension(options.height, 280, 140)
   const isPaused = options.paused ?? paused
@@ -269,7 +263,7 @@ export function liveChartView(
   const { series, categories: allNames } = current
   const totalCount = allNames.length
   const windowSlots = Math.max(totalCount, dimension(options.windowSize, 20, 2))
-  const styles = shapeIdentities(series.map(s => s.color))
+  const styles = chartIdentities(series.map(s => s.color))
 
   // Slice visible window when zoomed along X.
   let startIndex = 0
@@ -337,7 +331,7 @@ export function liveChartView(
       const alone = values[index - 1] === undefined && values[index + 1] === undefined
       const isLast = index === values.length - 1
       return alone || isLast || index % markerStride === 0
-        ? [shapeMarkerPath(style.shape, x(index), y(value), isLast ? 4.5 : 3.5)]
+        ? [markerPath(style.shape, x(index), y(value), isLast ? 4.5 : 3.5)]
         : []
     })
     if (markerPaths.length) {
@@ -347,7 +341,7 @@ export function liveChartView(
 
   const keyMarks = rows.map(({ style }): ChartShapeMark[] => [
     { key: 'line', kind: 'line', color: style.color, d: 'M0 8H16' },
-    { key: 'marker', kind: 'marker', color: style.color, d: shapeMarkerPath(style.shape, 8, 8, 4) },
+    { key: 'marker', kind: 'marker', color: style.color, d: markerPath(style.shape, 8, 8, 4) },
   ])
 
   const cell = (v: number | undefined) => (v === undefined ? labels.missing : formats.value(v))
@@ -420,6 +414,7 @@ export function liveChartView(
     liveStatus: isPaused ? labels.liveStatus(true, options.pendingCount ?? 0) : undefined,
     samples: allNames,
     zoomArea: { left, top, right, bottom },
+    isShown: index => index >= startIndex && index < endIndex,
     position: index => ({ x: totalCount > 1 ? index / (totalCount - 1) : 0.5, y: 0.5 }),
     count: hasValues ? totalCount : 0,
     lastIndex: hasValues ? totalCount - 1 : 0,
@@ -435,7 +430,7 @@ export function liveChartView(
         highlight: `M${round(px)} ${top}V${bottom}`,
         marks: rows.flatMap(({ style, values: vals }, i): ChartShapeMark[] => {
           const v = vals[index]
-          return v === undefined ? [] : [{ key: String(i), kind: 'marker', color: style.color, d: shapeMarkerPath(style.shape, px, y(v), 6) }]
+          return v === undefined ? [] : [{ key: String(i), kind: 'marker', color: style.color, d: markerPath(style.shape, px, y(v), 6) }]
         }),
         left: `${round((px / width) * 100)}%`,
         top: `${round((top / height) * 100)}%`,

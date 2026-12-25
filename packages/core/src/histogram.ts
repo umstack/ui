@@ -1,13 +1,6 @@
-import { categoryAxis, chartTicks, clamp, dimension, isValue, numberFormats, round, singleColor, textWidth, truncate } from './chart.js'
+import { categoryAxis, ChartTextures, chartTicks, clamp, dimension, isValue, numberFormats, round, safeId, singleColor, textWidth, truncate } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import {
-  ShapeTextures,
-  emptyShapePoint,
-  rectPath,
-  resolveShapeLabels,
-  safeShapeId,
-  shapeFrame,
-} from './chart-shapes-base.js'
+import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleItems } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
@@ -87,7 +80,7 @@ export function computeHistogramBins(
   const dataMax = sorted.at(-1)!
   const mean = valid.reduce((sum, v) => sum + v, 0) / valid.length
   const labels = resolveShapeLabels(options)
-  const format = numberFormats({ label: '', locale: options.locale, formatValue: options.formatValue }).value
+  const format = numberFormats(options).value
 
   let edges: number[] = []
   if (options.binEdges && options.binEdges.length >= 2) {
@@ -165,7 +158,7 @@ export function histogramView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const formats = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue })
+  const formats = numberFormats(options)
   const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
   const width = dimension(measuredWidth, 640, 120)
   const height = dimension(options.height, 280, 120)
@@ -199,7 +192,7 @@ export function histogramView(
   const gap = step >= 8 ? 1.5 : 0.5
   const barWidth = Math.max(1, step - gap)
 
-  const textures = new ShapeTextures(safeShapeId(id))
+  const textures = new ChartTextures(safeId(id))
   const barStyle = { color, shape: 0 }
   const barPaths = bins.flatMap((bin, index) => {
     const metric = showDensity ? bin.density : bin.count
@@ -269,6 +262,7 @@ export function histogramView(
       rows: allBins.map(bin => [bin.label, bin.count, bin.share, ...(showDensity ? [bin.density] : [])]),
     } : undefined,
     zoomArea: { left, top, right, bottom },
+    isShown: index => index >= offset && index < offset + bins.length,
     position: index => ({ x: (index + 0.5) / Math.max(1, allBins.length), y: 0.5 }),
     count: allBins.length,
     lastIndex: Math.max(0, allBins.length - 1),

@@ -1,13 +1,7 @@
-import { chartTicks, clamp, dimension, isValue, numberFormats, round, textWidth, truncate } from './chart.js'
-import type { ChartColor, ChartValue } from './chart.js'
-import {
-  emptyShapePoint,
-  resolveShapeLabels,
-  shapeFrame,
-  shapeIdentities,
-  shapeMarkerPath,
-} from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions, ShapeIdentity } from './chart-shapes-base.js'
+import { chartIdentities, chartTicks, clamp, dimension, isValue, markerPath, numberFormats, round, textWidth, truncate } from './chart.js'
+import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain, zoomVisibleYDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
@@ -48,7 +42,7 @@ interface ResolvedScatterPoint {
   key: string
   seriesIndex: number
   seriesName: string
-  style: ShapeIdentity
+  style: ChartIdentity
   label: string
   x: number
   y: number
@@ -66,7 +60,7 @@ export function scatterChartView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const baseFormats = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue })
+  const baseFormats = numberFormats(options)
   const xFormats = options.formatX
     ? { value: options.formatX, tick: () => options.formatX! }
     : baseFormats
@@ -77,7 +71,7 @@ export function scatterChartView(
   const width = dimension(measuredWidth, 640, 140)
   const height = dimension(options.height, 300, 140)
   const seriesList = options.series ?? []
-  const styles = shapeIdentities(seriesList.map(({ color }) => color))
+  const styles = chartIdentities(seriesList.map(({ color }) => color))
 
   const rawPoints: Omit<ResolvedScatterPoint, 'px' | 'py' | 'radius'>[] = []
   let dataMinX = Infinity
@@ -187,12 +181,12 @@ export function scatterChartView(
     const group = visiblePoints.filter(p => p.seriesIndex === seriesIndex)
     if (group.length === 0) return
     const style = styles[seriesIndex]!
-    const d = group.map(p => shapeMarkerPath(style.shape, p.px, p.py, p.radius)).join('')
+    const d = group.map(p => markerPath(style.shape, p.px, p.py, p.radius)).join('')
     marks.push({ key: `series-${seriesIndex}`, kind: 'marker', color: style.color, d })
   })
 
-  const keyMarks = (style: ShapeIdentity): ChartShapeMark[] => [
-    { key: 'marker', kind: 'marker', color: style.color, d: shapeMarkerPath(style.shape, 8, 8, 4.5) },
+  const keyMarks = (style: ChartIdentity): ChartShapeMark[] => [
+    { key: 'marker', kind: 'marker', color: style.color, d: markerPath(style.shape, 8, 8, 4.5) },
   ]
 
   const xAxisTexts: ChartShapeText[] = []
@@ -294,6 +288,7 @@ export function scatterChartView(
         ? { x: (point.x - fullLowX) / (fullHighX - fullLowX || 1), y: (fullHighY - point.y) / (fullHighY - fullLowY || 1) }
         : { x: 0.5, y: 0.5 }
     },
+    isShown: index => allPoints.length > 0 && isVisible(allPoints[clamp(index, 0, allPoints.length - 1)]!),
     count: allPoints.length,
     lastIndex: Math.max(0, allPoints.length - 1),
     point: requested => {
@@ -319,7 +314,7 @@ export function scatterChartView(
           key: 'active',
           kind: 'marker',
           color: point.style.color,
-          d: shapeMarkerPath(point.style.shape, point.px, point.py, point.radius + 2.5),
+          d: markerPath(point.style.shape, point.px, point.py, point.radius + 2.5),
         }],
         left: `${round((point.px / width) * 100)}%`,
         top: `${round((clamp(point.py - 12, top, bottom - 32) / height) * 100)}%`,

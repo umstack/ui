@@ -1,13 +1,6 @@
-import { clamp, dimension, isValue, numberFormats, round, singleColor } from './chart.js'
+import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, singleColor } from './chart.js'
 import type { ChartColor, ChartValue } from './chart.js'
-import {
-  ShapeTextures,
-  emptyShapePoint,
-  resolveShapeLabels,
-  safeShapeId,
-  shapeFrame,
-  shapeIdentities,
-} from './chart-shapes-base.js'
+import { emptyShapePoint, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
 import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
 
 export interface GaugeZone {
@@ -64,7 +57,7 @@ function arcBand(cx: number, cy: number, outer: number, inner: number, startDeg:
 /** Arc gauge with optional named threshold zones, target tick, needle, native meter, and data table. */
 export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue }).value
+  const format = numberFormats(options).value
   const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
   const size = dimension(options.size, 240, 140)
   const height = round(size * 0.82)
@@ -100,8 +93,8 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
     }))
     .filter(zone => zone.to > zone.from)
 
-  const zoneStyles = shapeIdentities(zones.map(z => z.color))
-  const textures = new ShapeTextures(safeShapeId(id))
+  const zoneStyles = chartIdentities(zones.map(z => z.color))
+  const textures = new ChartTextures(safeId(id))
   // A value on a border belongs to the zone that starts there. Beyond the scale the outermost zone stays active.
   const zoneAt = (value: number) => {
     const inside = zones.findIndex(zone => value >= zone.from && value < zone.to)

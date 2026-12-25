@@ -1,15 +1,7 @@
-import { clamp, dimension, isValue, numberFormats, round, truncate } from './chart.js'
-import type { ChartColor, ChartValue } from './chart.js'
-import {
-  ShapeTextures,
-  emptyShapePoint,
-  rectPath,
-  resolveShapeLabels,
-  safeShapeId,
-  shapeFrame,
-  shapeIdentities,
-} from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions, ShapeIdentity } from './chart-shapes-base.js'
+import { chartIdentities, ChartTextures, clamp, dimension, isValue, numberFormats, round, safeId, truncate } from './chart.js'
+import type { ChartColor, ChartIdentity, ChartValue } from './chart.js'
+import { emptyShapePoint, rectPath, resolveShapeLabels, shapeFrame } from './chart-shapes-base.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
@@ -179,7 +171,7 @@ export function treemapView(
   zoom: ChartZoomViewport = initialZoomViewport,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
-  const format = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue }).value
+  const format = numberFormats(options).value
   const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
   const width = dimension(measuredWidth, 640, 160)
   const height = dimension(options.height, 320, 140)
@@ -195,9 +187,9 @@ export function treemapView(
       groupColors.set(key, leaf.color)
     }
   }
-  const styles = shapeIdentities(groupKeys.map(key => groupColors.get(key)))
-  const styleByKey = new Map<string, ShapeIdentity>(groupKeys.map((key, index) => [key, styles[index]!]))
-  const textures = new ShapeTextures(safeShapeId(id))
+  const styles = chartIdentities(groupKeys.map(key => groupColors.get(key)))
+  const styleByKey = new Map<string, ChartIdentity>(groupKeys.map((key, index) => [key, styles[index]!]))
+  const textures = new ChartTextures(safeId(id))
 
   const pad = 4
   const bounds = { x: pad, y: pad, width: width - pad * 2, height: height - pad * 2 }
@@ -264,6 +256,7 @@ export function treemapView(
     }
     return {
       ...tile,
+      shown: shownWidth > 0 && shownHeight > 0,
       x,
       y,
       w,
@@ -347,6 +340,7 @@ export function treemapView(
       const tile = tiles[clamp(index, 0, tiles.length - 1)]
       return tile ? { x: (tile.x + tile.width / 2) / width, y: (tile.y + tile.height / 2) / height } : { x: 0.5, y: 0.5 }
     },
+    isShown: index => resolvedTiles[index]?.shown ?? false,
     count: hasValues ? resolvedTiles.length : 0,
     lastIndex: hasValues ? resolvedTiles.length - 1 : 0,
     point: requested => {
