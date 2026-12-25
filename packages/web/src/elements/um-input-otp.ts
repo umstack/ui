@@ -2,34 +2,36 @@ import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/input-otp'
 
 export class UmInputOtp extends HTMLElement {
-  static observedAttributes = [...accessibilityAttributes, 'color', 'size', 'length', 'value', 'disabled', 'readonly']
+  static observedAttributes = [...accessibilityAttributes, 'color', 'size', 'length', 'value', 'name', 'disabled', 'readonly']
 
   private _wrapper: HTMLDivElement | null = null
   private _inputs: HTMLInputElement[] = []
+  /** Carries the whole code in the form. The cells have no name of their own. */
+  private _field: HTMLInputElement | null = null
   private _digits: string[] | undefined
   private _lastCompleted: string | null = null
   private _cellsController: AbortController | undefined
+  private _formController: AbortController | undefined
 
   connectedCallback() {
     this._digits ??= this._fromValue(this.getAttribute('value') || '')
     const joined = this._digits.join('')
     this._lastCompleted = joined.length === this._length ? joined : null
     this._buildDom()
+    this._bindFormReset()
     syncAriaAttributes(this, this.querySelector('[role="group"]'))
   }
 
   disconnectedCallback() {
+    this._formController?.abort()
+    this._formController = undefined
     this._cellsController?.abort()
     this._cellsController = undefined
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
     if (oldValue === newValue) return
-    if (name === 'value') {
-      this._digits = this._fromValue(newValue || '')
-      const joined = this._digits.join('')
-      this._lastCompleted = joined.length === this._length ? joined : null
-    }
+    if (name === 'value') this._restoreValue()
     if (!this.isConnected || !this._wrapper) return
     this._patch()
     syncAriaAttributes(this, this.querySelector('[role="group"]'))
@@ -50,12 +52,35 @@ export class UmInputOtp extends HTMLElement {
     return Array.from({ length: this._length }, (_, index) => digits[index] ?? '')
   }
 
+  /** Show the `value` attribute again, without reporting a change. */
+  private _restoreValue() {
+    this._digits = this._fromValue(this.getAttribute('value') || '')
+    const joined = this._digits.join('')
+    this._lastCompleted = joined.length === this._length ? joined : null
+  }
+
+  private _bindFormReset() {
+    this._formController?.abort()
+    this._formController = new AbortController()
+    const { signal } = this._formController
+    this.closest('form')?.addEventListener('reset', event => {
+      // The browser clears the cells after this event, and a later listener may still cancel it.
+      setTimeout(() => {
+        if (event.defaultPrevented || signal.aborted) return
+        this._restoreValue()
+        this._syncCells()
+      })
+    }, { signal })
+  }
+
   private _buildDom() {
     const wrapper = document.createElement('div')
     wrapper.className = 'input-otp'
     wrapper.setAttribute('role', 'group')
     wrapper.setAttribute('aria-label', 'One-time password')
     this._wrapper = wrapper
+    this._field = document.createElement('input')
+    this._field.type = 'hidden'
 
     this._createCells()
     this.replaceChildren(wrapper)
@@ -101,6 +126,7 @@ export class UmInputOtp extends HTMLElement {
     this._inputs.forEach((input, index) => {
       input.value = this._digits?.[index] ?? ''
     })
+    if (this._field) this._field.value = this._digits?.join('') ?? ''
   }
 
   private _commit(next: string[]) {
@@ -200,5 +226,12 @@ export class UmInputOtp extends HTMLElement {
       input.disabled = isDisabled
       input.readOnly = isReadonly
     }
+
+    const field = this._field!
+    const name = this.getAttribute('name')
+    field.name = name ?? ''
+    field.disabled = isDisabled
+    if (!name) field.remove()
+    else if (wrapper.firstChild !== field) wrapper.prepend(field)
   }
 }

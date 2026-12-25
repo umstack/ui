@@ -1,5 +1,5 @@
 import type { UmAudioPlayer, UmImageCompare, UmImageGallery, UmQrCode, UmVideoPlayer } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import {
   campusGalleryItems,
   campusGalleryItemsUk,
@@ -47,7 +47,7 @@ const texts = {
 const wide = 'display:block;inline-size:100%'
 
 export function qrCodePreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const t = texts[locale]
   c.innerHTML = showcase(
     section(t.qrLive, `
@@ -85,7 +85,7 @@ export function qrCodePreview(c: HTMLElement) {
 }
 
 export function imageGalleryPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const t = texts[locale]
   c.innerHTML = showcase(
     section(t.galleryMain, `<um-image-gallery id="gallery-main" label="${locale === 'uk' ? 'Фотографії кампусу' : 'Campus photo gallery'}" style="${wide}"></um-image-gallery>`),
@@ -115,7 +115,7 @@ export function imageGalleryPreview(c: HTMLElement) {
 }
 
 export function imageComparePreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const t = texts[locale]
   const compareDemo = locale === 'uk' ? compareDemoUk : compareDemoEn
   const badges = `before-label="${compareDemo.beforeLabel}" after-label="${compareDemo.afterLabel}"`
@@ -152,7 +152,7 @@ export function imageComparePreview(c: HTMLElement) {
 }
 
 export function audioPlayerPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const t = texts[locale]
   c.innerHTML = showcase(
     section(t.audioMain, `<um-audio-player id="audio-main" src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" subtitle="Prof. Olena Koval" duration="9" style="${wide};max-inline-size:40rem"></um-audio-player>`),
@@ -179,7 +179,7 @@ export function audioPlayerPreview(c: HTMLElement) {
 }
 
 export function videoPlayerPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const t = texts[locale]
   c.innerHTML = showcase(
     section(t.videoMain, `<um-video-player id="video-main" src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1 Overview" duration="9" show-transcript style="${wide};max-inline-size:42rem"></um-video-player>`),

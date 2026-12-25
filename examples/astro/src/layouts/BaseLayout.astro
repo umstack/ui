@@ -1,0 +1,23 @@
+---
+import '@umstack/core/css'
+
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <main style="max-width: 42rem; margin: 2rem auto; padding: 0 1rem;">
+      <slot />
+    </main>
+  </body>
+</html>

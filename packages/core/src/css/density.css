@@ -2080,5 +2080,170 @@
         padding-inline: calc(0.75rem * var(--um-density-space-x));
       }
     }
+    /* qr-code.css */
+    &.qr-code {
+      gap: calc(0.625rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    .qr-code[data-status="empty"] &.qr-code-frame, .qr-code[data-status="too-long"] &.qr-code-frame {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.qr-code-download {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.qr-code-status {
+      padding: 0 0;
+    }
+    /* image-gallery.css */
+    &.image-gallery-grid {
+      gap: var(--image-gallery-gap, unset);
+      padding: 0 0;
+    }
+    &.image-gallery-thumb {
+      padding: 0 0;
+    }
+    &.image-gallery-thumb-caption {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.image-gallery-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    &.image-gallery-dialog {
+      padding: 0 0;
+    }
+    &.image-gallery-topbar {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.image-gallery-tools, &.image-gallery-zoom-group {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.image-gallery-tool, &.image-gallery-nav {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.image-gallery-stage {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.image-gallery-error {
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.image-gallery-footer {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.image-gallery-strip {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block: 0.125rem;
+    }
+    &.image-gallery-strip-item {
+      block-size: max(1.5rem, 2.625rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.image-gallery-status {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.image-gallery-tool, &.image-gallery-nav, &.image-gallery-strip-item {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* image-compare.css */
+    &.image-compare-badge {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    /* audio-player.css */
+    &.audio-player {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.audio-player-header {
+      gap: 0.125rem;
+    }
+    &.audio-player-controls {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.audio-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.audio-player-speed {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.audio-player-volume-wrap {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.audio-player-markers-nav {
+      padding-block-start: calc(0.625rem * var(--um-density-space-y));
+    }
+    &.audio-player-markers {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.audio-player-marker {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.audio-player-error {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.audio-player-status {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.audio-player-btn, &.audio-player-speed, &.audio-player-marker {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* video-player.css */
+    &.video-player-caption-box {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.video-player-controls {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.video-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.video-player-volume-wrap {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.video-player-track-select, &.video-player-speed {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.video-player-transcript {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.video-player-transcript-summary {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+    }
+    &.video-player-transcript-list {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.video-player-cue-btn {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.video-player-error {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.video-player-status {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.video-player-btn, &.video-player-track-select, &.video-player-speed, &.video-player-cue-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
   }
 }
