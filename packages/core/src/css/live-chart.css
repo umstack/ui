@@ -1,0 +1,5 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-live-chart { display: block; }
+}

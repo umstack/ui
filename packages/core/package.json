@@ -122,7 +122,14 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/chart-shapes": "./dist/chart-shapes.css",
+    "./css/histogram": "./dist/histogram.css",
+    "./css/scatter-chart": "./dist/scatter-chart.css",
+    "./css/gauge": "./dist/gauge.css",
+    "./css/funnel-chart": "./dist/funnel-chart.css",
+    "./css/treemap": "./dist/treemap.css",
+    "./css/live-chart": "./dist/live-chart.css"
   },
   "sideEffects": [
     "*.css"

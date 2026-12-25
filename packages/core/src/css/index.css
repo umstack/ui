@@ -81,3 +81,10 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './chart-shapes.css';
+@import './histogram.css';
+@import './scatter-chart.css';
+@import './gauge.css';
+@import './funnel-chart.css';
+@import './treemap.css';
+@import './live-chart.css';

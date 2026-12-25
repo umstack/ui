@@ -1,0 +1,5 @@
+@import './chart-shapes.css';
+
+@layer components {
+  um-funnel-chart { display: block; }
+}
