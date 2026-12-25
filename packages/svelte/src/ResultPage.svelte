@@ -1,0 +1,49 @@
+<script lang="ts">
+  import { resolveResultPage } from '@umstack/core'
+  import type { ResultPageProps } from './result-page.js'
+  import '@umstack/core/css/result-page'
+
+  let {
+    status, title, description, code, details, headingLevel, size, variant, live,
+    disableAnimation, icon, actions, children, class: className, ...rest
+  }: ResultPageProps = $props()
+
+  const id = $props.id()
+  const view = $derived(resolveResultPage({ status, title, description, code, details, headingLevel, size, variant, live, disableAnimation }))
+  const headingTag = $derived(`h${view.headingLevel}`)
+</script>
+
+<section
+  {...rest}
+  class={['result-page', className]}
+  data-status={view.status}
+  data-tone={view.tone}
+  data-size={view.size}
+  data-variant={view.variant}
+  data-disable-animation={disableAnimation ? '' : undefined}
+  role={view.role}
+  aria-labelledby={`${id}-title`}
+  aria-describedby={view.description ? `${id}-description` : undefined}
+>
+  <div class="result-page-icon" aria-hidden="true">
+    {#if icon}
+      {@render icon()}
+    {:else}
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        {#each view.iconPaths as d (d)}<path {d} />{/each}
+      </svg>
+    {/if}
+  </div>
+  {#if view.code}<span class="result-page-code">{view.code}</span>{/if}
+  <div class="result-page-body">
+    <svelte:element this={headingTag} id={`${id}-title`} class="result-page-title">{view.title}</svelte:element>
+    {#if view.description}<p id={`${id}-description`} class="result-page-description">{view.description}</p>{/if}
+    {#if view.details}<p class="result-page-details">{view.details}</p>{/if}
+  </div>
+  {#if actions || children}
+    <div class="result-page-actions">
+      {#if actions}{@render actions()}{/if}
+      {#if children}{@render children()}{/if}
+    </div>
+  {/if}
+</section>

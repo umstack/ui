@@ -186,3 +186,23 @@ export type {
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'
+export { UmRelativeTime } from './elements/um-relative-time.js'
+export { UmCountdown } from './elements/um-countdown.js'
+export { UmCountUp } from './elements/um-count-up.js'
+export { UmMeter } from './elements/um-meter.js'
+export { UmStatusDot } from './elements/um-status-dot.js'
+export { UmReactionBar } from './elements/um-reaction-bar.js'
+export { UmResultPage, UmErrorPage } from './elements/um-result-page.js'
+export { UmSettingsList } from './elements/um-settings-list.js'
+export { UmWatermark } from './elements/um-watermark.js'
+export type {
+  RelativeTimeOptions, RelativeTimeFormatOptions, RelativeTimeSnapshot, RelativeTimeNumeric, RelativeTimeStyle, TimestampInput,
+  CountdownOptions, CountdownParts, CountdownLabels, CountdownVariant, CountdownSegment, CountdownUnit, CountdownView,
+  CountUpOptions, CountUpFormatOptions, CountUpEasing,
+  MeterOptions, MeterStatus, MeterView,
+  StatusDotOptions, StatusDotStatus, StatusDotShape, StatusDotLive, StatusDotView,
+  ReactionBarOptions, ReactionBarLabels, ReactionItem, ReactionOption,
+  ResultPageOptions, ResultPageView, ResultStatus, ResultHeadingLevel, ErrorPageOptions, ErrorPageCode, ErrorPageLabels,
+  SettingsListOptions, SettingsListItem,
+  WatermarkOptions, WatermarkTile,
+} from '@umstack/core'

@@ -423,6 +423,51 @@
       "svelte": "./dist/file-viewer.js",
       "import": "./dist/file-viewer.js"
     },
+    "./relative-time": {
+      "types": "./dist/relative-time.d.ts",
+      "svelte": "./dist/relative-time.js",
+      "import": "./dist/relative-time.js"
+    },
+    "./countdown": {
+      "types": "./dist/countdown.d.ts",
+      "svelte": "./dist/countdown.js",
+      "import": "./dist/countdown.js"
+    },
+    "./count-up": {
+      "types": "./dist/count-up.d.ts",
+      "svelte": "./dist/count-up.js",
+      "import": "./dist/count-up.js"
+    },
+    "./meter": {
+      "types": "./dist/meter.d.ts",
+      "svelte": "./dist/meter.js",
+      "import": "./dist/meter.js"
+    },
+    "./status-dot": {
+      "types": "./dist/status-dot.d.ts",
+      "svelte": "./dist/status-dot.js",
+      "import": "./dist/status-dot.js"
+    },
+    "./reaction-bar": {
+      "types": "./dist/reaction-bar.d.ts",
+      "svelte": "./dist/reaction-bar.js",
+      "import": "./dist/reaction-bar.js"
+    },
+    "./result-page": {
+      "types": "./dist/result-page.d.ts",
+      "svelte": "./dist/result-page.js",
+      "import": "./dist/result-page.js"
+    },
+    "./settings-list": {
+      "types": "./dist/settings-list.d.ts",
+      "svelte": "./dist/settings-list.js",
+      "import": "./dist/settings-list.js"
+    },
+    "./watermark": {
+      "types": "./dist/watermark.d.ts",
+      "svelte": "./dist/watermark.js",
+      "import": "./dist/watermark.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

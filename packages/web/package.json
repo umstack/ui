@@ -358,6 +358,42 @@
     "./file-viewer": {
       "types": "./dist/elements/um-file-viewer.d.ts",
       "import": "./dist/elements/um-file-viewer.js"
+    },
+    "./relative-time": {
+      "types": "./dist/elements/um-relative-time.d.ts",
+      "import": "./dist/elements/um-relative-time.js"
+    },
+    "./countdown": {
+      "types": "./dist/elements/um-countdown.d.ts",
+      "import": "./dist/elements/um-countdown.js"
+    },
+    "./count-up": {
+      "types": "./dist/elements/um-count-up.d.ts",
+      "import": "./dist/elements/um-count-up.js"
+    },
+    "./meter": {
+      "types": "./dist/elements/um-meter.d.ts",
+      "import": "./dist/elements/um-meter.js"
+    },
+    "./status-dot": {
+      "types": "./dist/elements/um-status-dot.d.ts",
+      "import": "./dist/elements/um-status-dot.js"
+    },
+    "./reaction-bar": {
+      "types": "./dist/elements/um-reaction-bar.d.ts",
+      "import": "./dist/elements/um-reaction-bar.js"
+    },
+    "./result-page": {
+      "types": "./dist/elements/um-result-page.d.ts",
+      "import": "./dist/elements/um-result-page.js"
+    },
+    "./settings-list": {
+      "types": "./dist/elements/um-settings-list.d.ts",
+      "import": "./dist/elements/um-settings-list.js"
+    },
+    "./watermark": {
+      "types": "./dist/elements/um-watermark.d.ts",
+      "import": "./dist/elements/um-watermark.js"
     }
   },
   "sideEffects": [

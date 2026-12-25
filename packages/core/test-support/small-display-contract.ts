@@ -81,10 +81,11 @@ export function smallDisplayContract(adapter: string, mounts: SmallDisplayAdapte
       expect(time?.getAttribute('aria-describedby')).toBe(tip?.id)
 
       // Escape dismisses tooltip while focused; blur clears dismissed state.
+      ;(time as HTMLElement).focus()
       time!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       await active.flush()
       expect(wrapper?.hasAttribute('data-dismissed')).toBe(true)
-      time!.dispatchEvent(new FocusEvent('blur', { bubbles: true }))
+      ;(time as HTMLElement).blur()
       await active.flush()
       expect(wrapper?.hasAttribute('data-dismissed')).toBe(false)
 
@@ -121,19 +122,22 @@ export function smallDisplayContract(adapter: string, mounts: SmallDisplayAdapte
 
     it('CountUp stays still when prefers-reduced-motion is active and formats updates cleanly', async () => {
       mockReducedMotion(true)
-      const raf = vi.spyOn(globalThis, 'requestAnimationFrame')
+      const onComplete = vi.fn()
       active = await mounts.countUp({
         value: 2450,
         from: 0,
         duration: 800,
         locale: 'en-US',
         prefix: '$',
+        onComplete,
       })
       const el = active.container.querySelector('.count-up')
-      expect(raf).not.toHaveBeenCalled()
+      expect(el?.hasAttribute('data-animating')).toBe(false)
       expect(el?.textContent?.trim()).toBe('$2,450')
+      expect(onComplete).toHaveBeenCalledWith(2450)
 
       await active.update({ value: 5000 })
+      expect(active.container.querySelector('.count-up')?.hasAttribute('data-animating')).toBe(false)
       expect(active.container.querySelector('.count-up')?.textContent?.trim()).toBe('$5,000')
     })
 

@@ -200,6 +200,7 @@ export class SettingsListController {
     this.connected = false
     this.detachForm()
     this.rows.clear()
+    this.listEl.replaceChildren()
     this.root.replaceChildren()
   }
 

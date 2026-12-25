@@ -344,6 +344,42 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./relative-time": {
+      "types": "./dist/relative-time.d.ts",
+      "import": "./dist/relative-time.js"
+    },
+    "./countdown": {
+      "types": "./dist/countdown.d.ts",
+      "import": "./dist/countdown.js"
+    },
+    "./count-up": {
+      "types": "./dist/count-up.d.ts",
+      "import": "./dist/count-up.js"
+    },
+    "./meter": {
+      "types": "./dist/meter.d.ts",
+      "import": "./dist/meter.js"
+    },
+    "./status-dot": {
+      "types": "./dist/status-dot.d.ts",
+      "import": "./dist/status-dot.js"
+    },
+    "./reaction-bar": {
+      "types": "./dist/reaction-bar.d.ts",
+      "import": "./dist/reaction-bar.js"
+    },
+    "./result-page": {
+      "types": "./dist/result-page.d.ts",
+      "import": "./dist/result-page.js"
+    },
+    "./settings-list": {
+      "types": "./dist/settings-list.d.ts",
+      "import": "./dist/settings-list.js"
+    },
+    "./watermark": {
+      "types": "./dist/watermark.d.ts",
+      "import": "./dist/watermark.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

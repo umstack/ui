@@ -246,6 +246,8 @@ export class ReactionBarController {
     this.addButton.removeEventListener('click', this.onAddClick)
     this.root.removeEventListener('keydown', this.onRootKeyDown)
     this.chips.clear()
+    this.listEl.replaceChildren()
+    this.pickerEl.replaceChildren()
     this.root.replaceChildren()
   }
 
