@@ -268,6 +268,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('checkbox', 'The answer is sent with a form.', 'Відповідь надсилається разом із формою.'),
             choice('switch', 'The change works at once, without a Save button.', 'Зміна діє одразу, без кнопки «Зберегти».'),
+            choice('settings-list', 'There are several settings, each with its current value.', 'Налаштувань кілька, і кожне має поточне значення.'),
           ],
         },
       },
@@ -387,6 +388,19 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('stat', 'People need the value and what changed.', 'Потрібне значення і те, як воно змінилося.'),
             choice('sparkline', 'A small line should show the direction next to the number.', 'Маленька лінія поруч із числом має показати напрямок.'),
             choice('progress-circle', 'It is a part of a limit, such as used storage.', 'Це частина від межі, наприклад зайняте місце.'),
+            choice('meter', 'The value can be good, risky or bad, such as a nearly full disk.', 'Значення буває добрим, ризикованим або поганим, наприклад майже повний диск.'),
+          ],
+        },
+      },
+      {
+        id: 'time',
+        label: text('A time or a number that moves', 'Час або число, що рухається'),
+        hint: text('5 minutes ago, 2 days left, 12,840 students', '5 хвилин тому, лишилося 2 дні, 12 840 студентів'),
+        next: {
+          choices: [
+            choice('relative-time', 'People ask how long ago or how soon.', 'Людина питає, як давно або як скоро.'),
+            choice('countdown', 'There is a deadline, and every minute matters.', 'Є кінцевий термін, і важлива кожна хвилина.'),
+            choice('count-up', 'One result should catch the eye, for example on a home page.', 'Один підсумок має привернути увагу, наприклад на головній сторінці.'),
           ],
         },
       },
@@ -439,6 +453,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('chip', 'It is a status or a property in one or two words.', 'Це стан або властивість одним-двома словами.'),
             choice('tag', 'People can remove the label, for example a filter.', 'Мітку можна прибрати, наприклад фільтр.'),
             choice('badge', 'It is a number on the corner of a button or a photo.', 'Це число в куті кнопки чи фото.'),
+            choice('status-dot', 'A person or a service is online, busy or away.', 'Людина або сервіс у мережі, зайняті чи недоступні.'),
           ],
         },
       },
@@ -462,6 +477,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('file-viewer', 'People read a file without leaving the page.', 'Людина читає файл, не залишаючи сторінку.'),
             choice('diff-viewer', 'People look for differences between two texts.', 'Людина шукає відмінності між двома текстами.'),
+            choice('watermark', 'People should see whose copy it is. It does not stop copying.', 'Має бути видно, чия це копія. Копіювання це не зупинить.'),
           ],
         },
       },
@@ -484,6 +500,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('chat-message', 'Messages follow each other and have authors.', 'Повідомлення йдуть одне за одним і мають авторів.'),
+            choice('reaction-bar', 'People answer a message with one emoji.', 'Людина відповідає на повідомлення одним емодзі.'),
           ],
         },
       },
@@ -501,6 +518,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('toast', 'It is a short message that people may miss.', 'Це коротке повідомлення, яке можна й пропустити.'),
             choice('alert', 'People need the message later, such as an application number.', 'Повідомлення знадобиться пізніше, наприклад номер заяви.'),
+            choice('result-page', 'A long task ended, and the whole page tells what is next.', 'Довга справа завершилася, і вся сторінка каже, що далі.'),
           ],
         },
       },
@@ -512,6 +530,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('alert', 'It is about this part of the page.', 'Це стосується цієї частини сторінки.'),
             choice('banner', 'It is important for everyone on the site.', 'Це важливо для всіх на сайті.'),
+            choice('error-page', 'The whole page cannot open.', 'Не відкривається вся сторінка.'),
           ],
           tip: text('Say what happened and what to do next. Show errors of a field next to that field.', 'Напишіть, що сталося і що робити далі. Помилку поля показуйте біля самого поля.'),
         },

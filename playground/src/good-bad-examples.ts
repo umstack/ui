@@ -884,6 +884,100 @@ if (response.ok) skeleton.toggleAttribute('loaded', true)`,
 <um-banner label="Survey">Tell us what you think.</um-banner>`,
   ),
 
+  'relative-time': pair(
+    'Send a full date with its time zone', 'Передавайте повну дату з часовим поясом',
+    'The browser can count the minutes, and focus shows the exact moment.', 'Браузер сам порахує хвилини, а при фокусі видно точний час.',
+    `<p>Grade saved <um-relative-time value="2026-12-25T09:30:00Z" locale="en"></um-relative-time></p>`,
+    'Write “5 minutes ago” as plain text', 'Писати «5 хвилин тому» звичайним текстом',
+    'The words are wrong a minute later, and nobody can learn the real date.', 'За хвилину ці слова вже неправильні, а справжньої дати ніхто не дізнається.',
+    `<p>Grade saved 5 minutes ago</p>`,
+  ),
+
+  countdown: pair(
+    'Name what ends and say what happens then', 'Назвіть, що закінчується і що буде потім',
+    'Screen readers hear the purpose first, and one message at the end.', 'Програма зчитування спершу каже, до чого відлік, а наприкінці дає одне повідомлення.',
+    `<um-countdown target="2026-12-31T21:59:59Z" locale="en" aria-label="Time to submit the essay" completed-label="Submission is closed"></um-countdown>`,
+    'Add a false hurry to an ordinary offer', 'Створювати штучний поспіх для звичайної пропозиції',
+    'A clock without a real deadline puts pressure on people and lowers trust.', 'Годинник без справжнього терміну тисне на людей і зменшує довіру.',
+    `<um-countdown target="2026-12-25T12:10:00Z" variant="cards" urgent-threshold-ms="600000"></um-countdown>`,
+  ),
+
+  'count-up': pair(
+    'Animate one final result', 'Анімуйте один підсумок',
+    'A single moving number draws the eye. It stands still when motion is turned off.', 'Одне рухоме число привертає погляд. Воно не рухається, якщо анімацію вимкнено.',
+    `<p><um-count-up value="12840" locale="en-US" start-on-visible></um-count-up> students this year</p>`,
+    'Animate an amount that people must check', 'Анімувати суму, яку треба перевірити',
+    'During the animation the page shows wrong amounts, and people wait to read the price.', 'Поки триває анімація, на сторінці неправильні суми, і людина чекає, щоб прочитати ціну.',
+    `<p>To pay: <um-count-up value="4250" duration="4000" suffix=" UAH"></um-count-up></p>`,
+  ),
+
+  meter: pair(
+    'Give the limits and write the value in words', 'Задайте межі та напишіть значення словами',
+    'The bar warns by itself when the disk is nearly full, and the text explains the color.', 'Шкала сама попереджає, що диск майже повний, а текст пояснює колір.',
+    `<um-meter label="Course files" value="78" max="100" low="60" high="85" optimum="20" value-label="78 of 100 GB"></um-meter>`,
+    'Show how much of an upload is done', 'Показувати, скільки файлу завантажено',
+    'A meter is a measurement, not a task that ends. Progress tells people that work goes on.', 'Meter показує вимірювання, а не справу, яка завершиться. Для ходу роботи є Progress.',
+    `<um-meter label="Uploading essay.pdf" value="40" max="100"></um-meter>`,
+  ),
+
+  'status-dot': pair(
+    'Put the status into words', 'Назвіть стан словами',
+    'People who do not see the color still learn that the teacher is busy.', 'Хто не розрізняє кольорів, усе одно дізнається, що викладач зайнятий.',
+    `<um-status-dot status="busy" label="In a lecture until 14:00"></um-status-dot>`,
+    'Make every status pulse', 'Змушувати пульсувати кожен стан',
+    'A list of moving dots distracts from the names and hides the one that matters.', 'Список рухомих крапок відволікає від імен і ховає ту, що справді важлива.',
+    `<div><um-status-dot status="online" pulse></um-status-dot><um-status-dot status="offline" pulse></um-status-dot></div>`,
+  ),
+
+  'reaction-bar': pair(
+    'Name every emoji', 'Назвіть кожен емодзі',
+    'The name is read aloud together with the number of people.', 'Назва звучить разом із кількістю людей.',
+    `<um-reaction-bar default-reactions='[{"id":"clear","emoji":"💡","label":"Clear now","count":4}]'></um-reaction-bar>`,
+    'Use reactions for a real decision', 'Використовувати реакції для справжнього рішення',
+    'A press is easy to make by mistake, and nobody confirms the vote. Use a form with a button.', 'Натиснути легко випадково, і голос ніхто не підтверджує. Візьміть форму з кнопкою.',
+    `<um-reaction-bar default-reactions='[{"id":"yes","emoji":"✅","label":"Approve the budget","count":3}]'></um-reaction-bar>`,
+  ),
+
+  'result-page': pair(
+    'Tell the result and offer the next step', 'Повідомте результат і запропонуйте наступний крок',
+    'People see that the task is over and where to go now.', 'Видно, що справу завершено і куди йти тепер.',
+    `<um-result-page status="success" title="Application sent" description="We will answer by email within three days." focus-title>
+  <um-link href="/applications">My applications</um-link>
+</um-result-page>`,
+    'Leave people without a way on', 'Залишити людину без дальшого шляху',
+    '“Error” explains nothing, and the page has no button to try again.', '«Помилка» нічого не пояснює, а кнопки, щоб повторити, немає.',
+    `<um-result-page status="error" title="Error"></um-result-page>`,
+  ),
+
+  'error-page': pair(
+    'Explain in plain words and give a code for support', 'Поясніть просто і дайте код для підтримки',
+    'People know that it is not their fault, and support can find the request.', 'Людина знає, що це не її вина, а підтримка знайде запит.',
+    `<um-error-page code="500" reference-id="INC-8421">
+  <um-link href="/">Go to the home page</um-link>
+</um-error-page>`,
+    'Show the text of the exception', 'Показувати текст винятку',
+    'People cannot use it, and it tells strangers how your server is built.', 'Людині він не допоможе, а стороннім розкаже, як побудовано ваш сервер.',
+    `<um-error-page code="500" details="NullReferenceException at Grades.cs line 42"></um-error-page>`,
+  ),
+
+  'settings-list': pair(
+    'Show the current value next to the switch', 'Покажіть поточне значення поруч із перемикачем',
+    'People learn when the letter comes without opening another page.', 'Людина бачить, коли прийде лист, і не відкриває іншу сторінку.',
+    `<um-settings-list title="Letters" items='[{"id":"digest","label":"Course summary","checkedValue":"Every day at 9:00","uncheckedValue":"Off","checked":true}]'></um-settings-list>`,
+    'Hide a dangerous action behind a switch', 'Ховати небезпечну дію за перемикачем',
+    'A switch is easy to turn back, but deleted data is gone. Use a button and ask first.', 'Перемикач легко повернути, а видалені дані — ні. Візьміть кнопку й спершу запитайте.',
+    `<um-settings-list items='[{"id":"wipe","label":"Delete all my courses"}]'></um-settings-list>`,
+  ),
+
+  watermark: pair(
+    'Say whose copy it is', 'Напишіть, чия це копія',
+    'People see that the document is personal, and the text below stays easy to read.', 'Видно, що документ особистий, а текст під знаком легко читати.',
+    `<um-watermark text="Draft for the exam board" opacity="0.14"><p>Question 1. Describe the water cycle.</p></um-watermark>`,
+    'Trust a watermark to protect a secret', 'Покладатися на водяний знак для захисту таємниці',
+    'Anyone can remove it in the browser. Do not send the text to people who must not read it.', 'Його легко прибрати в браузері. Не надсилайте текст тим, хто не має його бачити.',
+    `<um-watermark text="Secret" protect><p>Password for the server room: 0000</p></um-watermark>`,
+  ),
+
   'empty-state': pair(
     'Explain why it is empty and offer the first step', 'Поясніть, чому тут порожньо, і запропонуйте перший крок',
     'People know that nothing is broken and what to do now.', 'Людина розуміє, що нічого не зламалося, і знає, що робити.',
