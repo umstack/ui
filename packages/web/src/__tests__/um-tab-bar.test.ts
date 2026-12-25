@@ -1,5 +1,6 @@
 import '../register.js'
 import { tabBarContract, type TabBarContractProps } from '../../../core/test-support/tab-bar-contract.js'
+import { expect, it, vi } from 'vitest'
 import type { TabBarItem, TabBarReorderEvent } from '@umstack/core'
 import type { UmTabBar } from '../elements/um-tab-bar.js'
 
@@ -46,4 +47,23 @@ tabBarContract('Web', async initial => {
     flush,
     destroy: () => container.remove(),
   }
+})
+
+it('keeps focus through an unrelated change and works again after it moves in the page', () => {
+  const el = document.createElement('um-tab-bar') as UmTabBar
+  el.items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+  document.body.append(el)
+  const tab = (value: string) => el.querySelector<HTMLElement>(`.tab-bar-tab[data-value="${value}"]`)!
+  tab('a').focus()
+  el.setAttribute('label', 'Files')
+  el.setAttribute('addable', '')
+  expect(document.activeElement).toBe(tab('a'))
+
+  const onSelect = vi.fn()
+  el.addEventListener('um-select', onSelect)
+  document.body.prepend(el)
+  tab('b').click()
+  expect(onSelect).toHaveBeenCalledTimes(1)
+  expect(tab('b').getAttribute('aria-selected')).toBe('true')
+  el.remove()
 })

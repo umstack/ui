@@ -1,15 +1,15 @@
 import {
   buildTabBarView,
-  computeTabBarOverflow,
   nextTabAfterClose,
   reorderTabBarItems,
   resolveTabBarValue,
   TabBarController,
   type TabBarItem,
+  type TabBarItemView,
   type TabBarLabels,
   type TabBarOptions,
   type TabBarOverflowMode,
-  type TabBarOverflowSplit,
+  type TabBarRenderView,
   type TabBarReorderEvent,
 } from '@umstack/core'
 import '@umstack/core/css/tab-bar'
@@ -31,19 +31,65 @@ function parseItems(raw: string | null): TabBarItem[] {
   }
 }
 
-function createIcon(pathD: string): SVGSVGElement {
+const closePath = 'M18 6L6 18M6 6l12 12'
+
+function createIcon(pathD: string, className?: string): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  if (className) svg.setAttribute('class', className)
   svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('fill', 'none')
   svg.setAttribute('stroke', 'currentColor')
   svg.setAttribute('stroke-width', '2')
   svg.setAttribute('stroke-linecap', 'round')
-  svg.setAttribute('stroke-linejoin', 'round')
   svg.setAttribute('aria-hidden', 'true')
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   path.setAttribute('d', pathD)
   svg.appendChild(path)
   return svg
+}
+
+function createElement(tag: string, className: string): HTMLElement {
+  const element = document.createElement(tag)
+  element.className = className
+  if (element instanceof HTMLButtonElement) element.type = 'button'
+  return element
+}
+
+function createIconButton(className: string, icon: SVGSVGElement, step?: number): HTMLElement {
+  const button = createElement('button', className)
+  if (step !== undefined) button.dataset.step = String(step)
+  button.append(icon)
+  return button
+}
+
+/** Sets or removes one attribute. An unchanged value is left alone. */
+function setAttr(element: Element, name: string, value: string | number | undefined) {
+  if (value === undefined) element.removeAttribute(name)
+  else if (element.getAttribute(name) !== String(value)) element.setAttribute(name, String(value))
+}
+
+/** Puts `nodes` into `parent` in order without touching those already in place, so focus stays where it is. */
+function place(parent: HTMLElement, nodes: readonly Element[]) {
+  for (const child of [...parent.children]) if (!nodes.includes(child)) child.remove()
+  nodes.forEach((node, index) => {
+    if (parent.children[index] !== node) parent.insertBefore(node, parent.children[index] ?? null)
+  })
+}
+
+function setContent(control: HTMLElement, item: TabBarItem) {
+  const text = control.firstChild instanceof Text ? control.firstChild : document.createTextNode('')
+  if (text.data !== item.label) text.data = item.label
+  if (!text.parentNode) control.prepend(text)
+  let badge = control.querySelector('.tab-bar-badge')
+  if (item.badge === undefined || item.badge === '') {
+    badge?.remove()
+    return
+  }
+  if (!badge) {
+    badge = createElement('span', 'tab-bar-badge')
+    control.append(badge)
+  }
+  if (badge.textContent !== String(item.badge)) badge.textContent = String(item.badge)
 }
 
 export class UmTabBar extends HTMLElement {
@@ -55,7 +101,7 @@ export class UmTabBar extends HTMLElement {
   private _items: readonly TabBarItem[] = []
   private _labels: Partial<TabBarLabels> | undefined
   private _internalValue: string | undefined
-  private _split: TabBarOverflowSplit | undefined
+  private _visibleCount: number | undefined
   private _menuOpen = false
   private _initialized = false
   private _root: HTMLElement | undefined
@@ -67,7 +113,6 @@ export class UmTabBar extends HTMLElement {
 
   set items(value: readonly TabBarItem[]) {
     this._items = Array.isArray(value) ? value : []
-    this._split = undefined
     if (this.isConnected) this._render()
   }
 
@@ -92,16 +137,13 @@ export class UmTabBar extends HTMLElement {
   }
 
   disconnectedCallback() {
-    this._controller?.disconnect()
+    const controller = this._controller
     this._controller = undefined
+    controller?.disconnect()
   }
 
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
-    if (name === 'items') {
-      this._items = parseItems(newValue)
-      this._split = undefined
-    }
-    if (name === 'max-visible' || name === 'overflow') this._split = undefined
+    if (name === 'items') this._items = parseItems(newValue)
     if (name === 'value' && newValue === null && oldValue !== null) this._internalValue = oldValue
     if (this.isConnected) this._render()
   }
@@ -124,275 +166,181 @@ export class UmTabBar extends HTMLElement {
     }
   }
 
-  private _select(item: TabBarItem, event?: Event) {
-    if (item.disabled) {
-      event?.preventDefault()
-      return
-    }
-    if (!this.hasAttribute('value')) this._internalValue = item.value
-    this._controller?.setMenuOpen(false, false)
-    this._menuOpen = false
-    this._syncActive()
-    this._syncMenuOpen()
-    this.dispatchEvent(new CustomEvent('um-select', { detail: { value: item.value, item, originalEvent: event }, bubbles: true }))
+  private _emit(name: string, detail?: unknown) {
+    this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }))
   }
 
-  private _syncActive() {
-    if (!this._root) return
-    const options = this._options()
-    const active = resolveTabBarValue(options.items, options.value, this._internalValue)
-    let overflowHasActive = false
-
-    for (const entry of this._root.querySelectorAll<HTMLElement>('.tab-bar-entry')) {
-      const isActive = entry.dataset.value === active && entry.querySelector('.tab-bar-tab')?.getAttribute('data-disabled') !== 'true'
-      if (isActive) entry.dataset.active = 'true'
-      else delete entry.dataset.active
-    }
-    for (const tab of this._root.querySelectorAll<HTMLElement>('.tab-bar-tab')) {
-      const disabled = tab.dataset.disabled === 'true'
-      const isActive = !disabled && tab.dataset.value === active
-      if (isActive) tab.dataset.active = 'true'
-      else delete tab.dataset.active
-      if (tab.tagName === 'A') {
-        if (isActive) tab.setAttribute('aria-current', 'page')
-        else tab.removeAttribute('aria-current')
-      } else {
-        tab.setAttribute('aria-selected', String(isActive))
-        tab.tabIndex = isActive ? 0 : -1
-      }
-    }
-    for (const menuItem of this._root.querySelectorAll<HTMLElement>('.tab-bar-more-item')) {
-      const disabled = menuItem.dataset.disabled === 'true'
-      const isActive = !disabled && menuItem.dataset.value === active
-      if (isActive) {
-        overflowHasActive = true
-        menuItem.dataset.active = 'true'
-        if (menuItem.tagName === 'A') menuItem.setAttribute('aria-current', 'page')
-      } else {
-        delete menuItem.dataset.active
-        if (menuItem.tagName === 'A') menuItem.removeAttribute('aria-current')
-      }
-    }
-    const trigger = this._root.querySelector<HTMLButtonElement>('.tab-bar-more-trigger')
-    if (trigger) {
-      if (overflowHasActive) trigger.dataset.hasActive = 'true'
-      else delete trigger.dataset.hasActive
-    }
-  }
-
-  private _close(item: TabBarItem) {
-    const active = resolveTabBarValue(this._items, this.getAttribute('value') ?? undefined, this._internalValue)
-    if (!this.hasAttribute('value')) {
-      this._internalValue = nextTabAfterClose(this._items, item.value, active)
-    }
-    this.dispatchEvent(new CustomEvent('um-close', { detail: { value: item.value, item }, bubbles: true }))
-  }
-
-  private _reorder(fromIndex: number, toIndex: number) {
-    const item = this._items[fromIndex]
-    if (!item) return
-    const detail: TabBarReorderEvent = { value: item.value, fromIndex, toIndex }
-    this.dispatchEvent(new CustomEvent('um-reorder', { detail, bubbles: true }))
+  private _createController(root: HTMLElement): TabBarController {
+    return new TabBarController({
+      root,
+      getOptions: () => this._options(),
+      getValue: () => this._internalValue,
+      setValue: value => { this._internalValue = value; this._render() },
+      onVisibleCountChange: count => { this._visibleCount = count; this._render() },
+      onMenuOpenChange: open => { this._menuOpen = open; this._render() },
+      onSelect: (item, event) => this._emit('um-select', { value: item.value, item, originalEvent: event }),
+      onClose: item => this._emit('um-close', { value: item.value, item }),
+      onAdd: () => this._emit('um-add'),
+      onReorder: (event: TabBarReorderEvent) => this._emit('um-reorder', event),
+    })
   }
 
   private _render() {
     const options = this._options()
-    const split = this._split ?? computeTabBarOverflow(options.items.length, {
-      overflow: options.overflow,
-      maxVisible: options.maxVisible,
-    })
-    const active = resolveTabBarValue(options.items, options.value, this._internalValue)
-    const view = buildTabBarView(options, active, split)
-
-    const wantTag = view.isLinkNav ? 'NAV' : 'DIV'
-    if (!this._root || this._root.tagName !== wantTag) {
-      this._controller?.disconnect()
-      const root = document.createElement(view.isLinkNav ? 'nav' : 'div')
-      root.className = 'tab-bar'
-      this._root = root
-      this.replaceChildren(root)
-      this._controller = new TabBarController({
-        root,
-        getOptions: () => this._options(),
-        onOverflowChange: nextSplit => {
-          this._split = nextSplit
-          this._render()
-        },
-        onMenuOpenChange: open => {
-          this._menuOpen = open
-          this._syncMenuOpen()
-        },
-        requestSelect: (item, event) => this._select(item, event),
-        requestClose: item => this._close(item),
-        requestReorder: (from, to) => this._reorder(from, to),
-      })
-      this._controller.connect()
+    const view = buildTabBarView(options, resolveTabBarValue(options.items, options.value, this._internalValue), this._visibleCount)
+    const tag = view.isLinkNav ? 'nav' : 'div'
+    if (this._root?.localName !== tag) {
+      const controller = this._controller
+      this._controller = undefined
+      controller?.disconnect()
+      this._root = createElement(tag, 'tab-bar')
+      this._root.append(createElement('div', 'tab-bar-list'))
+      this.replaceChildren(this._root)
     }
 
     const root = this._root!
-    root.dataset.overflow = options.overflow ?? 'more'
-    if (view.isLinkNav) root.setAttribute('aria-label', options.label ?? 'Tabs')
-    else root.removeAttribute('aria-label')
+    root.dataset.overflow = options.overflow
+    setAttr(root, 'aria-label', view.isLinkNav ? options.label : undefined)
+    const list = this._part('tab-bar-list', () => createElement('div', 'tab-bar-list'))
+    setAttr(list, 'role', view.isLinkNav ? undefined : 'tablist')
+    setAttr(list, 'aria-label', view.isLinkNav ? undefined : options.label)
+    place(list, view.entries.map(entry => this._renderEntry(list, entry, view, Boolean(options.reorderable))))
 
-    const list = document.createElement('div')
-    list.className = 'tab-bar-list'
-    if (!view.isLinkNav) {
-      list.setAttribute('role', 'tablist')
-      list.setAttribute('aria-label', options.label ?? 'Tabs')
+    const parts = [list]
+    if (options.overflow === 'more') parts.push(this._renderMore(view))
+    if (view.current && (options.reorderable || view.closeCurrent)) {
+      parts.push(this._renderActions(view, view.current, Boolean(options.reorderable)))
     }
-
-    for (const entry of view.visible) {
-      const wrap = document.createElement('div')
-      wrap.className = 'tab-bar-entry'
-      wrap.dataset.value = entry.item.value
-      wrap.dataset.index = String(entry.index)
-      if (entry.active) wrap.dataset.active = 'true'
-      if (options.reorderable && !entry.disabled) wrap.draggable = true
-
-      const isLink = entry.item.href !== undefined
-      const control = document.createElement(isLink ? 'a' : 'button')
-      control.className = 'tab-bar-tab'
-      control.dataset.value = entry.item.value
-      if (entry.active) control.dataset.active = 'true'
-      if (entry.disabled) control.dataset.disabled = 'true'
-
-      if (isLink) {
-        const a = control as HTMLAnchorElement
-        if (entry.href) a.href = entry.href
-        if (entry.active) a.setAttribute('aria-current', 'page')
-        if (entry.disabled) {
-          a.setAttribute('aria-disabled', 'true')
-          a.tabIndex = -1
-        }
-      } else {
-        const btn = control as HTMLButtonElement
-        btn.type = 'button'
-        btn.setAttribute('role', 'tab')
-        btn.setAttribute('aria-selected', String(entry.active))
-        btn.tabIndex = entry.active ? 0 : -1
-        if (entry.disabled) {
-          btn.disabled = true
-          btn.setAttribute('aria-disabled', 'true')
-        }
-      }
-      control.appendChild(document.createTextNode(entry.item.label))
-      if (entry.item.badge !== undefined && entry.item.badge !== '') {
-        const badge = document.createElement('span')
-        badge.className = 'tab-bar-badge'
-        badge.textContent = String(entry.item.badge)
-        control.appendChild(badge)
-      }
-      control.addEventListener('click', event => this._select(entry.item, event))
-      wrap.appendChild(control)
-
-      if (entry.closable) {
-        const closeBtn = document.createElement('button')
-        closeBtn.type = 'button'
-        closeBtn.className = 'tab-bar-close'
-        closeBtn.setAttribute('aria-label', view.labels.close(entry.item.label))
-        closeBtn.appendChild(createIcon('M18 6L6 18M6 6l12 12'))
-        closeBtn.addEventListener('click', event => {
-          event.stopPropagation()
-          this._close(entry.item)
-          this._controller?.announceClose(entry.item)
-        })
-        wrap.appendChild(closeBtn)
-      }
-      list.appendChild(wrap)
-    }
-
-    const parts: HTMLElement[] = [list]
-
-    if (view.overflow.length > 0) {
-      const more = document.createElement('div')
-      more.className = 'tab-bar-more'
-
-      const trigger = document.createElement('button')
-      trigger.type = 'button'
-      trigger.className = 'tab-bar-more-trigger'
-      trigger.setAttribute('aria-haspopup', 'menu')
-      trigger.setAttribute('aria-expanded', String(this._menuOpen))
-      if (view.overflowHasActive) trigger.dataset.hasActive = 'true'
-      trigger.textContent = view.labels.moreCount(view.overflow.length)
-      trigger.addEventListener('click', () => {
-        const next = !this._menuOpen
-        this._controller?.setMenuOpen(next, false)
-        if (next) queueMicrotask(() => this._controller?.focusMenuItem(0))
-      })
-
-      const menu = document.createElement('div')
-      menu.className = 'tab-bar-more-menu'
-      menu.setAttribute('role', 'menu')
-      menu.setAttribute('aria-label', view.labels.moreMenu)
-      menu.hidden = !this._menuOpen
-
-      for (const entry of view.overflow) {
-        const row = document.createElement('div')
-        row.className = 'tab-bar-more-row'
-        const isLink = entry.item.href !== undefined
-        const itemEl = document.createElement(isLink ? 'a' : 'button')
-        itemEl.className = 'tab-bar-more-item'
-        itemEl.setAttribute('role', 'menuitem')
-        itemEl.dataset.value = entry.item.value
-        itemEl.tabIndex = -1
-        if (entry.active) itemEl.dataset.active = 'true'
-        if (entry.disabled) {
-          itemEl.dataset.disabled = 'true'
-          itemEl.setAttribute('aria-disabled', 'true')
-        }
-        if (isLink) {
-          const a = itemEl as HTMLAnchorElement
-          if (entry.href) a.href = entry.href
-          if (entry.active) a.setAttribute('aria-current', 'page')
-        } else {
-          const btn = itemEl as HTMLButtonElement
-          btn.type = 'button'
-          btn.disabled = entry.disabled
-        }
-        itemEl.textContent = entry.item.label
-        itemEl.addEventListener('click', event => this._select(entry.item, event))
-        row.appendChild(itemEl)
-
-        if (entry.closable) {
-          const closeBtn = document.createElement('button')
-          closeBtn.type = 'button'
-          closeBtn.className = 'tab-bar-close'
-          closeBtn.setAttribute('aria-label', view.labels.close(entry.item.label))
-          closeBtn.appendChild(createIcon('M18 6L6 18M6 6l12 12'))
-          closeBtn.addEventListener('click', event => {
-            event.stopPropagation()
-            this._close(entry.item)
-            this._controller?.announceClose(entry.item)
-          })
-          row.appendChild(closeBtn)
-        }
-        menu.appendChild(row)
-      }
-
-      more.append(trigger, menu)
-      parts.push(more)
-    }
-
     if (options.addable) {
-      const addBtn = document.createElement('button')
-      addBtn.type = 'button'
-      addBtn.className = 'tab-bar-add'
-      addBtn.setAttribute('aria-label', view.labels.add)
-      addBtn.appendChild(createIcon('M12 5v14M5 12h14'))
-      addBtn.addEventListener('click', () => {
-        this.dispatchEvent(new CustomEvent('um-add', { bubbles: true }))
-      })
-      parts.push(addBtn)
+      const add = this._part('tab-bar-add', () => createIconButton('tab-bar-add', createIcon('M12 5v14M5 12h14')))
+      setAttr(add, 'aria-label', view.labels.add)
+      parts.push(add)
     }
+    place(root, parts)
 
-    root.replaceChildren(...parts)
+    if (this._controller) this._controller.sync()
+    else if (this.isConnected) {
+      this._controller = this._createController(root)
+      this._controller.connect()
+    }
   }
 
-  private _syncMenuOpen() {
-    if (!this._root) return
-    const trigger = this._root.querySelector<HTMLButtonElement>('.tab-bar-more-trigger')
-    const menu = this._root.querySelector<HTMLElement>('.tab-bar-more-menu')
-    if (trigger) trigger.setAttribute('aria-expanded', String(this._menuOpen))
-    if (menu) menu.hidden = !this._menuOpen
+  /** A direct child of the bar, kept from the last render when it is there. */
+  private _part(className: string, create: () => HTMLElement): HTMLElement {
+    return [...this._root!.children].find((child): child is HTMLElement => child.classList.contains(className)) ?? create()
+  }
+
+  /** The element that already shows this tab in `parent`, or a new one. A tab may turn from a button into a link. */
+  private _keyed(parent: HTMLElement, className: string, entry: TabBarItemView, controlClass: string, role: string) {
+    const tag = entry.item.href !== undefined ? 'a' : 'button'
+    const old = [...parent.children].find((child): child is HTMLElement =>
+      child instanceof HTMLElement && child.dataset.value === entry.item.value && child.firstElementChild?.localName === tag)
+    if (old) return { wrap: old, control: old.firstElementChild as HTMLElement }
+
+    const wrap = createElement('div', className)
+    wrap.dataset.value = entry.item.value
+    const control = createElement(tag, controlClass)
+    control.dataset.value = entry.item.value
+    if (role) control.setAttribute('role', role)
+    wrap.append(control)
+    return { wrap, control }
+  }
+
+  private _renderControl(control: HTMLElement, entry: TabBarItemView) {
+    setAttr(control, 'data-disabled', entry.disabled ? 'true' : undefined)
+    setAttr(control, 'aria-disabled', entry.disabled ? 'true' : undefined)
+    if (control instanceof HTMLButtonElement) control.disabled = entry.disabled
+    else setAttr(control, 'href', entry.href)
+    setContent(control, entry.item)
+  }
+
+  /** The cross of one tab. `exposed` is false where the role of the parent allows no other controls. */
+  private _renderClose(wrap: HTMLElement, entry: TabBarItemView, view: TabBarRenderView, exposed: boolean) {
+    let close = wrap.querySelector<HTMLElement>('.tab-bar-close')
+    if (!entry.closable) {
+      close?.remove()
+      return
+    }
+    if (!close) {
+      close = createIconButton('tab-bar-close', createIcon(closePath))
+      if (!exposed) {
+        close.setAttribute('aria-hidden', 'true')
+        close.tabIndex = -1
+      }
+      wrap.append(close)
+    }
+    setAttr(close, 'aria-label', view.labels.close(entry.item.label))
+  }
+
+  private _renderEntry(list: HTMLElement, entry: TabBarItemView, view: TabBarRenderView, reorderable: boolean): HTMLElement {
+    const isLink = entry.item.href !== undefined
+    const { wrap, control } = this._keyed(list, 'tab-bar-entry', entry, 'tab-bar-tab', isLink ? '' : 'tab')
+    wrap.hidden = entry.hidden
+    setAttr(wrap, 'data-active', entry.active ? 'true' : undefined)
+    setAttr(wrap, 'draggable', reorderable && !entry.disabled ? 'true' : undefined)
+    setAttr(control, 'data-active', entry.active ? 'true' : undefined)
+    if (isLink) {
+      setAttr(control, 'aria-current', entry.active ? 'page' : undefined)
+      setAttr(control, 'tabindex', entry.disabled ? -1 : undefined)
+    } else {
+      setAttr(control, 'aria-selected', String(entry.active))
+      setAttr(control, 'aria-controls', entry.item.panelId)
+      setAttr(control, 'tabindex', entry.tabStop ? 0 : -1)
+    }
+    this._renderControl(control, entry)
+    this._renderClose(wrap, entry, view, view.isLinkNav)
+    return wrap
+  }
+
+  private _renderMore(view: TabBarRenderView): HTMLElement {
+    const more = this._part('tab-bar-more', () => {
+      const wrap = createElement('div', 'tab-bar-more')
+      const trigger = createElement('button', 'tab-bar-more-trigger')
+      trigger.setAttribute('aria-haspopup', 'menu')
+      const menu = createElement('div', 'tab-bar-more-menu')
+      menu.setAttribute('role', 'menu')
+      wrap.append(trigger, menu)
+      return wrap
+    })
+    const [trigger, menu] = [...more.children] as [HTMLElement, HTMLElement]
+    const count = view.labels.moreCount(view.overflow.length)
+    if (trigger.textContent !== count) trigger.textContent = count
+    setAttr(trigger, 'aria-expanded', String(this._menuOpen))
+    setAttr(menu, 'aria-label', view.labels.moreMenu)
+    place(menu, view.overflow.map(entry => {
+      const { wrap, control } = this._keyed(menu, 'tab-bar-more-row', entry, 'tab-bar-more-item', 'menuitem')
+      wrap.setAttribute('role', 'none')
+      control.tabIndex = -1
+      this._renderControl(control, entry)
+      this._renderClose(wrap, entry, view, false)
+      return wrap
+    }))
+    more.hidden = view.overflow.length === 0
+    menu.hidden = !this._menuOpen
+    return more
+  }
+
+  /** Buttons for the current tab: two that move it, and one that closes it from the keyboard or a screen reader. */
+  private _renderActions(view: TabBarRenderView, current: TabBarItemView, reorderable: boolean): HTMLElement {
+    const actions = this._part('tab-bar-actions', () => createElement('div', 'tab-bar-actions'))
+    actions.dataset.value = current.item.value
+    const button = (selector: string, create: () => HTMLElement, label: string) => {
+      const element = actions.querySelector<HTMLElement>(selector) ?? create()
+      setAttr(element, 'aria-label', label)
+      return element
+    }
+    const buttons: HTMLElement[] = []
+    if (reorderable) {
+      const previous = button('[data-step="-1"]', () => createIconButton('tab-bar-move-btn', createIcon('M15 6l-6 6 6 6', 'um-mirror-rtl'), -1), view.labels.movePrevious(current.item.label))
+      const next = button('[data-step="1"]', () => createIconButton('tab-bar-move-btn', createIcon('M9 6l6 6-6 6', 'um-mirror-rtl'), 1), view.labels.moveNext(current.item.label))
+      setAttr(previous, 'aria-disabled', current.canMovePrev ? undefined : 'true')
+      setAttr(next, 'aria-disabled', current.canMoveNext ? undefined : 'true')
+      buttons.push(previous, next)
+    }
+    if (view.closeCurrent) {
+      buttons.push(button('.tab-bar-close', () => createIconButton('tab-bar-close tab-bar-close-current', createIcon(closePath)), view.labels.close(current.item.label)))
+    }
+    place(actions, buttons)
+    return actions
   }
 }

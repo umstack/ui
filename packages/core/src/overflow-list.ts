@@ -1,4 +1,4 @@
-import { observeChildSizes } from './child-size.js'
+import { columnGap, elementWidth, observeChildSizes, readShown } from './child-size.js'
 import { isRtl } from './direction.js'
 import { cssLength } from './layout.js'
 
@@ -195,19 +195,12 @@ function defaultMeasure(root: HTMLElement): OverflowMeasureResult | null {
   const itemEls = [...track.querySelectorAll<HTMLElement>('[data-overflow-item]')]
   const trigger = track.querySelector<HTMLElement>('.overflow-list-trigger')
   const triggerEntry = trigger?.closest<HTMLElement>('.overflow-list-entry')
-  // A hidden element has no width, so show everything for the measurement. Nothing paints in between.
-  const shown = [...itemEls, trigger, triggerEntry].filter((el): el is HTMLElement => Boolean(el?.hidden))
-  for (const el of shown) el.hidden = false
-
-  const itemWidths = itemEls.map(el => el.getBoundingClientRect().width || el.offsetWidth)
-  const overflowWidth = trigger ? (trigger.getBoundingClientRect().width || trigger.offsetWidth || 44) : 44
-  const style = getComputedStyle(track)
-  const parsedGap = Number.parseFloat(style.columnGap || style.gap || '8')
-  const gap = Number.isFinite(parsedGap) ? parsedGap : 8
-
-  for (const el of shown) el.hidden = true
-
-  return { containerWidth, itemWidths, overflowWidth, gap }
+  return readShown([...itemEls, trigger, triggerEntry], () => ({
+    containerWidth,
+    itemWidths: itemEls.map(elementWidth),
+    overflowWidth: (trigger && elementWidth(trigger)) || 44,
+    gap: columnGap(track, 8),
+  }))
 }
 
 export class OverflowListController {

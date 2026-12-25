@@ -57,6 +57,8 @@ the Web Components and framework adapters.
   `src/navigation-progress.ts`, `src/mega-menu.ts`, and `src/help-panel.ts`: shared
   navigation state, safe link sanitization, overflow calculation, scroll-spy, Navigation API
   progress tracking, and disposable controllers.
+  `TabBarController` listens on the root element: adapters render `buildTabBarView()` and call `sync()`
+  after every render. `src/panel-focus.ts` moves focus into and out of the disclosure panels.
 - `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
   saved, and the script that sets them before the first paint.
 - `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
@@ -67,7 +69,8 @@ the Web Components and framework adapters.
   names of the motion tokens.
 - `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
 - `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
-  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+  children, width measuring of hidden items (`OverflowList`, `TabBar`), and keyboard focus kept
+  clear of sticky bars.
 - `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
   `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
   algorithms and DOM controllers shared by all seven adapters. The two players extend

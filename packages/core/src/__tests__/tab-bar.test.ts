@@ -61,13 +61,32 @@ describe('TabBar pure helpers', () => {
     expect(isTabClosable(items[1]!, true)).toBe(true)
     expect(isTabClosable(items[2]!, true)).toBe(false)
 
-    const split = computeTabBarOverflow(items.length, { maxVisible: 3 })
     const active = resolveTabBarValue(items, undefined, 'd')
-    const view = buildTabBarView({ items, closable: true, reorderable: true }, active, split)
-    expect(view.overflowHasActive).toBe(true)
-    expect(view.visible[0]!.closable).toBe(false)
-    expect(view.visible[0]!.canMoveNext).toBe(false)
-    expect(view.visible[1]!.canMovePrev).toBe(false)
-    expect(view.visible[1]!.canMoveNext).toBe(true)
+    const view = buildTabBarView({ items, closable: true, reorderable: true, maxVisible: 3 }, active)
+    expect(view.entries[0]!.closable).toBe(false)
+    expect(view.entries[0]!.canMoveNext).toBe(false)
+    expect(view.entries[1]!.canMovePrev).toBe(false)
+    expect(view.entries[1]!.canMoveNext).toBe(true)
+  })
+
+  it('keeps the current tab in the row and puts the others that do not fit into the menu', () => {
+    const view = buildTabBarView({ items, maxVisible: 3 }, 'd')
+    expect(view.entries.filter(entry => !entry.hidden).map(entry => entry.item.value)).toEqual(['pin', 'a', 'd'])
+    expect(view.overflow.map(entry => entry.item.value)).toEqual(['b', 'c'])
+    // Its own width counts first, so a long current tab still fits next to "More".
+    expect(computeTabBarOverflow(4, {
+      itemWidths: [100, 100, 100, 180],
+      availableWidth: 300,
+      moreButtonWidth: 80,
+      gap: 4,
+      leadIndex: 3,
+    })).toEqual({ visibleIndices: [3], overflowIndices: [0, 1, 2] })
+  })
+
+  it('leaves one tab for the Tab key when the value matches none', () => {
+    const view = buildTabBarView({ items: [{ value: 'x', label: 'X', disabled: true }, ...items], maxVisible: 1 }, 'missing')
+    expect(view.current).toBeUndefined()
+    expect(view.entries.filter(entry => entry.tabStop).map(entry => entry.item.value)).toEqual(['pin'])
+    expect(view.entries.find(entry => entry.tabStop)!.hidden).toBe(false)
   })
 })

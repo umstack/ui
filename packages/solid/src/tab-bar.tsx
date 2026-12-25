@@ -1,19 +1,18 @@
 import '@umstack/core/css/tab-bar'
-import { createEffect, createMemo, createSignal, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, omit, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
   buildTabBarView,
   cls,
-  computeTabBarOverflow,
   nextTabAfterClose,
   reorderTabBarItems,
   resolveTabBarValue,
   TabBarController,
   type TabBarItem,
+  type TabBarItemView,
   type TabBarLabels,
   type TabBarOptions,
   type TabBarOverflowMode,
-  type TabBarOverflowSplit,
   type TabBarReorderEvent,
 } from '@umstack/core'
 
@@ -23,6 +22,23 @@ export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBa
 export interface TabBarProps extends TabBarOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'onSelect' | 'onClose' | 'children' | 'class'> {
   class?: string
 }
+
+const closePath = 'M18 6L6 18M6 6l12 12'
+
+const icon = (path: string, className?: string) => (
+  <svg class={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d={path} />
+  </svg>
+)
+
+const tabContent = (entry: () => TabBarItemView) => (
+  <>
+    {entry().item.label}
+    <Show when={entry().item.badge !== undefined && entry().item.badge !== ''}>
+      <span class="tab-bar-badge">{entry().item.badge}</span>
+    </Show>
+  </>
+)
 
 export function TabBar(props: TabBarProps) {
   const rest = omit(
@@ -34,7 +50,7 @@ export function TabBar(props: TabBarProps) {
 
   const [internalValue, setInternalValue] = createSignal<string | undefined>(untrack(() => props.defaultValue))
   const [menuOpen, setMenuOpen] = createSignal(false)
-  const [measuredSplit, setMeasuredSplit] = createSignal<TabBarOverflowSplit | undefined>(undefined)
+  const [visibleCount, setVisibleCount] = createSignal<number | undefined>(undefined)
 
   const readOptions = (): TabBarOptions => ({
     items: props.items,
@@ -49,67 +65,36 @@ export function TabBar(props: TabBarProps) {
     labels: props.labels,
   })
 
-  const activeValue = createMemo(() => resolveTabBarValue(props.items, props.value, internalValue()))
-  const view = createMemo(() => {
-    const fallback = computeTabBarOverflow(props.items.length, { overflow: props.overflow, maxVisible: props.maxVisible })
-    const split = measuredSplit() && measuredSplit()!.visibleIndices.length + measuredSplit()!.overflowIndices.length === props.items.length
-      ? measuredSplit()!
-      : fallback
-    return buildTabBarView(readOptions(), activeValue(), split)
-  })
+  const view = createMemo(() =>
+    buildTabBarView(readOptions(), resolveTabBarValue(props.items, props.value, internalValue()), visibleCount()))
 
   let rootEl: HTMLElement | undefined
   let controller: TabBarController | undefined
 
-  const handleSelect = (item: TabBarItem, event?: Event) => {
-    if (item.disabled) {
-      event?.preventDefault()
-      return
-    }
-    if (untrack(() => props.value) === undefined) setInternalValue(item.value)
-    controller?.setMenuOpen(false, false)
-    setMenuOpen(false)
-    untrack(() => props.onSelect)?.(item.value, item, event)
-  }
-
-  const handleClose = (item: TabBarItem) => {
-    if (untrack(() => props.value) === undefined) {
-      setInternalValue(nextTabAfterClose(untrack(() => props.items), item.value, untrack(activeValue)))
-    }
-    untrack(() => props.onClose)?.(item.value, item)
-  }
-
-  const handleReorder = (fromIndex: number, toIndex: number) => {
-    const item = untrack(() => props.items)[fromIndex]
-    if (!item) return
-    untrack(() => props.onReorder)?.({ value: item.value, fromIndex, toIndex })
-  }
-
-  onSettled(() => {
-    if (!rootEl) return
-    controller = new TabBarController({
-      root: rootEl,
+  // A bar of links and a tab list have different root elements. The memo keeps one controller for each.
+  const isLinkNav = createMemo(() => view().isLinkNav)
+  createEffect(isLinkNav, () => {
+    const next = new TabBarController({
+      root: rootEl!,
       getOptions: () => untrack(readOptions),
-      onOverflowChange: setMeasuredSplit,
-      onMenuOpenChange: setMenuOpen,
-      requestSelect: handleSelect,
-      requestClose: handleClose,
-      requestReorder: handleReorder,
+      getValue: () => untrack(internalValue),
+      setValue: value => { setInternalValue(value) },
+      onVisibleCountChange: count => { setVisibleCount(count) },
+      onMenuOpenChange: open => { setMenuOpen(open) },
+      onSelect: (item, event) => untrack(() => props.onSelect)?.(item.value, item, event),
+      onClose: item => untrack(() => props.onClose)?.(item.value, item),
+      onAdd: () => untrack(() => props.onAdd)?.(),
+      onReorder: event => untrack(() => props.onReorder)?.(event),
     })
-    controller.connect()
+    controller = next
+    next.connect()
     return () => {
-      controller?.disconnect()
-      controller = undefined
+      next.disconnect()
+      if (controller === next) controller = undefined
     }
   })
 
-  createEffect(
-    () => [props.items, props.overflow, props.maxVisible] as const,
-    () => {
-      setMeasuredSplit(undefined)
-      controller?.measure()
-    },
-  )
+  createEffect(() => [view(), menuOpen()], () => { controller?.sync() })
 
   const effectiveLabel = () => props['aria-label'] ?? props.label ?? 'Tabs'
 
@@ -117,142 +102,100 @@ export function TabBar(props: TabBarProps) {
     <>
       <div
         class="tab-bar-list"
-        role={view().isLinkNav ? undefined : 'tablist'}
-        aria-label={view().isLinkNav ? undefined : effectiveLabel()}
+        role={isLinkNav() ? undefined : 'tablist'}
+        aria-label={isLinkNav() ? undefined : effectiveLabel()}
       >
-        <For each={view().visible}>{entry => (
+        <For each={view().entries} keyed={entry => entry.item.value}>{entry => (
           <div
             class="tab-bar-entry"
-            data-value={entry.item.value}
-            data-index={entry.index}
-            data-active={entry.active ? 'true' : undefined}
-            draggable={props.reorderable && !entry.disabled ? 'true' : undefined}
+            data-value={entry().item.value}
+            data-active={entry().active ? 'true' : undefined}
+            draggable={props.reorderable && !entry().disabled ? 'true' : undefined}
+            hidden={entry().hidden}
           >
             <Show
-              when={entry.item.href !== undefined}
+              when={entry().item.href !== undefined}
               fallback={
                 <button
                   type="button"
                   role="tab"
                   class="tab-bar-tab"
-                  data-value={entry.item.value}
-                  data-active={entry.active ? 'true' : undefined}
-                  data-disabled={entry.disabled ? 'true' : undefined}
-                  aria-selected={entry.active ? 'true' : 'false'}
-                  aria-disabled={entry.disabled ? 'true' : undefined}
-                  disabled={entry.disabled}
-                  tabindex={entry.active ? 0 : -1}
-                  onClick={event => handleSelect(entry.item, event)}
-                >
-                  {entry.item.label}
-                  <Show when={entry.item.badge !== undefined && entry.item.badge !== ''}>
-                    <span class="tab-bar-badge">{entry.item.badge}</span>
-                  </Show>
-                </button>
+                  data-value={entry().item.value}
+                  data-active={entry().active ? 'true' : undefined}
+                  data-disabled={entry().disabled ? 'true' : undefined}
+                  aria-selected={entry().active ? 'true' : 'false'}
+                  aria-controls={entry().item.panelId}
+                  aria-disabled={entry().disabled ? 'true' : undefined}
+                  disabled={entry().disabled}
+                  tabindex={entry().tabStop ? 0 : -1}
+                >{tabContent(entry)}</button>
               }
             >
               <a
                 class="tab-bar-tab"
-                href={entry.href}
-                data-value={entry.item.value}
-                data-active={entry.active ? 'true' : undefined}
-                data-disabled={entry.disabled ? 'true' : undefined}
-                aria-current={entry.active ? 'page' : undefined}
-                aria-disabled={entry.disabled ? 'true' : undefined}
-                tabindex={entry.disabled ? -1 : undefined}
-                onClick={event => handleSelect(entry.item, event)}
-              >
-                {entry.item.label}
-                <Show when={entry.item.badge !== undefined && entry.item.badge !== ''}>
-                  <span class="tab-bar-badge">{entry.item.badge}</span>
-                </Show>
-              </a>
+                href={entry().href}
+                data-value={entry().item.value}
+                data-active={entry().active ? 'true' : undefined}
+                data-disabled={entry().disabled ? 'true' : undefined}
+                aria-current={entry().active ? 'page' : undefined}
+                aria-disabled={entry().disabled ? 'true' : undefined}
+                tabindex={entry().disabled ? -1 : undefined}
+              >{tabContent(entry)}</a>
             </Show>
-            <Show when={entry.closable}>
+            <Show when={entry().closable}>
               <button
                 type="button"
                 class="tab-bar-close"
-                aria-label={view().labels.close(entry.item.label)}
-                onClick={event => {
-                  event.stopPropagation()
-                  handleClose(entry.item)
-                  controller?.announceClose(entry.item)
-                }}
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
-              </button>
+                aria-label={view().labels.close(entry().item.label)}
+                aria-hidden={isLinkNav() ? undefined : 'true'}
+                tabindex={isLinkNav() ? undefined : -1}
+              >{icon(closePath)}</button>
             </Show>
           </div>
         )}</For>
       </div>
 
-      <Show when={view().overflow.length > 0}>
-        <div class="tab-bar-more">
-          <button
-            type="button"
-            class="tab-bar-more-trigger"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen() ? 'true' : 'false'}
-            data-has-active={view().overflowHasActive ? 'true' : undefined}
-            onClick={() => {
-              const next = !menuOpen()
-              controller?.setMenuOpen(next, false)
-              setMenuOpen(next)
-              if (next) queueMicrotask(() => controller?.focusMenuItem(0))
-            }}
-          >
+      <Show when={(props.overflow ?? 'more') === 'more'}>
+        <div class="tab-bar-more" hidden={view().overflow.length === 0}>
+          <button type="button" class="tab-bar-more-trigger" aria-haspopup="menu" aria-expanded={menuOpen() ? 'true' : 'false'}>
             {view().labels.moreCount(view().overflow.length)}
           </button>
           <div class="tab-bar-more-menu" role="menu" aria-label={view().labels.moreMenu} hidden={!menuOpen()}>
-            <For each={view().overflow}>{entry => (
-              <div class="tab-bar-more-row">
+            <For each={view().overflow} keyed={entry => entry.item.value}>{entry => (
+              <div class="tab-bar-more-row" data-value={entry().item.value} role="none">
                 <Show
-                  when={entry.item.href !== undefined}
+                  when={entry().item.href !== undefined}
                   fallback={
                     <button
                       type="button"
                       role="menuitem"
                       class="tab-bar-more-item"
-                      data-value={entry.item.value}
-                      data-active={entry.active ? 'true' : undefined}
-                      data-disabled={entry.disabled ? 'true' : undefined}
-                      aria-disabled={entry.disabled ? 'true' : undefined}
-                      disabled={entry.disabled}
+                      data-value={entry().item.value}
+                      data-disabled={entry().disabled ? 'true' : undefined}
+                      aria-disabled={entry().disabled ? 'true' : undefined}
+                      disabled={entry().disabled}
                       tabindex={-1}
-                      onClick={event => handleSelect(entry.item, event)}
-                    >{entry.item.label}</button>
+                    >{tabContent(entry)}</button>
                   }
                 >
                   <a
                     role="menuitem"
                     class="tab-bar-more-item"
-                    href={entry.href}
-                    data-value={entry.item.value}
-                    data-active={entry.active ? 'true' : undefined}
-                    data-disabled={entry.disabled ? 'true' : undefined}
-                    aria-current={entry.active ? 'page' : undefined}
-                    aria-disabled={entry.disabled ? 'true' : undefined}
+                    href={entry().href}
+                    data-value={entry().item.value}
+                    data-disabled={entry().disabled ? 'true' : undefined}
+                    aria-disabled={entry().disabled ? 'true' : undefined}
                     tabindex={-1}
-                    onClick={event => handleSelect(entry.item, event)}
-                  >{entry.item.label}</a>
+                  >{tabContent(entry)}</a>
                 </Show>
-                <Show when={entry.closable}>
+                <Show when={entry().closable}>
                   <button
                     type="button"
                     class="tab-bar-close"
-                    aria-label={view().labels.close(entry.item.label)}
-                    onClick={event => {
-                      event.stopPropagation()
-                      handleClose(entry.item)
-                      controller?.announceClose(entry.item)
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
-                  </button>
+                    aria-label={view().labels.close(entry().item.label)}
+                    aria-hidden="true"
+                    tabindex={-1}
+                  >{icon(closePath)}</button>
                 </Show>
               </div>
             )}</For>
@@ -260,19 +203,41 @@ export function TabBar(props: TabBarProps) {
         </div>
       </Show>
 
+      <Show when={(props.reorderable || view().closeCurrent) && view().current}>{current => (
+        <div class="tab-bar-actions" data-value={current().item.value}>
+          <Show when={props.reorderable}>
+            <button
+              type="button"
+              class="tab-bar-move-btn"
+              data-step="-1"
+              aria-label={view().labels.movePrevious(current().item.label)}
+              aria-disabled={current().canMovePrev ? undefined : 'true'}
+            >{icon('M15 6l-6 6 6 6', 'um-mirror-rtl')}</button>
+            <button
+              type="button"
+              class="tab-bar-move-btn"
+              data-step="1"
+              aria-label={view().labels.moveNext(current().item.label)}
+              aria-disabled={current().canMoveNext ? undefined : 'true'}
+            >{icon('M9 6l6 6-6 6', 'um-mirror-rtl')}</button>
+          </Show>
+          <Show when={view().closeCurrent}>
+            <button type="button" class="tab-bar-close tab-bar-close-current" aria-label={view().labels.close(current().item.label)}>
+              {icon(closePath)}
+            </button>
+          </Show>
+        </div>
+      )}</Show>
+
       <Show when={props.addable}>
-        <button type="button" class="tab-bar-add" aria-label={view().labels.add} onClick={() => props.onAdd?.()}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+        <button type="button" class="tab-bar-add" aria-label={view().labels.add}>{icon('M12 5v14M5 12h14')}</button>
       </Show>
     </>
   )
 
   return (
     <Show
-      when={view().isLinkNav}
+      when={isLinkNav()}
       fallback={
         <div
           {...rest}

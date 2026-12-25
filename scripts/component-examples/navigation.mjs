@@ -218,7 +218,7 @@ export const examples = [
   },
   {
     components: ['tab-bar'],
-    notes: 'TabBar moves overflowing tabs into a More menu automatically and reports close, add, and reorder requests so the host owns the tab list.',
+    notes: 'TabBar moves tabs that do not fit into a More menu and keeps the current tab in the row. It only reports close, add, and move requests: change items yourself, and the bar then moves focus and announces the change. For a tab without href, set panelId to the id of its panel. Translate every name through labels.',
     markup: `<TabBar label="Workspace tabs" defaultValue="overview" addable reorderable items={[{ value: 'overview', label: 'Overview', pinned: true }, { value: 'syllabus', label: 'Syllabus', closable: true }]}></TabBar>`,
     variants: {
       web: `<TabBar label="Workspace tabs" default-value="overview" addable reorderable items='[{"value":"overview","label":"Overview","pinned":true},{"value":"syllabus","label":"Syllabus","closable":true}]'></TabBar>`,

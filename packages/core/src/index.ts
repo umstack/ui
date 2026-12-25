@@ -478,6 +478,7 @@ export {
   TabBarController,
 } from './tab-bar.js'
 export type {
+  TabBarControllerConfig,
   TabBarItem,
   TabBarItemView,
   TabBarLabels,
