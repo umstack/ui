@@ -30,14 +30,7 @@ export type { CountUpEasing, CountUpFormatOptions, CountUpOptions }
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <span #rootEl [class]="cls('count-up', class())" [attr.data-animating]="shown().animating ? '' : null">
-      @if (shown().animating) {
-        <span aria-hidden="true">{{ shown().text }}</span>
-        <span class="count-up-final">{{ shown().finalText }}</span>
-      } @else {
-        {{ shown().text }}
-      }
-    </span>
+    <span #rootEl [class]="cls('count-up', class())" [attr.data-animating]="shown().animating ? '' : null">@if (shown().animating) {<span aria-hidden="true">{{ shown().text }}</span><span class="count-up-final">{{ shown().finalText }}</span>} @else {{{ shown().text }}}</span>
   `,
 })
 export class UmCountUp {

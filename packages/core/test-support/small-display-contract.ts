@@ -195,7 +195,8 @@ export function smallDisplayContract(adapter: string, mounts: SmallDisplayAdapte
       })
       const el = active.container.querySelector('.count-up')
       expect(el?.hasAttribute('data-animating')).toBe(false)
-      expect(el?.textContent?.trim()).toBe('$2,450')
+      // No spaces around the number: it often stands in a sentence or in brackets.
+      expect(el?.textContent).toBe('$2,450')
       expect(onComplete).toHaveBeenCalledWith(2450)
 
       await active.update({ value: 5000 })
