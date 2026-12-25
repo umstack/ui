@@ -26,6 +26,14 @@ function parseNumberAttr(value: string | null): number | undefined {
   return Number.isFinite(num) ? num : undefined
 }
 
+function arrow(symbol: string): HTMLSpanElement {
+  const span = document.createElement('span')
+  span.className = 'um-mirror-rtl'
+  span.setAttribute('aria-hidden', 'true')
+  span.textContent = symbol
+  return span
+}
+
 export class UmSnapRow extends HTMLElement {
   static observedAttributes = ['label', 'item-width', 'gap', 'snap-align', 'index', 'default-index', 'hide-controls']
 
@@ -68,13 +76,13 @@ export class UmSnapRow extends HTMLElement {
       this.prevBtn = document.createElement('button')
       this.prevBtn.type = 'button'
       this.prevBtn.className = 'snap-row-button'
-      this.prevBtn.innerHTML = '<span aria-hidden="true" class="um-mirror-rtl">&#8592;</span>'
+      this.prevBtn.append(arrow('←'))
       this.prevBtn.addEventListener('click', () => this.controller?.step(-1))
 
       this.nextBtn = document.createElement('button')
       this.nextBtn.type = 'button'
       this.nextBtn.className = 'snap-row-button'
-      this.nextBtn.innerHTML = '<span aria-hidden="true" class="um-mirror-rtl">&#8594;</span>'
+      this.nextBtn.append(arrow('→'))
       this.nextBtn.addEventListener('click', () => this.controller?.step(1))
 
       this.controls.append(this.prevBtn, this.nextBtn)
