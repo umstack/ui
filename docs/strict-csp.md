@@ -40,7 +40,7 @@ library stops using style attributes, a server-rendered application needs one of
 - `style-src-attr 'unsafe-inline'`, which allows style attributes only. `<style>` elements and scripts stay blocked.
 - Rendering the components above in the browser only.
 
-The first option also makes Angular work.
+The first option also makes Angular work. With Trusted Types, allow the `angular` policy of the framework as well.
 
 ## Helpers in `@umstack/core`
 
