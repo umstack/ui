@@ -28,6 +28,16 @@
   import { CommandPalette } from '@umstack/svelte/command-palette'
   import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
+  import { ConfirmPopover } from '@umstack/svelte/confirm-popover'
+  import { SelectionBar } from '@umstack/svelte/selection-bar'
+  import { UnsavedChangesBar } from '@umstack/svelte/unsaved-changes-bar'
+  import { ConnectionBar, type ConnectionStatus } from '@umstack/svelte/connection-bar'
+  import { ShortcutSheet } from '@umstack/svelte/shortcut-sheet'
+  import { SessionWarning } from '@umstack/svelte/session-warning'
+  import { CookieConsent } from '@umstack/svelte/cookie-consent'
+  import { NotificationCenter } from '@umstack/svelte/notification-center'
+  import { SwipeActions } from '@umstack/svelte/swipe-actions'
+  import { PullToRefresh } from '@umstack/svelte/pull-to-refresh'
   import {
     useAnnouncer,
     useCopy,
@@ -73,6 +83,7 @@
   import { moneyExample } from './money-example'
   import { diffExample } from './diff-viewer-example-data'
   import { createSampleFiles } from './file-viewer-samples'
+  import { overlayDemoData } from './overlays-example-data'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -130,6 +141,15 @@
   let paletteOpen = $state(false)
   let tourOpen = $state(false)
   const svelteTourSteps = tourSteps('svelte')
+  const overlayData = overlayDemoData()
+  let selCount = $state(2)
+  let unsavedDirty = $state(true)
+  let connStatus = $state<ConnectionStatus>('offline')
+  let shortcutOpen = $state(false)
+  let sessionOpen = $state(false)
+  let cookieOpen = $state(false)
+  let notifications = $state(overlayData.notifications.map((i) => ({ ...i })))
+  let refreshCount = $state(0)
 
   let hookStatus = $state('Ready')
   let hookQuery = $state('')
@@ -654,6 +674,8 @@
     <CommandPalette
       label="Svelte course commands"
       items={commands}
+      showRecent
+      allowFavorites
       bind:open={paletteOpen}
       onAction={(_, item) => { result = `Ran: ${item.label}` }}
     />
@@ -832,5 +854,138 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'confirm-popover'}
+  <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
+    <ConfirmPopover
+      title="Delete course draft?"
+      description="Draft changes cannot be recovered."
+      confirmLabel="Delete"
+      cancelLabel="Keep"
+      onConfirm={() => { result = 'Confirmed deletion' }}
+      onCancel={() => { result = 'Cancelled' }}
+    >
+      <button type="button">Delete draft (Svelte)</button>
+    </ConfirmPopover>
+    <output aria-live="polite">{result || 'Click button to confirm'}</output>
+  </div>
+{:else if kind === 'selection-bar'}
+  <div style="display:grid;gap:0.75rem">
+    <div>
+      <button type="button" onclick={() => { selCount = selCount === 0 ? 3 : selCount + 1 }}>
+        Select row ({selCount})
+      </button>
+    </div>
+    <SelectionBar
+      count={selCount}
+      total={10}
+      placement="inline"
+      actions={overlayData.selectionActions}
+      onAction={(id) => { result = `Action: ${id}` }}
+      onSelectAll={() => { selCount = 10; result = 'Selected all 10' }}
+      onClear={() => { selCount = 0; result = 'Cleared selection' }}
+    />
+    <output aria-live="polite">{result || `${selCount} rows selected`}</output>
+  </div>
+{:else if kind === 'unsaved-changes-bar'}
+  <div style="display:grid;gap:0.75rem">
+    <div>
+      <button type="button" onclick={() => { unsavedDirty = true; result = 'Edited draft' }}>Mark dirty</button>
+    </div>
+    <UnsavedChangesBar
+      dirty={unsavedDirty}
+      placement="inline"
+      onSave={() => { unsavedDirty = false; result = 'Saved changes' }}
+      onDiscard={() => { unsavedDirty = false; result = 'Discarded changes' }}
+    />
+    <output aria-live="polite">{result || (unsavedDirty ? 'Unsaved edits pending' : 'Clean')}</output>
+  </div>
+{:else if kind === 'connection-bar'}
+  <div style="display:grid;gap:0.75rem">
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <button type="button" onclick={() => { connStatus = 'offline'; result = 'Offline' }}>Offline</button>
+      <button type="button" onclick={() => { connStatus = 'reconnecting'; result = 'Reconnecting' }}>Reconnecting</button>
+      <button type="button" onclick={() => { connStatus = 'online'; result = 'Back online' }}>Back online</button>
+    </div>
+    <ConnectionBar
+      status={connStatus}
+      placement="inline"
+      onlineDuration={0}
+      onRetry={() => { connStatus = 'reconnecting'; result = 'Retrying...' }}
+    />
+    <output aria-live="polite">{result || `Status: ${connStatus}`}</output>
+  </div>
+{:else if kind === 'shortcut-sheet'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" onclick={() => { shortcutOpen = true }}>Open Svelte shortcuts (?)</button>
+    <ShortcutSheet
+      groups={overlayData.shortcuts}
+      open={shortcutOpen}
+      searchable
+      onOpenChange={(open) => { shortcutOpen = open }}
+    />
+    <output aria-live="polite">{shortcutOpen ? 'Shortcut sheet open' : 'Press ? or click to open'}</output>
+  </div>
+{:else if kind === 'session-warning'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" onclick={() => { sessionOpen = true }}>Preview Svelte session warning</button>
+    <SessionWarning
+      open={sessionOpen}
+      remainingSeconds={45}
+      onExtend={() => { sessionOpen = false; result = 'Session extended' }}
+      onSignOut={() => { sessionOpen = false; result = 'Signed out' }}
+      onExpire={() => { sessionOpen = false; result = 'Session expired' }}
+    />
+    <output aria-live="polite">{result || 'Session active'}</output>
+  </div>
+{:else if kind === 'cookie-consent'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" onclick={() => { cookieOpen = true }}>Open Svelte cookie choices</button>
+    <CookieConsent
+      open={cookieOpen}
+      modal
+      categories={overlayData.cookieCategories}
+      onOpenChange={(open) => { cookieOpen = open }}
+      onSave={(_prefs, choice) => { cookieOpen = false; result = `Saved: ${choice}` }}
+    />
+    <output aria-live="polite">{result || 'No preference saved'}</output>
+  </div>
+{:else if kind === 'notification-center'}
+  <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
+    <NotificationCenter
+      items={notifications}
+      dismissible
+      onMarkRead={(id, read) => {
+        notifications = notifications.map((i) => (i.id === id ? { ...i, read } : i))
+        result = `Marked ${id} ${read ? 'read' : 'unread'}`
+      }}
+      onMarkAllRead={() => {
+        notifications = notifications.map((i) => ({ ...i, read: true }))
+        result = 'Marked all read'
+      }}
+      onDismiss={(id) => {
+        notifications = notifications.filter((i) => i.id !== id)
+        result = `Dismissed ${id}`
+      }}
+    />
+    <output aria-live="polite">{result || `${notifications.filter((i) => !i.read).length} unread`}</output>
+  </div>
+{:else if kind === 'swipe-actions'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+    <SwipeActions
+      leadingActions={overlayData.swipeLeading}
+      trailingActions={overlayData.swipeTrailing}
+      onAction={(id) => { result = `Triggered: ${id}` }}
+    >
+      <div style={tileStyle}>Algebra homework — Swipe or use menu</div>
+    </SwipeActions>
+    <output aria-live="polite">{result || 'Swipe row or open More actions'}</output>
+  </div>
+{:else if kind === 'pull-to-refresh'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+    <PullToRefresh showRefreshButton onRefresh={() => { refreshCount++ }}>
+      <div style={tileStyle}>Svelte feed — refreshed {refreshCount} time(s). Pull down or press Refresh.</div>
+    </PullToRefresh>
+    <output aria-live="polite">Refreshes: {refreshCount}</output>
   </div>
 {/if}

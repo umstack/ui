@@ -69,6 +69,18 @@ import { diffViewerPreview } from './diff-viewer-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
+import {
+  confirmPopoverPreview,
+  connectionBarPreview,
+  cookieConsentPreview,
+  notificationCenterPreview,
+  pullToRefreshPreview,
+  selectionBarPreview,
+  sessionWarningPreview,
+  shortcutSheetPreview,
+  swipeActionsPreview,
+  unsavedChangesBarPreview,
+} from './overlays-previews'
 import { transferListPreview } from './transfer-list-previews'
 
 /* ── Preview registry ─────────────────────────── */
@@ -170,6 +182,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'confirm-popover': withCatalogPreview(confirmPopoverPreview, 'confirm-popover'),
+  'selection-bar': withCatalogPreview(selectionBarPreview, 'selection-bar'),
+  'unsaved-changes-bar': withCatalogPreview(unsavedChangesBarPreview, 'unsaved-changes-bar'),
+  'connection-bar': withCatalogPreview(connectionBarPreview, 'connection-bar'),
+  'shortcut-sheet': withCatalogPreview(shortcutSheetPreview, 'shortcut-sheet'),
+  'session-warning': withCatalogPreview(sessionWarningPreview, 'session-warning'),
+  'cookie-consent': withCatalogPreview(cookieConsentPreview, 'cookie-consent'),
+  'notification-center': withCatalogPreview(notificationCenterPreview, 'notification-center'),
+  'swipe-actions': withCatalogPreview(swipeActionsPreview, 'swipe-actions'),
+  'pull-to-refresh': withCatalogPreview(pullToRefreshPreview, 'pull-to-refresh'),
 }
 
 let activeCleanup: (() => void) | undefined

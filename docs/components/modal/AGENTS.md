@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected.
+Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected. Pass movable for a draggable window (with Arrow-key movement and Home reset), fullScreenOnMobile for phone full-screen layout, nonModal to keep the page interactive, or queue to serialize dialogs through the shared overlay queue.
 
 ## Web Components
 

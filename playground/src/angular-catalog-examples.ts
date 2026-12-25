@@ -20,6 +20,16 @@ import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmFeatureHint, UmProductTour } from '@umstack/angular/product-tour'
+import { UmConfirmPopover } from '@umstack/angular/confirm-popover'
+import { UmSelectionBar } from '@umstack/angular/selection-bar'
+import { UmUnsavedChangesBar } from '@umstack/angular/unsaved-changes-bar'
+import { UmConnectionBar, type ConnectionStatus } from '@umstack/angular/connection-bar'
+import { UmShortcutSheet } from '@umstack/angular/shortcut-sheet'
+import { UmSessionWarning } from '@umstack/angular/session-warning'
+import { UmCookieConsent } from '@umstack/angular/cookie-consent'
+import { UmNotificationCenter } from '@umstack/angular/notification-center'
+import { UmSwipeActions } from '@umstack/angular/swipe-actions'
+import { UmPullToRefresh } from '@umstack/angular/pull-to-refresh'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmMaskedInput } from '@umstack/angular/masked-input'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
@@ -87,6 +97,7 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { overlayDemoData } from './overlays-example-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -892,6 +903,8 @@ Component({
         label="Angular course commands"
         [items]="commands"
         [open]="open()"
+        [showRecent]="true"
+        [allowFavorites]="true"
         (openChange)="open.set($event)"
         (action)="status.set('Ran: ' + $event.item.label)"
       />
@@ -1212,6 +1225,252 @@ Component({
   `,
 })(HooksHost)
 
+class ConfirmPopoverHost {
+  readonly status = signal('Click button to confirm')
+}
+Component({
+  standalone: true,
+  imports: [UmConfirmPopover],
+  template: `
+    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
+      <um-confirm-popover
+        title="Delete course draft?"
+        description="Draft changes cannot be recovered."
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        (confirm)="status.set('Confirmed deletion')"
+        (cancel)="status.set('Cancelled')"
+      >
+        <button type="button">Delete draft (Angular)</button>
+      </um-confirm-popover>
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(ConfirmPopoverHost)
+
+class SelectionBarHost {
+  readonly actions = overlayDemoData().selectionActions
+  readonly count = signal(2)
+  readonly status = signal('')
+  bump(): void {
+    this.count.update(c => (c === 0 ? 3 : c + 1))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmSelectionBar],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <div>
+        <button type="button" (click)="bump()">Select row ({{ count() }})</button>
+      </div>
+      <um-selection-bar
+        [count]="count()"
+        [total]="10"
+        placement="inline"
+        [actions]="actions"
+        (action)="status.set('Action: ' + $event.id)"
+        (selectAll)="count.set(10); status.set('Selected all 10')"
+        (clear)="count.set(0); status.set('Cleared selection')"
+      />
+      <output aria-live="polite">{{ status() || count() + ' rows selected' }}</output>
+    </div>
+  `,
+})(SelectionBarHost)
+
+class UnsavedChangesBarHost {
+  readonly dirty = signal(true)
+  readonly status = signal('')
+}
+Component({
+  standalone: true,
+  imports: [UmUnsavedChangesBar],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <div>
+        <button type="button" (click)="dirty.set(true); status.set('Edited draft')">Mark dirty</button>
+      </div>
+      <um-unsaved-changes-bar
+        [dirty]="dirty()"
+        placement="inline"
+        (save)="dirty.set(false); status.set('Saved changes')"
+        (discard)="dirty.set(false); status.set('Discarded changes')"
+      />
+      <output aria-live="polite">{{ status() || (dirty() ? 'Unsaved edits pending' : 'Clean') }}</output>
+    </div>
+  `,
+})(UnsavedChangesBarHost)
+
+class ConnectionBarHost {
+  readonly conn = signal<ConnectionStatus>('offline')
+  readonly status = signal('')
+}
+Component({
+  standalone: true,
+  imports: [UmConnectionBar],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="button" (click)="conn.set('offline'); status.set('Offline')">Offline</button>
+        <button type="button" (click)="conn.set('reconnecting'); status.set('Reconnecting')">Reconnecting</button>
+        <button type="button" (click)="conn.set('online'); status.set('Back online')">Back online</button>
+      </div>
+      <um-connection-bar
+        [status]="conn()"
+        placement="inline"
+        [onlineDuration]="0"
+        (retry)="conn.set('reconnecting'); status.set('Retrying...')"
+      />
+      <output aria-live="polite">{{ status() || 'Status: ' + conn() }}</output>
+    </div>
+  `,
+})(ConnectionBarHost)
+
+class ShortcutSheetHost {
+  readonly groups = overlayDemoData().shortcuts
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmShortcutSheet],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" (click)="open.set(true)">Open Angular shortcuts (?)</button>
+      <um-shortcut-sheet
+        [groups]="groups"
+        [open]="open()"
+        [searchable]="true"
+        (openChange)="open.set($event)"
+      />
+      <output aria-live="polite">{{ open() ? 'Shortcut sheet open' : 'Press ? or click to open' }}</output>
+    </div>
+  `,
+})(ShortcutSheetHost)
+
+class SessionWarningHost {
+  readonly open = signal(false)
+  readonly status = signal('Session active')
+}
+Component({
+  standalone: true,
+  imports: [UmSessionWarning],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" (click)="open.set(true)">Preview Angular session warning</button>
+      <um-session-warning
+        [open]="open()"
+        [remainingSeconds]="45"
+        (extend)="open.set(false); status.set('Session extended')"
+        (signOut)="open.set(false); status.set('Signed out')"
+        (expire)="open.set(false); status.set('Session expired')"
+      />
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(SessionWarningHost)
+
+class CookieConsentHost {
+  readonly categories = overlayDemoData().cookieCategories
+  readonly open = signal(false)
+  readonly status = signal('No preference saved')
+}
+Component({
+  standalone: true,
+  imports: [UmCookieConsent],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" (click)="open.set(true)">Open Angular cookie choices</button>
+      <um-cookie-consent
+        [open]="open()"
+        [modal]="true"
+        [categories]="categories"
+        (openChange)="open.set($event)"
+        (save)="open.set(false); status.set('Saved: ' + $event.choice)"
+      />
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(CookieConsentHost)
+
+class NotificationCenterHost {
+  readonly items = signal(overlayDemoData().notifications.map(i => ({ ...i })))
+  readonly status = signal('')
+  unreadCount(): number {
+    return this.items().filter(i => !i.read).length
+  }
+  markRead(event: { id: string; read: boolean }): void {
+    this.items.update(prev => prev.map(i => (i.id === event.id ? { ...i, read: event.read } : i)))
+    this.status.set(`Marked ${event.id} ${event.read ? 'read' : 'unread'}`)
+  }
+  markAll(): void {
+    this.items.update(prev => prev.map(i => ({ ...i, read: true })))
+    this.status.set('Marked all read')
+  }
+  dismiss(id: string): void {
+    this.items.update(prev => prev.filter(i => i.id !== id))
+    this.status.set(`Dismissed ${id}`)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmNotificationCenter],
+  template: `
+    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
+      <um-notification-center
+        [items]="items()"
+        [dismissible]="true"
+        (markRead)="markRead($event)"
+        (markAllRead)="markAll()"
+        (dismiss)="dismiss($event)"
+      />
+      <output aria-live="polite">{{ status() || unreadCount() + ' unread' }}</output>
+    </div>
+  `,
+})(NotificationCenterHost)
+
+class SwipeActionsHost {
+  readonly leading = overlayDemoData().swipeLeading
+  readonly trailing = overlayDemoData().swipeTrailing
+  readonly tileStyle = tileStyle
+  readonly status = signal('Swipe row or open More actions')
+}
+Component({
+  standalone: true,
+  imports: [UmSwipeActions],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+      <um-swipe-actions
+        [leadingActions]="leading"
+        [trailingActions]="trailing"
+        (action)="status.set('Triggered: ' + $event.id)"
+      >
+        <div [style]="tileStyle">Algebra homework — Swipe or use menu</div>
+      </um-swipe-actions>
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(SwipeActionsHost)
+
+class PullToRefreshHost {
+  readonly count = signal(0)
+  readonly tileStyle = tileStyle
+  onRefresh(): void {
+    this.count.update(c => c + 1)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmPullToRefresh],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+      <um-pull-to-refresh [showRefreshButton]="true" (refresh)="onRefresh()">
+        <div [style]="tileStyle">Angular feed — refreshed {{ count() }} time(s). Pull down or press Refresh.</div>
+      </um-pull-to-refresh>
+      <output aria-live="polite">Refreshes: {{ count() }}</output>
+    </div>
+  `,
+})(PullToRefreshHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   stack: StackHost,
   grid: GridHost,
@@ -1250,6 +1509,16 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'confirm-popover': ConfirmPopoverHost,
+  'selection-bar': SelectionBarHost,
+  'unsaved-changes-bar': UnsavedChangesBarHost,
+  'connection-bar': ConnectionBarHost,
+  'shortcut-sheet': ShortcutSheetHost,
+  'session-warning': SessionWarningHost,
+  'cookie-consent': CookieConsentHost,
+  'notification-center': NotificationCenterHost,
+  'swipe-actions': SwipeActionsHost,
+  'pull-to-refresh': PullToRefreshHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

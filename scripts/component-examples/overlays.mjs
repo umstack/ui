@@ -97,14 +97,14 @@ export const examples = [
     components: ['modal', 'modal-header', 'modal-body', 'modal-footer'],
     title: 'Enrollment details',
     body: 'Enrollment closes on Friday.',
-    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected.',
+    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected. Pass movable for a draggable window (with Arrow-key movement and Home reset), fullScreenOnMobile for phone full-screen layout, nonModal to keep the page interactive, or queue to serialize dialogs through the shared overlay queue.',
   }),
   dialogExample({
     component: 'Drawer',
     components: ['drawer', 'drawer-header', 'drawer-body', 'drawer-footer'],
     title: 'Course information',
     body: 'Two sections are available this term.',
-    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility.',
+    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility. Pass nonModal for a non-blocking side panel that leaves the page behind interactive, or queue to serialize modal drawers through the shared overlay queue.',
   }),
   dialogExample({
     component: 'AlertDialog',
@@ -117,7 +117,7 @@ export const examples = [
   }),
   {
     components: ['command-palette'],
-    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
+    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. Add children and pageTitle on an item for nested pages (Backspace/Escape returns to the parent page), and pass showRecent and allowFavorites for Recent and Favourites sections. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
     markup: `${paletteExample('onClick={() => setOpen(true)}', 'items={commands} open={open} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
     variants: {
       web: `${paletteExample('id="open-commands"', 'id="commands"')}></CommandPalette>`,
@@ -340,6 +340,200 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
         imports: ["import { useToast } from '@umstack/svelte'"],
         body: 'const toast = useToast()',
       },
+    },
+  },
+  {
+    components: ['confirm-popover'],
+    notes: 'Small anchored confirmation bubble next to the trigger button. Focus starts on the safer Cancel button, Escape closes the bubble without confirming, and focus returns to the trigger.',
+    markup: `<ConfirmPopover title="Delete draft?" confirmLabel="Delete" cancelLabel="Keep" onConfirm={() => console.log('deleted')}>
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+    variants: {
+      web: `<ConfirmPopover id="confirm-delete" title="Delete draft?" confirm-label="Delete" cancel-label="Keep">
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+      angular: `<ConfirmPopover title="Delete draft?" confirmLabel="Delete" cancelLabel="Keep" (confirm)="remove()">
+  <button type="button">Delete draft</button>
+</ConfirmPopover>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('confirm-delete')?.addEventListener('um-confirm', () => console.log('deleted'))" },
+      angular: { body: "remove() { console.log('deleted') }" },
+    },
+  },
+  {
+    components: ['selection-bar'],
+    notes: 'Contextual action bar for selected table or list rows. Renders when count > 0, announces count changes politely, and supports Select all, Clear selection, and Escape.',
+    markup: `<SelectionBar count={3} total={12} placement="inline" actions={actions} onAction={id => console.log(id)} />`,
+    variants: {
+      web: `<SelectionBar id="selection-bar" count="3" total="12" placement="inline"></SelectionBar>`,
+      angular: `<SelectionBar [count]="3" [total]="12" placement="inline" [actions]="actions" (action)="run($event.id)" />`,
+    },
+    variantSetup: {
+      web: { body: "const bar = document.getElementById('selection-bar')\nbar.actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' }]" },
+      react: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      remix: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      vue: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      svelte: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      solid: { body: "const actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]" },
+      angular: { body: "readonly actions = [{ id: 'export', label: 'Export' }, { id: 'delete', label: 'Delete', color: 'danger' as const }]\nrun(id: string) { console.log(id) }" },
+    },
+  },
+  {
+    components: ['unsaved-changes-bar'],
+    notes: 'Persistent save/discard bar shown when dirty is true. Supports async saving state and error announcements.',
+    markup: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
+    variants: {
+      web: `<UnsavedChangesBar id="unsaved-bar" dirty placement="inline"></UnsavedChangesBar>`,
+      remix: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => { dirty = false; handle.update() }} onDiscard={() => { dirty = false; handle.update() }} />`,
+      vue: `<UnsavedChangesBar :dirty="dirty" placement="inline" :onSave="clear" :onDiscard="clear" />`,
+      svelte: `<UnsavedChangesBar {dirty} placement="inline" onSave={() => { dirty = false }} onDiscard={() => { dirty = false }} />`,
+      solid: `<UnsavedChangesBar dirty={dirty()} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
+      angular: `<UnsavedChangesBar [dirty]="dirty" placement="inline" (save)="dirty = false" (discard)="dirty = false" />`,
+    },
+    variantSetup: {
+      web: { body: "const bar = document.getElementById('unsaved-bar')\nbar.addEventListener('um-save', () => bar.removeAttribute('dirty'))" },
+      remix: { body: 'let dirty = true' },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [dirty, setDirty] = useState(true)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const dirty = ref(true)\nconst clear = () => { dirty.value = false }' },
+      svelte: { body: 'let dirty = $state(true)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [dirty, setDirty] = createSignal(true)' },
+      angular: { body: 'dirty = true' },
+    },
+  },
+  {
+    components: ['connection-bar'],
+    notes: 'Shows offline, reconnecting, and transient back-online states. Follows navigator.onLine automatically when status is omitted and reuses ToastTimer for hover/focus-paused auto-dismiss.',
+    markup: `<ConnectionBar status="offline" placement="inline" onRetry={() => console.log('retry')} />`,
+    variants: {
+      web: `<ConnectionBar status="offline" placement="inline"></ConnectionBar>`,
+      angular: `<ConnectionBar status="offline" placement="inline" (retry)="retry()" />`,
+    },
+    variantSetup: {
+      angular: { body: "retry() { console.log('retry') }" },
+    },
+  },
+  {
+    components: ['shortcut-sheet'],
+    notes: 'Keyboard shortcut reference dialog opened with ? (customizable via hotkey, or false to disable) and filterable with Ukrainian-aware search.',
+    markup: `<ShortcutSheet groups={groups} searchable />`,
+    variants: {
+      web: `<ShortcutSheet id="shortcuts" searchable></ShortcutSheet>`,
+      angular: `<ShortcutSheet [groups]="groups" [searchable]="true" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('shortcuts').groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      react: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      remix: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      vue: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      svelte: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      solid: { body: "const groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+      angular: { body: "readonly groups = [{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }, { keys: '?', label: 'Shortcuts' }] }]" },
+    },
+  },
+  {
+    components: ['session-warning'],
+    notes: 'Alert dialog showing time remaining before session expiry with Stay signed in and Sign out actions. Tracks a real wall-clock deadline and announces milestones at 60s, 30s, 10s, and 0s.',
+    markup: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => setOpen(false)} onSignOut={() => setOpen(false)} />`,
+    variants: {
+      web: `<SessionWarning id="session-warning" remaining-seconds="60"></SessionWarning>`,
+      remix: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => { open = false; handle.update() }} />`,
+      vue: `<SessionWarning :open="open" :remainingSeconds="60" :onExtend="extend" />`,
+      svelte: `<SessionWarning {open} remainingSeconds={60} onExtend={() => { open = false }} />`,
+      solid: `<SessionWarning open={open()} remainingSeconds={60} onExtend={() => setOpen(false)} />`,
+      angular: `<SessionWarning [open]="open" [remainingSeconds]="60" (extend)="open = false" />`,
+    },
+    variantSetup: {
+      web: { body: "const warning = document.getElementById('session-warning')\nwarning.addEventListener('um-extend', () => { warning.open = false })" },
+      remix: { body: 'let open = false' },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [open, setOpen] = useState(false)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const open = ref(false)\nconst extend = () => { open.value = false }' },
+      svelte: { body: 'let open = $state(false)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [open, setOpen] = createSignal(false)' },
+      angular: { body: 'open = false' },
+    },
+  },
+  {
+    components: ['cookie-consent'],
+    notes: 'Cookie choice window with visually equal Accept all and Reject all buttons, expandable per-category toggles (with required essential category locked on), and optional localStorage persistence.',
+    markup: `<CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
+    variants: {
+      web: `<CookieConsent id="cookies"></CookieConsent>`,
+      remix: `<CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
+      vue: `<CookieConsent :open="open" :onOpenChange="next => { open = next }" :onSave="save" />`,
+      svelte: `<CookieConsent {open} onOpenChange={next => { open = next }} onSave={(_prefs, choice) => console.log(choice)} />`,
+      solid: `<CookieConsent open={open()} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
+      angular: `<CookieConsent [open]="open" (openChange)="open = $event" (save)="save($event.choice)" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('cookies')?.addEventListener('um-save', event => console.log(event.detail.choice))" },
+      remix: { body: remixOpen },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [open, setOpen] = useState(false)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const open = ref(false)\nconst save = (_prefs: Record<string, boolean>, choice: string) => console.log(choice)' },
+      svelte: { body: 'let open = $state(false)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [open, setOpen] = createSignal(false)' },
+      angular: { body: 'open = false\nsave(choice: string) { console.log(choice) }' },
+    },
+  },
+  {
+    components: ['notification-center'],
+    notes: 'Anchored notification centre with unread count badge, All/Unread filter tabs, date/category grouping, Mark all as read, per-item read toggles, and optional dismiss.',
+    markup: `<NotificationCenter items={items} onMarkAllRead={() => console.log('all read')} />`,
+    variants: {
+      web: `<NotificationCenter id="notifications"></NotificationCenter>`,
+      angular: `<NotificationCenter [items]="items" (markAllRead)="markAll()" />`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('notifications').items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      react: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      remix: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      vue: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      svelte: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      solid: { body: "const items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]" },
+      angular: { body: "readonly items = [{ id: '1', title: 'Gradebook updated', group: 'Today', read: false }]\nmarkAll() { console.log('all read') }" },
+    },
+  },
+  {
+    components: ['swipe-actions'],
+    notes: 'Row with pointer swipe-revealed leading/trailing actions paired with an accessible overflow menu (using CollectionController) that exposes the exact same actions to keyboard and screen-reader users.',
+    markup: `<SwipeActions trailingActions={trailing} onAction={id => console.log(id)}>
+  <div>Algebra homework</div>
+</SwipeActions>`,
+    variants: {
+      web: `<SwipeActions id="swipe-row">
+  <div>Algebra homework</div>
+</SwipeActions>`,
+      angular: `<SwipeActions [trailingActions]="trailing" (action)="run($event.id)">
+  <div>Algebra homework</div>
+</SwipeActions>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('swipe-row').trailingActions = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      react: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      remix: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      vue: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      svelte: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      solid: { body: "const trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]" },
+      angular: { body: "readonly trailing = [{ id: 'archive', label: 'Archive' }, { id: 'delete', label: 'Delete', destructive: true }]\nrun(id: string) { console.log(id) }" },
+    },
+  },
+  {
+    components: ['pull-to-refresh'],
+    notes: 'Pull-down-to-refresh container with resistance curve, async refreshing state, polite live status announcements, and a keyboard-accessible Refresh button alternative.',
+    markup: `<PullToRefresh showRefreshButton onRefresh={() => console.log('refresh')}>
+  <div>Course feed</div>
+</PullToRefresh>`,
+    variants: {
+      web: `<PullToRefresh id="feed" show-refresh-button>
+  <div>Course feed</div>
+</PullToRefresh>`,
+      angular: `<PullToRefresh [showRefreshButton]="true" (refresh)="refresh()">
+  <div>Course feed</div>
+</PullToRefresh>`,
+    },
+    variantSetup: {
+      web: { body: "document.getElementById('feed')?.addEventListener('um-refresh', () => console.log('refresh'))" },
+      angular: { body: "refresh() { console.log('refresh') }" },
     },
   },
 ]

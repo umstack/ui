@@ -32,6 +32,16 @@ import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
 import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
+import { ConfirmPopover } from '@umstack/react/confirm-popover'
+import { SelectionBar } from '@umstack/react/selection-bar'
+import { UnsavedChangesBar } from '@umstack/react/unsaved-changes-bar'
+import { ConnectionBar, type ConnectionStatus } from '@umstack/react/connection-bar'
+import { ShortcutSheet } from '@umstack/react/shortcut-sheet'
+import { SessionWarning } from '@umstack/react/session-warning'
+import { CookieConsent } from '@umstack/react/cookie-consent'
+import { NotificationCenter } from '@umstack/react/notification-center'
+import { SwipeActions } from '@umstack/react/swipe-actions'
+import { PullToRefresh } from '@umstack/react/pull-to-refresh'
 import {
   useAnnouncer,
   useCopy,
@@ -78,6 +88,7 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { overlayDemoData } from './overlays-example-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -903,6 +914,8 @@ function CommandPaletteDemo() {
         label="React course commands"
         items={commands}
         open={open}
+        showRecent
+        allowFavorites
         onOpenChange={setOpen}
         onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
       />
@@ -944,6 +957,201 @@ function FeatureHintDemo() {
     <div>
       <button type="button" id="hint-react" onClick={() => setOpen(true)}>Export from React</button>
       <FeatureHint {...exportHint} target="#hint-react" open={open} onOpenChange={setOpen} />
+    </div>
+  )
+}
+
+function ConfirmPopoverDemo() {
+  const [status, setStatus] = useState('Click button to confirm')
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <ConfirmPopover
+        title="Delete course draft?"
+        description="Draft changes cannot be recovered."
+        confirmLabel="Delete"
+        cancelLabel="Keep"
+        onConfirm={() => setStatus('Confirmed deletion')}
+        onCancel={() => setStatus('Cancelled')}
+      >
+        <button type="button">Delete draft (React)</button>
+      </ConfirmPopover>
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function SelectionBarDemo() {
+  const { selectionActions } = overlayDemoData()
+  const [count, setCount] = useState(2)
+  const [status, setStatus] = useState('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div>
+        <button type="button" onClick={() => setCount(c => (c === 0 ? 3 : c + 1))}>
+          Select row ({count})
+        </button>
+      </div>
+      <SelectionBar
+        count={count}
+        total={10}
+        placement="inline"
+        actions={selectionActions}
+        onAction={id => setStatus(`Action: ${id}`)}
+        onSelectAll={() => { setCount(10); setStatus('Selected all 10') }}
+        onClear={() => { setCount(0); setStatus('Cleared selection') }}
+      />
+      <output aria-live="polite">{status || `${count} rows selected`}</output>
+    </div>
+  )
+}
+
+function UnsavedChangesBarDemo() {
+  const [dirty, setDirty] = useState(true)
+  const [status, setStatus] = useState('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div>
+        <button type="button" onClick={() => { setDirty(true); setStatus('Edited draft') }}>
+          Mark dirty
+        </button>
+      </div>
+      <UnsavedChangesBar
+        dirty={dirty}
+        placement="inline"
+        onSave={() => { setDirty(false); setStatus('Saved changes') }}
+        onDiscard={() => { setDirty(false); setStatus('Discarded changes') }}
+      />
+      <output aria-live="polite">{status || (dirty ? 'Unsaved edits pending' : 'Clean')}</output>
+    </div>
+  )
+}
+
+function ConnectionBarDemo() {
+  const [conn, setConn] = useState<ConnectionStatus>('offline')
+  const [status, setStatus] = useState('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => { setConn('offline'); setStatus('Offline') }}>Offline</button>
+        <button type="button" onClick={() => { setConn('reconnecting'); setStatus('Reconnecting') }}>Reconnecting</button>
+        <button type="button" onClick={() => { setConn('online'); setStatus('Back online') }}>Back online</button>
+      </div>
+      <ConnectionBar
+        status={conn}
+        placement="inline"
+        onlineDuration={0}
+        onRetry={() => { setConn('reconnecting'); setStatus('Retrying...') }}
+      />
+      <output aria-live="polite">{status || `Status: ${conn}`}</output>
+    </div>
+  )
+}
+
+function ShortcutSheetDemo() {
+  const { shortcuts } = overlayDemoData()
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Open React shortcuts (?)</button>
+      <ShortcutSheet groups={shortcuts} open={open} onOpenChange={setOpen} searchable />
+      <output aria-live="polite">{open ? 'Shortcut sheet open' : 'Press ? or click to open'}</output>
+    </div>
+  )
+}
+
+function SessionWarningDemo() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('Session active')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Preview React session warning</button>
+      <SessionWarning
+        open={open}
+        remainingSeconds={45}
+        onExtend={() => { setOpen(false); setStatus('Session extended') }}
+        onSignOut={() => { setOpen(false); setStatus('Signed out') }}
+        onExpire={() => { setOpen(false); setStatus('Session expired') }}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function CookieConsentDemo() {
+  const { cookieCategories } = overlayDemoData()
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('No preference saved')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Open React cookie choices</button>
+      <CookieConsent
+        open={open}
+        modal
+        categories={cookieCategories}
+        onOpenChange={setOpen}
+        onSave={(_prefs, choice) => { setOpen(false); setStatus(`Saved: ${choice}`) }}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function NotificationCenterDemo() {
+  const [items, setItems] = useState(() => overlayDemoData().notifications.map(item => ({ ...item })))
+  const [status, setStatus] = useState('')
+  const unread = items.filter(i => !i.read).length
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <NotificationCenter
+        items={items}
+        dismissible
+        onMarkRead={(id, read) => {
+          setItems(prev => prev.map(i => (i.id === id ? { ...i, read } : i)))
+          setStatus(`Marked ${id} ${read ? 'read' : 'unread'}`)
+        }}
+        onMarkAllRead={() => {
+          setItems(prev => prev.map(i => ({ ...i, read: true })))
+          setStatus('Marked all read')
+        }}
+        onDismiss={id => {
+          setItems(prev => prev.filter(i => i.id !== id))
+          setStatus(`Dismissed ${id}`)
+        }}
+      />
+      <output aria-live="polite">{status || `${unread} unread`}</output>
+    </div>
+  )
+}
+
+function SwipeActionsDemo() {
+  const { swipeLeading, swipeTrailing } = overlayDemoData()
+  const [status, setStatus] = useState('Swipe row or open More actions')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}>
+      <SwipeActions
+        leadingActions={swipeLeading}
+        trailingActions={swipeTrailing}
+        onAction={id => setStatus(`Triggered: ${id}`)}
+      >
+        <div style={tileStyle}>
+          <strong>Algebra homework</strong> — Swipe or use menu
+        </div>
+      </SwipeActions>
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function PullToRefreshDemo() {
+  const [count, setCount] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}>
+      <PullToRefresh showRefreshButton onRefresh={() => setCount(c => c + 1)}>
+        <div style={tileStyle}>
+          React feed — refreshed {count} time(s). Pull down or press Refresh.
+        </div>
+      </PullToRefresh>
+      <output aria-live="polite">Refreshes: {count}</output>
     </div>
   )
 }
@@ -1092,6 +1300,16 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'confirm-popover': return <ConfirmPopoverDemo />
+    case 'selection-bar': return <SelectionBarDemo />
+    case 'unsaved-changes-bar': return <UnsavedChangesBarDemo />
+    case 'connection-bar': return <ConnectionBarDemo />
+    case 'shortcut-sheet': return <ShortcutSheetDemo />
+    case 'session-warning': return <SessionWarningDemo />
+    case 'cookie-consent': return <CookieConsentDemo />
+    case 'notification-center': return <NotificationCenterDemo />
+    case 'swipe-actions': return <SwipeActionsDemo />
+    case 'pull-to-refresh': return <PullToRefreshDemo />
   }
 }
 

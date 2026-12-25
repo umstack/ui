@@ -709,7 +709,17 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Announce screen-reader status messages, relocating into open modal dialogs.": "Оголошує статусні повідомлення для читачів екрана, переміщуючи область у відкритий модальний діалог.",
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
-  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом."
+  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Notification centre popover with unread badge, All/Unread filter tabs, groups, and mark-all-as-read.": "Центр сповіщень із лічильником непрочитаних, вкладками «Усі / Непрочитані», групами та кнопкою «Прочитати всі».",
+  "Contextual floating or sticky action bar for selected table or list rows.": "Контекстна плаваюча або закріплена панель дій для вибраних рядків таблиці чи списку.",
+  "Floating or sticky bar warning about unsaved changes with Save and Discard actions.": "Плаваюча або закріплена панель попередження про незбережені зміни з кнопками «Зберегти» та «Скасувати».",
+  "Small \"Are you sure?\" confirmation bubble anchored next to its trigger button.": "Невелика бульбашка підтвердження «Ви впевнені?» поруч із кнопкою дії.",
+  "Row swipe actions with the exact same actions automatically exposed in an accessible menu.": "Дії свайпом по рядку з тими самими діями в доступному меню.",
+  "Pull-down-to-refresh container with threshold indicator, live announcements, and keyboard refresh button.": "Контейнер «потягніть вниз для оновлення» з індикатором порогу, озвученням стану та кнопкою оновлення з клавіатури.",
+  "Searchable keyboard shortcuts reference sheet opened with \"?\".": "Довідник гарячих клавіш із пошуком, що відкривається клавішею «?».",
+  "Offline alert bar with retry and auto-dismissing \"Back online\" status bar.": "Панель «Немає зʼєднання» з повторною спробою та статус «Зʼєднання відновлено», що зникає автоматично.",
+  "High-priority alert dialog with wall-clock countdown, progress bar, and Stay signed in / Sign out actions.": "Попередження про завершення сесії зі зворотним відліком, індикатором часу та кнопками «Залишитися в системі» й «Вийти».",
+  "Cookie choice window with equal-weight Accept all and Reject all buttons plus category switches.": "Вікно вибору файлів cookie з рівнозначними кнопками «Прийняти всі» та «Відхилити всі» і перемикачами категорій."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

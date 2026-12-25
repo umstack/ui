@@ -1840,6 +1840,10 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' | 'full'", default: "'md'", description: 'Dialog max-width.' },
       { name: 'backdrop', type: "'transparent' | 'opaque' | 'blur'", default: "'opaque'", description: 'Backdrop style.' },
       { name: 'dismissable', type: 'boolean', default: 'true', description: 'Allow closing by clicking backdrop.' },
+      { name: 'movable', type: 'boolean', default: 'false', description: 'Drag the dialog by its header or move with Arrow keys (Home / double-click resets position).' },
+      { name: 'fullScreenOnMobile / full-screen-on-mobile', type: 'boolean', default: 'false', description: 'Expand the modal to full viewport height and width on narrow mobile viewports.' },
+      { name: 'nonModal / non-modal', type: 'boolean', default: 'false', description: 'Open without a blocking backdrop so the page behind stays interactive.' },
+      { name: 'queue', type: 'boolean | OverlayQueue', default: 'false', description: 'Queue modal dialogs through the shared overlay queue so two dialogs never open at once.' },
     ],
     example: `import '@umstack/web'
 
@@ -1858,6 +1862,8 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     props: [
       ...dialogLifecycleProps,
       { name: 'placement', type: "'left' | 'right' | 'top' | 'bottom'", default: "'right'", description: 'Drawer edge.' },
+      { name: 'nonModal / non-modal', type: 'boolean', default: 'false', description: 'Non-blocking side panel: opens without inerting or scrolling-locking the page behind.' },
+      { name: 'queue', type: 'boolean | OverlayQueue', default: 'false', description: 'Queue modal drawers through the shared overlay queue.' },
       { name: 'dismissable / keyboardDismissDisabled', type: 'boolean', description: 'Current backdrop and Escape policy; both are enabled by default.' },
     ],
     example: `import '@umstack/web'
@@ -1899,7 +1905,10 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     description: 'Searchable list of application commands in a dialog, with sections, shortcut hints, and async results.',
     status: 'stable',
     props: [
-      { name: 'items', type: 'CommandItem[]', description: 'Commands with value, label and optional section, description, keywords, shortcut, icon (24×24 SVG path data) and disabled. Web accepts a JSON attribute or the property.' },
+      { name: 'items', type: 'CommandItem[]', description: 'Commands with value, label, optional children (nested pages), pageTitle, section, description, keywords, shortcut, icon (24×24 SVG path data) and disabled. Web accepts a JSON attribute or the property.' },
+      { name: 'showRecent / show-recent', type: 'boolean', default: 'false', description: 'Show a Recent section above commands when the search query is empty.' },
+      { name: 'allowFavorites / allow-favorites', type: 'boolean', default: 'false', description: 'Allow pinning favourite commands into a Favourites section.' },
+      { name: 'maxRecent / max-recent', type: 'number', default: '5', description: 'Maximum number of recent commands remembered.' },
       { name: 'open / defaultOpen', type: 'boolean', description: 'Controlled or initial visibility. Web uses the open attribute, showModal() and close().' },
       { name: 'hotkey', type: 'string', description: 'Shortcut that opens and closes the palette, such as mod+k. Nothing is bound when omitted.' },
       { name: 'filter', type: 'false | (item, query) => boolean', description: 'Replace the built-in matching, or pass false when the items already answer the query. Web: filter="false" or the property.' },
@@ -2034,6 +2043,169 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 //   <um-dropdown-item>View syllabus</um-dropdown-item>
 //   <um-dropdown-item danger>Archive course</um-dropdown-item>
 // </um-dropdown>`,
+  },
+  {
+    name: 'NotificationCenter',
+    slug: 'notification-center',
+    category: 'Overlay',
+    description: 'Notification centre popover with unread badge, All/Unread filter tabs, groups, and mark-all-as-read.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'NotificationItem[]', description: 'Notifications with id, title, optional description, timestamp, group, read, tone, and safe href.' },
+      { name: 'open / defaultOpen', type: 'boolean', default: 'false', description: 'Controlled or initial popover visibility.' },
+      { name: 'dismissible', type: 'boolean', default: 'false', description: 'Show per-item dismiss buttons.' },
+      { name: 'onMarkRead / onMarkAllRead / onDismiss', type: 'callbacks', description: 'Handlers for reading, marking all read, and dismissing items.' },
+    ],
+    example: `import { NotificationCenter } from '@umstack/react'
+
+<NotificationCenter items={items} dismissible onMarkAllRead={markAll} />`,
+  },
+  {
+    name: 'SelectionBar',
+    slug: 'selection-bar',
+    category: 'Overlay',
+    description: 'Contextual floating or sticky action bar for selected table or list rows.',
+    status: 'stable',
+    props: [
+      { name: 'count / total', type: 'number', description: 'Selected item count (visible when > 0) and optional total for Select all.' },
+      { name: 'actions', type: 'SelectionBarAction[]', description: 'Action buttons rendered inside a toolbar region.' },
+      { name: 'placement', type: "'bottom' | 'top' | 'inline'", default: "'bottom'", description: 'Floating bottom/top bar or inline sticky placement.' },
+      { name: 'onAction / onClear / onSelectAll', type: 'callbacks', description: 'Run a bulk action, clear selection (also via Escape), or select all rows.' },
+    ],
+    example: `import { SelectionBar } from '@umstack/react'
+
+<SelectionBar count={selected.length} total={rows.length} actions={actions} onClear={clear} />`,
+  },
+  {
+    name: 'UnsavedChangesBar',
+    slug: 'unsaved-changes-bar',
+    category: 'Overlay',
+    description: 'Floating or sticky bar warning about unsaved changes with Save and Discard actions.',
+    status: 'stable',
+    props: [
+      { name: 'dirty', type: 'boolean', default: 'false', description: 'Shows the bar when unsaved changes exist.' },
+      { name: 'saving / error', type: 'boolean / string', description: 'Busy state during async save and inline alert error message.' },
+      { name: 'placement', type: "'bottom' | 'top' | 'inline'", default: "'bottom'", description: 'Bar placement.' },
+      { name: 'onSave / onDiscard', type: 'callbacks', description: 'Save (supports async promises) or discard changes.' },
+    ],
+    example: `import { UnsavedChangesBar } from '@umstack/react'
+
+<UnsavedChangesBar dirty={isDirty} onSave={saveDraft} onDiscard={resetDraft} />`,
+  },
+  {
+    name: 'ConfirmPopover',
+    slug: 'confirm-popover',
+    category: 'Overlay',
+    description: 'Small "Are you sure?" confirmation bubble anchored next to its trigger button.',
+    status: 'stable',
+    props: [
+      { name: 'title / description', type: 'string', default: "'Are you sure?'", description: 'Confirmation heading and optional explanatory text.' },
+      { name: 'confirmLabel / cancelLabel', type: 'string', default: "'Confirm' / 'Cancel'", description: 'Action button labels. Cancel receives initial focus for safety.' },
+      { name: 'color / placement / showArrow', type: 'SemanticColor / PopoverPlacement / boolean', default: "'danger' / 'top' / true", description: 'Confirm button color, anchor side, and arrow.' },
+      { name: 'onConfirm / onCancel', type: 'callbacks', description: 'Called on confirm (supports async promises) or cancel/Escape.' },
+    ],
+    example: `import { ConfirmPopover } from '@umstack/react'
+
+<ConfirmPopover title="Delete draft?" onConfirm={removeDraft}>
+  <button type="button">Delete</button>
+</ConfirmPopover>`,
+  },
+  {
+    name: 'SwipeActions',
+    slug: 'swipe-actions',
+    category: 'Overlay',
+    description: 'Row swipe actions with the exact same actions automatically exposed in an accessible menu.',
+    status: 'stable',
+    props: [
+      { name: 'leadingActions / trailingActions', type: 'SwipeActionItem[]', description: 'Actions revealed on inline-start or inline-end swipe (RTL-aware) and mirrored in the menu.' },
+      { name: 'menuLabel', type: 'string', default: "'More actions'", description: 'Accessible label for the overflow menu trigger button.' },
+      { name: 'threshold', type: 'number', default: '56', description: 'Swipe distance in pixels required to snap open.' },
+      { name: 'onAction', type: '(id, action) => void', description: 'Fired when an action is invoked via swipe or menu.' },
+    ],
+    example: `import { SwipeActions } from '@umstack/react'
+
+<SwipeActions leadingActions={[{ id: 'pin', label: 'Pin' }]} trailingActions={[{ id: 'delete', label: 'Delete', destructive: true }]} onAction={run}>
+  <span>Row item</span>
+</SwipeActions>`,
+  },
+  {
+    name: 'PullToRefresh',
+    slug: 'pull-to-refresh',
+    category: 'Overlay',
+    description: 'Pull-down-to-refresh container with threshold indicator, live announcements, and keyboard refresh button.',
+    status: 'stable',
+    props: [
+      { name: 'threshold', type: 'number', default: '64', description: 'Pull distance in pixels needed to trigger refresh.' },
+      { name: 'refreshing / showRefreshButton', type: 'boolean', default: 'false', description: 'Controlled refreshing state and always-visible keyboard button option.' },
+      { name: 'pullLabel / releaseLabel / refreshingLabel / completeLabel', type: 'string', description: 'Localized state labels and screen-reader announcements.' },
+      { name: 'onRefresh', type: '() => void | Promise<void>', description: 'Async or sync refresh handler.' },
+    ],
+    example: `import { PullToRefresh } from '@umstack/react'
+
+<PullToRefresh onRefresh={reloadFeed}>
+  <div>Feed items</div>
+</PullToRefresh>`,
+  },
+  {
+    name: 'ShortcutSheet',
+    slug: 'shortcut-sheet',
+    category: 'Overlay',
+    description: 'Searchable keyboard shortcuts reference sheet opened with "?".',
+    status: 'stable',
+    props: [
+      { name: 'groups', type: 'ShortcutGroup[]', description: 'Categorized keyboard shortcuts rendered with platform-aware key labels.' },
+      { name: 'hotkey', type: 'string | false', default: "'?'", description: 'Global shortcut that toggles the sheet outside text inputs.' },
+      { name: 'searchable / open / defaultOpen / queue', type: 'boolean | OverlayQueue', description: 'Filter input toggle, visibility control, and optional dialog queue.' },
+    ],
+    example: `import { ShortcutSheet } from '@umstack/react'
+
+<ShortcutSheet groups={[{ title: 'Navigation', items: [{ keys: 'mod+k', label: 'Command palette' }] }]} />`,
+  },
+  {
+    name: 'ConnectionBar',
+    slug: 'connection-bar',
+    category: 'Overlay',
+    description: 'Offline alert bar with retry and auto-dismissing "Back online" status bar.',
+    status: 'stable',
+    props: [
+      { name: 'status', type: "'online' | 'offline' | 'reconnecting'", description: 'Controlled status; omit to track navigator.onLine automatically.' },
+      { name: 'onlineDuration', type: 'number', default: '3000', description: 'Milliseconds to display "Back online" before auto-hiding (0 keeps it open).' },
+      { name: 'placement', type: "'top' | 'bottom' | 'inline'", default: "'top'", description: 'Bar placement.' },
+      { name: 'onRetry / onStatusChange', type: 'callbacks', description: 'Retry action when offline and status transition callback.' },
+    ],
+    example: `import { ConnectionBar } from '@umstack/react'
+
+<ConnectionBar onRetry={reconnect} />`,
+  },
+  {
+    name: 'SessionWarning',
+    slug: 'session-warning',
+    category: 'Overlay',
+    description: 'High-priority alert dialog with wall-clock countdown, progress bar, and Stay signed in / Sign out actions.',
+    status: 'stable',
+    props: [
+      { name: 'open / remainingSeconds / totalSeconds', type: 'boolean / number', description: 'Visibility and countdown window in seconds.' },
+      { name: 'extending / queue', type: 'boolean | OverlayQueue', description: 'Busy state during session refresh and optional overlay queue.' },
+      { name: 'onExtend / onSignOut / onExpire', type: 'callbacks', description: 'Extend session, sign out immediately, or handle expiry at 00:00.' },
+    ],
+    example: `import { SessionWarning } from '@umstack/react'
+
+<SessionWarning open={expiring} remainingSeconds={60} onExtend={keepAlive} onSignOut={logout} onExpire={logout} />`,
+  },
+  {
+    name: 'CookieConsent',
+    slug: 'cookie-consent',
+    category: 'Overlay',
+    description: 'Cookie choice window with equal-weight Accept all and Reject all buttons plus category switches.',
+    status: 'stable',
+    props: [
+      { name: 'open / defaultOpen / modal / placement', type: 'boolean / string', default: "modal: false, placement: 'bottom'", description: 'Visibility, modal vs non-blocking window, and bottom/center placement.' },
+      { name: 'categories / value / storageKey', type: 'CookieCategory[] / Record<string, boolean> / string', description: 'Cookie categories (essential required), controlled values, and optional localStorage key.' },
+      { name: 'onSave', type: '(preferences, choice) => void', description: 'Called with saved preference map and choice ("accept-all", "reject-all", or "custom").' },
+    ],
+    example: `import { CookieConsent } from '@umstack/react'
+
+<CookieConsent storageKey="um-cookies" onSave={(prefs, choice) => saveConsent(prefs, choice)} />`,
   },
 
   // ── Hooks ────────────────────────────────────────────────
