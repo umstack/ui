@@ -10,6 +10,7 @@ pnpm test:visual                 # compare with the committed images
 pnpm test:visual -g button       # only scenes whose name matches
 pnpm test:visual --update        # write new and changed images, then compare
 pnpm test:visual --no-build ...  # reuse the last built page (only when no component or scene changed)
+pnpm test:visual:a11y            # compare forced-colors and reduced-motion scenes (items 653-654)
 ```
 
 Run it only on request, like the other browser tests. CI runs it as its own job, `visual regression`.
