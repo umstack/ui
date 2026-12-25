@@ -70,7 +70,7 @@ export function Stat(handle: Handle<StatProps & { setup?: StatSetup }>) {
             <p class="stat-trend" id={`${id}-trend`} data-direction={props.direction}>
               {props.direction && <span class="stat-trend-symbol" aria-hidden="true">{directionSymbols[props.direction]}</span>}
               {props.direction && <span class="stat-trend-direction">{directionLabels[props.direction]}</span>}
-              {props.trend}
+              {typeof props.trend === 'string' || typeof props.trend === 'number' ? <bdi>{props.trend}</bdi> : props.trend}
             </p>
           )}
           {props.children != null && <div class="stat-extra">{props.children}</div>}

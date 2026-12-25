@@ -311,6 +311,10 @@
       "types": "./dist/elements/um-carousel.d.ts",
       "import": "./dist/elements/um-carousel.js"
     },
+    "./chart": {
+      "types": "./dist/elements/um-chart.d.ts",
+      "import": "./dist/elements/um-chart.js"
+    },
     "./chat-message": {
       "types": "./dist/elements/um-chat-message.d.ts",
       "import": "./dist/elements/um-chat-message.js"

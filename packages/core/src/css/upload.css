@@ -159,6 +159,9 @@
 	}
 
 	.upload-file-name {
+		unicode-bidi: plaintext;
+		text-align: -webkit-match-parent;
+		text-align: match-parent;
 		font-size: var(--um-font-size-small);
 		font-weight: 500;
 		color: var(--um-foreground);
@@ -168,6 +171,9 @@
 	}
 
 	.upload-file-size {
+		unicode-bidi: plaintext;
+		text-align: -webkit-match-parent;
+		text-align: match-parent;
 		font-size: var(--um-font-size-tiny);
 		color: var(--um-default-500);
 	}

@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
-import { cls, DateFieldState, dateSegmentKey, parseDateValue, xIcon } from '@umstack/core'
+import { cls, DateFieldState, dateSegmentKey, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type { DateFieldOptions, DateSegmentType, InputVariant, SemanticColor, Size, Radius, LabelPlacement, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/date-input'
 
@@ -95,7 +95,7 @@ export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSet
           {labelPlacement === 'inside' && label}
           <div class="date-picker-field">
             <span class="date-input-start">{props.startContent}</span>
-            <div class="date-input-segments" role="group" aria-label={name}>
+            <div class="date-input-segments" role="group" dir={state.segmentDirection} aria-label={name}>
               {segments.map((segment, index) => segment.editable ? (
                 <input key={segment.type} type="text" id={`${id}-${segment.type}`} class="date-input-segment" data-segment={segment.type}
                   role="spinbutton" inputMode={segment.type === 'dayPeriod' ? 'text' : 'numeric'} autoComplete="off"
@@ -112,7 +112,7 @@ export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSet
                       if (result.advance) move(event.currentTarget, 1)
                     }), on('keydown', event => {
                       if (event.altKey || event.ctrlKey || event.metaKey) return
-                      const result = dateSegmentKey(state!, segment.type as DateSegmentType, event.key, getComputedStyle(event.currentTarget).direction === 'rtl')
+                      const result = dateSegmentKey(state!, segment.type as DateSegmentType, event.key, isRtl(event.currentTarget))
                       if (!result.handled) return
                       event.preventDefault()
                       editing = undefined

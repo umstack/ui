@@ -299,6 +299,10 @@
       "types": "./dist/carousel.component.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.component.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./chat-message": {
       "types": "./dist/chat-message.component.d.ts",
       "import": "./dist/chat-message.js"

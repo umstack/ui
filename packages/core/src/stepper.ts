@@ -1,3 +1,4 @@
+import { inlineArrowStep } from './direction.js'
 import type { Orientation } from './types.js'
 export interface StepperOptions {
   activeStep?: string
@@ -147,27 +148,15 @@ export function bindStepper(
       )
       const index = enabled.indexOf(item)
       const vertical = options().orientation === 'vertical'
-      const rtl = getComputedStyle(element!).direction === 'rtl'
-      const nextArrow = vertical
-        ? 'ArrowDown'
-        : rtl
-          ? 'ArrowLeft'
-          : 'ArrowRight'
-      const previousArrow = vertical
-        ? 'ArrowUp'
-        : rtl
-          ? 'ArrowRight'
-          : 'ArrowLeft'
+      const step = vertical
+        ? event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : undefined
+        : inlineArrowStep(event.key, element)
       const next =
         event.key === 'Home'
           ? 0
           : event.key === 'End'
             ? enabled.length - 1
-            : event.key === nextArrow
-              ? (index + 1) % enabled.length
-              : event.key === previousArrow
-                ? (index + enabled.length - 1) % enabled.length
-                : undefined
+            : step && (index + step + enabled.length) % enabled.length
       if (next === undefined || !enabled[next]) return
       event.preventDefault()
       enabled[next]

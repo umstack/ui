@@ -104,7 +104,7 @@ export function AvatarGroup({
     <div ref={ref} className={cls('avatar-group', className)}>
       {visible}
       {overflowCount > 0 && (
-        <span className="avatar">+{overflowCount}</span>
+        <span className="avatar"><bdi>+{overflowCount}</bdi></span>
       )}
     </div>
   )

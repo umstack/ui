@@ -121,6 +121,7 @@ function onKeydown(index: number, event: KeyboardEvent) {
     commit(next)
     inputRefs[target]?.focus()
   } else if (event.key === 'ArrowLeft' && index > 0) {
+    // rtl: codes are laid out left to right on every page, so arrows stay physical.
     event.preventDefault()
     inputRefs[index - 1]?.focus()
   } else if (event.key === 'ArrowRight' && index < resolvedLength.value - 1) {

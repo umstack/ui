@@ -81,6 +81,7 @@ export default defineConfig({
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.tsx'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
+        chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },

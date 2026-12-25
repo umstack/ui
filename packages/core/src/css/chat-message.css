@@ -88,7 +88,8 @@
   .chat-message-avatar {
     flex-shrink: 0;
 
-    &:not(:has(*)) { display: none; }
+    /* Not `:has(*)`: an avatar may be plain text, such as initials. */
+    &:empty { display: none; }
     /* Keeps the column, so that the bubbles stay aligned. */
     .chat-message[data-continued] > & { block-size: 0; visibility: hidden; }
   }

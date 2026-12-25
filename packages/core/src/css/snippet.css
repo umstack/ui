@@ -3,6 +3,8 @@
 		--snippet-color: var(--um-default);
 		--snippet-fg: var(--um-default-700);
 
+		/* The prompt, command and copy button keep their order on right-to-left pages. */
+		direction: ltr;
 		display: inline-flex;
 		align-items: center;
 		justify-content: space-between;

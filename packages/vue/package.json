@@ -296,6 +296,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./chat-message": {
       "types": "./dist/chat-message.d.ts",
       "import": "./dist/chat-message.js"

@@ -59,6 +59,7 @@
 	.slider-value {
 		font-size: var(--um-font-size-small);
 		color: var(--um-default-500);
+		unicode-bidi: plaintext;
 	}
 
 	.slider-input {
@@ -66,7 +67,7 @@
 		width: 100%;
 		height: var(--slider-track-height);
 		background: linear-gradient(
-			to right,
+			to var(--um-side-end),
 			var(--slider-color) 0,
 			var(--slider-color) var(--slider-percent, 0%),
 			var(--um-default-200) var(--slider-percent, 0%),

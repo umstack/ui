@@ -58,6 +58,21 @@ const remixNavigationProps: PropEntry[] = [
   { name: 'documentNavigation', type: 'boolean', description: 'Remix: bypass frame interception for native document navigation.' },
 ]
 
+const chartProps: PropEntry[] = [
+  { name: 'label', type: 'string', description: 'Required accessible name and visible chart title.' },
+  { name: 'description', type: 'string', description: 'Units, period, or other context shown below the title.' },
+  { name: 'hide-label', type: 'boolean', default: 'false', description: 'Hide the title visually when a heading already shows it. Framework adapters: hideLabel.' },
+  { name: 'locale', type: 'string', default: "'en-US'", description: 'Number format. Set it explicitly so server and browser output agree.' },
+  { name: 'formatValue', type: '(value: number) => string', description: 'Replace the number format of values and axis ticks. Property only in Web.' },
+  { name: 'labels', type: 'Partial<ChartLabels>', description: 'Localize the data table, empty state, and spoken text. Property only in Web.' },
+]
+const cartesianChartProps: PropEntry[] = [
+  { name: 'categories', type: 'string[]', description: 'Names along the horizontal axis. Web accepts a JSON attribute or a property.' },
+  { name: 'series', type: 'ChartSeries[]', description: 'Named values per category; null marks a gap. An optional color (1 to 8) keeps a series recognizable when others are filtered out. Web accepts a JSON attribute or a property.' },
+  { name: 'height', type: 'number', default: '280', description: 'Height in pixels. The width follows the container.' },
+  ...chartProps,
+]
+
 export const registry: ComponentEntry[] = [
   {
     name: 'UMSystem Workflow',
@@ -1063,6 +1078,52 @@ form.addEventListener('submit', event => {
 //   <um-carousel-slide label="Sports week">Join a team.</um-carousel-slide>
 // </um-carousel>
 // document.querySelector('um-carousel').addEventListener('um-change', event => console.log(event.detail.index))`,
+  },
+  {
+    name: 'LineChart',
+    slug: 'line-chart',
+    category: 'Data Display',
+    description: 'Lines that show change over ordered categories, with keyboard access to values and a data table.',
+    status: 'beta',
+    props: [
+      ...cartesianChartProps,
+      { name: 'zero-baseline', type: 'boolean', default: 'true', description: 'Start the value axis at zero. Set false to fit the axis to the data. Framework adapters: zeroBaseline.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-line-chart label="Course enrollment" categories='["September","October","November"]'
+//   series='[{"name":"Day courses","values":[320,342,338]},{"name":"Online courses","values":[210,null,262]}]'>
+// </um-line-chart>`,
+  },
+  {
+    name: 'BarChart',
+    slug: 'bar-chart',
+    category: 'Data Display',
+    description: 'Grouped columns that compare series per category, including negative values.',
+    status: 'beta',
+    props: cartesianChartProps,
+    example: `import '@umstack/web'
+
+// <um-bar-chart label="Balance by quarter" categories='["Q1","Q2"]'
+//   series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'>
+// </um-bar-chart>`,
+  },
+  {
+    name: 'DonutChart',
+    slug: 'donut-chart',
+    category: 'Data Display',
+    description: 'Shares of a total with a value legend and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'items', type: 'DonutChartItem[]', description: 'Labels and values. Only positive values take a share of the ring; all of them stay in the legend and table. Web accepts a JSON attribute or a property.' },
+      { name: 'size', type: 'number', default: '240', description: 'Diameter in pixels.' },
+      { name: 'hide-total', type: 'boolean', default: 'false', description: 'Hide the total in the center. Framework adapters: hideTotal.' },
+      ...chartProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-donut-chart label="Teaching load"
+//   items='[{"label":"Lectures","value":64},{"label":"Seminars","value":48}]'></um-donut-chart>`,
   },
   {
     name: 'Chat Message',

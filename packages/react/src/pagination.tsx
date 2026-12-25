@@ -17,6 +17,7 @@ import {
   paginationControls,
   paginationKeyTarget,
   paginationTarget,
+  isRtl,
 } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
@@ -131,7 +132,7 @@ export function Pagination({
     if (disabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
     const nav = navRef.current
     if (!nav) return
-    const target = paginationKeyTarget(event.key, page, total, getComputedStyle(nav).direction === 'rtl')
+    const target = paginationKeyTarget(event.key, page, total, isRtl(nav))
     if (target === undefined) return
     event.preventDefault()
     select(target, true)

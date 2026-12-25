@@ -60,13 +60,11 @@
       block-size: 0.5rem;
       border-block-end: 2px solid currentColor;
       border-inline-end: 2px solid currentColor;
-      transform: rotate(-45deg);
+      transform: rotate(calc(var(--um-inline-sign) * -45deg));
       transition: transform var(--um-transition-duration) var(--um-transition-easing);
     }
-    &:dir(rtl)::before { transform: rotate(45deg); }
   }
-  .tree-view-item[aria-expanded="true"] > .tree-view-toggle::before { transform: translateY(-25%) rotate(45deg); }
-  .tree-view-item[aria-expanded="true"] > .tree-view-toggle:dir(rtl)::before { transform: translateY(-25%) rotate(-45deg); }
+  .tree-view-item[aria-expanded="true"] > .tree-view-toggle::before { transform: translateY(-25%) rotate(calc(var(--um-inline-sign) * 45deg)); }
   .tree-view-item[data-disabled="true"] > .tree-view-toggle { cursor: default; }
   .tree-view-item[data-kind="loading"] > .tree-view-toggle::before {
     content: "";

@@ -55,7 +55,7 @@ export function Link(props: LinkProps) {
       {props.children}
       <Show when={props.external && props.showAnchorIcon !== false}>
         <span class="link-icon" aria-hidden="true">
-          <svg
+          <svg class="um-mirror-rtl"
             width="1em"
             height="1em"
             viewBox="0 0 24 24"

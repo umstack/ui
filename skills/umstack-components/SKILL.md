@@ -43,7 +43,7 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 
 ## Implement the smallest complete integration
 
-- Prefer documented composition and public subcomponents over copying internal implementation. Layout primitives (`Stack`, `Grid`, `Container`, `AspectRatio`) and application components (`Timeline`, `KeyValue`, `Banner`, `FloatingAction`, `SidebarNav`, `Carousel`, `ChatMessageList`) share `@umstack/core` CSS and contracts; tags and counters compose `Chip` and `NumberInput`.
+- Prefer documented composition and public subcomponents over copying internal implementation. Layout primitives (`Stack`, `Grid`, `Container`, `AspectRatio`), application components (`Timeline`, `KeyValue`, `Banner`, `FloatingAction`, `SidebarNav`, `Carousel`, `ChatMessageList`), and charts (`LineChart`, `BarChart`, `DonutChart`) share `@umstack/core` CSS and contracts; tags and counters compose `Chip` and `NumberInput`.
 - Reuse the package's shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`; `inject*` in Angular; `handle`-first in Remix; core primitives in `@umstack/core`) instead of reimplementing listeners, timers, or observers. Check the target adapter's hook signature before calling it.
 - Provide real labels for inputs and accessible names for icon controls. Keep disabled, loading, keyboard, and focus behavior supplied by the component.
 - Wire controlled values to the component's actual callback or event and update the host state. Use default values only when the component should own its state.
@@ -53,6 +53,6 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 
 ## Verify and hand off
 
-Run the host project's relevant typecheck, build, and focused tests. Exercise the changed behavior when browser verification is part of the task. Check form values, labels, disabled behavior, keyboard operation, and focus for interactive changes. Report which checks ran and any version mismatch or unverified runtime behavior.
+Run the host project's relevant typecheck, build, and focused tests. In a React, Remix 3 or Solid project that uses Oxlint, `@umstack/oxlint-plugin` also reports common mistakes such as unnamed icon buttons and dialogs that cannot close; suggest it, but do not add it unasked. Exercise the changed behavior when browser verification is part of the task. Check form values, labels, disabled behavior, keyboard operation, and focus for interactive changes. Report which checks ran and any version mismatch or unverified runtime behavior.
 
 Do not claim that an MCP lookup verifies rendered behavior, or that an export in one adapter guarantees availability in another. Do not publish packages, upgrade frameworks, or run deployment commands solely to integrate a component.
