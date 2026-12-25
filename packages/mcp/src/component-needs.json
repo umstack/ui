@@ -7,6 +7,10 @@
     "en": ["what happened recently in the project", "history of user actions"],
     "uk": ["що нещодавно сталося в проєкті", "журнал дій користувачів"]
   },
+  "agenda-list": {
+    "en": ["what is planned for today", "upcoming events by day"],
+    "uk": ["що заплановано на сьогодні", "найближчі події за днями"]
+  },
   "alert": {
     "en": ["error message above a form", "inline warning", "success notice inside the page", "info box", "something failed to load", "validation summary", "payment was declined", "connection lost"],
     "uk": ["повідомлення про помилку над формою", "попередження на сторінці", "блок з важливою інформацією", "повідомити, що щось не вдалося", "список помилок після перевірки", "оплату відхилено", "немає з’єднання", "увага"]
@@ -110,6 +114,10 @@
     "en": ["short code inside a sentence", "inline variable or command name"],
     "uk": ["код усередині речення", "назва змінної або команди в тексті"]
   },
+  "code-block": {
+    "en": ["show a piece of source code", "example command to copy"],
+    "uk": ["показати фрагмент програмного коду", "приклад команди для копіювання"]
+  },
   "color-picker": {
     "en": ["choose a color", "brand colour", "hex value", "swatches", "theme palette"],
     "uk": ["вибрати колір", "фірмовий колір", "палітра", "значення hex"]
@@ -176,6 +184,14 @@
     "en": ["no results", "nothing here yet", "list is empty", "first use of a page", "nothing matches the filter", "no messages or orders so far", "invite to create the first item"],
     "uk": ["нічого не знайдено", "порожній список", "ще немає записів", "за фільтром немає результатів", "поки що немає повідомлень чи замовлень", "запросити створити перший запис", "порожньо"]
   },
+  "event-calendar": {
+    "en": ["meetings of a week on a calendar", "move a meeting to another day"],
+    "uk": ["зустрічі тижня в календарі", "перенести зустріч на інший день"]
+  },
+  "expandable-text": {
+    "en": ["show more button for a long description", "read more"],
+    "uk": ["кнопка «показати більше» для довгого опису", "читати далі"]
+  },
   "feature-hint": {
     "en": ["point at a new feature", "one-time hint near a button", "coachmark", "highlight what is new", "tell existing users about an added button"],
     "uk": ["підказати про нову функцію", "одноразова підказка біля кнопки", "показати, що нового", "звернути увагу на щойно додане"]
@@ -195,6 +211,14 @@
   "form": {
     "en": ["group fields and send them together", "validate and submit fields", "login or registration form"],
     "uk": ["форма", "зібрати поля і надіслати разом", "перевірити і надіслати дані", "форма входу або реєстрації"]
+  },
+  "formula-viewer": {
+    "en": ["math formula", "equation"],
+    "uk": ["математична формула", "рівняння"]
+  },
+  "gantt-chart": {
+    "en": ["project plan with dependencies between tasks", "timeline of tasks with deadlines"],
+    "uk": ["план проєкту із залежностями між завданнями", "строки завдань на шкалі часу"]
   },
   "grid": {
     "en": ["responsive columns", "place cards in several columns", "page layout with columns"],
@@ -228,6 +252,10 @@
     "en": ["verification code from sms", "two-factor code", "2fa", "one-time password", "six digit pin", "confirm sign-in with a code from a message"],
     "uk": ["код підтвердження з смс", "двофакторний код", "одноразовий пароль", "шість цифр", "пін-код", "підтвердити вхід кодом із повідомлення"]
   },
+  "json-viewer": {
+    "en": ["look at an API response", "inspect nested data"],
+    "uk": ["переглянути відповідь API", "вкладені дані"]
+  },
   "kanban": {
     "en": ["task board", "drag tasks between columns", "todo, doing, done", "move cards through a workflow", "sales pipeline", "orders or requests moving through statuses", "recruitment stages", "what is new, cooking and served"],
     "uk": ["дошка завдань", "перетягувати завдання між колонками", "зробити, в роботі, готово", "етапи роботи на дошці", "замовлення або заявки за статусами", "перетягнути картку на інший етап", "хто над чим працює"]
@@ -251,6 +279,14 @@
   "listbox": {
     "en": ["options always visible in a list", "selectable list without a popup"],
     "uk": ["список варіантів, який завжди видно", "вибір у відкритому списку"]
+  },
+  "log-viewer": {
+    "en": ["server logs", "watch output while it runs"],
+    "uk": ["журнал сервера", "стежити за виводом програми"]
+  },
+  "markdown-viewer": {
+    "en": ["show formatted text written by a user", "render markdown"],
+    "uk": ["показати відформатований текст користувача", "текст у Markdown"]
   },
   "masked-input": {
     "en": ["iban", "tax id", "card number", "fixed format code", "license plate", "passport number", "document number with a pattern", "taxpayer code of eight or ten digits", "postal code", "car number"],
@@ -345,6 +381,10 @@
     "uk": ["вибрати один із кількох видимих варіантів", "так або ні", "спосіб оплати", "одна відповідь у тесті", "денна, вечірня або заочна форма", "самовивіз або доставка", "стать", "один варіант із трьох"],
     "choice": { "count": "one", "size": "few" },
     "note": "Use RadioGroup for 2-5 visible choices, Select for about 6-20, or Autocomplete for a long searchable list."
+  },
+  "resource-planner": {
+    "en": ["who or which room is free", "book rooms without conflicts"],
+    "uk": ["яка аудиторія вільна", "бронювання кімнат без накладок"]
   },
   "scroll-shadow": {
     "en": ["show that content continues when scrolling", "fade at the edge of a scroll area"],
@@ -447,6 +487,10 @@
   "timeline": {
     "en": ["history of events", "activity log", "what happened and when", "order tracking history", "audit events", "who changed the record and when", "career path", "stages of a parcel in order"],
     "uk": ["історія подій", "журнал дій", "що і коли сталося", "хронологія", "історія змін статусу", "хто і коли змінював запис", "біографія за роками", "події у порядку часу"]
+  },
+  "timetable": {
+    "en": ["school lessons by day and hour", "class schedule of a group"],
+    "uk": ["розклад уроків", "розклад занять групи"]
   },
   "toast": {
     "en": ["short message that disappears", "saved successfully", "undo after an action", "snackbar", "temporary notification", "link copied", "sent", "quick confirmation without interrupting"],
