@@ -280,7 +280,7 @@ import { chooseInSelect, pickDate } from '@umstack/core/testing'
 const root = document.createElement('div')
 root.innerHTML = \`
   <um-select label="City" options='[{"value":"lviv","label":"Lviv"}]'></um-select>
-  <um-calendar label="Event date" default-focused-value="2026-05-01"></um-calendar>
+  <um-calendar label="Event date" focused-value="2026-05-01"></um-calendar>
 \`
 document.body.append(root)
 

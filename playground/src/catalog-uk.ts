@@ -710,17 +710,17 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
   "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
-  "Framework-agnostic test helpers for applications using any umstack adapter: choose in Select, pick a date, switch tabs, drive overlays and forms.": "Незалежні від фреймворку тестові помічники для застосунків на будь-якому адаптері umstack: вибір у Select, вибір дати, перемикання вкладок, керування діалогами та формами.",
-  "Choose an option in a native or ARIA Select by label, regex, or value.": "Обирає пункт у нативному або ARIA Select за текстом, регулярним виразом або значенням.",
-  "Pick an ISO date in DatePicker, Calendar, DateInput, or native date input.": "Обирає дату у форматі ISO в DatePicker, Calendar, DateInput або нативному полі дати.",
-  "Type a query and pick a matching option in Autocomplete.": "Вводить запит і вибирає відповідний варіант в Autocomplete.",
-  "Activate a tab by label or key and return its tabpanel element.": "Активує вкладку за назвою або ключем і повертає елемент її панелі.",
-  "Toggle checkboxes and switches or pick a radio option by label or value.": "Перемикає прапорці й перемикачі або вибирає радіокнопку за назвою чи значенням.",
-  "Open a Dropdown or Menu trigger if closed and click a matching item.": "Відкриває тригер Dropdown або Menu, якщо закрито, і натискає відповідний пункт.",
-  "Open, inspect, and close Modal, Drawer, or AlertDialog overlays.": "Відкриває, знаходить і закриває накладки Modal, Drawer або AlertDialog.",
-  "Fill text inputs, MoneyField amounts and currency, or InputOtp slots using native setters.": "Заповнює текстові поля, суму й валюту в MoneyField або комірки InputOtp через нативні сеттери.",
-  "Submit or reset native forms and read accessible validation error text.": "Надсилає або скидає нативні форми й зчитує доступний текст помилки валідації.",
-  "Interactive slow-phone measuring page for large Table, Listbox, and Select response times with JSON report export.": "Інтерактивна сторінка вимірювання часу відгуку великих списків Table, Listbox і Select на повільному телефоні з експортом JSON-звіту."
+  "Test helpers for applications that use any umstack adapter. They act like a person: with the pointer, the keyboard and the focus.": "Допоміжні функції для тестів застосунків на будь-якому адаптері umstack. Вони діють як людина: вказівником, клавіатурою та фокусом.",
+  "Choose an option in Select by its text or value.": "Обирає пункт у Select за текстом або значенням.",
+  "Open the calendar, go to the month and press the day in DatePicker or Calendar, or type the date in DateInput.": "Відкриває календар, переходить до місяця й натискає день у DatePicker чи Calendar або вводить дату в DateInput.",
+  "Type in Autocomplete and press an option.": "Вводить текст в Autocomplete і натискає варіант.",
+  "Press a tab and return its panel.": "Натискає вкладку й повертає її панель.",
+  "Press a checkbox or switch, or make sure it is on or off. Choose a radio button by its label or value.": "Натискає прапорець чи перемикач або вмикає чи вимикає його. Обирає радіокнопку за назвою чи значенням.",
+  "Open a Dropdown and press an item.": "Відкриває Dropdown і натискає пункт.",
+  "Open and close Modal, Drawer or AlertDialog, with a button or the Escape key.": "Відкриває та закриває Modal, Drawer або AlertDialog кнопкою чи клавішею Escape.",
+  "Type in a text field, a MoneyField or an InputOTP, key by key.": "Вводить текст у поле, MoneyField або InputOTP клавіша за клавішею.",
+  "Press the submit or reset button of a form and read the error of a field.": "Натискає кнопку надсилання чи скидання форми й читає помилку поля.",
+  "Measures how fast large Table, Listbox and Select lists react in this browser, for example on a slow phone.": "Вимірює, як швидко великі списки Table, Listbox і Select реагують у цьому браузері, наприклад на повільному телефоні."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

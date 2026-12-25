@@ -23,9 +23,8 @@ test('summarizeBenchmarkReport validates real reports and rejects empty ones', (
   assert.throws(() => summarizeBenchmarkReport(null), /JSON object/i)
 
   const summary = summarizeBenchmarkReport({
-    source: 'real-device',
     measuredAt: '2026-12-25T18:00:00Z',
-    device: { userAgent: 'Android Chrome', hardwareConcurrency: 4, deviceMemoryGb: 2 },
+    device: { mobile: true, userAgent: 'Android Chrome', hardwareConcurrency: 4, deviceMemoryGb: 2 },
     runs: [
       { component: 'Table', itemCount: 1000, mountMs: 210, filterMs: 95, selectMs: 40 },
       { component: 'Table', itemCount: 1000, mountMs: 240, filterMs: 120, selectMs: 55 },
@@ -33,14 +32,14 @@ test('summarizeBenchmarkReport validates real reports and rejects empty ones', (
     ],
   })
 
-  assert.equal(summary.source, 'real-device')
   assert.equal(summary.scenarios.length, 2)
   assert.equal(summary.scenarios[0].mountP95, 240)
   assert.equal(summary.scenarios[0].interactionGrade, 'good')
   assert.equal(summary.scenarios[1].interactionGrade, 'needs-improvement')
 
   const md = formatBenchmarkMarkdown(summary)
-  assert.match(md, /real phone/)
+  assert.match(md, /mobile browser/)
+  assert.match(formatBenchmarkMarkdown({ ...summary, device: { userAgent: 'Mac' } }), /desktop browser/)
   assert.match(md, /\| Table \| 1000 \| 2 \| 210 ms \| 240 ms \| 120 ms \| 55 ms \| good \|/)
   assert.match(md, /\| Listbox \| 1000 \| 1 \| 140 ms \| 140 ms \| — \| 260 ms \| needs-improvement \|/)
 })

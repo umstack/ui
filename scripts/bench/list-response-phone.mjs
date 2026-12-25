@@ -1,5 +1,5 @@
-// Item 737: Measure and summarize large-list responsiveness on a real slow phone
-// (or via remote CDP to an Android phone over ADB). Never fabricates measurements.
+// Summarizes what the playground page `#list-benchmark` measured, or runs that page in Chrome on an Android phone
+// over ADB. The device line comes from the browser: one that emulates a phone looks like a phone.
 //
 // Usage:
 //   node scripts/bench/list-response-phone.mjs --summarize <exported-report.json>
@@ -13,7 +13,7 @@ export const PHONE_BUDGETS = {
   interactionGoodMs: 200,
   /** Poor INP threshold (Core Web Vitals). */
   interactionPoorMs: 500,
-  /** Target mount + first paint budget for large lists on low-end mobile. */
+  /** Our own target for the first paint of a large list; no standard names one. */
   mountGoodMs: 350,
 }
 
@@ -40,7 +40,6 @@ export function summarizeBenchmarkReport(report) {
     throw new Error('Benchmark report contains no measured runs. Measure on a real device first.')
   }
 
-  const source = report.source === 'real-device' ? 'real-device' : 'emulated'
   const byScenario = new Map()
   for (const run of report.runs) {
     if (!run || typeof run.component !== 'string' || typeof run.itemCount !== 'number') {
@@ -77,7 +76,6 @@ export function summarizeBenchmarkReport(report) {
   })
 
   return {
-    source,
     measuredAt: typeof report.measuredAt === 'string' ? report.measuredAt : null,
     device: report.device ?? {},
     scenarios,
@@ -87,7 +85,7 @@ export function summarizeBenchmarkReport(report) {
 export function formatBenchmarkMarkdown(summary) {
   const fmt = v => (v === null ? '—' : `${v} ms`)
   const lines = [
-    `## Large-list responsiveness (${summary.source === 'real-device' ? 'real phone' : 'emulated'})`,
+    `## Large-list responsiveness (${summary.device?.mobile ? 'mobile browser' : 'desktop browser'})`,
     '',
     `- Measured at: ${summary.measuredAt ?? 'unspecified'}`,
     `- Device: ${summary.device?.userAgent ?? 'unspecified'} (cores: ${summary.device?.hardwareConcurrency ?? '?'}, memory: ${summary.device?.deviceMemoryGb ?? '?'} GB)`,
@@ -114,7 +112,6 @@ async function runCdpCollection(cdpUrl, pageUrl, outFile) {
     await page.locator('[data-benchmark-status="done"]').waitFor({ timeout: 120_000 })
     const raw = await page.locator('[data-benchmark-json]').textContent()
     const report = JSON.parse(raw ?? '{}')
-    report.source = 'real-device'
     if (outFile) await writeFile(outFile, `${JSON.stringify(report, null, 2)}\n`, 'utf8')
     const summary = summarizeBenchmarkReport(report)
     process.stdout.write(formatBenchmarkMarkdown(summary))

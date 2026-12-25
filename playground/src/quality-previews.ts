@@ -11,7 +11,7 @@ import { el } from './ui'
 
 const testingCopy = {
   en: {
-    intro: 'Click any action below to execute the real @umstack/core/testing helpers against the mounted components on the right.',
+    intro: 'Each button runs a helper from @umstack/core/testing on the components below.',
     selectCity: 'Run chooseInSelect("Lviv")',
     pickDate: 'Run pickDate("2026-06-15")',
     selectTab: 'Run selectTab("Details")',
@@ -31,7 +31,7 @@ const testingCopy = {
     detailsBody: 'Details panel content revealed by selectTab().',
   },
   uk: {
-    intro: 'Натисніть будь-яку дію нижче, щоб виконати справжні допоміжні функції @umstack/core/testing на змонтованих компонентах.',
+    intro: 'Кожна кнопка запускає функцію з @umstack/core/testing на компонентах нижче.',
     selectCity: 'Виконати chooseInSelect("Львів")',
     pickDate: 'Виконати pickDate("2026-06-15")',
     selectTab: 'Виконати selectTab("Деталі")',
@@ -89,7 +89,7 @@ export function testingHelpersPreview(container: HTMLElement): () => void {
   })
   stage.innerHTML = `
     <um-select label="${copy.cityLabel}" options='${JSON.stringify(cityOptions)}'></um-select>
-    <um-calendar label="${copy.dateLabel}" default-focused-value="2026-05-01"></um-calendar>
+    <um-calendar label="${copy.dateLabel}" focused-value="2026-05-01"></um-calendar>
     <um-tabs default-selected-key="overview">
       <um-tab-list>
         <um-tab tab-id="overview">${copy.overview}</um-tab>
@@ -206,7 +206,7 @@ interface BenchmarkRunRecord {
 
 const benchmarkCopy = {
   en: {
-    intro: 'Measure real render and interaction latency of large Table, Listbox, and Select lists directly on a slow physical phone. Numbers are never fabricated — run a test below to collect real timings from this device.',
+    intro: 'Measure how fast large Table, Listbox and Select lists appear and react in this browser. Open the page on a slow phone to learn how they feel there.',
     sizeLabel: 'List size',
     runTable: 'Measure Table',
     runListbox: 'Measure Listbox',
@@ -214,20 +214,20 @@ const benchmarkCopy = {
     runAll: 'Run all measurements',
     copyJson: 'Copy JSON report',
     copied: 'Copied JSON report',
-    copyFailed: 'Copy failed — select from the JSON box below',
+    copyFailed: 'Copy failed — take the text from the box below',
     deviceTitle: 'This device',
     resultsTitle: 'Measured results (ms)',
-    empty: 'Not measured yet. Tap a button above on your target phone to record real timings.',
+    empty: 'Not measured yet. Press a button above.',
     colComponent: 'Component',
     colItems: 'Items',
     colMount: 'Mount + paint',
-    colFilter: 'Filter input',
+    colFilter: 'Filter',
     colSelect: 'Select item',
     running: 'Measuring…',
     done: 'Measurement complete.',
   },
   uk: {
-    intro: 'Вимірюйте справжній час рендерингу та відгуку великих списків Table, Listbox і Select безпосередньо на повільному фізичному телефоні. Числа ніколи не вигадуються — запустіть перевірку нижче, щоб отримати реальні виміри з цього пристрою.',
+    intro: 'Виміряйте, як швидко великі списки Table, Listbox і Select з’являються та реагують у цьому браузері. Відкрийте сторінку на повільному телефоні, щоб побачити, як вони працюють там.',
     sizeLabel: 'Розмір списку',
     runTable: 'Виміряти Table',
     runListbox: 'Виміряти Listbox',
@@ -235,13 +235,13 @@ const benchmarkCopy = {
     runAll: 'Виміряти все',
     copyJson: 'Копіювати JSON-звіт',
     copied: 'JSON-звіт скопійовано',
-    copyFailed: 'Не вдалося скопіювати — візьміть текст із поля JSON нижче',
+    copyFailed: 'Не вдалося скопіювати — візьміть текст із поля нижче',
     deviceTitle: 'Цей пристрій',
     resultsTitle: 'Виміряні результати (мс)',
-    empty: 'Ще не виміряно. Натисніть кнопку вище на цільовому телефоні, щоб записати реальні показники.',
+    empty: 'Ще не виміряно. Натисніть одну з кнопок вище.',
     colComponent: 'Компонент',
     colItems: 'Елементи',
-    colMount: 'Монтування + кадр',
+    colMount: 'Поява на екрані',
     colFilter: 'Фільтрація',
     colSelect: 'Вибір елемента',
     running: 'Вимірювання…',
@@ -284,8 +284,10 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
     style: 'max-height: 280px; overflow: auto; border: 1px solid var(--um-border-subtle, #e4e4e7); border-radius: var(--um-radius-md, 12px); padding: 0.75rem;',
   })
 
-  const navInfo = navigator as Navigator & { deviceMemory?: number }
+  const navInfo = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } }
   const deviceInfo = {
+    // What the browser says about itself. A desktop browser that emulates a phone says the same.
+    mobile: navInfo.userAgentData?.mobile ?? /Mobi|Android/i.test(navigator.userAgent),
     userAgent: navigator.userAgent,
     hardwareConcurrency: navigator.hardwareConcurrency ?? null,
     deviceMemoryGb: navInfo.deviceMemory ?? null,
@@ -309,7 +311,6 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
       ),
     )
     jsonPre.textContent = JSON.stringify({
-      source: 'real-device',
       measuredAt: new Date().toISOString(),
       device: deviceInfo,
       runs,
@@ -324,29 +325,31 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
       credits: (i % 6) + 1,
     }))
 
-    const t0 = performance.now()
-    const filterInput = el('input', { type: 'search', 'aria-label': 'Filter rows', placeholder: 'Filter…', className: 'input' }) as HTMLInputElement
-    const table = el('table', { className: 'table' })
-    const head = el('thead', null, el('tr', null, el('th', null, 'ID'), el('th', null, 'Course'), el('th', null, 'Credits')))
-    const body = el('tbody')
-    const renderRows = (list: typeof rows) => {
-      const frag = document.createDocumentFragment()
-      for (const r of list) {
-        const tr = document.createElement('tr')
-        tr.innerHTML = `<td>${r.id}</td><td>${r.name}</td><td>${r.credits}</td>`
-        frag.append(tr)
-      }
-      body.replaceChildren(frag)
+    const row = (cells: string[], tag: string) => {
+      const element = document.createElement('um-table-row')
+      element.append(...cells.map(text => {
+        const cell = document.createElement(tag)
+        cell.textContent = text
+        return cell
+      }))
+      return element
     }
-    renderRows(rows)
-    table.append(head, body)
-    stage.append(filterInput, table)
+
+    const t0 = performance.now()
+    const table = document.createElement('um-table')
+    table.setAttribute('aria-label', 'Benchmark courses')
+    const header = document.createElement('um-table-header')
+    header.append(row(['ID', 'Course', 'Credits'], 'um-table-column'))
+    const body = document.createElement('um-table-body')
+    const elements = rows.map(({ id, name, credits }) => row([String(id), name, String(credits)], 'um-table-cell'))
+    body.append(...elements)
+    table.append(header, body)
+    stage.append(table)
     await nextPaint()
     const mountMs = roundMs(performance.now() - t0)
 
     const tf0 = performance.now()
-    filterInput.value = 'Algorithms'
-    renderRows(rows.filter(r => r.name.includes('Algorithms')))
+    table.querySelector('tbody')!.replaceChildren(...elements.filter((_, index) => rows[index]!.name.includes('Algorithms')))
     await nextPaint()
     const filterMs = roundMs(performance.now() - tf0)
 
@@ -403,17 +406,18 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
     return { component: 'Select', itemCount: count, mountMs, filterMs: null, selectMs }
   }
 
-  async function execute(kind: 'table' | 'listbox' | 'select' | 'all') {
+  async function execute(...measures: ((count: number) => Promise<BenchmarkRunRecord>)[]) {
+    // A second run at the same time would slow down the first one.
+    if (statusEl.getAttribute('data-benchmark-status') === 'running') return
     statusEl.setAttribute('data-benchmark-status', 'running')
     statusEl.textContent = copy.running
-    if (kind === 'table' || kind === 'all') runs.push(await measureTable(itemCount))
-    if (kind === 'listbox' || kind === 'all') runs.push(await measureListbox(itemCount))
-    if (kind === 'select' || kind === 'all') runs.push(await measureSelect(itemCount))
-    refreshReport()
-    if (!disposed) {
-      statusEl.setAttribute('data-benchmark-status', 'done')
-      statusEl.textContent = copy.done
+    for (const measure of measures) {
+      runs.push(await measure(itemCount))
+      if (disposed) return
     }
+    refreshReport()
+    statusEl.setAttribute('data-benchmark-status', 'done')
+    statusEl.textContent = copy.done
   }
 
   const sizeSelect = el(
@@ -435,10 +439,10 @@ export function listBenchmarkPreview(container: HTMLElement): () => void {
     'div',
     { style: 'display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;' },
     el('label', { style: 'display: inline-flex; align-items: center; gap: 0.4rem;' }, el('span', null, copy.sizeLabel), sizeSelect),
-    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('table') }, copy.runTable),
-    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('listbox') }, copy.runListbox),
-    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute('select') }, copy.runSelect),
-    el('button', { type: 'button', className: 'btn', 'data-variant': 'solid', 'data-color': 'primary', 'data-size': 'sm', 'data-benchmark-run-all': '', onClick: () => void execute('all') }, copy.runAll),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute(measureTable) }, copy.runTable),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute(measureListbox) }, copy.runListbox),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'bordered', 'data-size': 'sm', onClick: () => void execute(measureSelect) }, copy.runSelect),
+    el('button', { type: 'button', className: 'btn', 'data-variant': 'solid', 'data-color': 'primary', 'data-size': 'sm', 'data-benchmark-run-all': '', onClick: () => void execute(measureTable, measureListbox, measureSelect) }, copy.runAll),
     el('button', {
       type: 'button',
       className: 'btn',
