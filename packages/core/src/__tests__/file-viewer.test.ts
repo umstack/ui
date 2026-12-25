@@ -69,7 +69,9 @@ it('cuts long text at a whole character and says so', async () => {
 })
 
 it('refuses a binary file with a text name', async () => {
-  await start({ files: [{ src: new Blob(['a\0b']), name: 'a.txt' }] }).reach('unsupported')
+  const { reach, stage } = start({ files: [{ src: new Blob(['a\0b']), name: 'a.txt' }] })
+  await reach('unsupported')
+  expect(stage.textContent).toBe('')
 })
 
 it('asks the server when the address does not tell the type', async () => {
