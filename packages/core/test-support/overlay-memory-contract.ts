@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chooseMenuItem, closeDialog, dismissToast, fillField, openDialog } from '../src/testing.js'
 import { click, pressKey, settle } from '../src/testing-user.js'
@@ -74,6 +76,18 @@ const overlays: Record<string, Overlay> = {
     open: (container, flush) => fillField(container, 'ky', { flush }),
     close: escape,
   },
+  'tree-select': {
+    open: container => click(container.querySelector('.tree-select-trigger')!, 'The tree select'),
+    close: escape,
+  },
+  'phone-field': {
+    open: container => click(container.querySelector('.phone-field-country')!, 'The country'),
+    close: escape,
+  },
+  kanban: {
+    open: container => click(container.querySelector('.kanban-control[aria-haspopup="menu"]')!, 'The menu of a card'),
+    close: escape,
+  },
   'product-tour': {
     open: container => press(container, 'Show me around'),
     close: escape,
@@ -87,6 +101,13 @@ const overlays: Record<string, Overlay> = {
     close: (container, flush) => dismissToast(container, 'Saved', { flush }),
   },
 }
+
+const htmlDirectory = resolve(import.meta.dirname, 'html-parity')
+
+/** The documented examples that render a dialog or a popover. `toast` only shows the region that `toaster` fills. */
+const documentedOverlays = () => readdirSync(htmlDirectory)
+  .filter(file => file.endsWith('.html') && file !== 'toast.html' && /<dialog|popover="/.test(readFileSync(resolve(htmlDirectory, file), 'utf8')))
+  .map(file => file.slice(0, -'.html'.length))
 
 /** What is open now. A check that never opens its overlay would find no leak either. */
 const openOverlays = () => [...document.querySelectorAll('dialog, [popover], .toast')].filter(element =>
@@ -113,6 +134,10 @@ export function overlayMemoryContract<Module>(
       await mounted?.destroy()
       mounted = undefined
       page.stop()
+    })
+
+    it('includes every documented overlay', () => {
+      expect(documentedOverlays().filter(name => !overlays[name]), 'add these to `overlays` in overlay-memory-contract.ts').toEqual([])
     })
 
     it.each(Object.entries(overlays))('%s leaves nothing behind', async (name, { example = name, open, close }) => {
@@ -161,6 +186,7 @@ export function overlayMemoryContract<Module>(
 
       await leavePage(view)
       expect(await rest(), 'after the component left the page').toEqual(empty)
-    })
+      // The country list of PhoneField alone takes 4 seconds on a busy computer.
+    }, 30_000)
   })
 }
