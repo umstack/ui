@@ -1,0 +1,235 @@
+@layer components {
+  um-working-hours { display: block; }
+
+  .working-hours {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    padding: 0.875rem;
+    border: 1px solid var(--um-default-200);
+    border-radius: var(--um-radius-large);
+    background: var(--um-content1);
+    color: var(--um-foreground);
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .working-hours-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 600;
+  }
+
+  .working-hours-days {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .working-hours-day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--um-default-200);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content2, var(--um-default-50));
+  }
+
+  .working-hours-day[data-invalid="true"] {
+    border-color: var(--um-danger);
+  }
+
+  .working-hours-day-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .working-hours-day-name {
+    font-weight: 600;
+    font-size: var(--um-font-size-small);
+    min-inline-size: 6.5rem;
+  }
+
+  .working-hours-closed-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    min-block-size: 1.75rem;
+  }
+
+  .working-hours-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .working-hours-shifts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .working-hours-shift-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .working-hours-time {
+    min-inline-size: 0;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--um-default-300);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content1);
+    color: inherit;
+    font: inherit;
+    font-size: var(--um-font-size-small);
+
+    &[aria-invalid="true"] { border-color: var(--um-danger); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 1px; }
+  }
+
+  .working-hours-dash {
+    color: var(--um-foreground-500);
+    user-select: none;
+  }
+
+  .working-hours-badge {
+    display: inline-flex;
+    align-items: center;
+    padding-block: 0.125rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--um-radius-full);
+    font-size: var(--um-font-size-tiny);
+    background: var(--um-default-200);
+    color: var(--um-foreground);
+  }
+
+  .working-hours-badge[data-overnight="true"] {
+    background: var(--um-secondary-100, var(--um-default-200));
+    color: var(--um-secondary-700, var(--um-foreground));
+  }
+
+  .working-hours-break {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+    padding-inline-start: 0.25rem;
+  }
+
+  .working-hours-btn {
+    appearance: none;
+    border: 1px solid var(--um-default-300);
+    background: var(--um-content1);
+    color: inherit;
+    border-radius: var(--um-radius-small);
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    min-block-size: 2rem;
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { background: var(--um-default-100); }
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: default; }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 1px; }
+  }
+
+  .working-hours-copy-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.625rem;
+    border: 1px solid var(--um-default-300);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content1);
+  }
+
+  .working-hours-copy-title {
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+
+  .working-hours-copy-presets,
+  .working-hours-copy-targets,
+  .working-hours-copy-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    align-items: center;
+  }
+
+  .working-hours-copy-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: var(--um-font-size-tiny);
+    min-block-size: 1.75rem;
+    cursor: pointer;
+  }
+
+  .working-hours-day-error,
+  .working-hours-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+
+  .working-hours-helper {
+    font-size: var(--um-font-size-tiny);
+    line-height: var(--um-line-height-tiny);
+    &:not(:has(> :not([hidden]))) { display: none; }
+  }
+  .working-hours-description { color: var(--um-foreground-600); }
+
+  .working-hours-proxy {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    opacity: 0;
+    padding: 0;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .working-hours-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .working-hours[data-disabled="true"] { opacity: var(--um-opacity-disabled); }
+
+  @media (pointer: coarse) {
+    .working-hours-time {
+      min-block-size: 2.75rem;
+      font-size: max(1rem, 16px);
+    }
+    .working-hours-btn,
+    .working-hours-closed-toggle,
+    .working-hours-copy-option {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .working-hours-day[data-invalid="true"] { border-color: Mark; }
+  }
+}

@@ -1,7 +1,9 @@
 import { DateFormatter, endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, startOfMonth, startOfWeek, toCalendar } from '@internationalized/date'
 import type { CalendarDate, DayOfWeek, CalendarIdentifier } from '@internationalized/date'
-import { calendarDate, currentDate, dateCalendar, dateLocale } from './date.js'
+import { calendarDate, currentDate, dateCalendar, dateLocale, normalizeDateList } from './date.js'
 import type { DateConstraints } from './date.js'
+
+export type CalendarSelectionMode = 'single' | 'multiple'
 
 interface CalendarFormatters {
   key: string
@@ -14,8 +16,12 @@ interface CalendarFormatters {
 }
 
 export interface CalendarOptions extends DateConstraints {
+  selectionMode?: CalendarSelectionMode
   value?: string
   defaultValue?: string
+  values?: readonly string[]
+  defaultValues?: readonly string[]
+  maxSelected?: number
   focusedValue?: string
   defaultFocusedValue?: string
   locale?: string
@@ -45,7 +51,9 @@ export interface CalendarMonth {
 export class CalendarState {
   private options: CalendarOptions
   private internalValue: string
+  private internalValues: string[]
   private lastValue: string
+  private lastValuesKey: string
   private focusDate: CalendarDate
   private view: CalendarDate
   private unavailable = new Set<string>()
@@ -53,12 +61,24 @@ export class CalendarState {
   constructor(options: CalendarOptions = {}) {
     this.options = options
     this.internalValue = options.defaultValue ?? ''
+    this.internalValues = normalizeDateList(options.defaultValues)
     this.lastValue = this.value
-    this.focusDate = this.clamp(this.parse(options.focusedValue ?? options.defaultFocusedValue ?? this.value) ?? currentDate(options.locale, options.calendar))
+    this.lastValuesKey = this.values.join(',')
+    const initialDate = options.focusedValue ?? options.defaultFocusedValue
+      ?? (this.selectionMode === 'multiple' ? this.values[0] : this.value)
+    this.focusDate = this.clamp(this.parse(initialDate) ?? currentDate(options.locale, options.calendar))
     this.view = startOfMonth(this.focusDate)
     this.sync(options)
   }
+  get selectionMode(): CalendarSelectionMode { return this.options.selectionMode === 'multiple' ? 'multiple' : 'single' }
   get value() { return this.options.value ?? this.internalValue }
+  get values(): string[] {
+    if (this.selectionMode === 'multiple') {
+      return this.options.values !== undefined ? normalizeDateList(this.options.values) : [...this.internalValues]
+    }
+    const single = this.parse(this.value)?.toString()
+    return single ? [single] : []
+  }
   get locale() { return dateLocale(this.options.locale) }
   get focusedValue() { return this.focusDate.toString() }
   get month() { return this.view.month }
@@ -85,10 +105,15 @@ export class CalendarState {
       this.view = startOfMonth(toCalendar(this.view, calendar))
     }
     const controlledFocus = this.parse(options.focusedValue)
+    const valuesKey = this.values.join(',')
     if (controlledFocus) this.focusDate = this.clamp(controlledFocus)
-    else if (this.value !== this.lastValue) this.focusDate = this.clamp(this.parse(this.value) ?? this.focusDate)
+    else if (this.selectionMode === 'multiple' && valuesKey !== this.lastValuesKey) {
+      const first = this.values[0]
+      this.focusDate = this.clamp(this.parse(first) ?? this.focusDate)
+    } else if (this.value !== this.lastValue) this.focusDate = this.clamp(this.parse(this.value) ?? this.focusDate)
     else this.focusDate = this.clamp(this.focusDate)
     this.lastValue = this.value
+    this.lastValuesKey = valuesKey
     this.ensureVisible()
   }
   setValue(value: string) {
@@ -97,7 +122,18 @@ export class CalendarState {
     if (date) this.focusDate = this.clamp(date)
     this.ensureVisible()
   }
-  reset() { this.setValue(this.options.value ?? this.options.defaultValue ?? '') }
+  setValues(values: readonly string[]) {
+    this.internalValues = normalizeDateList(values)
+    this.lastValuesKey = this.values.join(',')
+    const first = this.internalValues[0]
+    const date = first ? this.parse(first) : undefined
+    if (date) this.focusDate = this.clamp(date)
+    this.ensureVisible()
+  }
+  reset() {
+    this.setValue(this.options.value ?? this.options.defaultValue ?? '')
+    this.setValues(this.options.values ?? this.options.defaultValues ?? [])
+  }
   focus(value: string) {
     const date = this.parse(value)
     if (!date) return
@@ -108,9 +144,30 @@ export class CalendarState {
     const date = this.parse(value)
     if (!date || this.options.disabled || this.options.readOnly || this.isDisabled(date) || this.isUnavailable(date.toString())) return
     this.focusDate = date
+    if (this.selectionMode === 'multiple') {
+      const toggled = this.toggle(value)
+      return toggled ? date.toString() : undefined
+    }
     if (this.options.value === undefined) this.internalValue = date.toString()
     this.ensureVisible()
     return date.toString()
+  }
+  /** Toggles one date in `multiple` mode and returns the sorted ISO list, or `undefined` when blocked. */
+  toggle(value: string): string[] | undefined {
+    const date = this.parse(value)
+    const iso = date ? toCalendar(date, dateCalendar('en-US', 'gregory')).toString() : undefined
+    if (!date || !iso || this.options.disabled || this.options.readOnly || this.isDisabled(date) || this.isUnavailable(iso)) return
+    const current = this.values
+    const exists = current.includes(iso)
+    if (!exists && this.options.maxSelected !== undefined && current.length >= this.options.maxSelected) return
+    const next = exists ? current.filter(item => item !== iso) : normalizeDateList([...current, iso])
+    this.focusDate = date
+    if (this.options.values === undefined) {
+      this.internalValues = next
+      this.lastValuesKey = next.join(',')
+    }
+    this.ensureVisible()
+    return next
   }
   page(direction: -1 | 1) {
     if (direction < 0 ? this.previousDisabled : this.nextDisabled) return
@@ -160,7 +217,9 @@ export class CalendarState {
   get months(): CalendarMonth[] {
     const locale = this.locale
     const today = currentDate(locale, this.options.calendar).toString()
-    const selected = this.parse(this.value)?.toString()
+    const multiple = this.selectionMode === 'multiple'
+    const selected = multiple ? undefined : this.parse(this.value)?.toString()
+    const selectedSet = multiple ? new Set(this.values.map(item => this.parse(item)?.toString()).filter(Boolean)) : undefined
     const focused = this.focusedValue
     const min = this.parse(this.options.min)
     const max = this.parse(this.options.max)
@@ -179,7 +238,7 @@ export class CalendarState {
         const outside = !isSameMonth(date, month)
         return {
           value, text: fmt.number.format(date.day), label: fmt.fullDate.format(date.toDate('UTC')),
-          selected: value === selected, today: value === today, outside,
+          selected: multiple ? selectedSet!.has(value) : value === selected, today: value === today, outside,
           disabled: !!this.options.disabled || !!min && date.compare(min) < 0 || !!max && date.compare(max) > 0,
           unavailable: this.isUnavailable(value),
           focused: value === focused && !outside,

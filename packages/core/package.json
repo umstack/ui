@@ -122,7 +122,12 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/month-picker": "./dist/month-picker.css",
+    "./css/week-picker": "./dist/week-picker.css",
+    "./css/duration-field": "./dist/duration-field.css",
+    "./css/working-hours": "./dist/working-hours.css",
+    "./css/repeat-rule": "./dist/repeat-rule.css"
   },
   "sideEffects": [
     "*.css"
