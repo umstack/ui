@@ -344,6 +344,30 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./json-viewer": {
+      "types": "./dist/json-viewer.d.ts",
+      "import": "./dist/json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/log-viewer.d.ts",
+      "import": "./dist/log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/code-block.d.ts",
+      "import": "./dist/code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/markdown-viewer.d.ts",
+      "import": "./dist/markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/formula-viewer.d.ts",
+      "import": "./dist/formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/expandable-text.d.ts",
+      "import": "./dist/expandable-text.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

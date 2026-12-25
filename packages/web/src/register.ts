@@ -187,6 +187,12 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmJsonViewer } from './elements/um-json-viewer.js'
+import { UmLogViewer } from './elements/um-log-viewer.js'
+import { UmCodeBlock } from './elements/um-code-block.js'
+import { UmMarkdownViewer } from './elements/um-markdown-viewer.js'
+import { UmFormulaViewer } from './elements/um-formula-viewer.js'
+import { UmExpandableText } from './elements/um-expandable-text.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +232,9 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-json-viewer', UmJsonViewer)
+customElements.define('um-log-viewer', UmLogViewer)
+customElements.define('um-code-block', UmCodeBlock)
+customElements.define('um-markdown-viewer', UmMarkdownViewer)
+customElements.define('um-formula-viewer', UmFormulaViewer)
+customElements.define('um-expandable-text', UmExpandableText)

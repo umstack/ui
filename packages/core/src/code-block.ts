@@ -68,6 +68,7 @@ export class CodeBlockController {
   connect(): void {
     if (this.connected) return
     this.connected = true
+    this.lastKey = ''
     this.buildShell()
     this.sync()
   }

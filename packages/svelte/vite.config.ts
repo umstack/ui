@@ -38,6 +38,12 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'json-viewer': resolve(import.meta.dirname, 'src/json-viewer.ts'),
+        'log-viewer': resolve(import.meta.dirname, 'src/log-viewer.ts'),
+        'code-block': resolve(import.meta.dirname, 'src/code-block.ts'),
+        'markdown-viewer': resolve(import.meta.dirname, 'src/markdown-viewer.ts'),
+        'formula-viewer': resolve(import.meta.dirname, 'src/formula-viewer.ts'),
+        'expandable-text': resolve(import.meta.dirname, 'src/expandable-text.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

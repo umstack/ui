@@ -70,7 +70,7 @@ export function codeBlockContract(adapter: string, mount: (props: CodeBlockOptio
       await Promise.resolve()
       expect(writeText).toHaveBeenCalledWith(payload)
       expect(onCopy).toHaveBeenCalledWith(payload)
-      expect(view.container.querySelector('.code-block-copy')!.dataset.copied).toBe('true')
+      expect(view.container.querySelector<HTMLButtonElement>('.code-block-copy')!.dataset.copied).toBe('true')
     })
   })
 }
