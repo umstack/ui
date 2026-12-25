@@ -1,7 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { createPictureCanvas, encodeCanvas, pictureScale, redrawPicture, scaledSize } from './media-canvas.js'
-import { attachMediaStream, createMediaDeviceSession, isSafeMediaUrl } from './media-device.js'
+import { attachMediaStream, createMediaDeviceSession, safeFieldUrl } from './media-device.js'
 import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
 import {
   connectFormFile,
@@ -195,7 +195,7 @@ export class CameraCaptureState {
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
-    return src && isSafeMediaUrl(src, 'image') ? src.trim() : ''
+    return safeFieldUrl(src, 'image') ?? ''
   }
 
   get locked(): boolean { return !!(this.options.disabled || this.options.readOnly) }

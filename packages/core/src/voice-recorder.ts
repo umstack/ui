@@ -1,6 +1,6 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
-import { createMediaDeviceSession, isSafeMediaUrl } from './media-device.js'
+import { createMediaDeviceSession, safeFieldUrl } from './media-device.js'
 import type { MediaDeviceErrorReason, MediaDeviceProvider, MediaDeviceSession } from './media-device.js'
 import {
   connectFormFile,
@@ -244,7 +244,7 @@ export class VoiceRecorderState {
   private get accept(): string { return this.options.accept || 'audio/*' }
   private get savedSrc(): string {
     const src = this.options.src
-    return src && isSafeMediaUrl(src, 'audio') ? src.trim() : ''
+    return safeFieldUrl(src, 'audio') ?? ''
   }
   private get hasAudio(): boolean { return this.value !== null || (!this.srcRemoved && this.savedSrc !== '') }
 

@@ -341,7 +341,6 @@ export {
   attachMediaStream,
   classifyMediaError,
   createMediaDeviceSession,
-  isSafeMediaUrl,
   MediaDeviceSession,
   requestMediaStream,
   stopMediaStream,

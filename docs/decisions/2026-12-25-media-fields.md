@@ -6,7 +6,7 @@ Date: 2026-12-25
 
 Implement the `media-fields` group (items 527-531) together with the shared camera and microphone access helper in `@umstack/core` and all seven adapters (`web`, `react`, `vue`, `svelte`, `solid`, `angular`, `remix`):
 
-- **Shared helper (`packages/core/src/media-device.ts`):** `requestMediaStream`, `MediaDeviceSession`, `createMediaDeviceSession`, `stopMediaStream`, `classifyMediaError`, `attachMediaStream`, and `isSafeMediaUrl`. A device is requested only after a press, and one session owns at most one stream. `MediaDeviceProvider` replaces the browser in tests.
+- **Shared helper (`packages/core/src/media-device.ts`):** `requestMediaStream`, `MediaDeviceSession`, `createMediaDeviceSession`, `stopMediaStream`, `classifyMediaError`, and `attachMediaStream`. A device is requested only after a press, and one session owns at most one stream. `MediaDeviceProvider` replaces the browser in tests.
 - **Submitted value:** a real `File`, added in the form's `formdata` event. The first version put data URLs and JSON into hidden inputs; that made forms a third larger, wrote megabytes on every pointer move, and sent no usable picture for a crop. `null` means nothing new, and an empty file means that a stored one was removed.
 - **527 `ImageCropper`:** the frame is measured on the picture and in whole pixels, so the saved part is the part on screen. Zoom was replaced by the size of the frame, because zoom changed neither the result nor its pixels.
 - **528 `CameraCapture`:** a chosen photo is kept unchanged unless `maxDimension` is set. No `capture` attribute, because it hides the photo library on phones.

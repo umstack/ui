@@ -1,3 +1,5 @@
+import { safeMediaUrl } from './media-time.js'
+
 export type MediaDeviceKind = 'camera' | 'microphone'
 
 export type MediaDeviceErrorReason =
@@ -218,11 +220,8 @@ export function createMediaDeviceSession(): MediaDeviceSession {
   return new MediaDeviceSession()
 }
 
-/** Accepts web, `blob:` and matching `data:` addresses, relative ones too, and rejects every other scheme. */
-export function isSafeMediaUrl(value: string, kind: 'image' | 'audio'): boolean {
-  const trimmed = value.trim()
-  // `//host` only looks like a path of this site.
-  if (!trimmed || trimmed.startsWith('//') || /[\u0000-\u001F\u007F]/.test(trimmed)) return false
-  if (/^data:/i.test(trimmed)) return trimmed.slice(5, 11).toLowerCase() === `${kind}/`
-  return /^(?:https?|blob):/i.test(trimmed) || !/^[^/?#]*:/.test(trimmed)
+/** The address of a stored picture or recording, or undefined when it is missing, unsafe, or data of another kind. */
+export function safeFieldUrl(value: string | undefined | null, kind: 'image' | 'audio'): string | undefined {
+  const address = safeMediaUrl(value)
+  return address && /^data:/i.test(address) && address.slice(5, 11).toLowerCase() !== `${kind}/` ? undefined : address
 }

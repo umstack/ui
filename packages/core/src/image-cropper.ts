@@ -10,7 +10,7 @@ import {
   withPicture,
 } from './media-canvas.js'
 import type { MediaExportOptions, MediaExportResult, PictureSize } from './media-canvas.js'
-import { isSafeMediaUrl } from './media-device.js'
+import { safeFieldUrl } from './media-device.js'
 import { connectFormFile, emptyFormFile, mediaFileProblem, ObjectUrlSlot, syncFileValidity } from './media-file.js'
 import type { MediaFileSource } from './media-file.js'
 import type { ValidationBehavior } from './types.js'
@@ -244,7 +244,7 @@ export function normalizeImageCrop(value: unknown): ImageCropValue | null {
   if (!value || typeof value !== 'object') return null
   const { source } = value as { source?: unknown }
   if (source instanceof Blob) return clampCrop(value as ImageCropValue)
-  if (typeof source !== 'string' || !isSafeMediaUrl(source, 'image')) return null
+  if (typeof source !== 'string' || !safeFieldUrl(source, 'image')) return null
   return clampCrop({ ...value, source: source.trim() })
 }
 
@@ -325,7 +325,7 @@ export class ImageCropperState {
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
-    return src && isSafeMediaUrl(src, 'image') ? src.trim() : ''
+    return safeFieldUrl(src, 'image') ?? ''
   }
   private get own(): ImageCropValue | null {
     return normalizeImageCrop(this.options.value !== undefined ? this.options.value : this.internalValue)

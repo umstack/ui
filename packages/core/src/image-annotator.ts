@@ -10,7 +10,7 @@ import {
   withPicture,
 } from './media-canvas.js'
 import type { MediaExportOptions, MediaExportResult, PictureSize } from './media-canvas.js'
-import { isSafeMediaUrl } from './media-device.js'
+import { safeFieldUrl } from './media-device.js'
 import { connectFormFile, mediaFileProblem, ObjectUrlSlot, syncFileValidity } from './media-file.js'
 import type { MediaFileSource } from './media-file.js'
 import { SignatureStroke } from './signature.js'
@@ -272,7 +272,7 @@ function readItem(raw: unknown, id: string, size: PictureSize): ImageAnnotationI
 export function normalizeImageAnnotations(value: unknown): ImageAnnotationDocument | null {
   if (!value || typeof value !== 'object') return null
   const { source, items: rawItems, ...rest } = value as Partial<ImageAnnotationDocument>
-  if (!(source instanceof Blob) && !(typeof source === 'string' && isSafeMediaUrl(source, 'image'))) return null
+  if (!(source instanceof Blob) && !(typeof source === 'string' && safeFieldUrl(source, 'image'))) return null
   if (!Array.isArray(rawItems)) return null
   const width = finite(rest.width, 0)
   const height = finite(rest.height, 0)
@@ -454,7 +454,7 @@ export class ImageAnnotatorState {
   private get accept(): string { return this.options.accept || 'image/*' }
   private get savedSrc(): string {
     const src = this.options.src
-    return src && isSafeMediaUrl(src, 'image') ? src.trim() : ''
+    return safeFieldUrl(src, 'image') ?? ''
   }
   private get source(): MediaFileSource | undefined { return this.candidate ?? this.value?.source ?? (this.savedSrc || undefined) }
   /** Drawing units of the shown picture, once it is loaded. */

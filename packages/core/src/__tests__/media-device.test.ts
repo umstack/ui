@@ -3,7 +3,7 @@ import {
   attachMediaStream,
   classifyMediaError,
   createMediaDeviceSession,
-  isSafeMediaUrl,
+  safeFieldUrl,
   requestMediaStream,
   stopMediaStream,
 } from '../media-device.js'
@@ -131,20 +131,21 @@ describe('media-device helper', () => {
   })
 
   it('validates safe image and audio URLs and rejects scriptable schemes', () => {
-    expect(isSafeMediaUrl('https://example.com/photo.png', 'image')).toBe(true)
-    expect(isSafeMediaUrl('blob:https://example.com/123', 'audio')).toBe(true)
-    expect(isSafeMediaUrl('/avatar-demo.svg', 'image')).toBe(true)
-    expect(isSafeMediaUrl('data:image/png;base64,AA==', 'image')).toBe(true)
-    expect(isSafeMediaUrl('data:audio/webm;base64,AA==', 'audio')).toBe(true)
+    expect(safeFieldUrl('https://example.com/photo.png', 'image')).toBe('https://example.com/photo.png')
+    expect(safeFieldUrl('blob:https://example.com/123', 'audio')).toBe('blob:https://example.com/123')
+    expect(safeFieldUrl('/avatar-demo.svg', 'image')).toBe('/avatar-demo.svg')
+    expect(safeFieldUrl('data:image/png;base64,AA==', 'image')).toBe('data:image/png;base64,AA==')
+    expect(safeFieldUrl('data:audio/webm;base64,AA==', 'audio')).toBe('data:audio/webm;base64,AA==')
 
-    expect(isSafeMediaUrl('javascript:alert(1)', 'image')).toBe(false)
-    expect(isSafeMediaUrl('data:text/html,<script>alert(1)</script>', 'image')).toBe(false)
-    expect(isSafeMediaUrl('data:image/png;base64,AA==', 'audio')).toBe(false)
-    expect(isSafeMediaUrl('//evil.example/a.png', 'image')).toBe(false)
-    expect(isSafeMediaUrl('photos/7.png?at=10:30', 'image')).toBe(true)
-    expect(isSafeMediaUrl(' JavaScript:alert(1)', 'image')).toBe(false)
-    expect(isSafeMediaUrl('java\nscript:alert(1)', 'image')).toBe(false)
-    expect(isSafeMediaUrl('file:///etc/passwd', 'image')).toBe(false)
-    expect(isSafeMediaUrl('', 'image')).toBe(false)
+    expect(safeFieldUrl('javascript:alert(1)', 'image')).toBeUndefined()
+    expect(safeFieldUrl('data:text/html,<script>alert(1)</script>', 'image')).toBeUndefined()
+    expect(safeFieldUrl('data:image/png;base64,AA==', 'audio')).toBeUndefined()
+    expect(safeFieldUrl('//evil.example/a.png', 'image')).toBeUndefined()
+    expect(safeFieldUrl('photos/7.png?at=10:30', 'image')).toBe('photos/7.png?at=10:30')
+    expect(safeFieldUrl(' JavaScript:alert(1)', 'image')).toBeUndefined()
+    expect(safeFieldUrl('java\nscript:alert(1)', 'image')).toBeUndefined()
+    expect(safeFieldUrl('file:///etc/passwd', 'image')).toBeUndefined()
+    expect(safeFieldUrl('/\\evil.example/a.png', 'image')).toBeUndefined()
+    expect(safeFieldUrl('', 'image')).toBeUndefined()
   })
 })
