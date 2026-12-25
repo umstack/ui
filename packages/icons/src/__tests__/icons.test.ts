@@ -35,20 +35,31 @@ const allIcons: IconDefinition[] = Object.entries(allExports)
   .filter(([key]) => key.startsWith('icon') && key !== 'iconSvgAttributes' && key !== 'iconReactAttributes')
   .map(([, val]) => val as IconDefinition)
 
-describe('@umstack/icons catalog and licensing (item 680)', () => {
-  it('records valid geometry, MIT license metadata, and LICENSES.md entries for every icon', () => {
+describe('@umstack/icons catalog and licensing', () => {
+  it('records valid geometry, license metadata, and the same LICENSES.md entry for every icon', () => {
     expect(allIcons.length).toBe(34)
     const licensesDoc = readFileSync(resolve(__dirname, '../../LICENSES.md'), 'utf8')
     const names = new Set<string>()
     for (const icon of allIcons) {
       expect(icon.viewBox).toBe('0 0 24 24')
       expect(icon.nodes.length).toBeGreaterThan(0)
-      expect(icon.license.spdx).toBe('MIT')
-      expect(icon.license.author.length).toBeGreaterThan(0)
       expect(names.has(icon.name), `duplicate icon name ${icon.name}`).toBe(false)
       names.add(icon.name)
-      expect(licensesDoc, `missing ${icon.name} in LICENSES.md`).toContain(`\`${icon.name}\``)
+      const { spdx, author } = icon.license
+      expect(licensesDoc, `${icon.name} in LICENSES.md`).toContain(`| \`${icon.name}\` | ${spdx} | ${author} (`)
     }
+  })
+
+  it('names Feather and Lucide where the shapes are theirs, with their notices', () => {
+    const from = (author: string) => allIcons.filter(icon => icon.license.author === author).map(icon => icon.name).sort()
+    // Compared with the shapes that both projects publish.
+    expect(from('Cole Bemis')).toEqual([
+      'alert-circle', 'alert-triangle', 'calendar', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'copy', 'info', 'minus', 'plus', 'x',
+    ])
+    expect(from('Lucide Icons and Contributors')).toEqual(['check-circle', 'sun'])
+    const licensesDoc = readFileSync(resolve(__dirname, '../../LICENSES.md'), 'utf8')
+    expect(licensesDoc).toContain('Copyright (c) 2013-2023 Cole Bemis')
+    expect(licensesDoc).toMatch(/Copyright \(c\) \d{4} Lucide Icons and Contributors/)
   })
 
   it('handles decorative vs labeled accessibility and RTL mirroring consistently', () => {
@@ -106,10 +117,14 @@ describe('@umstack/icons catalog and licensing (item 680)', () => {
     expect(remixHost.querySelector('svg')?.getAttribute('aria-label')).toBe('Saved')
     remixRoot.dispose()
 
-    // 5. Solid (native SVGSVGElement component)
-    const solidSvg = SolidIcon({ icon: iconSearch, size: 22 })
+    // 5. Solid runs the returned function again when a prop changes
+    const solidProps: { icon: IconDefinition; size: number } = { icon: iconSearch, size: 22 }
+    const solidIcon = SolidIcon(solidProps)
+    const solidSvg = solidIcon()
     expect(solidSvg.tagName.toLowerCase()).toBe('svg')
     expect(solidSvg.getAttribute('width')).toBe('22')
+    solidProps.size = 30
+    expect(solidIcon().getAttribute('width')).toBe('30')
 
     // 6. Svelte action
     const svelteHost = document.createElement('span')
@@ -129,6 +144,25 @@ describe('@umstack/icons catalog and licensing (item 680)', () => {
     expect(angularHost.querySelector('svg')?.getAttribute('class')).toBe('um-mirror-rtl')
     disposeAngular()
     expect(angularHost.children.length).toBe(0)
+  })
+
+  it('shows a web icon that is registered or given later, and keeps the styles of the page', () => {
+    registerUmIcon()
+    const late = document.createElement('um-icon') as WebUmIcon
+    late.setAttribute('name', 'external-link')
+    late.style.display = 'none'
+    document.body.append(late)
+    expect(late.querySelector('svg')).toBeNull()
+    registerIcons([iconExternalLink])
+    expect(late.querySelector('svg')).not.toBeNull()
+    expect(late.style.display).toBe('none')
+
+    // `icon` was set by a framework before the element class was loaded.
+    const early = document.createElement('early-icon') as WebUmIcon
+    early.icon = iconSearch
+    document.body.append(early)
+    registerUmIcon('early-icon')
+    expect(early.querySelector('path')?.getAttribute('d')).toBe(iconSearch.nodes[1]!.attrs.d)
   })
 
   it('tree-shakes unused icons out of a consumer bundle and keeps a single icon tiny', async () => {

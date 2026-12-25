@@ -6,8 +6,9 @@ export interface IconNode {
 }
 
 export interface IconLicense {
-  readonly spdx: 'MIT'
+  readonly spdx: 'MIT' | 'ISC'
   readonly author: string
+  /** Where the shape comes from. The notices of other icon sets are in LICENSES.md. */
   readonly source: string
 }
 

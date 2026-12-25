@@ -13,4 +13,8 @@ Tree-shakeable 24x24 stroke icon set containing only the icons needed by the ums
 - **Svelte (`@umstack/icons/svelte`)**: `<span use:umIcon={{ icon: iconCheck, size: 20 }}></span>`
 - **Angular (`@umstack/icons/angular`)**: `mountUmIcon(hostElement, iconCheck, { size: 20 })`
 
-See [LICENSES.md](LICENSES.md) for icon licensing and provenance.
+An icon without `label` is decoration and hidden from screen readers. Give `label` when the icon alone carries the meaning.
+
+On a server, `renderIconSvg`, React, Vue, Remix and Solid write the icon into the HTML. The Web, Svelte and Angular entries add it in the browser; use `renderIconSvg` when it has to be there before that.
+
+Some shapes come from Feather (MIT) and Lucide (ISC). [LICENSES.md](LICENSES.md) lists the source of every icon and holds both notices.
