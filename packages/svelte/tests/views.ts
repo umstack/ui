@@ -1,18 +1,39 @@
-export { ActivityFeed } from '../src/activity-feed.js'
-export { AgendaList } from '../src/agenda-list.js'
-export { CodeBlock } from '../src/code-block.js'
-export { CommentThread } from '../src/comment-thread.js'
-export { ComparisonTable } from '../src/comparison-table.js'
-export { EventCalendar } from '../src/event-calendar.js'
-export { ExpandableText } from '../src/expandable-text.js'
-export { FlowDiagram } from '../src/flow-diagram.js'
-export { FormulaViewer } from '../src/formula-viewer.js'
-export { GanttChart } from '../src/gantt-chart.js'
-export { JsonViewer } from '../src/json-viewer.js'
-export { LogViewer } from '../src/log-viewer.js'
-export { MarkdownViewer } from '../src/markdown-viewer.js'
-export { OrgChart } from '../src/org-chart.js'
-export { PivotTable } from '../src/pivot-table.js'
-export { ResourcePlanner } from '../src/resource-planner.js'
-export { SeatMap } from '../src/seat-map.js'
-export { Timetable } from '../src/timetable.js'
+import { ActivityFeed } from '../src/activity-feed.js'
+import { AgendaList } from '../src/agenda-list.js'
+import { CodeBlock } from '../src/code-block.js'
+import { CommentThread } from '../src/comment-thread.js'
+import { ComparisonTable } from '../src/comparison-table.js'
+import { EventCalendar } from '../src/event-calendar.js'
+import { ExpandableText } from '../src/expandable-text.js'
+import { FlowDiagram } from '../src/flow-diagram.js'
+import { FormulaViewer } from '../src/formula-viewer.js'
+import { GanttChart } from '../src/gantt-chart.js'
+import { JsonViewer } from '../src/json-viewer.js'
+import { LogViewer } from '../src/log-viewer.js'
+import { MarkdownViewer } from '../src/markdown-viewer.js'
+import { OrgChart } from '../src/org-chart.js'
+import { PivotTable } from '../src/pivot-table.js'
+import { ResourcePlanner } from '../src/resource-planner.js'
+import { SeatMap } from '../src/seat-map.js'
+import { Timetable } from '../src/timetable.js'
+
+export const views = {
+  ActivityFeed,
+  AgendaList,
+  CodeBlock,
+  CommentThread,
+  ComparisonTable,
+  EventCalendar,
+  ExpandableText,
+  FlowDiagram,
+  FormulaViewer,
+  GanttChart,
+  JsonViewer,
+  LogViewer,
+  MarkdownViewer,
+  OrgChart,
+  PivotTable,
+  ResourcePlanner,
+  SeatMap,
+  Timetable,
+}

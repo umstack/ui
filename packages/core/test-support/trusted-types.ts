@@ -40,7 +40,7 @@ Object.defineProperty(Element.prototype, 'innerHTML', {
     } else refuse('innerHTML')
   },
 })
-Object.defineProperty(Element.prototype, 'outerHTML', { ...Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML'), set: () => refuse('outerHTML') })
+Object.defineProperty(Element.prototype, 'outerHTML', { ...Object.getOwnPropertyDescriptor(Element.prototype, 'outerHTML'), set() { refuse('outerHTML') } })
 Element.prototype.insertAdjacentHTML = () => refuse('insertAdjacentHTML')
 Range.prototype.createContextualFragment = () => refuse('createContextualFragment')
 DOMParser.prototype.parseFromString = () => refuse('parseFromString')
