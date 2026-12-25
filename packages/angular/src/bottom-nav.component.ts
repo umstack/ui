@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   output,
   signal,
@@ -29,7 +31,6 @@ export interface BottomNavSelectEvent {
   selector: 'um-bottom-nav',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <nav
       [class]="cls('bottom-nav', class())"
@@ -114,6 +115,10 @@ export class UmBottomNav {
 
   protected readonly cls = cls
   private readonly internalValue = signal<string | undefined>(undefined)
+
+  constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
+  }
 
   protected readonly activeValue = computed(() =>
     resolveBottomNavValue(this.items(), this.value(), this.internalValue() ?? this.defaultValue()),

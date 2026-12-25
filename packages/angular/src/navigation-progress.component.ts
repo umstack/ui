@@ -5,11 +5,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core'
 import {
   cls,
@@ -32,7 +34,6 @@ export type {
   selector: 'um-navigation-progress',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       role="progressbar"
@@ -46,7 +47,7 @@ export type {
       [attr.data-color]="color()"
       [attr.data-visible]="snapshot().visible ? 'true' : null"
     >
-      <div class="navigation-progress-bar" [style.--navigation-progress-scale]="snapshot().value / 100"></div>
+      <div #barEl class="navigation-progress-bar"></div>
     </div>
   `,
 })
@@ -65,6 +66,7 @@ export class UmNavigationProgress {
 
   protected readonly cls = cls
   protected readonly snapshot = signal<NavigationProgressSnapshot>({ visible: false, active: false, value: 0 })
+  private readonly barEl = viewChild.required<ElementRef<HTMLDivElement>>('barEl')
   private controller: NavigationProgressController | undefined
 
   private readOptions(): NavigationProgressOptions {
@@ -81,14 +83,17 @@ export class UmNavigationProgress {
   }
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       this.controller = new NavigationProgressController(this.readOptions(), next => {
         this.snapshot.set(next)
+        this.barEl().nativeElement.style.setProperty('--navigation-progress-scale', String(next.value / 100))
         this.progressChange.emit(next)
       })
       this.controller.connect()
       this.snapshot.set(this.controller.snapshot)
+      this.barEl().nativeElement.style.setProperty('--navigation-progress-scale', String(this.controller.snapshot.value / 100))
       destroyRef.onDestroy(() => {
         this.controller?.disconnect()
         this.controller = undefined
@@ -96,9 +101,11 @@ export class UmNavigationProgress {
     })
     afterRenderEffect(() => {
       const opts = this.readOptions()
+      const val = this.snapshot().value
       untracked(() => {
         this.controller?.update(opts)
         if (this.controller) this.snapshot.set(this.controller.snapshot)
+        this.barEl().nativeElement.style.setProperty('--navigation-progress-scale', String((this.controller?.snapshot.value ?? val) / 100))
       })
     })
   }

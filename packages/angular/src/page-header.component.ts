@@ -3,6 +3,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   output,
   signal,
@@ -39,7 +41,6 @@ export interface PageHeaderTabSelectEvent {
   selector: 'um-page-header',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <header
       [class]="cls('page-header', class())"
@@ -173,6 +174,10 @@ export class UmPageHeader {
 
   protected readonly cls = cls
   private readonly internalTab = signal<string | undefined>(undefined)
+
+  constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
+  }
 
   protected readonly level = computed(() => normalizePageHeaderLevel(this.headingLevel()))
   protected readonly safeBack = computed(() => safeNavigationHref(this.backHref()))

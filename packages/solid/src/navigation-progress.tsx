@@ -42,8 +42,14 @@ export function NavigationProgress(props: NavigationProgressProps) {
   })
 
   let controller: NavigationProgressController | undefined
+  let barEl: HTMLDivElement | undefined
   const [snapshot, setSnapshot] = createSignal<NavigationProgressSnapshot>(
     untrack(() => new NavigationProgressController(readOptions(), () => {}).snapshot),
+  )
+
+  createEffect(
+    () => snapshot().value,
+    val => { barEl?.style.setProperty('--navigation-progress-scale', String(val / 100)) },
   )
 
   onSettled(() => {
@@ -75,7 +81,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
       data-color={props.color ?? 'primary'}
       data-visible={snapshot().visible ? 'true' : undefined}
     >
-      <div class="navigation-progress-bar" style={{ '--navigation-progress-scale': String(snapshot().value / 100) }} />
+      <div ref={el => { barEl = el; el.style.setProperty('--navigation-progress-scale', String(untrack(snapshot).value / 100)) }} class="navigation-progress-bar" />
     </div>
   )
 }

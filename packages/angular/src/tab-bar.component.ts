@@ -48,7 +48,6 @@ export interface TabBarCloseEvent {
   selector: 'um-tab-bar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     @if (view().isLinkNav) {
       <nav #rootEl [class]="cls('tab-bar', class())" [attr.aria-label]="label()" [attr.data-overflow]="overflow()">
@@ -295,6 +294,7 @@ export class UmTabBar {
   })
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => this.bindController())
     afterRenderEffect(() => {

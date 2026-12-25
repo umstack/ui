@@ -28,9 +28,14 @@
   })
 
   let controller: NavigationProgressController | undefined
+  let barEl = $state<HTMLDivElement | undefined>(undefined)
   let snapshot = $state<NavigationProgressSnapshot>(
     untrack(() => new NavigationProgressController(readOptions(), () => {}).snapshot),
   )
+
+  $effect(() => {
+    barEl?.style.setProperty('--navigation-progress-scale', String(snapshot.value / 100))
+  })
 
   $effect(() => {
     const nextController = new NavigationProgressController(untrack(readOptions), next => {
@@ -74,5 +79,5 @@
   data-color={color}
   data-visible={snapshot.visible ? 'true' : undefined}
 >
-  <div class="navigation-progress-bar" style={`--navigation-progress-scale:${snapshot.value / 100}`}></div>
+  <div bind:this={barEl} class="navigation-progress-bar"></div>
 </div>

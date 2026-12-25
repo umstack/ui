@@ -32,7 +32,6 @@ let nextNgMegaId = 0
   selector: 'um-mega-menu',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <nav #navEl [class]="cls('mega-menu', class())" [attr.aria-label]="label()">
       <ul class="mega-menu-bar">
@@ -140,6 +139,7 @@ export class UmMegaMenu {
   })
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       const controller = new MegaMenuController({

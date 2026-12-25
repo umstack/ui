@@ -47,15 +47,22 @@ const readOptions = (): NavigationProgressOptions => ({
 })
 
 let controller: NavigationProgressController | undefined
+const barRef = ref<HTMLDivElement | null>(null)
 const snapshot = ref<NavigationProgressSnapshot>(new NavigationProgressController(readOptions(), () => {}).snapshot)
+
+const syncBar = () => {
+  barRef.value?.style.setProperty('--navigation-progress-scale', String(snapshot.value.value / 100))
+}
 
 onMounted(() => {
   controller = new NavigationProgressController(readOptions(), next => {
     snapshot.value = next
+    syncBar()
     emit('progressChange', next)
   })
   controller.connect()
   snapshot.value = controller.snapshot
+  syncBar()
 })
 
 watch(
@@ -63,6 +70,7 @@ watch(
   () => {
     controller?.update(readOptions())
     if (controller) snapshot.value = controller.snapshot
+    syncBar()
   },
 )
 
@@ -92,6 +100,6 @@ defineExpose({
     :data-color="color"
     :data-visible="snapshot.visible ? 'true' : undefined"
   >
-    <div class="navigation-progress-bar" :style="{ '--navigation-progress-scale': String(snapshot.value / 100) }" />
+    <div ref="barRef" class="navigation-progress-bar" />
   </div>
 </template>

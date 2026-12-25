@@ -22,7 +22,6 @@ export type { AppFrameLabels, AppFrameOptions }
   selector: 'um-app-frame',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl
@@ -135,6 +134,7 @@ export class UmAppFrame {
   })
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       this.controller = new AppFrameController(

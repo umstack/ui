@@ -41,7 +41,6 @@ export interface AccountSwitcherActionEvent {
   selector: 'um-account-switcher',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div #rootEl [class]="cls('account-switcher', class())">
       <button
@@ -225,6 +224,7 @@ export class UmAccountSwitcher {
   protected readonly triggerLabel = computed(() => this.label() ?? this.view().labels.switcher)
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       this.controller = new AccountSwitcherController({

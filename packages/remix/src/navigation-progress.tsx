@@ -24,20 +24,33 @@ export interface NavigationProgressProps extends NavigationProgressOptions {
 
 export function NavigationProgress(handle: Handle<NavigationProgressProps>) {
   let controller: NavigationProgressController | undefined
+  let barEl: HTMLDivElement | undefined
   let rendering = false
   let snapshot: NavigationProgressSnapshot = new NavigationProgressController(handle.props, () => {}).snapshot
+
+  const syncBar = () => {
+    barEl?.style.setProperty('--navigation-progress-scale', String(snapshot.value / 100))
+  }
 
   const bind = ref((_node: HTMLDivElement, signal) => {
     controller = new NavigationProgressController(handle.props, next => {
       snapshot = next
+      syncBar()
       if (!rendering && !handle.signal.aborted) void handle.update()
     })
     controller.connect()
     snapshot = controller.snapshot
+    syncBar()
     signal.addEventListener('abort', () => {
       controller?.disconnect()
       controller = undefined
     }, { once: true })
+  })
+
+  const bindBar = ref((node: HTMLDivElement, signal) => {
+    barEl = node
+    syncBar()
+    signal.addEventListener('abort', () => { barEl = undefined }, { once: true })
   })
 
   return () => {
@@ -49,6 +62,7 @@ export function NavigationProgress(handle: Handle<NavigationProgressProps>) {
     } finally {
       rendering = false
     }
+    syncBar()
     const mix = props.mix
       ? (Array.isArray(props.mix) ? [bind, ...props.mix] : [bind, props.mix])
       : bind
@@ -66,7 +80,7 @@ export function NavigationProgress(handle: Handle<NavigationProgressProps>) {
         data-visible={snapshot.visible ? 'true' : undefined}
         mix={mix}
       >
-        <div class="navigation-progress-bar" style={`--navigation-progress-scale:${snapshot.value / 100}`} />
+        <div class="navigation-progress-bar" mix={bindBar} />
       </div>
     )
   }

@@ -41,7 +41,6 @@ export type {
   selector: 'um-help-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <aside
       #asideEl
@@ -164,6 +163,7 @@ export class UmHelpPanel {
   )
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       this.controller = new HelpPanelController({

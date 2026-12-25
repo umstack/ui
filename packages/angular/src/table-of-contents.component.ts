@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   output,
@@ -28,7 +29,6 @@ export type { FlatTocItem, TableOfContentsOptions, TocItem }
   selector: 'um-table-of-contents',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <nav [class]="cls('toc', class())" [attr.aria-label]="label()">
       @if (title()) {
@@ -74,6 +74,7 @@ export class UmTableOfContents {
   )
 
   constructor() {
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
     const destroyRef = inject(DestroyRef)
     afterNextRender(() => {
       this.controller = new TableOfContentsController({

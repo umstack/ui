@@ -7,7 +7,7 @@ import {
   type NavigationProgressPosition,
   type NavigationProgressSnapshot,
 } from '@umstack/core'
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 
 export type {
   NavigationApiLike,
@@ -45,6 +45,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
   optionsRef.current = {
     active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
   }
+  const barRef = useRef<HTMLDivElement | null>(null)
   const controllerRef = useRef<NavigationProgressController | null>(null)
   const [snapshot, setSnapshot] = useState<NavigationProgressSnapshot>(() => {
     const initial = new NavigationProgressController(optionsRef.current, () => {})
@@ -68,7 +69,9 @@ export function NavigationProgress(props: NavigationProgressProps) {
     })
   }, [active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange])
 
-  const barStyle = { '--navigation-progress-scale': String(snapshot.value / 100) } as CSSProperties
+  useEffect(() => {
+    barRef.current?.style.setProperty('--navigation-progress-scale', String(snapshot.value / 100))
+  }, [snapshot.value])
 
   return (
     <div
@@ -85,7 +88,7 @@ export function NavigationProgress(props: NavigationProgressProps) {
       data-color={color}
       data-visible={snapshot.visible ? 'true' : undefined}
     >
-      <div className="navigation-progress-bar" style={barStyle} />
+      <div ref={barRef} className="navigation-progress-bar" />
     </div>
   )
 }
