@@ -22,15 +22,23 @@ All language helpers live in `@umstack/core` as pure functions with explicit `lo
 
 ### Search integration without changing normal-text results (664–666)
 
-`Autocomplete`, `MultiAutocomplete`, `CommandPalette`, `TreeSelect`, `TransferList`, and `PhoneField` already normalize text through `foldSearchText` (which treats `'`, `’`, `ʼ`, and related apostrophes identically). Wrong-keyboard-layout matching (`"ghbdsn"` → `"привіт"`, `"руддщ"` → `"hello"`) runs strictly as a fallback when direct search yields zero matches. As a result, queries against normal text keep identical results, rankings, and normalization call counts. `PhoneField` uses `createUkrainianCollator` when sorting country names in Ukrainian locales.
+`Autocomplete`, `MultiAutocomplete`, `CommandPalette`, `TreeSelect`, `TransferList`, and `PhoneField` already normalize text through `foldSearchText` (which treats `'`, `’`, `ʼ`, and related apostrophes identically). Wrong-keyboard-layout matching (`"ghbdsn"` → `"привіт"`, `"руддщ"` → `"hello"`) runs only when direct search finds nothing, and only for a query with letters and at least three keys that differ between the layouts. Without that limit `.` found every `ю`, and `in` found `штраф`. The price is that one or two letters typed on the wrong layout find nothing until the third.
+
+`Intl.Collator('uk')` already knows the Ukrainian alphabet, so there is no alphabet table of our own. `createUkrainianCollator` adds one thing: apostrophes do not count, while the plain collator puts them before every letter and tells their variants apart. `PhoneField` keeps the plain collator.
 
 ### Contract amount in words (668)
 
-Monetary inputs are parsed with exact decimal string / `BigInt` arithmetic up to 999 trillion (`999_999_999_999_999.99`). Values that lose precision—non-finite numbers, unsafe integers, floats at or above `2^45` (where IEEE-754 ULP exceeds 0.01), floating-point drift such as `0.1 + 0.2`, scientific notation, or more than 2 fractional digits—throw `RangeError`. Ukrainian grammar applies feminine gender for hryvnia, kopiyky, and thousands, masculine for dollars, cents, millions, billions, and trillions, and indeclinable masculine numerals for euro.
+Monetary inputs are parsed with exact decimal string / `BigInt` arithmetic up to 999 trillion (`999_999_999_999_999.99`). Values that lose precision—non-finite numbers, unsafe integers, floats at or above `2^45` (where IEEE-754 ULP exceeds 0.01), floating-point drift such as `0.1 + 0.2`, scientific notation, or more than 2 fractional digits—throw `RangeError`. Ukrainian grammar applies feminine gender for hryvnia, kopiyky, and thousands, masculine for dollars, cents, millions, billions, and trillions. An unknown language or currency also throws, because any fallback would put the wrong words into a contract; regional tags such as `uk-UA` are accepted.
+
+For the euro the helper writes `один євро`. Dictionaries disagree on the gender: some give masculine, some neuter (`одне євро`). Only amounts ending in one are affected, except those ending in eleven. The owner has not decided this yet.
 
 ### Official Ukrainian transliteration (669)
 
-`transliterateUkrainian` follows KMU Resolution No. 55: word-initial `Є/Ї/Й/Ю/Я` map to `Ye/Yi/Y/Yu/Ya` while medial/final positions map to `ie/i/i/iu/ia`, `зг` maps to `zgh`, and soft sign (`ь`) plus intra-word apostrophes are omitted without resetting word-initial state (`Знам’янка` → `Znamianka`, `Мар’їне` → `Marine`).
+`transliterateUkrainian` follows KMU Resolution No. 55: word-initial `Є/Ї/Й/Ю/Я` map to `Ye/Yi/Y/Yu/Ya` while medial/final positions map to `ie/i/i/iu/ia`, `зг` maps to `zgh`, and soft sign (`ь`) plus intra-word apostrophes are omitted without resetting word-initial state (`Знам’янка` → `Znamianka`, `Мар’їне` → `Marine`). Stress marks, soft hyphens, and zero-width characters inside a word are dropped in the same way. The tests cover the examples of the official table on [kmu.gov.ua](https://www.kmu.gov.ua/npas/243262567).
+
+### Plural form of the number that is shown (667)
+
+`formatPlural` gives `Intl.PluralRules` the same digit options as `Intl.NumberFormat`. Otherwise `1.4` shown as `1` reads `1 файла`.
 
 ### Long-word pseudo-locale in the playground (670)
 
@@ -38,7 +46,9 @@ Monetary inputs are parsed with exact decimal string / `BigInt` arithmetic up to
 
 ### NaturalDateInput component (673)
 
-`NaturalDateInput` is a dedicated native `<input type="text">` component across core and all seven adapters (`web`, `react`, `remix`, `vue`, `svelte`, `solid`, `angular`), keeping the segmented `DateInput` unchanged and free of natural-language parser bytes. Typing a phrase shows a visible `role="status"` interpretation preview (`formatted` + `ISO` + constraint status) without mutating the committed value until the user presses `Enter` or clicks `Accept`. `Escape` reverts an unaccepted draft; bounds (`min`, `max`, `unavailableDates`) block acceptance with an explanation.
+`NaturalDateInput` is a dedicated native `<input type="text">` component across core and all seven adapters (`web`, `react`, `remix`, `vue`, `svelte`, `solid`, `angular`), keeping the segmented `DateInput` unchanged and free of natural-language parser bytes. Typing a phrase shows an interpretation preview (`formatted` + `ISO` + constraint status) without mutating the committed value until the user presses `Enter` or clicks `Accept`. The preview is announced through a separate status region that is always present: a region added together with its text is often not read, and one that holds the button repeats it. `Escape` reverts any unaccepted draft; bounds (`min`, `max`, `unavailableDates`) block acceptance with an explanation.
+
+The parser refuses instead of guessing: dates that do not exist, two-digit years, and results outside the years 1–9998. It reads back every date it formats in Ukrainian, English, Polish, and German, so an accepted date can be edited in place. The weekday in front of a date is not compared with it, because editing the day leaves the old weekday there; the preview shows the real one.
 
 ## Verification limits
 
