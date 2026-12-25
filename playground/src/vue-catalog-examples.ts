@@ -25,6 +25,41 @@ import { ImageGallery } from '@umstack/vue/image-gallery'
 import { ImageCompare } from '@umstack/vue/image-compare'
 import { AudioPlayer } from '@umstack/vue/audio-player'
 import { VideoPlayer } from '@umstack/vue/video-player'
+import { OrgChart } from '@umstack/vue/org-chart'
+import { FlowDiagram } from '@umstack/vue/flow-diagram'
+import { ComparisonTable } from '@umstack/vue/comparison-table'
+import { PivotTable } from '@umstack/vue/pivot-table'
+import { CommentThread } from '@umstack/vue/comment-thread'
+import { ActivityFeed } from '@umstack/vue/activity-feed'
+import { SeatMap } from '@umstack/vue/seat-map'
+import { JsonViewer } from '@umstack/vue/json-viewer'
+import { LogViewer } from '@umstack/vue/log-viewer'
+import { CodeBlock } from '@umstack/vue/code-block'
+import { MarkdownViewer } from '@umstack/vue/markdown-viewer'
+import { FormulaViewer } from '@umstack/vue/formula-viewer'
+import { ExpandableText } from '@umstack/vue/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/vue/event-calendar'
+import { Timetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/vue/timetable'
+import { AgendaList, type AgendaListMoveEvent } from '@umstack/vue/agenda-list'
+import { GanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/vue/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/vue/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -40,6 +75,12 @@ import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
 import { MoneyField } from '@umstack/vue/money-field'
 import { NaturalDateInput } from '@umstack/vue/natural-date-input'
+import { MonthPicker } from '@umstack/vue/month-picker'
+import { WeekPicker } from '@umstack/vue/week-picker'
+import { DurationField } from '@umstack/vue/duration-field'
+import { WorkingHours } from '@umstack/vue/working-hours'
+import { RepeatRule } from '@umstack/vue/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -53,11 +94,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -98,16 +150,44 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
 const fabStageStyle = 'position:relative;contain:layout;transform:translateZ(0);min-block-size:9.5rem;inline-size:100%;max-inline-size:24rem;border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-large,12px);padding:1rem;overflow:hidden'
+
+const CommentExample = defineComponent({
+  setup() {
+    const locale = getContentLocale()
+    const { label, labels, comments: initial } = commentThreadData[locale]
+    const comments = shallowRef(initial)
+    return () => h(CommentThread, {
+      label,
+      labels,
+      comments: comments.value,
+      allowDelete: true,
+      onReply: ({ parentId, body }) => { comments.value = addComment(comments.value, parentId, body, locale) },
+      onDelete: id => { comments.value = removeComment(comments.value, id) },
+    })
+  },
+})
 
 const VueHooksDemo = defineComponent({
   setup() {
@@ -229,6 +309,89 @@ const VueHooksDemo = defineComponent({
   },
 })
 
+const VueInteractionHooksDemo = defineComponent({
+  setup() {
+    const t = interactionHooksCopy()
+    const status = ref(t.ready)
+    const rootRef = ref<HTMLDivElement | null>(null)
+    const rovingRef = ref<HTMLDivElement | null>(null)
+    const trapRef = ref<HTMLDivElement | null>(null)
+    const longPressRef = ref<HTMLButtonElement | null>(null)
+    const swipeRef = ref<HTMLDivElement | null>(null)
+    const dragRef = ref<HTMLButtonElement | null>(null)
+    const presenceRef = ref<HTMLDivElement | null>(null)
+    const trapActive = ref(false)
+    const scrollLocked = ref(false)
+    const noticeOpen = ref(false)
+    const place = ref({ x: 0, y: 0 })
+
+    const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+    useRovingFocus(rovingRef)
+    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useScrollLock(scrollLocked)
+    const viewport = useVisualViewport()
+    const longPress = useLongPress(longPressRef, { onLongPress: () => { status.value = t.archived } })
+    useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => { status.value = t.swiped(t.directions[direction]) } })
+    const drag = useDrag(dragRef, {
+      label: t.dragName,
+      labels: t.dragLabels,
+      onEnd: ({ delta }) => {
+        place.value = { x: place.value.x + delta.x, y: place.value.y + delta.y }
+        status.value = t.dropped(delta)
+      },
+    })
+    // The page around this demo takes files too, so this one listens on its own element.
+    const files = () => ({ target: rootRef.value ?? undefined, disabled: !rootRef.value })
+    const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => { status.value = t.filesDropped(dropped) } }))
+    usePasteImage(() => ({ ...files(), onPaste: pasted => { status.value = t.filesPasted(pasted) } }))
+    const presence = usePresence(noticeOpen, presenceRef)
+
+    return () => {
+      const offset = drag.value.dragging ? drag.value.delta : { x: 0, y: 0 }
+      return h('div', { ref: rootRef, style: 'display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)' }, [
+        h('div', { role: 'group', 'aria-label': t.subjectsLabel, style: 'display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center' }, [
+          h('button', { type: 'button', onClick: selection.toggleAll }, t.selectAll),
+          ...t.subjects.map(key =>
+            h('button', {
+              key,
+              type: 'button',
+              disabled: selection.isDisabled(key),
+              'aria-pressed': selection.isSelected(key),
+              onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
+            }, `${selection.isSelected(key) ? '✓ ' : ''}${key}`),
+          ),
+          h('span', t.selected(selection.selectedCount.value)),
+        ]),
+        h('div', { ref: rovingRef, role: 'toolbar', 'aria-label': t.toolbar, style: 'display:flex;gap:0.375rem' }, [
+          h('button', { type: 'button' }, t.bold),
+          h('button', { type: 'button', disabled: true }, t.italic),
+          h('button', { type: 'button' }, t.code),
+        ]),
+        h('div', { ref: trapRef, style: `${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap` }, [
+          h('button', { type: 'button', onClick: () => { trapActive.value = !trapActive.value } }, trapActive.value ? t.trapOff : t.trapOn),
+          h('button', { type: 'button', onClick: () => { scrollLocked.value = !scrollLocked.value } }, scrollLocked.value ? t.lockOff : t.lockOn),
+          h('button', { ref: longPressRef, type: 'button' }, longPress.pressing.value ? t.holding : t.hold),
+          h('button', { ref: dragRef, type: 'button', style: `translate:${place.value.x + offset.x}px ${place.value.y + offset.y}px` }, t.dragCard),
+        ]),
+        h('div', { ref: swipeRef, style: frameStyle }, t.swipe),
+        h('div', { style: frameStyle }, pageDrop.dragging.value ? t.filesOver : t.filesHint),
+        h('div', { style: 'display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap' }, [
+          h('button', { type: 'button', onClick: () => { noticeOpen.value = !noticeOpen.value } }, noticeOpen.value ? t.noticeHide : t.noticeShow),
+          presence.present.value
+            ? h('div', {
+                ref: presenceRef,
+                'data-state': presence.state.value,
+                style: `${tileStyle};animation:var(--um-animation-appearance-${presence.state.value === 'closing' ? 'out' : 'in'})`,
+              }, t.notice)
+            : null,
+        ]),
+        h('span', t.viewport(viewport.value.width, viewport.value.height)),
+        h('output', { 'aria-live': 'polite' }, status.value),
+      ])
+    }
+  },
+})
+
 const ChatMessageDemo = defineComponent({
   setup() {
     const chat = new ChatExample(next => { state.value = next })
@@ -278,6 +441,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
+  const locale = getContentLocale()
+  const scheduleEvents = shallowRef(sampleScheduleEvents(locale))
+  const ttData = sampleTimetableData(locale)
+  const ttEntries = shallowRef(ttData.entries)
+  const ganttData = sampleGanttData(locale)
+  const ganttTasks = shallowRef(ganttData.tasks)
+  const plannerData = samplePlannerData(locale)
+  const plannerAllocations = shallowRef(plannerData.allocations)
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
   const qrDownloads = ref(0)
@@ -289,6 +460,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
+  const dateFields = dateFieldsExample()
+  const monthValue = ref(dateFields.month.defaultValue)
+  const weekValue = ref(dateFields.week.defaultValue)
+  const durationValue = ref(dateFields.duration.defaultValue)
+  const durationMinutes = ref<number | null>(90)
+  const workingHoursValue = ref(dateFields.workingHours.defaultValue)
+  const repeatRuleValue = ref(dateFields.repeatRule.defaultValue)
   const accent = ref(defaultAccent)
   const iban = ref('')
   const ibanShown = ref('')
@@ -324,7 +502,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
 
   const app = createApp({
     render: () => {
-      if (kind === 'hooks') return h(VueHooksDemo)
+      if (kind === 'hooks') return [h(VueHooksDemo), h(VueInteractionHooksDemo)]
 
       if (kind === 'stack') {
         return h('div', { style: 'display:grid;gap:1rem' }, [
@@ -635,6 +813,90 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', `Captions: ${videoCaption.value}`),
         ])
+      }
+
+      if (kind === 'json-viewer') return h(JsonViewer, { label: 'Vue API response', value: sampleJsonPayload, defaultExpandDepth: 2 })
+      if (kind === 'log-viewer') return h(LogViewer, { label: 'Vue server logs', entries: sampleLogEntries })
+      if (kind === 'code-block') return h(CodeBlock, { label: 'Vue code block', title: 'release-notes.ts', language: 'ts', code: sampleCodeSnippet, markedLines: '4-5' })
+      if (kind === 'markdown-viewer') return h(MarkdownViewer, { label: 'Vue safe Markdown', content: sampleMarkdownContent, headingOffset: 2, openLinksInNewTab: true })
+      if (kind === 'formula-viewer') return h(FormulaViewer, { label: 'Vue quadratic formula', formula: sampleFormulaQuadratic, showCopyButton: true, showSourceToggle: true })
+      if (kind === 'expandable-text') return h(ExpandableText, { label: 'Vue syllabus', text: sampleLongTextEn, maxChars: 140 })
+
+      if (kind === 'event-calendar') {
+        return h(EventCalendar, {
+          label: 'Vue event calendar',
+          events: scheduleEvents.value,
+          defaultView: 'week',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 24,
+          labels: eventCalendarLocaleLabels(locale),
+          onEventMove: (move: EventCalendarMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'timetable') {
+        return h(Timetable, {
+          label: 'Vue timetable',
+          days: ttData.days,
+          periods: ttData.periods,
+          entries: ttEntries.value,
+          labels: ttData.labels,
+          onEntryMove: (move: TimetableMoveEvent) => {
+            ttEntries.value = moveTimetableEntry(ttEntries.value, move)
+          },
+        })
+      }
+
+      if (kind === 'agenda-list') {
+        return h(AgendaList, {
+          label: 'Vue agenda list',
+          events: scheduleEvents.value,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          labels: agendaLocaleLabels(locale),
+          onEventMove: (move: AgendaListMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'gantt-chart') {
+        return h(GanttChart, {
+          label: 'Vue Gantt chart',
+          tasks: ganttTasks.value,
+          today: '2026-09-08',
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          labels: ganttData.labels,
+          onTaskChange: (change: GanttTaskChangeEvent) => {
+            ganttTasks.value = updateGanttTask(ganttTasks.value, change)
+          },
+        })
+      }
+
+      if (kind === 'resource-planner') {
+        return h(ResourcePlanner, {
+          label: 'Vue resource planner',
+          resources: plannerData.resources,
+          allocations: plannerAllocations.value,
+          defaultView: 'day',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 18,
+          labels: plannerData.labels,
+          onAllocationMove: (move: ResourceAllocationMoveEvent) => {
+            plannerAllocations.value = moveResourceAllocation(plannerAllocations.value, move)
+          },
+        })
       }
 
       if (kind === 'floating-action') {
@@ -1336,6 +1598,66 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         return h('div', { style: 'display:flex;gap:0.75rem;align-items:center' }, [
           h(VisuallyHidden, { focusable: true }, { default: () => h('a', { href: '#vue-skip' }, 'Skip to Vue demo') }),
           h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
+        ])
+      }
+
+      if (kind === 'org-chart') { const d = orgChartData[getContentLocale()]; return h(OrgChart, { label: d.label, labels: d.labels, items: d.items, searchable: true }) }
+      if (kind === 'flow-diagram') { const d = flowDiagramData[getContentLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
+      if (kind === 'comparison-table') { const d = comparisonTableData[getContentLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
+      if (kind === 'pivot-table') { const d = pivotTableData[getContentLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
+      if (kind === 'comment-thread') return h(CommentExample)
+      if (kind === 'activity-feed') { const d = activityFeedData[getContentLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
+      if (kind === 'seat-map') { const d = seatMapData[getContentLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }
+
+      if (kind === 'month-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(MonthPicker, {
+            name: 'month', label: `Vue: ${dateFields.month.label}`, locale: dateFields.locale, labels: dateFields.month.labels,
+            value: monthValue.value, min: dateFields.month.min, max: dateFields.month.max, clearable: true,
+            onValueChange: (next: string) => { monthValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Value: ${monthValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'week-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(WeekPicker, {
+            name: 'week', label: `Vue: ${dateFields.week.label}`, locale: dateFields.locale, labels: dateFields.week.labels,
+            value: weekValue.value, min: dateFields.week.min, max: dateFields.week.max, clearable: true,
+            onValueChange: (next: string) => { weekValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Week: ${weekValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'duration-field') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(DurationField, {
+            name: 'duration', minutesName: 'minutes', label: `Vue: ${dateFields.duration.label}`, labels: dateFields.duration.labels,
+            value: durationValue.value, step: dateFields.duration.step, clearable: true,
+            onValueChange: (next: string, mins: number | null) => { durationValue.value = next; durationMinutes.value = mins },
+          }),
+          h('output', { 'aria-live': 'polite' }, `ISO: ${durationValue.value || '—'} · min: ${durationMinutes.value ?? '—'}`),
+        ])
+      }
+      if (kind === 'working-hours') {
+        const openDays = Object.values(workingHoursValue.value).filter(d => !d.closed).length
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:36rem' }, [
+          h(WorkingHours, {
+            name: 'hours', label: `Vue: ${dateFields.workingHours.label}`, locale: dateFields.locale, labels: dateFields.workingHours.labels,
+            value: workingHoursValue.value,
+            onValueChange: (next: typeof workingHoursValue.value) => { workingHoursValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Open days: ${openDays} / 7`),
+        ])
+      }
+      if (kind === 'repeat-rule') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:34rem' }, [
+          h(RepeatRule, {
+            name: 'rrule', label: `Vue: ${dateFields.repeatRule.label}`, locale: dateFields.locale,
+            startDate: dateFields.repeatRule.startDate, value: repeatRuleValue.value,
+            onValueChange: (next: string) => { repeatRuleValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `RRULE: ${repeatRuleValue.value}`),
         ])
       }
 

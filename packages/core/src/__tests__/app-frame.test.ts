@@ -82,6 +82,20 @@ describe('AppFrame phone menu', () => {
     expect(document.activeElement).toBe(last)
   })
 
+  it('does not count links in a closed group as the last stop', () => {
+    const { get, open } = frame()
+    open()
+    const group = document.createElement('details')
+    const summary = document.createElement('summary')
+    const link = document.createElement('a')
+    link.href = '#hidden'
+    group.append(summary, link)
+    get('.nav-link').parentElement!.append(group)
+    summary.focus()
+    expect(press(summary, { key: 'Tab' }).defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(get('.app-frame-drawer-close'))
+  })
+
   it('leaves Escape to a popup inside it that already used the key', () => {
     const { get, open, state } = frame()
     open()

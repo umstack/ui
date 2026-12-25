@@ -15,7 +15,10 @@
     .app-frame, .bottom-nav, .page-header, .tab-bar, .toc, .navigation-progress,
     .account-switcher, .mega-menu, .help-panel,
     .overflow-list, .sticky-section, .masonry, .split-tabs, .snap-row, .auto-hide-header, .visually-hidden,
-    .qr-code, .image-gallery, .image-compare, .audio-player, .video-player
+    .qr-code, .image-gallery, .image-compare, .audio-player, .video-player,
+    .org-chart, .flow-diagram, .comparison-table, .pivot-table, .comment-thread, .activity-feed, .seat-map,
+    .json-viewer, .log-viewer, .code-block, .markdown-viewer, .formula-viewer, .expandable-text,
+    .event-calendar, .timetable, .agenda-list, .gantt-chart, .resource-planner
   ) {
     &:focus-visible,
     & :focus-visible {

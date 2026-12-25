@@ -13,3 +13,10 @@ it('provides visible keyboard focus independently of preflight and preserves nat
   expect(css).toContain('appearance: auto')
   expect(css).toContain('clip-path: none')
 })
+
+it('separates every component in the focus list with a comma', () => {
+  const css = readFileSync(new URL('../css/a11y.css', import.meta.url), 'utf8')
+  const list = css.slice(css.indexOf(':is('), css.indexOf(')', css.indexOf(':is(')))
+  // Without the comma two names become "one inside the other", and both lose their outline.
+  expect(list.match(/\.[\w-]+\s+\.[\w-]+/g)).toBeNull()
+})

@@ -26,7 +26,7 @@ Read [references/solid-patterns.md](references/solid-patterns.md) for a Solid 2 
 
 ## Use `@umstack/solid/hooks` with accessors
 
-The shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`) are exported from both `@umstack/solid` and `@umstack/solid/hooks`:
+The shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`, `useStoredPreference`, `useRowSelection`, `useRovingFocus`, `useFocusTrap`, `useScrollLock`, `useVisualViewport`, `useLongPress`, `useSwipe`, `useDrag`, `usePageDrop`, `usePasteImage`, `usePresence`) are exported from both `@umstack/solid` and `@umstack/solid/hooks`:
 
 - Read state via returned accessors (`isOpen()`, `state()`, `debounced()`).
 - Pass changing values as getter functions (`useDebouncedValue(() => query(), 300)`, `useCopy(() => snippet())`) rather than passing a one-time snapshot value.

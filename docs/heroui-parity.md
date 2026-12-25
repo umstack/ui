@@ -90,6 +90,7 @@ Names present only in Umstack relative to that local reference:
 - `kanban` (exported by all seven adapters; [contract](components/kanban.md))
 - `chat-message` (exported by all seven adapters, not part of HeroUI; [contract](components/chat-message.md))
 - `diff-viewer` (exported by all seven adapters; [contract](components/diff-viewer.md))
+- `json-viewer`, `log-viewer`, `code-block`, `markdown-viewer`, `formula-viewer`, `expandable-text` (exported by all seven adapters; [contract](components/code-and-text.md)); HeroUI has no counterpart
 - `file-viewer` (exported by all seven adapters; [contract](components/file-viewer.md)); HeroUI has no counterpart
 - `app-frame`, `bottom-nav`, `tab-bar`, `table-of-contents`, `page-header`, `account-switcher`, `navigation-progress`, `mega-menu`, `help-panel` (exported by all seven adapters; [decision](decisions/2026-12-25-app-navigation.md))
 - `progress-circle`
@@ -416,3 +417,7 @@ Added in every adapter on NumberInput's frame, with grouping and decimal marks b
 ### NaturalDateInput
 
 Added in every adapter for natural-language Ukrainian and English date entry (`"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`), displaying a visible interpretation preview before explicit Enter or Accept confirmation and submitting an ISO `YYYY-MM-DD` value. HeroUI has no counterpart. See the [decision](decisions/2026-12-25-languages.md).
+
+## Schedules (`EventCalendar`, `Timetable`, `AgendaList`, `GanttChart`, `ResourcePlanner`) — 2026-12-25
+
+HeroUI v2 has no scheduling family, so these five components are Umstack additions across `@umstack/core` and all seven adapters, backed by a shared DST-aware event layout engine (`event-layout.ts`). Every drag interaction includes both a keyboard handle mode and an explicit action menu, and conflict states are exposed in text rather than color alone. Repeat rules remain owned by the `date-fields` group. See the [decision](decisions/2026-12-25-schedules.md).

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-TabBar moves overflowing tabs into a More menu automatically and reports close, add, and reorder requests so the host owns the tab list.
+TabBar moves tabs that do not fit into a More menu and keeps the current tab in the row. It only reports close, add, and move requests: change items yourself, and the bar then moves focus and announces the change. For a tab without href, set panelId to the id of its panel. Translate every name through labels.
 
 ## Web Components
 

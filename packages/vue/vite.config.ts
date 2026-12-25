@@ -2,10 +2,12 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
   plugins: [
     vue(),
+    vueManifestPlugin(import.meta.dirname),
     dts({ include: ['src'] }),
   ],
   build: {
@@ -56,7 +58,26 @@ export default defineConfig({
         'image-compare': resolve(import.meta.dirname, 'src/image-compare.ts'),
         'audio-player': resolve(import.meta.dirname, 'src/audio-player.ts'),
         'video-player': resolve(import.meta.dirname, 'src/video-player.ts'),
+        'org-chart': resolve(import.meta.dirname, 'src/org-chart.ts'),
+        'flow-diagram': resolve(import.meta.dirname, 'src/flow-diagram.ts'),
+        'comparison-table': resolve(import.meta.dirname, 'src/comparison-table.ts'),
+        'pivot-table': resolve(import.meta.dirname, 'src/pivot-table.ts'),
+        'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.ts'),
+        'activity-feed': resolve(import.meta.dirname, 'src/activity-feed.ts'),
+        'seat-map': resolve(import.meta.dirname, 'src/seat-map.ts'),
+        'json-viewer': resolve(import.meta.dirname, 'src/json-viewer.ts'),
+        'log-viewer': resolve(import.meta.dirname, 'src/log-viewer.ts'),
+        'code-block': resolve(import.meta.dirname, 'src/code-block.ts'),
+        'markdown-viewer': resolve(import.meta.dirname, 'src/markdown-viewer.ts'),
+        'formula-viewer': resolve(import.meta.dirname, 'src/formula-viewer.ts'),
+        'expandable-text': resolve(import.meta.dirname, 'src/expandable-text.ts'),
+        'event-calendar': resolve(import.meta.dirname, 'src/event-calendar.ts'),
+        timetable: resolve(import.meta.dirname, 'src/timetable.ts'),
+        'agenda-list': resolve(import.meta.dirname, 'src/agenda-list.ts'),
+        'gantt-chart': resolve(import.meta.dirname, 'src/gantt-chart.ts'),
+        'resource-planner': resolve(import.meta.dirname, 'src/resource-planner.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
         pagination: resolve(import.meta.dirname, 'src/pagination.ts'),
@@ -118,6 +139,11 @@ export default defineConfig({
         'auto-hide-header': resolve(import.meta.dirname, 'src/auto-hide-header.ts'),
         typography: resolve(import.meta.dirname, 'src/typography.ts'),
         'visually-hidden': resolve(import.meta.dirname, 'src/visually-hidden.ts'),
+        'month-picker': resolve(import.meta.dirname, 'src/month-picker.ts'),
+        'week-picker': resolve(import.meta.dirname, 'src/week-picker.ts'),
+        'duration-field': resolve(import.meta.dirname, 'src/duration-field.ts'),
+        'working-hours': resolve(import.meta.dirname, 'src/working-hours.ts'),
+        'repeat-rule': resolve(import.meta.dirname, 'src/repeat-rule.ts'),
       },
       formats: ['es'],
     },

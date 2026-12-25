@@ -51,7 +51,8 @@ The first option also makes Angular work. With Trusted Types, allow the `angular
 
 ## The check
 
-`pnpm check:csp` reads the source of every package. It never allows HTML or code from a string. It compares style attributes
+`pnpm check:csp` reads the source of every package. It never allows HTML or code from a string, except the first content that
+`ViewController.server()` in `@umstack/core` prepares for a server, where every value is escaped. It compares style attributes
 with the exact numbers in `scripts/csp-exceptions.json`, in two groups:
 
 - `browser`: blocked in the browser. All of them are the fixed host styles of Angular components.

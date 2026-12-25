@@ -38,6 +38,41 @@ import { ImageGallery } from '@umstack/solid/image-gallery'
 import { ImageCompare } from '@umstack/solid/image-compare'
 import { AudioPlayer } from '@umstack/solid/audio-player'
 import { VideoPlayer } from '@umstack/solid/video-player'
+import { OrgChart } from '@umstack/solid/org-chart'
+import { FlowDiagram } from '@umstack/solid/flow-diagram'
+import { ComparisonTable } from '@umstack/solid/comparison-table'
+import { PivotTable } from '@umstack/solid/pivot-table'
+import { CommentThread } from '@umstack/solid/comment-thread'
+import { ActivityFeed } from '@umstack/solid/activity-feed'
+import { SeatMap } from '@umstack/solid/seat-map'
+import { JsonViewer } from '@umstack/solid/json-viewer'
+import { LogViewer } from '@umstack/solid/log-viewer'
+import { CodeBlock } from '@umstack/solid/code-block'
+import { MarkdownViewer } from '@umstack/solid/markdown-viewer'
+import { FormulaViewer } from '@umstack/solid/formula-viewer'
+import { ExpandableText } from '@umstack/solid/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/solid/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/solid/timetable'
+import { AgendaList } from '@umstack/solid/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/solid/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/solid/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -53,6 +88,12 @@ import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
 import { MoneyField } from '@umstack/solid/money-field'
 import { NaturalDateInput } from '@umstack/solid/natural-date-input'
+import { MonthPicker } from '@umstack/solid/month-picker'
+import { WeekPicker } from '@umstack/solid/week-picker'
+import { DurationField } from '@umstack/solid/duration-field'
+import { WorkingHours } from '@umstack/solid/working-hours'
+import { RepeatRule } from '@umstack/solid/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -66,11 +107,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/solid/hooks'
 import {
   accentSwatches,
@@ -112,11 +164,23 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -476,6 +540,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions()}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="Solid event calendar"
+      events={events()}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getContentLocale())
+  const [entries, setEntries] = createSignal(data.entries)
+  return (
+    <Timetable
+      label="Solid timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries()}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="Solid agenda list"
+      events={events()}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getContentLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = createSignal(data.tasks)
+  return (
+    <GanttChart
+      label="Solid Gantt chart"
+      tasks={tasks()}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getContentLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = createSignal(data.allocations)
+  return (
+    <ResourcePlanner
+      label="Solid resource planner"
+      resources={data.resources}
+      allocations={allocations()}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1163,6 +1316,91 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = createSignal(t.ready)
+  const [rootEl, setRootEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [rovingEl, setRovingEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapEl, setTrapEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [longPressEl, setLongPressEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [swipeEl, setSwipeEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [dragEl, setDragEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapActive, setTrapActive] = createSignal(false)
+  const [scrollLocked, setScrollLocked] = createSignal(false)
+  const [noticeOpen, setNoticeOpen] = createSignal(false)
+  const [place, setPlace] = createSignal({ x: 0, y: 0 })
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingEl)
+  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressEl, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeEl, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragEl, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const translate = () => {
+    const { x, y } = drag().dragging ? drag().delta : { x: 0, y: 0 }
+    return `${place().x + x}px ${place().y + y}px`
+  }
+  // The page around this demo takes files too, so this one listens on its own element.
+  const files = () => ({ target: rootEl(), disabled: !rootEl() })
+  const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) }))
+  usePasteImage(() => ({ ...files(), onPaste: pasted => setLastEvent(t.filesPasted(pasted)) }))
+  const presence = usePresence(noticeOpen, presenceEl)
+
+  return (
+    <div ref={setRootEl} style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem', 'margin-block-start': '1rem', 'padding-block-start': '1rem', 'border-block-start': '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', 'flex-wrap': 'wrap', 'align-items': 'center' }}>
+        <button type="button" onClick={() => selection.toggleAll()}>{t.selectAll}</button>
+        <For each={t.subjects}>
+          {key => (
+            <button
+              type="button"
+              disabled={selection.isDisabled(key)}
+              aria-pressed={selection.isSelected(key) ? 'true' : 'false'}
+              onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+            >
+              {selection.isSelected(key) ? '✓ ' : ''}{key}
+            </button>
+          )}
+        </For>
+        <span>{t.selected(selection.selectedCount())}</span>
+      </div>
+      <div ref={setRovingEl} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={setTrapEl} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive() ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked() ? t.lockOff : t.lockOn}</button>
+        <button ref={setLongPressEl} type="button">{longPress.pressing() ? t.holding : t.hold}</button>
+        <button ref={setDragEl} type="button" style={{ translate: translate() }}>{t.dragCard}</button>
+      </div>
+      <div ref={setSwipeEl} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging() ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen() ? t.noticeHide : t.noticeShow}</button>
+        {presence.present() && (
+          <div ref={setPresenceEl} data-state={presence.state()} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state() === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport().width, viewport().height)}</span>
+      <output aria-live="polite">{lastEvent()}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = createSignal(example.defaultValue)
@@ -1201,6 +1439,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getContentLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = createSignal(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments()}
+      onReply={({ parentId, body }) => { setComments(list => addComment(list, parentId, body, locale)) }}
+      onDelete={id => { setComments(list => removeComment(list, id)) }}
+    />
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1228,7 +1481,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
-      <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'hooks'}><HooksDemo /><InteractionHooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
       <Match when={props.kind === 'line-chart'}>
@@ -1282,6 +1535,29 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
       <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
       <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getContentLocale()].label} labels={orgChartData[getContentLocale()].labels} items={orgChartData[getContentLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getContentLocale()].label} labels={flowDiagramData[getContentLocale()].labels} nodes={flowDiagramData[getContentLocale()].nodes} edges={flowDiagramData[getContentLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getContentLocale()].label} labels={comparisonTableData[getContentLocale()].labels} columns={comparisonTableData[getContentLocale()].columns} rows={comparisonTableData[getContentLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getContentLocale()].label} labels={pivotTableData[getContentLocale()].labels} data={pivotTableData[getContentLocale()].data} rows={pivotTableData[getContentLocale()].rows} columns={pivotTableData[getContentLocale()].columns} valueField={pivotTableData[getContentLocale()].valueField} locale={pivotTableData[getContentLocale()].locale} /></Match>
+      <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getContentLocale()].label} labels={activityFeedData[getContentLocale()].labels} items={activityFeedData[getContentLocale()].items} filterable typeLabels={activityFeedData[getContentLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getContentLocale()].label} labels={seatMapData[getContentLocale()].labels} stageLabel={seatMapData[getContentLocale()].stageLabel} items={seatMapData[getContentLocale()].items} defaultSelectedIds={['a1']} /></Match>
+      <Match when={props.kind === 'json-viewer'}><JsonViewer label="Solid API response" value={sampleJsonPayload} defaultExpandDepth={2} /></Match>
+      <Match when={props.kind === 'log-viewer'}><LogViewer label="Solid server logs" entries={sampleLogEntries} /></Match>
+      <Match when={props.kind === 'code-block'}><CodeBlock label="Solid code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" /></Match>
+      <Match when={props.kind === 'markdown-viewer'}><MarkdownViewer label="Solid safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab /></Match>
+      <Match when={props.kind === 'formula-viewer'}><FormulaViewer label="Solid quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle /></Match>
+      <Match when={props.kind === 'expandable-text'}><ExpandableText label="Solid syllabus" text={sampleLongTextEn} maxChars={140} /></Match>
+      <Match when={props.kind === 'event-calendar'}><EventCalendarDemo /></Match>
+      <Match when={props.kind === 'timetable'}><TimetableDemo /></Match>
+      <Match when={props.kind === 'agenda-list'}><AgendaListDemo /></Match>
+      <Match when={props.kind === 'gantt-chart'}><GanttChartDemo /></Match>
+      <Match when={props.kind === 'resource-planner'}><ResourcePlannerDemo /></Match>
+      <Match when={props.kind === 'month-picker'}><MonthPickerDemo /></Match>
+      <Match when={props.kind === 'week-picker'}><WeekPickerDemo /></Match>
+      <Match when={props.kind === 'duration-field'}><DurationFieldDemo /></Match>
+      <Match when={props.kind === 'working-hours'}><WorkingHoursDemo /></Match>
+      <Match when={props.kind === 'repeat-rule'}><RepeatRuleDemo /></Match>
     </Switch>
   )
 }
@@ -1418,6 +1694,63 @@ function VisuallyHiddenDemo() {
     <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center' }}>
       <VisuallyHidden focusable><a href="#solid-skip">Skip to Solid demo</a></VisuallyHidden>
       <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
+  )
+}
+
+function MonthPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.month.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <MonthPicker name="month" label={`Solid: ${ex.month.label}`} locale={ex.locale} labels={ex.month.labels} value={value()} min={ex.month.min} max={ex.month.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Value: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function WeekPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.week.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <WeekPicker name="week" label={`Solid: ${ex.week.label}`} locale={ex.locale} labels={ex.week.labels} value={value()} min={ex.week.min} max={ex.week.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Week: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function DurationFieldDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.duration.defaultValue)
+  const [minutes, setMinutes] = createSignal<number | null>(90)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <DurationField name="duration" minutesName="minutes" label={`Solid: ${ex.duration.label}`} labels={ex.duration.labels} value={value()} step={ex.duration.step} clearable onValueChange={(next, mins) => { setValue(next); setMinutes(mins) }} />
+      <output aria-live="polite">ISO: {value() || '—'} · min: {minutes() ?? '—'}</output>
+    </div>
+  )
+}
+
+function WorkingHoursDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.workingHours.defaultValue)
+  const openDays = () => Object.values(value()).filter(day => !day.closed).length
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '36rem' }}>
+      <WorkingHours name="hours" label={`Solid: ${ex.workingHours.label}`} locale={ex.locale} labels={ex.workingHours.labels} value={value()} onValueChange={setValue} />
+      <output aria-live="polite">Open days: {openDays()} / 7</output>
+    </div>
+  )
+}
+
+function RepeatRuleDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.repeatRule.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '34rem' }}>
+      <RepeatRule name="rrule" label={`Solid: ${ex.repeatRule.label}`} locale={ex.locale} startDate={ex.repeatRule.startDate} value={value()} onValueChange={setValue} />
+      <output aria-live="polite">RRULE: {value()}</output>
     </div>
   )
 }

@@ -1,9 +1,10 @@
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [vue(), vueManifestPlugin(import.meta.dirname)],
   resolve: {
     alias: [
       { find: /^@umstack\/core\/css\/(.+)$/, replacement: resolve(import.meta.dirname, '../core/src/css/$1.css') },

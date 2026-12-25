@@ -1,5 +1,5 @@
 import { withFrameworkSelector, type FrameworkLoaders } from './framework-preview'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const loaders: FrameworkLoaders<string> = {
   React: async () => (await import('./react-application-examples')).mount,
@@ -20,6 +20,6 @@ const loaders: FrameworkLoaders<string> = {
 
 export function withFrameworkPreview(base: (container: HTMLElement) => void | (() => void), kind: string) {
   return withFrameworkSelector(base, kind, loaders, () => ({
-    heading: getLocale() === 'uk' ? 'Адаптер фреймворку' : 'Framework adapter',
+    heading: getContentLocale() === 'uk' ? 'Адаптер фреймворку' : 'Framework adapter',
   }))
 }

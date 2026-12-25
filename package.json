@@ -12,6 +12,8 @@
     "check:csp": "node scripts/check-csp.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
+    "build:examples": "node scripts/build-examples.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",
     "check:unused": "knip --no-progress",
     "css:scales": "node scripts/generate-css-scales.mjs",

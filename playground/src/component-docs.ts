@@ -1,5 +1,11 @@
 import type { FrameworkId } from './framework-preference'
 
+export interface GuideFile {
+  readonly path: string
+  readonly language: string
+  readonly code: string
+}
+
 export interface ParsedFrameworkGuide {
   readonly framework: FrameworkId
   readonly language: string
@@ -8,6 +14,8 @@ export interface ParsedFrameworkGuide {
   readonly fallback: boolean
   readonly registerWeb: boolean
   readonly vueCustomElement: boolean
+  /** Files that the example imports. The person who copies the example needs all of them. */
+  readonly files?: readonly GuideFile[]
 }
 
 const DOC_SLUG_ALIASES: Record<string, string | null> = {
@@ -30,6 +38,16 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   icons: null,
   'native-tokens': null,
   'email-styles': null,
+  'nextjs-guide': null,
+  'nuxt-module': null,
+  'sveltekit-guide': null,
+  'angular-ng-add': null,
+  'aspnet-razor-guide': null,
+  'astro-guide': null,
+  'cdn-standalone': null,
+  'tanstack-form-recipe': null,
+  'angular-signal-forms-recipe': null,
+  'html-form-participation': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -55,6 +73,16 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   icons: null,
   'native-tokens': null,
   'email-styles': null,
+  'nextjs-guide': null,
+  'nuxt-module': './nuxt',
+  'sveltekit-guide': null,
+  'angular-ng-add': null,
+  'aspnet-razor-guide': null,
+  'astro-guide': null,
+  'cdn-standalone': null,
+  'tanstack-form-recipe': null,
+  'angular-signal-forms-recipe': null,
+  'html-form-participation': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {
@@ -68,11 +96,19 @@ const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {
 }
 
 export function resolveDocSlug(slug: string): string | null {
+  if (slug.startsWith('screen-')) return null
   if (slug in DOC_SLUG_ALIASES) return DOC_SLUG_ALIASES[slug] ?? null
   return slug
 }
 
+/** Finds the catalog page of `docs/components/<docSlug>/`, or null when no page shows it. */
+export function componentSlugForDoc(docSlug: string, hasComponent: (slug: string) => boolean): string | null {
+  if (hasComponent(docSlug)) return docSlug
+  return Object.keys(DOC_SLUG_ALIASES).find(slug => DOC_SLUG_ALIASES[slug] === docSlug && hasComponent(slug)) ?? null
+}
+
 export function resolveExportSubpath(slug: string): string | null {
+  if (slug.startsWith('screen-')) return null
   if (slug in SUBPATH_ALIASES) return SUBPATH_ALIASES[slug] ?? null
   return `./${slug}`
 }

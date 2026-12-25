@@ -18,7 +18,8 @@ async function mountReact(root: HTMLElement, scene: Scene) {
 
 async function mountWeb(root: HTMLElement, scene: Scene) {
   await import('@umstack/web')
-  root.innerHTML = scene.web
+  if (typeof scene.web === 'string') root.innerHTML = scene.web
+  else scene.web(root)
 }
 
 async function mountAngular(root: HTMLElement, load: () => Promise<AngularScene>) {

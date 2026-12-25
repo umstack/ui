@@ -2,6 +2,7 @@ import { acceptsSelection } from './activation.js'
 import { findScrollContainer, guardCoveredFocus } from './focus-clearance.js'
 import { createMediaQuery } from './media-query.js'
 import { syncSidebarNavTitles } from './sidebar-nav.js'
+import { tabbableElements } from './tab-stops.js'
 
 export interface AppFrameLabels {
   skipToContent: string
@@ -56,7 +57,6 @@ export function resolveAppFrameLabels(labels?: Partial<AppFrameLabels>): AppFram
 
 /** Below this width `app-frame.css` turns the side menu into a drawer. */
 const phoneQuery = '(max-width: 768px)'
-const focusableSelector = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])'
 
 /**
  * Owns the phone menu of AppFrame (focus kept inside and given back, Escape, links that close it),
@@ -149,8 +149,8 @@ export class AppFrameController {
 
   /** Controls of the drawer, the close button first. The button that folds the side menu is not shown there. */
   private focusable(): HTMLElement[] {
-    const controls = [...this.sidebar?.querySelectorAll<HTMLElement>(focusableSelector) ?? []]
-      .filter(control => !control.closest('[hidden], .app-frame-sidebar-toggle') && control.checkVisibility?.() !== false)
+    const { sidebar } = this
+    const controls = sidebar ? tabbableElements(sidebar, control => !control.closest('.app-frame-sidebar-toggle')) : []
     const close = controls.findIndex(control => control.matches('.app-frame-drawer-close'))
     return close > 0 ? [...controls.splice(close, 1), ...controls] : controls
   }

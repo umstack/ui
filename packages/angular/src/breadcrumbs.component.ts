@@ -1,4 +1,5 @@
 import '@umstack/core/css/breadcrumbs'
+import { NgTemplateOutlet } from '@angular/common'
 import {
   afterRenderEffect,
   Component,
@@ -90,6 +91,7 @@ export class UmBreadcrumbs {
 @Component({
   selector: 'um-breadcrumb-item',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     style: 'display: contents',
@@ -103,13 +105,15 @@ export class UmBreadcrumbs {
       <ng-content select="[startContent]" />
       @if (href() && !isCurrent()) {
         <a class="breadcrumb-link" [href]="href()">
-          <ng-content />
+          <ng-container [ngTemplateOutlet]="label" />
         </a>
       } @else {
         <span>
-          <ng-content />
+          <ng-container [ngTemplateOutlet]="label" />
         </span>
       }
+      <!-- Angular fills only one default slot, so the link and the plain text share it. -->
+      <ng-template #label><ng-content /></ng-template>
       <ng-content select="[endContent]" />
       @if (!isCurrent()) {
         <span class="breadcrumb-separator" aria-hidden="true">

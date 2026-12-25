@@ -110,10 +110,10 @@
       padding-block: calc(0.25rem * var(--um-density-space-y));
     }
     @scope (.accordion) to (:scope .accordion, :scope [data-um-scope-stop]) {
-      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-trigger {
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) :is([data-density], [data-density] *).accordion-trigger {
         padding-block: calc(1rem * var(--um-density-space-y));
       }
-      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-content {
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) :is([data-density], [data-density] *).accordion-content {
         padding-block: calc(0.5rem * var(--um-density-space-y));
       }
     }
@@ -288,6 +288,22 @@
     }
     &.breadcrumb-separator {
       padding-inline: 0.125rem;
+    }
+    &.breadcrumb-ellipsis {
+      padding-inline: calc(0.375rem * var(--um-density-space-x));
+    }
+    &.breadcrumb-overflow-menu {
+      gap: 0.125rem;
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.breadcrumb-overflow-item {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.breadcrumb-overflow-item {
+        min-block-size: 2.75rem;
+      }
     }
     /* button.css */
     &.btn {
@@ -1474,6 +1490,24 @@
       padding-block: calc(0.25rem * var(--um-density-space-y));
       padding-inline-start: 0.75rem;
     }
+    &.sidebar-nav-toggle {
+      padding: 0.375rem;
+    }
+    &.sidebar-nav[data-collapsed="true"] {
+      & .sidebar-nav-title {
+        padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+      }
+      & .sidebar-nav-items {
+        padding-inline-start: 0;
+      }
+      & .nav-link {
+        padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+        gap: 0;
+      }
+      & .nav-link-label, & .nav-link-end {
+        padding: 0 0;
+      }
+    }
     /* command-palette.css */
     &.command-palette-header {
       gap: calc(0.75rem * var(--um-density-scale));
@@ -1964,6 +1998,342 @@
     &.um-search-mark {
       padding-inline: 0.0625rem;
     }
+    /* app-frame.css */
+    &.app-frame-skip {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.app-frame-header {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+      padding-inline: calc(1rem * var(--um-density-space-x));
+    }
+    &.app-frame-header-content {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.app-frame-menu-toggle, &.app-frame-sidebar-toggle, &.app-frame-drawer-close {
+      padding: 0.375rem;
+    }
+    &.app-frame-sidebar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.app-frame-sidebar-bar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.app-frame-main {
+      padding: var(--app-frame-main-padding, 1.25rem) var(--app-frame-main-padding, 1.25rem);
+    }
+    @media not all and (max-width: 768px) {
+      .app-frame[data-sidebar-collapsed="true"] &.app-frame-sidebar {
+        padding-inline: calc(0.5rem * var(--um-density-space-x));
+        & .nav-link {
+          padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+          gap: 0;
+        }
+        & .sidebar-nav-title {
+          padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+        }
+        & .sidebar-nav-items {
+          padding-inline-start: 0;
+        }
+        & .nav-link-label, & .nav-link-end {
+          padding: 0 0;
+        }
+      }
+    }
+    @media (max-width: 768px) {
+      .app-frame[data-mobile-open="true"] &.app-frame-backdrop {
+        padding: 0 0;
+      }
+    }
+    /* bottom-nav.css */
+    &.bottom-nav {
+      padding-block-end: env(safe-area-inset-bottom, 0px);
+    }
+    &.bottom-nav-list {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.bottom-nav-item {
+      gap: 0.1875rem;
+      min-block-size: max(1.5rem, 3.25rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.bottom-nav-badge {
+      padding-inline: calc(0.25rem * var(--um-density-space-x));
+    }
+    &.bottom-nav-sr {
+      padding: 0 0;
+    }
+    /* page-header.css */
+    &.page-header {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding-block: calc(1rem * var(--um-density-space-y)) 0;
+      &[data-has-tabs="false"] {
+        padding-block-end: calc(1rem * var(--um-density-space-y));
+      }
+    }
+    &.page-header-top {
+      gap: calc(0.5rem * var(--um-density-scale)) calc(0.75rem * var(--um-density-scale));
+    }
+    &.page-header-back {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding-inline: calc(0.375rem * var(--um-density-space-x));
+    }
+    &.page-header-breadcrumbs {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.page-header-crumb {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.page-header-row {
+      gap: calc(0.75rem * var(--um-density-scale)) calc(1rem * var(--um-density-scale));
+    }
+    &.page-header-heading {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.page-header-title-row {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.page-header-actions {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.page-header-tabs {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.page-header-tab {
+      gap: calc(0.375rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2.5rem * var(--um-density-control-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.page-header-tab-badge {
+      padding-inline: calc(0.375rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.page-header-back, &.page-header-crumb-link, &.page-header-tab {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* tab-bar.css */
+    &.tab-bar {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.tab-bar-list {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.tab-bar-tab {
+      gap: calc(0.375rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.tab-bar-badge {
+      padding-inline: calc(0.3rem * var(--um-density-space-x));
+    }
+    &.tab-bar-close, &.tab-bar-add, &.tab-bar-more-trigger, &.tab-bar-move-btn {
+      min-inline-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      padding: 0.25rem;
+    }
+    &.tab-bar-close-current:not(:focus) {
+      padding: 0 0;
+    }
+    &.tab-bar-more-trigger {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding-inline: calc(0.625rem * var(--um-density-space-x));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+    }
+    &.tab-bar-more-menu {
+      gap: 0.125rem;
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.tab-bar-more-row {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.tab-bar-more-item {
+      gap: calc(0.5rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.tab-bar-tab, &.tab-bar-close, &.tab-bar-add, &.tab-bar-more-trigger, &.tab-bar-more-item, &.tab-bar-move-btn {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* table-of-contents.css */
+    &.toc {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.toc-list {
+      padding: 0 0;
+    }
+    &.toc-link {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline-end: 0.5rem;
+      padding-inline-start: 0.875rem;
+      &[data-depth="1"] {
+        padding-inline-start: 1.625rem;
+      }
+      &[data-depth="2"] {
+        padding-inline-start: 2.375rem;
+      }
+      &[data-depth="3"] {
+        padding-inline-start: 3.125rem;
+      }
+    }
+    /* account-switcher.css */
+    &.account-switcher-trigger {
+      gap: calc(0.625rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2.5rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.account-switcher-panel {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.account-switcher-search {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.account-switcher-group {
+      gap: 0.125rem;
+    }
+    &.account-switcher-group-label {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.account-switcher-option, &.account-switcher-action {
+      gap: calc(0.5rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.account-switcher-badge {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.account-switcher-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.account-switcher-actions {
+      gap: 0.125rem;
+      padding-block-start: calc(0.375rem * var(--um-density-space-y));
+    }
+    @media (pointer: coarse) {
+      &.account-switcher-trigger, &.account-switcher-option, &.account-switcher-action, &.account-switcher-search {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* mega-menu.css */
+    &.mega-menu-bar {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.mega-menu-trigger, &.mega-menu-top-link {
+      gap: calc(0.375rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2.5rem * var(--um-density-control-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.mega-menu-panel {
+      gap: calc(1rem * var(--um-density-scale));
+      padding: calc(1.25rem * var(--um-density-space-y)) calc(1.25rem * var(--um-density-space-x));
+    }
+    &.mega-menu-grid {
+      gap: calc(1.25rem * var(--um-density-scale));
+    }
+    &.mega-menu-column {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.mega-menu-column-heading {
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.mega-menu-links {
+      gap: 0.125rem;
+      padding: 0 0;
+    }
+    &.mega-menu-link {
+      gap: 0.125rem;
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.mega-menu-link-title {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.mega-menu-link-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.mega-menu-featured {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.mega-menu-footer {
+      gap: calc(0.75rem * var(--um-density-scale)) calc(1.25rem * var(--um-density-scale));
+      padding-block-start: calc(0.75rem * var(--um-density-space-y));
+    }
+    @media (pointer: coarse) {
+      &.mega-menu-trigger, &.mega-menu-top-link, &.mega-menu-link {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* help-panel.css */
+    &.help-panel {
+      gap: calc(0.875rem * var(--um-density-scale));
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.help-panel-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.help-panel-title-wrap {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.help-panel-close {
+      padding: 0.25rem;
+    }
+    &.help-panel-controls {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.help-panel-search {
+      min-block-size: max(1.5rem, 2.25rem * var(--um-density-control-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.help-panel-scope {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.1875rem 0.1875rem;
+    }
+    &.help-panel-scope-btn {
+      min-block-size: max(1.5rem, 1.875rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.help-panel-articles {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.help-panel-article-summary {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.help-panel-article-body {
+      padding: 0 calc(0.625rem * var(--um-density-space-x)) calc(0.625rem * var(--um-density-space-y));
+    }
+    &.help-panel-links {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.help-panel-shortcuts {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.help-panel-shortcut {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.help-panel-kbd {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.help-panel-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) 0;
+    }
+    @media (pointer: coarse) {
+      &.help-panel-close, &.help-panel-search, &.help-panel-scope-btn, &.help-panel-article-summary, &.help-panel-link {
+        min-block-size: 2.75rem;
+      }
+    }
     /* overflow-list.css */
     &.overflow-list-track {
       gap: var(--overflow-list-gap, 0.5rem);
@@ -2241,6 +2611,1072 @@
     }
     @media (pointer: coarse) {
       &.video-player-btn, &.video-player-track-select, &.video-player-speed, &.video-player-cue-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* org-chart.css */
+    &.org-chart {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.org-chart-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.org-chart-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.375rem * var(--um-density-space-y));
+      padding-inline: calc(0.75rem * var(--um-density-space-x)) calc(2.25rem * var(--um-density-space-x));
+    }
+    &.org-chart-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.org-chart-action {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.org-chart-stage {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.org-chart-tree, &.org-chart-children {
+      padding: 0 0;
+    }
+    &.org-chart-stage[data-orientation="vertical"] {
+      & .org-chart-branch {
+        padding-block-start: var(--org-chart-gap, unset);
+        padding-inline: calc(0.5rem * var(--um-density-space-x));
+      }
+      & .org-chart-tree > .org-chart-branch {
+        padding-block-start: 0;
+      }
+      & .org-chart-children {
+        padding-block-start: var(--org-chart-gap, unset);
+      }
+    }
+    &.org-chart-stage[data-orientation="horizontal"] {
+      & .org-chart-tree, & .org-chart-children {
+        gap: calc(0.75rem * var(--um-density-scale));
+      }
+      & .org-chart-branch {
+        gap: var(--org-chart-gap, unset);
+      }
+      & .org-chart-children {
+        padding-inline-start: var(--org-chart-gap, unset);
+      }
+    }
+    &.org-chart-node {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.org-chart-card-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.org-chart-badge {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.org-chart-toggle {
+      padding: 0.125rem 0.5rem;
+    }
+    &.org-chart-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    /* flow-diagram.css */
+    &.flow-diagram {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-summary {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block-end: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.flow-diagram-cycle-warning {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-stage {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+    }
+    &.flow-diagram-stages {
+      gap: calc(1.5rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    .flow-diagram-stage[data-orientation="vertical"] &.flow-diagram-stages {
+      gap: calc(1.25rem * var(--um-density-scale));
+    }
+    &.flow-diagram-stage-col {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.flow-diagram-lane {
+      gap: calc(0.625rem * var(--um-density-scale));
+    }
+    &.flow-diagram-node {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-node-top {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.flow-diagram-badge {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-edges {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.flow-diagram-edge-pill {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-details {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-details-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.flow-diagram-details-links {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.flow-diagram-jump {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.flow-diagram-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    /* comparison-table.css */
+    &.comparison-table-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale)) calc(1rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.comparison-table-diff-toggle {
+      padding: 0.25rem 0.75rem;
+    }
+    &.comparison-table-th {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comparison-table-col-header {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.comparison-table-col-title-row {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.comparison-table-badge {
+      padding: 0.0625rem calc(0.4375rem * var(--um-density-space-x));
+    }
+    &.comparison-table-cta {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comparison-table-group-cell {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comparison-table-group-toggle {
+      gap: 0.375rem;
+      padding: 0.125rem 0.375rem;
+    }
+    &.comparison-table-feature-cell {
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comparison-table-cell {
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comparison-table-value {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.comparison-table-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    /* pivot-table.css */
+    &.pivot-table-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale)) calc(1rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.pivot-table-controls {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.pivot-table-agg-select {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.pivot-table-th {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.pivot-table-sort {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.pivot-table-row-header {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.pivot-table-row-label {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.pivot-table-expand {
+      padding: 0 0;
+    }
+    &.pivot-table-cell {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.pivot-table-cell-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    .pivot-table-spacer &:is(td) {
+      padding: 0 0;
+    }
+    &.pivot-table-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.pivot-table-agg-select, &.pivot-table-expand, &.pivot-table-cell-btn {
+        min-block-size: 2.25rem;
+        min-inline-size: 2.25rem;
+      }
+    }
+    &.pivot-table-wrapper[data-virtualized="true"] {
+      & .pivot-table-row :is(.pivot-table-row-header, .pivot-table-cell) {
+        padding-block: 0;
+      }
+      & :is(.pivot-table-expand, .pivot-table-cell-btn) {
+        block-size: 1.375rem;
+        min-block-size: 0;
+        padding-block: 0;
+      }
+    }
+    /* comment-thread.css */
+    &.comment-thread {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.comment-thread-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block-end: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.comment-thread-header-meta, &.comment-thread-header-actions {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.comment-thread-resolved-badge {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.comment-thread-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.comment-thread-list, &.comment-thread-replies {
+      gap: calc(0.625rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.comment-thread-replies {
+      padding-inline-start: 1rem;
+    }
+    .comment-thread-item[data-depth="4"] > &.comment-thread-replies {
+      padding-inline-start: 0;
+    }
+    &.comment-thread-card {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comment-thread-meta {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.comment-thread-role {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.comment-thread-actions {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.comment-thread-action {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.comment-thread-form {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.comment-thread-root-form {
+      padding-block-start: calc(0.75rem * var(--um-density-space-y));
+    }
+    &.comment-thread-input {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.comment-thread-form-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.comment-thread-submit {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.comment-thread-empty {
+      padding: calc(1rem * var(--um-density-space-y)) 0;
+    }
+    @media (pointer: coarse) {
+      &.comment-thread-btn, &.comment-thread-action, &.comment-thread-submit {
+        min-block-size: 2.5rem;
+      }
+    }
+    /* activity-feed.css */
+    &.activity-feed {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.activity-feed-filters {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding-block-end: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.activity-feed-filter {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.activity-feed-list {
+      padding: 0 0;
+    }
+    &.activity-feed-item {
+      padding-block-end: calc(1.125rem * var(--um-density-space-y));
+      padding-inline-start: 1.75rem;
+      &:last-child {
+        padding-block-end: 0;
+      }
+    }
+    &.activity-feed-content {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.activity-feed-headline {
+      gap: calc(0.375rem * var(--um-density-scale)) calc(0.5rem * var(--um-density-scale));
+    }
+    &.activity-feed-count-badge {
+      padding: 0 calc(0.375rem * var(--um-density-space-x));
+    }
+    &.activity-feed-expand {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.activity-feed-sublist {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.activity-feed-subitem {
+      gap: calc(0.25rem * var(--um-density-scale)) calc(0.5rem * var(--um-density-scale));
+    }
+    &.activity-feed-more {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.activity-feed-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    /* seat-map.css */
+    &.seat-map {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.seat-map-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block-end: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.seat-map-controls {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.seat-map-tool {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.seat-map-legend {
+      gap: calc(0.5rem * var(--um-density-scale)) calc(1rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.seat-map-legend-item {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.seat-map-stage {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.seat-map-viewport {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.seat-map-front {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.seat-map-zone {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.seat-map-item {
+      gap: 0.0625rem;
+      padding: 0.125rem 0.125rem;
+    }
+    &.seat-map-validity {
+      padding: 0 0;
+    }
+    &.seat-map-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1.5rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.seat-map-tool {
+        min-inline-size: 2.5rem;
+        min-block-size: 2.5rem;
+      }
+    }
+    /* json-viewer.css */
+    &.json-viewer-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.625rem * var(--um-density-space-x)) calc(2rem * var(--um-density-space-x));
+    }
+    &.json-viewer-actions {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.json-viewer-action {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.json-viewer-body {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.json-viewer-node {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding-block: 0.125rem;
+      padding-inline-start: calc(0.5rem + var(--json-depth, 0) * 1.125rem);
+      padding-inline-end: 0.75rem;
+    }
+    &.json-viewer-error {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-truncated {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.json-viewer-action, &.json-viewer-search-input, &.json-viewer-node {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* log-viewer.css */
+    &.log-viewer-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.log-viewer-levels {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: 0.25rem 0.625rem;
+    }
+    &.log-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.625rem * var(--um-density-space-x)) calc(2rem * var(--um-density-space-x));
+    }
+    &.log-viewer-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.log-viewer-row {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.log-viewer-line {
+      column-gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.log-viewer-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.log-viewer-mark {
+      padding-inline: 0.125rem;
+    }
+    &.log-viewer-details-toggle {
+      padding: 0.125rem 0.5rem;
+    }
+    &.log-viewer-details {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.log-viewer-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle, &.log-viewer-search-input {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* code-block.css */
+    &.code-block-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.4375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.code-block-meta {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.code-block-language {
+      padding: 0.0625rem calc(0.4375rem * var(--um-density-space-x));
+    }
+    &.code-block-copy {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.code-block-viewport {
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.code-block-line {
+      padding-inline: calc(0.75rem * var(--um-density-space-x));
+      &[data-marked="true"] {
+        padding-inline-start: calc(0.75rem - 3px);
+      }
+    }
+    /* markdown-viewer.css */
+    &.markdown-viewer-body {
+      & h1 {
+        padding-block-end: 0.3em;
+      }
+      & h2 {
+        padding-block-end: 0.25em;
+      }
+    }
+    &.markdown-viewer-list {
+      padding-inline-start: 1.5rem;
+    }
+    &.markdown-viewer-blockquote {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(1rem * var(--um-density-space-x)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-inline-code {
+      padding: 0.1em 0.35em;
+    }
+    &.markdown-viewer-table {
+      & th, & td {
+        padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+      }
+    }
+    &.markdown-viewer-code-bar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-code-copy {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-pre {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-message {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    /* formula-viewer.css */
+    &.formula-viewer {
+      &[data-display="block"] {
+        gap: calc(0.5rem * var(--um-density-scale));
+        padding: calc(0.875rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+      }
+    }
+    &.formula-viewer-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding-block-start: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.formula-viewer-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.formula-viewer-source {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.formula-viewer-fallback {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.formula-viewer-btn {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* expandable-text.css */
+    &.expandable-text-toggle {
+      padding: 0.125rem 0.5rem;
+    }
+    /* event-calendar.css */
+    &.event-calendar {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.event-calendar-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.event-calendar-nav, &.event-calendar-views {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.event-calendar-nav-btn, &.event-calendar-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.event-calendar-week-number {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-weekday {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-cell {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-number {
+      padding: 0 calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-day-events {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.event-calendar-more {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-col-head {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-col-head-btn {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.event-calendar-allday-label {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-allday-tracks {
+      row-gap: calc(0.25rem * var(--um-density-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+    }
+    &.event-calendar-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.event-calendar-hour-label {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-preview {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.event-calendar-event {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.125rem calc(0.25rem * var(--um-density-space-x));
+    }
+    &.event-calendar-event-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0.125rem 0.125rem;
+    }
+    &.event-calendar-event-controls {
+      gap: 0.125rem;
+    }
+    &.event-calendar-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.event-calendar-control, &.event-calendar-nav-btn, &.event-calendar-view-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* timetable.css */
+    &.timetable {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.timetable-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.timetable-filter-label {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.timetable-select {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-corner, &.timetable-day-header {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-period-header {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.timetable-cell {
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.timetable-cell-entries {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.timetable-entry {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.timetable-entry-btn {
+      gap: 0.125rem;
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.timetable-continued {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.timetable-days, &.timetable-lessons {
+      padding: 0 0;
+    }
+    &.timetable-days {
+      gap: calc(1rem * var(--um-density-scale));
+    }
+    &.timetable-day {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.timetable-day-heading {
+      padding-block-end: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.timetable-lesson {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.timetable-conflict-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.timetable-entry-controls {
+      gap: 0.125rem;
+    }
+    &.timetable-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.timetable-control, &.timetable-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* agenda-list.css */
+    &.agenda-list-empty, &.agenda-list-day-empty {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.agenda-list-days {
+      gap: calc(1rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.agenda-list-day {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.agenda-list-day-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block-end: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.agenda-list-day-heading {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.agenda-list-today-badge {
+      padding: 0.0625rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.agenda-list-items {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: 0 0;
+    }
+    &.agenda-list-item {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.agenda-list-item-btn {
+      gap: calc(0.75rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.agenda-list-item-body {
+      gap: 0.125rem;
+    }
+    &.agenda-list-item-actions {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.agenda-list-shift-btn {
+      min-inline-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.agenda-list-shift-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* gantt-chart.css */
+    &.gantt-chart {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.gantt-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.gantt-scales {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.gantt-scale-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.gantt-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.gantt-col-task {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.gantt-tick {
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.gantt-task-info {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.gantt-task-title {
+      padding: 0 0;
+    }
+    &.gantt-row-controls {
+      gap: 0.125rem;
+    }
+    &.gantt-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.gantt-bar {
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.gantt-milestone {
+      padding-inline: 0;
+    }
+    @media (pointer: coarse) {
+      &.gantt-control, &.gantt-scale-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* resource-planner.css */
+    &.resource-planner {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.planner-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.planner-nav, &.planner-controls, &.planner-views {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.planner-filter-label {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.planner-group-select {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.planner-nav-btn, &.planner-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.planner-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
+    &.planner-resource-head, &.planner-resource-cell {
+      gap: 0.125rem;
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.planner-conflict-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-slot-head {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-allocation {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.planner-allocation-btn {
+      column-gap: calc(0.375rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    &.planner-allocation-conflict {
+      padding: 0.0625rem calc(0.25rem * var(--um-density-space-x));
+    }
+    &.planner-allocation-controls {
+      gap: 0.125rem;
+    }
+    &.planner-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.planner-control, &.planner-nav-btn, &.planner-view-btn, &.planner-group-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* month-picker.css */
+    &.month-picker {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.month-picker-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.month-picker-year {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    .month-picker-grid &:is(td) {
+      padding: 0 0;
+    }
+    &.month-picker-cell {
+      padding-block: calc(0.375rem * var(--um-density-space-y));
+      padding-inline: calc(0.25rem * var(--um-density-space-x));
+    }
+    &.month-picker-clear {
+      padding-block: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+    &.month-picker-proxy {
+      padding: 0 0;
+    }
+    /* week-picker.css */
+    &.week-picker {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.week-picker-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.week-picker-nav, &.week-picker-week-btn, &.week-picker-day, &.week-picker-clear {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+    }
+    .week-picker-grid &:is(th) {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+    }
+    .week-picker-grid &:is(td) {
+      padding: 0 0;
+    }
+    &.week-picker-week-col {
+      padding-inline-end: 0.125rem;
+    }
+    &.week-picker-footer {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.week-picker-clear {
+      padding-block: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+    &.week-picker-proxy {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.week-picker-day, &.week-picker-week-btn, &.week-picker-nav, &.week-picker-clear {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* duration-field.css */
+    &.duration-field-segments {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.duration-field-part {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-density-control-scale));
+      padding-block: 0.125rem;
+      padding-inline: calc(0.25rem * var(--um-density-space-x));
+    }
+    &.duration-field-helper {
+      padding-block-start: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.25rem * var(--um-density-space-x));
+    }
+    &.duration-field-proxy {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.duration-field-part {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* working-hours.css */
+    &.working-hours {
+      gap: calc(0.625rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.working-hours-days {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.working-hours-day {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.working-hours-day-head {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.working-hours-closed-toggle {
+      gap: 0.375rem;
+    }
+    &.working-hours-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.working-hours-shifts {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.working-hours-shift-row {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.working-hours-time {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.working-hours-badge {
+      padding-block: 0.125rem;
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.working-hours-break {
+      padding-inline-start: 0.25rem;
+    }
+    &.working-hours-btn {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+    }
+    &.working-hours-copy-panel {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.625rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.working-hours-copy-presets, &.working-hours-copy-targets, &.working-hours-copy-footer {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.working-hours-copy-option {
+      gap: calc(0.25rem * var(--um-density-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-density-control-scale));
+    }
+    &.working-hours-proxy {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.working-hours-btn, &.working-hours-closed-toggle, &.working-hours-copy-option {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* repeat-rule.css */
+    &.repeat-rule {
+      gap: calc(0.75rem * var(--um-density-scale));
+      padding: calc(0.875rem * var(--um-density-space-y)) calc(0.875rem * var(--um-density-space-x));
+    }
+    &.repeat-rule-row {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.repeat-rule-field {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.repeat-rule-select, &.repeat-rule-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.5rem * var(--um-density-space-x));
+    }
+    &.repeat-rule-weekdays {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.repeat-rule-weekday {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-inline: calc(0.375rem * var(--um-density-space-x));
+    }
+    &.repeat-rule-summary {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.repeat-rule-preview-box {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.repeat-rule-preview {
+      padding-inline-start: 1.25rem;
+      gap: 0.125rem;
+    }
+    &.repeat-rule-proxy {
+      padding: 0 0;
+    }
+    @media (pointer: coarse) {
+      &.repeat-rule-select, &.repeat-rule-input {
+        min-block-size: 2.75rem;
+      }
+      &.repeat-rule-weekday {
         min-inline-size: 2.75rem;
         min-block-size: 2.75rem;
       }

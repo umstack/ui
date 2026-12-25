@@ -1,0 +1,74 @@
+@layer components {
+  .expandable-text {
+    --expandable-text-lines: 3;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-medium);
+    line-height: 1.6;
+
+    & [hidden]:not([hidden="until-found"]) { display: none; }
+  }
+
+  .expandable-text-content {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+
+    &[data-clamped="true"] {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--expandable-text-lines);
+      overflow: hidden;
+    }
+  }
+
+  /* The browser can only skip the content of a box, not of a part of a line. */
+  .expandable-text-rest[hidden="until-found"] { display: inline-block; }
+
+  .expandable-text-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-block-start: 0.375rem;
+    min-block-size: 2rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-primary-600);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--um-primary-50);
+      color: var(--um-primary-700);
+    }
+  }
+
+  @media (pointer: coarse) {
+    .expandable-text-toggle { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .expandable-text-toggle {
+      border-color: ButtonText;
+      color: LinkText;
+    }
+  }
+
+  @media print {
+    .expandable-text-content[data-clamped="true"] {
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+    .expandable-text .expandable-text-rest[hidden] { display: inline; content-visibility: visible; }
+    .expandable-text-ellipsis,
+    .expandable-text-toggle { display: none; }
+  }
+}

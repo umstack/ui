@@ -71,4 +71,6 @@ Groups expose a `group` role and a `label` (default “Avatars”). Hidden membe
 </um-avatar-group>
 ```
 
+## Verification boundary
+
 The shared behavior is integrated with Web and Remix. Remaining parity work includes the other adapters, group-wide appearance inheritance, custom count rendering, and additional slot styling controls. This checkpoint does not claim complete HeroUI parity.
