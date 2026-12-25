@@ -2,15 +2,11 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { collectWorkspaceCatalog } from '../../scripts/component-catalog-source.mjs'
 
-const catalog = collectWorkspaceCatalog()
+const { interactiveControls, accentColors } = collectWorkspaceCatalog()
 
 export default defineConfig({
   define: {
-    __UMSTACK_OXLINT_CATALOG__: JSON.stringify({
-      components: catalog.components,
-      interactiveControls: catalog.interactiveControls,
-      themeTokens: catalog.themeTokens,
-    }),
+    __UMSTACK_OXLINT_CATALOG__: JSON.stringify({ interactiveControls, accentColors }),
   },
   build: {
     lib: {

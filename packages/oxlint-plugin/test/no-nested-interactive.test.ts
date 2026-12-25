@@ -1,7 +1,7 @@
 import { file, testRule } from './support.ts'
 
 const nested = [{ messageId: 'nested' }]
-const react = (jsx: string) => file('react', 'Button, ButtonGroup, CopyButton, Link, NavLink, ToggleButton, Stack, Tooltip, Card, Modal', jsx)
+const react = (jsx: string, extra = '') => file('react', 'Button, ButtonGroup, CopyButton, Link, NavLink, ToggleButton, Stack, Tooltip, Card, Modal, Checkbox, Dropdown, Popover', jsx, extra)
 
 testRule('no-nested-interactive', {
   valid: [
@@ -13,6 +13,14 @@ testRule('no-nested-interactive', {
     { name: 'button inside callback prop', code: react(`<Button onClick={() => render(<Button>Modal</Button>)}>Open</Button>`) },
     { name: 'button inside Modal nested in JSX', code: react(`<Link href="/"><Modal open><Button>Close</Button></Modal></Link>`) },
     { name: 'plain span inside Link', code: react(`<Link href="/courses"><span>Courses</span></Link>`) },
+    { name: 'a foreign component may render elsewhere', code: react(`<Button><Portal><Button>Close</Button></Portal></Button>`, `import { Portal } from 'other-ui'`) },
+    { name: 'a custom element may render elsewhere', code: react(`<Link href="/a"><app-layer><button>Close</button></app-layer></Link>`) },
+    { name: 'link inside summary', code: react(`<details><summary>Rules <a href="/rules">open</a></summary></details>`) },
+    { name: 'content of a Tooltip', code: react(`<Button><Tooltip content={<Link href="/a">Help</Link>}>Save</Tooltip></Button>`) },
+    { name: 'React uses its Button as the trigger', code: react(`<Popover trigger={<Button>Open</Button>}>Text</Popover>`) },
+    { name: 'React uses a native button as the trigger', code: react(`<Dropdown trigger={wide ? <button>Open</button> : 'Open'} />`) },
+    { name: 'Solid uses any button as the trigger', code: file('solid', 'Popover, ToggleButton', `<Popover trigger={<ToggleButton>Open</ToggleButton>}>Text</Popover>`) },
+    { name: 'text trigger in Remix', code: file('remix', 'Popover', `<Popover trigger={<span>Open</span>}><button>Close</button></Popover>`) },
   ],
   invalid: [
     { name: 'Button inside Button', code: react(`<Button><Button>Inner</Button></Button>`), errors: nested },
@@ -26,5 +34,10 @@ testRule('no-nested-interactive', {
     { name: 'native input inside Button', code: react(`<Button><input type="checkbox" />Choose</Button>`), errors: nested },
     { name: 'Remix nested Button in Link', code: file('remix', 'Button, Link', `<Link href="/a"><Button>Click</Button></Link>`), errors: nested },
     { name: 'Solid nested Link in Button', code: file('solid', 'Button, Link', `<Button><Link href="/a">Click</Link></Button>`), errors: nested },
+    { name: 'Checkbox inside Link', code: react(`<Link href="/a"><Checkbox>Done</Checkbox></Link>`), errors: nested },
+    { name: 'trigger inside Button', code: react(`<Button><Dropdown trigger={<Button>More</Button>} /></Button>`), errors: nested },
+    { name: 'React puts another trigger inside its own button', code: react(`<Popover trigger={<Link href="/a">Open</Link>}>Text</Popover>`), errors: nested },
+    { name: 'a Button deeper in the trigger', code: react(`<Popover trigger={<span><Button>Open</Button></span>}>Text</Popover>`), errors: nested },
+    { name: 'Remix puts every trigger inside its own button', code: file('remix', 'Button, Dropdown', `<Dropdown trigger={<Button>Open</Button>} />`), errors: nested },
   ],
 })

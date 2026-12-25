@@ -1,18 +1,13 @@
-interface PluginCatalogData {
-  components: string[]
+interface PluginCatalog {
   interactiveControls: string[]
-  themeTokens: string[]
+  accentColors: Record<string, string>
 }
 
-declare const __UMSTACK_OXLINT_CATALOG__: PluginCatalogData
+/** `vite.config.ts` reads it from the source of the other packages when the plugin is built. */
+declare const __UMSTACK_OXLINT_CATALOG__: PluginCatalog
 
-const data: PluginCatalogData = __UMSTACK_OXLINT_CATALOG__
+/** The umstack components that render a button or a link. */
+export const interactiveControls = new Set(__UMSTACK_OXLINT_CATALOG__.interactiveControls)
 
-/** All public component names read from workspace adapter barrels at build time. */
-export const allUmstackComponents = new Set<string>(data.components)
-
-/** Interactive button and link components derived from workspace exports at build time. */
-export const interactiveUmstackControls = new Set<string>(data.interactiveControls)
-
-/** Available `--um-*` CSS custom property names read from core CSS at build time. */
-export const themeTokenNames = new Set<string>(data.themeTokens)
+/** The accent token that has a color in the light theme, by lowercase hex value. */
+export const accentColors = new Map(Object.entries(__UMSTACK_OXLINT_CATALOG__.accentColors))

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildFigmaTokens } from './figma-tokens.mjs'
 import { readThemeTokens } from './theme-tokens.mjs'
 
 const defaultRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -109,18 +110,18 @@ function readPeerSupport(root) {
   return support
 }
 
-function readColorTokens(root) {
-  const cssFiles = ['theme.css', 'animations.css']
-    .map(file => resolve(root, 'packages/core/src/css', file))
-    .filter(file => existsSync(file))
-    .map(file => readFileSync(file, 'utf8'))
-  if (cssFiles.length === 0) return { tokens: [], light: {}, dark: {} }
-  const { light, dark } = readThemeTokens(cssFiles.join('\n'))
-  return {
-    tokens: [...light.keys()],
-    light: Object.fromEntries(light),
-    dark: Object.fromEntries(dark),
-  }
+function readThemeModes(root) {
+  const css = ['theme.css', 'animations.css'].map(file => readFileSync(resolve(root, 'packages/core/src/css', file), 'utf8'))
+  return readThemeTokens(css.join('\n'))
+}
+
+/** The accent token of each hex color in the light theme. A plain name such as `--um-primary` wins over its step. */
+function readAccentColors(modes) {
+  const { color } = buildFigmaTokens(modes).light
+  const steps = ['', '-50', ...Array.from({ length: 9 }, (_, index) => `-${index + 1}00`)]
+  const accents = ['primary', 'secondary', 'success', 'warning', 'danger']
+  const names = steps.flatMap(step => accents.map(accent => `${accent}${step}`))
+  return Object.fromEntries(names.toReversed().map(name => [color[name].$value.hex.toLowerCase(), `--um-${name}`]))
 }
 
 /**
@@ -182,7 +183,7 @@ export function collectWorkspaceCatalog(root = defaultRoot) {
   const components = [...allNames].sort()
   const interactiveControls = deriveInteractiveControls(components)
   const packages = readPeerSupport(root)
-  const theme = readColorTokens(root)
+  const modes = readThemeModes(root)
 
   return {
     components,
@@ -193,7 +194,7 @@ export function collectWorkspaceCatalog(root = defaultRoot) {
     webTags: Object.fromEntries([...webTags.entries()].sort(([a], [b]) => a.localeCompare(b))),
     angularTags: Object.fromEntries([...angularTags.entries()].sort(([a], [b]) => a.localeCompare(b))),
     packages,
-    themeTokens: theme.tokens,
-    lightTokens: theme.light,
+    themeTokens: [...modes.light.keys()],
+    accentColors: readAccentColors(modes),
   }
 }

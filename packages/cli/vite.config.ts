@@ -4,11 +4,12 @@ import { collectWorkspaceCatalog } from '../../scripts/component-catalog-source.
 import { renderVsCodeSnippetsFile } from '../../scripts/vscode-snippets.mjs'
 
 const catalog = collectWorkspaceCatalog()
+const { adapters, hooks, customElements, packages } = catalog
 const snippetsJson = renderVsCodeSnippetsFile(catalog)
 
 export default defineConfig({
   define: {
-    __UMSTACK_CLI_CATALOG__: JSON.stringify(catalog),
+    __UMSTACK_CLI_CATALOG__: JSON.stringify({ adapters, hooks, customElements, packages }),
     __UMSTACK_VSCODE_SNIPPETS__: JSON.stringify(snippetsJson),
   },
   build: {

@@ -1,82 +1,15 @@
 import type { ESTree, Rule } from '@oxlint/plugins'
-import { themeTokenNames } from '../catalog.js'
-import { attributeName, staticValue, unwrap } from '../jsx.js'
+import { accentColors } from '../catalog.js'
+import { ancestorsOf, attributeName, elementKind, staticValue, unwrap, type ElementKind } from '../jsx.js'
 
-const STYLE_COLOR_PROPERTIES = new Set([
-  'accentColor',
-  'accent-color',
-  'background',
-  'backgroundColor',
-  'background-color',
-  'border',
-  'borderBlock',
-  'border-block',
-  'borderBlockColor',
-  'border-block-color',
-  'borderBlockEnd',
-  'border-block-end',
-  'borderBlockEndColor',
-  'border-block-end-color',
-  'borderBlockStart',
-  'border-block-start',
-  'borderBlockStartColor',
-  'border-block-start-color',
-  'borderBottom',
-  'border-bottom',
-  'borderBottomColor',
-  'border-bottom-color',
-  'borderColor',
-  'border-color',
-  'borderInline',
-  'border-inline',
-  'borderInlineColor',
-  'border-inline-color',
-  'borderInlineEnd',
-  'border-inline-end',
-  'borderInlineEndColor',
-  'border-inline-end-color',
-  'borderInlineStart',
-  'border-inline-start',
-  'borderInlineStartColor',
-  'border-inline-start-color',
-  'borderLeft', // rtl: lint rule matches consumer CSS property names
-  'border-left', // rtl: lint rule matches consumer CSS property names
-  'borderLeftColor', // rtl: lint rule matches consumer CSS property names
-  'border-left-color', // rtl: lint rule matches consumer CSS property names
-  'borderRight', // rtl: lint rule matches consumer CSS property names
-  'border-right', // rtl: lint rule matches consumer CSS property names
-  'borderRightColor', // rtl: lint rule matches consumer CSS property names
-  'border-right-color', // rtl: lint rule matches consumer CSS property names
-  'borderTop',
-  'border-top',
-  'borderTopColor',
-  'border-top-color',
-  'boxShadow',
-  'box-shadow',
-  'caretColor',
-  'caret-color',
-  'color',
-  'columnRule',
-  'column-rule',
-  'columnRuleColor',
-  'column-rule-color',
-  'fill',
-  'outline',
-  'outlineColor',
-  'outline-color',
-  'stroke',
-  'textDecorationColor',
-  'text-decoration-color',
-  'textShadow',
-  'text-shadow',
-])
+/** CSS properties whose value can hold a color, in camel case. */
+// rtl: the names of the properties that applications use
+const colorProperty = /^(?:accentColor|background(?:Color|Image)?|border(?:Block|Inline|Top|Bottom|Left|Right)?(?:Start|End)?(?:Color)?|boxShadow|caretColor|color|columnRule(?:Color)?|fill|floodColor|lightingColor|outline(?:Color)?|stopColor|stroke|textDecoration(?:Color)?|textShadow)$/
 
-const DIRECT_COLOR_ATTRIBUTES = new Set(['fill', 'stroke', 'bgcolor', 'color'])
+/** SVG attributes that hold a color and can read a token. */
+const svgColorAttributes = new Set(['fill', 'stroke', 'color', 'stopColor', 'floodColor', 'lightingColor'])
 
-const HEX_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{4}|[0-9a-f]{3})\b/i
-const FUNC_COLOR = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\s*\(/i
-
-const NAMED_COLORS = new Set([
+const namedColors = new Set([
   'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure', 'beige', 'bisque', 'black', 'blanchedalmond',
   'blue', 'blueviolet', 'brown', 'burlywood', 'cadetblue', 'chartreuse', 'chocolate', 'coral', 'cornflowerblue',
   'cornsilk', 'crimson', 'cyan', 'darkblue', 'darkcyan', 'darkgoldenrod', 'darkgray', 'darkgreen', 'darkgrey',
@@ -97,191 +30,145 @@ const NAMED_COLORS = new Set([
   'wheat', 'white', 'whitesmoke', 'yellow', 'yellowgreen',
 ])
 
-const SEMANTIC_PROP_VALUES = new Set(['default', 'primary', 'secondary', 'success', 'warning', 'danger', 'foreground'])
+const hexColor = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])/i
+const colorFunction = /(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)?/gi
 
-/** Removes `var(--um-...)` calls (including any fallback inside them) before checking for raw colors. */
-function stripUmTokenVars(cssValue: string): string {
+const camelCase = (name: string) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+
+/**
+ * Drops text that is not a color of this value: strings, `url()`, and variables with their fallbacks.
+ * A variable leaves `var` behind, so a color function that reads one can be recognized.
+ */
+function withoutReferences(css: string): string {
+  const plain = css.replace(/url\((?:\s*"[^"]*"\s*|\s*'[^']*'\s*|[^)]*)\)|"[^"]*"|'[^']*'/gi, ' ')
   let result = ''
-  let i = 0
-  while (i < cssValue.length) {
-    if (cssValue.slice(i, i + 9).toLowerCase() === 'var(--um-') {
-      let depth = 0
-      let j = i + 3
-      while (j < cssValue.length) {
-        if (cssValue[j] === '(') depth++
-        else if (cssValue[j] === ')') {
-          depth--
-          if (depth === 0) {
-            j++
-            break
-          }
-        }
-        j++
-      }
-      result += ' '
-      i = j
-    } else {
-      result += cssValue[i]
-      i++
+  let depth = 0
+  for (let index = 0; index < plain.length; index++) {
+    if (depth === 0 && /^var\(/i.test(plain.slice(index, index + 4))) {
+      result += 'var'
+      index += 3
+      depth = 1
+    } else if (depth === 0) {
+      result += plain[index]
+    } else if (plain[index] === '(') {
+      depth++
+    } else if (plain[index] === ')') {
+      depth--
     }
   }
   return result
 }
 
-function findRawColor(raw: string, allowSemanticColorProp = false): string | undefined {
-  const trimmed = raw.trim()
-  if (!trimmed) return undefined
-  if (allowSemanticColorProp && SEMANTIC_PROP_VALUES.has(trimmed.toLowerCase())) return undefined
-
-  const stripped = stripUmTokenVars(trimmed)
-  const hex = HEX_COLOR.exec(stripped)
-  if (hex) return hex[0]
-  const fn = FUNC_COLOR.exec(stripped)
-  if (fn) return fn[0].replace(/\($/, '(...)')
-
-  for (const token of stripped.split(/[\s,/()]+/)) {
-    const lower = token.toLowerCase()
-    if (NAMED_COLORS.has(lower)) return token
-  }
-  return undefined
+function findRawColor(css: string, allowsNames: boolean): string | undefined {
+  const value = withoutReferences(css)
+  const call = value.match(colorFunction)?.find(code => !/\bvar\b/.test(code))
+  return hexColor.exec(value)?.[0]
+    ?? call
+    ?? (allowsNames ? value.split(/[\s,/()]+/).find(word => namedColors.has(word.toLowerCase())) : undefined)
 }
 
-function suggestToken(property: string, rawColor: string): string {
-  const lowerColor = rawColor.toLowerCase()
-  const lowerProp = property.toLowerCase()
-  let token = '--um-foreground'
-  if (lowerColor === '#fff' || lowerColor === '#ffffff' || lowerColor === 'white') {
-    token = lowerProp.includes('background') ? '--um-background' : '--um-primary-foreground'
-  } else if (lowerColor === '#006fee') {
-    token = '--um-primary'
-  } else if (lowerProp.includes('background')) {
-    token = '--um-content1'
-  } else if (lowerProp.includes('border') || lowerProp.includes('outline') || lowerProp.includes('rule')) {
-    token = '--um-divider'
-  } else if (lowerColor === 'red' || lowerColor === 'crimson' || lowerColor === 'darkred') {
-    token = '--um-danger'
-  } else if (lowerColor === 'green' || lowerColor === 'darkgreen' || lowerColor === 'limegreen') {
-    token = '--um-success'
-  } else if (lowerColor === 'orange' || lowerColor === 'gold' || lowerColor === 'yellow') {
-    token = '--um-warning'
-  } else if (lowerColor === 'blue' || lowerColor === 'royalblue' || lowerColor === 'dodgerblue') {
-    token = '--um-primary'
-  }
-  if (!themeTokenNames.has(token)) token = '--um-foreground'
-  return `var(${token})`
+/** Every string an expression can give, looking into conditions. */
+function stringsIn(expression: ESTree.Node): { node: ESTree.Node; text: string }[] {
+  const node = unwrap(expression)
+  if (node.type === 'ConditionalExpression') return [...stringsIn(node.consequent), ...stringsIn(node.alternate)]
+  if (node.type === 'LogicalExpression') return [...stringsIn(node.left), ...stringsIn(node.right)]
+  const value = staticValue(node)
+  return value.known && typeof value.value === 'string' ? [{ node, text: value.value }] : []
 }
 
-function propertyName(node: Extract<ESTree.ObjectExpression['properties'][number], { type: 'Property' }>): string | undefined {
-  if (node.computed) return undefined
-  if (node.key.type === 'Identifier') return node.key.name
-  if (node.key.type === 'Literal' && typeof node.key.value === 'string') return node.key.value
-  return undefined
+/** A token that fits the place, for a color that no accent token has. */
+function tokenFor(property: string): string {
+  if (property.startsWith('background')) return '--um-content1'
+  if (/^(?:border|outline|columnRule)/.test(property)) return '--um-divider'
+  return property.endsWith('Shadow') ? '--um-shadow-small' : '--um-foreground'
+}
+
+function propertyName(property: ESTree.ObjectExpression['properties'][number]): string | undefined {
+  if (property.type !== 'Property' || property.computed) return undefined
+  if (property.key.type === 'Identifier') return property.key.name
+  return property.key.type === 'Literal' ? String(property.key.value) : undefined
+}
+
+function isMask(node: ESTree.Node): boolean {
+  return node.type === 'JSXElement' && node.openingElement.name.type === 'JSXIdentifier' && node.openingElement.name.name === 'mask'
+}
+
+function holdsColor(kind: ElementKind, attribute: string): boolean {
+  // `color` of HTML and three.js elements cannot read a token.
+  if (kind.type === 'native') return svgColorAttributes.has(attribute) && (attribute !== 'color' || /^(?:svg|g|path|circle|rect|text|use)$/.test(kind.name))
+  return attribute === 'color' || attribute === 'fill' || attribute === 'stroke'
 }
 
 export const noRawColors: Rule = {
   meta: {
     type: 'suggestion',
-    docs: { description: 'Disallow raw CSS color literals in JSX styles; use `--um-*` design tokens instead', recommended: true },
+    docs: { description: 'Use `--um-*` tokens instead of direct colors in styles', recommended: true },
     hasSuggestions: true,
     schema: [],
     messages: {
-      rawColor:
-        'Avoid direct color `{{color}}` in `{{property}}`. Use an umstack design token such as `{{token}}` so light, dark, and custom themes stay consistent.',
-      useToken: 'Replace with `{{token}}`.',
+      rawColor: '`{{color}}` in `{{property}}` stays the same in the dark theme and in your own theme. Use an umstack token, such as `var({{token}})`.',
+      rawColorWithToken: '`{{color}}` in `{{property}}` stays the same in the dark theme and in your own theme. `var({{token}})` has this value in the light theme.',
+      useToken: 'Replace it with `var({{token}})`.',
     },
   },
   create(context) {
-    function reportValue(node: ESTree.Node, property: string, raw: string, literalRange?: [number, number]) {
-      const color = findRawColor(raw, property === 'color' && literalRange !== undefined)
-      if (!color) return
-      const token = suggestToken(property, color)
-      const isWholeColor = raw.trim().toLowerCase() === color.toLowerCase()
+    const { sourceCode } = context
+
+    /** `quote` is set when `node` is the whole value, so a token can replace it. */
+    function check(node: ESTree.Node, property: string, css: string, allowsNames: boolean, quote?: string): void {
+      const color = findRawColor(css, allowsNames)
+      if (color === undefined) return
+      const accent = accentColors.get(color.toLowerCase())
+      const token = accent ?? tokenFor(camelCase(property))
       context.report({
         node,
-        messageId: 'rawColor',
+        messageId: accent ? 'rawColorWithToken' : 'rawColor',
         data: { color, property, token },
-        suggest: isWholeColor && literalRange
-          ? [{
-              messageId: 'useToken',
-              data: { token },
-              fix: fixer => fixer.replaceTextRange(literalRange, `'${token}'`),
-            }]
+        suggest: accent && quote && css.trim() === color
+          ? [{ messageId: 'useToken', data: { token }, fix: fixer => fixer.replaceText(node, `${quote}var(${token})${quote}`) }]
           : [],
       })
     }
 
+    function checkStyleText(node: ESTree.Node, css: string): void {
+      for (const declaration of withoutReferences(css).split(';')) {
+        const colon = declaration.indexOf(':')
+        const property = declaration.slice(0, colon).trim()
+        if (colon !== -1 && colorProperty.test(camelCase(property))) check(node, property, declaration.slice(colon + 1), true)
+      }
+    }
+
+    function checkStyle(value: ESTree.Node): void {
+      const expression = unwrap(value)
+      if (expression.type !== 'ObjectExpression') {
+        for (const { node, text } of stringsIn(expression)) checkStyleText(node, text)
+        return
+      }
+      for (const property of expression.properties) {
+        const name = propertyName(property)
+        if (name === undefined || property.type !== 'Property' || !colorProperty.test(camelCase(name))) continue
+        for (const { node, text } of stringsIn(property.value)) check(node, name, text, true, "'")
+      }
+    }
+
     return {
       JSXAttribute(attribute: ESTree.JSXAttribute) {
+        const { value } = attribute
+        if (!value) return
+        const expression = value.type === 'JSXExpressionContainer' ? value.expression : value
         const name = attributeName(attribute)
+        if (name === 'style') return checkStyle(expression)
 
-        if (name === 'style' && attribute.value) {
-          if (attribute.value.type === 'Literal' && typeof attribute.value.value === 'string') {
-            for (const decl of attribute.value.value.split(';')) {
-              const colon = decl.indexOf(':')
-              if (colon === -1) continue
-              const prop = decl.slice(0, colon).trim()
-              if (prop.startsWith('--') || !STYLE_COLOR_PROPERTIES.has(prop)) continue
-              const val = decl.slice(colon + 1)
-              reportValue(attribute.value, prop, val)
-            }
-            return
-          }
-          if (attribute.value.type === 'JSXExpressionContainer') {
-            const expr = unwrap(attribute.value.expression)
-            if (expr.type === 'ObjectExpression') {
-              for (const prop of expr.properties) {
-                if (prop.type !== 'Property') continue
-                const key = propertyName(prop)
-                if (!key || key.startsWith('--') || !STYLE_COLOR_PROPERTIES.has(key)) continue
-                const val = staticValue(prop.value)
-                if (!val.known || typeof val.value !== 'string') continue
-                reportValue(prop.value, key, val.value, prop.value.range)
-              }
-              return
-            }
-            const val = staticValue(expr)
-            if (val.known && typeof val.value === 'string') {
-              for (const decl of val.value.split(';')) {
-                const colon = decl.indexOf(':')
-                if (colon === -1) continue
-                const prop = decl.slice(0, colon).trim()
-                if (prop.startsWith('--') || !STYLE_COLOR_PROPERTIES.has(prop)) continue
-                reportValue(attribute.value, prop, decl.slice(colon + 1))
-              }
-            }
-          }
-          return
-        }
-
-        if (DIRECT_COLOR_ATTRIBUTES.has(name) && attribute.value) {
-          if (attribute.value.type === 'Literal' && typeof attribute.value.value === 'string') {
-            const color = findRawColor(attribute.value.value, name === 'color')
-            if (!color) return
-            const token = suggestToken(name, color)
-            context.report({
-              node: attribute.value,
-              messageId: 'rawColor',
-              data: { color, property: name, token },
-              suggest: name !== 'color'
-                ? [{
-                    messageId: 'useToken',
-                    data: { token },
-                    fix: fixer => fixer.replaceText(attribute.value!, `"${token}"`),
-                  }]
-                : [],
-            })
-          } else if (attribute.value.type === 'JSXExpressionContainer') {
-            const val = staticValue(attribute.value.expression)
-            if (!val.known || typeof val.value !== 'string') return
-            const color = findRawColor(val.value, name === 'color')
-            if (!color) return
-            const token = suggestToken(name, color)
-            context.report({
-              node: attribute.value,
-              messageId: 'rawColor',
-              data: { color, property: name, token },
-            })
-          }
+        const element = attribute.parent?.parent
+        if (element?.type !== 'JSXElement') return
+        const property = camelCase(name)
+        const kind = elementKind(sourceCode, element)
+        if (!holdsColor(kind, property)) return
+        // Black and white in a mask say what to show. They are not colors of the theme.
+        if (ancestorsOf(element).some(isMask)) return
+        // Only SVG says that a word is a CSS color. A component may give the word its own meaning.
+        for (const { node, text } of stringsIn(expression)) {
+          check(node, name, text, kind.type === 'native', kind.type === 'native' ? (node === value ? '"' : "'") : undefined)
         }
       },
     }

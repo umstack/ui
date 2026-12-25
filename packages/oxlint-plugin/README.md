@@ -7,7 +7,8 @@ mistakes that TypeScript accepts but that break at run time or for people who us
 pnpm add -D @umstack/oxlint-plugin oxlint
 ```
 
-Oxlint 1.98 or newer is required. Extend the recommended config, which turns on every rule as an error:
+Oxlint 1.98 or newer is required. Extend the recommended config. It turns on every rule as an error, except
+`no-deprecated-props` and `no-raw-colors`, which only warn:
 
 ```jsonc
 // .oxlintrc.json
@@ -60,8 +61,9 @@ The rules look only at components imported directly from `@umstack/react`, `@ums
 application wraps and exports again is not recognized. When a rule cannot see enough, for example
 because props are spread or a child is your own component, it stays silent.
 
-No rule changes code automatically, because each repair changes what the application does. Two rules
-offer an editor suggestion that you apply yourself.
+`oxlint --fix` changes only the two old names of React dialog props that mean the same as the new ones
+(see [`no-deprecated-props`](#no-deprecated-props)). Every other repair changes what the application does or how it
+looks, so the rule offers an editor suggestion that you apply yourself, or only explains the problem.
 
 ## Rules
 
@@ -134,34 +136,63 @@ In Remix the type goes in `setup={{ type: 'submit' }}`. A suggestion adds it.
 
 ### `no-deprecated-props`
 
-Warns about legacy aliases (such as React `noDismiss` and `noKeyboardDismiss`) and HeroUI-style `is*` / `onPress` props on umstack components, and offers a quick fix to the current umstack prop name.
+Finds prop names of HeroUI and NextUI 2 that umstack spells differently, such as `isDisabled`, `isRequired`
+and `onPress`. umstack ignores them.
 
 ```tsx
-<Button isDisabled isLoading onPress={() => save()}>Save</Button> // reported
-<Button disabled loading onClick={() => save()}>Save</Button>
+<Button isDisabled onPress={() => save()}>Save</Button> // reported
+<Button disabled onClick={() => save()}>Save</Button>
 ```
 
-The rule reads the exported component list from source at build time, preserves adapter-specific props that are still current (`Tooltip` `isDisabled`, `ToggleButton` `isSelected`, `NavbarMenuToggle` `isOpen`, and Solid `noDismiss`/`noKeyboardDismiss`), and skips autofix when the new prop is already set or an `onPress` handler takes arguments.
+An editor suggestion renames the prop. It is not an automatic fix, because the prop starts to work. There
+is no suggestion when the current prop is also set, when props are spread, or when an `onPress` handler
+could read the press event, which has other fields than a click event.
+
+The React dialogs also accept `noDismiss` and `noKeyboardDismiss`, the older names of `dismissable={false}`
+and `keyboardDismissDisabled`. The rule reports them, and `oxlint --fix` rewrites them. In Solid these are
+the current names. `Tooltip` keeps `isDisabled`, `ToggleButton` keeps `isSelected`, and `NavbarMenuToggle`
+keeps `isOpen`.
+
+To move a whole project from HeroUI, use `library codemod from-heroui` from
+[`@umstack/cli`](https://www.npmjs.com/package/@umstack/cli).
 
 ### `no-nested-interactive`
 
-A button or link must not contain another button, link, or interactive native control (`<button>`, `<a href>`, `<input>`, `<select>`, `<textarea>`, `Button`, `Link`, `NavLink`, `ToggleButton`, `CopyButton`, `FloatingAction`, `NavbarMenuToggle`, and any new `*Button` or `*Link` component).
+A button or link must not contain another button, link or field. Browsers and screen readers do not
+reliably reach the inner one.
 
 ```tsx
 <Link href="/courses"><Button>Open</Button></Link> // reported
 <Link href="/courses">Open</Link>
 ```
 
-### `no-raw-colors`
-
-Reports raw CSS color literals (`#hex`, `rgb()`, `hsl()`, `oklch()`, and named CSS colors) in inline `style` objects, `style` strings, and color presentation attributes (`fill`, `stroke`, `bgcolor`, raw `color`), recommending umstack `--um-*` design tokens instead.
+`Dropdown` and `Popover` put their `trigger` inside a button. React and Solid use a `Button` that you pass
+as that button. Remix does not, so give it only text or an icon:
 
 ```tsx
-<div style={{ backgroundColor: '#ffffff', color: 'red' }} /> // reported
-<div style={{ backgroundColor: 'var(--um-background)', color: 'var(--um-danger)' }} />
+<Popover trigger={<Link href="/help">Help</Link>}>…</Popover> // reported
+<Popover trigger={<Button>Help</Button>}>…</Popover> // reported in Remix
+<Popover trigger="Help">…</Popover>
 ```
 
-Values wrapped in `var(--um-...)` (including a CSS fallback inside `var(--um-content1, #ffffff)`), semantic component props (`color="primary"`), custom property definitions (`'--um-primary': '#006fee'`), and data props such as `ColorPicker`'s `defaultValue` are allowed.
+The rule is silent when one of your own components or a dialog stands between the two controls.
+
+### `no-raw-colors`
+
+A direct color such as `#ffffff`, `rgb(…)` or `red` stays the same in the dark theme and in your own theme.
+Use a `--um-*` token. The rule reads `style` objects and strings, and the color attributes of SVG elements.
+
+```tsx
+<div style={{ color: '#006fee' }} /> // reported
+<div style={{ color: 'var(--um-primary)' }} />
+```
+
+When an accent token has exactly this value in the light theme, an editor suggestion puts it in. For other
+colors the message only names a token that fits the place.
+
+The rule accepts any CSS variable together with its fallback, custom properties that you define, SVG masks,
+and values that are data, such as the `defaultValue` of `ColorPicker`. Turn it off with a comment where a
+color must never change, for example in a logo. It does not read stylesheets or `className`.
 
 ### `no-react-in-remix`
 

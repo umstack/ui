@@ -1,216 +1,126 @@
-import type { ESTree, FixFn, Rule } from '@oxlint/plugins'
-import { allUmstackComponents } from '../catalog.js'
-import {
-  attributeName,
-  elementKind,
-  findAttribute,
-  setupObject,
-  staticValue,
-  unwrap,
-  type Framework,
-} from '../jsx.js'
+import type { ESTree, FixFn, Rule, SourceCode } from '@oxlint/plugins'
+import { attributeName, elementKind, findAttribute, hasSpread, setupObject, staticValue, unwrap, type Framework } from '../jsx.js'
+import { legacyProps, reactDialogAliases } from '../legacy-props.js'
 
-interface PropReplacement {
-  replacement: string
-  reason: string
-  /** Optional custom replacement for the entire JSXAttribute node (e.g. `noDismiss` -> `dismissable={false}`). */
-  fullAttribute?: (attribute: ESTree.JSXAttribute) => { text: string; safeAutofix: boolean } | undefined
-  /** Whether renaming just the attribute name is safe to autofix directly. */
-  safeRename?: (attribute: ESTree.JSXAttribute) => boolean
+function findLegacyProp(framework: Framework, component: string, name: string) {
+  return legacyProps.find(({ old, components, frameworks }) =>
+    old === name && components.includes(component) && (frameworks?.includes(framework) ?? true))
 }
 
-const DIALOGS = new Set(['Modal', 'AlertDialog', 'Drawer'])
-const KEYBOARD_DIALOGS = new Set(['Modal', 'AlertDialog'])
-const CHECKED_CONTROLS = new Set(['Checkbox', 'Switch'])
-const OPEN_CONTROLS = new Set(['Modal', 'Drawer', 'AlertDialog', 'Popover', 'Tooltip', 'Dropdown', 'CommandPalette'])
-const PRESS_CONTROLS = new Set(['Button', 'Link', 'ToggleButton'])
-
-function isZeroArgHandler(attribute: ESTree.JSXAttribute): boolean {
-  if (attribute.value?.type !== 'JSXExpressionContainer') return false
-  const expr = unwrap(attribute.value.expression)
-  return (expr.type === 'ArrowFunctionExpression' || expr.type === 'FunctionExpression') && expr.params.length === 0
+function findAlias(framework: Framework, component: string, name: string) {
+  if (framework !== 'react' || !Object.hasOwn(reactDialogAliases, name)) return undefined
+  const alias = reactDialogAliases[name as keyof typeof reactDialogAliases]
+  return (alias.components as readonly string[]).includes(component) ? alias : undefined
 }
 
-function lookupDeprecatedProp(framework: Framework, component: string, prop: string): PropReplacement | undefined {
-  if (framework === 'react' && prop === 'noDismiss' && DIALOGS.has(component)) {
-    return {
-      replacement: 'dismissable',
-      reason: '`noDismiss` is a legacy React alias; use `dismissable={false}` instead.',
-      fullAttribute(attribute) {
-        if (!attribute.value) return { text: 'dismissable={false}', safeAutofix: true }
-        if (attribute.value.type !== 'JSXExpressionContainer') return undefined
-        const value = staticValue(attribute.value.expression)
-        if (!value.known) return undefined
-        return value.value
-          ? { text: 'dismissable={false}', safeAutofix: true }
-          : { text: 'dismissable', safeAutofix: true }
-      },
-    }
-  }
+/** The code of an expression, in parentheses unless it can stand before `?` or after `!` as it is. */
+function operand(expression: ESTree.Node, sourceCode: SourceCode): string {
+  const code = sourceCode.getText(expression)
+  return ['Identifier', 'MemberExpression', 'CallExpression', 'Literal'].includes(expression.type) ? code : `(${code})`
+}
 
-  if (framework === 'react' && prop === 'noKeyboardDismiss' && KEYBOARD_DIALOGS.has(component)) {
-    return {
-      replacement: 'keyboardDismissDisabled',
-      reason: '`noKeyboardDismiss` is a legacy React alias; use `keyboardDismissDisabled` instead.',
-      safeRename: () => true,
-    }
-  }
+function expressionOf(attribute: ESTree.JSXAttribute): ESTree.Node | undefined {
+  return attribute.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : undefined
+}
 
-  if (prop === 'isDisabled' && component !== 'Tooltip') {
-    return { replacement: 'disabled', reason: 'umstack uses the native `disabled` prop instead of `isDisabled`.', safeRename: () => true }
+/** The attribute under its current name with the same effect, or `undefined` when that depends on code outside. */
+function rewrite(attribute: ESTree.JSXAttribute, old: string, current: string, sourceCode: SourceCode): string | undefined {
+  const expression = expressionOf(attribute)
+  if (old === 'isInvalid') {
+    if (!attribute.value) return 'validationState="invalid"'
+    return expression && `validationState={${operand(expression, sourceCode)} ? 'invalid' : undefined}`
   }
-  if (prop === 'isLoading') {
-    return { replacement: 'loading', reason: 'umstack uses `loading` instead of `isLoading`.', safeRename: () => true }
+  if (old === 'noDismiss') {
+    if (!attribute.value) return 'dismissable={false}'
+    if (!expression) return undefined
+    const value = staticValue(expression)
+    return value.known ? `dismissable={${!value.value}}` : `dismissable={!${operand(expression, sourceCode)}}`
   }
-  if (prop === 'isIconOnly') {
-    return { replacement: 'iconOnly', reason: 'umstack uses `iconOnly` instead of `isIconOnly`.', safeRename: () => true }
+  if (old === 'onPress') {
+    // The press event and the click event differ, so only a handler without parameters stays the same.
+    const handler = expression && unwrap(expression)
+    if (handler?.type !== 'ArrowFunctionExpression' && handler?.type !== 'FunctionExpression') return undefined
+    if (handler.params.length > 0 || (handler.type === 'FunctionExpression' && sourceCode.getText(handler).includes('arguments'))) return undefined
   }
-  if (prop === 'isRequired') {
-    return { replacement: 'required', reason: 'umstack uses the native `required` prop instead of `isRequired`.', safeRename: () => true }
-  }
-  if (prop === 'isReadOnly') {
-    return { replacement: 'readOnly', reason: 'umstack uses the native `readOnly` prop instead of `isReadOnly`.', safeRename: () => true }
-  }
-  if (prop === 'isFullWidth' && component === 'Button') {
-    return { replacement: 'fullWidth', reason: 'umstack `Button` uses `fullWidth` instead of `isFullWidth`.', safeRename: () => true }
-  }
-  if (prop === 'isExternal' && component === 'Link') {
-    return { replacement: 'external', reason: 'umstack `Link` uses `external` instead of `isExternal`.', safeRename: () => true }
-  }
-  if (prop === 'isIndeterminate' && (component === 'Checkbox' || component === 'Progress')) {
-    return { replacement: 'indeterminate', reason: 'umstack uses `indeterminate` instead of `isIndeterminate`.', safeRename: () => true }
-  }
-  if (prop === 'isClearable' && component === 'Select') {
-    return { replacement: 'clearable', reason: 'umstack `Select` uses `clearable` instead of `isClearable`.', safeRename: () => true }
-  }
-  if (prop === 'isDismissable' && DIALOGS.has(component) && framework !== 'solid') {
-    return { replacement: 'dismissable', reason: 'umstack uses `dismissable` instead of `isDismissable`.', safeRename: () => true }
-  }
-  if (prop === 'isKeyboardDismissDisabled' && DIALOGS.has(component) && framework !== 'solid') {
-    return {
-      replacement: 'keyboardDismissDisabled',
-      reason: 'umstack uses `keyboardDismissDisabled` instead of `isKeyboardDismissDisabled`.',
-      safeRename: () => true,
-    }
-  }
-  if (prop === 'isSelected' && CHECKED_CONTROLS.has(component)) {
-    return { replacement: 'checked', reason: `umstack \`${component}\` uses \`checked\` instead of \`isSelected\`.`, safeRename: () => true }
-  }
-  if (prop === 'defaultSelected' && CHECKED_CONTROLS.has(component)) {
-    return {
-      replacement: 'defaultChecked',
-      reason: `umstack \`${component}\` uses \`defaultChecked\` instead of \`defaultSelected\`.`,
-      safeRename: () => true,
-    }
-  }
-  if (prop === 'isOpen' && OPEN_CONTROLS.has(component)) {
-    return { replacement: 'open', reason: `umstack \`${component}\` uses \`open\` instead of \`isOpen\`.`, safeRename: () => true }
-  }
-  if (prop === 'isInvalid') {
-    return {
-      replacement: 'validationState',
-      reason: 'umstack uses `validationState="invalid"` (or `errorMessage`) instead of `isInvalid`.',
-      fullAttribute(attribute) {
-        if (!attribute.value) return { text: 'validationState="invalid"', safeAutofix: true }
-        if (attribute.value.type !== 'JSXExpressionContainer') return undefined
-        const val = staticValue(attribute.value.expression)
-        return val.known && val.value === true ? { text: 'validationState="invalid"', safeAutofix: true } : undefined
-      },
-    }
-  }
-  if (prop === 'onPress' && PRESS_CONTROLS.has(component) && framework !== 'remix') {
-    return {
-      replacement: 'onClick',
-      reason: 'umstack uses the native `onClick` handler instead of `onPress`.',
-      safeRename: isZeroArgHandler,
-    }
-  }
+  return `${current}${attribute.value ? `=${sourceCode.getText(attribute.value)}` : ''}`
+}
 
-  return undefined
+function setupKey(property: ESTree.ObjectExpression['properties'][number]): string | undefined {
+  if (property.type !== 'Property' || property.computed) return undefined
+  if (property.key.type === 'Identifier') return property.key.name
+  return property.key.type === 'Literal' ? String(property.key.value) : undefined
 }
 
 export const noDeprecatedProps: Rule = {
   meta: {
     type: 'suggestion',
-    docs: { description: 'Warn about legacy or HeroUI-style props on umstack components and offer a quick fix', recommended: true },
+    docs: { description: 'Find old prop names and offer the current ones', recommended: true },
     fixable: 'code',
     hasSuggestions: true,
     schema: [],
     messages: {
-      deprecated: 'Prop `{{old}}` on {{component}} is deprecated or legacy. {{reason}}',
-      replace: 'Replace `{{old}}` with `{{next}}`.',
+      legacy: '`{{component}}` has no `{{old}}`. umstack calls it `{{current}}`.',
+      legacySetup: '`{{component}}` has no `{{old}}`. umstack calls it `{{current}}`, and Remix reads it from `setup`.',
+      alias: '`{{old}}` is an old name for `{{current}}` on `{{component}}`.',
+      replace: 'Replace `{{old}}` with `{{current}}`.',
     },
   },
   create(context) {
     const { sourceCode } = context
 
+    function checkSetup(element: ESTree.JSXElement, component: string): void {
+      const setup = setupObject(element)
+      const keys = setup?.properties.map(setupKey) ?? []
+      setup?.properties.forEach((property, index) => {
+        const old = keys[index]
+        const legacy = old === undefined ? undefined : findLegacyProp('remix', component, old)
+        if (!legacy || property.type !== 'Property') return
+        const { current, remixSetup } = legacy
+        const data = { old: legacy.old, current, component }
+        const rename: FixFn = fixer => property.shorthand
+          ? fixer.replaceText(property, `${current}: ${legacy.old}`)
+          : fixer.replaceText(property.key, current)
+        // Another key may set the current prop, and a spread may hide it.
+        const isSafe = remixSetup && !keys.includes(current) && !keys.includes(undefined) && !findAttribute(element, current)
+        context.report({
+          node: property.key,
+          messageId: remixSetup ? 'legacySetup' : 'legacy',
+          data,
+          suggest: isSafe ? [{ messageId: 'replace', data, fix: rename }] : [],
+        })
+      })
+    }
+
     return {
       JSXElement(node: ESTree.JSXElement) {
         const kind = elementKind(sourceCode, node)
-        if (kind.type !== 'umstack' || !allUmstackComponents.has(kind.name)) return
+        if (kind.type !== 'umstack') return
+        const { framework, name: component } = kind
 
         for (const attribute of node.openingElement.attributes) {
           if (attribute.type !== 'JSXAttribute') continue
-          const name = attributeName(attribute)
-          const spec = lookupDeprecatedProp(kind.framework, kind.name, name)
-          if (!spec) continue
+          const old = attributeName(attribute)
+          const alias = findAlias(framework, component, old)
+          const legacy = alias ? undefined : findLegacyProp(framework, component, old)
+          const current = alias?.current ?? legacy?.current
+          if (current === undefined) continue
 
-          const hasConflict = findAttribute(node, spec.replacement) !== undefined
-          let fix: FixFn | undefined
-          let suggestion: { next: string; fix: FixFn } | undefined
-
-          if (!hasConflict) {
-            if (spec.fullAttribute) {
-              const plan = spec.fullAttribute(attribute)
-              if (plan) {
-                const apply: FixFn = fixer => fixer.replaceText(attribute, plan.text)
-                if (plan.safeAutofix) fix = apply
-                suggestion = { next: plan.text, fix: apply }
-              }
-            } else {
-              const apply: FixFn = fixer => fixer.replaceText(attribute.name, spec.replacement)
-              if (spec.safeRename?.(attribute)) fix = apply
-              suggestion = { next: spec.replacement, fix: apply }
-            }
-          }
-
+          const inSetup = framework === 'remix' && legacy?.remixSetup === true
+          // A second value would win or lose depending on the order.
+          const isAlone = !inSetup && !hasSpread(node) && !findAttribute(node, current)
+          const text = isAlone ? rewrite(attribute, old, current, sourceCode) : undefined
+          const data = { old, current, component }
+          const replace: FixFn = fixer => fixer.replaceText(attribute, text!)
           context.report({
-            node: attribute,
-            messageId: 'deprecated',
-            data: { old: name, component: kind.name, reason: spec.reason },
-            fix,
-            suggest: suggestion
-              ? [{ messageId: 'replace', data: { old: name, next: suggestion.next }, fix: suggestion.fix }]
-              : [],
+            node: attribute.name,
+            messageId: alias ? 'alias' : inSetup ? 'legacySetup' : 'legacy',
+            data,
+            // An old name has no effect today, so turning it on changes the application. Only an alias is the same.
+            fix: alias && text !== undefined ? replace : undefined,
+            suggest: !alias && text !== undefined ? [{ messageId: 'replace', data, fix: replace }] : [],
           })
         }
-
-        // Also check Remix `setup={{ ... }}` object literal keys for deprecated props.
-        if (kind.framework === 'remix') {
-          const setup = setupObject(node)
-          if (!setup) return
-          const existingKeys = new Set<string>()
-          for (const prop of setup.properties) {
-            if (prop.type === 'Property' && !prop.computed && prop.key.type === 'Identifier') {
-              existingKeys.add(prop.key.name)
-            }
-          }
-          for (const prop of setup.properties) {
-            if (prop.type !== 'Property' || prop.computed || prop.key.type !== 'Identifier') continue
-            const oldKey = prop.key.name
-            const spec = lookupDeprecatedProp('remix', kind.name, oldKey)
-            if (!spec || spec.fullAttribute) continue
-            const canFix = !existingKeys.has(spec.replacement) && !prop.shorthand
-            const apply: FixFn = fixer => fixer.replaceText(prop.key, spec.replacement)
-            context.report({
-              node: prop.key,
-              messageId: 'deprecated',
-              data: { old: oldKey, component: kind.name, reason: spec.reason },
-              fix: canFix ? apply : undefined,
-              suggest: canFix ? [{ messageId: 'replace', data: { old: oldKey, next: spec.replacement }, fix: apply }] : [],
-            })
-          }
-        }
+        if (framework === 'remix') checkSetup(node, component)
       },
     }
   },

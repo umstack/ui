@@ -29,9 +29,10 @@ export function Example(handle) {
   assert.deepEqual(diagnostics.map(({ code }) => code).sort(), ruleNames.map(name => `@umstack(${name})`))
 })
 
-test('the recommended config turns on every rule as an error', async () => {
+test('the recommended config turns on every rule, and only warns about old names and colors', async () => {
   const { rules } = JSON.parse(await packageFile('recommended.json')) as { rules: Record<string, string> }
-  assert.deepEqual(rules, Object.fromEntries(ruleNames.map(name => [`@umstack/${name}`, 'error'])))
+  assert.deepEqual(rules, Object.fromEntries(ruleNames.map(name =>
+    [`@umstack/${name}`, name === 'no-deprecated-props' || name === 'no-raw-colors' ? 'warn' : 'error'])))
 })
 
 test('the README has a section for every rule', async () => {

@@ -5,16 +5,10 @@ export interface PackageMetadata {
 }
 
 export interface CliCatalog {
-  components: string[]
   adapters: Record<string, string[]>
   hooks: Record<string, string[]>
-  interactiveControls: string[]
   customElements: Record<string, string>
-  webTags: Record<string, string>
-  angularTags: Record<string, string>
   packages: Record<string, PackageMetadata>
-  themeTokens: string[]
-  lightTokens: Record<string, string>
 }
 
 declare const __UMSTACK_CLI_CATALOG__: CliCatalog
