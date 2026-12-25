@@ -71,7 +71,7 @@ export interface FormWizardOptions {
    */
   stepErrors?: Readonly<Record<string, readonly string[]>>
   /** Custom validator invoked on Next and Submit. A map of field `name` -> message also marks the field itself. */
-  validateStep?: (stepId: string, values: Readonly<FormWizardValues>) => readonly string[] | Readonly<Record<string, string>> | undefined
+  validateStep?: (stepId: string, values: Readonly<FormWizardValues>) => readonly string[] | Readonly<Record<string, string | undefined>> | undefined
   /** Require validating each step before advancing past it (default `true`). */
   linear?: boolean
   /** When set, persists and offers draft recovery under this key. Put the user ID in it on shared computers. */
@@ -221,7 +221,7 @@ export function clearFormWizardDraft(key: string, storage?: FormWizardDraftStora
   }
 }
 
-function toErrors(result: readonly string[] | Readonly<Record<string, string>> | undefined): FormWizardError[] {
+function toErrors(result: readonly string[] | Readonly<Record<string, string | undefined>> | undefined): FormWizardError[] {
   if (!result) return []
   const errors = Array.isArray(result)
     ? (result as readonly string[]).map(message => ({ message }))

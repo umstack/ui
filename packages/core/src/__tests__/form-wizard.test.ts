@@ -188,7 +188,7 @@ describe('connectFormWizard', () => {
 
   const mount = (html: string, options: Partial<FormWizardOptions> = {}, binding: Partial<FormWizardBinding> = {}) => {
     document.body.innerHTML = `<div class="form-wizard"><div class="form-wizard-errors" tabindex="-1"></div>
-      <form novalidate>${html}<button class="form-wizard-submit" type="submit" formnovalidate></button></form></div>`
+      <form novalidate>${html}<button class="form-wizard-submit" type="submit" formnovalidate data-wizard-action="submit"></button></form></div>`
     root = document.querySelector<HTMLElement>('.form-wizard')!
     const all: FormWizardOptions = { steps: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], ...options }
     const state = new FormWizardState('fw', all)
