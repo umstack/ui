@@ -77,8 +77,8 @@ the Web Components and framework adapters.
   those elements by class name, so change both together.
 - `src/element-view.ts` and `src/element-view-controller.ts`: a description of native elements that becomes
   server markup and is patched into the live element, and the base class on top of it.
-  Focus, typed text, and scroll position survive an update. Build the next component whose
-  content core owns on them; never set `innerHTML` or replace children after a render.
+  Focus, typed text, and scroll position survive an update. Only the diagram and table
+  components use them, and they will move to `view.ts`. Build new components on `view.ts`.
 - `src/org-chart.ts`, `src/flow-diagram.ts`, `src/comparison-table.ts`, `src/pivot-table.ts`,
   `src/comment-thread.ts`, `src/activity-feed.ts`, and `src/seat-map.ts`: the rules and the
   `ViewController` of each component. Adapters render only the outer element and its name.
