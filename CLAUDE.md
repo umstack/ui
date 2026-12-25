@@ -17,7 +17,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 - `packages/cli/` — `@umstack/cli`: copies the Remix `counter` and `toggle` starter templates; `migrate` updates consumer code for breaking changes
 - `packages/mcp/` — `@umstack/mcp`: read-only MCP server and bundled component catalog ([packages/mcp/AGENTS.md](packages/mcp/AGENTS.md), [README](packages/mcp/README.md))
 - `packages/oxlint-plugin/` — `@umstack/oxlint-plugin`: Oxlint rules for applications using the React, Remix and Solid adapters ([packages/oxlint-plugin/AGENTS.md](packages/oxlint-plugin/AGENTS.md))
-- `skills/` — distributable consumer skills (`umstack-components`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))
+- `skills/` — distributable consumer skills (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`; see [skills/AGENTS.md](skills/AGENTS.md))
 - `playground/` — interactive catalog and multi-framework demos (`pnpm dev`, port 3000)
 - Additional area guides (each paired with a `@AGENTS.md` shim): [packages/core/src/css/AGENTS.md](packages/core/src/css/AGENTS.md), [packages/core/test-support/AGENTS.md](packages/core/test-support/AGENTS.md), [docs/AGENTS.md](docs/AGENTS.md), [scripts/AGENTS.md](scripts/AGENTS.md), [e2e/AGENTS.md](e2e/AGENTS.md), [.github/AGENTS.md](.github/AGENTS.md). Contributor skills, read-only reviewers, and hooks live in `.claude/`; [llms.txt](llms.txt) indexes guides for agents without MCP access.
 
@@ -38,6 +38,7 @@ pnpm lint                     # Oxlint: mistakes and import boundaries, no style
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
+pnpm props:manifest --check   # Verify docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verify declared peer dependency ranges

@@ -19,7 +19,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | `packages/cli/` | [Component-copying CLI and consumer codemods](packages/cli/AGENTS.md) |
 | `packages/mcp/` | [Read-only MCP server and component catalog](packages/mcp/AGENTS.md) |
 | `packages/oxlint-plugin/` | [Oxlint rules for applications using the React, Remix and Solid adapters](packages/oxlint-plugin/AGENTS.md) |
-| `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-remix`, `umstack-solid`) |
+| `skills/` | [Distributable consumer skills](skills/AGENTS.md) (`umstack-components`, `umstack-react`, `umstack-vue`, `umstack-svelte`, `umstack-angular`, `umstack-remix`, `umstack-solid`) |
 | `playground/` | [Live examples and API reference](playground/AGENTS.md) |
 | `packages/core/src/css/` | [Shared CSS layers and `--um-*` tokens](packages/core/src/css/AGENTS.md) |
 | `packages/core/test-support/` | [Shared cross-adapter Vitest contract suites](packages/core/test-support/AGENTS.md) |
@@ -67,6 +67,7 @@ pnpm lint                     # Oxlint: mistakes and import boundaries, no style
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
+pnpm props:manifest --check   # Verifies docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
