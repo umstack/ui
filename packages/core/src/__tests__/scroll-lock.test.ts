@@ -10,8 +10,9 @@ afterEach(() => {
 
 describe('lockScroll', () => {
   it('compensates scrollbar gap without jump and restores styles only when the last concurrent lock releases', () => {
+    const html = document.documentElement
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1016)
-    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(html, 'clientWidth', 'get').mockImplementation(() => (html.style.overflow === 'hidden' ? 1016 : 1000))
     document.body.style.paddingInlineEnd = '8px'
     vi.spyOn(window, 'getComputedStyle').mockReturnValue({ paddingInlineEnd: '8px' } as CSSStyleDeclaration)
 
@@ -41,6 +42,15 @@ describe('lockScroll', () => {
     expect(document.body.style.paddingInlineEnd).toBe('8px')
     expect(document.documentElement.style.getPropertyValue('--um-scrollbar-width')).toBe('')
     expect(document.documentElement.hasAttribute('data-um-scroll-locked')).toBe(false)
+  })
+
+  it('adds no padding when the page keeps its scrollbar gutter', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1016)
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000)
+    const release = lockScroll({ strategy: 'overflow' })
+    expect(document.body.style.paddingInlineEnd).toBe('')
+    expect(document.documentElement.style.getPropertyValue('--um-scrollbar-width')).toBe('0px')
+    release()
   })
 
   it('uses fixed body positioning and restores scroll position on iOS Safari strategy', () => {

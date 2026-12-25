@@ -25,6 +25,7 @@ function hasDraggedFiles(event: DragEvent): boolean {
 /**
  * Listen for file drops anywhere on the page (or a custom target), filtering out non-file drags,
  * validating dropped files via `selectUploadFiles`, and reporting dragging state for a visible drop overlay.
+ * Files that a nested drop zone such as FileUpload accepts stay with that zone.
  */
 export function observePageDrop(options: PageDropOptions | (() => PageDropOptions)): () => void {
   if (typeof window === 'undefined') return () => {}
@@ -84,12 +85,14 @@ export function observePageDrop(options: PageDropOptions | (() => PageDropOption
     }
   }, { signal })
 
+  // Capture: the overlay also closes when a nested drop zone stops the event.
+  target.addEventListener('drop', reset, { capture: true, signal })
+
   target.addEventListener('drop', raw => {
     const event = raw as DragEvent
     const opts = readOptions()
-    const hadFiles = hasDraggedFiles(event)
-    reset()
-    if (opts.disabled || !hadFiles) return
+    // A drop zone inside the page that took the files has already prevented the default.
+    if (opts.disabled || event.defaultPrevented || !hasDraggedFiles(event)) return
     event.preventDefault()
 
     const incoming = Array.from(event.dataTransfer?.files ?? [])

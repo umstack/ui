@@ -73,4 +73,24 @@ describe('observePageDrop', () => {
 
     stop()
   })
+
+  it('leaves files to a drop zone inside the page and still closes the overlay', () => {
+    const zone = document.createElement('div')
+    document.body.append(zone)
+    const onDrop = vi.fn()
+    const onDraggingChange = vi.fn()
+    const stop = observePageDrop({ onDrop, onDraggingChange })
+    const transfer = { types: ['Files'], files: [new File(['x'], 'x.png')] as unknown as FileList }
+    for (const take of [(event: Event) => event.preventDefault(), (event: Event) => event.stopPropagation()]) {
+      zone.addEventListener('drop', take, { once: true })
+      zone.dispatchEvent(dragEvent('dragenter', transfer))
+      zone.dispatchEvent(dragEvent('drop', transfer))
+      expect(onDraggingChange).toHaveBeenLastCalledWith(false)
+    }
+    expect(onDrop).not.toHaveBeenCalled()
+    zone.dispatchEvent(dragEvent('drop', transfer))
+    expect(onDrop).toHaveBeenCalledTimes(1)
+    stop()
+    zone.remove()
+  })
 })

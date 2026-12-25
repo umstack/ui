@@ -107,4 +107,28 @@ describe('RowSelection', () => {
     expect(controlled[0]).toBe('row-5')
     expect(controlled.at(-1)).toBe('row-15')
   })
+
+  it('does not bring back rows that the owner cleared between two Shift clicks', () => {
+    const keys = ['a', 'b', 'c', 'd', 'e']
+    const sel = new RowSelection({ keys, selectedKeys: ['e', 'a'] })
+    const requested: string[][] = []
+    const onSelectionChange = (next: string[]) => {
+      requested.push(next)
+      sel.sync({ keys, selectedKeys: next, onSelectionChange })
+    }
+    sel.sync({ keys, selectedKeys: ['e'], onSelectionChange })
+    sel.toggle('a')
+    sel.toggle('c', { shiftKey: true })
+    expect(requested.at(-1)).toEqual(['a', 'b', 'c', 'e'])
+
+    sel.sync({ keys, selectedKeys: [], onSelectionChange })
+    sel.toggle('b', { shiftKey: true })
+    expect(requested.at(-1)).toEqual(['a', 'b'])
+  })
+
+  it('reads a one-time iterable of selected keys only once', () => {
+    const sel = new RowSelection({ keys: ['a', 'b'], selectedKeys: ['a'].values() })
+    expect(sel.snapshot.selectedKeys).toEqual(['a'])
+    expect(sel.toggle('b')).toEqual(['a', 'b'])
+  })
 })

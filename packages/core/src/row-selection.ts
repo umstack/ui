@@ -28,6 +28,14 @@ export interface RowSelectionSnapshot<K extends string | number = string> {
   readonly anchor: K | undefined
 }
 
+function sameKeys<K>(a: ReadonlySet<K>, b: ReadonlySet<K>): boolean {
+  if (a.size !== b.size) return false
+  for (const key of a) {
+    if (!b.has(key)) return false
+  }
+  return true
+}
+
 /**
  * Multi-row selection with Shift ranges, select-all/indeterminate state, disabled rows,
  * and safe behavior when underlying rows are added, removed, filtered, or reordered.
@@ -40,7 +48,9 @@ export class RowSelection<K extends string | number = string> {
   private internal = new Set<K>()
   private anchorKey: K | undefined
   private rangeAction: 'select' | 'deselect' = 'select'
-  private rangeBaseline: Set<K> | undefined
+  /** Selection before the current Shift range, and the selection that range produced. */
+  private range: { baseline: ReadonlySet<K>; result: ReadonlySet<K> } | undefined
+  private controlled: ReadonlySet<K> | undefined
   private listeners = new Set<(snapshot: RowSelectionSnapshot<K>) => void>()
   private cachedSnapshot: RowSelectionSnapshot<K> | undefined
 
@@ -73,8 +83,9 @@ export class RowSelection<K extends string | number = string> {
     this.orderedKeys = nextOrdered
     this.positions = nextPositions
     this.disabled = new Set(options.disabledKeys)
+    this.controlled = options.selectedKeys === undefined ? undefined : new Set(options.selectedKeys)
 
-    if (!options.preserveHiddenSelection && options.selectedKeys === undefined) {
+    if (!options.preserveHiddenSelection && this.controlled === undefined) {
       for (const key of [...this.internal]) {
         if (!this.positions.has(key)) {
           this.internal.delete(key)
@@ -84,7 +95,7 @@ export class RowSelection<K extends string | number = string> {
 
     if (this.anchorKey !== undefined && !this.positions.has(this.anchorKey)) {
       this.anchorKey = undefined
-      this.rangeBaseline = undefined
+      this.range = undefined
     }
 
     this.cachedSnapshot = undefined
@@ -132,9 +143,10 @@ export class RowSelection<K extends string | number = string> {
       return [...this.snapshot.selectedKeys]
     }
     if (options?.shiftKey && this.anchorKey !== undefined && this.positions.has(this.anchorKey)) {
+      // The next Shift+click replaces the previous range, unless the selection changed in another way since.
       const current = this.currentSet()
-      this.rangeBaseline ??= new Set(current)
-      return this.applyRange(this.anchorKey, key, this.rangeBaseline, this.rangeAction)
+      const baseline = this.range && sameKeys(this.range.result, current) ? this.range.baseline : current
+      return this.applyRange(this.anchorKey, key, baseline, this.rangeAction)
     }
 
     const next = this.currentSet()
@@ -144,7 +156,7 @@ export class RowSelection<K extends string | number = string> {
 
     this.anchorKey = key
     this.rangeAction = willSelect ? 'select' : 'deselect'
-    this.rangeBaseline = undefined
+    this.range = undefined
     return this.commit(next)
   }
 
@@ -155,7 +167,6 @@ export class RowSelection<K extends string | number = string> {
     }
     this.anchorKey = from
     this.rangeAction = 'select'
-    this.rangeBaseline = undefined
     return this.applyRange(from, to, this.currentSet(), 'select')
   }
 
@@ -169,7 +180,7 @@ export class RowSelection<K extends string | number = string> {
       if (clear) next.delete(key)
       else next.add(key)
     }
-    this.rangeBaseline = undefined
+    this.range = undefined
     return this.commit(next)
   }
 
@@ -179,7 +190,7 @@ export class RowSelection<K extends string | number = string> {
     for (const key of this.orderedKeys) {
       if (!this.disabled.has(key)) next.add(key)
     }
-    this.rangeBaseline = undefined
+    this.range = undefined
     return this.commit(next)
   }
 
@@ -190,7 +201,7 @@ export class RowSelection<K extends string | number = string> {
       if (this.disabled.has(key)) next.add(key)
     }
     this.anchorKey = undefined
-    this.rangeBaseline = undefined
+    this.range = undefined
     return this.commit(next)
   }
 
@@ -202,7 +213,7 @@ export class RowSelection<K extends string | number = string> {
         next.add(key)
       }
     }
-    this.rangeBaseline = undefined
+    this.range = undefined
     return this.commit(next)
   }
 
@@ -220,11 +231,12 @@ export class RowSelection<K extends string | number = string> {
       if (action === 'select') next.add(rowKey)
       else next.delete(rowKey)
     }
+    this.range = { baseline, result: next }
     return this.commit(next)
   }
 
   private currentSet(): Set<K> {
-    const source = this.options.selectedKeys ?? this.internal
+    const source = this.controlled ?? this.internal
     const result = new Set<K>()
     for (const key of source) {
       if (this.options.preserveHiddenSelection || this.positions.has(key)) {
@@ -251,11 +263,11 @@ export class RowSelection<K extends string | number = string> {
     const previous = this.snapshot.selectedKeys
     const ordered = this.orderSet(next)
     const unchanged = previous.length === ordered.length && previous.every((key, i) => key === ordered[i])
+    this.cachedSnapshot = undefined
     if (unchanged) return ordered
 
-    if (this.options.selectedKeys === undefined) {
+    if (this.controlled === undefined) {
       this.internal = next
-      this.cachedSnapshot = undefined
       const snap = this.snapshot
       for (const listener of [...this.listeners]) listener(snap)
     }

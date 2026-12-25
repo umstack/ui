@@ -34,25 +34,19 @@ interface ScrollLockRecord {
 
 const lockRecords = new WeakMap<Document, ScrollLockRecord>()
 
-function isIosSafari(): boolean {
+/** Every iOS browser uses WebKit, so this is true for all of them. */
+function isIos(): boolean {
   if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent || ''
   const platform = navigator.platform || ''
-  const isIosDevice = /iP(ad|hone|od)/.test(platform)
+  return /iP(ad|hone|od)/.test(platform)
     || /iP(ad|hone|od)/.test(ua)
     || (platform === 'MacIntel' && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1)
-  return isIosDevice
 }
 
 function resolveStrategy(strategy: ScrollLockStrategy = 'auto'): 'overflow' | 'fixed' {
   if (strategy === 'overflow' || strategy === 'fixed') return strategy
-  return isIosSafari() ? 'fixed' : 'overflow'
-}
-
-function scrollbarGap(doc: Document): number {
-  const win = doc.defaultView
-  if (!win) return 0
-  return Math.max(0, Math.round(win.innerWidth - doc.documentElement.clientWidth))
+  return isIos() ? 'fixed' : 'overflow'
 }
 
 /** Whether page scrolling is currently locked on `doc` (defaults to `globalThis.document`). */
@@ -80,7 +74,6 @@ export function lockScroll(options: ScrollLockOptions = {}): () => void {
     const win = doc.defaultView
     const strategy = resolveStrategy(options.strategy)
     const reserveGap = options.reserveScrollbarGap !== false
-    const gap = reserveGap ? scrollbarGap(doc) : 0
     const scrollX = win?.scrollX ?? 0
     const scrollY = win?.scrollY ?? 0
 
@@ -99,6 +92,12 @@ export function lockScroll(options: ScrollLockOptions = {}): () => void {
       strategy,
     }
 
+    // Measure what hiding the scrollbar really gives back: `scrollbar-gutter: stable` and overlay scrollbars give nothing.
+    const widthBefore = html.clientWidth
+    html.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    const gap = reserveGap ? Math.max(0, html.clientWidth - widthBefore) : 0
+
     if (gap > 0) {
       const computedPad = Number.parseFloat(getComputedStyle(body).paddingInlineEnd) || 0
       body.style.paddingInlineEnd = `${computedPad + gap}px`
@@ -108,8 +107,6 @@ export function lockScroll(options: ScrollLockOptions = {}): () => void {
     }
 
     html.setAttribute('data-um-scroll-locked', 'true')
-    html.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
 
     if (strategy === 'fixed') {
       body.style.position = 'fixed'
