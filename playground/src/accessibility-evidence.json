@@ -1,0 +1,760 @@
+{
+  "generatedBy": "scripts/generate-a11y-evidence.mjs",
+  "browserChecksExecuted": false,
+  "visualChecksExecuted": false,
+  "manualResults": {
+    "voiceControl": {
+      "windows": {
+        "runs": [],
+        "components": {}
+      },
+      "mac": {
+        "runs": [],
+        "components": {}
+      }
+    },
+    "oneSwitchPhone": {
+      "ios": {
+        "runs": [],
+        "components": {}
+      },
+      "android": {
+        "runs": [],
+        "components": {}
+      }
+    }
+  },
+  "components": {
+    "umsystem-workflow": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "button": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-button.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "icon-button": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-button.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "toggle": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-toggle-button.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "button-group": {
+      "unitTests": [
+        "packages/core/src/__tests__/button-group-css.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "copy-button": {
+      "unitTests": [
+        "packages/core/src/__tests__/copy-button.test.ts",
+        "packages/web/src/__tests__/um-copy-button.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "floating-action": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "form": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-form.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "input": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-input.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "textarea": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-textarea.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "select": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-select.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "checkbox-group": {
+      "unitTests": [
+        "packages/core/src/__tests__/checkbox-group.test.ts",
+        "packages/core/test-support/checkbox-group-contract.ts",
+        "packages/web/src/__tests__/um-checkbox-group.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "checkbox": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-checkbox.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "radio": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-radio.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "switch": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-switch.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "slider": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-slider.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "number-input": {
+      "unitTests": [
+        "packages/core/src/__tests__/number-input.test.ts",
+        "packages/web/src/__tests__/um-number-input.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "toggle-button": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-toggle-button.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "input-otp": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-input-otp.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "autocomplete": {
+      "unitTests": [
+        "packages/core/src/__tests__/autocomplete.test.ts",
+        "packages/web/src/__tests__/um-autocomplete.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "multi-autocomplete": {
+      "unitTests": [
+        "packages/core/src/__tests__/autocomplete.test.ts",
+        "packages/web/src/__tests__/um-autocomplete.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "calendar": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-calendar.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "color-picker": {
+      "unitTests": [
+        "packages/core/src/__tests__/color-picker.test.ts",
+        "packages/core/test-support/color-picker-contract.ts",
+        "packages/web/src/__tests__/um-color-picker.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "masked-input": {
+      "unitTests": [
+        "packages/core/test-support/masked-input-contract.ts",
+        "packages/web/src/__tests__/um-masked-input.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "signature-pad": {
+      "unitTests": [
+        "packages/core/src/__tests__/signature-pad.test.ts",
+        "packages/core/test-support/signature-pad-contract.ts",
+        "packages/web/src/__tests__/um-signature-pad.test.ts"
+      ],
+      "drag": {
+        "status": "verified",
+        "alternative": "Typed-name text input completes the signature without canvas drawing.",
+        "evidence": "packages/core/src/__tests__/drag-alternatives.test.ts"
+      },
+      "reflowException": null
+    },
+    "transfer-list": {
+      "unitTests": [
+        "packages/core/src/__tests__/transfer-list.test.ts",
+        "packages/core/test-support/transfer-list-contract.ts",
+        "packages/web/src/__tests__/um-transfer-list.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "tree-select": {
+      "unitTests": [
+        "packages/core/src/__tests__/tree-select.test.ts",
+        "packages/core/test-support/tree-select-contract.ts",
+        "packages/web/src/__tests__/um-tree-select.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "phone-field": {
+      "unitTests": [
+        "packages/core/src/__tests__/phone-field.test.ts",
+        "packages/core/test-support/phone-field-contract.ts",
+        "packages/web/src/__tests__/um-phone-field.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "money-field": {
+      "unitTests": [
+        "packages/core/src/__tests__/money-field.test.ts",
+        "packages/core/test-support/money-field-contract.ts",
+        "packages/web/src/__tests__/um-money-field.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "date-input": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-date-input.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "date-picker": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-date-picker.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "file-upload": {
+      "unitTests": [
+        "packages/core/src/__tests__/upload.test.ts",
+        "packages/web/src/__tests__/um-upload.test.ts"
+      ],
+      "drag": {
+        "status": "verified",
+        "alternative": "Native file input and browse button select files with a single click.",
+        "evidence": "packages/core/src/__tests__/drag-alternatives.test.ts"
+      },
+      "reflowException": null
+    },
+    "search-input": {
+      "unitTests": [
+        "packages/core/src/__tests__/search-input.test.ts",
+        "packages/web/src/__tests__/um-search-input.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "stack": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "grid": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "container": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "divider": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-divider.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "spacer": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-spacer.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "aspect-ratio": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "scroll-area": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-scroll-shadow.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "card": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-card.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "avatar": {
+      "unitTests": [
+        "packages/core/src/__tests__/avatar.test.ts",
+        "packages/web/src/__tests__/um-avatar.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "user": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-user.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "badge": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-badge.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "chip": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-chip.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "code": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-code.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "kbd": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-kbd.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "snippet": {
+      "unitTests": [
+        "packages/core/test-support/snippet-contract.ts",
+        "packages/web/src/__tests__/um-snippet.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "image": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-image.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "tag": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-chip.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "counter": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-badge.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "list": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-listbox.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "tree-view": {
+      "unitTests": [
+        "packages/core/test-support/tree-view-contract.ts",
+        "packages/web/src/__tests__/um-tree-view.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "kanban": {
+      "unitTests": [
+        "packages/core/src/__tests__/kanban.test.ts",
+        "packages/core/test-support/kanban-contract.ts",
+        "packages/web/src/__tests__/um-kanban.test.ts"
+      ],
+      "drag": {
+        "status": "verified",
+        "alternative": "Per-card move menu button (data-kanban-menu-button) with single-click move targets, plus keyboard card moves.",
+        "evidence": "packages/core/src/__tests__/drag-alternatives.test.ts"
+      },
+      "reflowException": "WCAG 1.4.10 2D board exception: multi-column Kanban lanes scroll horizontally inside the board container while staying reachable by keyboard."
+    },
+    "table": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-table.test.ts"
+      ],
+      "drag": null,
+      "reflowException": "WCAG 1.4.10 2D data table exception: wide multi-column tables scroll horizontally inside their own scroll region rather than breaking row/column semantics."
+    },
+    "stat": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-stat.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "timeline": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "key-value": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "carousel": {
+      "unitTests": [
+        "packages/core/src/__tests__/carousel.test.ts",
+        "packages/core/test-support/carousel-contract.ts",
+        "packages/web/src/__tests__/um-carousel.test.ts"
+      ],
+      "drag": {
+        "status": "verified",
+        "alternative": "Previous/Next slide buttons and slide picker buttons move slides with a single click.",
+        "evidence": "packages/core/src/__tests__/drag-alternatives.test.ts"
+      },
+      "reflowException": null
+    },
+    "diff-viewer": {
+      "unitTests": [
+        "packages/core/src/__tests__/diff-viewer.test.ts",
+        "packages/core/test-support/diff-viewer-contract.ts",
+        "packages/web/src/__tests__/um-diff-viewer.test.ts"
+      ],
+      "drag": null,
+      "reflowException": "WCAG 1.4.10 2D side-by-side diff exception: code diff lines preserve indentation and scroll horizontally inside the viewer."
+    },
+    "line-chart": {
+      "unitTests": [
+        "packages/core/src/__tests__/chart-css.test.ts",
+        "packages/core/src/__tests__/chart.test.ts",
+        "packages/core/test-support/chart-contract.ts",
+        "packages/web/src/__tests__/um-chart.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "bar-chart": {
+      "unitTests": [
+        "packages/core/src/__tests__/chart-css.test.ts",
+        "packages/core/src/__tests__/chart.test.ts",
+        "packages/core/test-support/chart-contract.ts",
+        "packages/web/src/__tests__/um-chart.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "donut-chart": {
+      "unitTests": [
+        "packages/core/src/__tests__/chart-css.test.ts",
+        "packages/core/src/__tests__/chart.test.ts",
+        "packages/core/test-support/chart-contract.ts",
+        "packages/web/src/__tests__/um-chart.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "chat-message": {
+      "unitTests": [
+        "packages/core/src/__tests__/chat-message.test.ts",
+        "packages/core/test-support/chat-message-contract.ts",
+        "packages/web/src/__tests__/um-chat-message.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "sparkline": {
+      "unitTests": [
+        "packages/core/src/__tests__/small-charts.test.ts",
+        "packages/web/src/__tests__/um-small-charts.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "heatmap": {
+      "unitTests": [
+        "packages/core/src/__tests__/small-charts.test.ts",
+        "packages/web/src/__tests__/um-small-charts.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "calendar-heatmap": {
+      "unitTests": [
+        "packages/core/src/__tests__/small-charts.test.ts",
+        "packages/web/src/__tests__/um-small-charts.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "file-viewer": {
+      "unitTests": [
+        "packages/core/src/__tests__/file-viewer.test.ts",
+        "packages/core/test-support/file-viewer-contract.ts",
+        "packages/web/src/__tests__/um-file-viewer.test.ts"
+      ],
+      "drag": {
+        "status": "verified",
+        "alternative": "Native scrollbars, Zoom in/out/reset and Rotate buttons, and keyboard scrolling operate without dragging.",
+        "evidence": "packages/core/src/__tests__/drag-alternatives.test.ts"
+      },
+      "reflowException": null
+    },
+    "alert": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-alert.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "toast": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-toast.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "progress": {
+      "unitTests": [
+        "packages/core/src/__tests__/progress.test.ts",
+        "packages/web/src/__tests__/um-progress.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "spinner": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-spinner.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "progress-circle": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-progress-circle.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "skeleton": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-skeleton.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "banner": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "empty-state": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-empty-state.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "tabs": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-tabs.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "accordion": {
+      "unitTests": [
+        "packages/core/src/__tests__/accordion-css.test.ts",
+        "packages/web/src/__tests__/um-accordion.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "breadcrumb": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-breadcrumbs.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "navbar": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-navbar.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "link": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-link.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "menu": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-menu.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "pagination": {
+      "unitTests": [
+        "packages/core/src/__tests__/pagination.test.ts",
+        "packages/core/test-support/pagination-contract.ts",
+        "packages/web/src/__tests__/um-pagination.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "stepper": {
+      "unitTests": [
+        "packages/core/src/__tests__/stepper.test.ts",
+        "packages/web/src/__tests__/um-stepper.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "nav-link": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-nav-link.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "sidebar-nav": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "modal": {
+      "unitTests": [],
+      "drag": null,
+      "reflowException": null
+    },
+    "drawer": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-drawer.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "alert-dialog": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-alert-dialog.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "command-palette": {
+      "unitTests": [
+        "packages/core/src/__tests__/command-palette.test.ts",
+        "packages/core/test-support/command-palette-contract.ts",
+        "packages/web/src/__tests__/um-command-palette.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "product-tour": {
+      "unitTests": [
+        "packages/core/src/__tests__/product-tour.test.ts",
+        "packages/core/test-support/product-tour-contract.ts",
+        "packages/web/src/__tests__/um-product-tour.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "feature-hint": {
+      "unitTests": [
+        "packages/core/src/__tests__/product-tour.test.ts",
+        "packages/core/test-support/product-tour-contract.ts",
+        "packages/web/src/__tests__/um-product-tour.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "popover": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-popover.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "tooltip": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-tooltip.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "dropdown": {
+      "unitTests": [
+        "packages/web/src/__tests__/um-dropdown.test.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    },
+    "hooks": {
+      "unitTests": [
+        "packages/core/src/__tests__/hotkey.test.ts",
+        "packages/core/src/__tests__/media-query.test.ts",
+        "packages/core/src/__tests__/stored-preference.test.ts",
+        "packages/core/test-support/hooks-contract.ts",
+        "packages/core/test-support/media-query-contract.ts"
+      ],
+      "drag": null,
+      "reflowException": null
+    }
+  }
+}

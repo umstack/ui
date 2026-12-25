@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "note": "Record real human test runs here after following docs/accessibility/voice-control.md (item 660) or docs/accessibility/switch-control.md (item 661). Leave untested platforms and components absent; never fill in results without running on real devices.",
+  "voiceControl": {
+    "windows": {
+      "runs": [],
+      "components": {}
+    },
+    "mac": {
+      "runs": [],
+      "components": {}
+    }
+  },
+  "oneSwitchPhone": {
+    "ios": {
+      "runs": [],
+      "components": {}
+    },
+    "android": {
+      "runs": [],
+      "components": {}
+    }
+  }
+}

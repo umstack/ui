@@ -18,6 +18,10 @@ registerHooks({
     return nextResolve(specifier, context)
   },
   load(url, context, nextLoad) {
+    if (url.endsWith('.json')) {
+      const text = readFileSync(fileURLToPath(url), 'utf8')
+      return { format: 'module', source: `export default ${text}`, shortCircuit: true }
+    }
     if (!url.endsWith('?raw')) return nextLoad(url, context)
     const text = readFileSync(fileURLToPath(url.slice(0, -'?raw'.length)), 'utf8')
     return { format: 'module', source: `export default ${JSON.stringify(text)}`, shortCircuit: true }

@@ -1,7 +1,9 @@
 import { categories, registry, type ComponentEntry, type PropEntry } from '../registry'
 import { el, clear, statusBadge, categoryTag } from '../ui'
 import { renderPreview, hasPreview, disposePreview } from '../previews'
-import { categoryLabel, t, translateDescription } from '../i18n'
+import { categoryLabel, getLocale, t, translateDescription } from '../i18n'
+import { getComponentKeyboardSpec } from '../accessibility-keyboard'
+import { getComponentAccessibilityStatus, type AccessibilityCheckState } from '../accessibility-status'
 import { copyTextToClipboard } from '../clipboard'
 import {
   buildImportSnippet,
@@ -278,6 +280,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (hasPropsSection) {
       items.push({ id: 'section-props', label: t('page.props') })
     }
+    items.push({ id: 'section-keyboard', label: t('page.keyboard') })
+    items.push({ id: 'section-accessibility', label: t('page.accessibility') })
 
     const linkMap = new Map<string, HTMLAnchorElement>()
     const setActiveLink = (activeId: string | null) => {
@@ -851,6 +855,143 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     )
     pageContent.appendChild(propsSection)
   }
+
+  // Keyboard shortcuts table (item 655)
+  const locale = getLocale()
+  const keyboardSpec = getComponentKeyboardSpec(entry.slug)
+  const keyboardHeading = el(
+    'div',
+    { className: 'section__head' },
+    el('h2', { className: 'section__title' }, t('page.keyboard')),
+    createSectionAnchorLink({
+      componentSlug: entry.slug,
+      sectionId: 'section-keyboard',
+      sectionLabel: t('page.keyboard'),
+      liveRegion: pageLiveRegion,
+      registerTimer,
+      unregisterTimer,
+    }),
+  )
+  const keyboardSummaryText = locale === 'uk'
+    ? (keyboardSpec.summaryUk ?? keyboardSpec.summary)
+    : keyboardSpec.summary
+  const keyboardSummary = keyboardSummaryText
+    ? el('p', { className: 'a11y-section__note' }, keyboardSummaryText)
+    : null
+  const keyboardRtlNote = keyboardSpec.rtlArrows
+    ? el('p', { className: 'a11y-section__note' }, t('page.keyboardRtlNote'))
+    : null
+
+  let keyboardBody: HTMLElement | null = null
+  if (keyboardSpec.bindings.length > 0) {
+    const kbThead = el(
+      'thead',
+      null,
+      el(
+        'tr',
+        null,
+        el('th', { scope: 'col' }, t('page.keyboardKeys')),
+        el('th', { scope: 'col' }, t('page.keyboardAction')),
+      ),
+    )
+    const kbTbody = el('tbody')
+    for (const binding of keyboardSpec.bindings) {
+      const keysWrap = el('div', { className: 'a11y-keys' })
+      binding.keys.forEach((keyLabel, index) => {
+        if (index > 0) keysWrap.append(el('span', { className: 'a11y-keys__sep', 'aria-hidden': 'true' }, '/'))
+        keysWrap.append(el('kbd', { className: 'a11y-kbd' }, keyLabel))
+      })
+      kbTbody.appendChild(
+        el(
+          'tr',
+          null,
+          el('td', { 'data-label': t('page.keyboardKeys') }, keysWrap),
+          el('td', { 'data-label': t('page.keyboardAction') }, locale === 'uk' ? binding.actionUk : binding.action),
+        ),
+      )
+    }
+    keyboardBody = el(
+      'div',
+      {
+        className: 'props__wrapper',
+        tabindex: '0',
+        role: 'region',
+        'aria-label': t('page.keyboardRegion', { name: entry.name }),
+      },
+      el('table', { className: 'props__table a11y-table' }, kbThead, kbTbody),
+    )
+  }
+
+  const keyboardSection = el(
+    'section',
+    { className: 'page__section page__keyboard', id: 'section-keyboard' },
+    keyboardHeading,
+    keyboardSummary,
+    keyboardRtlNote,
+    keyboardBody,
+  )
+  pageContent.appendChild(keyboardSection)
+
+  // Accessibility status table (item 662)
+  const statusItems = getComponentAccessibilityStatus(entry.slug)
+  const a11yHeading = el(
+    'div',
+    { className: 'section__head' },
+    el('h2', { className: 'section__title' }, t('page.accessibility')),
+    createSectionAnchorLink({
+      componentSlug: entry.slug,
+      sectionId: 'section-accessibility',
+      sectionLabel: t('page.accessibility'),
+      liveRegion: pageLiveRegion,
+      registerTimer,
+      unregisterTimer,
+    }),
+  )
+  const stateLabel = (state: AccessibilityCheckState) => t(`a11y.state.${state}`)
+  const a11yThead = el(
+    'thead',
+    null,
+    el(
+      'tr',
+      null,
+      el('th', { scope: 'col' }, t('page.accessibilityCheck')),
+      el('th', { scope: 'col' }, t('page.accessibilityState')),
+      el('th', { scope: 'col' }, t('page.accessibilityEvidence')),
+    ),
+  )
+  const a11yTbody = el('tbody')
+  for (const item of statusItems) {
+    a11yTbody.appendChild(
+      el(
+        'tr',
+        null,
+        el('td', { 'data-label': t('page.accessibilityCheck') }, locale === 'uk' ? item.labelUk : item.label),
+        el(
+          'td',
+          { 'data-label': t('page.accessibilityState') },
+          el('span', { className: `a11y-status__badge a11y-status__badge--${item.state}`, 'data-a11y-state': item.state }, stateLabel(item.state)),
+        ),
+        el('td', { 'data-label': t('page.accessibilityEvidence') }, locale === 'uk' ? item.detailUk : item.detail),
+      ),
+    )
+  }
+  const a11ySection = el(
+    'section',
+    { className: 'page__section page__accessibility', id: 'section-accessibility' },
+    a11yHeading,
+    el('p', { className: 'a11y-section__note' }, t('page.accessibilityIntro')),
+    el(
+      'div',
+      {
+        className: 'props__wrapper',
+        tabindex: '0',
+        role: 'region',
+        'aria-label': t('page.accessibilityRegion', { name: entry.name }),
+      },
+      el('table', { className: 'props__table a11y-table a11y-status__table' }, a11yThead, a11yTbody),
+    ),
+  )
+  pageContent.appendChild(a11ySection)
 
   // Previous / Next component links
   const { previous, next } = getAdjacentComponents(registry, categories, entry.slug)
