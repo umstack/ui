@@ -27,7 +27,7 @@ export class UmDropdown extends HTMLElement {
     this._triggerId = `um-dropdown-trigger-${count}`
   }
 
-  /** Trigger element that most recently opened this dropdown (via ToggleEvent.source or fallback). */
+  /** The button that opened this dropdown, while it is open. `null` when code opened it. */
   get lastInvoker(): Element | null { return this._lastSource }
 
   connectedCallback() {
@@ -69,7 +69,8 @@ export class UmDropdown extends HTMLElement {
 
   /** Closes the menu (or asks the controller to) and returns focus to the invoking trigger. */
   private _close(restoreFocus: boolean) {
-    const returnTarget = this._lastSource instanceof HTMLElement ? this._lastSource : this._trigger!.invoker
+    const opener = this._lastSource
+    const returnTarget = opener instanceof HTMLElement && opener.isConnected ? opener : this._trigger!.invoker
     if (this._controlled) this._emit(false, returnTarget)
     else hidePopup(this._menuEl!)
     if (restoreFocus) returnTarget?.focus()
@@ -98,12 +99,15 @@ export class UmDropdown extends HTMLElement {
     menu.append(...content.filter((n) => !isWhitespace(n)))
     menu.addEventListener('toggle', (e) => {
       const nextOpen = (e as ToggleEvent).newState === 'open'
-      const resolved = resolveToggleEventSource(e, this._lastSource ?? this._trigger?.invoker ?? null, { popupId: menu.id })
-      this._lastSource = nextOpen ? resolved.source : null
+      // Closing also reports the opener, whichever button or key closed it.
+      const source = nextOpen
+        ? resolveToggleEventSource(e, this._trigger?.invoker, { popupId: menu.id }).source
+        : this._lastSource
+      this._lastSource = nextOpen ? source : null
       this._trigger?.sync()
       this._dismiss.update(nextOpen && this._controlled)
       if (nextOpen) this._focusItem(0)
-      this._emit(nextOpen, resolved.source)
+      this._emit(nextOpen, source)
     })
     menu.addEventListener('click', (e) => {
       const item = (e.target as Element | null)?.closest?.('.dropdown-item')

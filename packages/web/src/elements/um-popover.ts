@@ -178,7 +178,7 @@ export class UmPopover extends HTMLElement {
     this._defaultId = `um-popover-${popoverCounter++}`
   }
 
-  /** Trigger element that most recently opened this popover (via ToggleEvent.source or fallback). */
+  /** The button that opened this popover, while it is open. `null` when code opened it. */
   get lastInvoker(): Element | null { return this._lastSource }
 
   connectedCallback() {
@@ -221,11 +221,14 @@ export class UmPopover extends HTMLElement {
     popup.append(...content)
     popup.addEventListener('toggle', (e) => {
       const nextOpen = (e as ToggleEvent).newState === 'open'
-      const resolved = resolveToggleEventSource(e, this._lastSource ?? this._trigger?.invoker ?? null, { popupId: popup.id })
-      this._lastSource = nextOpen ? resolved.source : null
+      // Closing also reports the opener, whichever button or key closed it.
+      const source = nextOpen
+        ? resolveToggleEventSource(e, this._trigger?.invoker, { popupId: popup.id }).source
+        : this._lastSource
+      this._lastSource = nextOpen ? source : null
       this._trigger?.sync()
       this._dismiss.update(nextOpen && this._controlled)
-      this._emit(nextOpen, resolved.source)
+      this._emit(nextOpen, source)
     })
     this._popoverEl = popup
 

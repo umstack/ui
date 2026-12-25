@@ -92,7 +92,7 @@ afterAll(() => {
 })
 
 describe('688: command buttons opening and closing um-modal and um-drawer', () => {
-  it('opens and closes um-modal through commandfor/command with fallback and wires close button commandfor', () => {
+  it('opens and closes um-modal through commandfor/command in a browser without commands', () => {
     const opener = document.createElement('button')
     opener.id = 'open-modal-btn'
     opener.setAttribute('commandfor', 'proof-modal-dialog')
@@ -106,8 +106,8 @@ describe('688: command buttons opening and closing um-modal and um-drawer', () =
     const dialog = modal.querySelector('dialog')!
     const closeBtn = modal.querySelector<HTMLButtonElement>('.modal-close-btn')!
     expect(dialog.id).toBe('proof-modal-dialog')
-    expect(closeBtn.getAttribute('commandfor')).toBe('proof-modal-dialog')
-    expect(closeBtn.getAttribute('command')).toBe('request-close')
+    // Chrome 135 to 138 know commands but not `request-close`, so the built-in button must not depend on one.
+    expect(closeBtn.hasAttribute('commandfor')).toBe(false)
 
     const seen: Array<{ open: boolean; source?: Element | null }> = []
     modal.addEventListener('um-open-change', event => seen.push((event as CustomEvent).detail))
@@ -121,10 +121,11 @@ describe('688: command buttons opening and closing um-modal and um-drawer', () =
     closeBtn.click()
     expect(modal.open).toBe(false)
     expect(dialog.open).toBe(false)
+    expect(seen.slice(1)).toEqual([{ open: false, reason: 'action', returnValue: '' }])
     fallback.dispose()
   })
 
-  it('opens um-drawer via native command event and allows canceling open requests', () => {
+  it('keeps um-drawer closed when the open request is canceled', () => {
     const opener = document.createElement('button')
     const drawer = document.createElement('um-drawer') as UmDrawer
     drawer.setAttribute('dialog-id', 'proof-drawer-dialog')
@@ -141,6 +142,8 @@ describe('688: command buttons opening and closing um-modal and um-drawer', () =
 
     expect(cancelOnce).toHaveBeenCalledOnce()
     expect(drawer.open).toBe(false)
+    // Without this the browser would open the dialog anyway.
+    expect(cmd.defaultPrevented).toBe(true)
   })
 })
 
@@ -166,12 +169,32 @@ describe('690: ToggleEvent.source reporting in um-popover and um-dropdown', () =
     expect(received.at(-1)).toEqual({ open: true, source: external })
 
     popupEl.hidePopover()
+    expect(received.at(-1)).toEqual({ open: false, source: external })
     expect(pop.lastInvoker).toBeNull()
 
     // Fallback when ToggleEvent.source is absent: resolves default trigger.
     popupEl.showPopover()
     expect(pop.lastInvoker).toBe(inner)
     expect(received.at(-1)).toEqual({ open: true, source: inner })
+  })
+
+  it('names the opener on close, not the button that closed the popover, and no button when code opened it', () => {
+    const pop = document.createElement('um-popover') as UmPopover
+    const trigger = document.createElement('button')
+    trigger.slot = 'trigger'
+    pop.append(trigger, document.createTextNode('Body'))
+    const closer = document.createElement('button')
+    document.body.append(pop, closer)
+    const popupEl = pop.querySelector<HTMLElement>('.popover')!
+    const sources: Array<Element | null> = []
+    pop.addEventListener('um-open-change', event => sources.push((event as CustomEvent).detail.source))
+    const toggle = (newState: string, source: Element | null) =>
+      popupEl.dispatchEvent(Object.assign(new Event('toggle'), { newState, source }))
+
+    toggle('open', trigger)
+    toggle('closed', closer)
+    toggle('open', null)
+    expect(sources).toEqual([trigger, trigger, null])
   })
 
   it('restores focus to the invoking button on Escape in um-dropdown', () => {
@@ -193,6 +216,20 @@ describe('690: ToggleEvent.source reporting in um-popover and um-dropdown', () =
     const menuItem = dropdown.querySelector<HTMLElement>('.dropdown-item')!
     menuItem.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     expect(document.activeElement).toBe(external)
+  })
+
+  it('returns focus to the trigger of um-dropdown when the opener left the page', () => {
+    const external = document.createElement('button')
+    const dropdown = document.createElement('um-dropdown') as UmDropdown
+    const trigger = document.createElement('button')
+    trigger.slot = 'trigger'
+    const item = document.createElement('um-dropdown-item')
+    dropdown.append(trigger, item)
+    document.body.append(external, dropdown)
+    dropdown.querySelector<HTMLElement>('.dropdown')!.showPopover({ source: external } as unknown as undefined)
+    external.remove()
+    dropdown.querySelector('.dropdown-item')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(document.activeElement).toBe(trigger)
   })
 })
 
