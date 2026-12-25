@@ -75,7 +75,7 @@ test('the check rejects filler that is repeated in another component', () => {
 const elementOf = {
   'umsystem-workflow': 'form', 'icon-button': 'um-button', toggle: 'um-toggle-button', radio: 'um-radio-group',
   'file-upload': 'um-upload', 'scroll-area': 'um-scroll-shadow', tag: 'um-chip', counter: 'um-number-input',
-  list: 'um-listbox', breadcrumb: 'um-breadcrumbs', toast: null, hooks: null,
+  list: 'um-listbox', breadcrumb: 'um-breadcrumbs', toast: null, hooks: null, 'chart-zoom': null, 'chart-export': null,
 }
 const htmlAttributes = /^(?:id|class|style|slot|hidden|dir|lang|role|tabindex|on\w+|aria-[\w-]+|data-[\w-]+)$/
 

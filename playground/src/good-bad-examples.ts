@@ -806,17 +806,21 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
   'live-chart': pair(
     'Keep a fixed number of samples and let people pause', 'Тримайте сталу кількість вимірів і дозвольте паузу',
     'New samples push old ones out, the axis stays calm, and the pause gives time to read.', 'Нові виміри витісняють старі, вісь не стрибає, а пауза дає час прочитати.',
-    `import { LiveChartBuffer } from '@umstack/core'
+    `<um-live-chart label="Response time" description="Milliseconds" window-size="30"></um-live-chart>
+<script type="module">
+  import { LiveChartBuffer } from '@umstack/core'
 
-const buffer = new LiveChartBuffer([{ name: 'Response time' }], { windowSize: 30 })
-chart.addEventListener('um-paused-change', event => event.detail.paused ? buffer.pause() : buffer.resume())
-source.onmessage = ({ data }) => {
-  const { time, value, at } = JSON.parse(data)
-  buffer.push(time, [value], at)
-  const { categories, series } = buffer.snapshot()
-  chart.categories = categories
-  chart.series = series
-}`,
+  const chart = document.querySelector('um-live-chart')
+  const buffer = new LiveChartBuffer([{ name: 'Response time' }], { windowSize: 30 })
+  chart.addEventListener('um-paused-change', event => event.detail.paused ? buffer.pause() : buffer.resume())
+  source.onmessage = ({ data }) => {
+    const { time, value, at } = JSON.parse(data)
+    buffer.push(time, [value], at)
+    const { categories, series } = buffer.snapshot()
+    chart.categories = categories
+    chart.series = series
+  }
+</script>`,
     'Add every sample to a growing list', 'Додавати кожен вимір до списку, який росте',
     'After an hour the points cannot be told apart, and the page gets slower.', 'За годину точки зіллються, а сторінка сповільниться.',
     `source.onmessage = ({ data }) => {
