@@ -29,3 +29,4 @@ export type {
   ElementSize,
   StoredPreferenceOptions,
 } from '@umstack/core'
+export * from './state-hooks.svelte.js'
