@@ -5,7 +5,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // One worker per vCPU: the suite needs about 0.7 of a core for each worker, dev server included.
+  workers: process.env.CI ? '100%' : undefined,
   reporter: 'html',
   use: {
     baseURL: 'http://localhost:3000',
