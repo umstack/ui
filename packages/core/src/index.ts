@@ -166,3 +166,8 @@ export {
   carouselPauseIcon,
 } from './carousel.js'
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'
+
+export { compareTexts, compareTextsInSteps, compareWords, textDiffMaxLength } from './text-diff.js'
+export type { CompareTextsOptions, ComparedTexts, TextDiff, TextDiffBlock, TextDiffPair, TextDiffPart } from './text-diff.js'
+export { DiffViewerController, diffViewerLabels } from './diff-viewer.js'
+export type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from './diff-viewer.js'

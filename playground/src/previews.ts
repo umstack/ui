@@ -54,6 +54,7 @@ import {
   userPreview,
 } from './data-display-previews'
 import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
+import { diffViewerPreview } from './diff-viewer-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
@@ -139,6 +140,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
+  'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
 }
 
 let activeCleanup: (() => void) | undefined

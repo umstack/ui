@@ -4,6 +4,7 @@ import { Timeline, TimelineItem } from '@umstack/vue/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
+import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
@@ -41,6 +42,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { diffExample } from './diff-viewer-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -172,6 +174,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const bannerKey = ref(0)
   const fabCount = ref(0)
   const slideIndex = ref(0)
+  const diffView = ref<DiffViewerView>('split')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -369,6 +372,21 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             ),
           ),
           h('output', `First visible course: ${courses[slideIndex.value]}`),
+        ])
+      }
+
+      if (kind === 'diff-viewer') {
+        const { name, oldText, newText, labels } = diffExample()
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(DiffViewer, {
+            label: `Vue: ${name}`,
+            oldText,
+            newText,
+            labels,
+            view: diffView.value,
+            'onUpdate:view': (next: DiffViewerView) => { diffView.value = next },
+          }),
+          h('output', `view: ${diffView.value}`),
         ])
       }
 

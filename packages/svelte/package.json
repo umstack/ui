@@ -363,6 +363,11 @@
       "svelte": "./dist/carousel.js",
       "import": "./dist/carousel.js"
     },
+    "./diff-viewer": {
+      "types": "./dist/diff-viewer.d.ts",
+      "svelte": "./dist/diff-viewer.js",
+      "import": "./dist/diff-viewer.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

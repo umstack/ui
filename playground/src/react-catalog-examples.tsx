@@ -6,6 +6,7 @@ import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
+import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeView } from '@umstack/react/tree-view'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { diffExample } from './diff-viewer-example-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -261,6 +263,18 @@ function CarouselDemo() {
         ))}
       </Carousel>
       <output>First visible course: {courses[index]}</output>
+    </div>
+  )
+}
+
+function DiffViewerDemo() {
+  const { name, oldText, newText, labels } = diffExample()
+  const [view, setView] = useState<DiffViewerView>('split')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <DiffViewer label={`React: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view} onViewChange={setView} />
+      <output>view: {view}</output>
     </div>
   )
 }
@@ -678,6 +692,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'diff-viewer': return <DiffViewerDemo />
   }
 }
 

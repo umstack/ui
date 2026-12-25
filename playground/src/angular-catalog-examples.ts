@@ -18,6 +18,7 @@ import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmDateInput } from '@umstack/angular/date-input'
+import { UmDiffViewer, type DiffViewerView } from '@umstack/angular/diff-viewer'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
   injectAnnouncer,
@@ -52,6 +53,7 @@ import {
   inviteCode,
   milestones,
 } from './catalog-example-data'
+import { diffExample } from './diff-viewer-example-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -299,6 +301,28 @@ Component({
     </div>
   `,
 })(CarouselHost)
+
+class DiffViewerHost {
+  readonly diff = diffExample()
+  readonly view = signal<DiffViewerView>('split')
+}
+Component({
+  standalone: true,
+  imports: [UmDiffViewer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-diff-viewer
+        [label]="'Angular: ' + diff.name"
+        [oldText]="diff.oldText"
+        [newText]="diff.newText"
+        [labels]="diff.labels"
+        [view]="view()"
+        (viewChange)="view.set($event)"
+      />
+      <output>view: {{ view() }}</output>
+    </div>
+  `,
+})(DiffViewerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -764,6 +788,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'command-palette': CommandPaletteHost,
   hooks: HooksHost,
   carousel: CarouselHost,
+  'diff-viewer': DiffViewerHost,
 }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {

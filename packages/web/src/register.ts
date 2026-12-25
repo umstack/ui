@@ -171,6 +171,7 @@ import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 import { UmCommandPalette } from './elements/um-command-palette.js'
 import { UmTreeView } from './elements/um-tree-view.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+import { UmDiffViewer } from './elements/um-diff-viewer.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -195,3 +196,4 @@ customElements.define('um-command-palette', UmCommandPalette)
 customElements.define('um-tree-view', UmTreeView)
 customElements.define('um-carousel', UmCarousel)
 customElements.define('um-carousel-slide', UmCarouselSlide)
+customElements.define('um-diff-viewer', UmDiffViewer)

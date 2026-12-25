@@ -40,6 +40,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Code, Kbd, Snippet | Native `code`, `kbd`, `pre` and copy button. |
 | Stat | Native `dl`, `dt`, `dd` where implemented. |
 | Carousel, CarouselSlide | Native `section`, scroll container with CSS snap points, and buttons. HTML has no carousel control; core adds position, indicators, and optional rotation. |
+| DiffViewer | Native `table`, `del`, `ins`, and buttons. HTML has no comparison control; core compares the texts and fills the table. |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |
 | Card, CardHeader, CardBody, CardFooter | Structural container, `header` and `footer`. A card can contain actions; turning the whole container into a button is invalid for interactive descendants. `pressable` styling alone is not an action API; use an actual button/link for the action. |
 | Alert, Toast, ToastRegion | Status/alert semantics on containers, with native dismiss buttons; HTML has no matching notification control. Remix, Vue, and Svelte toast regions use a manual popover for the top layer. Vue and Svelte mark a leaving Alert or Toast `inert`. |

@@ -6,6 +6,7 @@ import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
+import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeView } from '@umstack/solid/tree-view'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { diffExample } from './diff-viewer-example-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -249,6 +251,18 @@ function CarouselDemo() {
         </For>
       </Carousel>
       <output>First visible course: {courses[index()]}</output>
+    </div>
+  )
+}
+
+function DiffViewerDemo() {
+  const { name, oldText, newText, labels } = diffExample()
+  const [view, setView] = createSignal<DiffViewerView>('split')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <DiffViewer label={`Solid: ${name}`} oldText={oldText} newText={newText} labels={labels} view={view()} onViewChange={next => setView(next)} />
+      <output>view: {view()}</output>
     </div>
   )
 }
@@ -661,6 +675,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
+      <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
     </Switch>
   )
 }

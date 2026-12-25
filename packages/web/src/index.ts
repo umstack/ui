@@ -119,6 +119,7 @@ export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmDiffViewer } from './elements/um-diff-viewer.js'
 export type {
   LayoutAlign,
   LayoutJustify,
@@ -138,4 +139,8 @@ export type {
   CarouselLabels,
   CarouselOptions,
   CarouselSlideOptions,
+  DiffViewerLabels,
+  DiffViewerOptions,
+  DiffViewerResult,
+  DiffViewerView,
 } from '@umstack/core'

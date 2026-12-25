@@ -312,3 +312,5 @@ export type {
 } from '@umstack/core'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
+export { DiffViewer } from './diff-viewer.js'
+export type { DiffViewerProps, DiffViewerLabels, DiffViewerResult, DiffViewerView } from './diff-viewer.js'

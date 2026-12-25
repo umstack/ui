@@ -69,3 +69,4 @@ declare module '@umstack/core/css/sidebar-nav';
 declare module '@umstack/core/css/command-palette';
 declare module '@umstack/core/css/tree-view';
 declare module '@umstack/core/css/carousel';
+declare module '@umstack/core/css/diff-viewer';

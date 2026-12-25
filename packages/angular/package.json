@@ -299,6 +299,10 @@
       "types": "./dist/carousel.component.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./diff-viewer": {
+      "types": "./dist/diff-viewer.component.d.ts",
+      "import": "./dist/diff-viewer.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

@@ -1064,6 +1064,32 @@ form.addEventListener('submit', event => {
 // </um-carousel>
 // document.querySelector('um-carousel').addEventListener('um-change', event => console.log(event.detail.index))`,
   },
+  {
+    name: 'Diff Viewer',
+    slug: 'diff-viewer',
+    category: 'Data Display',
+    description: 'Compares two texts side by side or in one column, marks changed words, folds unchanged lines, and moves between changes.',
+    status: 'stable',
+    props: [
+      { name: 'old-text / new-text', type: 'string', default: "''", description: 'Old and new text. Set the properties for long texts; the attributes suit short ones. Line endings and letter encoding do not count as changes. Framework adapters and properties: oldText / newText.' },
+      { name: 'label / aria-labelledby', type: 'string', description: 'Accessible name of the viewer and its table, such as Changes in the contract.' },
+      { name: 'view / default-view', type: "'split' | 'unified'", default: 'split', description: 'Side by side or one column. A controlled owner must accept each change. Without either, a viewer narrower than 640 pixels starts in one column. Framework adapters: view / defaultView.' },
+      { name: 'context', type: 'number', default: '3', description: 'Unchanged lines around each change. Longer unchanged parts fold behind a button. Infinity never folds.' },
+      { name: 'max-length', type: 'number', default: '1000000', description: 'Characters allowed in each text. Longer texts are not compared and a message explains the limit. Framework adapters: maxLength.' },
+      { name: 'hide-view-switch', type: 'boolean', default: 'false', description: 'Remove the buttons that switch between side by side and one column. Framework adapters: hideViewSwitch.' },
+      { name: 'text-lang', type: 'string', description: 'Language of the compared texts, when it differs from the language of the labels. Framework adapters: textLang.' },
+      { name: 'labels', type: 'Partial<DiffViewerLabels>', description: 'Property only. Localize headings, button names, counts, and the words read around changes.' },
+      { name: 'um-view-change', type: 'CustomEvent<{ view }>', description: 'Requested view after a press on a view button. Framework adapters: onViewChange; Vue also supports v-model:view and Angular [(view)].' },
+      { name: 'um-compare', type: 'CustomEvent<DiffViewerResult>', description: 'Counts of changes, removed lines, and added lines, or status too-long with the limit. Framework adapters: onCompare; Vue and Angular emit compare.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-diff-viewer label="Changes in the course rules"></um-diff-viewer>
+const viewer = document.querySelector('um-diff-viewer')
+viewer.oldText = 'Lectures start at 9:00.\\nThe exam takes two hours.'
+viewer.newText = 'Lectures start at 9:30.\\nThe exam takes two hours.\\nBring your student card.'
+viewer.addEventListener('um-compare', event => console.log(event.detail))`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
