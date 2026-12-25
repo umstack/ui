@@ -76,6 +76,8 @@ import { UmAgendaList } from './elements/um-agenda-list.js'
 import { UmGanttChart } from './elements/um-gantt-chart.js'
 import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
+// First, so that the elements inside it start in the right language.
+if (!customElements.get('um-locale')) customElements.define('um-locale', UmLocale)
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
 customElements.define('um-masked-input', UmMaskedInput)
@@ -268,7 +270,6 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
-if (!customElements.get('um-locale')) customElements.define('um-locale', UmLocale)
 customElements.define('um-natural-date-input', UmNaturalDateInput)
 customElements.define('um-overflow-list', UmOverflowList)
 customElements.define('um-container-visibility', UmContainerVisibility)

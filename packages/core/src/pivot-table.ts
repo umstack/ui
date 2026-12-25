@@ -64,7 +64,7 @@ export interface PivotTableOptions {
   rowHeight?: number
   /** Scroll viewport max height in pixels when virtualized. Defaults to 420. */
   maxHeight?: number
-  /** Locale of numbers and of the alphabetical order. Defaults to `en-US` on both server and client, so hydration matches. */
+  /** Locale of numbers and of the alphabetical order. Defaults to the language of the localization provider or the page. */
   locale?: string
   formatValue?: (value: number, aggregator: PivotAggregatorName) => string
   /** Makes every cell with records a button for `onCellSelect`. Defaults to true when there is an `onCellSelect` callback. */

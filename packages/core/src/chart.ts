@@ -64,7 +64,7 @@ export interface ChartOptions {
   description?: string
   /** Hide the title and description visually, for example when a card heading already shows them. */
   hideLabel?: boolean
-  /** Number locale. Defaults to `en-US` on both server and client, so hydration matches. */
+  /** Number locale. Defaults to the language of the localization provider or the page, and to English without them. */
   locale?: string
   /** Replaces the default number format for values and axis ticks. */
   formatValue?: (value: number) => string
@@ -1699,7 +1699,7 @@ export function comboChartView(options: ComboChartOptions, id: string, measuredW
   const labels = resolveLabels(options)
   const primaryFormats = numberFormats(options)
   const secondaryFormats = options.formatSecondaryValue
-    ? numberFormats({ locale: options.locale, formatValue: options.formatSecondaryValue })
+    ? numberFormats({ locale: options.locale, i18n: options.i18n, formatValue: options.formatSecondaryValue })
     : primaryFormats
 
   const width = dimension(measuredWidth, DEFAULT_WIDTH, 120)
@@ -2262,6 +2262,7 @@ export function smallMultiplesView(options: SmallMultiplesOptions, id: string): 
       hideLegend,
       zeroBaseline: options.zeroBaseline,
       locale: options.locale,
+      i18n: options.i18n,
       formatValue: options.formatValue,
       labels: options.labels,
     }

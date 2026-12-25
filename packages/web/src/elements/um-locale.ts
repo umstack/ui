@@ -132,6 +132,7 @@ export class UmLocale extends HTMLElement {
   }
 
   connectedCallback() {
+    this._adoptEarlyProperties()
     this._attachParent()
     this._recompute()
   }
@@ -148,6 +149,19 @@ export class UmLocale extends HTMLElement {
       this._autoDir = undefined
     }
     this._recompute()
+  }
+
+  /** Values that a script or a framework set before this element started would hide the setters. */
+  private _adoptEarlyProperties() {
+    const { locales, messages } = this
+    if (Object.hasOwn(this, 'locales')) {
+      delete (this as Partial<UmLocale>).locales
+      this._locales = locales
+    }
+    if (Object.hasOwn(this, 'messages')) {
+      delete (this as Partial<UmLocale>).messages
+      this._messages = messages
+    }
   }
 
   private _attachParent() {
@@ -218,8 +232,22 @@ export function observeElementI18n(
   if (provider) {
     return provider.subscribe(() => onChange(provider.context))
   }
-  if (options?.providerOnly) return () => {}
-  return observeDocumentLocale(info => {
-    onChange(defaultI18nContext(info.locale, info.direction))
-  }, element)
+  let stop = options?.providerOnly
+    ? () => {}
+    : observeDocumentLocale(info => {
+        onChange(defaultI18nContext(info.locale, info.direction))
+      }, element)
+  if (!customElements.get(LOCALE_TAG) && element.closest(LOCALE_TAG)) {
+    // The provider is on the page and starts later than this element.
+    let active = true
+    const stopPage = stop
+    stop = () => { active = false; stopPage() }
+    void customElements.whenDefined(LOCALE_TAG).then(() => {
+      if (!active) return
+      stopPage()
+      stop = observeElementI18n(element, onChange, options)
+      onChange(getElementI18n(element))
+    })
+  }
+  return () => stop()
 }
