@@ -1442,6 +1442,103 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'QrCode',
+    slug: 'qr-code',
+    category: 'Data Display',
+    description: 'Standards-compliant SVG QR code generator with error correction levels, UTF-8 support, and optional SVG download.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'string', description: 'Text, URL, or UTF-8 payload encoded in the QR code.' },
+      { name: 'level', type: "'L' | 'M' | 'Q' | 'H'", default: "'M'", description: 'Error correction level (7%, 15%, 25%, or 30%).' },
+      { name: 'size', type: 'number', default: '192', description: 'Rendered square size in pixels (minimum 64).' },
+      { name: 'quiet-zone', type: 'number', default: '4', description: 'Quiet zone margin in modules around the QR code. Framework adapters: quietZone.' },
+      { name: 'label', type: 'string', description: 'Accessible name for the QR code SVG.' },
+      { name: 'caption', type: 'string', description: 'Optional visible caption displayed below the QR code.' },
+      { name: 'show-download', type: 'boolean', default: 'false', description: 'Shows a native button to download the QR code as an SVG file. Framework adapters: showDownload.' },
+      { name: 'labels', type: 'Partial<QrCodeLabels>', description: 'Localized strings for empty/too-long states and download announcements.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-qr-code value="https://umstack.dev/courses/algebra" level="M" caption="Course invite" show-download></um-qr-code>`,
+  },
+  {
+    name: 'ImageGallery',
+    slug: 'image-gallery',
+    category: 'Data Display',
+    description: 'Responsive thumbnail grid with a native modal dialog full-screen viewer, keyboard and RTL navigation, swipe, and zoom.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'ImageGalleryItem[]', description: 'Array of images with src, optional fullSrc (loaded only when opened), alt, and optional caption.' },
+      { name: 'label', type: 'string', default: "'Image gallery'", description: 'Accessible name of the gallery region.' },
+      { name: 'columns', type: 'number', description: 'Optional fixed column count; omit for responsive auto-fill.' },
+      { name: 'index / default-index', type: 'number', default: '0', description: 'Controlled or initial active image index. Framework adapters: index / defaultIndex.' },
+      { name: 'open / default-open', type: 'boolean', default: 'false', description: 'Controlled or initial full-screen viewer state. Framework adapters: open / defaultOpen.' },
+      { name: 'loop / zoomable', type: 'boolean', default: 'true / true', description: 'Wrap navigation at gallery ends and allow 1x–3x lightbox zoom.' },
+      { name: 'labels', type: 'Partial<ImageGalleryLabels>', description: 'Localized labels for buttons, counter, zoom, and status announcements.' },
+      { name: 'um-index-change / um-open-change', type: 'CustomEvent', description: 'Dispatched on slide or lightbox changes. Framework adapters: onIndexChange / onOpenChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-gallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main hall"}]'></um-image-gallery>`,
+  },
+  {
+    name: 'ImageCompare',
+    slug: 'image-compare',
+    category: 'Data Display',
+    description: 'Before-and-after picture comparison slider built on a native range input with pointer drag, RTL support, and form reset.',
+    status: 'stable',
+    props: [
+      { name: 'before-src / before-alt', type: 'string', description: 'Before image URL and accessible alternative text. Framework adapters: beforeSrc / beforeAlt.' },
+      { name: 'after-src / after-alt', type: 'string', description: 'After image URL and accessible alternative text. Framework adapters: afterSrc / afterAlt.' },
+      { name: 'before-label / after-label', type: 'string', default: "'Before' / 'After'", description: 'Corner badge labels; pass empty string to hide. Framework adapters: beforeLabel / afterLabel.' },
+      { name: 'position / default-position', type: 'number', default: '50', description: 'Controlled or initial split percentage (0–100). Framework adapters: position / defaultPosition.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Split direction.' },
+      { name: 'step / name / disabled / readonly', type: 'number | string | boolean', description: 'Keyboard step, native form field name, and interaction guards.' },
+      { name: 'um-position-change', type: 'CustomEvent<{ position: number }>', description: 'Dispatched when the split moves. Framework adapters: onPositionChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-compare before-src="/media/room-before.svg" before-alt="Before" after-src="/media/room-after.svg" after-alt="After"></um-image-compare>`,
+  },
+  {
+    name: 'AudioPlayer',
+    slug: 'audio-player',
+    category: 'Data Display',
+    description: 'Native audio player with playback speed selector, skip buttons, keyboard shortcuts, and clickable chapter time marks.',
+    status: 'stable',
+    props: [
+      { name: 'src', type: 'string', description: 'Safe audio file URL.' },
+      { name: 'title / subtitle', type: 'string', description: 'Optional track title and secondary metadata.' },
+      { name: 'markers', type: 'AudioMarker[]', description: 'Timestamped chapter markers ({ time, label }) shown on the timeline and as quick-jump buttons.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Controlled playback speed and selectable multipliers. Framework adapters: playbackRate / playbackRates.' },
+      { name: 'duration / skip-seconds', type: 'number', default: '0 / 10', description: 'Optional known duration before metadata loads and skip button step.' },
+      { name: 'labels', type: 'Partial<AudioPlayerLabels>', description: 'Localized strings for controls, time marks, and announcements.' },
+      { name: 'um-marker-select / um-playback-rate-change', type: 'CustomEvent', description: 'Dispatched when jumping to a marker or changing playback speed.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-audio-player src="/media/demo-lecture.wav" title="Lecture 1" markers='[{"time":0,"label":"Intro"},{"time":3,"label":"Basis"}]'></um-audio-player>`,
+  },
+  {
+    name: 'VideoPlayer',
+    slug: 'video-player',
+    category: 'Data Display',
+    description: 'Native video player with WebVTT caption tracks, language switcher, caption overlay, optional transcript, speed, and fullscreen.',
+    status: 'stable',
+    props: [
+      { name: 'src / poster', type: 'string', description: 'Safe video URL and optional poster image URL.' },
+      { name: 'tracks', type: 'VideoCaptionTrack[]', description: 'WebVTT caption/subtitle tracks ({ src, srcLang, label, default, vtt }).' },
+      { name: 'captions-enabled / active-track', type: 'boolean / string', description: 'Controlled captions toggle and active track srcLang. Framework adapters: captionsEnabled / activeTrack.' },
+      { name: 'show-transcript', type: 'boolean', default: 'false', description: 'Shows an expandable clickable cue transcript when inline VTT cues are provided. Framework adapters: showTranscript.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Playback speed control.' },
+      { name: 'labels', type: 'Partial<VideoPlayerLabels>', description: 'Localized control names, caption announcements, and error text.' },
+      { name: 'um-captions-change / um-fullscreen-change', type: 'CustomEvent', description: 'Dispatched on caption toggle/track change or fullscreen state change.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-video-player src="/media/demo-video.mp4" poster="/media/video-poster.svg" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></um-video-player>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

@@ -16,6 +16,11 @@ import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
+import { UmQrCode } from '@umstack/angular/qr-code'
+import { UmImageGallery } from '@umstack/angular/image-gallery'
+import { UmImageCompare } from '@umstack/angular/image-compare'
+import { UmAudioPlayer } from '@umstack/angular/audio-player'
+import { UmVideoPlayer } from '@umstack/angular/video-player'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -87,6 +92,7 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -418,6 +424,110 @@ Component({
     </div>
   `,
 })(FileViewerHost)
+
+class QrCodeHost {
+  readonly value = qrSampleUrl
+  readonly downloads = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmQrCode],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <um-qr-code [value]="value" label="Angular course QR" caption="Course invite link" [showDownload]="true" (download)="downloads.set(downloads() + 1)" />
+      <output>Downloads triggered: {{ downloads() }}</output>
+    </div>
+  `,
+})(QrCodeHost)
+
+class ImageGalleryHost {
+  readonly items = campusGalleryItems
+  readonly index = signal(0)
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmImageGallery],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-image-gallery label="Angular campus photos" [items]="items" [index]="index()" [open]="open()" (indexChange)="index.set($event)" (openChange)="open.set($event)" />
+      <output>Active image: {{ index() + 1 }} ({{ open() ? 'open' : 'closed' }})</output>
+    </div>
+  `,
+})(ImageGalleryHost)
+
+class ImageCompareHost {
+  readonly demo = compareDemo
+  readonly position = signal(50)
+}
+Component({
+  standalone: true,
+  imports: [UmImageCompare],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem">
+      <um-image-compare
+        label="Angular room comparison"
+        [beforeSrc]="demo.beforeSrc"
+        [beforeAlt]="demo.beforeAlt"
+        [afterSrc]="demo.afterSrc"
+        [afterAlt]="demo.afterAlt"
+        [beforeLabel]="demo.beforeLabel"
+        [afterLabel]="demo.afterLabel"
+        [position]="position()"
+        (positionChange)="position.set($event)"
+      />
+      <output>Split position: {{ position() }}%</output>
+    </div>
+  `,
+})(ImageCompareHost)
+
+class AudioPlayerHost {
+  readonly markers = lectureMarkers
+  readonly rate = signal(1)
+  readonly section = signal('Introduction')
+}
+Component({
+  standalone: true,
+  imports: [UmAudioPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
+      <um-audio-player
+        src="/media/demo-lecture.wav"
+        title="Angular: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        [duration]="9"
+        [playbackRate]="rate()"
+        [markers]="markers"
+        (playbackRateChange)="rate.set($event)"
+        (markerSelect)="section.set($event.marker.label)"
+      />
+      <output>Speed: {{ rate() }}× · Section: {{ section() }}</output>
+    </div>
+  `,
+})(AudioPlayerHost)
+
+class VideoPlayerHost {
+  readonly tracks = videoCaptionTracks
+  readonly captions = signal('English')
+}
+Component({
+  standalone: true,
+  imports: [UmVideoPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem">
+      <um-video-player
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="Angular: Linear Algebra — Week 1"
+        [duration]="9"
+        [tracks]="tracks"
+        [showTranscript]="true"
+        (captionsChange)="captions.set($event.enabled && $event.track ? $event.track.label : 'Off')"
+      />
+      <output>Captions: {{ captions() }}</output>
+    </div>
+  `,
+})(VideoPlayerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1250,6 +1360,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'qr-code': QrCodeHost,
+  'image-gallery': ImageGalleryHost,
+  'image-compare': ImageCompareHost,
+  'audio-player': AudioPlayerHost,
+  'video-player': VideoPlayerHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
