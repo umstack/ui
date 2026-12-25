@@ -5,10 +5,16 @@ import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
 import { renderThemeBuilder } from './views/theme-builder'
 import { themeBuilderLabel } from './views/theme-builder-messages'
+import { renderWhichComponent, whichComponentLabel } from './views/which-component'
+import { realAppsLabel, renderRealAppsPage } from './views/app-showcase'
+import { changelogLabel, renderChangelog } from './views/changelog'
+import { migrationLabel, renderMigrationPage } from './views/migration'
+import { getGuideTitle, guidesLabel, renderGuidePage, renderGuidesIndex } from './views/guide-page'
+import { frameworksCompareLabel, renderFrameworksCompare } from './views/frameworks-compare'
 import { renderNotFound } from './views/not-found'
 import { createSearchPalette } from './views/search-palette'
 import { describeHotkey } from '@umstack/core'
-import { disposePreview } from './previews'
+import { disposePreview, hasPreview } from './previews'
 import { getLocale, setLocale, subscribeLocale, t, type Locale } from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
 import { el } from './ui'
@@ -239,6 +245,13 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       appTitle: t('app.title'),
       gettingStarted: gettingStartedLabel(),
       themeBuilder: themeBuilderLabel(),
+      whichComponent: whichComponentLabel(),
+      realApps: realAppsLabel(),
+      changelog: changelogLabel(),
+      migration: migrationLabel(),
+      guides: guidesLabel(),
+      guideTitle: parsed.kind === 'guide' ? getGuideTitle(parsed.id) : undefined,
+      frameworksCompare: frameworksCompareLabel(),
       notFound: t('notFound.title'),
       componentName: entry?.name,
     })
@@ -252,6 +265,34 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       announcedTitle = themeBuilderLabel()
       sidebar.setActive(null)
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
+    } else if (parsed.kind === 'which-component') {
+      announcedTitle = whichComponentLabel()
+      sidebar.setActive(null)
+      renderWhichComponent(mainEl, { hasLivePreview: hasPreview })
+    } else if (parsed.kind === 'real-apps') {
+      announcedTitle = realAppsLabel()
+      sidebar.setActive(null)
+      renderRealAppsPage(mainEl)
+    } else if (parsed.kind === 'changelog') {
+      announcedTitle = changelogLabel()
+      sidebar.setActive(null)
+      renderChangelog(mainEl, parsed.slug)
+    } else if (parsed.kind === 'migration') {
+      announcedTitle = migrationLabel()
+      sidebar.setActive(null)
+      renderMigrationPage(mainEl, parsed.source)
+    } else if (parsed.kind === 'guides') {
+      announcedTitle = guidesLabel()
+      sidebar.setActive(null)
+      renderGuidesIndex(mainEl)
+    } else if (parsed.kind === 'guide') {
+      announcedTitle = getGuideTitle(parsed.id) ?? parsed.id
+      sidebar.setActive(null)
+      renderGuidePage(mainEl, parsed.id, isNewVisit ? parsed.section : undefined)
+    } else if (parsed.kind === 'frameworks-compare') {
+      announcedTitle = frameworksCompareLabel()
+      sidebar.setActive(null)
+      disposeView = renderFrameworksCompare(mainEl)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
       sidebar.setActive(entry.slug, { scroll: scrollSidebar })

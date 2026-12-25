@@ -1,8 +1,12 @@
 import { categories, registry, type ComponentEntry, type PropEntry } from '../registry'
 import { el, clear, statusBadge, categoryTag } from '../ui'
 import { renderPreview, hasPreview, disposePreview } from '../previews'
-import { categoryLabel, t, translateDescription } from '../i18n'
+import { categoryLabel, getLocale, t, translateDescription } from '../i18n'
 import { copyTextToClipboard } from '../clipboard'
+import { getGoodBadExample } from '../good-bad-examples'
+import { getChangesForComponent } from '../changelog-loader'
+import { renderAppShowcaseStrip } from './app-showcase'
+import { createLiveSandbox, type LiveSandboxHandle } from './live-sandbox'
 import {
   buildImportSnippet,
   getVerifiedSubpath,
@@ -193,6 +197,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   const pageAbort = new AbortController()
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let tocObserver: IntersectionObserver | undefined
+  let liveSandbox: LiveSandboxHandle | undefined
   let disposed = false
 
   const registerTimer = (id: ReturnType<typeof setTimeout>) => {
@@ -208,6 +213,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     pageAbort.abort()
     tocObserver?.disconnect()
     tocObserver = undefined
+    liveSandbox?.dispose()
+    liveSandbox = undefined
     for (const id of timers) clearTimeout(id)
     timers.clear()
   }
@@ -231,6 +238,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   const article = el('article', { className: 'component-page' }, pageLayout, pageLiveRegion)
 
   // Header
+  const componentChanges = getChangesForComponent(entry.slug)
   const header = el(
     'header',
     { className: 'page__header' },
@@ -239,6 +247,13 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       { className: 'page__header-top' },
       categoryTag(entry.category),
       statusBadge(entry.status),
+      componentChanges.length > 0
+        ? el(
+            'a',
+            { className: 'page__changelog-pill', href: `#changelog/${entry.slug}` },
+            `${t('page.changelogLink', { name: entry.name })} (${componentChanges.length})`,
+          )
+        : null,
     ),
     el('h1', { className: 'page__title' }, entry.name),
     el('p', { className: 'page__description' }, translateDescription(entry.description)),
@@ -249,6 +264,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   let previewSubsections: TocItem[] = []
   const hasPreviewSection = hasPreview(entry.slug)
   const hasExampleSection = Boolean(entry.example)
+  const goodBad = getGoodBadExample(entry.slug)
+  const hasGoodBadSection = Boolean(goodBad)
   const hasPropsSection = Boolean(entry.props && entry.props.length > 0)
 
   const focusSection = (sectionId: string, instant = false) => {
@@ -275,6 +292,10 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     if (hasExampleSection) {
       items.push({ id: 'section-example', label: t('page.example') })
     }
+    if (hasGoodBadSection) {
+      items.push({ id: 'section-good-bad', label: t('page.goodBad') })
+    }
+    items.push({ id: 'section-in-apps', label: t('page.inRealApps') })
     if (hasPropsSection) {
       items.push({ id: 'section-props', label: t('page.props') })
     }
@@ -443,6 +464,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           rtlButton.setAttribute('aria-pressed', String(previewIsRtl))
           viewport.dir = previewIsRtl ? 'rtl' : 'ltr'
           remountPreview()
+          liveSandbox?.syncEnvironment()
           feedback.textContent = previewIsRtl ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
         },
       },
@@ -714,6 +736,9 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         parsedGuides = loaded
         guideState = 'loaded'
         renderCodePanel()
+        if (loaded?.web?.code) {
+          liveSandbox?.setSourceFromGuide(loaded.web.code)
+        }
       } catch {
         if (disposed || current !== guideLoadGeneration) return
         guideState = 'error'
@@ -735,18 +760,93 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       }),
     )
 
+    liveSandbox = createLiveSandbox({
+      componentName: entry.name,
+      initialWebCode: parsedGuides?.web?.code ?? entry.example,
+      getDir: () => (previewIsRtl ? 'rtl' : 'ltr'),
+    })
+
     const codeSection = el(
       'section',
       { className: 'page__section page__example', id: 'section-example' },
       exampleHeading,
       tabList,
       panel,
+      liveSandbox.element,
       codeLiveRegion,
     )
     pageContent.appendChild(codeSection)
     renderCodePanel()
     if (hasRemoteGuide) void fetchGuide()
   }
+
+  // Good & bad examples section (744)
+  if (goodBad) {
+    const locale = getLocale()
+    const goodBadHeading = el(
+      'div',
+      { className: 'section__head' },
+      el('h2', { className: 'section__title' }, t('page.goodBad')),
+      createSectionAnchorLink({
+        componentSlug: entry.slug,
+        sectionId: 'section-good-bad',
+        sectionLabel: t('page.goodBad'),
+        liveRegion: pageLiveRegion,
+        registerTimer,
+        unregisterTimer,
+      }),
+    )
+
+    const goodCard = el(
+      'div',
+      { className: 'good-bad__card good-bad__card--good' },
+      el('span', { className: 'good-bad__badge good-bad__badge--good' }, locale === 'uk' ? 'Добре (Do)' : 'Do'),
+      el('h3', { className: 'good-bad__title' }, locale === 'uk' ? goodBad.good.title.uk : goodBad.good.title.en),
+      el('p', { className: 'good-bad__reason' }, locale === 'uk' ? goodBad.good.reason.uk : goodBad.good.reason.en),
+      el('pre', { className: 'good-bad__code', tabindex: '0' }, el('code', null, goodBad.good.code)),
+    )
+
+    const badCard = el(
+      'div',
+      { className: 'good-bad__card good-bad__card--bad' },
+      el('span', { className: 'good-bad__badge good-bad__badge--bad' }, locale === 'uk' ? 'Погано (Don’t)' : 'Don’t'),
+      el('h3', { className: 'good-bad__title' }, locale === 'uk' ? goodBad.bad.title.uk : goodBad.bad.title.en),
+      el('p', { className: 'good-bad__reason' }, locale === 'uk' ? goodBad.bad.reason.uk : goodBad.bad.reason.en),
+      el('pre', { className: 'good-bad__code', tabindex: '0' }, el('code', null, goodBad.bad.code)),
+    )
+
+    pageContent.appendChild(
+      el(
+        'section',
+        { className: 'page__section page__good-bad', id: 'section-good-bad' },
+        goodBadHeading,
+        el('div', { className: 'good-bad__grid' }, goodCard, badCard),
+      ),
+    )
+  }
+
+  // Real-app screenshots placeholder section (746)
+  const inAppsHeading = el(
+    'div',
+    { className: 'section__head' },
+    el('h2', { className: 'section__title' }, t('page.inRealApps')),
+    createSectionAnchorLink({
+      componentSlug: entry.slug,
+      sectionId: 'section-in-apps',
+      sectionLabel: t('page.inRealApps'),
+      liveRegion: pageLiveRegion,
+      registerTimer,
+      unregisterTimer,
+    }),
+  )
+  pageContent.appendChild(
+    el(
+      'section',
+      { className: 'page__section page__in-apps', id: 'section-in-apps' },
+      inAppsHeading,
+      renderAppShowcaseStrip(entry),
+    ),
+  )
 
   // Props table
   if (entry.props && entry.props.length > 0) {
