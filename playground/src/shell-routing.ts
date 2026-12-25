@@ -1,12 +1,14 @@
 export type ShellRoute =
   | { kind: 'home' }
   | { kind: 'getting-started' }
+  | { kind: 'theme-builder'; theme?: string }
   | { kind: 'component'; slug: string; section?: string }
   | { kind: 'not-found'; slug: string }
 
 export interface RouteTitleLabels {
   appTitle: string
   gettingStarted: string
+  themeBuilder: string
   notFound: string
   componentName?: string
 }
@@ -21,6 +23,12 @@ function decodeSlug(raw: string): string {
 
 export function parseRoute(hash: string, hasComponent: (slug: string) => boolean): ShellRoute {
   const withoutHash = hash.startsWith('#') ? hash.slice(1) : hash
+  // The theme stays encoded: its reader decodes and checks each value.
+  const themeBuilder = /^\/*theme-builder(?:\/(.*))?$/i.exec(withoutHash)
+  if (themeBuilder) {
+    return themeBuilder[1] ? { kind: 'theme-builder', theme: themeBuilder[1] } : { kind: 'theme-builder' }
+  }
+
   const trimmed = decodeSlug(withoutHash).trim().replace(/^\/+|\/+$/g, '')
 
   if (!trimmed) return { kind: 'home' }
@@ -45,6 +53,8 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return labels.appTitle
     case 'getting-started':
       return `${labels.gettingStarted} — ${labels.appTitle}`
+    case 'theme-builder':
+      return `${labels.themeBuilder} — ${labels.appTitle}`
     case 'component':
       return `${labels.componentName ?? route.slug} — ${labels.appTitle}`
     case 'not-found':

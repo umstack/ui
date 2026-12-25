@@ -37,10 +37,20 @@ test('parses a section link inside a component page', () => {
   })
 })
 
+test('keeps a theme link encoded for its own reader', () => {
+  assert.deepEqual(routing.parseRoute('#theme-builder', hasComponent), { kind: 'theme-builder' })
+  assert.deepEqual(routing.parseRoute('#/Theme-Builder/', hasComponent), { kind: 'theme-builder' })
+  assert.deepEqual(routing.parseRoute('#theme-builder/light.primary=2563eb&font=A%26shades%3Doff', hasComponent), {
+    kind: 'theme-builder', theme: 'light.primary=2563eb&font=A%26shades%3Doff',
+  })
+  assert.deepEqual(routing.parseRoute('#theme-builder-x', hasComponent), { kind: 'not-found', slug: 'theme-builder-x' })
+})
+
 test('formats consistent document titles for every route kind', () => {
   const labels = {
     appTitle: 'umstack — Component playground',
     gettingStarted: 'Getting started',
+    themeBuilder: 'Theme builder',
     notFound: 'Component not found',
     componentName: 'Button',
   }
@@ -49,6 +59,10 @@ test('formats consistent document titles for every route kind', () => {
   assert.equal(
     routing.formatDocumentTitle({ kind: 'getting-started' }, labels),
     'Getting started — umstack — Component playground',
+  )
+  assert.equal(
+    routing.formatDocumentTitle({ kind: 'theme-builder' }, labels),
+    'Theme builder — umstack — Component playground',
   )
   assert.equal(
     routing.formatDocumentTitle({ kind: 'component', slug: 'button' }, labels),

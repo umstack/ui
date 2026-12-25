@@ -559,6 +559,9 @@ importers:
       '@typescript/native':
         specifier: npm:typescript@^7.1.2
         version: typescript@7.1.2
+      jsdom:
+        specifier: ^31.3.0
+        version: 31.3.0(@noble/hashes@2.2.0)
       svelte-check:
         specifier: ^4.8.2
         version: 4.8.2(@typescript/typescript6@6.0.2)(picomatch@4.0.7)(svelte@5.63.0)

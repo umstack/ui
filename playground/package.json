@@ -37,6 +37,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0"
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0"
   }
 }

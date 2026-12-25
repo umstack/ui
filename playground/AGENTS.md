@@ -6,6 +6,7 @@ This guide covers `playground/`, the Vite documentation and demo site. Read the 
 
 - [src/main.ts](src/main.ts) owns hash routing and disposes the active preview before navigation.
 - [src/views/getting-started.ts](src/views/getting-started.ts) and [src/views/getting-started.css](src/views/getting-started.css) own the consumer setup guide at `#getting-started`, linked from the home page.
+- [src/views/theme-builder.ts](src/views/theme-builder.ts) renders the theme builder at `#theme-builder`. [src/theme-tokens.ts](src/theme-tokens.ts) reads the `--um-*` list from core's CSS text, [src/theme-model.ts](src/theme-model.ts) owns validation, shades, contrast and CSS output, and [src/theme-persistence.ts](src/theme-persistence.ts) owns the address and storage. Treat a theme from either as untrusted: pass it through `ThemeModel.decode` and apply values with `style.setProperty`, never as CSS text.
 - [src/registry.ts](src/registry.ts) owns component slugs, categories, status, prop tables, and displayed source examples.
 - [src/previews.ts](src/previews.ts) maps slugs to live preview renderers and manages preview cleanup.
 - `src/*-previews.ts` hold the preview renderers by category (action, form, autocomplete, date, data display, collection, layout, feedback, navigation, overlay); [src/showcase.ts](src/showcase.ts) holds their shared markup helpers.
@@ -41,6 +42,6 @@ pnpm --filter playground typecheck
 
 `pnpm --filter playground build` runs the playground's own typecheck and Vite build. It does not rebuild its workspace dependencies. The typecheck includes both `tsc` and the native Svelte checker; preserve both.
 
-For explicitly requested interactive work, `pnpm dev` starts the site and `pnpm test:e2e` runs the root [Playwright suite](../e2e). Do not launch local E2E or browser automation without a request. `pnpm --filter playground test` runs the Node tests for locale and theme preferences. Report static checks separately from browser verification; a build does not prove pointer reachability, layout, native dialog/popover behavior, or form interaction.
+For explicitly requested interactive work, `pnpm dev` starts the site and `pnpm test:e2e` runs the root [Playwright suite](../e2e). Do not launch local E2E or browser automation without a request. `pnpm --filter playground test` runs the Node tests for the shell, preferences and theme builder; `theme-builder.test.mjs` mounts the page in jsdom with the built `@umstack/web`, so build `@umstack/core` and `@umstack/web` first. Report static checks separately from browser verification; a build does not prove pointer reachability, layout, native dialog/popover behavior, or form interaction.
 
 Keep video and playback artifacts for UI changes out of Git (the repository ignores `ui-demos/`). Documentation-only changes do not need a video.
