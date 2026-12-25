@@ -243,6 +243,10 @@
       "types": "./dist/elements/um-color-picker.d.ts",
       "import": "./dist/elements/um-color-picker.js"
     },
+    "./masked-input": {
+      "types": "./dist/elements/um-masked-input.d.ts",
+      "import": "./dist/elements/um-masked-input.js"
+    },
     "./signature-pad": {
       "types": "./dist/elements/um-signature-pad.d.ts",
       "import": "./dist/elements/um-signature-pad.js"

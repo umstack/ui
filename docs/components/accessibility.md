@@ -63,7 +63,7 @@ application descriptions remain attached.
 | Family | Components | Contract to preserve in application composition |
 | --- | --- | --- |
 | Actions | Button, ButtonGroup, ToggleButton, ToggleButtonGroup, CopyButton, Link, NavLink | Meaningful names, native activation, disabled/busy/pressed states |
-| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, TransferList, TreeSelect, PhoneField, MoneyField, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
+| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, TransferList, TreeSelect, PhoneField, MoneyField, MaskedInput, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
 | Kanban | Kanban | Board, column and card names, keyboard moves, a menu with the same moves, spoken updates, and focus that follows a moved card; see [Kanban](kanban.md) |

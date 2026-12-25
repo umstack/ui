@@ -527,6 +527,32 @@ form.addEventListener('submit', event => {
 //   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
   },
   {
+    name: 'MaskedInput', slug: 'masked-input', category: 'Forms', status: 'stable',
+    description: 'Input mask for codes, tax numbers (ЄДРПОУ, РНОКПП), IBAN, and dates, with the shown and the raw value.',
+    props: [
+      { name: 'mask', type: "'edrpou' | 'rnokpp' | 'iban' | 'date' | string | InputMaskDefinition", description: 'A ready mask, a pattern (# digit, @ letter, * either), or a definition with custom slots. Web: assign a definition to the property.' },
+      { name: 'value / default-value', type: 'string', description: 'Raw value without separators. Text that already has them is read too. Remix: value / defaultValue.' },
+      { name: 'submit-value', type: "'raw' | 'masked'", default: "'raw'", description: 'What the form receives under name. Remix: submitValue.' },
+      { name: 'incomplete-message', type: 'string', default: "'Fill in every character.'", description: 'Browser message that blocks a half-filled value. An empty string allows it. Remix: incompleteMessage.' },
+      { name: 'autocomplete / inputmode', type: 'string', description: 'Autofill hint, and an on-screen keyboard other than the one the mask suggests. Remix: autoComplete / inputMode.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules.' },
+      { name: 'label / description / error-message / placeholder', type: 'string', description: 'Field name, format help, and application error. Describe the format in the description: a placeholder disappears.' },
+      { name: 'variant / color / size / radius / label-placement', type: 'string', description: 'The same appearance options as Input.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value, masked, complete }>', description: 'Raw value, shown text, and whether every slot is filled. Remix: onValueChange(value, details).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-masked-input mask="edrpou" name="company" label="Код ЄДРПОУ" required></um-masked-input>
+// <um-masked-input mask="iban" name="account" label="IBAN"></um-masked-input>
+
+// Your own mask: a digit or a letter from A to F in every slot.
+const locker = document.querySelector('um-masked-input#locker')
+locker.mask = { pattern: 'HH-HH', slots: { H: /[0-9A-F]/ } }
+locker.addEventListener('um-value-change', event => {
+  const { value, masked, complete } = event.detail // 'A1B2', 'A1-B2', true
+})`,
+  },
+  {
     name: 'SignaturePad', slug: 'signature-pad', category: 'Forms', status: 'stable',
     description: 'Signature field to draw with a mouse, finger, or pen, or to type a name. It produces a picture, not a qualified electronic signature.',
     props: [

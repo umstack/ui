@@ -18,6 +18,7 @@ import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-examp
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
+import { MaskedInput } from '@umstack/vue/masked-input'
 import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
 import { MoneyField } from '@umstack/vue/money-field'
@@ -66,6 +67,7 @@ import {
   exportHint,
   tourSteps,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
@@ -251,6 +253,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
+  const iban = ref('')
+  const ibanShown = ref('')
   const signature = ref('')
   const transferList = transferListExample()
   const enrolled = ref(transferList.enrolled)
@@ -639,6 +643,42 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           ),
           h('output', { 'aria-live': 'polite' }, result.value || `Value: ${accent.value}`),
         ])
+      }
+
+      if (kind === 'masked-input') {
+        const copy = maskedInputCopy()
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;max-inline-size:26rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              result.value = `${copy.sent}: ${rawText(new FormData(event.currentTarget as HTMLFormElement).get('iban'))}`
+            },
+            onReset: () => { iban.value = ibanShown.value = result.value = '' },
+          },
+          [
+            h(MaskedInput, {
+              mask: 'iban',
+              name: 'iban',
+              label: `Vue: ${copy.iban}`,
+              description: copy.ibanHelp,
+              incompleteMessage: copy.ibanShort,
+              required: true,
+              value: iban.value,
+              onValueChange: (next: string, details: { masked: string }) => {
+                iban.value = next
+                ibanShown.value = details.masked
+              },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, copy.save),
+              h('button', { type: 'reset' }, copy.reset),
+            ]),
+            h('p', { role: 'status', style: 'margin:0' },
+              `${copy.shown}: ${rawText(ibanShown.value)} · ${copy.raw}: ${rawText(iban.value)} · ${result.value || copy.nothing}`),
+          ],
+        )
       }
 
       if (kind === 'signature-pad') {

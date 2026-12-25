@@ -16,6 +16,7 @@
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
+  import { MaskedInput } from '@umstack/svelte/masked-input'
   import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { PhoneField } from '@umstack/svelte/phone-field'
   import { MoneyField } from '@umstack/svelte/money-field'
@@ -65,6 +66,7 @@
     exportHint,
     tourSteps,
   } from './catalog-example-data'
+  import { maskedInputCopy, rawText } from './masked-input-copy'
   import { signaturePadTexts } from './signature-pad-texts'
   import { transferListExample } from './transfer-list-example'
   import { getLocale } from './i18n'
@@ -96,6 +98,9 @@
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
+  const maskCopy = maskedInputCopy()
+  let iban = $state('')
+  let ibanShown = $state('')
   let signature = $state('')
   const signatureTexts = signaturePadTexts()
   const transferList = transferListExample()
@@ -447,6 +452,34 @@
     </form>
     <output aria-live="polite">{result || `Value: ${accent}`}</output>
   </div>
+{:else if kind === 'masked-input'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:26rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = `${maskCopy.sent}: ${rawText(new FormData(event.currentTarget).get('iban'))}`
+    }}
+    onreset={() => { iban = ibanShown = result = '' }}
+  >
+    <MaskedInput
+      mask="iban"
+      name="iban"
+      label={`Svelte: ${maskCopy.iban}`}
+      description={maskCopy.ibanHelp}
+      incompleteMessage={maskCopy.ibanShort}
+      required
+      value={iban}
+      onValueChange={(next, details) => {
+        iban = next
+        ibanShown = details.masked
+      }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{maskCopy.save}</button>
+      <button type="reset">{maskCopy.reset}</button>
+    </div>
+    <p role="status" style="margin:0">{maskCopy.shown}: {rawText(ibanShown)} · {maskCopy.raw}: {rawText(iban)} · {result || maskCopy.nothing}</p>
+  </form>
 {:else if kind === 'signature-pad'}
   <div style="display:grid;gap:0.75rem;max-inline-size:30rem">
     <form

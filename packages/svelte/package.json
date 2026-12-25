@@ -308,6 +308,11 @@
       "svelte": "./dist/color-picker.js",
       "import": "./dist/color-picker.js"
     },
+    "./masked-input": {
+      "types": "./dist/masked-input.d.ts",
+      "svelte": "./dist/masked-input.js",
+      "import": "./dist/masked-input.js"
+    },
     "./signature-pad": {
       "types": "./dist/signature-pad.d.ts",
       "svelte": "./dist/signature-pad.js",

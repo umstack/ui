@@ -22,6 +22,9 @@ the Web Components and framework adapters.
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
   state, render model, and DOM wiring that every adapter binds.
+- `src/input-mask.ts`, `src/input-mask-controller.ts`, and `src/masked-input.ts`: the
+  general mask rules (no DOM), their binding to a native input, and what MaskedInput
+  derives from its props. Build other masked fields on the first two.
 - `src/transfer-list.ts`: TransferList state, render model, and the controller for
   its events, form values, focus, and announcements.
 - `src/tree-select.ts`: the TreeSelect value rules, search, popup, and form

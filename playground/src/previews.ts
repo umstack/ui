@@ -44,6 +44,7 @@ import {
   textareaPreview,
   toggleButtonPreview,
 } from './form-previews'
+import { maskedInputPreview } from './masked-input-previews'
 import { signaturePadPreview } from './signature-pad-previews'
 import { phoneFieldPreview } from './phone-field-previews'
 import { moneyFieldPreview } from './money-field-previews'
@@ -84,6 +85,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'multi-autocomplete': withCatalogPreview(multiAutocompletePreview, 'multi-autocomplete'),
   calendar: withCatalogPreview(calendarPreview, 'calendar'),
   'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
+  'masked-input': withCatalogPreview(maskedInputPreview, 'masked-input'),
   'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
   'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
   'phone-field': withCatalogPreview(phoneFieldPreview, 'phone-field'),

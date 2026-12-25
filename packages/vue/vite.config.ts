@@ -19,6 +19,7 @@ export default defineConfig({
         'stepper': resolve(import.meta.dirname, 'src/stepper.ts'),
         calendar: resolve(import.meta.dirname, 'src/calendar.ts'),
         'color-picker': resolve(import.meta.dirname, 'src/color-picker.ts'),
+        'masked-input': resolve(import.meta.dirname, 'src/masked-input.ts'),
         'signature-pad': resolve(import.meta.dirname, 'src/signature-pad.ts'),
         'phone-field': resolve(import.meta.dirname, 'src/phone-field.ts'),
         'money-field': resolve(import.meta.dirname, 'src/money-field.ts'),

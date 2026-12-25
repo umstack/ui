@@ -30,6 +30,12 @@ export type {
   ColorPickerView,
   ColorSwatch,
 } from './color-picker.js'
+export { InputMask, inputMaskPresets, maskValue } from './input-mask.js'
+export type { InputMaskDefinition, InputMaskPreset, InputMaskSlot, InputMaskSource, InputMaskValue } from './input-mask.js'
+export { InputMaskController } from './input-mask-controller.js'
+export type { InputMaskBinding, InputMaskOptions } from './input-mask-controller.js'
+export { maskedInputView } from './masked-input.js'
+export type { MaskedInputOptions, MaskedInputView } from './masked-input.js'
 export { formatSignature, parseSignature, signatureHeight, SignatureStroke, signatureToPng, signatureWidth } from './signature.js'
 export type { Signature, SignaturePngOptions } from './signature.js'
 export { connectSignaturePad, SignaturePadState, syncSignaturePad } from './signature-pad.js'

@@ -500,6 +500,13 @@
       "loads": [
         "css/file-viewer"
       ]
+    },
+    "masked-input": {
+      "size": 5136,
+      "loads": [
+        "css/input",
+        "css/masked-input"
+      ]
     }
   },
   "@umstack/core": {
@@ -507,7 +514,7 @@
       "size": 1
     },
     "css": {
-      "size": 33732
+      "size": 33832
     },
     "css/a11y": {
       "size": 716
@@ -760,6 +767,9 @@
     },
     "css/file-viewer": {
       "size": 1159
+    },
+    "css/masked-input": {
+      "size": 155
     }
   },
   "@umstack/react": {
@@ -1259,6 +1269,13 @@
       "size": 6493,
       "loads": [
         "css/file-viewer"
+      ]
+    },
+    "masked-input": {
+      "size": 4250,
+      "loads": [
+        "css/input",
+        "css/masked-input"
       ]
     }
   },
@@ -1763,6 +1780,13 @@
       "loads": [
         "css/file-viewer"
       ]
+    },
+    "masked-input": {
+      "size": 4236,
+      "loads": [
+        "css/input",
+        "css/masked-input"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2260,11 +2284,18 @@
       "loads": [
         "css/file-viewer"
       ]
+    },
+    "masked-input": {
+      "size": 4720,
+      "loads": [
+        "css/input",
+        "css/masked-input"
+      ]
     }
   },
   "@umstack/svelte": {
     ".": {
-      "size": 7002
+      "size": 7037
     },
     "accordion": {
       "size": 944,
@@ -2755,6 +2786,13 @@
       "size": 6880,
       "loads": [
         "css/file-viewer"
+      ]
+    },
+    "masked-input": {
+      "size": 4568,
+      "loads": [
+        "css/input",
+        "css/masked-input"
       ]
     }
   },
@@ -3256,11 +3294,18 @@
       "loads": [
         "css/file-viewer"
       ]
+    },
+    "masked-input": {
+      "size": 4567,
+      "loads": [
+        "css/input",
+        "css/masked-input"
+      ]
     }
   },
   "@umstack/web": {
     ".": {
-      "size": 111370
+      "size": 114829
     },
     "accordion": {
       "size": 2790,
@@ -3763,6 +3808,13 @@
       "size": 7174,
       "loads": [
         "css/file-viewer"
+      ]
+    },
+    "masked-input": {
+      "size": 4819,
+      "loads": [
+        "css/input",
+        "css/masked-input"
       ]
     }
   }

@@ -20,6 +20,7 @@ import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-examp
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
+import { MaskedInput } from '@umstack/react/masked-input'
 import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
 import { MoneyField } from '@umstack/react/money-field'
@@ -68,6 +69,7 @@ import {
   exportHint,
   tourSteps,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
@@ -493,6 +495,47 @@ function ColorPickerDemo() {
       </form>
       <output aria-live="polite">Value: {value || '(empty)'}; {submitted}</output>
     </div>
+  )
+}
+
+function MaskedInputDemo() {
+  const copy = maskedInputCopy()
+  const [value, setValue] = useState('')
+  const [shown, setShown] = useState('')
+  const [sent, setSent] = useState(copy.nothing)
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSent(`${copy.sent}: ${rawText(new FormData(event.currentTarget).get('iban'))}`)
+      }}
+      onReset={() => {
+        setValue('')
+        setShown('')
+        setSent(copy.nothing)
+      }}
+    >
+      <MaskedInput
+        mask="iban"
+        name="iban"
+        label={`React: ${copy.iban}`}
+        description={copy.ibanHelp}
+        incompleteMessage={copy.ibanShort}
+        required
+        value={value}
+        onValueChange={(next, details) => {
+          setValue(next)
+          setShown(details.masked)
+        }}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{copy.save}</button>
+        <button type="reset">{copy.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</p>
+    </form>
   )
 }
 
@@ -1023,6 +1066,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'sidebar-nav': return <SidebarNavDemo />
     case 'calendar': return <CalendarDemo />
     case 'color-picker': return <ColorPickerDemo />
+    case 'masked-input': return <MaskedInputDemo />
     case 'signature-pad': return <SignaturePadDemo />
     case 'phone-field': return <PhoneFieldDemo />
     case 'money-field': return <MoneyFieldDemo />

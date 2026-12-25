@@ -247,6 +247,10 @@
       "types": "./dist/color-picker.component.d.ts",
       "import": "./dist/color-picker.js"
     },
+    "./masked-input": {
+      "types": "./dist/masked-input.component.d.ts",
+      "import": "./dist/masked-input.js"
+    },
     "./signature-pad": {
       "types": "./dist/signature-pad.component.d.ts",
       "import": "./dist/signature-pad.js"

@@ -1,5 +1,6 @@
 import { UmCalendar } from './elements/um-calendar.js'
 import { UmColorPicker } from './elements/um-color-picker.js'
+import { UmMaskedInput } from './elements/um-masked-input.js'
 import { UmSignaturePad } from './elements/um-signature-pad.js'
 import { UmPhoneField } from './elements/um-phone-field.js'
 import { UmMoneyField } from './elements/um-money-field.js'
@@ -63,6 +64,7 @@ import { UmForm } from './elements/um-form.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
+customElements.define('um-masked-input', UmMaskedInput)
 customElements.define('um-signature-pad', UmSignaturePad)
 customElements.define('um-phone-field', UmPhoneField)
 customElements.define('um-money-field', UmMoneyField)

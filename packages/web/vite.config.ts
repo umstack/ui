@@ -35,6 +35,7 @@ export default defineConfig({
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),
         'elements/um-color-picker': resolve(import.meta.dirname, 'src/elements/um-color-picker.ts'),
+        'elements/um-masked-input': resolve(import.meta.dirname, 'src/elements/um-masked-input.ts'),
         'elements/um-signature-pad': resolve(import.meta.dirname, 'src/elements/um-signature-pad.ts'),
         'elements/um-phone-field': resolve(import.meta.dirname, 'src/elements/um-phone-field.ts'),
         'elements/um-money-field': resolve(import.meta.dirname, 'src/elements/um-money-field.ts'),

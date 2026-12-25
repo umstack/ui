@@ -3,6 +3,8 @@ export type { AutocompleteItemRenderer, AutocompleteTagRenderer } from './elemen
 export { UmCalendar } from './elements/um-calendar.js'
 export { UmColorPicker } from './elements/um-color-picker.js'
 export type { ColorPickerLabels, ColorSwatch } from './elements/um-color-picker.js'
+export { UmMaskedInput } from './elements/um-masked-input.js'
+export type { InputMaskDefinition, InputMaskPreset, InputMaskSlot, InputMaskSource, InputMaskValue } from './elements/um-masked-input.js'
 export { parseSignature, signatureToPng, UmSignaturePad } from './elements/um-signature-pad.js'
 export type { Signature, SignaturePadLabels, SignaturePngOptions } from './elements/um-signature-pad.js'
 export { UmPhoneField } from './elements/um-phone-field.js'
