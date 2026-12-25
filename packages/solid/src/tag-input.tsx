@@ -107,16 +107,16 @@ export function TagInput(props: TagInputProps) {
       </Show>
       <div class="tag-input-box">
         <ul class="tag-input-list" aria-label={view().listLabel}>
-          <For each={view().tags}>
+          <For each={view().tags} keyed={false}>
             {tag => (
               <li class="tag-input-tag">
-                <span class="tag-input-tag-text">{tag.value}</span>
+                <span class="tag-input-tag-text">{tag().value}</span>
                 <Show when={!props.readOnly}>
                   <button
                     type="button"
                     class="tag-input-remove"
-                    data-tag-index={tag.index}
-                    aria-label={tag.removeLabel}
+                    data-tag-index={tag().index}
+                    aria-label={tag().removeLabel}
                     disabled={props.disabled}
                   >
                     <svg class="tag-input-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

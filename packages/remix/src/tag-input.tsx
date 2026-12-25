@@ -100,7 +100,7 @@ export function TagInput(handle: Handle<TagInputProps>) {
             id={`${id}-input`}
             class="tag-input-input"
             autoComplete="off"
-            value={view.draft}
+            defaultValue={view.draft}
             placeholder={props.placeholder}
             disabled={disabled}
             readOnly={readOnly}

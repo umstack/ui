@@ -83,7 +83,7 @@ export function ChoiceCards({
                   className="choice-card-input"
                   defaultChecked={item.checked}
                   disabled={item.disabled}
-                  required={view.behavior === 'native' && view.mode === 'single' && field.required && !item.disabled}
+                  required={view.required && !item.disabled}
                 />
               </div>
               {item.description && <span className="choice-card-description">{item.description}</span>}

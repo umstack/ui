@@ -63,7 +63,7 @@ export function SlugField(handle: Handle<SlugFieldProps>) {
             class="slug-field-input"
             autoComplete="off"
             spellCheck={false}
-            value={view.value}
+            defaultValue={view.value}
             placeholder={props.placeholder}
             disabled={props.disabled}
             readOnly={props.readOnly}

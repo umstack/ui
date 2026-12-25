@@ -59,6 +59,8 @@ let nextAddressFieldId = 0
               [readOnly]="readOnly() ?? false"
               [required]="view().behavior === 'native' && part.required"
               [attr.aria-required]="view().behavior === 'aria' && part.required ? 'true' : null"
+              [attr.aria-invalid]="part.invalid ? 'true' : null"
+              [attr.aria-describedby]="part.describedBy ?? null"
             />
           </div>
         }

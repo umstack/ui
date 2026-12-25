@@ -57,7 +57,8 @@ onUnmounted(() => disconnect())
         :name="name"
         class="password-field-input"
         :autocomplete="view.autocomplete"
-        :value="view.value"
+        autocapitalize="none"
+        spellcheck="false"
         :placeholder="placeholder"
         :disabled="disabled"
         :readonly="readOnly"
@@ -72,7 +73,6 @@ onUnmounted(() => disconnect())
         type="button"
         class="password-field-toggle"
         :aria-controls="`${id}-input`"
-        :aria-pressed="view.revealed ? 'true' : 'false'"
         :aria-label="view.toggleLabel"
         :disabled="disabled"
       >

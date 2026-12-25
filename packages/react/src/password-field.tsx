@@ -68,7 +68,8 @@ export function PasswordField({
           name={name}
           className="password-field-input"
           autoComplete={view.autocomplete}
-          defaultValue={view.value}
+          autoCapitalize="none"
+          spellCheck={false}
           placeholder={placeholder}
           disabled={field.disabled}
           readOnly={field.readOnly}
@@ -83,7 +84,6 @@ export function PasswordField({
           type="button"
           className="password-field-toggle"
           aria-controls={`${id}-input`}
-          aria-pressed={view.revealed ? 'true' : 'false'}
           aria-label={view.toggleLabel}
           disabled={field.disabled}
         >

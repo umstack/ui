@@ -72,7 +72,7 @@ onUnmounted(() => disconnect())
             class="rating-input"
             :checked="item.checked"
             :disabled="disabled"
-            :required="view.behavior === 'native' && required && !disabled"
+            :required="view.required"
             :aria-label="item.label"
           />
           <svg v-if="view.variant === 'star'" class="rating-star-icon" viewBox="0 0 24 24" aria-hidden="true">

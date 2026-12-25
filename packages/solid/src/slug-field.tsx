@@ -90,7 +90,7 @@ export function SlugField(props: SlugFieldProps) {
           name={props.name}
           class="slug-field-input"
           autocomplete="off"
-          spellcheck={false}
+          spellcheck="false"
           value={view().value}
           placeholder={props.placeholder}
           disabled={props.disabled}

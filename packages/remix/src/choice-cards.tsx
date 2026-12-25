@@ -79,7 +79,7 @@ export function ChoiceCards(handle: Handle<ChoiceCardsProps>) {
                     class="choice-card-input"
                     checked={item.checked}
                     disabled={item.disabled}
-                    required={view.behavior === 'native' && view.mode === 'single' && props.required && !item.disabled}
+                    required={view.required && !item.disabled}
                   />
                 </div>
                 {item.description && <span class="choice-card-description">{item.description}</span>}

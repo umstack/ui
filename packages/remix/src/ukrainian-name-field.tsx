@@ -69,17 +69,22 @@ export function UkrainianNameField(handle: Handle<UkrainianNameFieldProps>) {
                 class="uk-name-input"
                 data-name-part={part.key}
                 autoComplete={part.autocomplete}
-                value={part.value}
+                defaultValue={part.value}
                 disabled={props.disabled}
                 readOnly={props.readOnly}
                 required={view.behavior === 'native' && part.required}
                 aria-required={view.behavior === 'aria' && part.required ? 'true' : undefined}
+                aria-invalid={part.invalid ? 'true' : undefined}
+                aria-describedby={part.describedBy}
               />
             </div>
           ))}
         </div>
         <p id={`${id}-error`} class="uk-name-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
-        <p class="uk-name-status" role="status">{view.status}</p>
+        <div class="uk-name-notice">
+          <p class="uk-name-status" role="status">{view.status}</p>
+          {view.canUndo && <button type="button" class="uk-name-undo">{view.undoLabel}</button>}
+        </div>
       </fieldset>
     )
   }

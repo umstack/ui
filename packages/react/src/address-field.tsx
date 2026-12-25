@@ -76,6 +76,8 @@ export function AddressField({
               readOnly={field.readOnly}
               required={view.behavior === 'native' && part.required}
               aria-required={(view.behavior === 'aria' && part.required) || undefined}
+              aria-invalid={part.invalid ? 'true' : undefined}
+              aria-describedby={part.describedBy}
             />
           </div>
         ))}

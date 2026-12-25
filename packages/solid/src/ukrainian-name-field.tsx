@@ -19,7 +19,6 @@ const fieldOptions = (props: UkrainianNameFieldProps): UkrainianNameFieldOptions
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
-  patronymicRequired: props.patronymicRequired,
   labels: props.labels,
   required: props.required,
   disabled: props.disabled,
@@ -36,7 +35,7 @@ const fieldOptions = (props: UkrainianNameFieldProps): UkrainianNameFieldOptions
 export function UkrainianNameField(props: UkrainianNameFieldProps) {
   const rest = omit(
     props,
-    'value', 'defaultValue', 'name', 'patronymicRequired', 'labels', 'required', 'disabled', 'readOnly',
+    'value', 'defaultValue', 'name', 'labels', 'required', 'disabled', 'readOnly',
     'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'onValueChange', 'class', 'ref',
   )
@@ -83,32 +82,39 @@ export function UkrainianNameField(props: UkrainianNameFieldProps) {
         <p id={`${id}-description`} class="uk-name-description">{props.description}</p>
       </Show>
       <div class="uk-name-parts">
-        <For each={view().parts}>
+        <For each={view().parts} keyed={part => part.key}>
           {part => (
             <div class="uk-name-part">
-              <label for={part.id} class="uk-name-part-label">
-                <span>{part.label}</span>
-                <Show when={part.hint}><span class="uk-name-part-hint">{part.hint}</span></Show>
+              <label for={part().id} class="uk-name-part-label">
+                <span>{part().label}</span>
+                <Show when={part().hint}><span class="uk-name-part-hint">{part().hint}</span></Show>
               </label>
               <input
-                id={part.id}
+                id={part().id}
                 type="text"
-                name={part.name}
+                name={part().name}
                 class="uk-name-input"
-                data-name-part={part.key}
-                autocomplete={part.autocomplete}
-                value={part.value}
+                data-name-part={part().key}
+                autocomplete={part().autocomplete}
+                value={part().value}
                 disabled={props.disabled}
                 readonly={props.readOnly}
-                required={view().behavior === 'native' && part.required}
-                aria-required={view().behavior === 'aria' && part.required ? 'true' : undefined}
+                required={view().behavior === 'native' && part().required}
+                aria-required={view().behavior === 'aria' && part().required ? 'true' : undefined}
+                aria-invalid={part().invalid ? 'true' : undefined}
+                aria-describedby={part().describedBy}
               />
             </div>
           )}
         </For>
       </div>
       <p id={`${id}-error`} class="uk-name-error" aria-live="polite" hidden={!view().error}>{view().error}</p>
-      <p class="uk-name-status" role="status">{view().status}</p>
+      <div class="uk-name-notice">
+        <p class="uk-name-status" role="status">{view().status}</p>
+        <Show when={view().canUndo}>
+          <button type="button" class="uk-name-undo">{view().undoLabel}</button>
+        </Show>
+      </div>
     </fieldset>
   )
 }

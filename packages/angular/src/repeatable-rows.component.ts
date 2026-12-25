@@ -1,16 +1,19 @@
 import '@umstack/core/css/repeatable-rows'
+import { NgTemplateOutlet } from '@angular/common'
 import {
   afterNextRender,
   afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChild,
   DestroyRef,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  TemplateRef,
   viewChild,
 } from '@angular/core'
 import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
@@ -19,16 +22,18 @@ import type {
   RepeatableRowsLabels,
   RepeatableRowsOptions,
   RepeatableRowValues,
+  RepeatableRowView,
   ValidationBehavior,
 } from '@umstack/core'
 
-export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues }
+export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView }
 
 let nextRepeatableRowsId = 0
 
 @Component({
   selector: 'um-repeatable-rows',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset
@@ -53,9 +58,9 @@ let nextRepeatableRowsId = 0
           <p class="repeatable-rows-empty">{{ view().emptyText }}</p>
         } @else {
           @for (row of view().rows; track row.key) {
-            <div class="repeatable-row" [attr.data-row-key]="row.key" [attr.data-row-index]="row.index">
+            <div class="repeatable-row" role="group" [attr.aria-labelledby]="row.labelId" [attr.data-row-key]="row.key" [attr.data-row-index]="row.index">
               <div class="repeatable-row-header">
-                <span class="repeatable-row-title">{{ row.label }}</span>
+                <span [id]="row.labelId" class="repeatable-row-title">{{ row.label }}</span>
                 @if (!readOnly()) {
                   <div class="repeatable-row-actions">
                     @if (allowReorder() !== false) {
@@ -63,56 +68,75 @@ let nextRepeatableRowsId = 0
                       <button type="button" class="repeatable-row-btn" data-repeatable-action="down" [attr.data-row-index]="row.index" [attr.aria-label]="row.moveDownLabel" [disabled]="!row.canMoveDown">↓</button>
                     }
                     @if (allowDuplicate() !== false) {
-                      <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" [attr.data-row-index]="row.index" [attr.aria-label]="row.duplicateLabel" [disabled]="!row.canDuplicate">Copy</button>
+                      <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" [attr.data-row-index]="row.index" [attr.aria-label]="row.duplicateLabel" [disabled]="!row.canDuplicate">{{ row.duplicateText }}</button>
                     }
-                    <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" [attr.data-row-index]="row.index" [attr.aria-label]="row.removeLabel" [disabled]="!row.canRemove">Remove</button>
+                    <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" [attr.data-row-index]="row.index" [attr.aria-label]="row.removeLabel" [disabled]="!row.canRemove">{{ row.removeText }}</button>
                   </div>
                 }
               </div>
               <div class="repeatable-row-fields">
-                @for (item of row.fields; track item.fieldName) {
-                  <div class="repeatable-field">
-                    <label [for]="item.id" class="repeatable-field-label">{{ item.label }}</label>
-                    @if (item.type === 'select') {
-                      <select
-                        [id]="item.id"
-                        [attr.name]="item.name"
-                        class="repeatable-field-control"
-                        [attr.data-row-index]="row.index"
-                        [attr.data-field-name]="item.fieldName"
-                        [disabled]="(disabled() ?? false) || (readOnly() ?? false)"
-                        [required]="item.required && !disabled()"
-                      >
-                        @for (opt of item.options; track opt.value) {
-                          <option [value]="opt.value" [selected]="opt.value === item.value">{{ opt.label }}</option>
-                        }
-                      </select>
-                    } @else {
-                      <input
-                        [id]="item.id"
-                        [attr.type]="item.type"
-                        [attr.name]="item.name"
-                        class="repeatable-field-control"
-                        [attr.data-row-index]="row.index"
-                        [attr.data-field-name]="item.fieldName"
-                        [value]="item.value"
-                        [attr.placeholder]="item.placeholder ?? null"
-                        [attr.autocomplete]="item.autocomplete ?? null"
-                        [attr.min]="item.min ?? null"
-                        [attr.max]="item.max ?? null"
-                        [attr.step]="item.step ?? null"
-                        [disabled]="disabled() ?? false"
-                        [readOnly]="readOnly() ?? false"
-                        [required]="item.required && !disabled()"
-                      />
-                    }
-                  </div>
+                @if (rowTemplate(); as template) {
+                  <ng-container [ngTemplateOutlet]="template" [ngTemplateOutletContext]="{ $implicit: row }" />
+                } @else {
+                  @for (item of row.fields; track item.fieldName) {
+                    <div class="repeatable-field">
+                      <label [for]="item.id" class="repeatable-field-label">{{ item.label }}</label>
+                      @if (item.type === 'select') {
+                        <select
+                          [id]="item.id"
+                          [attr.name]="item.name"
+                          class="repeatable-field-control"
+                          [attr.data-row-index]="row.index"
+                          [attr.data-field-name]="item.fieldName"
+                          [disabled]="(disabled() ?? false) || (readOnly() ?? false)"
+                          [required]="item.required"
+                          [attr.aria-required]="item.ariaRequired ? 'true' : null"
+                          [attr.aria-invalid]="item.error ? 'true' : null"
+                          [attr.aria-describedby]="item.describedBy ?? null"
+                        >
+                          @for (opt of item.options; track opt.value) {
+                            <option [value]="opt.value" [selected]="opt.value === item.value">{{ opt.label }}</option>
+                          }
+                        </select>
+                      } @else {
+                        <input
+                          [id]="item.id"
+                          [attr.type]="item.type"
+                          [attr.name]="item.name"
+                          class="repeatable-field-control"
+                          [attr.data-row-index]="row.index"
+                          [attr.data-field-name]="item.fieldName"
+                          [value]="item.value"
+                          [attr.placeholder]="item.placeholder ?? null"
+                          [attr.autocomplete]="item.autocomplete ?? null"
+                          [attr.min]="item.min ?? null"
+                          [attr.max]="item.max ?? null"
+                          [attr.step]="item.step ?? null"
+                          [disabled]="disabled() ?? false"
+                          [readOnly]="readOnly() ?? false"
+                          [required]="item.required"
+                          [attr.aria-required]="item.ariaRequired ? 'true' : null"
+                          [attr.aria-invalid]="item.error ? 'true' : null"
+                          [attr.aria-describedby]="item.describedBy ?? null"
+                        />
+                      }
+                      @if (item.type === 'select' && readOnly() && !disabled()) {
+                        <input type="hidden" [attr.name]="item.name" [value]="item.value" />
+                      }
+                      @if (item.error) {
+                        <span [id]="item.id + '-error'" class="repeatable-field-error">{{ item.error }}</span>
+                      }
+                    </div>
+                  }
                 }
               </div>
             </div>
           }
         }
       </div>
+      @if (view().limitText) {
+        <p class="repeatable-rows-limit">{{ view().limitText }}</p>
+      }
       @if (!readOnly()) {
         <button type="button" class="repeatable-rows-add" data-repeatable-action="add" [disabled]="!view().canAdd">
           {{ view().addLabel }}
@@ -148,6 +172,11 @@ export class UmRepeatableRows {
 
   readonly valueChange = output<RepeatableRowValues[]>()
 
+  /**
+   * `<ng-template #row let-row>` with the content of each row, instead of the controls made from `fields`.
+   * Bind the attributes of `repeatableControl(row, name)` to its controls.
+   */
+  protected readonly rowTemplate = contentChild<TemplateRef<{ $implicit: RepeatableRowView }>>('row')
   protected readonly cls = cls
   protected readonly id = `um-repeatable-rows-${++nextRepeatableRowsId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')

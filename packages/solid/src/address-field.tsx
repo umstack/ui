@@ -84,23 +84,25 @@ export function AddressField(props: AddressFieldProps) {
         <p id={`${id}-description`} class="address-field-description">{props.description}</p>
       </Show>
       <div class="address-field-grid">
-        <For each={view().parts}>
+        <For each={view().parts} keyed={part => part.key}>
           {part => (
             <div class="address-field-part">
-              <label for={part.id} class="address-field-part-label">{part.label}</label>
+              <label for={part().id} class="address-field-part-label">{part().label}</label>
               <input
-                id={part.id}
+                id={part().id}
                 type="text"
-                inputmode={part.inputMode}
-                name={part.name}
+                inputmode={part().inputMode}
+                name={part().name}
                 class="address-field-input"
-                data-address-part={part.key}
-                autocomplete={part.autocomplete}
-                value={part.value}
+                data-address-part={part().key}
+                autocomplete={part().autocomplete}
+                value={part().value}
                 disabled={props.disabled}
                 readonly={props.readOnly}
-                required={view().behavior === 'native' && part.required}
-                aria-required={view().behavior === 'aria' && part.required ? 'true' : undefined}
+                required={view().behavior === 'native' && part().required}
+                aria-required={view().behavior === 'aria' && part().required ? 'true' : undefined}
+                aria-invalid={part().invalid ? 'true' : undefined}
+                aria-describedby={part().describedBy}
               />
             </div>
           )}

@@ -68,12 +68,19 @@ let nextUkNameId = 0
               [readOnly]="readOnly() ?? false"
               [required]="view().behavior === 'native' && part.required"
               [attr.aria-required]="view().behavior === 'aria' && part.required ? 'true' : null"
+              [attr.aria-invalid]="part.invalid ? 'true' : null"
+              [attr.aria-describedby]="part.describedBy ?? null"
             />
           </div>
         }
       </div>
       <p [id]="id + '-error'" class="uk-name-error" aria-live="polite" [hidden]="!view().error">{{ view().error }}</p>
-      <p class="uk-name-status" role="status">{{ view().status }}</p>
+      <div class="uk-name-notice">
+        <p class="uk-name-status" role="status">{{ view().status }}</p>
+        @if (view().canUndo) {
+          <button type="button" class="uk-name-undo">{{ view().undoLabel }}</button>
+        }
+      </div>
     </fieldset>
   `,
 })
@@ -81,7 +88,6 @@ export class UmUkrainianNameField {
   readonly value = input<Partial<UkrainianNameValue> | undefined>(undefined)
   readonly defaultValue = input<Partial<UkrainianNameValue> | undefined>(undefined)
   readonly name = input<string | undefined>(undefined)
-  readonly patronymicRequired = input<boolean | undefined>(undefined)
   readonly labels = input<Partial<UkrainianNameFieldLabels> | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -109,7 +115,6 @@ export class UmUkrainianNameField {
       value: this.value(),
       defaultValue: this.defaultValue(),
       name: this.name(),
-      patronymicRequired: this.patronymicRequired(),
       labels: this.labels(),
       required: this.required(),
       disabled: this.disabled(),

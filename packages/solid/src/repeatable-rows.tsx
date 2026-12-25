@@ -1,16 +1,18 @@
 import '@umstack/core/css/repeatable-rows'
-import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack, type Accessor } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
-import type { RepeatableRowsOptions, RepeatableRowValues } from '@umstack/core'
+import type { RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
-export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues } from '@umstack/core'
+export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
 type FieldOptions = Omit<RepeatableRowsOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'>
 
 export interface RepeatableRowsProps
   extends FieldOptions, Omit<JSX.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'children' | keyof FieldOptions> {
   onValueChange?: (value: RepeatableRowValues[]) => void
+  /** Content of each row instead of the controls made from `fields`. Spread `repeatableControl(row(), name)` on its controls. */
+  renderRow?: (row: Accessor<RepeatableRowView>) => JSX.Element
 }
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
@@ -42,7 +44,7 @@ export function RepeatableRows(props: RepeatableRowsProps) {
     props,
     'fields', 'value', 'defaultValue', 'name', 'minRows', 'maxRows', 'allowDuplicate', 'allowReorder', 'labels',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
-    'aria-label', 'aria-labelledby', 'aria-describedby', 'onValueChange', 'class', 'ref',
+    'aria-label', 'aria-labelledby', 'aria-describedby', 'onValueChange', 'renderRow', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-repeatable-rows`
   const state = untrack(() => new RepeatableRowsState(id, fieldOptions(props)))
@@ -88,73 +90,93 @@ export function RepeatableRows(props: RepeatableRowsProps) {
       </Show>
       <div class="repeatable-rows-list">
         <Show when={view().rows.length > 0} fallback={<p class="repeatable-rows-empty">{view().emptyText}</p>}>
-          <For each={view().rows}>
+          <For each={view().rows} keyed={row => row.key}>
             {row => (
-              <div class="repeatable-row" data-row-key={row.key} data-row-index={row.index}>
+              <div class="repeatable-row" role="group" aria-labelledby={row().labelId} data-row-key={row().key} data-row-index={row().index}>
                 <div class="repeatable-row-header">
-                  <span class="repeatable-row-title">{row.label}</span>
+                  <span id={row().labelId} class="repeatable-row-title">{row().label}</span>
                   <Show when={!props.readOnly}>
                     <div class="repeatable-row-actions">
                       <Show when={props.allowReorder !== false}>
-                        <button type="button" class="repeatable-row-btn" data-repeatable-action="up" data-row-index={row.index} aria-label={row.moveUpLabel} disabled={!row.canMoveUp}>↑</button>
-                        <button type="button" class="repeatable-row-btn" data-repeatable-action="down" data-row-index={row.index} aria-label={row.moveDownLabel} disabled={!row.canMoveDown}>↓</button>
+                        <button type="button" class="repeatable-row-btn" data-repeatable-action="up" data-row-index={row().index} aria-label={row().moveUpLabel} disabled={!row().canMoveUp}>↑</button>
+                        <button type="button" class="repeatable-row-btn" data-repeatable-action="down" data-row-index={row().index} aria-label={row().moveDownLabel} disabled={!row().canMoveDown}>↓</button>
                       </Show>
                       <Show when={props.allowDuplicate !== false}>
-                        <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>Copy</button>
+                        <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row().index} aria-label={row().duplicateLabel} disabled={!row().canDuplicate}>{row().duplicateText}</button>
                       </Show>
-                      <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>Remove</button>
+                      <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row().index} aria-label={row().removeLabel} disabled={!row().canRemove}>{row().removeText}</button>
                     </div>
                   </Show>
                 </div>
                 <div class="repeatable-row-fields">
-                  <For each={row.fields}>
-                    {item => (
-                      <div class="repeatable-field">
-                        <label for={item.id} class="repeatable-field-label">{item.label}</label>
-                        <Show
-                          when={item.type === 'select'}
-                          fallback={(
-                            <input
-                              id={item.id}
-                              type={item.type}
-                              name={item.name}
-                              class="repeatable-field-control"
-                              data-row-index={row.index}
-                              data-field-name={item.fieldName}
-                              value={item.value}
-                              placeholder={item.placeholder}
-                              autocomplete={item.autocomplete}
-                              min={item.min}
-                              max={item.max}
-                              step={item.step}
-                              disabled={props.disabled}
-                              readonly={props.readOnly}
-                              required={item.required && !props.disabled}
-                            />
-                          )}
-                        >
-                          <select
-                            id={item.id}
-                            name={item.name}
-                            class="repeatable-field-control"
-                            data-row-index={row.index}
-                            data-field-name={item.fieldName}
-                            value={item.value}
-                            disabled={props.disabled || props.readOnly}
-                            required={item.required && !props.disabled}
+                  <Show
+                    when={!props.renderRow}
+                    fallback={untrack(() => props.renderRow?.(row))}
+                  >
+                    <For each={row().fields} keyed={item => item.fieldName}>
+                      {item => (
+                        <div class="repeatable-field">
+                          <label for={item().id} class="repeatable-field-label">{item().label}</label>
+                          <Show
+                            when={item().type === 'select'}
+                            fallback={(
+                              <input
+                                id={item().id}
+                                type={item().type}
+                                name={item().name}
+                                class="repeatable-field-control"
+                                data-row-index={row().index}
+                                data-field-name={item().fieldName}
+                                value={item().value}
+                                placeholder={item().placeholder}
+                                autocomplete={item().autocomplete}
+                                min={item().min}
+                                max={item().max}
+                                step={item().step}
+                                disabled={props.disabled}
+                                readonly={props.readOnly}
+                                required={item().required}
+                                aria-required={item().ariaRequired ? 'true' : undefined}
+                                aria-invalid={item().error ? 'true' : undefined}
+                                aria-describedby={item().describedBy}
+                              />
+                            )}
                           >
-                            <For each={item.options}>{opt => <option value={opt.value}>{opt.label}</option>}</For>
-                          </select>
-                        </Show>
-                      </div>
-                    )}
-                  </For>
+                            <select
+                              id={item().id}
+                              name={item().name}
+                              class="repeatable-field-control"
+                              data-row-index={row().index}
+                              data-field-name={item().fieldName}
+                              value={item().value}
+                              disabled={props.disabled || props.readOnly}
+                              required={item().required}
+                              aria-required={item().ariaRequired ? 'true' : undefined}
+                              aria-invalid={item().error ? 'true' : undefined}
+                              aria-describedby={item().describedBy}
+                            >
+                              <For each={item().options} keyed={false}>{opt => <option value={opt().value}>{opt().label}</option>}</For>
+                            </select>
+                            <Show when={props.readOnly && !props.disabled}>
+                              <input type="hidden" name={item().name} value={item().value} />
+                            </Show>
+                          </Show>
+                          <Show when={item().error}>
+                            <span id={`${item().id}-error`} class="repeatable-field-error">{item().error}</span>
+                          </Show>
+                        </div>
+                      )}
+                    </For>
+                  </Show>
                 </div>
               </div>
             )}
           </For>
         </Show>
       </div>
+      <Show when={view().limitText}>
+        <p class="repeatable-rows-limit">{view().limitText}</p>
+      </Show>
       <Show when={!props.readOnly}>
         <button type="button" class="repeatable-rows-add" data-repeatable-action="add" disabled={!view().canAdd}>
           {view().addLabel}

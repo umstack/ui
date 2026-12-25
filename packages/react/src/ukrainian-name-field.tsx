@@ -78,12 +78,17 @@ export function UkrainianNameField({
               readOnly={field.readOnly}
               required={view.behavior === 'native' && part.required}
               aria-required={(view.behavior === 'aria' && part.required) || undefined}
+              aria-invalid={part.invalid ? 'true' : undefined}
+              aria-describedby={part.describedBy}
             />
           </div>
         ))}
       </div>
       <p id={`${id}-error`} className="uk-name-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
-      <p className="uk-name-status" role="status">{view.status}</p>
+      <div className="uk-name-notice">
+        <p className="uk-name-status" role="status">{view.status}</p>
+        {view.canUndo && <button type="button" className="uk-name-undo">{view.undoLabel}</button>}
+      </div>
     </fieldset>
   )
 }

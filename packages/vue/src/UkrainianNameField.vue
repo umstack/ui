@@ -71,10 +71,15 @@ onUnmounted(() => disconnect())
           :readonly="readOnly"
           :required="view.behavior === 'native' && part.required"
           :aria-required="view.behavior === 'aria' && part.required ? 'true' : undefined"
+          :aria-invalid="part.invalid ? 'true' : undefined"
+          :aria-describedby="part.describedBy"
         />
       </div>
     </div>
     <p :id="`${id}-error`" class="uk-name-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>
-    <p class="uk-name-status" role="status">{{ view.status }}</p>
+    <div class="uk-name-notice">
+      <p class="uk-name-status" role="status">{{ view.status }}</p>
+      <button v-if="view.canUndo" type="button" class="uk-name-undo">{{ view.undoLabel }}</button>
+    </div>
   </fieldset>
 </template>

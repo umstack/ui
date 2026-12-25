@@ -76,7 +76,7 @@ onUnmounted(() => disconnect())
               class="choice-card-input"
               :checked="item.checked"
               :disabled="item.disabled"
-              :required="view.behavior === 'native' && view.mode === 'single' && required && !item.disabled"
+              :required="view.required && !item.disabled"
             />
           </div>
           <span v-if="item.description" class="choice-card-description">{{ item.description }}</span>

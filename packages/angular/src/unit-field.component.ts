@@ -87,10 +87,11 @@ export class UmUnitField {
   readonly unitSymbol = input<string | undefined>(undefined)
   readonly unitLabel = input<string | undefined>(undefined)
   readonly units = input<readonly UnitOption[] | undefined>(undefined)
-  readonly min = input<number | undefined>(undefined)
-  readonly max = input<number | undefined>(undefined)
-  readonly step = input<number | undefined>(undefined)
+  readonly min = input<number | string | undefined>(undefined)
+  readonly max = input<number | string | undefined>(undefined)
+  readonly step = input<number | string | undefined>(undefined)
   readonly allowNegative = input<boolean | undefined>(undefined)
+  readonly locale = input<string | undefined>(undefined)
   readonly labels = input<Partial<UnitFieldLabels> | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -131,6 +132,7 @@ export class UmUnitField {
       max: this.max(),
       step: this.step(),
       allowNegative: this.allowNegative(),
+      locale: this.locale(),
       labels: this.labels(),
       required: this.required(),
       disabled: this.disabled(),

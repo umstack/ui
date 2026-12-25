@@ -84,42 +84,45 @@ export function CascadingSelect(props: CascadingSelectProps) {
         <p id={`${id}-description`} class="cascading-select-description">{props.description}</p>
       </Show>
       <div class="cascading-select-levels">
-        <For each={view().levels}>
+        <For each={view().levels} keyed={level => level.id}>
           {level => (
-            <div class="cascading-select-level" data-status={level.status}>
-              <label for={level.selectId} class="cascading-select-level-label">{level.label}</label>
+            <div class="cascading-select-level" data-status={level().status}>
+              <label for={level().selectId} class="cascading-select-level-label">{level().label}</label>
               <select
-                id={level.selectId}
-                name={props.readOnly ? undefined : level.name}
+                id={level().selectId}
+                name={level().hiddenValue === undefined ? level().name : undefined}
                 class="cascading-select-control"
-                data-level-index={level.index}
-                value={level.value}
-                disabled={level.selectDisabled}
-                required={view().behavior === 'native' && level.required}
-                aria-required={view().behavior === 'aria' && level.required ? 'true' : undefined}
-                aria-busy={level.busy ? 'true' : undefined}
-                aria-invalid={level.error ? 'true' : undefined}
+                data-level-index={level().index}
+                value={level().value}
+                disabled={level().selectDisabled}
+                required={view().behavior === 'native' && level().required}
+                aria-required={view().behavior === 'aria' && level().required ? 'true' : undefined}
+                aria-busy={level().busy ? 'true' : undefined}
+                aria-invalid={level().error ? 'true' : undefined}
               >
-                <option value="">{level.placeholder}</option>
-                <For each={level.options}>
-                  {opt => <option value={opt.value} disabled={opt.disabled}>{opt.label}</option>}
+                <option value="">{level().placeholder}</option>
+                <For each={level().options} keyed={false}>
+                  {opt => <option value={opt().value} disabled={opt().disabled}>{opt().label}</option>}
                 </For>
               </select>
-              <Show when={level.error}>
+              <Show when={level().error}>
                 <div class="cascading-select-level-error">
-                  <span class="cascading-select-level-error-text">{level.error}</span>
+                  <span class="cascading-select-level-error-text">{level().error}</span>
                   <button
                     type="button"
                     class="cascading-select-retry"
-                    data-cascade-retry={level.index}
+                    data-cascade-retry={level().index}
                     disabled={props.disabled || props.readOnly}
                   >
-                    {level.retryLabel}
+                    {level().retryLabel}
                   </button>
                 </div>
               </Show>
-              <Show when={props.readOnly && !props.disabled}>
-                <input type="hidden" name={level.name} value={level.value} />
+              <Show when={level().emptyText}>
+                <span class="cascading-select-empty">{level().emptyText}</span>
+              </Show>
+              <Show when={level().hiddenValue !== undefined}>
+                <input type="hidden" name={level().name} value={level().hiddenValue} />
               </Show>
             </div>
           )}

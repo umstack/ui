@@ -107,7 +107,7 @@
             class="rating-input"
             checked={item.checked}
             {disabled}
-            required={view.behavior === 'native' && required && !disabled}
+            required={view.required}
             aria-label={item.label}
           />
           {#if view.variant === 'star'}

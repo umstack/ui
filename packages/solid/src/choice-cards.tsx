@@ -21,7 +21,6 @@ const fieldOptions = (props: ChoiceCardsProps): ChoiceCardsOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   name: props.name,
-  columns: props.columns,
   labels: props.labels,
   required: props.required,
   disabled: props.disabled,
@@ -38,7 +37,7 @@ const fieldOptions = (props: ChoiceCardsProps): ChoiceCardsOptions => ({
 export function ChoiceCards(props: ChoiceCardsProps) {
   const rest = omit(
     props,
-    'options', 'selectionMode', 'value', 'defaultValue', 'name', 'columns', 'labels', 'required', 'disabled',
+    'options', 'selectionMode', 'value', 'defaultValue', 'name', 'labels', 'required', 'disabled',
     'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'aria-label', 'aria-labelledby',
     'aria-describedby', 'onValueChange', 'class', 'ref',
   )
@@ -85,37 +84,37 @@ export function ChoiceCards(props: ChoiceCardsProps) {
         <p id={`${id}-description`} class="choice-cards-description">{props.description}</p>
       </Show>
       <div class="choice-cards-grid">
-        <For each={view().items}>
+        <For each={view().items} keyed={item => item.value}>
           {item => (
             // oxlint-disable-next-line jsx-a11y/label-has-associated-control -- Solid uses for= and wraps the nested input with card text
             <label
-              for={item.id}
+              for={item().id}
               class="choice-card"
-              data-checked={item.checked ? 'true' : undefined}
-              data-disabled={item.disabled ? 'true' : undefined}
+              data-checked={item().checked ? 'true' : undefined}
+              data-disabled={item().disabled ? 'true' : undefined}
             >
-              <Show when={item.imageSrc}>
-                <img class="choice-card-media" src={item.imageSrc} alt={item.imageAlt} />
+              <Show when={item().imageSrc}>
+                <img class="choice-card-media" src={item().imageSrc} alt={item().imageAlt} />
               </Show>
               <div class="choice-card-body">
                 <div class="choice-card-top">
                   <div class="choice-card-heading">
-                    <span class="choice-card-title">{item.title}</span>
-                    <Show when={item.badge}><span class="choice-card-badge">{item.badge}</span></Show>
+                    <span class="choice-card-title">{item().title}</span>
+                    <Show when={item().badge}><span class="choice-card-badge">{item().badge}</span></Show>
                   </div>
                   <input
-                    id={item.id}
-                    type={item.inputType}
-                    name={item.inputName}
-                    value={item.value}
+                    id={item().id}
+                    type={item().inputType}
+                    name={item().inputName}
+                    value={item().value}
                     class="choice-card-input"
-                    checked={item.checked}
-                    disabled={item.disabled}
-                    required={view().behavior === 'native' && view().mode === 'single' && props.required && !item.disabled}
+                    checked={item().checked}
+                    disabled={item().disabled}
+                    required={view().required && !item().disabled}
                   />
                 </div>
-                <Show when={item.description}>
-                  <span class="choice-card-description">{item.description}</span>
+                <Show when={item().description}>
+                  <span class="choice-card-description">{item().description}</span>
                 </Show>
               </div>
             </label>

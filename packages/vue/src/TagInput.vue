@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<TagInputProps>(), {
   variant: 'flat',
   color: 'default',
   size: 'md',
+  addOnBlur: true,
 })
 const emit = defineEmits<{
   'update:value': [value: string[]]

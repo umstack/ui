@@ -23,6 +23,7 @@
     errorMessage,
     validationBehavior,
     onValueChange,
+    renderRow,
     class: className,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
@@ -99,9 +100,9 @@
       <p class="repeatable-rows-empty">{view.emptyText}</p>
     {:else}
       {#each view.rows as row (row.key)}
-        <div class="repeatable-row" data-row-key={row.key} data-row-index={row.index}>
+        <div class="repeatable-row" role="group" aria-labelledby={row.labelId} data-row-key={row.key} data-row-index={row.index}>
           <div class="repeatable-row-header">
-            <span class="repeatable-row-title">{row.label}</span>
+            <span id={row.labelId} class="repeatable-row-title">{row.label}</span>
             {#if !readOnly}
               <div class="repeatable-row-actions">
                 {#if allowReorder}
@@ -109,57 +110,76 @@
                   <button type="button" class="repeatable-row-btn" data-repeatable-action="down" data-row-index={row.index} aria-label={row.moveDownLabel} disabled={!row.canMoveDown}>↓</button>
                 {/if}
                 {#if allowDuplicate}
-                  <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>Copy</button>
+                  <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>{row.duplicateText}</button>
                 {/if}
-                <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>Remove</button>
+                <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>{row.removeText}</button>
               </div>
             {/if}
           </div>
           <div class="repeatable-row-fields">
-            {#each row.fields as item (item.fieldName)}
-              <div class="repeatable-field">
-                <label for={item.id} class="repeatable-field-label">{item.label}</label>
-                {#if item.type === 'select'}
-                  <select
-                    id={item.id}
-                    name={item.name}
-                    class="repeatable-field-control"
-                    data-row-index={row.index}
-                    data-field-name={item.fieldName}
-                    value={item.value}
-                    disabled={disabled || readOnly}
-                    required={item.required && !disabled}
-                  >
-                    {#each item.options as opt (opt.value)}
-                      <option value={opt.value}>{opt.label}</option>
-                    {/each}
-                  </select>
-                {:else}
-                  <input
-                    id={item.id}
-                    type={item.type}
-                    name={item.name}
-                    class="repeatable-field-control"
-                    data-row-index={row.index}
-                    data-field-name={item.fieldName}
-                    value={item.value}
-                    placeholder={item.placeholder}
-                    autocomplete={item.autocomplete as never}
-                    min={item.min}
-                    max={item.max}
-                    step={item.step}
-                    {disabled}
-                    readonly={readOnly}
-                    required={item.required && !disabled}
-                  />
-                {/if}
-              </div>
-            {/each}
+            {#if renderRow}
+              {@render renderRow(row)}
+            {:else}
+              {#each row.fields as item (item.fieldName)}
+                <div class="repeatable-field">
+                  <label for={item.id} class="repeatable-field-label">{item.label}</label>
+                  {#if item.type === 'select'}
+                    <select
+                      id={item.id}
+                      name={item.name}
+                      class="repeatable-field-control"
+                      data-row-index={row.index}
+                      data-field-name={item.fieldName}
+                      value={item.value}
+                      disabled={disabled || readOnly}
+                      required={item.required}
+                      aria-required={item.ariaRequired ? 'true' : undefined}
+                      aria-invalid={item.error ? 'true' : undefined}
+                      aria-describedby={item.describedBy}
+                    >
+                      {#each item.options as opt (opt.value)}
+                        <option value={opt.value}>{opt.label}</option>
+                      {/each}
+                    </select>
+                  {:else}
+                    <input
+                      id={item.id}
+                      type={item.type}
+                      name={item.name}
+                      class="repeatable-field-control"
+                      data-row-index={row.index}
+                      data-field-name={item.fieldName}
+                      value={item.value}
+                      placeholder={item.placeholder}
+                      autocomplete={item.autocomplete as never}
+                      min={item.min}
+                      max={item.max}
+                      step={item.step}
+                      {disabled}
+                      readonly={readOnly}
+                      required={item.required}
+                      aria-required={item.ariaRequired ? 'true' : undefined}
+                      aria-invalid={item.error ? 'true' : undefined}
+                      aria-describedby={item.describedBy}
+                    />
+                  {/if}
+                  {#if item.type === 'select' && readOnly && !disabled}
+                    <input type="hidden" name={item.name} value={item.value} />
+                  {/if}
+                  {#if item.error}
+                    <span id={`${item.id}-error`} class="repeatable-field-error">{item.error}</span>
+                  {/if}
+                </div>
+              {/each}
+            {/if}
           </div>
         </div>
       {/each}
     {/if}
   </div>
+  {#if view.limitText}
+    <p class="repeatable-rows-limit">{view.limitText}</p>
+  {/if}
   {#if !readOnly}
     <button type="button" class="repeatable-rows-add" data-repeatable-action="add" disabled={!view.canAdd}>
       {view.addLabel}

@@ -61,7 +61,8 @@ export function PasswordField(handle: Handle<PasswordFieldProps>) {
             name={props.name}
             class="password-field-input"
             autoComplete={view.autocomplete}
-            value={view.value}
+            autoCapitalize="none"
+            spellCheck={false}
             placeholder={props.placeholder}
             disabled={props.disabled}
             readOnly={props.readOnly}
@@ -76,7 +77,6 @@ export function PasswordField(handle: Handle<PasswordFieldProps>) {
             type="button"
             class="password-field-toggle"
             aria-controls={`${id}-input`}
-            aria-pressed={view.revealed ? 'true' : 'false'}
             aria-label={view.toggleLabel}
             disabled={props.disabled}
           >

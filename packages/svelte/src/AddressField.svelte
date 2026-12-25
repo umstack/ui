@@ -105,6 +105,8 @@
           readonly={readOnly}
           required={view.behavior === 'native' && part.required}
           aria-required={view.behavior === 'aria' && part.required ? 'true' : undefined}
+          aria-invalid={part.invalid ? 'true' : undefined}
+          aria-describedby={part.describedBy}
         />
       </div>
     {/each}

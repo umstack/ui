@@ -42,7 +42,6 @@ export function ConsentField(handle: Handle<ConsentFieldProps>) {
     const view = state.view
     handle.queueTask(() => { if (root) syncConsentField(root, view) })
     const submitMeta = view.agreed && !props.disabled
-    const req = props.required !== false
     return (
       <div
         class={cls('consent-field', props.class)}
@@ -61,13 +60,15 @@ export function ConsentField(handle: Handle<ConsentFieldProps>) {
             class="consent-field-input"
             checked={view.agreed}
             disabled={props.disabled}
-            required={view.behavior === 'native' && req && !props.disabled}
-            aria-required={view.behavior === 'aria' && req ? 'true' : undefined}
+            required={view.behavior === 'native' && view.required}
+            aria-required={view.behavior === 'aria' && view.required ? 'true' : undefined}
+            aria-label={view.inputLabel}
+            aria-labelledby={view.labelledBy}
             aria-describedby={view.describedBy}
             aria-invalid={view.error ? 'true' : undefined}
           />
           <span class="consent-field-body">
-            <span class="consent-field-text">{view.text}</span>
+            <span id={`${id}-text`} class="consent-field-text">{view.text}</span>
             <span id={`${id}-meta`} class="consent-field-meta">{view.versionLabel} · SHA-256: {view.hash.slice(0, 12)}…</span>
           </span>
         </label>

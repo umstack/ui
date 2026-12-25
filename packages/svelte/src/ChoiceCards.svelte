@@ -11,7 +11,6 @@
     value,
     defaultValue,
     name,
-    columns,
     labels,
     required,
     disabled,
@@ -37,7 +36,6 @@
       value,
       defaultValue,
       name,
-      columns,
       labels,
       required,
       disabled,
@@ -115,7 +113,7 @@
               class="choice-card-input"
               checked={item.checked}
               disabled={item.disabled}
-              required={view.behavior === 'native' && view.mode === 'single' && required && !item.disabled}
+              required={view.required && !item.disabled}
             />
           </div>
           {#if item.description}

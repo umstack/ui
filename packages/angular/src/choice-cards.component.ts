@@ -75,7 +75,7 @@ let nextChoiceCardsId = 0
                   class="choice-card-input"
                   [checked]="item.checked"
                   [disabled]="item.disabled"
-                  [required]="view().behavior === 'native' && view().mode === 'single' && !!required() && !item.disabled"
+                  [required]="view().required && !item.disabled"
                 />
               </div>
               @if (item.description) {
@@ -96,7 +96,6 @@ export class UmChoiceCards {
   readonly value = input<readonly string[] | undefined>(undefined)
   readonly defaultValue = input<readonly string[] | undefined>(undefined)
   readonly name = input<string | undefined>(undefined)
-  readonly columns = input<number | undefined>(undefined)
   readonly labels = input<Partial<ChoiceCardsLabels> | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -126,7 +125,6 @@ export class UmChoiceCards {
       value: this.value(),
       defaultValue: this.defaultValue(),
       name: this.name(),
-      columns: this.columns(),
       labels: this.labels(),
       required: this.required(),
       disabled: this.disabled(),

@@ -96,7 +96,8 @@
       {name}
       class="password-field-input"
       autocomplete={view.autocomplete as never}
-      value={view.value}
+      autocapitalize="none"
+      spellcheck="false"
       {placeholder}
       {disabled}
       readonly={readOnly}
@@ -111,7 +112,6 @@
       type="button"
       class="password-field-toggle"
       aria-controls={`${id}-input`}
-      aria-pressed={view.revealed ? 'true' : 'false'}
       aria-label={view.toggleLabel}
       {disabled}
     >

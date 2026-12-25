@@ -1,15 +1,16 @@
 import { createApp, createSSRApp, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { expect, it } from 'vitest'
-import { repeatableRowsContract } from '../../core/test-support/repeatable-rows-contract.js'
-import { RepeatableRows } from '../src/repeatable-rows.js'
+import { repeatableControl } from '@umstack/core'
+import { repeatableRowContentContract, repeatableRowsContract, type RepeatableRowsContractProps } from '../../core/test-support/repeatable-rows-contract.js'
+import { RepeatableRows, type RepeatableRowView } from '../src/repeatable-rows.js'
 
-repeatableRowsContract('Vue', (host, initial) => {
+const mount = (slots: Record<string, unknown> = {}) => (host: HTMLElement, initial: RepeatableRowsContractProps) => {
   const current = ref({ ...initial })
-  const app = createApp({ render: () => h('form', [h(RepeatableRows, current.value)]) })
+  const app = createApp({ render: () => h('form', [h(RepeatableRows, current.value, slots)]) })
   app.mount(host)
   return {
-    async update(next) {
+    async update(next: RepeatableRowsContractProps) {
       current.value = { ...next }
       await nextTick()
     },
@@ -19,7 +20,16 @@ repeatableRowsContract('Vue', (host, initial) => {
     },
     destroy: () => app.unmount(),
   }
-})
+}
+
+const row = ({ row }: { row: RepeatableRowView }) => [
+  h('textarea', { ...repeatableControl(row, 'bio'), 'aria-label': 'Biography' }),
+  h('input', { type: 'checkbox', value: 'yes', ...repeatableControl(row, 'lead'), 'aria-label': 'Leads the team' }),
+  h('output', row.values.bio),
+]
+
+repeatableRowsContract('Vue', mount())
+repeatableRowContentContract('Vue', mount({ row }))
 
 it('renders rows on the server', async () => {
   const html = await renderToString(createSSRApp({

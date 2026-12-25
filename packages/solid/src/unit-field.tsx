@@ -32,6 +32,7 @@ const fieldOptions = (props: UnitFieldProps): UnitFieldOptions => ({
   max: props.max,
   step: props.step,
   allowNegative: props.allowNegative,
+  locale: props.locale,
   labels: props.labels,
   required: props.required,
   disabled: props.disabled,
@@ -49,7 +50,7 @@ export function UnitField(props: UnitFieldProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'unit', 'defaultUnit', 'unitSymbol', 'unitLabel', 'units', 'min', 'max', 'step',
-    'allowNegative', 'labels', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage',
+    'allowNegative', 'locale', 'labels', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage',
     'validationBehavior', 'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'name', 'unitName',
     'placeholder', 'onValueChange', 'onUnitChange', 'class', 'ref',
   )
@@ -113,7 +114,7 @@ export function UnitField(props: UnitFieldProps) {
           fallback={<Show when={view().symbol}><span class="unit-field-symbol" aria-hidden="true">{view().symbol}</span></Show>}
         >
           <select class="unit-field-select" aria-label={view().unitSelectLabel} value={view().unit} disabled={view().locked}>
-            <For each={view().units}>{opt => <option value={opt.value}>{opt.symbol}</option>}</For>
+            <For each={view().units} keyed={false}>{opt => <option value={opt().value}>{opt().symbol}</option>}</For>
           </select>
         </Show>
       </div>

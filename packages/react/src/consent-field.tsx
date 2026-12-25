@@ -46,7 +46,6 @@ export function ConsentField({
   }, [state])
 
   const submitMeta = view.agreed && !field.disabled
-  const req = field.required !== false
 
   return (
     <div
@@ -66,13 +65,15 @@ export function ConsentField({
           className="consent-field-input"
           defaultChecked={false}
           disabled={field.disabled}
-          required={view.behavior === 'native' && req && !field.disabled}
-          aria-required={(view.behavior === 'aria' && req) || undefined}
+          required={view.behavior === 'native' && view.required}
+          aria-required={(view.behavior === 'aria' && view.required) || undefined}
+          aria-label={view.inputLabel}
+          aria-labelledby={view.labelledBy}
           aria-describedby={view.describedBy}
           aria-invalid={view.error ? 'true' : undefined}
         />
         <span className="consent-field-body">
-          <span className="consent-field-text">{view.text}</span>
+          <span id={`${id}-text`} className="consent-field-text">{view.text}</span>
           <span id={`${id}-meta`} className="consent-field-meta">{view.versionLabel} · SHA-256: {view.hash.slice(0, 12)}…</span>
         </span>
       </label>

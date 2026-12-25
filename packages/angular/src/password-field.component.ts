@@ -50,7 +50,8 @@ let nextPasswordFieldId = 0
           [attr.name]="name() ?? null"
           class="password-field-input"
           [attr.autocomplete]="view().autocomplete"
-          [value]="view().value"
+          autocapitalize="none"
+          spellcheck="false"
           [attr.placeholder]="placeholder() ?? null"
           [disabled]="disabled() ?? false"
           [readOnly]="readOnly() ?? false"
@@ -65,7 +66,6 @@ let nextPasswordFieldId = 0
           type="button"
           class="password-field-toggle"
           [attr.aria-controls]="id + '-input'"
-          [attr.aria-pressed]="view().revealed ? 'true' : 'false'"
           [attr.aria-label]="view().toggleLabel"
           [disabled]="disabled() ?? false"
         >

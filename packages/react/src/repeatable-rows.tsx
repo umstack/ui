@@ -1,14 +1,16 @@
 import '@umstack/core/css/repeatable-rows'
-import { useEffect, useId, useRef, useState, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
-import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues } from '@umstack/core'
+import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 
-export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues } from '@umstack/core'
+export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
 export interface RepeatableRowsProps
   extends AccessibilityProps, Omit<RepeatableRowsOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'> {
   onValueChange?: (value: RepeatableRowValues[]) => void
+  /** Content of each row instead of the controls made from `fields`. Spread `repeatableControl(row, name)` on its controls. */
+  renderRow?: (row: RepeatableRowView) => ReactNode
   className?: string
   ref?: Ref<HTMLFieldSetElement>
 }
@@ -18,6 +20,7 @@ export function RepeatableRows({
   'aria-labelledby': ariaLabelledby,
   'aria-describedby': ariaDescribedby,
   onValueChange,
+  renderRow,
   className,
   ref,
   ...field
@@ -67,9 +70,9 @@ export function RepeatableRows({
           <p className="repeatable-rows-empty">{view.emptyText}</p>
         ) : (
           view.rows.map(row => (
-            <div key={row.key} className="repeatable-row" data-row-key={row.key} data-row-index={row.index}>
+            <div key={row.key} className="repeatable-row" role="group" aria-labelledby={row.labelId} data-row-key={row.key} data-row-index={row.index}>
               <div className="repeatable-row-header">
-                <span className="repeatable-row-title">{row.label}</span>
+                <span id={row.labelId} className="repeatable-row-title">{row.label}</span>
                 {!field.readOnly && (
                   <div className="repeatable-row-actions">
                     {allowReorder && (
@@ -79,14 +82,14 @@ export function RepeatableRows({
                       </>
                     )}
                     {allowDuplicate && (
-                      <button type="button" className="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>Copy</button>
+                      <button type="button" className="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>{row.duplicateText}</button>
                     )}
-                    <button type="button" className="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>Remove</button>
+                    <button type="button" className="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>{row.removeText}</button>
                   </div>
                 )}
               </div>
               <div className="repeatable-row-fields">
-                {row.fields.map(item => (
+                {renderRow ? renderRow(row) : row.fields.map(item => (
                   <div key={item.fieldName} className="repeatable-field">
                     <label htmlFor={item.id} className="repeatable-field-label">{item.label}</label>
                     {item.type === 'select' ? (
@@ -98,7 +101,10 @@ export function RepeatableRows({
                         data-field-name={item.fieldName}
                         defaultValue={item.value}
                         disabled={field.disabled || field.readOnly}
-                        required={item.required && !field.disabled}
+                        required={item.required}
+                        aria-required={item.ariaRequired || undefined}
+                        aria-invalid={item.error ? 'true' : undefined}
+                        aria-describedby={item.describedBy}
                       >
                         {item.options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                       </select>
@@ -118,9 +124,16 @@ export function RepeatableRows({
                         step={item.step}
                         disabled={field.disabled}
                         readOnly={field.readOnly}
-                        required={item.required && !field.disabled}
+                        required={item.required}
+                        aria-required={item.ariaRequired || undefined}
+                        aria-invalid={item.error ? 'true' : undefined}
+                        aria-describedby={item.describedBy}
                       />
                     )}
+                    {item.type === 'select' && field.readOnly && !field.disabled && (
+                      <input type="hidden" name={item.name} value={item.value} />
+                    )}
+                    {item.error && <span id={`${item.id}-error`} className="repeatable-field-error">{item.error}</span>}
                   </div>
                 ))}
               </div>
@@ -128,6 +141,7 @@ export function RepeatableRows({
           ))
         )}
       </div>
+      {view.limitText && <p className="repeatable-rows-limit">{view.limitText}</p>}
       {!field.readOnly && (
         <button type="button" className="repeatable-rows-add" data-repeatable-action="add" disabled={!view.canAdd}>
           {view.addLabel}

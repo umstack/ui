@@ -57,7 +57,7 @@ let nextRatingId = 0
                 class="rating-input"
                 [checked]="item.checked"
                 [disabled]="disabled() ?? false"
-                [required]="view().behavior === 'native' && !!required() && !disabled()"
+                [required]="view().required"
                 [attr.aria-label]="item.label"
               />
               @if (view().variant === 'star') {

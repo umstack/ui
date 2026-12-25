@@ -1,14 +1,16 @@
 import '@umstack/core/css/repeatable-rows'
 import { ref } from '@remix-run/component'
-import type { Handle, MixValue } from '@remix-run/component'
+import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, connectRepeatableRows, RepeatableRowsState, syncRepeatableRows } from '@umstack/core'
-import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues } from '@umstack/core'
+import type { AccessibilityProps, RepeatableRowsOptions, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
-export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues } from '@umstack/core'
+export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView } from '@umstack/core'
 
 export interface RepeatableRowsProps
   extends AccessibilityProps, Omit<RepeatableRowsOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'> {
   onValueChange?: (value: RepeatableRowValues[]) => void
+  /** Content of each row instead of the controls made from `fields`. Spread `repeatableControl(row, name)` on its controls. */
+  renderRow?: (row: RepeatableRowView) => RemixNode
   class?: string
   mix?: MixValue<HTMLFieldSetElement>
 }
@@ -62,9 +64,9 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
             <p class="repeatable-rows-empty">{view.emptyText}</p>
           ) : (
             view.rows.map(row => (
-              <div key={row.key} class="repeatable-row" data-row-key={row.key} data-row-index={row.index}>
+              <div key={row.key} class="repeatable-row" role="group" aria-labelledby={row.labelId} data-row-key={row.key} data-row-index={row.index}>
                 <div class="repeatable-row-header">
-                  <span class="repeatable-row-title">{row.label}</span>
+                  <span id={row.labelId} class="repeatable-row-title">{row.label}</span>
                   {!props.readOnly && (
                     <div class="repeatable-row-actions">
                       {allowReorder && (
@@ -74,14 +76,14 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
                         </>
                       )}
                       {allowDuplicate && (
-                        <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>Copy</button>
+                        <button type="button" class="repeatable-row-btn" data-repeatable-action="duplicate" data-row-index={row.index} aria-label={row.duplicateLabel} disabled={!row.canDuplicate}>{row.duplicateText}</button>
                       )}
-                      <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>Remove</button>
+                      <button type="button" class="repeatable-row-btn" data-repeatable-action="remove" data-row-index={row.index} aria-label={row.removeLabel} disabled={!row.canRemove}>{row.removeText}</button>
                     </div>
                   )}
                 </div>
                 <div class="repeatable-row-fields">
-                  {row.fields.map(item => (
+                  {props.renderRow ? props.renderRow(row) : row.fields.map(item => (
                     <div key={item.fieldName} class="repeatable-field">
                       <label for={item.id} class="repeatable-field-label">{item.label}</label>
                       {item.type === 'select' ? (
@@ -93,7 +95,10 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
                           data-field-name={item.fieldName}
                           value={item.value}
                           disabled={props.disabled || props.readOnly}
-                          required={item.required && !props.disabled}
+                          required={item.required}
+                          aria-required={item.ariaRequired ? 'true' : undefined}
+                          aria-invalid={item.error ? 'true' : undefined}
+                          aria-describedby={item.describedBy}
                         >
                           {item.options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
                         </select>
@@ -105,7 +110,7 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
                           class="repeatable-field-control"
                           data-row-index={row.index}
                           data-field-name={item.fieldName}
-                          value={item.value}
+                          defaultValue={item.value}
                           placeholder={item.placeholder}
                           autoComplete={item.autocomplete}
                           min={item.min}
@@ -113,9 +118,16 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
                           step={item.step}
                           disabled={props.disabled}
                           readOnly={props.readOnly}
-                          required={item.required && !props.disabled}
+                          required={item.required}
+                          aria-required={item.ariaRequired ? 'true' : undefined}
+                          aria-invalid={item.error ? 'true' : undefined}
+                          aria-describedby={item.describedBy}
                         />
                       )}
+                      {item.type === 'select' && props.readOnly && !props.disabled && (
+                        <input type="hidden" name={item.name} value={item.value} />
+                      )}
+                      {item.error && <span id={`${item.id}-error`} class="repeatable-field-error">{item.error}</span>}
                     </div>
                   ))}
                 </div>
@@ -123,6 +135,7 @@ export function RepeatableRows(handle: Handle<RepeatableRowsProps>) {
             ))
           )}
         </div>
+        {view.limitText && <p class="repeatable-rows-limit">{view.limitText}</p>}
         {!props.readOnly && (
           <button type="button" class="repeatable-rows-add" data-repeatable-action="add" disabled={!view.canAdd}>
             {view.addLabel}

@@ -67,11 +67,13 @@ export function AddressField(handle: Handle<AddressFieldProps>) {
                 class="address-field-input"
                 data-address-part={part.key}
                 autoComplete={part.autocomplete}
-                value={part.value}
+                defaultValue={part.value}
                 disabled={props.disabled}
                 readOnly={props.readOnly}
                 required={view.behavior === 'native' && part.required}
                 aria-required={view.behavior === 'aria' && part.required ? 'true' : undefined}
+                aria-invalid={part.invalid ? 'true' : undefined}
+                aria-describedby={part.describedBy}
               />
             </div>
           ))}

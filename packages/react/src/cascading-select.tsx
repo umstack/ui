@@ -65,7 +65,7 @@ export function CascadingSelect({
             <label htmlFor={level.selectId} className="cascading-select-level-label">{level.label}</label>
             <select
               id={level.selectId}
-              name={field.readOnly ? undefined : level.name}
+              name={level.hiddenValue === undefined ? level.name : undefined}
               className="cascading-select-control"
               data-level-index={level.index}
               defaultValue={level.value}
@@ -93,9 +93,8 @@ export function CascadingSelect({
                 </button>
               </div>
             )}
-            {field.readOnly && !field.disabled && (
-              <input type="hidden" name={level.name} value={level.value} />
-            )}
+            {level.emptyText && <span className="cascading-select-empty">{level.emptyText}</span>}
+            {level.hiddenValue !== undefined && <input type="hidden" name={level.name} value={level.hiddenValue} />}
           </div>
         ))}
       </div>

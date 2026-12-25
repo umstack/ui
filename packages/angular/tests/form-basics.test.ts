@@ -94,7 +94,7 @@ class UnitHost {
 Component({
   standalone: true,
   imports: [UmUnitField],
-  template: `<form><um-unit-field [value]="props().value" [defaultValue]="props().defaultValue" [unit]="props().unit" [defaultUnit]="props().defaultUnit" [unitSymbol]="props().unitSymbol" [unitLabel]="props().unitLabel" [units]="props().units" [min]="props().min" [max]="props().max" [step]="props().step" [allowNegative]="props().allowNegative" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [unitName]="props().unitName" [placeholder]="props().placeholder" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" (unitChange)="onUnitChange($event)" /></form>`,
+  template: `<form><um-unit-field [value]="props().value" [defaultValue]="props().defaultValue" [unit]="props().unit" [defaultUnit]="props().defaultUnit" [unitSymbol]="props().unitSymbol" [unitLabel]="props().unitLabel" [units]="props().units" [min]="props().min" [max]="props().max" [step]="props().step" [allowNegative]="props().allowNegative" [locale]="props().locale" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [unitName]="props().unitName" [placeholder]="props().placeholder" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" (unitChange)="onUnitChange($event)" /></form>`,
 })(UnitHost)
 
 class UkNameHost {
@@ -104,7 +104,7 @@ class UkNameHost {
 Component({
   standalone: true,
   imports: [UmUkrainianNameField],
-  template: `<form><um-ukrainian-name-field [value]="props().value" [defaultValue]="props().defaultValue" [name]="props().name" [patronymicRequired]="props().patronymicRequired" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
+  template: `<form><um-ukrainian-name-field [value]="props().value" [defaultValue]="props().defaultValue" [name]="props().name" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
 })(UkNameHost)
 
 class AddressHost {

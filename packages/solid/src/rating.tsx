@@ -85,31 +85,31 @@ export function Rating(props: RatingProps) {
       </Show>
       <div class="rating-row">
         <div class="rating-items">
-          <For each={view().items}>
+          <For each={view().items} keyed={item => item.value}>
             {item => (
               <label
-                for={item.id}
+                for={item().id}
                 class="rating-item"
-                data-checked={item.checked ? 'true' : undefined}
-                data-filled={item.filled ? 'true' : undefined}
+                data-checked={item().checked ? 'true' : undefined}
+                data-filled={item().filled ? 'true' : undefined}
               >
                 <input
-                  id={item.id}
+                  id={item().id}
                   type="radio"
                   name={view().inputName}
-                  value={item.value}
+                  value={item().value}
                   class="rating-input"
-                  checked={item.checked}
+                  checked={item().checked}
                   disabled={props.disabled}
-                  required={view().behavior === 'native' && props.required && !props.disabled}
-                  aria-label={item.label}
+                  required={view().required}
+                  aria-label={item().label}
                 />
                 <Show
                   when={view().variant === 'star'}
-                  fallback={<span class="rating-number" aria-hidden="true">{item.value}</span>}
+                  fallback={<span class="rating-number" aria-hidden="true">{item().value}</span>}
                 >
                   <svg class="rating-star-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d={STAR_PATH} fill={item.filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.75" />
+                    <path d={STAR_PATH} fill={item().filled ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="1.75" />
                   </svg>
                 </Show>
               </label>

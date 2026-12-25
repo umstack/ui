@@ -64,7 +64,7 @@ export function UnitField(handle: Handle<UnitFieldProps>) {
             id={`${id}-input`}
             class="unit-field-input"
             autoComplete="off"
-            value={view.text}
+            defaultValue={view.text}
             placeholder={props.placeholder}
             disabled={props.disabled}
             readOnly={props.readOnly}

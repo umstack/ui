@@ -89,7 +89,8 @@ export function PasswordField(props: PasswordFieldProps) {
           name={props.name}
           class="password-field-input"
           autocomplete={view().autocomplete}
-          value={view().value}
+          autocapitalize="none"
+          spellcheck="false"
           placeholder={props.placeholder}
           disabled={props.disabled}
           readonly={props.readOnly}
@@ -104,7 +105,6 @@ export function PasswordField(props: PasswordFieldProps) {
           type="button"
           class="password-field-toggle"
           aria-controls={`${id}-input`}
-          aria-pressed={view().revealed ? 'true' : 'false'}
           aria-label={view().toggleLabel}
           disabled={props.disabled}
         >
@@ -113,12 +113,12 @@ export function PasswordField(props: PasswordFieldProps) {
       </div>
       <Show when={view().rules.length > 0}>
         <ul id={`${id}-rules`} class="password-field-rules" aria-label={view().rulesHeading}>
-          <For each={view().rules}>
+          <For each={view().rules} keyed={rule => rule.id}>
             {rule => (
-              <li class="password-field-rule" data-met={rule.met ? 'true' : 'false'}>
-                <span class="password-field-rule-mark" aria-hidden="true">{rule.met ? '✓' : '•'}</span>
-                <span class="password-field-sr-only">{rule.stateText}: </span>
-                <span>{rule.label}</span>
+              <li class="password-field-rule" data-met={rule().met ? 'true' : 'false'}>
+                <span class="password-field-rule-mark" aria-hidden="true">{rule().met ? '✓' : '•'}</span>
+                <span class="password-field-sr-only">{rule().stateText}: </span>
+                <span>{rule().label}</span>
               </li>
             )}
           </For>

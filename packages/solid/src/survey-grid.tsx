@@ -87,34 +87,34 @@ export function SurveyGrid(props: SurveyGridProps) {
         <thead class="survey-grid-head">
           <tr>
             <th scope="col">{view().questionColumnLabel}</th>
-            <For each={view().scale}>{opt => <th scope="col">{opt.label}</th>}</For>
+            <For each={view().scale} keyed={false}>{opt => <th scope="col">{opt().label}</th>}</For>
           </tr>
         </thead>
         <tbody class="survey-grid-body">
-          <For each={view().rows}>
+          <For each={view().rows} keyed={row => row.id}>
             {row => (
-              <tr class="survey-grid-row" data-question-row={row.id}>
+              <tr class="survey-grid-row" data-question-row={row().id}>
                 <th scope="row" class="survey-grid-question">
-                  {row.label}
-                  <Show when={row.description}><span class="survey-grid-question-desc">{row.description}</span></Show>
+                  {row().label}
+                  <Show when={row().description}><span class="survey-grid-question-desc">{row().description}</span></Show>
                 </th>
-                <For each={row.cells}>
+                <For each={row().cells} keyed={cell => cell.value}>
                   {cell => (
                     <td class="survey-grid-cell">
-                      <label for={cell.id} class="survey-grid-choice">
+                      <label for={cell().id} class="survey-grid-choice">
                         <input
-                          id={cell.id}
+                          id={cell().id}
                           type="radio"
-                          name={cell.inputName}
-                          value={cell.value}
+                          name={cell().inputName}
+                          value={cell().value}
                           class="survey-grid-radio"
-                          data-question-id={cell.questionId}
-                          checked={cell.checked}
-                          disabled={cell.disabled}
-                          required={view().behavior === 'native' && cell.required}
-                          aria-label={cell.ariaLabel}
+                          data-question-id={cell().questionId}
+                          checked={cell().checked}
+                          disabled={cell().disabled}
+                          required={view().behavior === 'native' && cell().required}
+                          aria-label={cell().ariaLabel}
                         />
-                        <span class="survey-grid-mobile-label">{cell.scaleLabel}</span>
+                        <span class="survey-grid-mobile-label">{cell().scaleLabel}</span>
                       </label>
                     </td>
                   )}

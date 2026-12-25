@@ -54,7 +54,7 @@ let nextCascadingSelectId = 0
             <label [for]="level.selectId" class="cascading-select-level-label">{{ level.label }}</label>
             <select
               [id]="level.selectId"
-              [attr.name]="readOnly() ? null : (level.name ?? null)"
+              [attr.name]="level.hiddenValue === undefined ? (level.name ?? null) : null"
               class="cascading-select-control"
               [attr.data-level-index]="level.index"
               [disabled]="level.selectDisabled"
@@ -81,8 +81,11 @@ let nextCascadingSelectId = 0
                 </button>
               </div>
             }
-            @if (readOnly() && !disabled()) {
-              <input type="hidden" [attr.name]="level.name ?? null" [value]="level.value" />
+            @if (level.emptyText) {
+              <span class="cascading-select-empty">{{ level.emptyText }}</span>
+            }
+            @if (level.hiddenValue !== undefined) {
+              <input type="hidden" [attr.name]="level.name ?? null" [value]="level.hiddenValue" />
             }
           </div>
         }

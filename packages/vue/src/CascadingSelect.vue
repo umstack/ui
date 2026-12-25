@@ -57,7 +57,7 @@ onUnmounted(() => disconnect())
         <label :for="level.selectId" class="cascading-select-level-label">{{ level.label }}</label>
         <select
           :id="level.selectId"
-          :name="readOnly ? undefined : level.name"
+          :name="level.hiddenValue === undefined ? level.name : undefined"
           class="cascading-select-control"
           :data-level-index="level.index"
           :value="level.value"
@@ -81,7 +81,8 @@ onUnmounted(() => disconnect())
             {{ level.retryLabel }}
           </button>
         </div>
-        <input v-if="readOnly && !disabled" type="hidden" :name="level.name" :value="level.value" />
+        <span v-if="level.emptyText" class="cascading-select-empty">{{ level.emptyText }}</span>
+        <input v-if="level.hiddenValue !== undefined" type="hidden" :name="level.name" :value="level.hiddenValue" />
       </div>
     </div>
     <p :id="`${id}-error`" class="cascading-select-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>

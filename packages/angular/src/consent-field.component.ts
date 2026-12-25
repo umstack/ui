@@ -41,13 +41,15 @@ let nextConsentFieldId = 0
           class="consent-field-input"
           [checked]="view().agreed"
           [disabled]="disabled() ?? false"
-          [required]="view().behavior === 'native' && required() !== false && !disabled()"
-          [attr.aria-required]="view().behavior === 'aria' && required() !== false ? 'true' : null"
+          [required]="view().behavior === 'native' && view().required"
+          [attr.aria-required]="view().behavior === 'aria' && view().required ? 'true' : null"
+          [attr.aria-label]="view().inputLabel ?? null"
+          [attr.aria-labelledby]="view().labelledBy"
           [attr.aria-describedby]="view().describedBy ?? null"
           [attr.aria-invalid]="view().error ? 'true' : null"
         />
         <span class="consent-field-body">
-          <span class="consent-field-text">{{ view().text }}</span>
+          <span [id]="id + '-text'" class="consent-field-text">{{ view().text }}</span>
           <span [id]="id + '-meta'" class="consent-field-meta">{{ view().versionLabel }} · SHA-256: {{ view().hash.slice(0, 12) }}…</span>
         </span>
       </label>

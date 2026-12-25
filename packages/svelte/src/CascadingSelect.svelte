@@ -94,7 +94,7 @@
         <label for={level.selectId} class="cascading-select-level-label">{level.label}</label>
         <select
           id={level.selectId}
-          name={readOnly ? undefined : level.name}
+          name={level.hiddenValue === undefined ? level.name : undefined}
           class="cascading-select-control"
           data-level-index={level.index}
           value={level.value}
@@ -122,8 +122,11 @@
             </button>
           </div>
         {/if}
-        {#if readOnly && !disabled}
-          <input type="hidden" name={level.name} value={level.value} />
+        {#if level.emptyText}
+          <span class="cascading-select-empty">{level.emptyText}</span>
+        {/if}
+        {#if level.hiddenValue !== undefined}
+          <input type="hidden" name={level.name} value={level.hiddenValue} />
         {/if}
       </div>
     {/each}

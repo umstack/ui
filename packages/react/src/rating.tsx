@@ -79,7 +79,7 @@ export function Rating({
                 className="rating-input"
                 defaultChecked={item.checked}
                 disabled={field.disabled}
-                required={view.behavior === 'native' && field.required && !field.disabled}
+                required={view.required}
                 aria-label={item.label}
               />
               {view.variant === 'star' ? (

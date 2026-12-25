@@ -75,7 +75,7 @@ export function Rating(handle: Handle<RatingProps>) {
                   class="rating-input"
                   checked={item.checked}
                   disabled={props.disabled}
-                  required={view.behavior === 'native' && props.required && !props.disabled}
+                  required={view.required}
                   aria-label={item.label}
                 />
                 {view.variant === 'star' ? (
