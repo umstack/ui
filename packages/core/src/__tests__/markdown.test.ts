@@ -147,8 +147,85 @@ describe('parseMarkdown', () => {
     expect(oversized.truncated).toBe(true)
     expect(oversized.blocks).toEqual([])
 
-    const deep = parseMarkdown('> '.repeat(40) + 'deep', { maxDepth: 4 })
-    expect(deep.truncated).toBe(false)
-    expect(deep.blocks.length).toBeGreaterThan(0)
+    let depth = 0
+    let blocks = parseMarkdown('> '.repeat(40) + 'deep', { maxDepth: 4 }).blocks
+    while (blocks[0]?.type === 'blockquote') {
+      depth++
+      blocks = blocks[0].children
+    }
+    expect(depth).toBe(4)
+    expect(collectInlines(blocks)).toEqual([{ type: 'text', value: `${'> '.repeat(36)}deep` }])
+  })
+
+  it('never links to a dangerous address, whatever way the address is written', () => {
+    const js = 'javascript:alert(1)'
+    const addresses = [
+      js, 'JAVASCRIPT:alert(1)', 'javascript\\:alert(1)', 'java\\script:alert(1)', 'javascript&#58;alert(1)', 'javascript&#x3a;alert(1)',
+      'javascript&#0000058;alert(1)', '&#106&#97vascript:alert(1)', 'javascript&colon;alert(1)', '&Tab;javascript:alert(1)', 'java&NewLine;script:alert(1)',
+      'java&#13;script:alert(1)', '&#1;javascript:alert(1)', '&#8203;javascript:alert(1)', '\u00a0javascript:alert(1)', '\ufeffjavascript:alert(1)',
+      'vbscript:x', 'data:text/html,x', 'file:///etc/passwd', 'blob:https://a.b/c', 'view-source:https://a.b', '//evil.example', '/\\evil.example', '\\\\evil.example', '&#47;/evil.example', '/&#x2f;evil.example',
+    ]
+    for (const address of addresses) {
+      const forms = [
+        `[a](${address})`, `[a](<${address}>)`, `[a](${address} "title")`, `[a]\n\n[a]: ${address}`, `[a]\n\n[a]: <${address}>`, `[b][a]\n\n[a]:\n${address}`, `<${address}>`,
+        `![a](${address})`, `![a](<${address}>)`, `![a]\n\n[a]: ${address}`, `[![a](${address})](${address})`, `[[a](${address})](${address})`, `| a |\n| - |\n| [a](${address}) |`, `> - # [a](${address})`,
+      ]
+      for (const markdown of forms) {
+        for (const node of collectInlines(parseMarkdown(markdown).blocks)) {
+          const url = node.type === 'link' ? node.href : node.type === 'image' ? node.src : undefined
+          if (url === undefined) continue
+          const resolved = new URL(url, 'https://site.example/page')
+          expect(resolved.origin, `${markdown} gave ${url}`).toBe('https://site.example')
+          expect(resolved.protocol).toBe('https:')
+        }
+      }
+    }
+  })
+
+  it('keeps every heading id unique', () => {
+    const { blocks } = parseMarkdown('# A\n# A\n# A 2\n# A\n# !!!\n# ???')
+    expect(blocks.map(block => block.type === 'heading' && block.id)).toEqual(['a', 'a-2', 'a-2-2', 'a-3', 'section', 'section-2'])
+  })
+
+  it('knows a tight list from a loose one', () => {
+    const tightness = (markdown: string) => parseMarkdown(markdown).blocks.map(block => block.type === 'list' && block.tight)
+    expect(tightness('- a\n- b')).toEqual([true])
+    expect(tightness('- a\n\n- b')).toEqual([false])
+  })
+
+  it('reads tables with escaped pipes, missing cells, and extra cells', () => {
+    const table = parseMarkdown('| A | B |\n| - | :-: |\n| a \\| b | `c \\| d` |\n| one |\n| 1 | 2 | 3 |\ntext').blocks[0]!
+    if (table.type !== 'table') throw new Error('Not a table')
+    expect(table.align).toEqual([null, 'center'])
+    expect(table.rows).toEqual([
+      [[{ type: 'text', value: 'a | b' }], [{ type: 'code', value: 'c | d' }]],
+      [[{ type: 'text', value: 'one' }]],
+      [[{ type: 'text', value: '1' }], [{ type: 'text', value: '2' }]],
+      [[{ type: 'text', value: 'text' }]],
+    ])
+  })
+
+  // Each of these took quadratic time or worse in a parser that looks ahead without a limit.
+  it('stays fast on hostile text', () => {
+    const size = 200_000
+    const fill = (part: string) => part.repeat(Math.ceil(size / part.length)).slice(0, size)
+    const hostile = {
+      brackets: fill('['), images: fill('!['), 'nested links': fill('[a]('), 'closed links in open brackets': fill('[').slice(size / 2) + fill('[a](b) ').slice(size / 2),
+      stars: fill('*a '), 'double stars': fill('**a '), 'mixed markers': fill('*_'), underscores: fill('_a '), tildes: fill('~~a '), 'closing stars': fill('a* '),
+      backticks: Array.from({ length: 600 }, (_, index) => '`'.repeat(index + 1)).join(' '), 'open code': fill('`a'), angles: fill('<a:b '), emails: fill('<a@a.a'),
+      'heading spaces': `# a${' '.repeat(size)}b`, 'heading marks': fill('# '), 'inner spaces': `a${' '.repeat(size)}b`, 'nearly a rule': `${fill('* * ')}a`,
+      quotes: fill('>'), lists: fill('- '), 'indented lists': Array.from({ length: 600 }, (_, index) => `${' '.repeat(index)}- a`).join('\n'),
+      titles: fill('[a](b "'), definitions: fill('[a]: b\n'), 'open definitions': fill('[a]: b "x\n'), 'same headings': fill('# a\n'),
+      'long definition used often': `[a]: ${'x'.repeat(size / 2)}\n\n${fill('[a] ').slice(size / 2)}`,
+      'wide table with short rows': `|${'a|'.repeat(size / 8)}\n|${'-|'.repeat(size / 8)}\n${fill('|x|\n').slice(size / 2)}`,
+    }
+    for (const [name, markdown] of Object.entries(hostile)) {
+      const start = performance.now()
+      const { blocks, truncated } = parseMarkdown(markdown)
+      expect(performance.now() - start, `${name} took too long`).toBeLessThan(2000)
+      expect(truncated).toBe(false)
+      const length = JSON.stringify(blocks).length
+      expect(length, `${name} grew too much`).toBeLessThan(size * 40)
+    }
   })
 })
