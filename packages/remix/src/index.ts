@@ -366,4 +366,4 @@ export type { MarkdownEditorProps, MarkdownEditorLabels, MarkdownEditorMode } fr
 export { CodeField } from './code-field.js'
 export type { CodeFieldProps, CodeFieldDiagnostic, CodeFieldLabels } from './code-field.js'
 export { FormWizard } from './form-wizard.js'
-export type { FormWizardProps, FormWizardDraft, FormWizardLabels, FormWizardStep } from './form-wizard.js'
+export type { FormWizardProps, FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues } from './form-wizard.js'

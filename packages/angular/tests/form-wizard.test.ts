@@ -1,7 +1,7 @@
 import '@angular/compiler'
 import { Component, createComponent, provideZonelessChangeDetection, signal } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
-import type { FormWizardDraft } from '@umstack/core'
+import type { FormWizardDraft, FormWizardValues } from '@umstack/core'
 import { defaultWizardSteps, formWizardContract, type FormWizardContractProps } from '../../core/test-support/form-wizard-contract.js'
 import { UmFormWizard } from '../dist/form-wizard.js'
 
@@ -11,10 +11,10 @@ class FormWizardHost {
   onActiveStepChange(stepId: string): void {
     this.props().onActiveStepChange?.(stepId)
   }
-  onValuesChange(values: Record<string, string>): void {
+  onValuesChange(values: FormWizardValues): void {
     this.props().onValuesChange?.(values)
   }
-  onComplete(values: Record<string, string>): void {
+  onComplete(values: FormWizardValues): void {
     this.props().onComplete?.(values)
   }
   onDraftRestore(draft: FormWizardDraft): void {
@@ -39,6 +39,7 @@ Component({
       [linear]="props().linear"
       [draftKey]="props().draftKey"
       [draftStorage]="props().draftStorage"
+      [action]="props().action"
       [disabled]="props().disabled"
       [readOnly]="props().readOnly"
       [label]="props().label"

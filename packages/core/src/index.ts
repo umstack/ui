@@ -359,13 +359,19 @@ export type {
   CodeFieldSeverity,
   CodeFieldView,
 } from './code-field.js'
-export { connectFormWizard, FormWizardState, syncFormWizard } from './form-wizard.js'
+export { clearFormWizardDraft, connectFormWizard, FormWizardState, syncFormWizard } from './form-wizard.js'
 export type {
   FormWizardBinding,
   FormWizardDraft,
+  FormWizardDraftStorage,
+  FormWizardEncType,
+  FormWizardError,
+  FormWizardErrorView,
   FormWizardLabels,
   FormWizardOptions,
   FormWizardStep,
   FormWizardStepView,
+  FormWizardValue,
+  FormWizardValues,
   FormWizardView,
 } from './form-wizard.js'

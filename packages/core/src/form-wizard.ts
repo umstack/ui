@@ -1,4 +1,4 @@
-import { inlineArrowStep } from './direction.js'
+import { moveToolbarFocus } from './toolbar.js'
 
 export interface FormWizardStep {
   id: string
@@ -8,10 +8,25 @@ export interface FormWizardStep {
   disabled?: boolean
 }
 
+/** One text for most fields. A list for a multiple select and for several checkboxes with the same name. */
+export type FormWizardValue = string | string[]
+
+/** Values by field `name`. Chosen files are never here: read them from the form, or use a native submit. */
+export type FormWizardValues = Record<string, FormWizardValue>
+
 export interface FormWizardDraft {
   activeStep: string
-  values: Record<string, string>
+  /** Without passwords, codes, payment data and files. */
+  values: FormWizardValues
   savedAt: string
+}
+
+export type FormWizardDraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** A problem of one step, and the `name` of its field when it is known. */
+export interface FormWizardError {
+  message: string
+  field?: string
 }
 
 export interface FormWizardLabels {
@@ -25,6 +40,7 @@ export interface FormWizardLabels {
   discardDraft: string
   draftAvailable: string
   draftSaved: string
+  draftNotSaved: string
   draftRestored: string
   draftDiscarded: string
   optional: string
@@ -33,7 +49,11 @@ export interface FormWizardLabels {
   stepErrorBadge: (count: number) => string
   stepCompleted: string
   fixStepErrors: (title: string, count: number) => string
+  /** Used when the browser gives no text for a problem. */
+  invalidField: string
 }
+
+export type FormWizardEncType = 'application/x-www-form-urlencoded' | 'multipart/form-data'
 
 export interface FormWizardOptions {
   steps: readonly FormWizardStep[]
@@ -42,23 +62,40 @@ export interface FormWizardOptions {
   /** Initial active step ID when uncontrolled. */
   defaultActiveStep?: string
   /** Controlled form values keyed by field `name`. */
-  values?: Readonly<Record<string, string>>
+  values?: Readonly<FormWizardValues>
   /** Initial form values when uncontrolled. */
-  defaultValues?: Readonly<Record<string, string>>
-  /** External or server-side errors keyed by step ID. */
+  defaultValues?: Readonly<FormWizardValues>
+  /**
+   * Errors from the server, keyed by step ID. They are only shown: a new submit is never blocked by an old answer.
+   * An edit of the step hides them until the owner passes other errors.
+   */
   stepErrors?: Readonly<Record<string, readonly string[]>>
-  /** Custom validator invoked on Next and Submit. Return error strings or a map of fieldName -> error message. */
-  validateStep?: (stepId: string, values: Readonly<Record<string, string>>) => readonly string[] | Readonly<Record<string, string>> | undefined
+  /** Custom validator invoked on Next and Submit. A map of field `name` -> message also marks the field itself. */
+  validateStep?: (stepId: string, values: Readonly<FormWizardValues>) => readonly string[] | Readonly<Record<string, string>> | undefined
   /** Require validating each step before advancing past it (default `true`). */
   linear?: boolean
-  /** When set, persists and offers draft recovery under this key. */
+  /** When set, persists and offers draft recovery under this key. Put the user ID in it on shared computers. */
   draftKey?: string
+  /** Days until a saved draft expires and is removed. Default 7. */
+  draftMaxAgeDays?: number
+  /** Names of more fields that a draft must not store. */
+  draftExclude?: readonly string[]
   /** Storage backend for drafts (defaults to `globalThis.localStorage` when available). */
-  draftStorage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null
+  draftStorage?: FormWizardDraftStorage | null
+  /** Address for a native submit with the fields of all steps. Without it the page stays, and only `onComplete` runs. */
+  action?: string
+  /** Default `post`. */
+  method?: 'get' | 'post'
+  /** Needs `multipart/form-data` when a step has a file field. */
+  encType?: FormWizardEncType
   disabled?: boolean
   readOnly?: boolean
   label?: string
   labels?: Partial<FormWizardLabels>
+}
+
+export interface FormWizardErrorView extends FormWizardError {
+  id: string
 }
 
 export interface FormWizardStepView {
@@ -70,7 +107,7 @@ export interface FormWizardStepView {
   active: boolean
   completed: boolean
   disabled: boolean
-  errors: readonly string[]
+  errors: readonly FormWizardErrorView[]
   errorCount: number
   tabIndex: 0 | -1
   buttonId: string
@@ -83,8 +120,8 @@ export interface FormWizardView {
   activeStep: string
   activeIndex: number
   activeTitle: string
-  activeErrors: readonly string[]
-  values: Readonly<Record<string, string>>
+  activeErrors: readonly FormWizardErrorView[]
+  values: Readonly<FormWizardValues>
   canPrevious: boolean
   isLastStep: boolean
   draftAvailable: boolean
@@ -92,6 +129,12 @@ export interface FormWizardView {
   hasDraftKey: boolean
   disabled: boolean
   readOnly: boolean
+  /** The fields cannot be edited. The steps still open when the form is only read-only. */
+  locked: boolean
+  action: string | undefined
+  method: 'get' | 'post'
+  encType: FormWizardEncType | undefined
+  errorsTitleId: string
   label: string
   labels: FormWizardLabels
   status: string
@@ -99,8 +142,9 @@ export interface FormWizardView {
 
 export interface FormWizardBinding {
   onActiveStepChange?: (stepId: string) => void
-  onValuesChange?: (values: Record<string, string>) => void
-  onComplete?: (values: Record<string, string>) => void
+  onValuesChange?: (values: FormWizardValues) => void
+  /** All steps are valid. With `action` the browser sends the form right after it. */
+  onComplete?: (values: FormWizardValues) => void
   onDraftRestore?: (draft: FormWizardDraft) => void
   onDraftDiscard?: () => void
   render: () => void
@@ -117,6 +161,7 @@ const DEFAULT_LABELS: FormWizardLabels = {
   discardDraft: 'Discard',
   draftAvailable: 'A saved draft is available for this form.',
   draftSaved: 'Draft saved.',
+  draftNotSaved: 'The draft could not be saved in this browser.',
   draftRestored: 'Draft restored.',
   draftDiscarded: 'Draft discarded.',
   optional: 'Optional',
@@ -125,92 +170,106 @@ const DEFAULT_LABELS: FormWizardLabels = {
   stepErrorBadge: count => count === 1 ? '1 error' : `${count} errors`,
   stepCompleted: 'Completed',
   fixStepErrors: (title, count) => `${title} has ${count === 1 ? '1 error' : `${count} errors`}.`,
+  invalidField: 'Check this field.',
 }
 
 const DRAFT_PREFIX = 'umstack:wizard-draft:'
 
-function resolveStorage(custom: FormWizardOptions['draftStorage']): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined {
+const DAY = 86_400_000
+
+const PRIVATE_AUTOCOMPLETE = /(?:^|\s)(?:cc-[\w-]+|one-time-code|current-password|new-password)(?:\s|$)/i
+/** Names that say what a field holds when the page has no `autocomplete` on it. */
+const PRIVATE_NAME = /passw|passphrase|pwd|secret|cvv|cvc|csc|card.?(?:num|no\b|code|exp)|(?:^|[^a-z])otp(?:$|[^a-z])/i
+
+/** Every payment card number passes this check, so a card in a field with any name is found. */
+function isCardNumber(value: string): boolean {
+  if (!/^[\d -]{13,23}$/.test(value)) return false
+  const digits = value.replace(/\D/g, '')
+  if (digits.length < 13 || digits.length > 19) return false
+  let sum = 0
+  for (let index = 0; index < digits.length; index++) {
+    const digit = Number(digits.at(-1 - index)) * (index % 2 ? 2 : 1)
+    sum += digit > 9 ? digit - 9 : digit
+  }
+  return sum % 10 === 0
+}
+
+function resolveStorage(custom: FormWizardOptions['draftStorage']): FormWizardDraftStorage | undefined {
   if (custom === null) return undefined
   if (custom) return custom
   try {
-    return typeof globalThis !== 'undefined' && 'localStorage' in globalThis ? globalThis.localStorage : undefined
+    return 'localStorage' in globalThis ? globalThis.localStorage : undefined
   } catch {
+    // A browser that blocks storage throws on the first access.
     return undefined
   }
 }
 
-/** Private draft storage helpers (ready for second-pass alignment with state-hooks). */
-function readWizardDraft(
-  key: string | undefined,
-  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined,
-): FormWizardDraft | undefined {
-  if (!key || !storage) return undefined
+const cleanValue = (value: unknown): FormWizardValue | undefined =>
+  typeof value === 'string' ? value
+    : Array.isArray(value) && value.every(item => typeof item === 'string') ? value : undefined
+
+const sameValue = (a: FormWizardValue | undefined, b: FormWizardValue | undefined): boolean =>
+  a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => item === b[index]))
+
+/** Removes a saved draft, for example when the user signs out. Blocked storage is no error. */
+export function clearFormWizardDraft(key: string, storage?: FormWizardDraftStorage): void {
   try {
-    const raw = storage.getItem(`${DRAFT_PREFIX}${key}`)
-    if (!raw) return undefined
-    const parsed = JSON.parse(raw) as Partial<FormWizardDraft>
-    if (!parsed || typeof parsed !== 'object' || typeof parsed.values !== 'object' || !parsed.values) return undefined
-    const cleanValues: Record<string, string> = {}
-    for (const [field, value] of Object.entries(parsed.values)) {
-      if (typeof value === 'string') cleanValues[field] = value
-    }
-    return {
-      activeStep: typeof parsed.activeStep === 'string' ? parsed.activeStep : '',
-      values: cleanValues,
-      savedAt: typeof parsed.savedAt === 'string' ? parsed.savedAt : '',
-    }
+    resolveStorage(storage)?.removeItem(`${DRAFT_PREFIX}${key}`)
   } catch {
-    return undefined
+    // Nothing is stored where storage is blocked.
   }
 }
 
-function writeWizardDraft(
-  key: string | undefined,
-  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined,
-  draft: FormWizardDraft,
-): boolean {
-  if (!key || !storage) return false
-  try {
-    storage.setItem(`${DRAFT_PREFIX}${key}`, JSON.stringify(draft))
-    return true
-  } catch {
-    return false
-  }
-}
-
-function removeWizardDraft(
-  key: string | undefined,
-  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined,
-): void {
-  if (!key || !storage) return
-  try {
-    storage.removeItem(`${DRAFT_PREFIX}${key}`)
-  } catch {
-    // Ignore restricted storage environments.
-  }
-}
-
-function normalizeValidationResult(
-  result: readonly string[] | Readonly<Record<string, string>> | undefined,
-): string[] {
+function toErrors(result: readonly string[] | Readonly<Record<string, string>> | undefined): FormWizardError[] {
   if (!result) return []
-  if (Array.isArray(result)) return result.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-  return Object.values(result).filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+  const errors = Array.isArray(result)
+    ? (result as readonly string[]).map(message => ({ message }))
+    : Object.entries(result as Readonly<Record<string, string>>).map(([field, message]) => ({ field, message }))
+  return errors.filter(({ message }) => typeof message === 'string' && message.trim())
+}
+
+function addErrors(errors: FormWizardError[], more: readonly FormWizardError[]): FormWizardError[] {
+  for (const error of more) {
+    if (!errors.some(({ message }) => message === error.message)) errors.push(error)
+  }
+  return errors
+}
+
+export interface FormWizardMove {
+  changed: boolean
+  blocked: boolean
+  stepId: string
 }
 
 /** Framework-independent state for FormWizard. */
 export class FormWizardState {
+  composing = false
+  /** `syncFormWizard` is filling the fields, so their events are not edits. */
+  writing = false
+  /** Fields without a control of the browser: their value is only read. */
+  readonly hiddenFields = new Set<string>()
+  /** Where the focus goes once this step is on the page. Set by an action of the user, used by `syncFormWizard`. */
+  focusRequest: { step: string; target: 'step' | 'errors' } | undefined
+  /** The values that the fields show. Only other values are written into them. */
+  shown: Readonly<FormWizardValues> | undefined
   private readonly id: string
   private options: FormWizardOptions
   private internalStep: string
   private readonly initialStep: string
-  private internalValues: Record<string, string>
-  private readonly initialValues: Record<string, string>
-  private completedSteps = new Set<string>()
-  private localErrors = new Map<string, string[]>()
+  private internalValues: FormWizardValues
+  private initialValues: FormWizardValues
+  private readonly completedSteps = new Set<string>()
+  private readonly localErrors = new Map<string, FormWizardError[]>()
+  /** Text of the owner's errors that an edit made outdated. */
+  private readonly dismissed = new Map<string, string>()
+  private readonly announced = new Map<string, string>()
+  /** Fields that a draft must not store. A name stays here, because a password field can be switched to text. */
+  private readonly privateFields = new Set<string>()
   private pendingDraft: FormWizardDraft | undefined
   private draftSaved = false
   private lastDraftKey: string | undefined
+  private connected = false
   private status = ''
 
   constructor(id: string, options: FormWizardOptions) {
@@ -222,7 +281,19 @@ export class FormWizardState {
     this.initialValues = { ...(options.values ?? options.defaultValues) }
     this.internalValues = { ...this.initialValues }
     this.lastDraftKey = options.draftKey
-    this.pendingDraft = readWizardDraft(options.draftKey, resolveStorage(options.draftStorage))
+    for (const step of options.steps) this.announced.set(step.id, this.externalKey(step.id))
+  }
+
+  /**
+   * Takes the values that the fields have on their own, and looks for a saved draft. Runs after the first render:
+   * a server has no storage, and its markup must match.
+   */
+  connect(fields: FormWizardValues): void {
+    this.connected = true
+    this.initialValues = { ...fields, ...this.initialValues }
+    this.internalValues = { ...fields, ...this.internalValues }
+    // After a move in the page, the draft in the storage is the one saved from here.
+    if (!this.draftSaved) this.pendingDraft = this.readDraft()
   }
 
   private get labels(): FormWizardLabels {
@@ -240,30 +311,55 @@ export class FormWizardState {
     return this.options.steps.find(step => !step.disabled)?.id ?? this.options.steps[0]?.id ?? ''
   }
 
-  get values(): Record<string, string> {
-    return this.controlledValues ? { ...this.options.values } : { ...this.internalValues }
+  get values(): FormWizardValues {
+    return { ...(this.options.values ?? this.internalValues) }
   }
 
   sync(options: FormWizardOptions): void {
     this.options = options
     if (options.draftKey !== this.lastDraftKey) {
       this.lastDraftKey = options.draftKey
-      this.pendingDraft = readWizardDraft(options.draftKey, resolveStorage(options.draftStorage))
-      this.draftSaved = false
+      this.reloadDraft()
+    }
+    for (const step of options.steps) {
+      const key = this.externalKey(step.id)
+      if (this.dismissed.get(step.id) !== key) this.dismissed.delete(step.id)
+      if ((this.announced.get(step.id) ?? '') === key) continue
+      this.announced.set(step.id, key)
+      const count = this.errorsForStep(step.id).length
+      if (count) this.status = this.labels.fixStepErrors(step.title, count)
     }
   }
 
-  private errorsForStep(stepId: string): string[] {
-    const combined: string[] = []
-    const local = this.localErrors.get(stepId)
-    if (local) combined.push(...local)
-    const external = this.options.stepErrors?.[stepId]
-    if (external) {
-      for (const msg of external) {
-        if (msg && !combined.includes(msg)) combined.push(msg)
-      }
-    }
-    return combined
+  /* Changes by an owner that has no controlled props, such as the custom element. */
+
+  setStep(stepId: string): void {
+    this.internalStep = stepId
+  }
+
+  setValues(values: Readonly<FormWizardValues>): void {
+    this.internalValues = { ...values }
+  }
+
+  /** Start values that arrive after the first render. */
+  setDefaultValues(values: Readonly<FormWizardValues>): void {
+    this.initialValues = { ...this.initialValues, ...values }
+    this.internalValues = { ...this.internalValues, ...values }
+  }
+
+  /** Looks for a draft again after the storage was replaced. */
+  reloadDraft(): void {
+    this.pendingDraft = this.connected ? this.readDraft() : undefined
+    this.draftSaved = false
+  }
+
+  private externalKey(stepId: string): string {
+    return (this.options.stepErrors?.[stepId] ?? []).filter(Boolean).join('\n')
+  }
+
+  private errorsForStep(stepId: string): FormWizardError[] {
+    const errors = [...(this.localErrors.get(stepId) ?? [])]
+    return this.dismissed.has(stepId) ? errors : addErrors(errors, toErrors(this.options.stepErrors?.[stepId]))
   }
 
   get view(): FormWizardView {
@@ -274,7 +370,7 @@ export class FormWizardState {
     const total = steps.length
 
     const stepViews: FormWizardStepView[] = steps.map((step, index) => {
-      const errors = this.errorsForStep(step.id)
+      const errors = this.errorsForStep(step.id).map((error, item) => ({ ...error, id: `${this.id}-panel-${step.id}-error-${item}` }))
       const active = step.id === activeId
       const completed = !errors.length && this.completedSteps.has(step.id)
       const disabled = Boolean(this.options.disabled || step.disabled)
@@ -318,440 +414,544 @@ export class FormWizardState {
       hasDraftKey: Boolean(this.options.draftKey),
       disabled: Boolean(this.options.disabled),
       readOnly: Boolean(this.options.readOnly),
+      locked: this.locked,
+      action: this.options.action,
+      // Never `get` by itself: a submit before the script runs would put the answers into the address.
+      method: this.options.method ?? 'post',
+      encType: this.options.encType,
+      errorsTitleId: `${this.id}-errors-title`,
       label: this.options.label ?? labels.wizard,
       labels,
       status: this.status,
     }
   }
 
-  setStepErrors(stepId: string, errors: readonly string[]): void {
-    const clean = errors.filter(Boolean)
-    if (clean.length > 0) {
-      this.localErrors.set(stepId, clean)
+  private validate(stepId: string, native: readonly FormWizardError[], values: FormWizardValues): FormWizardError[] {
+    const errors = addErrors([...native], toErrors(this.options.validateStep?.(stepId, values)))
+    if (errors.length > 0) {
+      this.localErrors.set(stepId, errors)
       this.completedSteps.delete(stepId)
     } else {
       this.localErrors.delete(stepId)
+      this.completedSteps.add(stepId)
     }
+    return errors
   }
 
-  validateStepById(stepId: string, nativeErrors: readonly string[] = []): string[] {
-    const custom = normalizeValidationResult(this.options.validateStep?.(stepId, this.values))
-    const external = this.options.stepErrors?.[stepId] ?? []
-    const all: string[] = []
-    for (const msg of [...nativeErrors, ...custom, ...external]) {
-      if (msg && !all.includes(msg)) all.push(msg)
+  /**
+   * Takes the values of the fields. Returns them when they differ from the known ones.
+   * `editedStep` is the step where the user just typed: its answered errors go away.
+   */
+  updateValues(fields: FormWizardValues, editedStep?: string): FormWizardValues | undefined {
+    if (this.locked) return undefined
+    const before = this.values
+    const changed = Object.keys(fields).filter(name => !sameValue(before[name], fields[name]))
+    if (editedStep !== undefined) {
+      const left = this.localErrors.get(editedStep)?.filter(({ field }) => field !== undefined && !changed.includes(field))
+      if (left?.length) this.localErrors.set(editedStep, left)
+      else this.localErrors.delete(editedStep)
+      const external = this.externalKey(editedStep)
+      if (external) this.dismissed.set(editedStep, external)
     }
-    this.setStepErrors(stepId, [...nativeErrors, ...custom])
-    return all
-  }
-
-  updateFieldValue(name: string, value: string): Record<string, string> | undefined {
-    if (this.locked || !name) return undefined
-    const next = { ...this.values, [name]: value }
+    if (changed.length === 0) return undefined
+    const next = { ...before, ...fields }
     if (!this.controlledValues) this.internalValues = next
-    // Clear local errors on the active step once user edits.
-    if (this.localErrors.has(this.activeStep)) this.localErrors.delete(this.activeStep)
-    if (this.options.draftKey) {
-      this.saveDraftNow(next, this.activeStep, false)
-    }
+    // A draft that is still offered must not be lost because the user began to type.
+    if (!this.pendingDraft) this.saveDraft(next, this.activeStep)
     return next
   }
 
-  goToStep(targetId: string, nativeErrorsForCurrent: readonly string[] = []): { changed: boolean; blocked: boolean; stepId: string } {
-    if (this.options.disabled) return { changed: false, blocked: true, stepId: this.activeStep }
-    const steps = this.options.steps
-    const currentIndex = steps.findIndex(step => step.id === this.activeStep)
-    const targetIndex = steps.findIndex(step => step.id === targetId)
-    if (targetIndex < 0 || steps[targetIndex]!.disabled || targetId === this.activeStep) {
-      return { changed: false, blocked: false, stepId: this.activeStep }
+  /** `check` asks the fields themselves. It runs only when the step has to be valid, because it makes fields show errors. */
+  goToStep(targetId: string, check: () => readonly FormWizardError[] = () => [], values = this.values): FormWizardMove {
+    const { steps } = this.options
+    const activeId = this.activeStep
+    const stay = (blocked: boolean): FormWizardMove => ({ changed: false, blocked, stepId: activeId })
+    if (this.options.disabled) return stay(true)
+    const currentIndex = steps.findIndex(step => step.id === activeId)
+    let targetIndex = steps.findIndex(step => step.id === targetId)
+    if (targetIndex < 0 || steps[targetIndex]!.disabled || targetIndex === currentIndex) return stay(false)
+
+    // Moving forward checks the current step first. Nobody can fix a form that is only shown.
+    if (this.linear && !this.locked && targetIndex > currentIndex) {
+      const current = steps[currentIndex]!
+      const errors = this.validate(current.id, check(), values)
+      if (errors.length > 0) {
+        this.status = this.labels.fixStepErrors(current.title, errors.length)
+        this.focusRequest = { step: current.id, target: 'errors' }
+        return stay(true)
+      }
+      // A jump stops at the first step that still has to be filled in.
+      const missing = steps.findIndex((step, index) =>
+        index > currentIndex && index < targetIndex && !step.disabled && !step.optional && !this.completedSteps.has(step.id))
+      if (missing >= 0) targetIndex = missing
     }
 
-    // Moving forward in linear mode validates the current step first.
-    if (this.linear && targetIndex > currentIndex) {
-      const currentStep = steps[currentIndex]
-      if (currentStep) {
-        const errors = this.validateStepById(currentStep.id, nativeErrorsForCurrent)
-        if (errors.length > 0) {
-          this.status = this.labels.fixStepErrors(currentStep.title, errors.length)
-          return { changed: false, blocked: true, stepId: this.activeStep }
-        }
-        this.completedSteps.add(currentStep.id)
-      }
-      // Also disallow skipping ahead over uncompleted required steps.
-      for (let i = currentIndex + 1; i < targetIndex; i++) {
-        const intermediate = steps[i]!
-        if (!intermediate.disabled && !intermediate.optional && !this.completedSteps.has(intermediate.id)) {
-          return { changed: false, blocked: true, stepId: this.activeStep }
-        }
-      }
-    }
-
-    if (!this.controlledStep) this.internalStep = targetId
-    const targetStep = steps[targetIndex]!
-    this.status = this.labels.stepPosition(targetIndex + 1, steps.length, targetStep.title)
-    if (this.options.draftKey) this.saveDraftNow(this.values, targetId, false)
-    return { changed: true, blocked: false, stepId: targetId }
+    const target = steps[targetIndex]!
+    if (!this.controlledStep) this.internalStep = target.id
+    this.status = this.labels.stepPosition(targetIndex + 1, steps.length, target.title)
+    this.focusRequest = { step: target.id, target: 'step' }
+    if (!this.pendingDraft && !this.locked) this.saveDraft(values, target.id)
+    return { changed: true, blocked: false, stepId: target.id }
   }
 
-  goPrevious(): { changed: boolean; stepId: string } {
+  goPrevious(values = this.values): FormWizardMove {
     const steps = this.options.steps
     const currentIndex = steps.findIndex(step => step.id === this.activeStep)
     for (let i = currentIndex - 1; i >= 0; i--) {
       if (!steps[i]!.disabled) {
-        const result = this.goToStep(steps[i]!.id)
-        return { changed: result.changed, stepId: result.stepId }
-      }
-    }
-    return { changed: false, stepId: this.activeStep }
-  }
-
-  goNext(nativeErrorsForCurrent: readonly string[] = []): { changed: boolean; blocked: boolean; stepId: string } {
-    const steps = this.options.steps
-    const currentIndex = steps.findIndex(step => step.id === this.activeStep)
-    for (let i = currentIndex + 1; i < steps.length; i++) {
-      if (!steps[i]!.disabled) {
-        return this.goToStep(steps[i]!.id, nativeErrorsForCurrent)
+        return this.goToStep(steps[i]!.id, undefined, values)
       }
     }
     return { changed: false, blocked: false, stepId: this.activeStep }
   }
 
-  submitAll(nativeErrorsByStep: Readonly<Record<string, readonly string[]>>): { valid: boolean; firstInvalidStep?: string } {
-    if (this.options.disabled) return { valid: false }
-    let firstInvalidStep: string | undefined
-    let firstInvalidTitle = ''
-    let firstInvalidCount = 0
-
-    for (const step of this.options.steps) {
-      if (step.disabled) continue
-      const errors = this.validateStepById(step.id, nativeErrorsByStep[step.id] ?? [])
-      if (errors.length > 0) {
-        if (!firstInvalidStep) {
-          firstInvalidStep = step.id
-          firstInvalidTitle = step.title
-          firstInvalidCount = errors.length
-        }
-      } else {
-        this.completedSteps.add(step.id)
+  goNext(check?: () => readonly FormWizardError[], values = this.values): FormWizardMove {
+    const steps = this.options.steps
+    const currentIndex = steps.findIndex(step => step.id === this.activeStep)
+    for (let i = currentIndex + 1; i < steps.length; i++) {
+      if (!steps[i]!.disabled) {
+        return this.goToStep(steps[i]!.id, check, values)
       }
     }
+    return { changed: false, blocked: false, stepId: this.activeStep }
+  }
 
-    if (firstInvalidStep) {
-      if (!this.controlledStep) this.internalStep = firstInvalidStep
-      this.status = this.labels.fixStepErrors(firstInvalidTitle, firstInvalidCount)
-      return { valid: false, firstInvalidStep }
+  submitAll(
+    nativeByStep: Readonly<Record<string, readonly FormWizardError[]>> = {},
+    values = this.values,
+  ): { valid: boolean; firstInvalidStep?: string } {
+    if (this.locked) return { valid: false }
+    let first: { step: FormWizardStep; count: number } | undefined
+    for (const step of this.options.steps) {
+      if (step.disabled) continue
+      const count = this.validate(step.id, nativeByStep[step.id] ?? [], values).length
+      if (count > 0) first ??= { step, count }
     }
-
-    // All steps valid -> clear saved draft.
-    if (this.options.draftKey) {
-      removeWizardDraft(this.options.draftKey, resolveStorage(this.options.draftStorage))
-      this.pendingDraft = undefined
-      this.draftSaved = false
+    if (first) {
+      if (!this.controlledStep) this.internalStep = first.step.id
+      this.status = this.labels.fixStepErrors(first.step.title, first.count)
+      this.focusRequest = { step: first.step.id, target: 'errors' }
+      return { valid: false, firstInvalidStep: first.step.id }
     }
+    this.dismissed.clear()
+    this.forgetDraft()
     return { valid: true }
   }
 
-  saveDraftNow(values = this.values, step = this.activeStep, announce = true): boolean {
-    if (!this.options.draftKey) return false
-    const draft: FormWizardDraft = {
-      activeStep: step,
-      values: { ...values },
-      savedAt: new Date().toISOString(),
-    }
-    const ok = writeWizardDraft(this.options.draftKey, resolveStorage(this.options.draftStorage), draft)
-    if (ok) {
-      this.draftSaved = true
-      this.pendingDraft = undefined
-      if (announce) this.status = this.labels.draftSaved
-    }
-    return ok
+  /* ── Drafts ──────────────────────────────────── */
+
+  /** Marks fields whose values must never reach the storage. */
+  keepPrivate(names: Iterable<string>): void {
+    for (const name of names) this.privateFields.add(name)
   }
 
-  restoreDraft(): FormWizardDraft | undefined {
-    const draft = this.pendingDraft
-    if (!draft) return undefined
-    if (!this.controlledValues) this.internalValues = { ...this.initialValues, ...draft.values }
-    if (draft.activeStep && this.options.steps.some(step => step.id === draft.activeStep && !step.disabled)) {
-      if (!this.controlledStep) this.internalStep = draft.activeStep
+  private draftValues(values: Readonly<FormWizardValues>): FormWizardValues {
+    return Object.fromEntries(Object.entries(values).filter(([name, value]) =>
+      !this.privateFields.has(name)
+      && !this.options.draftExclude?.includes(name)
+      && !PRIVATE_NAME.test(name)
+      && ![value].flat().some(isCardNumber)))
+  }
+
+  private readDraft(): FormWizardDraft | undefined {
+    const { draftKey, draftStorage, draftMaxAgeDays = 7 } = this.options
+    if (!draftKey) return undefined
+    try {
+      const raw = resolveStorage(draftStorage)?.getItem(`${DRAFT_PREFIX}${draftKey}`)
+      if (!raw) return undefined
+      const draft = JSON.parse(raw) as Partial<FormWizardDraft> | null
+      const age = Date.now() - Date.parse(String(draft?.savedAt))
+      // A date in the future would keep a draft for ever.
+      if (!draft?.values || typeof draft.values !== 'object' || !(age > -DAY && age < draftMaxAgeDays * DAY)) {
+        this.forgetDraft()
+        return undefined
+      }
+      const values: FormWizardValues = {}
+      for (const [name, stored] of Object.entries(draft.values)) {
+        const value = cleanValue(stored)
+        if (value !== undefined) values[name] = value
+      }
+      return { activeStep: String(draft.activeStep ?? ''), values: this.draftValues(values), savedAt: String(draft.savedAt) }
+    } catch {
+      // Blocked storage and a broken entry both mean that there is no draft.
+      return undefined
     }
+  }
+
+  private saveDraft(values: FormWizardValues, activeStep: string): boolean {
+    const { draftKey, draftStorage } = this.options
+    if (!draftKey) return false
+    const draft: FormWizardDraft = { activeStep, values: this.draftValues(values), savedAt: new Date().toISOString() }
+    this.draftSaved = false
+    try {
+      const storage = resolveStorage(draftStorage)
+      storage?.setItem(`${DRAFT_PREFIX}${draftKey}`, JSON.stringify(draft))
+      this.draftSaved = storage !== undefined
+    } catch {
+      // Storage may be blocked or full. The form works without a draft.
+    }
+    return this.draftSaved
+  }
+
+  private forgetDraft(): void {
+    const { draftKey, draftStorage } = this.options
+    if (draftKey && draftStorage !== null) clearFormWizardDraft(draftKey, draftStorage)
+    this.pendingDraft = undefined
+    this.draftSaved = false
+  }
+
+  /** The user asked to save, so an older draft that was only offered is replaced. */
+  saveDraftNow(values = this.values): boolean {
+    if (this.locked || !this.saveDraft(values, this.activeStep)) {
+      this.status = this.options.draftKey ? this.labels.draftNotSaved : ''
+      return false
+    }
+    this.pendingDraft = undefined
+    this.status = this.labels.draftSaved
+    return true
+  }
+
+  restoreDraft(): { draft: FormWizardDraft; values: FormWizardValues; stepId: string } | undefined {
+    const draft = this.pendingDraft
+    if (!draft || this.locked) return undefined
+    const values = { ...this.values, ...draft.values }
+    if (!this.controlledValues) this.internalValues = values
+    const known = this.options.steps.some(step => step.id === draft.activeStep && !step.disabled)
+    const stepId = known ? draft.activeStep : this.activeStep
+    if (!this.controlledStep) this.internalStep = stepId
     this.pendingDraft = undefined
     this.draftSaved = true
     this.localErrors.clear()
     this.status = this.labels.draftRestored
-    return draft
+    this.focusRequest = { step: stepId, target: 'step' }
+    return { draft, values, stepId }
   }
 
   discardDraft(): boolean {
     if (!this.options.draftKey) return false
-    removeWizardDraft(this.options.draftKey, resolveStorage(this.options.draftStorage))
-    this.pendingDraft = undefined
-    this.draftSaved = false
+    this.forgetDraft()
     this.status = this.labels.draftDiscarded
+    // The button that had the focus is gone.
+    this.focusRequest = { step: this.activeStep, target: 'step' }
     return true
   }
 
   reset(): void {
     this.completedSteps.clear()
     this.localErrors.clear()
+    this.dismissed.clear()
     this.status = ''
+    this.focusRequest = undefined
+    this.shown = undefined
     if (!this.controlledStep) this.internalStep = this.initialStep
     if (!this.controlledValues) this.internalValues = { ...this.initialValues }
-    if (this.options.draftKey) {
-      removeWizardDraft(this.options.draftKey, resolveStorage(this.options.draftStorage))
-      this.pendingDraft = undefined
-      this.draftSaved = false
-    }
+    this.forgetDraft()
+  }
+
+  /** Values and first step after a reset, for the owner of a controlled form. */
+  get initial(): { values: FormWizardValues; stepId: string } {
+    return { values: { ...this.initialValues }, stepId: this.initialStep }
   }
 }
 
-/* ── DOM helpers for projected step panels ──────── */
+/* ── The steps on the page ──────────────────────── */
 
 type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
-function getStepPanels(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>('[data-wizard-step]')].filter(
-    panel => panel.closest('.form-wizard') === root,
-  )
+const NOT_A_VALUE = new Set(['submit', 'button', 'reset', 'image', 'file'])
+
+function getPanels(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>('[data-wizard-step]')].filter(panel => panel.closest('.form-wizard') === root)
 }
 
-function getPanelControls(panel: HTMLElement): FormControl[] {
-  return [...panel.querySelectorAll<FormControl>('input, textarea, select')].filter(
-    control => control.type !== 'hidden' && control.type !== 'submit' && control.type !== 'button' && control.type !== 'reset',
-  )
-}
+const getControls = (panel: HTMLElement): FormControl[] => [...panel.querySelectorAll<FormControl>('input, textarea, select')]
 
-function controlLabelText(control: FormControl): string {
-  if ('labels' in control && control.labels && control.labels.length > 0) {
-    const text = control.labels[0]!.textContent?.trim()
-    if (text) return text
+/** Unlike `checkValidity()`, asks without an `invalid` event. */
+const isInvalid = (control: FormControl): boolean => control.willValidate && !control.validity.valid
+
+const isCheck = (control: FormControl): control is HTMLInputElement => control.type === 'checkbox' || control.type === 'radio'
+
+/** The named fields of all steps, grouped as a form sends them. */
+function getFields(root: HTMLElement): Map<string, FormControl[]> {
+  const fields = new Map<string, FormControl[]>()
+  for (const control of getPanels(root).flatMap(getControls)) {
+    if (!control.name || NOT_A_VALUE.has(control.type) || control.disabled) continue
+    const group = fields.get(control.name)
+    if (group) group.push(control)
+    else fields.set(control.name, [control])
   }
-  return control.getAttribute('aria-label') || control.name || ''
+  return fields
 }
 
-function collectPanelNativeErrors(panel: HTMLElement | undefined): { errors: string[]; firstInvalid: FormControl | undefined } {
-  if (!panel) return { errors: [], firstInvalid: undefined }
-  const errors: string[] = []
-  let firstInvalid: FormControl | undefined
-  for (const control of getPanelControls(panel)) {
-    if (control.disabled) continue
-    if (!control.checkValidity()) {
-      if (!firstInvalid) firstInvalid = control
-      const label = controlLabelText(control)
-      const msg = control.validationMessage || 'Invalid value'
-      errors.push(label ? `${label}: ${msg}` : msg)
+function readField(controls: readonly FormControl[]): FormWizardValue {
+  const values = controls.flatMap(control => {
+    if (isCheck(control)) return control.checked ? [control.value] : []
+    if (control instanceof HTMLSelectElement && control.multiple) return [...control.selectedOptions].map(option => option.value)
+    return [control.value]
+  })
+  const [first] = controls
+  const list = first!.type === 'select-multiple' || (controls.length > 1 && first!.type !== 'radio')
+  return list ? values : values[0] ?? ''
+}
+
+function readValues(root: HTMLElement, state: FormWizardState): FormWizardValues {
+  const values: FormWizardValues = {}
+  for (const [name, controls] of getFields(root)) {
+    values[name] = readField(controls)
+    if (controls.every(control => control.type === 'hidden')) state.hiddenFields.add(name)
+    if (controls.some(control => control.type === 'password'
+      || PRIVATE_AUTOCOMPLETE.test(control.getAttribute('autocomplete') ?? '')
+      || control.closest('[data-wizard-no-draft]'))) state.keepPrivate([name])
+  }
+  // A custom field may have no hidden input when nothing is chosen.
+  for (const name of state.hiddenFields) {
+    if (!(name in values)) values[name] = Array.isArray(state.shown?.[name]) ? [] : ''
+  }
+  return values
+}
+
+/** Sets a value so that a framework that controls the field sees the change, too. */
+function writeControl(control: FormControl, value: FormWizardValue): void {
+  const wanted = [value].flat()
+  if (isCheck(control)) {
+    const checked = wanted.includes(control.value) && !(value === '' && control.type === 'checkbox')
+    if (control.checked === checked) return
+    // React listens to `click` for these two.
+    control.click()
+    if (control.checked !== checked) control.checked = checked
+    return
+  }
+  if (control instanceof HTMLSelectElement) {
+    const options = [...control.options]
+    if (options.every(option => option.selected === wanted.includes(option.value))) return
+    for (const option of options) option.selected = wanted.includes(option.value)
+  } else {
+    const next = wanted[0] ?? ''
+    if (control.value === next) return
+    const caret = document.activeElement === control ? control.selectionStart : null
+    const prototype = control instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+    // React replaces the setter of the element, and would ignore the event below.
+    Object.getOwnPropertyDescriptor(prototype, 'value')!.set!.call(control, next)
+    if (caret !== null) control.setSelectionRange(caret, caret)
+    control.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  control.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function controlLabel(control: FormControl): string {
+  // A group is named by its legend. The label of a radio button names only one answer.
+  const legend = control.type === 'radio' ? control.closest('fieldset:not(.form-wizard-panels)')?.querySelector(':scope > legend')?.textContent : undefined
+  const text = legend ?? control.labels?.[0]?.textContent ?? control.getAttribute('aria-label') ?? control.name
+  return text.replace(/\s*\*\s*$/, '').trim()
+}
+
+/** Problems that the browser or a field component itself reports. One for a group of radio buttons. */
+function nativeErrors(panel: HTMLElement | undefined, state: FormWizardState): FormWizardError[] {
+  const errors: FormWizardError[] = []
+  const groups = new Set<string>()
+  for (const control of panel ? getControls(panel) : []) {
+    if (control.checkValidity()) continue
+    if (control.type === 'radio' && control.name) {
+      if (groups.has(control.name)) continue
+      groups.add(control.name)
+    }
+    const label = controlLabel(control)
+    const message = control.validationMessage || state.view.labels.invalidField
+    errors.push({ message: label ? `${label}: ${message}` : message, ...control.name && { field: control.name } })
+  }
+  return errors
+}
+
+/** Joins the message of a field with the field itself. Messages of the field's own component stay. */
+function markFields(panel: HTMLElement, errors: readonly FormWizardErrorView[]): void {
+  for (const control of getControls(panel)) {
+    const error = control.name ? errors.find(({ field }) => field === control.name) : undefined
+    const old = control.getAttribute('aria-describedby') ?? ''
+    const ids = old.split(' ').filter(id => id && !id.startsWith(`${panel.id}-error`))
+    const described = [...ids, ...error ? [error.id] : []].join(' ')
+    if (described !== old) {
+      if (described) control.setAttribute('aria-describedby', described)
+      else control.removeAttribute('aria-describedby')
+    }
+    // The browser reports its own problems. Only a message of `validateStep` needs the attribute.
+    if (error && !isInvalid(control) && !control.hasAttribute('aria-invalid')) {
+      control.setAttribute('aria-invalid', 'true')
+      control.dataset.wizardInvalid = ''
+    } else if (!error && control.dataset.wizardInvalid !== undefined) {
+      control.removeAttribute('aria-invalid')
+      delete control.dataset.wizardInvalid
     }
   }
-  return { errors, firstInvalid }
 }
 
-function readAllPanelValues(root: HTMLElement): Record<string, string> {
-  const result: Record<string, string> = {}
-  for (const panel of getStepPanels(root)) {
-    for (const control of getPanelControls(panel)) {
-      if (!control.name || control.disabled) continue
-      if (control instanceof HTMLInputElement && control.type === 'checkbox') {
-        result[control.name] = control.checked ? (control.value || 'on') : ''
-      } else if (control instanceof HTMLInputElement && control.type === 'radio') {
-        if (control.checked) result[control.name] = control.value
-      } else {
-        result[control.name] = control.value
-      }
-    }
+function moveFocus(root: HTMLElement, panel: HTMLElement, view: FormWizardView, target: 'step' | 'errors'): void {
+  if (target === 'errors') {
+    const names = new Set(view.activeErrors.map(({ field }) => field))
+    const invalid = getControls(panel).find(control => isInvalid(control) || (control.name && names.has(control.name)))
+    invalid?.focus()
+    // A field may forward the focus to its own control. A hidden one takes none.
+    if (invalid && panel.contains(document.activeElement)) return
+    root.querySelector<HTMLElement>('.form-wizard-errors')?.focus()
+    return
   }
-  return result
+  const heading = panel.querySelector<HTMLElement>('h1, h2, h3, h4, h5, h6') ?? panel
+  if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+  heading.focus()
 }
 
-function applyValuesToPanels(root: HTMLElement, values: Readonly<Record<string, string>>, force = false): void {
-  for (const panel of getStepPanels(root)) {
-    for (const control of getPanelControls(panel)) {
-      if (!control.name) continue
-      const next = values[control.name]
-      if (next === undefined) continue
-      if (!force && document.activeElement === control) continue
-      if (control instanceof HTMLInputElement && control.type === 'checkbox') {
-        control.checked = Boolean(next)
-      } else if (control instanceof HTMLInputElement && control.type === 'radio') {
-        control.checked = control.value === next
-      } else if (control.value !== next) {
-        control.value = next
-      }
-    }
-  }
-}
-
-/** Sync projected `[data-wizard-step]` panels' visibility, ARIA linkage, and restored field values. */
-export function syncFormWizard(root: HTMLElement, view: FormWizardView, forceValues = false): void {
-  const stepById = new Map(view.steps.map(step => [step.id, step]))
-  for (const panel of getStepPanels(root)) {
-    const id = panel.dataset.wizardStep ?? ''
-    const step = stepById.get(id)
+/** Shows the active step, writes values that the owner changed, joins errors with fields, and moves the focus. */
+export function syncFormWizard(root: HTMLElement, view: FormWizardView, state: FormWizardState): void {
+  const steps = new Map(view.steps.map(step => [step.id, step]))
+  let active: HTMLElement | undefined
+  for (const panel of getPanels(root)) {
+    const step = steps.get(panel.dataset.wizardStep ?? '')
     if (!step) continue
+    if (step.active) active = panel
     panel.id = step.panelId
     panel.setAttribute('role', 'region')
     panel.setAttribute('aria-labelledby', step.buttonId)
     panel.hidden = !step.active
     panel.dataset.active = String(step.active)
+    markFields(panel, step.errors)
   }
-  applyValuesToPanels(root, view.values, forceValues)
+
+  // Before `connect` the fields still have their own values, which the state has to read first.
+  if (state.shown && !state.composing) {
+    const before = state.shown
+    state.shown = view.values
+    state.writing = true
+    for (const [name, controls] of getFields(root)) {
+      const value = view.values[name]
+      if (value === undefined || sameValue(value, before[name])) continue
+      for (const control of controls) if (control.type !== 'hidden') writeControl(control, value)
+    }
+    state.writing = false
+  }
+
+  const { focusRequest } = state
+  if (active && focusRequest?.step === view.activeStep) {
+    state.focusRequest = undefined
+    moveFocus(root, active, view, focusRequest.target)
+  }
 }
 
 /** Connect FormWizard DOM events, per-step validation, draft restore/save/discard, keyboard navigation, and submission. */
 export function connectFormWizard(root: HTMLElement, state: FormWizardState, binding: FormWizardBinding): () => void {
   const controller = new AbortController()
   const { signal } = controller
+  const findPanel = (stepId: string) => getPanels(root).find(panel => panel.dataset.wizardStep === stepId)
+  const ownForm = (event: Event) =>
+    event.target instanceof HTMLFormElement && event.target.closest('.form-wizard') === root ? event.target : undefined
 
-  const findPanel = (stepId: string) => getStepPanels(root).find(panel => panel.dataset.wizardStep === stepId)
-
-  const focusStepInvalidOrPanel = (stepId: string) => {
-    const panel = findPanel(stepId)
-    const { firstInvalid } = collectPanelNativeErrors(panel)
-    if (firstInvalid) {
-      firstInvalid.focus()
-      return
-    }
-    const alert = root.querySelector<HTMLElement>('.form-wizard-errors')
-    if (alert && !alert.hidden) alert.focus()
+  /** The fields are the truth: a component or a password manager may fill them without an event. */
+  const collect = (editedStep?: string): FormWizardValues => {
+    const fields = readValues(root, state)
+    state.shown = { ...state.values, ...fields }
+    const next = state.updateValues(fields, editedStep)
+    if (next) binding.onValuesChange?.(next)
+    return next ?? { ...state.values, ...fields }
   }
 
-  const handleFieldChange = (event: Event) => {
-    const target = event.target as HTMLElement | null
-    if (!target || !target.closest('[data-wizard-step]')) return
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
-      if (!target.name) return
-      const val = target instanceof HTMLInputElement && target.type === 'checkbox'
-        ? (target.checked ? (target.value || 'on') : '')
-        : target.value
-      const next = state.updateFieldValue(target.name, val)
-      if (next) binding.onValuesChange?.(next)
-      binding.render()
-      syncFormWizard(root, state.view)
-    }
+  const checkActive = () => nativeErrors(findPanel(state.activeStep), state)
+
+  const finishMove = (move: FormWizardMove) => {
+    if (move.changed) binding.onActiveStepChange?.(move.stepId)
+    binding.render()
   }
 
-  root.addEventListener('input', handleFieldChange, { signal })
-  root.addEventListener('change', handleFieldChange, { signal })
+  const handleEdit = (event: Event) => {
+    if (state.writing || state.composing || !(event.target instanceof Element)) return
+    const panel = event.target.closest<HTMLElement>('[data-wizard-step]')
+    if (!panel || panel.closest('.form-wizard') !== root) return
+    collect(panel.dataset.wizardStep)
+    binding.render()
+  }
+  root.addEventListener('input', handleEdit, { signal })
+  root.addEventListener('change', handleEdit, { signal })
+  root.addEventListener('compositionstart', () => { state.composing = true }, { signal })
+  root.addEventListener('compositionend', event => {
+    state.composing = false
+    handleEdit(event)
+  }, { signal })
 
   root.addEventListener('click', event => {
-    const target = event.target as Element | null
-    if (!target) return
-
-    const stepButton = target.closest<HTMLButtonElement>('[data-wizard-step-trigger]')
-    if (stepButton && !stepButton.disabled && root.contains(stepButton)) {
-      event.preventDefault()
-      const targetId = stepButton.dataset.wizardStepTrigger!
-      const { errors } = collectPanelNativeErrors(findPanel(state.activeStep))
-      const result = state.goToStep(targetId, errors)
-      binding.render()
-      syncFormWizard(root, state.view)
-      if (result.changed) binding.onActiveStepChange?.(result.stepId)
-      else if (result.blocked) focusStepInvalidOrPanel(state.activeStep)
+    if (!(event.target instanceof Element)) return
+    const button = event.target.closest<HTMLButtonElement>('[data-wizard-step-trigger], [data-wizard-action]')
+    if (!button || button.disabled || button.closest('.form-wizard') !== root) return
+    const stepId = button.dataset.wizardStepTrigger
+    if (stepId !== undefined) {
+      const values = collect()
+      finishMove(state.goToStep(stepId, checkActive, values))
       return
     }
-
-    const actionButton = target.closest<HTMLButtonElement>('[data-wizard-action]')
-    if (!actionButton || actionButton.disabled || !root.contains(actionButton)) return
-    const action = actionButton.dataset.wizardAction
-
-    if (action === 'previous') {
-      event.preventDefault()
-      const result = state.goPrevious()
-      binding.render()
-      syncFormWizard(root, state.view)
-      if (result.changed) binding.onActiveStepChange?.(result.stepId)
-    } else if (action === 'next') {
-      event.preventDefault()
-      const { errors } = collectPanelNativeErrors(findPanel(state.activeStep))
-      const result = state.goNext(errors)
-      binding.render()
-      syncFormWizard(root, state.view)
-      if (result.changed) binding.onActiveStepChange?.(result.stepId)
-      else if (result.blocked) focusStepInvalidOrPanel(state.activeStep)
-    } else if (action === 'save-draft') {
-      event.preventDefault()
-      const merged = { ...state.values, ...readAllPanelValues(root) }
-      state.saveDraftNow(merged, state.activeStep, true)
-      binding.render()
-      syncFormWizard(root, state.view)
-    } else if (action === 'restore-draft') {
-      event.preventDefault()
-      const restored = state.restoreDraft()
-      binding.render()
-      syncFormWizard(root, state.view, true)
-      if (restored) {
-        binding.onValuesChange?.(state.values)
-        binding.onActiveStepChange?.(state.activeStep)
-        binding.onDraftRestore?.(restored)
-      }
-    } else if (action === 'discard-draft') {
-      event.preventDefault()
-      if (state.discardDraft()) {
+    switch (button.dataset.wizardAction) {
+      case 'previous':
+        finishMove(state.goPrevious(collect()))
+        break
+      case 'save-draft':
+        state.saveDraftNow(collect())
         binding.render()
-        syncFormWizard(root, state.view)
-        binding.onDraftDiscard?.()
+        break
+      case 'restore-draft': {
+        const restored = state.restoreDraft()
+        if (!restored) return
+        binding.onValuesChange?.(restored.values)
+        if (restored.stepId !== state.view.activeStep) binding.onActiveStepChange?.(restored.stepId)
+        binding.onDraftRestore?.(restored.draft)
+        binding.render()
+        break
       }
+      case 'discard-draft':
+        if (state.discardDraft()) binding.onDraftDiscard?.()
+        binding.render()
+        break
+      default:
+        // The second click of a double click on Next lands on Submit, which takes its place.
+        if (event.detail > 1) event.preventDefault()
     }
   }, { signal })
 
-  // Keyboard navigation across step triggers (RTL-aware).
   root.addEventListener('keydown', event => {
-    const stepButton = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-wizard-step-trigger]')
-    if (!stepButton || !root.contains(stepButton)) return
-    const enabled = [...root.querySelectorAll<HTMLButtonElement>('[data-wizard-step-trigger]')].filter(btn => !btn.disabled)
-    const index = enabled.indexOf(stepButton)
-    if (index < 0) return
-    const step = inlineArrowStep(event.key, root)
-    let nextIndex: number | undefined
-    if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = enabled.length - 1
-    else if (step !== undefined) nextIndex = (index + step + enabled.length) % enabled.length
-    if (nextIndex !== undefined && enabled[nextIndex]) {
-      event.preventDefault()
-      enabled[nextIndex]!.focus()
-    }
+    const triggers = [...root.querySelectorAll<HTMLButtonElement>('[data-wizard-step-trigger]')]
+    moveToolbarFocus(event, root, triggers.filter(button => !button.disabled && button.closest('.form-wizard') === root), () => {})
   }, { signal })
 
-  // Form submit validates all steps and either jumps to first failing step or calls onComplete.
+  // Next and Submit are both submit buttons, so Enter in a field does what the visible button does.
   root.addEventListener('submit', event => {
-    const form = (event.target as Element | null)?.closest('form')
-    if (!form || !root.contains(form)) return
-    event.preventDefault()
-    const currentValues = { ...state.values, ...readAllPanelValues(root) }
-    for (const [k, v] of Object.entries(currentValues)) {
-      if (state.values[k] !== v) state.updateFieldValue(k, v)
-    }
-    const nativeErrorsByStep: Record<string, string[]> = {}
-    for (const panel of getStepPanels(root)) {
-      const id = panel.dataset.wizardStep
-      if (!id) continue
-      nativeErrorsByStep[id] = collectPanelNativeErrors(panel).errors
-    }
-    const prevStep = state.activeStep
-    const result = state.submitAll(nativeErrorsByStep)
-    binding.render()
-    syncFormWizard(root, state.view)
-    if (!result.valid) {
-      if (result.firstInvalidStep && result.firstInvalidStep !== prevStep) {
-        binding.onActiveStepChange?.(result.firstInvalidStep)
-      }
-      focusStepInvalidOrPanel(result.firstInvalidStep ?? state.activeStep)
+    if (!ownForm(event)) return
+    const values = collect()
+    if (!state.view.isLastStep) {
+      event.preventDefault()
+      finishMove(state.goNext(checkActive, values))
       return
     }
-    binding.onComplete?.(state.values)
+    const errors = Object.fromEntries(getPanels(root).map(panel => [panel.dataset.wizardStep ?? '', nativeErrors(panel, state)]))
+    const before = state.activeStep
+    const { valid, firstInvalidStep } = state.submitAll(errors, values)
+    if (!valid || state.view.action === undefined) event.preventDefault()
+    if (valid) binding.onComplete?.(values)
+    else if (firstInvalidStep && firstInvalidStep !== before) binding.onActiveStepChange?.(firstInvalidStep)
+    binding.render()
   }, { signal })
 
   root.addEventListener('reset', event => {
-    const form = (event.target as Element | null)?.closest('form')
-    if (!form || !root.contains(form)) return
+    if (!ownForm(event)) return
+    // Wait for later listeners, which may cancel, and for the browser's own reset.
     setTimeout(() => {
       if (signal.aborted || event.defaultPrevented) return
+      const { values, stepId } = state.initial
+      const moved = state.activeStep !== stepId
       state.reset()
+      state.shown = {}
+      binding.onValuesChange?.(values)
+      if (moved) binding.onActiveStepChange?.(stepId)
       binding.render()
-      syncFormWizard(root, state.view, true)
-      binding.onValuesChange?.(state.values)
-      binding.onActiveStepChange?.(state.activeStep)
     }, 0)
   }, { signal })
 
-  syncFormWizard(root, state.view, true)
+  const fields = readValues(root, state)
+  state.connect(fields)
+  state.shown = fields
+  binding.render()
   return () => controller.abort()
 }

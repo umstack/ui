@@ -16,6 +16,11 @@
     linear = true,
     draftKey,
     draftStorage,
+    draftMaxAgeDays,
+    draftExclude,
+    action,
+    method,
+    encType,
     disabled,
     readOnly,
     label,
@@ -45,6 +50,11 @@
       linear,
       draftKey,
       draftStorage,
+      draftMaxAgeDays,
+      draftExclude,
+      action,
+      method,
+      encType,
       disabled,
       readOnly,
       label,
@@ -63,7 +73,7 @@
   })
 
   $effect(() => {
-    if (root) syncFormWizard(root, view)
+    if (root) syncFormWizard(root, view, wizardState)
   })
 
   onMount(() => connectFormWizard(root!, wizardState, {
@@ -80,6 +90,7 @@
   {...rest}
   bind:this={root}
   class={cls('form-wizard', className as string | undefined)}
+  role="group"
   aria-label={view.label}
   data-disabled={view.disabled ? 'true' : undefined}
 >
@@ -128,18 +139,18 @@
       {/each}
     </ol>
   </nav>
-  <div class="form-wizard-errors" role="alert" tabindex="-1" hidden={view.activeErrors.length === 0}>
+  <div class="form-wizard-errors" role="group" aria-labelledby={view.errorsTitleId} tabindex="-1" hidden={view.activeErrors.length === 0}>
     {#if view.activeErrors.length > 0}
-      <p class="form-wizard-errors-title">{view.labels.stepErrorsHeading(view.activeErrors.length)}</p>
+      <p id={view.errorsTitleId} class="form-wizard-errors-title">{view.labels.stepErrorsHeading(view.activeErrors.length)}</p>
       <ul class="form-wizard-errors-list">
-        {#each view.activeErrors as msg, idx (`${idx}-${msg}`)}
-          <li>{msg}</li>
+        {#each view.activeErrors as error (error.id)}
+          <li id={error.id}>{error.message}</li>
         {/each}
       </ul>
     {/if}
   </div>
-  <form class="form-wizard-form" novalidate>
-    <div class="form-wizard-panels">{@render children?.()}</div>
+  <form class="form-wizard-form" action={view.action} method={view.method} enctype={view.encType}>
+    <fieldset class="form-wizard-panels" role="presentation" disabled={view.locked}>{@render children?.()}</fieldset>
     <div class="form-wizard-footer">
       <div class="form-wizard-actions-start">
         <button type="button" class="form-wizard-button" data-wizard-action="previous" disabled={!view.canPrevious}>{view.labels.previous}</button>
@@ -148,14 +159,20 @@
         {/if}
         {#if view.draftSaved}
           <span class="form-wizard-draft-note">{view.labels.draftSaved}</span>
+          <button type="button" class="form-wizard-button" data-wizard-action="discard-draft">{view.labels.discardDraft}</button>
         {/if}
       </div>
       <div class="form-wizard-actions-end">
-        {#if !view.isLastStep}
-          <button type="button" class="form-wizard-button" data-wizard-action="next" data-primary="true" disabled={view.disabled}>{view.labels.next}</button>
-        {:else}
-          <button type="submit" class="form-wizard-button" data-primary="true" disabled={view.disabled || view.readOnly}>{view.labels.submit}</button>
-        {/if}
+        <button
+          type="submit"
+          class="form-wizard-button"
+          data-wizard-action={view.isLastStep ? 'submit' : 'next'}
+          data-primary="true"
+          formnovalidate
+          disabled={view.disabled || (view.isLastStep && view.readOnly)}
+        >
+          {view.isLastStep ? view.labels.submit : view.labels.next}
+        </button>
       </div>
     </div>
   </form>

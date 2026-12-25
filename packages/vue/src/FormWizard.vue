@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
-import type { FormWizardDraft } from '@umstack/core'
+import type { FormWizardDraft, FormWizardValues } from '@umstack/core'
 import type { FormWizardProps } from './form-wizard-types.js'
 import '@umstack/core/css/form-wizard'
 
@@ -10,10 +10,10 @@ const props = withDefaults(defineProps<FormWizardProps>(), {
 })
 const emit = defineEmits<{
   'update:activeStep': [stepId: string]
-  'update:values': [values: Record<string, string>]
+  'update:values': [values: FormWizardValues]
   activeStepChange: [stepId: string]
-  valuesChange: [values: Record<string, string>]
-  complete: [values: Record<string, string>]
+  valuesChange: [values: FormWizardValues]
+  complete: [values: FormWizardValues]
   draftRestore: [draft: FormWizardDraft]
   draftDiscard: []
 }>()
@@ -30,7 +30,7 @@ const view = computed(() => {
 })
 
 let disconnect = () => {}
-const applyView = () => { if (rootRef.value) syncFormWizard(rootRef.value, view.value) }
+const applyView = () => { if (rootRef.value) syncFormWizard(rootRef.value, view.value, state) }
 
 onMounted(() => {
   applyView()
@@ -57,6 +57,7 @@ onUnmounted(() => disconnect())
   <div
     ref="rootRef"
     class="form-wizard"
+    role="group"
     :aria-label="view.label"
     :data-disabled="view.disabled ? 'true' : undefined"
   >
@@ -99,25 +100,34 @@ onUnmounted(() => disconnect())
         </li>
       </ol>
     </nav>
-    <div class="form-wizard-errors" role="alert" tabindex="-1" :hidden="view.activeErrors.length === 0">
+    <div class="form-wizard-errors" role="group" :aria-labelledby="view.errorsTitleId" tabindex="-1" :hidden="view.activeErrors.length === 0">
       <template v-if="view.activeErrors.length > 0">
-        <p class="form-wizard-errors-title">{{ view.labels.stepErrorsHeading(view.activeErrors.length) }}</p>
+        <p :id="view.errorsTitleId" class="form-wizard-errors-title">{{ view.labels.stepErrorsHeading(view.activeErrors.length) }}</p>
         <ul class="form-wizard-errors-list">
-          <li v-for="(msg, idx) in view.activeErrors" :key="`${idx}-${msg}`">{{ msg }}</li>
+          <li v-for="error in view.activeErrors" :id="error.id" :key="error.id">{{ error.message }}</li>
         </ul>
       </template>
     </div>
-    <form class="form-wizard-form" novalidate>
-      <div class="form-wizard-panels"><slot /></div>
+    <form class="form-wizard-form" :action="view.action" :method="view.method" :enctype="view.encType">
+      <fieldset class="form-wizard-panels" role="presentation" :disabled="view.locked"><slot /></fieldset>
       <div class="form-wizard-footer">
         <div class="form-wizard-actions-start">
           <button type="button" class="form-wizard-button" data-wizard-action="previous" :disabled="!view.canPrevious">{{ view.labels.previous }}</button>
           <button v-if="view.hasDraftKey" type="button" class="form-wizard-button" data-wizard-action="save-draft" :disabled="view.disabled || view.readOnly">{{ view.labels.saveDraft }}</button>
-          <span v-if="view.draftSaved" class="form-wizard-draft-note">{{ view.labels.draftSaved }}</span>
+          <template v-if="view.draftSaved">
+            <span class="form-wizard-draft-note">{{ view.labels.draftSaved }}</span>
+            <button type="button" class="form-wizard-button" data-wizard-action="discard-draft">{{ view.labels.discardDraft }}</button>
+          </template>
         </div>
         <div class="form-wizard-actions-end">
-          <button v-if="!view.isLastStep" type="button" class="form-wizard-button" data-wizard-action="next" data-primary="true" :disabled="view.disabled">{{ view.labels.next }}</button>
-          <button v-if="view.isLastStep" type="submit" class="form-wizard-button" data-primary="true" :disabled="view.disabled || view.readOnly">{{ view.labels.submit }}</button>
+          <button
+            type="submit"
+            class="form-wizard-button"
+            :data-wizard-action="view.isLastStep ? 'submit' : 'next'"
+            data-primary="true"
+            formnovalidate
+            :disabled="view.disabled || (view.isLastStep && view.readOnly)"
+          >{{ view.isLastStep ? view.labels.submit : view.labels.next }}</button>
         </div>
       </div>
     </form>

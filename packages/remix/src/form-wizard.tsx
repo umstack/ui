@@ -1,16 +1,16 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
-import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep } from '@umstack/core'
+import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
 import '@umstack/core/css/form-wizard'
 
-export type { FormWizardDraft, FormWizardLabels, FormWizardStep }
+export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
 
 export interface FormWizardProps extends FormWizardOptions {
   children?: RemixNode
   onActiveStepChange?: (stepId: string) => void
-  onValuesChange?: (values: Record<string, string>) => void
-  onComplete?: (values: Record<string, string>) => void
+  onValuesChange?: (values: FormWizardValues) => void
+  onComplete?: (values: FormWizardValues) => void
   onDraftRestore?: (draft: FormWizardDraft) => void
   onDraftDiscard?: () => void
   class?: string
@@ -42,11 +42,12 @@ export function FormWizard(handle: Handle<FormWizardProps>) {
     const props = handle.props
     state.sync(props)
     const view = state.view
-    handle.queueTask(() => { if (root) syncFormWizard(root, view) })
+    handle.queueTask(() => { if (root) syncFormWizard(root, view, state) })
 
     return (
       <div
         class={cls('form-wizard', props.class)}
+        role="group"
         aria-label={view.label}
         data-disabled={view.disabled ? 'true' : undefined}
         mix={[bind, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}
@@ -103,18 +104,18 @@ export function FormWizard(handle: Handle<FormWizardProps>) {
             ))}
           </ol>
         </nav>
-        <div class="form-wizard-errors" role="alert" tabIndex={-1} hidden={view.activeErrors.length === 0}>
+        <div class="form-wizard-errors" role="group" aria-labelledby={view.errorsTitleId} tabIndex={-1} hidden={view.activeErrors.length === 0}>
           {view.activeErrors.length > 0 && (
             <>
-              <p class="form-wizard-errors-title">{view.labels.stepErrorsHeading(view.activeErrors.length)}</p>
+              <p id={view.errorsTitleId} class="form-wizard-errors-title">{view.labels.stepErrorsHeading(view.activeErrors.length)}</p>
               <ul class="form-wizard-errors-list">
-                {view.activeErrors.map((msg, idx) => <li key={`${idx}-${msg}`}>{msg}</li>)}
+                {view.activeErrors.map(error => <li key={error.id} id={error.id}>{error.message}</li>)}
               </ul>
             </>
           )}
         </div>
-        <form class="form-wizard-form" noValidate>
-          <div class="form-wizard-panels">{props.children}</div>
+        <form class="form-wizard-form" action={view.action} method={view.method} encType={view.encType}>
+          <fieldset class="form-wizard-panels" role="presentation" disabled={view.locked}>{props.children}</fieldset>
           <div class="form-wizard-footer">
             <div class="form-wizard-actions-start">
               <button type="button" class="form-wizard-button" data-wizard-action="previous" disabled={!view.canPrevious}>
@@ -125,19 +126,24 @@ export function FormWizard(handle: Handle<FormWizardProps>) {
                   {view.labels.saveDraft}
                 </button>
               )}
-              {view.draftSaved && <span class="form-wizard-draft-note">{view.labels.draftSaved}</span>}
+              {view.draftSaved && (
+                <>
+                  <span class="form-wizard-draft-note">{view.labels.draftSaved}</span>
+                  <button type="button" class="form-wizard-button" data-wizard-action="discard-draft">{view.labels.discardDraft}</button>
+                </>
+              )}
             </div>
             <div class="form-wizard-actions-end">
-              {!view.isLastStep && (
-                <button type="button" class="form-wizard-button" data-wizard-action="next" data-primary="true" disabled={view.disabled}>
-                  {view.labels.next}
-                </button>
-              )}
-              {view.isLastStep && (
-                <button type="submit" class="form-wizard-button" data-primary="true" disabled={view.disabled || view.readOnly}>
-                  {view.labels.submit}
-                </button>
-              )}
+              <button
+                type="submit"
+                class="form-wizard-button"
+                data-wizard-action={view.isLastStep ? 'submit' : 'next'}
+                data-primary="true"
+                formNoValidate
+                disabled={view.disabled || (view.isLastStep && view.readOnly)}
+              >
+                {view.isLastStep ? view.labels.submit : view.labels.next}
+              </button>
             </div>
           </div>
         </form>

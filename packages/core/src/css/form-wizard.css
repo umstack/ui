@@ -163,6 +163,11 @@
     }
   }
 
+  .form-wizard-draft-banner[hidden],
+  .form-wizard-button[hidden] {
+    display: none;
+  }
+
   .form-wizard-errors-title {
     margin: 0 0 0.25rem;
     font-weight: 600;
@@ -181,6 +186,9 @@
 
   .form-wizard-panels {
     min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 
   .form-wizard-panels [data-wizard-step][hidden] {

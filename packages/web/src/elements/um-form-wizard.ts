@@ -1,9 +1,9 @@
 import '@umstack/core/css/form-wizard'
 import { connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
-import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep } from '@umstack/core'
+import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
 
-export type { FormWizardDraft, FormWizardLabels, FormWizardStep }
+export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   const node = document.createElement(tag)
@@ -13,13 +13,13 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
 
 /** Multi-step form with per-step errors and saved drafts. Emits `um-step-change`, `um-values-change`, `um-complete`, `um-draft-restore`, and `um-draft-discard`. */
 export class UmFormWizard extends HTMLElement {
-  static observedAttributes = ['active-step', 'default-active-step', 'draft-key', 'linear', 'label', 'disabled', 'readonly']
+  static observedAttributes = ['active-step', 'default-active-step', 'draft-key', 'draft-max-age-days', 'draft-exclude', 'action', 'method', 'enctype', 'linear', 'label', 'disabled', 'readonly']
   private static _counter = 0
   private readonly _baseId = `um-form-wizard-${++UmFormWizard._counter}`
   private _state: FormWizardState | undefined
   private _disconnect: (() => void) | undefined
   private _steps: readonly FormWizardStep[] = []
-  private _defaultValues: Readonly<Record<string, string>> | undefined
+  private _defaultValues: Readonly<FormWizardValues> | undefined
   private _stepErrors: Readonly<Record<string, readonly string[]>> | undefined
   private _validateStep: FormWizardOptions['validateStep']
   private _draftStorage: FormWizardOptions['draftStorage']
@@ -36,13 +36,13 @@ export class UmFormWizard extends HTMLElement {
   private readonly _errorsTitle = el('p', 'form-wizard-errors-title')
   private readonly _errorsList = el('ul', 'form-wizard-errors-list')
   private readonly _form = el('form', 'form-wizard-form')
-  private readonly _panels = el('div', 'form-wizard-panels')
+  private readonly _panels = el('fieldset', 'form-wizard-panels')
   private readonly _footer = el('div', 'form-wizard-footer')
   private readonly _prevBtn = el('button', 'form-wizard-button')
   private readonly _saveDraftBtn = el('button', 'form-wizard-button')
+  private readonly _removeDraftBtn = el('button', 'form-wizard-button')
   private readonly _draftNote = el('span', 'form-wizard-draft-note')
   private readonly _nextBtn = el('button', 'form-wizard-button')
-  private readonly _submitBtn = el('button', 'form-wizard-button')
   private readonly _status = el('p', 'form-wizard-status')
 
   connectedCallback() {
@@ -67,8 +67,10 @@ export class UmFormWizard extends HTMLElement {
     this._disconnect = undefined
   }
 
-  attributeChangedCallback() {
-    if (!this._state) return
+  attributeChangedCallback(name: string, prev: string | null, next: string | null) {
+    if (!this._state || prev === next) return
+    // The attribute moves the form. It does not hold the step, or the buttons would stop working.
+    if (name === 'active-step' && next !== null) this._state.setStep(next)
     this._render()
   }
 
@@ -78,9 +80,10 @@ export class UmFormWizard extends HTMLElement {
     this._render()
   }
 
-  get defaultValues(): Readonly<Record<string, string>> | undefined { return this._defaultValues }
-  set defaultValues(values: Readonly<Record<string, string>> | undefined) {
+  get defaultValues(): Readonly<FormWizardValues> | undefined { return this._defaultValues }
+  set defaultValues(values: Readonly<FormWizardValues> | undefined) {
     this._defaultValues = values
+    if (values) this._state?.setDefaultValues(values)
     this._render()
   }
 
@@ -99,21 +102,8 @@ export class UmFormWizard extends HTMLElement {
   get draftStorage(): FormWizardOptions['draftStorage'] { return this._draftStorage }
   set draftStorage(storage: FormWizardOptions['draftStorage']) {
     this._draftStorage = storage
-    if (this._state) {
-      this._state = new FormWizardState(this._baseId, this._options())
-      if (this.isConnected) {
-        this._disconnect?.()
-        this._render()
-        this._disconnect = connectFormWizard(this._root, this._state, {
-          onActiveStepChange: activeStep => this.dispatchEvent(new CustomEvent('um-step-change', { detail: { activeStep }, bubbles: true, composed: true })),
-          onValuesChange: values => this.dispatchEvent(new CustomEvent('um-values-change', { detail: { values }, bubbles: true, composed: true })),
-          onComplete: values => this.dispatchEvent(new CustomEvent('um-complete', { detail: { values }, bubbles: true, composed: true })),
-          onDraftRestore: draft => this.dispatchEvent(new CustomEvent('um-draft-restore', { detail: { draft }, bubbles: true, composed: true })),
-          onDraftDiscard: () => this.dispatchEvent(new CustomEvent('um-draft-discard', { bubbles: true, composed: true })),
-          render: () => this._render(),
-        })
-      }
-    }
+    this._state?.reloadDraft()
+    this._render()
   }
 
   get labels(): Partial<FormWizardLabels> { return this._labels ?? {} }
@@ -124,24 +114,36 @@ export class UmFormWizard extends HTMLElement {
 
   get activeStep(): string { return this._state?.activeStep ?? this.getAttribute('active-step') ?? '' }
   set activeStep(stepId: string) {
+    this._state?.setStep(stepId)
     this.setAttribute('active-step', stepId)
+    this._render()
   }
 
-  get values(): Record<string, string> { return this._state?.values ?? {} }
+  get values(): FormWizardValues { return this._state?.values ?? { ...this._defaultValues } }
+  set values(values: Readonly<FormWizardValues>) {
+    if (this._state) this._state.setValues(values)
+    else this._defaultValues = values
+    this._render()
+  }
 
   private _options(): FormWizardOptions {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const linearAttr = attr('linear')
+    const maxAge = Number.parseFloat(attr('draft-max-age-days') ?? '')
     return {
       steps: this._steps,
-      activeStep: attr('active-step'),
-      defaultActiveStep: attr('default-active-step'),
+      defaultActiveStep: attr('active-step') ?? attr('default-active-step'),
       defaultValues: this._defaultValues,
       stepErrors: this._stepErrors,
       validateStep: this._validateStep,
       linear: linearAttr === undefined ? true : linearAttr !== 'false',
       draftKey: attr('draft-key'),
       draftStorage: this._draftStorage,
+      draftMaxAgeDays: Number.isFinite(maxAge) ? maxAge : undefined,
+      draftExclude: attr('draft-exclude')?.split(/[\s,]+/).filter(Boolean),
+      action: attr('action'),
+      method: attr('method')?.toLowerCase() === 'get' ? 'get' : undefined,
+      encType: attr('enctype') as FormWizardOptions['encType'],
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),
       label: attr('label'),
@@ -168,25 +170,28 @@ export class UmFormWizard extends HTMLElement {
 
     this._nav.append(this._stepsList)
 
-    this._errorsBox.setAttribute('role', 'alert')
+    this._root.setAttribute('role', 'group')
+    this._panels.setAttribute('role', 'presentation')
+    this._errorsTitle.id = `${this._baseId}-errors-title`
+    this._errorsBox.setAttribute('role', 'group')
+    this._errorsBox.setAttribute('aria-labelledby', this._errorsTitle.id)
     this._errorsBox.tabIndex = -1
     this._errorsBox.append(this._errorsTitle, this._errorsList)
 
-    this._form.noValidate = true
     this._prevBtn.type = 'button'
     this._prevBtn.dataset.wizardAction = 'previous'
     this._saveDraftBtn.type = 'button'
     this._saveDraftBtn.dataset.wizardAction = 'save-draft'
-    this._nextBtn.type = 'button'
-    this._nextBtn.dataset.wizardAction = 'next'
+    this._removeDraftBtn.type = 'button'
+    this._removeDraftBtn.dataset.wizardAction = 'discard-draft'
+    this._nextBtn.type = 'submit'
+    this._nextBtn.formNoValidate = true
     this._nextBtn.dataset.primary = 'true'
-    this._submitBtn.type = 'submit'
-    this._submitBtn.dataset.primary = 'true'
 
     const startActions = el('div', 'form-wizard-actions-start')
-    startActions.append(this._prevBtn, this._saveDraftBtn, this._draftNote)
+    startActions.append(this._prevBtn, this._saveDraftBtn, this._draftNote, this._removeDraftBtn)
     const endActions = el('div', 'form-wizard-actions-end')
-    endActions.append(this._nextBtn, this._submitBtn)
+    endActions.append(this._nextBtn)
     this._footer.append(startActions, endActions)
 
     this._form.append(this._panels, this._footer)
@@ -259,9 +264,10 @@ export class UmFormWizard extends HTMLElement {
 
     this._errorsBox.hidden = view.activeErrors.length === 0
     this._errorsTitle.textContent = view.activeErrors.length > 0 ? view.labels.stepErrorsHeading(view.activeErrors.length) : ''
-    this._errorsList.replaceChildren(...view.activeErrors.map(msg => {
+    this._errorsList.replaceChildren(...view.activeErrors.map(error => {
       const li = document.createElement('li')
-      li.textContent = msg
+      li.id = error.id
+      li.textContent = error.message
       return li
     }))
 
@@ -272,14 +278,17 @@ export class UmFormWizard extends HTMLElement {
     this._saveDraftBtn.disabled = view.disabled || view.readOnly
     this._draftNote.textContent = view.draftSaved ? view.labels.draftSaved : ''
     this._draftNote.hidden = !view.draftSaved
-    this._nextBtn.textContent = view.labels.next
-    this._nextBtn.hidden = view.isLastStep
-    this._nextBtn.disabled = view.disabled
-    this._submitBtn.textContent = view.labels.submit
-    this._submitBtn.hidden = !view.isLastStep
-    this._submitBtn.disabled = view.disabled || view.readOnly
+    this._removeDraftBtn.textContent = view.labels.discardDraft
+    this._removeDraftBtn.hidden = !view.draftSaved
+    this._nextBtn.textContent = view.isLastStep ? view.labels.submit : view.labels.next
+    this._nextBtn.dataset.wizardAction = view.isLastStep ? 'submit' : 'next'
+    this._nextBtn.disabled = view.disabled || (view.isLastStep && view.readOnly)
+    this._panels.disabled = view.locked
+    setAttr(this._form, 'action', view.action ?? null)
+    this._form.method = view.method
+    setAttr(this._form, 'enctype', view.encType ?? null)
     this._status.textContent = view.status
 
-    syncFormWizard(this._root, view)
+    syncFormWizard(this._root, view, this._state)
   }
 }

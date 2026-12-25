@@ -14,9 +14,9 @@ import {
   viewChild,
 } from '@angular/core'
 import { cls, connectFormWizard, FormWizardState, syncFormWizard } from '@umstack/core'
-import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep } from '@umstack/core'
+import type { FormWizardDraft, FormWizardLabels, FormWizardOptions, FormWizardStep, FormWizardValues } from '@umstack/core'
 
-export type { FormWizardDraft, FormWizardLabels, FormWizardStep }
+export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues }
 
 let nextFormWizardId = 0
 
@@ -30,6 +30,7 @@ let nextFormWizardId = 0
     <div
       #rootEl
       [class]="cls('form-wizard', class())"
+      role="group"
       [attr.aria-label]="view().label"
       [attr.data-disabled]="view().disabled ? 'true' : null"
     >
@@ -78,18 +79,18 @@ let nextFormWizardId = 0
           }
         </ol>
       </nav>
-      <div class="form-wizard-errors" role="alert" tabindex="-1" [hidden]="view().activeErrors.length === 0">
+      <div class="form-wizard-errors" role="group" [attr.aria-labelledby]="view().errorsTitleId" tabindex="-1" [hidden]="view().activeErrors.length === 0">
         @if (view().activeErrors.length > 0) {
-          <p class="form-wizard-errors-title">{{ view().labels.stepErrorsHeading(view().activeErrors.length) }}</p>
+          <p [id]="view().errorsTitleId" class="form-wizard-errors-title">{{ view().labels.stepErrorsHeading(view().activeErrors.length) }}</p>
           <ul class="form-wizard-errors-list">
-            @for (msg of view().activeErrors; track $index) {
-              <li>{{ msg }}</li>
+            @for (error of view().activeErrors; track error.id) {
+              <li [id]="error.id">{{ error.message }}</li>
             }
           </ul>
         }
       </div>
-      <form class="form-wizard-form" novalidate>
-        <div class="form-wizard-panels"><ng-content /></div>
+      <form class="form-wizard-form" [attr.action]="view().action ?? null" [attr.method]="view().method" [attr.enctype]="view().encType ?? null">
+        <fieldset class="form-wizard-panels" role="presentation" [disabled]="view().locked"><ng-content /></fieldset>
         <div class="form-wizard-footer">
           <div class="form-wizard-actions-start">
             <button type="button" class="form-wizard-button" data-wizard-action="previous" [disabled]="!view().canPrevious">{{ view().labels.previous }}</button>
@@ -98,14 +99,18 @@ let nextFormWizardId = 0
             }
             @if (view().draftSaved) {
               <span class="form-wizard-draft-note">{{ view().labels.draftSaved }}</span>
+              <button type="button" class="form-wizard-button" data-wizard-action="discard-draft">{{ view().labels.discardDraft }}</button>
             }
           </div>
           <div class="form-wizard-actions-end">
-            @if (!view().isLastStep) {
-              <button type="button" class="form-wizard-button" data-wizard-action="next" data-primary="true" [disabled]="view().disabled">{{ view().labels.next }}</button>
-            } @else {
-              <button type="submit" class="form-wizard-button" data-primary="true" [disabled]="view().disabled || view().readOnly">{{ view().labels.submit }}</button>
-            }
+            <button
+              type="submit"
+              class="form-wizard-button"
+              [attr.data-wizard-action]="view().isLastStep ? 'submit' : 'next'"
+              data-primary="true"
+              formnovalidate
+              [disabled]="view().disabled || (view().isLastStep && view().readOnly)"
+            >{{ view().isLastStep ? view().labels.submit : view().labels.next }}</button>
           </div>
         </div>
       </form>
@@ -117,13 +122,18 @@ export class UmFormWizard {
   readonly steps = input<readonly FormWizardStep[]>([])
   readonly activeStep = input<string | undefined>(undefined)
   readonly defaultActiveStep = input<string | undefined>(undefined)
-  readonly values = input<Readonly<Record<string, string>> | undefined>(undefined)
-  readonly defaultValues = input<Readonly<Record<string, string>> | undefined>(undefined)
+  readonly values = input<Readonly<FormWizardValues> | undefined>(undefined)
+  readonly defaultValues = input<Readonly<FormWizardValues> | undefined>(undefined)
   readonly stepErrors = input<Readonly<Record<string, readonly string[]>> | undefined>(undefined)
   readonly validateStep = input<FormWizardOptions['validateStep']>(undefined)
   readonly linear = input<boolean | undefined>(true)
   readonly draftKey = input<string | undefined>(undefined)
   readonly draftStorage = input<FormWizardOptions['draftStorage']>(undefined)
+  readonly draftMaxAgeDays = input<number | undefined>(undefined)
+  readonly draftExclude = input<readonly string[] | undefined>(undefined)
+  readonly action = input<string | undefined>(undefined)
+  readonly method = input<'get' | 'post' | undefined>(undefined)
+  readonly encType = input<FormWizardOptions['encType']>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
   readonly readOnly = input<boolean | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -131,8 +141,8 @@ export class UmFormWizard {
   readonly class = input<string | undefined>(undefined)
 
   readonly activeStepChange = output<string>()
-  readonly valuesChange = output<Record<string, string>>()
-  readonly complete = output<Record<string, string>>()
+  readonly valuesChange = output<FormWizardValues>()
+  readonly complete = output<FormWizardValues>()
   readonly draftRestore = output<FormWizardDraft>()
   readonly draftDiscard = output<void>()
 
@@ -155,6 +165,11 @@ export class UmFormWizard {
       linear: this.linear(),
       draftKey: this.draftKey(),
       draftStorage: this.draftStorage(),
+      draftMaxAgeDays: this.draftMaxAgeDays(),
+      draftExclude: this.draftExclude(),
+      action: this.action(),
+      method: this.method(),
+      encType: this.encType(),
       disabled: this.disabled(),
       readOnly: this.readOnly(),
       label: this.label(),
@@ -167,7 +182,7 @@ export class UmFormWizard {
 
   constructor() {
     const destroyRef = inject(DestroyRef)
-    afterRenderEffect(() => syncFormWizard(this.rootEl().nativeElement, this.view()))
+    afterRenderEffect(() => syncFormWizard(this.rootEl().nativeElement, this.view(), this.state!))
     afterNextRender(() => {
       destroyRef.onDestroy(connectFormWizard(this.rootEl().nativeElement, this.state!, {
         onActiveStepChange: stepId => this.activeStepChange.emit(stepId),

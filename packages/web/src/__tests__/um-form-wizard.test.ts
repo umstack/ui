@@ -1,7 +1,7 @@
 import { afterEach, beforeAll } from 'vitest'
 import { defaultWizardSteps, formWizardContract, type FormWizardContractProps } from '../../../core/test-support/form-wizard-contract.js'
 import { UmFormWizard } from '../elements/um-form-wizard.js'
-import type { FormWizardDraft } from '@umstack/core'
+import type { FormWizardDraft, FormWizardValues } from '@umstack/core'
 
 beforeAll(() => {
   if (!customElements.get('um-form-wizard')) customElements.define('um-form-wizard', UmFormWizard)
@@ -21,6 +21,8 @@ function apply(el: UmFormWizard, props: FormWizardContractProps) {
   else el.removeAttribute('default-active-step')
   if (props.draftKey !== undefined) el.setAttribute('draft-key', props.draftKey)
   else el.removeAttribute('draft-key')
+  if (props.action !== undefined) el.setAttribute('action', props.action)
+  else el.removeAttribute('action')
   if (props.linear === false) el.setAttribute('linear', 'false')
   else el.removeAttribute('linear')
   if (props.label !== undefined) el.setAttribute('label', props.label)
@@ -42,10 +44,10 @@ formWizardContract('Web', (host, initial) => {
     current.onActiveStepChange?.((event as CustomEvent<{ activeStep: string }>).detail.activeStep)
   })
   el.addEventListener('um-values-change', event => {
-    current.onValuesChange?.((event as CustomEvent<{ values: Record<string, string> }>).detail.values)
+    current.onValuesChange?.((event as CustomEvent<{ values: FormWizardValues }>).detail.values)
   })
   el.addEventListener('um-complete', event => {
-    current.onComplete?.((event as CustomEvent<{ values: Record<string, string> }>).detail.values)
+    current.onComplete?.((event as CustomEvent<{ values: FormWizardValues }>).detail.values)
   })
   el.addEventListener('um-draft-restore', event => {
     current.onDraftRestore?.((event as CustomEvent<{ draft: FormWizardDraft }>).detail.draft)

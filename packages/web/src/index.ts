@@ -193,4 +193,4 @@ export type { MarkdownEditorLabels, MarkdownEditorMode } from './elements/um-mar
 export { UmCodeField } from './elements/um-code-field.js'
 export type { CodeFieldDiagnostic, CodeFieldLabels } from './elements/um-code-field.js'
 export { UmFormWizard } from './elements/um-form-wizard.js'
-export type { FormWizardDraft, FormWizardLabels, FormWizardStep } from './elements/um-form-wizard.js'
+export type { FormWizardDraft, FormWizardLabels, FormWizardStep, FormWizardValues } from './elements/um-form-wizard.js'
