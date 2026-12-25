@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import type { I18nContractState } from '../../core/test-support/i18n-contract.js'
   import { I18nProvider } from '../src/i18n.js'
   import I18nProbe from './I18nProbe.svelte'
 
   let { initial }: { initial: I18nContractState } = $props()
-  let state = $state<I18nContractState>(initial)
+  let state = $state<I18nContractState>(untrack(() => initial))
 
   export function update(next: I18nContractState) {
     state = next

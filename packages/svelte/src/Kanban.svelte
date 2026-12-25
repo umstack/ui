@@ -5,6 +5,7 @@
   import type { KanbanOptions } from '@umstack/core'
   import { onMount, untrack } from 'svelte'
   import type { KanbanProps } from './kanban.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     columns,
@@ -12,6 +13,7 @@
     readOnly,
     headingLevel,
     labels,
+    i18n: propsI18n,
     label,
     'aria-label': ariaLabel,
     renderCard,
@@ -19,10 +21,12 @@
     ...rest
   }: KanbanProps = $props()
 
-  const readOptions = (): KanbanOptions => ({ columns, onMove: move => onMove?.(move), readOnly: Boolean(readOnly), headingLevel, labels })
+  let root: HTMLDivElement
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
+  const readOptions = (): KanbanOptions => ({ columns, onMove: move => onMove?.(move), readOnly: Boolean(readOnly), headingLevel, labels, i18n: resolvedI18n })
   const board = new KanbanState(untrack(readOptions))
   let version = $state(0)
-  let root: HTMLDivElement
   let controller: KanbanController | undefined
 
   // Reads every card, so in-place edits of a reactive list are tracked here, not on each key press.
@@ -91,7 +95,7 @@
   </div>
   {#if !readOnly}
     <!-- svelte-ignore a11y_interactive_supports_focus -- the menu items take focus -->
-    <div class="kanban-menu dropdown" popover="auto" role="menu" aria-label={view.menu.label}>
+    <div class="kanban-menu dropdown" popover="auto" role="menu" dir={rest.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} aria-label={view.menu.label}>
       {#each view.menu.items as item (item.key)}
         <button type="button" {...item.attributes} class="dropdown-item" tabindex="-1">
           {item.label}{#if item.hint}<span class="kanban-menu-hint">{item.hint}</span>{/if}

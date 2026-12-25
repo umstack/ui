@@ -3,6 +3,7 @@
   import { cls, connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
   import type { PhoneFieldOptions } from '@umstack/core'
   import type { PhoneFieldProps } from './phone-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/phone-field'
 
   let {
@@ -13,6 +14,7 @@
     locale,
     validate,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -38,13 +40,17 @@
 
   const componentId = $props.id()
   const id = `${componentId}-phone-field`
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): PhoneFieldOptions {
     return {
       value,
       defaultValue,
       defaultCountry,
       countries,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       validate,
       labels,
       required,
@@ -62,7 +68,6 @@
 
   const fieldState = new PhoneFieldState(id, untrack(fieldOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
 
   const view = $derived.by(() => {
     version
@@ -115,7 +120,7 @@
         <path d="m6 9 6 6 6-6" />
       </svg>
     </button>
-    <div id={`${id}-popup`} class="phone-field-popup" popover="manual" role="dialog" aria-label={view.labels.country}>
+    <div id={`${id}-popup`} class="phone-field-popup" popover="manual" role="dialog" dir={rest.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} aria-label={view.labels.country}>
       <input
         type="text"
         class="phone-field-search"

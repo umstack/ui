@@ -2,6 +2,7 @@
   import '@umstack/core/css/input-otp'
   import type { SemanticColor, Size } from '@umstack/core/types'
   import { onMount, untrack } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     color?: SemanticColor
@@ -25,6 +26,7 @@
     onComplete,
   }: Props = $props()
 
+  const i18n = useI18n()
   const resolvedLength = $derived(
     Number.isFinite(length) ? Math.max(1, Math.floor(length)) : 6,
   )
@@ -183,7 +185,7 @@
   bind:this={groupRef}
   class="input-otp"
   role="group"
-  aria-label="One-time password"
+  aria-label={i18n.t('inputOtp.label', 'One-time password')}
   data-color={color}
   data-size={size}
   data-disabled={disabled ? 'true' : undefined}
@@ -198,7 +200,7 @@
       maxlength={i === 0 ? resolvedLength : 1}
       pattern="[0-9]"
       autocomplete={i === 0 ? 'one-time-code' : 'off'}
-      aria-label={`Digit ${i + 1} of ${resolvedLength}`}
+      aria-label={i18n.t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length: resolvedLength })}
       value={cell}
       disabled={disabled || undefined}
       readonly={readOnly || undefined}

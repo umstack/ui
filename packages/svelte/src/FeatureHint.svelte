@@ -5,6 +5,7 @@
   import { ProductTourController, ProductTourState, cls, featureHintTour, featureHintView } from '@umstack/core'
   import type { FeatureHintOptions } from '@umstack/core'
   import type { FeatureHintProps } from './product-tour.js'
+  import { useI18n } from './i18n.svelte.js'
 
   const id = $props.id()
   let { open = $bindable(), onOpenChange, class: className, ...rest }: FeatureHintProps = $props()
@@ -13,11 +14,14 @@
   let version = $state(0)
   let root: HTMLDivElement
   let controller: ProductTourController | undefined
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(rest.i18n ?? contextI18n.current)
 
   const current = $derived.by(() => {
     version
     const options: FeatureHintOptions = {
       ...rest,
+      i18n: resolvedI18n,
       open,
       onOpenChange: next => {
         open = next
@@ -44,7 +48,7 @@
   })
 </script>
 
-<div bind:this={root} class={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={rest.disableAnimation ? '' : undefined}>
+<div bind:this={root} class={cls('product-tour', className)} popover="manual" dir={resolvedI18n.hasProvider ? resolvedI18n.direction : undefined} hidden={!view.open} data-disable-animation={rest.disableAnimation ? '' : undefined}>
   <div class="product-tour-card" role="group" aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>
     <div>
       <div id={view.titleId} class="product-tour-title" hidden={!view.title}>{view.title}</div>

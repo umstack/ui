@@ -5,6 +5,7 @@
   import { onMount, untrack, type Snippet } from 'svelte'
   import { createAttachmentKey, type Attachment } from 'svelte/attachments'
   import { hidePopup, showPopup, type OverlayTriggerProps } from './overlay.js'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     open?: boolean
@@ -32,6 +33,7 @@
   let menuRef: HTMLElement | undefined = $state(undefined)
   let authoredTriggerId: string | undefined = $state(undefined)
 
+  const i18n = useI18n()
   const componentId = $props.id()
   const id = `dropdown-${componentId}`
   const triggerId = `${id}-trigger`
@@ -251,6 +253,7 @@
   class="dropdown"
   popover={controlled ? 'manual' : 'auto'}
   role="menu"
+  dir={i18n.hasProvider ? i18n.direction : undefined}
   tabindex={-1}
   aria-labelledby={trigger ? resolvedTriggerId : undefined}
   data-disable-animation={disableAnimation || undefined}

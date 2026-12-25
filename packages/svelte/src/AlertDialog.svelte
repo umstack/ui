@@ -2,6 +2,7 @@
   import '@umstack/core/css/alert-dialog'
   import type { AlertDialogSize, ModalPlacement, ModalBackdrop } from '@umstack/core/types'
   import { attachDialog, type DialogProps } from './dialog.svelte.js'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props extends DialogProps {
     size?: AlertDialogSize
@@ -14,6 +15,7 @@
 
   const id = $props.id()
   let {
+    dir,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
@@ -30,6 +32,7 @@
     onOpenChange,
   }: Props = $props()
 
+  const i18n = useI18n()
   const bindDialog = attachDialog(id, 'alert-dialog', () => ({
     open,
     initialFocus,
@@ -48,6 +51,7 @@
 
 <dialog
   {@attach bindDialog}
+  dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
   aria-describedby={ariaDescribedby}

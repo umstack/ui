@@ -1,6 +1,7 @@
 <script lang="ts">
   import '@umstack/core/css/spinner'
   import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core/types'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     variant?: SpinnerVariant
@@ -17,12 +18,14 @@
     label,
     disableAnimation = false,
   }: Props = $props()
+
+  const i18n = useI18n()
 </script>
 
 <div
   class="spinner"
   role="status"
-  aria-label={label || 'Loading'}
+  aria-label={label || i18n.t('spinner.label', 'Loading')}
   data-variant={variant !== 'default' ? variant : undefined}
   data-color={color}
   data-size={size}

@@ -3,6 +3,7 @@
   import '@umstack/core/css/number-input'
   import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
   import type { Snippet as SvelteSnippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   const fieldId = $props.id()
 
@@ -17,6 +18,7 @@
     labelPlacement?: LabelPlacement
     name?: string
     value?: string
+    locale?: string
     min?: number
     max?: number
     step?: number
@@ -45,6 +47,7 @@
     labelPlacement = 'outside',
     name,
     value = $bindable(''),
+    locale,
     min,
     max,
     step = 1,
@@ -62,6 +65,8 @@
     onvaluechange,
   }: Props = $props()
 
+  const i18n = useI18n()
+  const resolvedLocale = $derived(locale ?? i18n.locale)
   let inputEl: HTMLInputElement | undefined
 
   let isInvalid = $derived(!!errorMessage)
@@ -83,7 +88,7 @@
   function handleStep(direction: 1 | -1) {
     if (!inputEl || inputEl.disabled || inputEl.readOnly) return
 
-    const nextValue = stepNumberValue(inputEl.value, direction, { step, min, max })
+    const nextValue = stepNumberValue(inputEl.value, direction, { step, min, max, locale: resolvedLocale })
 
     inputEl.value = nextValue
     inputEl.focus()
@@ -146,7 +151,7 @@
           <button
             type="button"
             class="number-input-stepper"
-            aria-label="Increase value"
+            aria-label={i18n.t('numberInput.increase', 'Increase value')}
             {disabled}
             onclick={() => handleStep(1)}
           >
@@ -157,7 +162,7 @@
           <button
             type="button"
             class="number-input-stepper"
-            aria-label="Decrease value"
+            aria-label={i18n.t('numberInput.decrease', 'Decrease value')}
             {disabled}
             onclick={() => handleStep(-1)}
           >

@@ -3,6 +3,7 @@
   import { ToastTimer, bindToastTimer } from '@umstack/core'
   import { onMount, type Snippet } from 'svelte'
   import type { ToastContent } from './toast-queue.js'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     color?: string
@@ -36,6 +37,7 @@
     onclose,
   }: Props = $props()
 
+  const i18n = useI18n()
   let toastRef: HTMLDivElement | undefined
   let dismissed = false
   let mounted = false
@@ -116,7 +118,7 @@
     </div>
   {/if}
   {#if closeable}
-    <button type="button" class="toast-close" aria-label="Dismiss" onclick={dismiss}>
+    <button type="button" class="toast-close" aria-label={i18n.t('toast.dismiss', 'Dismiss')} onclick={dismiss}>
       <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <line x1="18" x2="6" y1="6" y2="18" />
         <line x1="6" x2="18" y1="6" y2="18" />

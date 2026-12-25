@@ -5,6 +5,7 @@
   import type { TreeSelectOptions } from '@umstack/core'
   import { onMount, untrack } from 'svelte'
   import type { TreeSelectProps } from './tree-select.js'
+  import { useI18n } from './i18n.svelte.js'
 
   let {
     items,
@@ -19,6 +20,8 @@
     searchable,
     clearable,
     labels,
+    locale,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -42,6 +45,9 @@
 
   const componentId = $props.id()
   const id = `${componentId}-tree-select`
+  let root: HTMLDivElement
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   const readOptions = (): TreeSelectOptions => ({
     items,
     selectionMode,
@@ -55,6 +61,8 @@
     searchable,
     clearable,
     labels,
+    locale: locale ?? resolvedI18n.locale,
+    i18n: resolvedI18n,
     required,
     disabled,
     readOnly,
@@ -72,7 +80,6 @@
   const hasOwner = untrack(() => selectedKeys !== undefined)
   const field = new TreeSelectState(id, untrack(readOptions))
   let version = $state(0)
-  let root: HTMLDivElement
   let controller: TreeSelectController | undefined
 
   // Indexing reads every item, so in-place edits of a reactive list are tracked here, not on each key press.
@@ -151,6 +158,7 @@
     class="tree-select-popover"
     popover="auto"
     role="dialog"
+    dir={rest.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)}
     tabindex="-1"
     aria-label={view.ariaLabel}
     aria-labelledby={view.ariaLabelledby}

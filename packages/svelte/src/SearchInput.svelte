@@ -2,11 +2,13 @@
   import { onMount, untrack } from 'svelte'
   import { cls, SearchInputController } from '@umstack/core'
   import type { SearchInputConfiguration } from '@umstack/core'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/input'
   import '@umstack/core/css/search-input'
   type Props = SearchInputConfiguration & { class?: string }
   let p: Props = $props()
   const id = $props.id()
+  const i18n = useI18n()
   let input: HTMLInputElement
   let value = $state(untrack(() => p.value ?? p.defaultValue ?? ''))
   let controller: SearchInputController | undefined
@@ -72,11 +74,11 @@
         id={p.id ?? id}
         name={p.name}
         form={p.form}
-        placeholder={p.placeholder ?? 'Search…'}
+        placeholder={p.placeholder ?? i18n.t('searchInput.placeholder', 'Search…')}
         autocomplete={(p.autoComplete as HTMLInputElement['autocomplete']) ??
           'off'}
         aria-label={p.ariaLabel ??
-          (p.label || p.ariaLabelledby ? undefined : 'Search')}
+          (p.label || p.ariaLabelledby ? undefined : i18n.t('searchInput.label', 'Search'))}
         aria-labelledby={p.ariaLabelledby}
         aria-describedby={p.description || p.errorMessage
           ? (p.id ?? id) + '-helper'
@@ -91,7 +93,9 @@
           type="button"
           class="search-input-clear"
           aria-label={p.clearLabel ??
-            'Clear ' + (p.label ?? p.ariaLabel ?? 'search')}
+            (p.label || p.ariaLabel
+              ? i18n.t('searchInput.clear', 'Clear {label}', { label: (p.label ?? p.ariaLabel)! })
+              : i18n.t('searchInput.clearDefault', 'Clear search'))}
           disabled={!value}
           tabindex={value ? 0 : -1}
           onclick={() => controller?.clear()}

@@ -1,6 +1,7 @@
 <script lang="ts">
   import '@umstack/core/css/navbar'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     isOpen?: boolean
@@ -10,6 +11,8 @@
 
   let { isOpen, onChange, children }: Props = $props()
 
+  const i18n = useI18n()
+
   function handleClick() {
     onChange?.(!isOpen)
   }
@@ -18,7 +21,7 @@
 <button
   type="button"
   class="navbar-toggle"
-  aria-label="Toggle navigation"
+  aria-label={i18n.t('navbar.toggleNavigation', 'Toggle navigation')}
   aria-expanded={isOpen || undefined}
   onclick={handleClick}
 >

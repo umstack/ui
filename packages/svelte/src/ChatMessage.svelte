@@ -1,14 +1,17 @@
 <script lang="ts">
   import { chatMessageView } from '@umstack/core'
   import type { ChatMessageProps } from './chat-message.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/chat-message'
 
   let {
-    author, time, dateTime, side, variant, status, statusText, continued, sources, labels,
+    author, time, dateTime, side, variant, status, statusText, continued, sources, labels, i18n: propsI18n,
     avatar, actions, class: className, children, ...rest
   }: ChatMessageProps = $props()
 
-  const view = $derived(chatMessageView({ author, time, side, variant, status, statusText, sources, labels }))
+  const contextI18n = useI18n()
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
+  const view = $derived(chatMessageView({ author, time, side, variant, status, statusText, sources, labels, i18n: resolvedI18n }))
 </script>
 
 <article

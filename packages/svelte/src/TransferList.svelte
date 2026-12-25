@@ -3,6 +3,7 @@
   import { cls, TransferListController, TransferListState } from '@umstack/core'
   import type { TransferListActionView, TransferListOptions, TransferListPanel } from '@umstack/core'
   import type { TransferListProps } from './transfer-list.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/transfer-list'
 
   let {
@@ -12,6 +13,8 @@
     reorderable,
     searchable,
     labels,
+    locale,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -30,6 +33,9 @@
 
   const componentId = $props.id()
   const id = `${componentId}-transfer-list`
+  let root: HTMLDivElement
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): TransferListOptions {
     return {
       items,
@@ -38,6 +44,8 @@
       reorderable,
       searchable,
       labels,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       required,
       disabled,
       readOnly,
@@ -53,7 +61,6 @@
 
   const fieldState = new TransferListState(id, untrack(fieldOptions))
   let version = $state(0)
-  let root: HTMLDivElement
   let controller: TransferListController | undefined
 
   const view = $derived.by(() => {

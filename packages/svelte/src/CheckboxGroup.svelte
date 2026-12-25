@@ -4,22 +4,25 @@
   import type { CheckboxGroupBinding, CheckboxGroupSnapshot } from '@umstack/core'
   import type { CheckboxGroupProps } from './checkbox-group-types.js'
   import { checkboxGroupKey } from './checkbox-group-context.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/checkbox-group'
 
   let { value, defaultValue, required, disabled, readOnly, validationBehavior, validationState, errorMessage, validate,
-    name, label, description, orientation, color, size, radius, lineThrough, disableAnimation, children, onValueChange,
+    name, label, description, orientation, color, size, radius, lineThrough, disableAnimation, i18n: propsI18n, children, onValueChange,
     class: className, ...rest }: CheckboxGroupProps = $props()
   const componentId = $props.id()
   const id = `${componentId}-checkbox-group-helper`
   const selection = new CheckboxGroupState()
   let version = $state(0)
   let fieldset: HTMLFieldSetElement | undefined = $state()
+  const contextI18n = useI18n(() => fieldset)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   let noValidate = $state(false)
   const inputs = new Set<() => void>()
   const snapshot: CheckboxGroupSnapshot = $derived.by(() => {
     version
     const options = { value, defaultValue, required, disabled, readOnly, validationState, errorMessage, validate,
-      name, label, description, orientation, color, size, radius, lineThrough, disableAnimation,
+      name, label, description, orientation, color, size, radius, lineThrough, disableAnimation, i18n: resolvedI18n,
       validationBehavior: validationBehavior ?? (noValidate ? 'aria' : 'native') as 'aria' | 'native' }
     selection.update(options)
     const invalid = selection.invalid

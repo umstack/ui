@@ -3,6 +3,7 @@
   import { cls, connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
   import type { MoneyFieldOptions } from '@umstack/core'
   import type { MoneyFieldProps } from './money-field.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/number-input'
   import '@umstack/core/css/money-field'
 
@@ -18,6 +19,7 @@
     step,
     allowNegative,
     labels,
+    i18n: propsI18n,
     required,
     disabled,
     readOnly,
@@ -46,6 +48,9 @@
 
   const componentId = $props.id()
   const id = `${componentId}-money-field`
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   function fieldOptions(): MoneyFieldOptions {
     return {
       value,
@@ -53,7 +58,8 @@
       currency,
       defaultCurrency,
       currencies,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       min,
       max,
       step,
@@ -74,7 +80,6 @@
 
   const fieldState = new MoneyFieldState(id, untrack(fieldOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
 
   const view = $derived.by(() => {
     version

@@ -10,6 +10,7 @@
     ModalScrollBehavior,
   } from '@umstack/core/types'
   import { attachDialog, type DialogProps } from './dialog.svelte.js'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props extends DialogProps {
     size?: ModalSize
@@ -26,6 +27,7 @@
 
   const id = $props.id()
   let {
+    dir,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
@@ -46,6 +48,7 @@
     onOpenChange,
   }: Props = $props()
 
+  const i18n = useI18n()
   const bindDialog = attachDialog(id, 'modal', () => ({
     open,
     initialFocus,
@@ -64,6 +67,7 @@
 
 <dialog
   {@attach bindDialog}
+  dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
   aria-describedby={ariaDescribedby}
@@ -81,7 +85,7 @@
     <button
       type="button"
       class="modal-close-btn"
-      aria-label="Close"
+      aria-label={i18n.t('dialog.close', 'Close')}
       data-dialog-close
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>

@@ -3,6 +3,7 @@
   import { AutocompleteController, AutocompleteState, cls, mergeAriaIds, xIcon } from '@umstack/core'
   import type { AutocompleteOptions, AutocompleteRow } from '@umstack/core'
   import type { MultiAutocompleteProps } from './multi-autocomplete.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/autocomplete'
 
   let {
@@ -48,13 +49,17 @@
     clearIcon,
     renderItem,
     renderTag,
+    i18n: propsI18n,
     class: className,
     ...rest
   }: MultiAutocompleteProps = $props()
 
   const componentId = $props.id()
   const id = `${componentId}-autocomplete`
-  const accessibleLabel = $derived(rest['aria-label'] || label || 'Suggestions')
+  let root: HTMLDivElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
+  const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
+  const accessibleLabel = $derived(rest['aria-label'] || label || resolvedI18n.t('autocomplete.suggestions', 'Suggestions'))
 
   function autocompleteOptions(): AutocompleteOptions {
     return {
@@ -71,7 +76,8 @@
       readOnly,
       required,
       allowsCustomValue,
-      locale,
+      locale: locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       filter,
       loading,
       menuTrigger,
@@ -79,7 +85,7 @@
       itemHeight,
       maxListboxHeight,
       name,
-      label: rest['aria-label'] || label || 'Suggestions',
+      label: accessibleLabel,
       errorMessage,
       validationBehavior,
       onSelectionChange,
@@ -90,7 +96,6 @@
 
   const autocomplete = new AutocompleteState(untrack(autocompleteOptions))
   let version = $state(0)
-  let root: HTMLDivElement | undefined = $state()
   let input: HTMLInputElement | undefined = $state()
   let popup: HTMLDivElement | undefined = $state()
   let listbox: HTMLDivElement | undefined = $state()
@@ -139,10 +144,14 @@
 
   const status = $derived(
     loading
-      ? loadingContent || 'Loading suggestions…'
+      ? loadingContent || resolvedI18n.t('autocomplete.loading', 'Loading suggestions…')
       : !snapshot.view.total
-        ? emptyContent || 'No results found'
-        : `${snapshot.view.total} suggestion${snapshot.view.total === 1 ? '' : 's'} available.`,
+        ? emptyContent || resolvedI18n.t('autocomplete.empty', 'No results found')
+        : resolvedI18n.t(
+            'autocomplete.results',
+            { one: '{count} suggestion available.', other: '{count} suggestions available.' },
+            { count: snapshot.view.total },
+          ),
   )
 
   const described = $derived(
@@ -209,7 +218,7 @@
           <div
             class="autocomplete-tags"
             role="group"
-            aria-label={`${accessibleLabel} selected values`}
+            aria-label={resolvedI18n.t('autocomplete.selectedValues', '{label} selected values', { label: accessibleLabel })}
             hidden={!snapshot.selectedKeys.length}
           >
             {#each snapshot.selectedItems as item (item.value)}
@@ -218,7 +227,7 @@
                 <button
                   type="button"
                   data-remove-key={item.value}
-                  aria-label={`Remove ${item.label}`}
+                  aria-label={resolvedI18n.t('autocomplete.removeItem', 'Remove {label}', { label: item.label })}
                   disabled={!snapshot.editable || autocomplete.isDisabled(item.value)}
                 >
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -254,7 +263,7 @@
             type="button"
             class="autocomplete-clear-btn"
             data-autocomplete-action="clear"
-            aria-label="Clear selection"
+            aria-label={resolvedI18n.t('autocomplete.clearSelection', 'Clear selection')}
           >
             {#if clearIcon}
               {@render clearIcon()}
@@ -269,7 +278,7 @@
           type="button"
           class="autocomplete-icon"
           data-autocomplete-action="toggle"
-          aria-label="Show suggestions"
+          aria-label={resolvedI18n.t('autocomplete.showSuggestions', 'Show suggestions')}
           aria-haspopup="listbox"
           aria-controls={`${id}-listbox`}
           aria-expanded={snapshot.isOpen}
@@ -288,6 +297,7 @@
       bind:this={popup}
       class="autocomplete-listbox"
       popover="auto"
+      dir={rest.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)}
       style={`position-anchor: --${id}; max-height: min(${snapshot.maxListboxHeight}px, 50dvb); --autocomplete-item-height: ${snapshot.itemHeight}px`}
       data-virtualized={snapshot.virtualized ? '' : undefined}
     >

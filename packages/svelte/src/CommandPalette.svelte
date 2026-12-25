@@ -7,6 +7,7 @@
   import { CommandPaletteController, CommandPaletteState, cls, xIcon } from '@umstack/core'
   import type { CommandPaletteOptions } from '@umstack/core'
   import type { CommandPaletteProps } from './command-palette.js'
+  import { useI18n } from './i18n.svelte.js'
 
   const id = $props.id()
   let {
@@ -25,11 +26,15 @@
   let input: HTMLInputElement
   let list: HTMLDivElement
   let controller: CommandPaletteController | undefined
+  const contextI18n = useI18n(() => dialog)
+  const resolvedI18n = $derived(rest.i18n ?? contextI18n.current)
 
   const current = $derived.by(() => {
     version
     const options: CommandPaletteOptions = {
       ...rest,
+      locale: rest.locale ?? resolvedI18n.locale,
+      i18n: resolvedI18n,
       open,
       onOpenChange: next => {
         // Keeps `bind:open` in step. An unbound palette stays uncontrolled.
@@ -60,6 +65,7 @@
 <dialog
   bind:this={dialog}
   class={cls('modal command-palette', className)}
+  dir={resolvedI18n.hasProvider ? resolvedI18n.direction : undefined}
   data-size="xl"
   data-radius="lg"
   data-placement="top"

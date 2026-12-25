@@ -3,6 +3,7 @@
   import { xIcon } from '@umstack/core'
   import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
+  import { useI18n } from './i18n.svelte.js'
 
   interface Props {
     variant?: ChipVariant
@@ -32,6 +33,7 @@
     onClose,
   }: Props = $props()
 
+  const i18n = useI18n()
   let isDot = $derived(variant === 'dot')
 </script>
 
@@ -57,7 +59,7 @@
     <button
       type="button"
       class="chip-close"
-      aria-label="Close"
+      aria-label={i18n.t('chip.close', 'Close')}
       disabled={disabled || undefined}
       onclick={onClose}
     >
