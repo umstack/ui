@@ -218,7 +218,8 @@ describe('CrossTabStateController (642)', () => {
     tab.set('enrolled')
     expect(localStorage.getItem('active-filter')).toBe('"enrolled"')
 
-    // Incoming storage event from another tab
+    // Another tab writes first; the browser then sends the event
+    localStorage.setItem('active-filter', '"archived"')
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'active-filter',
       newValue: '"archived"',
@@ -226,6 +227,7 @@ describe('CrossTabStateController (642)', () => {
     expect(tab.getSnapshot().value).toBe('archived')
 
     // Malformed incoming storage value is ignored safely
+    localStorage.setItem('active-filter', '{broken')
     window.dispatchEvent(new StorageEvent('storage', {
       key: 'active-filter',
       newValue: '{broken',

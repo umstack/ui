@@ -25,6 +25,14 @@ interface CrossTabMessage {
   senderId: string
   key: string
   raw?: string
+  /** When the sender's value was written. The latest write wins in every tab. */
+  at: number
+}
+
+function isCrossTabMessage(data: unknown): data is CrossTabMessage {
+  if (!data || typeof data !== 'object') return false
+  const message = data as Partial<CrossTabMessage>
+  return typeof message.type === 'string' && typeof message.senderId === 'string' && typeof message.at === 'number'
 }
 
 // Same-tab bus so multiple controllers on the same key stay synchronized even without storage events.
@@ -64,7 +72,10 @@ export class CrossTabStateController<T> {
   private readonly listeners = new Set<() => void>()
   private channel: BroadcastChannel | null = null
   private storageBound = false
-  private hasExplicitValue = false
+  /** Serialized current value, or `null` for the default. Equal text is never applied or sent again. */
+  private raw: string | null = null
+  private writtenAt = 0
+  private writtenBy = ''
   private value: T
   private transport: CrossTabTransport = 'memory'
   private snapshot: CrossTabStateSnapshot<T>
@@ -85,20 +96,19 @@ export class CrossTabStateController<T> {
       const persisted = this.readFromStorage()
       if (persisted.found) {
         this.value = persisted.value
-        this.hasExplicitValue = true
+        this.raw = persisted.raw
       }
     }
 
-    // Bind same-tab bus.
-    let bus = sameTabControllers.get(this.channelName)
-    if (!bus) {
-      bus = new Set()
-      sameTabControllers.set(this.channelName, bus)
-    }
-    bus.add(this.handleSameTabMessage)
-
-    // Bind cross-tab transport on client.
+    // Client only: on a server the module is shared by the requests of different people.
     if (typeof window !== 'undefined') {
+      let bus = sameTabControllers.get(this.channelName)
+      if (!bus) {
+        bus = new Set()
+        sameTabControllers.set(this.channelName, bus)
+      }
+      bus.add(this.handleSameTabMessage)
+
       if (typeof BroadcastChannel === 'function') {
         try {
           this.channel = new BroadcastChannel(this.channelName)
@@ -121,26 +131,16 @@ export class CrossTabStateController<T> {
 
     this.snapshot = { value: this.value, transport: this.transport }
 
-    // Ask already-open tabs for their current value when not already hydrated.
-    if (this.channel && !this.hasExplicitValue) {
-      try {
-        this.channel.postMessage({
-          type: 'sync-request',
-          senderId: this.senderId,
-          key: this.key,
-        } satisfies CrossTabMessage)
-      } catch {
-        // Ignore closed channel errors.
-      }
-    }
+    // Ask other controllers and tabs for their current value when not already hydrated.
+    if (this.raw === null) this.broadcast({ type: 'sync-request', senderId: this.senderId, key: this.key, at: 0 })
   }
 
-  private readFromStorage(): { found: true; value: T } | { found: false } {
+  private readFromStorage(): { found: true; value: T; raw: string } | { found: false } {
     if (!this.storage) return { found: false }
     try {
       const raw = this.storage.getItem(this.key)
       if (raw === null) return { found: false }
-      return { found: true, value: this.parseFn(raw) }
+      return { found: true, value: this.parseFn(raw), raw }
     } catch {
       return { found: false }
     }
@@ -155,41 +155,40 @@ export class CrossTabStateController<T> {
     if (this.disposed || message.senderId === this.senderId || message.key !== this.key) return
 
     if (message.type === 'sync-request') {
-      if (!this.hasExplicitValue || !this.channel) return
-      try {
-        this.channel.postMessage({
-          type: 'sync-response',
-          senderId: this.senderId,
-          key: this.key,
-          raw: this.serializeFn(this.value),
-        } satisfies CrossTabMessage)
-      } catch {
-        // Ignore serialization or channel errors.
-      }
+      if (this.raw === null) return
+      this.broadcast({
+        type: 'sync-response',
+        senderId: this.writtenBy || this.senderId,
+        key: this.key,
+        raw: this.raw,
+        at: this.writtenAt,
+      })
       return
     }
 
-    if (message.type === 'reset') {
-      this.hasExplicitValue = false
-      if (!Object.is(this.value, this.defaultValue)) {
-        this.value = this.defaultValue
-        this.emit()
-      }
-      return
-    }
+    // Two tabs can write before either hears the other. Both must then choose the same winner.
+    if (message.at < this.writtenAt || (message.at === this.writtenAt && message.senderId <= this.writtenBy)) return
+    this.writtenAt = message.at
+    this.writtenBy = message.senderId
+    this.applyRaw(message.type === 'reset' ? null : message.raw ?? null)
+  }
 
-    if ((message.type === 'update' || message.type === 'sync-response') && message.raw !== undefined) {
+  /** Take over a value from another tab without sending it on. */
+  private applyRaw(raw: string | null): void {
+    if (raw === this.raw) return
+    let next = this.defaultValue
+    if (raw !== null) {
       try {
-        const parsed = this.parseFn(message.raw)
-        this.hasExplicitValue = true
-        if (!Object.is(this.value, parsed)) {
-          this.value = parsed
-          this.emit()
-        }
+        next = this.parseFn(raw)
       } catch {
-        // Ignore malformed messages from other tabs.
+        // Ignore malformed values from other tabs.
+        return
       }
     }
+    this.raw = raw
+    if (Object.is(this.value, next)) return
+    this.value = next
+    this.emit()
   }
 
   private readonly handleSameTabMessage = (message: CrossTabMessage): void => {
@@ -197,32 +196,21 @@ export class CrossTabStateController<T> {
   }
 
   private readonly handleChannelMessage = (event: MessageEvent): void => {
-    const data = event.data as CrossTabMessage | null
-    if (!data || typeof data !== 'object') return
-    this.applyIncoming(data)
+    if (isCrossTabMessage(event.data)) this.applyIncoming(event.data)
   }
 
   private readonly handleStorageEvent = (event: StorageEvent): void => {
     if (this.disposed) return
     if (event.key !== null && event.key !== this.key) return
-    if (event.newValue === null) {
-      this.hasExplicitValue = false
-      if (!Object.is(this.value, this.defaultValue)) {
-        this.value = this.defaultValue
-        this.emit()
-      }
-      return
-    }
+    if (event.storageArea && event.storageArea !== this.storage) return
+    // Events arrive late: after two writes at once, only the stored value is the same for every tab.
+    let raw = event.newValue
     try {
-      const parsed = this.parseFn(event.newValue)
-      this.hasExplicitValue = true
-      if (!Object.is(this.value, parsed)) {
-        this.value = parsed
-        this.emit()
-      }
+      if (this.storage) raw = this.storage.getItem(this.key)
     } catch {
-      // Ignore malformed storage values.
+      // Use the value from the event when storage has become unreadable.
     }
+    this.applyRaw(raw)
   }
 
   private broadcast(message: CrossTabMessage): void {
@@ -239,6 +227,13 @@ export class CrossTabStateController<T> {
     }
   }
 
+  /** Record the local write now: a listener may write again before this message is sent. */
+  private stamp(type: 'update' | 'reset', raw?: string): CrossTabMessage {
+    this.writtenAt = Math.max(Date.now(), this.writtenAt + 1)
+    this.writtenBy = this.senderId
+    return { type, senderId: this.senderId, key: this.key, raw, at: this.writtenAt }
+  }
+
   getSnapshot(): CrossTabStateSnapshot<T> {
     return this.snapshot
   }
@@ -247,9 +242,12 @@ export class CrossTabStateController<T> {
     if (this.disposed) return
     const resolved = typeof next === 'function' ? (next as (previous: T) => T)(this.value) : next
     const raw = this.serializeFn(resolved)
-    this.hasExplicitValue = true
+    // Nothing new to tell. Without this, tabs that write back what they receive would never stop.
+    if (raw === this.raw) return
     const changed = !Object.is(this.value, resolved)
+    this.raw = raw
     this.value = resolved
+    const message = this.stamp('update', raw)
 
     if (this.storage && (this.persist || !this.channel)) {
       try {
@@ -260,19 +258,15 @@ export class CrossTabStateController<T> {
     }
 
     if (changed) this.emit()
-    this.broadcast({
-      type: 'update',
-      senderId: this.senderId,
-      key: this.key,
-      raw,
-    })
+    this.broadcast(message)
   }
 
   reset(): void {
     if (this.disposed) return
-    this.hasExplicitValue = false
     const changed = !Object.is(this.value, this.defaultValue)
+    this.raw = null
     this.value = this.defaultValue
+    const message = this.stamp('reset')
 
     if (this.storage && (this.persist || !this.channel)) {
       try {
@@ -283,11 +277,7 @@ export class CrossTabStateController<T> {
     }
 
     if (changed) this.emit()
-    this.broadcast({
-      type: 'reset',
-      senderId: this.senderId,
-      key: this.key,
-    })
+    this.broadcast(message)
   }
 
   subscribe(listener: () => void): () => void {
