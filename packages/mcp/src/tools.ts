@@ -3,6 +3,7 @@ export type { FrameworkId } from './catalog-types.js'
 export type {
   ComponentPropsEntry,
   FrameworkPropsInfo,
+  NativeAttributesInfo,
   PropInfo,
   PropsManifest,
 } from './props-types.js'

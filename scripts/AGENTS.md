@@ -1,6 +1,6 @@
 # Agent instructions for `scripts/`
 
-Read [repository instructions](../AGENTS.md) first. These dependency-free Node ESM scripts validate workspace exports, generate per-component guides, and support release/nightly automation.
+Read [repository instructions](../AGENTS.md) first. These Node ESM scripts validate workspace exports, generate per-component guides, and support release/nightly automation.
 
 ## Script map
 
@@ -10,7 +10,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `check-package-types.mjs`: `pnpm check:published-types`; packs every built package and runs `attw` on the tarball. `relevantProblems` lists the resolutions we do not support.
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
-- `props-manifest.mjs` and `generate-props-manifest.mjs`: extracts the machine-readable list of all component props, union values, defaults, events, slots, and selectors across all seven adapters into `docs/props-manifest.json` (`pnpm props:manifest` / `--check`).
+- `props-manifest.mjs`: builds `docs/props-manifest.json`, the list of all props, values, defaults, events, slots and selectors of the seven adapters (`generate-props-manifest.mjs`, `pnpm props:manifest` / `--check`). The TypeScript compiler reads the types: `props-program.mjs` creates one program per adapter, with the script part of `.vue`/`.svelte` files and core taken from source; `props-types.mjs` turns a type into props; `props-extractors.mjs` knows where each framework declares them.
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
 - `generate-phone-countries.mjs`: rewrites `packages/core/src/phone-countries.ts` from an unpacked `libphonenumber-js` package (`node scripts/generate-phone-countries.mjs <folder>`). Run it by hand to refresh numbering plans; the package is not a dependency.
@@ -29,13 +29,15 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - **`render.mjs` Web attribute rule:** Canonical examples use JSX syntax (`prop={expr}`). `render.mjs` converts `{expr}` for Vue (`:prop`), Angular (`[prop]`), and numeric literals for Web, and throws on non-numeric `{expr}` in Web — provide a literal HTML attribute or `variants.web` instead.
 - **Complete coverage gate:** Every public component exported by any adapter must appear in `component-examples/*.mjs`, and obsolete generated guides must be removed, or `pnpm docs:components --check` fails.
 - **`bundle-sizes.json` is generated:** Never edit it by hand, and update it only from a fresh build. A Vite, Svelte or Angular upgrade can move many rows at once; record those in the upgrade commit.
-- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). `bench/` alone loads the bundler and framework compilers the workspace packages already install.
+- **The props list must fail, not shrink:** An extractor that meets an unknown form throws with the component's name. Teach it the new form; never return an empty list or skip the component.
+- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). Only `bench/` and `props-program.mjs` load the bundler and framework compilers the workspace packages already install.
 
 ## Verification
 
 ```sh
 node --test scripts/tests/*.test.mjs
 pnpm docs:components --check
+pnpm props:manifest --check
 pnpm tokens:figma --check
 ```
 
