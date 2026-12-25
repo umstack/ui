@@ -70,6 +70,14 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +178,12 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: iconsPreview,
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
 }
 
 let activeCleanup: (() => void) | undefined

@@ -141,3 +141,42 @@ test('the page is available in Ukrainian and names every control', () => {
     assert.ok(input.getAttribute('aria-label') || input.labels.length, input.outerHTML)
   }
 })
+
+test('generates a WCAG-AA theme from one brand colour and updates both previews (675)', () => {
+  open()
+  const hex = control('Brand colour hex')
+  type(hex, '#0f766e', 'input')
+  button('Generate theme').click()
+  assert.notEqual(pane('light').style.getPropertyValue('--um-primary'), '')
+  assert.notEqual(pane('dark').style.getPropertyValue('--um-primary'), '')
+  assert.match(main.textContent, /contrast pairs pass AA/)
+})
+
+test('persists user text size choice and applies data-text-size to both previews (678)', () => {
+  open()
+  const select = main.querySelector('select[aria-label="Text size scale"]')
+  select.value = 'xl'
+  select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(pane('light').getAttribute('data-text-size'), 'xl')
+  assert.equal(pane('dark').getAttribute('data-text-size'), 'xl')
+  assert.equal(window.localStorage.getItem('umstack.playground.text-size'), 'xl')
+})
+
+test('validates runtime customer JSON and previews/applies Figma token diffs (677, 683)', () => {
+  open()
+  const tenantArea = main.querySelector('textarea[aria-label="Customer theme JSON"]')
+  tenantArea.value = JSON.stringify({
+    id: 'demo-bank',
+    light: { primary: '#1e40af', badToken: 'red;}body{}' },
+    shared: { 'radius-medium': '6px' },
+  })
+  button('Validate and apply').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-primary'), '#1e40af')
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '6px')
+  assert.match(main.textContent, /Rejected 1 invalid theme entries/)
+
+  button('Preview diff').click()
+  assert.match(main.textContent, /--um-radius-medium: 12px → 16px/)
+  button('Apply Figma changes').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '16px')
+})

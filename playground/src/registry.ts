@@ -1585,6 +1585,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'variant', type: "'framed' | 'unframed'", default: "'framed'", description: 'Dashed card frame or an open empty content area.' },
       { name: 'heading-level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '3', description: 'Semantic heading level. Remix: headingLevel.' },
       { name: 'shadow', type: 'Shadow', description: 'Frame shadow.' },
+      { name: 'illustration', type: "'empty-box' | 'no-results' | 'no-data' | 'no-messages' | 'offline' | 'error' | 'no-access' | 'empty-folder'", description: 'Built-in theme-colored SVG illustration rendered when no custom icon slot is provided.' },
       { name: 'disable-animation', type: 'boolean', default: 'false', description: 'Disable the entry animation. Reduced motion preferences are also respected. Remix: disableAnimation.' },
       { name: 'slot="icon" / "title" / "description" / "action"', type: 'content', description: 'Decorative icon, rich text, and interactive next action. Text slots override attributes. Remix: icon / title / description / action.' },
     ],
@@ -2067,6 +2068,99 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Framework packages expose matching hooks (e.g. useDisclosure, useCopy,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
+  },
+
+  // ── Themes & Design Tokens ───────────────────────────────
+  {
+    name: 'Density',
+    slug: 'density',
+    category: 'Layout',
+    description: 'Compact and comfortable spacing scales set on any parent container without changing the default look.',
+    status: 'stable',
+    props: [
+      { name: 'data-density', type: "'compact' | 'default' | 'comfortable'", default: "'default'", description: 'Density attribute applied to any ancestor element, supporting nested overrides.' },
+      { name: 'applyDensity / readDensity', type: '(target, density) => boolean / (target) => Density', description: 'Core helpers to set or read the active density scale from the nearest scoped ancestor.' },
+    ],
+    example: `import '@umstack/core/css/density'
+import { applyDensity } from '@umstack/core'
+
+applyDensity(document.querySelector('#workspace'), 'compact')`,
+  },
+  {
+    name: 'Motion Tokens',
+    slug: 'motion-tokens',
+    category: 'Layout',
+    description: 'Named motion speeds and easing curves defined in one place and shared across component stylesheets.',
+    status: 'stable',
+    props: [
+      { name: '--um-motion-*', type: "'instant' | 'fast' | 'normal' | 'moderate' | 'slow' | 'slower'", default: '100ms–500ms', description: 'Named duration tokens in theme.css used by component transitions and animations.' },
+      { name: '--um-motion-ease-*', type: "'standard' | 'enter' | 'exit' | 'spring' | 'linear'", description: 'Named easing curves paired with motion durations via motionTransition().' },
+    ],
+    example: `import { motionDurations, motionEasings, motionTransition } from '@umstack/core'
+
+const css = motionTransition(['opacity', 'transform'], 'slow', 'enter')`,
+  },
+  {
+    name: 'Chart Colour-Blind Palette',
+    slug: 'chart-colorblind',
+    category: 'Data Display',
+    description: 'Colour-vision-safe chart palette verified automatically under simulated protanopia, deuteranopia, and tritanopia while keeping markers and textures.',
+    status: 'stable',
+    props: [
+      { name: 'data-chart-palette', type: "'colorblind' | 'cvd'", description: 'Activates --um-chart-cvd-1..8 on a chart or any ancestor container.' },
+      { name: 'auditChartPalette / simulateColorVision', type: '(palette, surfaces, options?) => ChartPaletteAudit', description: 'Automated color-vision deficiency simulator and contrast/separation audit helpers.' },
+    ],
+    example: `import { auditChartPalette, cvdSafeChartPalettes } from '@umstack/core'
+
+const report = auditChartPalette(cvdSafeChartPalettes.light, ['#ffffff'])
+// <div data-chart-palette="colorblind"><um-bar-chart ...></um-bar-chart></div>`,
+  },
+  {
+    name: 'Icons (@umstack/icons)',
+    slug: 'icons',
+    category: 'Data Display',
+    description: 'Curated, tree-shakeable 24x24 icon package usable across all seven frameworks with recorded icon licenses.',
+    status: 'stable',
+    props: [
+      { name: 'icon', type: 'IconDefinition', description: 'Tree-shakeable icon object imported by name from @umstack/icons.' },
+      { name: 'size / strokeWidth', type: 'number | string / number', default: "'1em' / 2", description: 'Icon dimensions and stroke width.' },
+      { name: 'label', type: 'string', description: 'Accessible icon name; omit for decorative aria-hidden icons.' },
+      { name: 'mirrorRtl', type: 'boolean', default: 'true', description: 'Mirrors directional icons automatically in right-to-left layouts.' },
+    ],
+    example: `import { iconCheck } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
+
+<UmIcon icon={iconCheck} size={20} />`,
+  },
+  {
+    name: 'Native Tokens (Swift & Kotlin)',
+    slug: 'native-tokens',
+    category: 'Layout',
+    description: 'Automated Swift (SwiftUI) and Kotlin (Jetpack Compose) token exports generated from core CSS with a --check verification mode.',
+    status: 'stable',
+    props: [
+      { name: 'pnpm tokens:native', type: 'CLI script', description: 'Generates docs/native/UmstackTokens.swift, UmstackTokens.kt, and not-exported.md from theme.css.' },
+      { name: 'pnpm tokens:native --check', type: 'CLI check', description: 'Fails CI when generated Swift or Kotlin files drift from core CSS tokens.' },
+    ],
+    example: `import '@umstack/core/css/theme'
+// Run from workspace root:
+// pnpm tokens:native
+// pnpm tokens:native --check`,
+  },
+  {
+    name: 'Email Styles',
+    slug: 'email-styles',
+    category: 'Feedback',
+    description: 'Inline-only HTML email styles derived from the same umstack design tokens without CSS variables.',
+    status: 'stable',
+    props: [
+      { name: 'resolveEmailTheme', type: '(options?) => EmailTheme', description: 'Resolves light, dark, or brand tokens into flat hex colors and px units.' },
+      { name: 'createEmailStyles / renderEmailHtml', type: '(theme?) => EmailStyleKit / (content, theme?) => string', description: 'Produces email-client-safe inline style maps and table-based HTML without CSS variables.' },
+    ],
+    example: `import { generateThemeFromBrand, renderEmailHtml } from '@umstack/core'
+
+const brand = generateThemeFromBrand('#0f766e')
+const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: ['Ready.'] }, { tokens: brand.light })`,
   },
 ]
 
