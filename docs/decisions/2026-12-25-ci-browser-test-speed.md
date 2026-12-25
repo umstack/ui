@@ -54,5 +54,6 @@ the tests run against, and `e2e/angular-metadata-visual.spec.ts` needs a page th
 
 ## Verification
 
-Workflow YAML parsed, script tests and component guide check passed, and a cold run of 26 tests passed with the
-committed settings and 4 workers. Not verified: a full run with every test green (six fail on `main`) and a real CI run. The local times are not CI times.
+Workflow YAML parsed, and script tests and the component guide check passed. With the committed settings, a cold server,
+4 workers and no retries, the full suite of 758 tests took 2.6 minutes on the same Mac at a lower load: 752 passed, only
+the six known tests failed, and the server never reloaded. Not verified: a real CI run. The local times are not CI times.
