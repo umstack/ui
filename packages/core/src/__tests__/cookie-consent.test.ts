@@ -117,7 +117,6 @@ describe('CookieConsentController', () => {
     const link = () => find<HTMLAnchorElement>('.cookie-consent-policy')
     expect(link().getAttribute('href')).toBe('/privacy')
     expect(link().textContent).toBe('Політика')
-    // eslint-disable-next-line no-script-url
     update({ policyHref: 'javascript:alert(1)' })
     expect(link().hidden).toBe(true)
     expect(link().hasAttribute('href')).toBe(false)

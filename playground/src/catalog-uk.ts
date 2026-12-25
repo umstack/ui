@@ -1227,7 +1227,10 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Extend session, sign out immediately, or handle expiry at 00:00.": "Подовжити сесію, вийти негайно або обробити завершення о 00:00.",
   "Visibility, modal vs non-blocking window, and bottom/center placement.": "Видимість, модальне чи неблокуюче вікно та розташування внизу або по центру.",
   "Cookie categories (essential required), controlled values, and optional localStorage key.": "Категорії cookie (необхідні є обов’язковими), керовані значення та необов’язковий ключ localStorage.",
-  "Called with the chosen categories and the choice (\"accept-all\", \"reject-all\", or \"custom\").": "Викликається з вибраними категоріями й типом вибору («accept-all», «reject-all» або «custom»)."
+  "Called with the chosen categories and the choice (\"accept-all\", \"reject-all\", or \"custom\").": "Викликається з вибраними категоріями й типом вибору («accept-all», «reject-all» або «custom»).",
+  "Name of the button that moves the dialog.": "Назва кнопки, що переміщує діалог.",
+  "Keeps recent and favourite commands in localStorage between visits.": "Зберігає нещодавні й обрані команди в localStorage між відвідуваннями.",
+  "Asks your server whether it answers, and how long a break must last before the bar appears.": "Запитує, чи відповідає ваш сервер, і задає, скільки має тривати розрив, щоб панель зʼявилася.",
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */
@@ -1242,7 +1245,4 @@ export const categoryNamesUk: Readonly<Record<string, string>> = {
   Hooks: "Хуки",
   Frameworks: "Фреймворки",
   Screens: "Екрани",
-  "Name of the button that moves the dialog.": "Назва кнопки, що переміщує діалог.",
-  "Keeps recent and favourite commands in localStorage between visits.": "Зберігає нещодавні й обрані команди в localStorage між відвідуваннями.",
-  "Asks your server whether it answers, and how long a break must last before the bar appears.": "Запитує, чи відповідає ваш сервер, і задає, скільки має тривати розрив, щоб панель зʼявилася."
 }

@@ -162,7 +162,6 @@ describe('NotificationCenterController', () => {
   })
 
   it('drops an unsafe address', () => {
-    // eslint-disable-next-line no-script-url
     const { all } = mount({ items: [{ id: 'x', title: 'X', href: 'javascript:alert(1)' }, { id: 'y', title: 'Y', href: '/inbox/y' }] })
     expect(all('a').map(node => node.getAttribute('href'))).toEqual(['/inbox/y'])
   })
