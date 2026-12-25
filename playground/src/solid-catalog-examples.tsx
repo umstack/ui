@@ -40,14 +40,8 @@ import {
   useElementSize,
   useHotkey,
   useInteractOutside,
-  useAsyncAction,
-  useCrossTabState,
-  useDelayedLoading,
   useMediaQuery,
-  useNetworkStatus,
-  usePageVisibility,
   useReducedMotion,
-  useUndoRedo,
 } from '@umstack/solid/hooks'
 import {
   accentSwatches,
@@ -975,15 +969,6 @@ function HooksDemo() {
 
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
-  const undo = useUndoRedo('Solid syllabus', { limit: 10, groupWindowMs: 400 })
-  const saveAction = useAsyncAction(async () => {
-    await new Promise(resolve => { setTimeout(resolve, 450) })
-    return `Saved "${undo.state().value}"`
-  })
-  const showSpinner = useDelayedLoading(() => saveAction.state().busy, { delayMs: 150, minDurationMs: 350 })
-  const net = useNetworkStatus()
-  const visibility = usePageVisibility()
-  const crossTab = useCrossTabState('umstack:solid:hooks-demo', { defaultValue: 0 })
 
   return (
     <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '30rem' }}>
@@ -1050,29 +1035,6 @@ function HooksDemo() {
 
       <div style={{ 'font-size': '0.875rem' }}>
         Debounced: {debouncedQuery() || '—'} | Wide (&ge;48rem): {isWide() ? 'yes' : 'no'} | Reduced motion: {reducedMotion() ? 'yes' : 'no'}
-      </div>
-
-      <div style={{ ...frameStyle, display: 'grid', gap: '0.5rem' }}>
-        <strong>Solid state hooks</strong>
-        <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
-          <input
-            type="text"
-            aria-label="Solid undoable note"
-            value={undo.state().value}
-            onInput={event => undo.set(event.currentTarget.value)}
-          />
-          <button type="button" disabled={!undo.state().canUndo} onClick={() => undo.undo()}>Undo ({undo.state().pastCount})</button>
-          <button type="button" disabled={!undo.state().canRedo} onClick={() => undo.redo()}>Redo ({undo.state().futureCount})</button>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap', 'align-items': 'center', 'font-size': '0.875rem' }}>
-          <button type="button" onClick={() => { void saveAction.run() }}>
-            {showSpinner() ? 'Saving…' : 'Save once'} ({saveAction.state().status})
-          </button>
-          <button type="button" onClick={() => crossTab.set(prev => prev + 1)}>
-            Tab sync: {crossTab.state().value}
-          </button>
-          <span>Net: {net().quality} · Tab: {visibility().state}</span>
-        </div>
       </div>
 
       <output aria-live="polite">{lastEvent()}</output>

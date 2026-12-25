@@ -25,7 +25,7 @@ import { section, showcase } from './showcase'
 
 const COPY = {
   en: {
-    draftTitle: 'Form draft & unsaved-changes guard (619, 620)',
+    draftTitle: 'Form draft & unsaved-changes guard',
     courseLabel: 'Course title',
     notesLabel: 'Syllabus notes',
     passwordLabel: 'Instructor PIN (never saved)',
@@ -35,45 +35,87 @@ const COPY = {
     discardDraft: 'Discard draft',
     tryLeave: 'Try in-app leave',
     markSaved: 'Mark saved',
-    actionTitle: 'Single-flight action & delayed spinner (621, 622)',
+    actionTitle: 'Single-flight action & delayed spinner',
     runFast: 'Run fast (100 ms — no blink)',
     runSlow: 'Run slow (700 ms — click twice)',
     runFail: 'Simulate failure',
-    undoTitle: 'Undo & redo with grouping and limit (623)',
+    undoTitle: 'Undo & redo with grouping and limit',
     undoPlaceholder: 'Type fast to group edits into one step…',
     undo: 'Undo',
     redo: 'Redo',
     commit: 'Commit step',
-    tableTitle: 'Table state in URL address (624)',
+    tableTitle: 'Table state in URL address',
     sortName: 'Toggle sort: name',
     sortCredits: 'Toggle sort: credits',
     filterActive: 'Filter: active',
     clearFilter: 'Clear filter',
     nextPage: 'Next page',
     badUrl: 'Test invalid URL params',
-    envTitle: 'Connection, visibility, idle, wall-clock countdown & cross-tab sync (628, 639–642)',
+    envTitle: 'Connection, visibility, idle, wall-clock countdown & cross-tab sync',
     startTimer: 'Start 15 s countdown',
     pauseTimer: 'Pause',
     resetTimer: 'Reset',
     bumpTab: 'Broadcast +1 to tabs',
-    scrollTitle: 'Viewport visibility, scroll direction & throttled callback (629, 630, 645)',
-    deviceTitle: 'Fullscreen, system share, print section & object URL previews (638, 643, 644, 646)',
+    scrollTitle: 'Viewport visibility, scroll direction & throttled callback',
+    deviceTitle: 'Fullscreen, system share, print section & object URL previews',
     toggleFs: 'Toggle fullscreen',
     shareBtn: 'Share course link',
     printBtn: 'Print receipt only',
     genPreview: 'Generate preview image',
     clearPreview: 'Revoke preview',
-    speechTitle: 'Speech synthesis & privacy-gated dictation (647, 648)',
+    speechTitle: 'Speech synthesis & privacy-gated dictation',
     speakBtn: 'Speak aloud',
     stopSpeak: 'Stop',
     allowAudio: 'I understand audio may be sent for recognition',
     startDictation: 'Start dictation',
     stopDictation: 'Stop dictation',
+    cleanForm: 'Clean form',
+    dirtyForm: 'Unsaved changes active',
+    draftState: (form: string, draft: string, storage: string) => `${form} · draft: ${draft} · storage: ${storage}`,
+    draftOffer: (title: string) => `Saved draft available (${title || 'untitled'}).`,
+    titleExample: 'Linear Algebra',
+    notesExample: 'Week 1 syllabus…',
+    leaveMessage: 'You have unsaved form text. Leave anyway?',
+    leaveAllowed: 'Navigation allowed (form is clean).',
+    leaveBlocked: 'In-app navigation blocked: unsaved text detected.',
+    loading: 'Loading…',
+    serverTimeout: 'Server timeout',
+    actionState: (status: string, runs: number, spinner: boolean, error: string) =>
+      `status: ${status} · runs: ${runs} · spinner: ${spinner ? 'visible' : 'hidden'}${error ? ` · error: ${error}` : ''}`,
+    undoText: 'Draft syllabus',
+    undoState: (past: number, future: number) => `past: ${past} · future: ${future} (limit: 20, group: 500 ms)`,
+    network: 'Network',
+    visibility: 'Visibility',
+    idle: 'Idle 5 s',
+    networkState: (quality: string, online: string, supported: string) => `${quality} (online=${online}, connectionAPI=${supported})`,
+    tab: { visible: 'visible', hidden: 'hidden' },
+    idleState: { idle: 'idle', active: 'active' },
+    timer: (seconds: string, state: 'done' | 'running' | 'paused') => `${seconds} s (${state})`,
+    counter: (value: number, transport: string) => `counter: ${value} (${transport})`,
+    scrollStart: 'Scroll down to bring the target card into view…',
+    scrollTarget: 'Target card observed by IntersectionObserver',
+    scrollEnd: 'Keep scrolling to test direction and throttling.',
+    scrollState: (inView: boolean, y: number, direction: string, raw: number, throttled: number) =>
+      `inView: ${inView} · y: ${y} · dir: ${direction} · raw: ${raw} / throttled: ${throttled}`,
+    fsState: { on: 'Fullscreen: active', off: 'Fullscreen: inactive', missing: 'Fullscreen: not supported in this browser' },
+    shareState: (status: string, native: boolean) => `Share status: ${status} (native=${native})`,
+    receipt: '<strong>Receipt #2026-42</strong>: course enrollment confirmed',
+    receiptTitle: 'Receipt #2026-42',
+    previewAlt: 'Generated preview',
+    previewOn: (count: number) => `Active URL #${count} (previous auto-revoked)`,
+    previewOff: 'No active object URL',
+    speechLang: 'Speech language',
+    speechState: (status: string, voice: string | undefined, count: number) =>
+      `status: ${status} · voice: ${voice ?? 'no matching voice'} (${count})`,
+    speechMissing: 'Speech synthesis is not available in this browser.',
+    dictationState: (status: string, place: string, transcript: string) =>
+      `status: ${status} · location: ${place}${transcript ? ` · “${transcript}”` : ''}`,
+    dictationMissing: 'Dictation (SpeechRecognition) is not supported in this browser.',
   },
   uk: {
-    draftTitle: 'Чернетка форми та попередження про незбережені зміни (619, 620)',
+    draftTitle: 'Чернетка форми та попередження про незбережені зміни',
     courseLabel: 'Назва курсу',
-    notesLabel: 'Нотатки програми',
+    notesLabel: 'Нотатки до програми',
     passwordLabel: 'PIN викладача (ніколи не зберігається)',
     fileLabel: 'Файл (ніколи не зберігається)',
     saveDraft: 'Зберегти чернетку',
@@ -81,46 +123,88 @@ const COPY = {
     discardDraft: 'Відхилити чернетку',
     tryLeave: 'Спробувати перейти',
     markSaved: 'Позначити збереженим',
-    actionTitle: 'Одноразова дія та спінер із затримкою (621, 622)',
-    runFast: 'Швидка дія (100 мс — без блимання)',
-    runSlow: 'Повільна дія (700 мс — клікніть двічі)',
-    runFail: 'Змоделювати помилку',
-    undoTitle: 'Скасування та повторення з групуванням і лімітом (623)',
-    undoPlaceholder: 'Друкуйте швидко, щоб об’єднати правки в один крок…',
+    actionTitle: 'Дія без повторного запуску та індикатор із затримкою',
+    runFast: 'Швидка дія (100 мс, індикатор не блимає)',
+    runSlow: 'Повільна дія (700 мс, натисніть двічі)',
+    runFail: 'Показати помилку',
+    undoTitle: 'Скасування та повторення змін',
+    undoPlaceholder: 'Швидкі зміни стають одним кроком…',
     undo: 'Скасувати',
     redo: 'Повторити',
-    commit: 'Зафіксувати крок',
-    tableTitle: 'Стан таблиці в адресному рядку (624)',
+    commit: 'Завершити крок',
+    tableTitle: 'Стан таблиці в адресі сторінки',
     sortName: 'Сортування: назва',
     sortCredits: 'Сортування: кредити',
     filterActive: 'Фільтр: активні',
     clearFilter: 'Скинути фільтр',
     nextPage: 'Наступна сторінка',
-    badUrl: 'Перевірити некоректні параметри URL',
-    envTitle: 'З’єднання, видимість вкладки, бездіяльність, таймер і синхронізація вкладок (628, 639–642)',
-    startTimer: 'Запустити 15 с таймер',
+    badUrl: 'Відкрити хибну адресу',
+    envTitle: 'З’єднання, вкладка, бездіяльність, відлік часу та спільний лічильник',
+    startTimer: 'Відлік 15 секунд',
     pauseTimer: 'Пауза',
     resetTimer: 'Скинути',
-    bumpTab: 'Надіслати +1 іншим вкладкам',
-    scrollTitle: 'Видимість елемента, напрямок прокручування та тротлінг (629, 630, 645)',
-    deviceTitle: 'Повний екран, системний шеринг, друк секції та очищення object URL (638, 643, 644, 646)',
+    bumpTab: 'Додати 1 у всіх вкладках',
+    scrollTitle: 'Елемент на екрані, напрямок прокручування та рідші виклики',
+    deviceTitle: 'Повний екран, поширення, друк частини сторінки та перегляд зображень',
     toggleFs: 'Повний екран',
     shareBtn: 'Поділитися посиланням',
     printBtn: 'Надрукувати лише квитанцію',
-    genPreview: 'Створити прев’ю зображення',
-    clearPreview: 'Очистити прев’ю',
-    speechTitle: 'Озвучування тексту та диктування з повідомленням про приватність (647, 648)',
-    speakBtn: 'Озвучити',
+    genPreview: 'Створити зображення',
+    clearPreview: 'Прибрати зображення',
+    speechTitle: 'Читання вголос і диктування зі згодою',
+    speakBtn: 'Прочитати вголос',
     stopSpeak: 'Зупинити',
-    allowAudio: 'Розумію, що аудіо може надсилатися на сервіс розпізнавання',
+    allowAudio: 'Розумію, що звук може надсилатися на сервер розпізнавання',
     startDictation: 'Почати диктування',
     stopDictation: 'Зупинити диктування',
+    cleanForm: 'Усе збережено',
+    dirtyForm: 'Є незбережені зміни',
+    draftState: (form: string, draft: string, storage: string) => `${form} · чернетка: ${draft} · сховище: ${storage}`,
+    draftOffer: (title: string) => `Є збережена чернетка (${title || 'без назви'}).`,
+    titleExample: 'Лінійна алгебра',
+    notesExample: 'Програма першого тижня…',
+    leaveMessage: 'У формі є незбережений текст. Вийти?',
+    leaveAllowed: 'Можна переходити: усе збережено.',
+    leaveBlocked: 'Перехід зупинено: є незбережений текст.',
+    loading: 'Завантаження…',
+    serverTimeout: 'сервер не відповів вчасно',
+    actionState: (status: string, runs: number, spinner: boolean, error: string) =>
+      `стан: ${status} · запусків: ${runs} · індикатор ${spinner ? 'видно' : 'приховано'}${error ? ` · помилка: ${error}` : ''}`,
+    undoText: 'Чернетка програми',
+    undoState: (past: number, future: number) => `назад: ${past} · вперед: ${future} (до 20 кроків, зміни за 500 мс разом)`,
+    network: 'З’єднання',
+    visibility: 'Вкладка',
+    idle: 'Бездіяльність 5 с',
+    networkState: (quality: string, online: string, supported: string) => `${quality} (online=${online}, connectionAPI=${supported})`,
+    tab: { visible: 'відкрита', hidden: 'у фоні' },
+    idleState: { idle: 'немає дій', active: 'ви активні' },
+    timer: (seconds: string, state: 'done' | 'running' | 'paused') =>
+      `${seconds} с (${{ done: 'завершено', running: 'триває', paused: 'пауза' }[state]})`,
+    counter: (value: number, transport: string) => `лічильник: ${value} (${transport})`,
+    scrollStart: 'Прокрутіть униз, щоб побачити картку…',
+    scrollTarget: 'Картка, за якою стежить IntersectionObserver',
+    scrollEnd: 'Прокручуйте далі, щоб перевірити напрямок.',
+    scrollState: (inView: boolean, y: number, direction: string, raw: number, throttled: number) =>
+      `картку ${inView ? 'видно' : 'не видно'} · y: ${y} · напрямок: ${{ up: 'вгору', down: 'вниз' }[direction] ?? 'немає'} · подій: ${raw} / викликів: ${throttled}`,
+    fsState: { on: 'Повний екран увімкнено', off: 'Повний екран вимкнено', missing: 'Цей браузер не підтримує повний екран' },
+    shareState: (status: string, native: boolean) => `Стан: ${status} · системне меню ${native ? 'є' : 'відсутнє'}`,
+    receipt: '<strong>Квитанція № 2026-42</strong>: запис на курс підтверджено',
+    receiptTitle: 'Квитанція № 2026-42',
+    previewAlt: 'Створене зображення',
+    previewOn: (count: number) => `Зображення № ${count} (пам’ять попереднього звільнено)`,
+    previewOff: 'Зображення немає',
+    speechLang: 'Мова читання',
+    speechState: (status: string, voice: string | undefined, count: number) =>
+      `стан: ${status} · голос: ${voice ?? 'немає відповідного'} (${count})`,
+    speechMissing: 'Цей браузер не вміє читати вголос.',
+    dictationState: (status: string, place: string, transcript: string) =>
+      `стан: ${status} · обробка: ${{ 'on-device': 'на пристрої', cloud: 'на сервері' }[place] ?? 'невідомо'}${transcript ? ` · «${transcript}»` : ''}`,
+    dictationMissing: 'У цьому браузері немає диктування.',
   },
 } as const
 
 /**
- * Interactive playground showcase for all 20 state & browser capability hooks
- * (items 619–624, 628–630, 638–648). Safe in dark theme and RTL.
+ * Live demo of the framework-free controllers behind the 20 state hooks.
  */
 export function mountStateHooksPreview(container: HTMLElement): () => void {
   const t = getLocale() === 'uk' ? COPY.uk : COPY.en
@@ -136,11 +220,11 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
         </div>
         <label style="display:grid;gap:0.25rem;font-size:0.875rem">
           <span>${t.courseLabel}</span>
-          <input id="sh-draft-title" name="title" type="text" value="" placeholder="Linear Algebra" />
+          <input id="sh-draft-title" name="title" type="text" value="" placeholder="${t.titleExample}" />
         </label>
         <label style="display:grid;gap:0.25rem;font-size:0.875rem">
           <span>${t.notesLabel}</span>
-          <textarea id="sh-draft-notes" name="notes" rows="2" placeholder="Week 1 syllabus…"></textarea>
+          <textarea id="sh-draft-notes" name="notes" rows="2" placeholder="${t.notesExample}"></textarea>
         </label>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0.5rem">
           <label style="display:grid;gap:0.25rem;font-size:0.875rem">
@@ -157,7 +241,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
           <button type="button" id="sh-leave-btn">${t.tryLeave}</button>
           <button type="button" id="sh-clean-btn">${t.markSaved}</button>
         </div>
-        <output id="sh-draft-status" aria-live="polite" style="font-size:0.875rem">Clean form · storage: ok</output>
+        <output id="sh-draft-status" aria-live="polite" style="font-size:0.875rem"></output>
       </form>
     `),
     section(t.actionTitle, `
@@ -168,19 +252,19 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
           <button type="button" id="sh-act-fail">${t.runFail}</button>
         </div>
         <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;font-size:0.875rem">
-          <span id="sh-act-spinner" hidden style="padding:0.25rem 0.5rem;border-radius:999px;background:var(--um-primary,#006fee);color:#fff">Loading…</span>
-          <output id="sh-act-status" aria-live="polite">status: idle · runs: 0 · spinner: hidden</output>
+          <span id="sh-act-spinner" hidden style="padding:0.25rem 0.5rem;border-radius:999px;background:var(--um-primary,#006fee);color:#fff">${t.loading}</span>
+          <output id="sh-act-status" aria-live="polite"></output>
         </div>
       </div>
     `),
     section(t.undoTitle, `
       <div style="inline-size:100%;max-inline-size:32rem;display:grid;gap:0.5rem">
-        <input id="sh-undo-input" type="text" value="Draft syllabus" placeholder="${t.undoPlaceholder}" />
+        <input id="sh-undo-input" type="text" value="${t.undoText}" placeholder="${t.undoPlaceholder}" />
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
           <button type="button" id="sh-undo-btn">${t.undo}</button>
           <button type="button" id="sh-redo-btn">${t.redo}</button>
           <button type="button" id="sh-undo-commit">${t.commit}</button>
-          <output id="sh-undo-status" style="font-size:0.875rem">past: 0 · future: 0 (limit: 20, group: 500 ms)</output>
+          <output id="sh-undo-status" style="font-size:0.875rem"></output>
         </div>
       </div>
     `),
@@ -201,63 +285,63 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
       <div style="inline-size:100%;max-inline-size:36rem;display:grid;gap:0.625rem">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:0.5rem;font-size:0.875rem">
           <div style="padding:0.625rem;border:1px solid var(--um-divider,#d4d4d8);border-radius:8px">
-            <strong>Network (628):</strong> <output id="sh-net-out">—</output>
+            <strong>${t.network}:</strong> <output id="sh-net-out"></output>
           </div>
           <div style="padding:0.625rem;border:1px solid var(--um-divider,#d4d4d8);border-radius:8px">
-            <strong>Visibility (639):</strong> <output id="sh-vis-out">visible</output>
+            <strong>${t.visibility}:</strong> <output id="sh-vis-out"></output>
           </div>
           <div style="padding:0.625rem;border:1px solid var(--um-divider,#d4d4d8);border-radius:8px">
-            <strong>Idle 5s (640):</strong> <output id="sh-idle-out">active</output>
+            <strong>${t.idle}:</strong> <output id="sh-idle-out"></output>
           </div>
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;font-size:0.875rem">
           <button type="button" id="sh-cd-start">${t.startTimer}</button>
           <button type="button" id="sh-cd-pause">${t.pauseTimer}</button>
           <button type="button" id="sh-cd-reset">${t.resetTimer}</button>
-          <output id="sh-cd-out">15.0 s</output>
+          <output id="sh-cd-out"></output>
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;font-size:0.875rem">
           <button type="button" id="sh-tab-bump">${t.bumpTab}</button>
-          <output id="sh-tab-out">counter: 0</output>
+          <output id="sh-tab-out"></output>
         </div>
       </div>
     `),
     section(t.scrollTitle, `
       <div style="inline-size:100%;max-inline-size:32rem;display:grid;gap:0.5rem">
         <div id="sh-scroll-box" style="block-size:7.5rem;overflow:auto;padding:0.75rem;border:1px solid var(--um-divider,#d4d4d8);border-radius:8px;background:var(--um-content1,#fff)">
-          <div style="block-size:8rem">Scroll down to bring the target card into view…</div>
-          <div id="sh-viewport-target" style="padding:0.5rem 0.75rem;border-radius:8px;border:1px dashed var(--um-primary,#006fee)">Target card observed by IntersectionObserver</div>
-          <div style="block-size:8rem">Keep scrolling to test direction and throttling.</div>
+          <div style="block-size:8rem">${t.scrollStart}</div>
+          <div id="sh-viewport-target" style="padding:0.5rem 0.75rem;border-radius:8px;border:1px dashed var(--um-primary,#006fee)">${t.scrollTarget}</div>
+          <div style="block-size:8rem">${t.scrollEnd}</div>
         </div>
-        <output id="sh-scroll-out" style="font-size:0.875rem">inView: false · y: 0 · dir: none · raw: 0 / throttled: 0</output>
+        <output id="sh-scroll-out" style="font-size:0.875rem"></output>
       </div>
     `),
     section(t.deviceTitle, `
       <div style="inline-size:100%;max-inline-size:34rem;display:grid;gap:0.75rem">
         <div id="sh-fs-card" style="padding:0.75rem;border-radius:8px;border:1px solid var(--um-divider,#d4d4d8);background:var(--um-content1,#fff);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
-          <span id="sh-fs-status" style="font-size:0.875rem">Fullscreen: inactive</span>
+          <span id="sh-fs-status" style="font-size:0.875rem"></span>
           <button type="button" id="sh-fs-btn">${t.toggleFs}</button>
         </div>
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
           <button type="button" id="sh-share-btn">${t.shareBtn}</button>
-          <output id="sh-share-out" style="font-size:0.875rem">Share status: idle</output>
+          <output id="sh-share-out" style="font-size:0.875rem"></output>
         </div>
         <div id="sh-print-card" style="padding:0.75rem;border-radius:8px;border:1px solid var(--um-divider,#d4d4d8);background:var(--um-content1,#fff);display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
-          <span style="font-size:0.875rem"><strong>Receipt #2026-42</strong> — Course enrollment confirmed</span>
+          <span style="font-size:0.875rem">${t.receipt}</span>
           <button type="button" id="sh-print-btn">${t.printBtn}</button>
         </div>
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
           <button type="button" id="sh-blob-gen">${t.genPreview}</button>
           <button type="button" id="sh-blob-clear">${t.clearPreview}</button>
-          <img id="sh-blob-img" alt="Generated preview" hidden style="inline-size:3rem;block-size:2rem;border-radius:6px;object-fit:cover" />
-          <output id="sh-blob-out" style="font-size:0.875rem">No active object URL</output>
+          <img id="sh-blob-img" alt="${t.previewAlt}" hidden style="inline-size:3rem;block-size:2rem;border-radius:6px;object-fit:cover" />
+          <output id="sh-blob-out" style="font-size:0.875rem"></output>
         </div>
       </div>
     `),
     section(t.speechTitle, `
       <div style="inline-size:100%;max-inline-size:34rem;display:grid;gap:0.75rem">
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
-          <select id="sh-speech-lang" aria-label="Speech language">
+          <select id="sh-speech-lang" aria-label="${t.speechLang}">
             <option value="en-US">English (en-US)</option>
             <option value="uk-UA">Українська (uk-UA)</option>
           </select>
@@ -282,7 +366,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
 
   const q = <T extends HTMLElement>(selector: string) => container.querySelector<T>(selector)!
 
-  // 1. Form draft (620) & unsaved changes (619)
+  // 1. Form draft & unsaved changes
   const formEl = q<HTMLFormElement>('#sh-draft-form')
   const titleInput = q<HTMLInputElement>('#sh-draft-title')
   const notesInput = q<HTMLTextAreaElement>('#sh-draft-notes')
@@ -291,7 +375,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const draftStatus = q<HTMLOutputElement>('#sh-draft-status')
 
   const unsaved = createUnsavedChanges({
-    message: getLocale() === 'uk' ? 'У формі є незбережений текст. Вийти?' : 'You have unsaved form text. Leave anyway?',
+    message: t.leaveMessage,
     confirm: () => false,
   })
   const draft = createFormDraft<{ title?: string; notes?: string }>({
@@ -304,10 +388,8 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     const ds = draft.getSnapshot()
     const us = unsaved.getSnapshot()
     draftBanner.hidden = !ds.hasDraft
-    if (ds.hasDraft) {
-      draftOffer.textContent = `Saved draft available (${ds.draft?.title || 'untitled'}).`
-    }
-    draftStatus.textContent = `${us.dirty ? 'Unsaved changes active' : 'Clean form'} · draft: ${ds.status} · storage: ${ds.storageStatus}`
+    if (ds.hasDraft) draftOffer.textContent = t.draftOffer(ds.draft?.title ?? '')
+    draftStatus.textContent = t.draftState(us.dirty ? t.dirtyForm : t.cleanForm, ds.status, ds.storageStatus)
   }
   renderDraft()
   cleanups.push(unsaved.subscribe(renderDraft), draft.subscribe(renderDraft), () => unsaved.dispose(), () => draft.dispose())
@@ -331,7 +413,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const onDiscardDraft = () => { draft.discard() }
   const onTryLeave = async () => {
     const allowed = await unsaved.confirmLeave()
-    draftStatus.textContent = allowed ? 'Navigation allowed (form is clean).' : 'In-app navigation blocked: unsaved text detected.'
+    draftStatus.textContent = allowed ? t.leaveAllowed : t.leaveBlocked
   }
   const onMarkClean = () => {
     unsaved.markClean()
@@ -350,14 +432,14 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     q('#sh-clean-btn').removeEventListener('click', onMarkClean)
   })
 
-  // 2. Single-flight async action (621) & delayed spinner (622)
+  // 2. Single-flight async action & delayed spinner
   const actSpinner = q<HTMLElement>('#sh-act-spinner')
   const actStatus = q<HTMLOutputElement>('#sh-act-status')
   const delayed = createDelayedLoading({ delayMs: 200, minDurationMs: 400 })
   const action = createAsyncAction(async (mode: 'fast' | 'slow' | 'fail') => {
     const ms = mode === 'fast' ? 100 : 700
     await new Promise(resolve => { setTimeout(resolve, ms) })
-    if (mode === 'fail') throw new Error('Server timeout')
+    if (mode === 'fail') throw new Error(t.serverTimeout)
     return `Completed (${mode})`
   })
   const renderAction = () => {
@@ -365,7 +447,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     delayed.setLoading(as.busy)
     const ds = delayed.getSnapshot()
     actSpinner.hidden = !ds.visible
-    actStatus.textContent = `status: ${as.status} · runs: ${as.runCount} · spinner: ${ds.visible ? 'visible' : 'hidden'}${as.error instanceof Error ? ` · error: ${as.error.message}` : ''}`
+    actStatus.textContent = t.actionState(as.status, as.runCount, ds.visible, as.error instanceof Error ? as.error.message : '')
   }
   renderAction()
   cleanups.push(action.subscribe(renderAction), delayed.subscribe(renderAction), () => action.dispose(), () => delayed.dispose())
@@ -381,7 +463,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     q('#sh-act-fail').removeEventListener('click', onFail)
   })
 
-  // 3. Undo & redo (623)
+  // 3. Undo & redo
   const undoInput = q<HTMLInputElement>('#sh-undo-input')
   const undoBtn = q<HTMLButtonElement>('#sh-undo-btn')
   const redoBtn = q<HTMLButtonElement>('#sh-redo-btn')
@@ -392,7 +474,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     if (undoInput.value !== hs.value) undoInput.value = hs.value
     undoBtn.disabled = !hs.canUndo
     redoBtn.disabled = !hs.canRedo
-    undoStatus.textContent = `past: ${hs.pastCount} · future: ${hs.futureCount} (limit: 20, group: 500 ms)`
+    undoStatus.textContent = t.undoState(hs.pastCount, hs.futureCount)
   }
   renderUndo()
   cleanups.push(history.subscribe(renderUndo), () => history.dispose())
@@ -411,7 +493,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     q('#sh-undo-commit').removeEventListener('click', onUndoCommit)
   })
 
-  // 4. Table URL state (624)
+  // 4. Table URL state
   const tblStatus = q<HTMLOutputElement>('#sh-tbl-status')
   const tableState = createTableUrlState({
     sortableColumns: ['name', 'credits'],
@@ -449,25 +531,25 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     q('#sh-tbl-bad').removeEventListener('click', onTblBad)
   })
 
-  // 5. Network (628), Visibility (639), Idle (640), Countdown (641), Cross-tab (642)
+  // 5. Network, Visibility, Idle, Countdown, Cross-tab
   const netOut = q<HTMLOutputElement>('#sh-net-out')
   const net = createNetworkStatus()
   const renderNet = () => {
     const n = net.getSnapshot()
-    netOut.textContent = `${n.quality} (online=${String(n.online)}, connectionAPI=${String(n.connectionSupported)})`
+    netOut.textContent = t.networkState(n.quality, String(n.online), String(n.connectionSupported))
   }
   renderNet()
   cleanups.push(net.subscribe(renderNet), () => net.dispose())
 
   const visOut = q<HTMLOutputElement>('#sh-vis-out')
   const vis = createPageVisibility()
-  const renderVis = () => { visOut.textContent = vis.getSnapshot().state }
+  const renderVis = () => { visOut.textContent = t.tab[vis.getSnapshot().state] }
   renderVis()
   cleanups.push(vis.subscribe(renderVis), () => vis.dispose())
 
   const idleOut = q<HTMLOutputElement>('#sh-idle-out')
   const idle = createIdle({ timeoutMs: 5000 })
-  const renderIdle = () => { idleOut.textContent = idle.getSnapshot().idle ? 'idle' : 'active' }
+  const renderIdle = () => { idleOut.textContent = idle.getSnapshot().idle ? t.idleState.idle : t.idleState.active }
   renderIdle()
   cleanups.push(idle.subscribe(renderIdle), () => idle.dispose())
 
@@ -475,7 +557,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const countdown = createCountdown({ durationMs: 15_000, intervalMs: 100 })
   const renderCd = () => {
     const cs = countdown.getSnapshot()
-    cdOut.textContent = `${(cs.remainingMs / 1000).toFixed(1)} s (${cs.completed ? 'done' : cs.running ? 'running' : 'paused'})`
+    cdOut.textContent = t.timer((cs.remainingMs / 1000).toFixed(1), cs.completed ? 'done' : cs.running ? 'running' : 'paused')
   }
   renderCd()
   cleanups.push(countdown.subscribe(renderCd), () => countdown.dispose())
@@ -495,7 +577,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const crossTab = createCrossTabState('umstack:playground:counter', { defaultValue: 0 })
   const renderTab = () => {
     const cs = crossTab.getSnapshot()
-    tabOut.textContent = `counter: ${cs.value} (${cs.transport})`
+    tabOut.textContent = t.counter(cs.value, cs.transport)
   }
   renderTab()
   cleanups.push(crossTab.subscribe(renderTab), () => crossTab.dispose())
@@ -503,7 +585,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   q('#sh-tab-bump').addEventListener('click', onTabBump)
   cleanups.push(() => q('#sh-tab-bump').removeEventListener('click', onTabBump))
 
-  // 6. Viewport (629), Scroll position (630), Throttler (645)
+  // 6. Viewport, Scroll position, Throttler
   const scrollBox = q<HTMLElement>('#sh-scroll-box')
   const viewportTarget = q<HTMLElement>('#sh-viewport-target')
   const scrollOut = q<HTMLOutputElement>('#sh-scroll-out')
@@ -516,7 +598,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const renderScroll = () => {
     const vp = viewport.getSnapshot()
     const sp = scrollPos.getSnapshot()
-    scrollOut.textContent = `inView: ${String(vp.inView)} · y: ${Math.round(sp.y)} · dir: ${sp.directionY} · raw: ${rawScrollEvents} / throttled: ${throttledScrollEvents}`
+    scrollOut.textContent = t.scrollState(vp.inView, Math.round(sp.y), sp.directionY, rawScrollEvents, throttledScrollEvents)
   }
   const throttler = createThrottle(() => {
     throttledScrollEvents += 1
@@ -538,15 +620,13 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     () => scrollPos.dispose(),
   )
 
-  // 7. Fullscreen (638), Share (643), Print section (644), Object URL (646)
+  // 7. Fullscreen, Share, Print section, Object URL
   const fsCard = q<HTMLElement>('#sh-fs-card')
   const fsStatus = q<HTMLElement>('#sh-fs-status')
   const fullscreen = createFullscreen({ target: () => fsCard })
   const renderFs = () => {
     const fs = fullscreen.getSnapshot()
-    fsStatus.textContent = fs.supported
-      ? `Fullscreen: ${fs.isFullscreen ? 'active' : 'inactive'}`
-      : 'Fullscreen: not supported in this browser'
+    fsStatus.textContent = !fs.supported ? t.fsState.missing : fs.isFullscreen ? t.fsState.on : t.fsState.off
   }
   renderFs()
   cleanups.push(fullscreen.subscribe(renderFs), () => fullscreen.dispose())
@@ -558,7 +638,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const share = createShare({ resetDelayMs: 2000 })
   const renderShare = () => {
     const ss = share.getSnapshot()
-    shareOut.textContent = `Share status: ${ss.status} (native=${String(ss.nativeSupported)})`
+    shareOut.textContent = t.shareState(ss.status, ss.nativeSupported)
   }
   renderShare()
   cleanups.push(share.subscribe(renderShare), () => share.dispose())
@@ -569,7 +649,7 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   cleanups.push(() => q('#sh-share-btn').removeEventListener('click', onShareClick))
 
   const printCard = q<HTMLElement>('#sh-print-card')
-  const printCtrl = createPrintSection({ target: () => printCard, documentTitle: 'Receipt #2026-42' })
+  const printCtrl = createPrintSection({ target: () => printCard, documentTitle: t.receiptTitle })
   const onPrintClick = () => { printCtrl.print() }
   q('#sh-print-btn').addEventListener('click', onPrintClick)
   cleanups.push(() => q('#sh-print-btn').removeEventListener('click', onPrintClick), () => printCtrl.dispose())
@@ -583,11 +663,11 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     if (os.url) {
       blobImg.src = os.url
       blobImg.hidden = false
-      blobOut.textContent = `Active URL #${blobCount} (previous auto-revoked)`
+      blobOut.textContent = t.previewOn(blobCount)
     } else {
       blobImg.removeAttribute('src')
       blobImg.hidden = true
-      blobOut.textContent = 'No active object URL'
+      blobOut.textContent = t.previewOff
     }
   }
   renderBlob()
@@ -605,15 +685,15 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
     q('#sh-blob-clear').removeEventListener('click', onClearBlob)
   })
 
-  // 8. Speech synthesis (647) & Dictation (648)
+  // 8. Speech synthesis & Dictation
   const speechLang = q<HTMLSelectElement>('#sh-speech-lang')
   const speechOut = q<HTMLOutputElement>('#sh-speech-out')
   const speech = createSpeechSynthesis({ lang: speechLang.value })
   const renderSpeech = () => {
     const ss = speech.getSnapshot()
     speechOut.textContent = ss.available
-      ? `status: ${ss.status} · voice: ${ss.selectedVoice?.name ?? 'no matching voice'} (${ss.matchingVoices.length})`
-      : 'Speech synthesis is not available in this browser.'
+      ? t.speechState(ss.status, ss.selectedVoice?.name, ss.matchingVoices.length)
+      : t.speechMissing
   }
   renderSpeech()
   cleanups.push(speech.subscribe(renderSpeech), () => speech.dispose())
@@ -640,8 +720,8 @@ export function mountStateHooksPreview(container: HTMLElement): () => void {
   const renderDictation = () => {
     const ds = dictation.getSnapshot()
     dictOut.textContent = ds.supported
-      ? `status: ${ds.status} · location: ${ds.processingLocation} · onDevice: ${String(ds.onDevice)}${ds.transcript ? ` · "${ds.transcript}"` : ''}`
-      : 'Dictation (SpeechRecognition) is not supported in this browser.'
+      ? t.dictationState(ds.status, ds.processingLocation, ds.transcript)
+      : t.dictationMissing
   }
   renderDictation()
   cleanups.push(dictation.subscribe(renderDictation), () => dictation.dispose())

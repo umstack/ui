@@ -8,6 +8,7 @@ import {
   observeInteractOutside,
   reducedMotionQuery,
 } from '@umstack/core'
+import { withStateHooksExamples } from './framework-state-hooks'
 import { section, showcase } from './showcase'
 import { mountStateHooksPreview } from './state-hooks-previews'
 
@@ -207,7 +208,7 @@ export function hooksPreview(c: HTMLElement): () => void {
   const stateHooksHost = document.createElement('div')
   stateHooksHost.style.marginBlockStart = '1.5rem'
   c.append(stateHooksHost)
-  cleanups.push(mountStateHooksPreview(stateHooksHost))
+  cleanups.push(withStateHooksExamples(mountStateHooksPreview)(stateHooksHost))
 
   return () => {
     for (const cleanup of cleanups) cleanup()

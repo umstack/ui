@@ -38,14 +38,8 @@ import {
   useElementSize,
   useHotkey,
   useInteractOutside,
-  useAsyncAction,
-  useCrossTabState,
-  useDelayedLoading,
   useMediaQuery,
-  useNetworkStatus,
-  usePageVisibility,
   useReducedMotion,
-  useUndoRedo,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -122,15 +116,6 @@ const VueHooksDemo = defineComponent({
     const { announce } = useAnnouncer()
     const isWide = useMediaQuery('(min-width: 48rem)')
     const reducedMotion = useReducedMotion()
-    const undo = useUndoRedo('Vue syllabus', { limit: 10, groupWindowMs: 400 })
-    const saveAction = useAsyncAction(async () => {
-      await new Promise(resolve => { setTimeout(resolve, 450) })
-      return `Saved "${undo.state.value.value}"`
-    })
-    const showSpinner = useDelayedLoading(() => saveAction.state.value.busy, { delayMs: 150, minDurationMs: 350 })
-    const net = useNetworkStatus()
-    const visibility = usePageVisibility()
-    const crossTab = useCrossTabState('umstack:vue:hooks-demo', { defaultValue: 0 })
 
     return () =>
       h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:32rem' }, [
@@ -210,24 +195,6 @@ const VueHooksDemo = defineComponent({
           { style: 'font-size:0.875rem' },
           `Viewport >= 48rem: ${isWide.value ? 'yes' : 'no'} · Motion: ${reducedMotion.value ? 'reduced' : 'standard'}`,
         ),
-        h('div', { style: `${frameStyle};display:grid;gap:0.5rem` }, [
-          h('strong', 'Vue state hooks'),
-          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap' }, [
-            h('input', {
-              type: 'text',
-              'aria-label': 'Vue undoable note',
-              value: undo.state.value.value,
-              onInput: (event: Event) => undo.set((event.target as HTMLInputElement).value),
-            }),
-            h('button', { type: 'button', disabled: !undo.state.value.canUndo, onClick: () => undo.undo() }, `Undo (${undo.state.value.pastCount})`),
-            h('button', { type: 'button', disabled: !undo.state.value.canRedo, onClick: () => undo.redo() }, `Redo (${undo.state.value.futureCount})`),
-          ]),
-          h('div', { style: 'display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;font-size:0.875rem' }, [
-            h('button', { type: 'button', onClick: () => { void saveAction.run() } }, `${showSpinner.value ? 'Saving…' : 'Save once'} (${saveAction.state.value.status})`),
-            h('button', { type: 'button', onClick: () => crossTab.set(prev => prev + 1) }, `Tab sync: ${crossTab.state.value.value}`),
-            h('span', `Net: ${net.value.quality} · Tab: ${visibility.value.state}`),
-          ]),
-        ]),
         h('output', { 'aria-live': 'polite' }, status.value),
       ])
   },

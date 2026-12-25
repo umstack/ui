@@ -37,14 +37,8 @@ import {
   injectElementSize,
   injectHotkey,
   injectInteractOutside,
-  injectAsyncAction,
-  injectCrossTabState,
-  injectDelayedLoading,
   injectMediaQuery,
-  injectNetworkStatus,
-  injectPageVisibility,
   injectReducedMotion,
-  injectUndoRedo,
 } from '@umstack/angular/hooks'
 import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
@@ -1131,15 +1125,6 @@ class HooksHost implements AfterViewInit {
   readonly announcer = injectAnnouncer()
   readonly isWide = injectMediaQuery('(min-width: 48rem)')
   readonly reducedMotion = injectReducedMotion()
-  readonly undo = injectUndoRedo('Angular syllabus', { limit: 10, groupWindowMs: 400 })
-  readonly saveAction = injectAsyncAction(async () => {
-    await new Promise(resolve => { setTimeout(resolve, 450) })
-    return `Saved "${this.undo.state().value}"`
-  })
-  readonly showSpinner = injectDelayedLoading(() => this.saveAction.state().busy, { delayMs: 150, minDurationMs: 350 })
-  readonly net = injectNetworkStatus()
-  readonly visibility = injectPageVisibility()
-  readonly crossTab = injectCrossTabState('umstack:angular:hooks-demo', { defaultValue: 0 })
 
   readonly status = signal('Panel closed.')
   readonly boxWidth = signal('180px')
@@ -1178,14 +1163,6 @@ class HooksHost implements AfterViewInit {
 
   onQuery(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value)
-  }
-
-  onUndoInput(event: Event): void {
-    this.undo.set((event.target as HTMLInputElement).value)
-  }
-
-  bumpCrossTab(): void {
-    this.crossTab.set(prev => prev + 1)
   }
 
   announce(): void {
@@ -1229,21 +1206,6 @@ Component({
         Debounced: <strong>{{ debounced() || '—' }}</strong> ·
         Viewport ≥ 48rem: <strong>{{ isWide() ? 'wide' : 'narrow' }}</strong> ·
         Reduced motion: <strong>{{ reducedMotion() ? 'reduced' : 'standard' }}</strong>
-      </div>
-      <div [style]="panelStyle + ';display:grid;gap:0.5rem'">
-        <strong>Angular state hooks</strong>
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-          <input type="text" aria-label="Angular undoable note" [value]="undo.state().value" (input)="onUndoInput($event)" />
-          <button type="button" [disabled]="!undo.state().canUndo" (click)="undo.undo()">Undo ({{ undo.state().pastCount }})</button>
-          <button type="button" [disabled]="!undo.state().canRedo" (click)="undo.redo()">Redo ({{ undo.state().futureCount }})</button>
-        </div>
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;font-size:0.875rem">
-          <button type="button" (click)="saveAction.run()">
-            {{ showSpinner() ? 'Saving…' : 'Save once' }} ({{ saveAction.state().status }})
-          </button>
-          <button type="button" (click)="bumpCrossTab()">Tab sync: {{ crossTab.state().value }}</button>
-          <span>Net: {{ net().quality }} · Tab: {{ visibility().state }}</span>
-        </div>
       </div>
       <output aria-live="polite">{{ status() }}</output>
     </div>
