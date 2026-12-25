@@ -76,7 +76,7 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
   const rawMin = isValue(options.min) ? options.min : 0
   const rawMax = isValue(options.max) ? options.max : 100
   const min = Math.min(rawMin, rawMax)
-  const max = rawMax > min ? rawMax : min + 100
+  const max = rawMin === rawMax ? min + 100 : Math.max(rawMin, rawMax)
   const span = max - min
 
   const startAngle = isValue(options.startAngle) ? clamp(options.startAngle, -175, 0) : -125
@@ -86,7 +86,8 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
   const numericValue: number | undefined = isValue(options.value) ? options.value : undefined
   const hasValue = numericValue !== undefined
   const clampedValue = numericValue !== undefined ? clamp(numericValue, min, max) : min
-  const share = numericValue !== undefined ? (clampedValue - min) / span : 0
+  // The needle stops at the end of the scale, but the text tells the true share.
+  const share = numericValue !== undefined ? (numericValue - min) / span : 0
   const withUnit = (v: number) => (options.unit ? `${format(v)} ${options.unit}`.trim() : format(v))
   const valueTextFormatted = numericValue !== undefined ? withUnit(numericValue) : labels.missing
 
@@ -101,9 +102,12 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
 
   const zoneStyles = shapeIdentities(zones.map(z => z.color))
   const textures = new ShapeTextures(safeShapeId(id))
-  const activeZoneIndex = numericValue !== undefined
-    ? zones.findIndex((zone, index) => numericValue >= zone.from && (index === zones.length - 1 ? numericValue <= zone.to : numericValue < zone.to))
-    : -1
+  // A value on a border belongs to the zone that starts there. Beyond the scale the outermost zone stays active.
+  const zoneAt = (value: number) => {
+    const inside = zones.findIndex(zone => value >= zone.from && value < zone.to)
+    return inside >= 0 ? inside : zones.findIndex(zone => value === zone.to)
+  }
+  const activeZoneIndex = hasValue ? zoneAt(clampedValue) : -1
   const activeZone = activeZoneIndex >= 0 ? zones[activeZoneIndex] : undefined
   const color = activeZoneIndex >= 0 ? zoneStyles[activeZoneIndex]!.color : singleColor(options.color)
 
@@ -215,7 +219,7 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
   const tableRows = [
     { key: 'value', header: labels.value, cells: [valueTextFormatted] },
     ...(hasValue ? [{ key: 'share', header: labels.share, cells: [percent.format(share)] }] : []),
-    { key: 'range', header: `${labels.metric} (${labels.range(format(min), format(max))})`, cells: [labels.range(withUnit(min), withUnit(max))] },
+    { key: 'range', header: labels.scale, cells: [labels.range(withUnit(min), withUnit(max))] },
     ...(activeZone ? [{ key: 'active-zone', header: labels.zone, cells: [activeZone.label] }] : []),
     ...(hasTarget ? [{ key: 'target', header: options.targetLabel || labels.target, cells: [withUnit(options.target!)] }] : []),
     ...zones.map((zone, index) => ({
@@ -237,7 +241,6 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
         ...(hasValue ? { value: valueTextFormatted, min: withUnit(min), max: withUnit(max) } : {}),
         ...(activeZone ? { zone: activeZone.label } : {}),
       },
-      'both',
     ),
     width: size,
     height,
@@ -248,6 +251,8 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
     marks,
     shapeLabels,
     legend,
+    imageHidden: hasValue,
+    explorable: hasValue && zones.length > 0,
     meter: hasValue ? {
       value: clampedValue,
       min,
@@ -260,6 +265,17 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
       caption: options.label,
       columns: [labels.metric, labels.value],
       rows: tableRows,
+    },
+    csv: {
+      columns: [labels.metric, options.unit ? `${labels.value} (${options.unit})` : labels.value],
+      rows: [
+        [labels.value, numericValue],
+        ...(hasValue ? [[labels.share, share]] : []),
+        [labels.scale, labels.range(format(min), format(max))],
+        ...(activeZone ? [[labels.zone, activeZone.label]] : []),
+        ...(hasTarget ? [[options.targetLabel || labels.target, options.target!]] : []),
+        ...zones.map(zone => [`${labels.zone}: ${zone.label}`, labels.range(format(zone.from), format(zone.to))]),
+      ],
     },
     count: hasValue ? entries.length : 0,
     lastIndex: hasValue ? entries.length - 1 : 0,
@@ -283,11 +299,7 @@ export function gaugeView(options: GaugeOptions, id: string): ChartShapeView {
       if (radius > outer + 10) return undefined
       if (radius < inner - 6 || zones.length === 0) return 0
       const rawDeg = (Math.atan2(x - cx, cy - y) / DEG)
-      const matchedZone = zones.findIndex((zone, index) => {
-        const zStart = angleFor(zone.from)
-        const zEnd = angleFor(zone.to)
-        return rawDeg >= zStart && (index === zones.length - 1 ? rawDeg <= zEnd : rawDeg < zEnd)
-      })
+      const matchedZone = zones.findIndex(zone => rawDeg >= angleFor(zone.from) && rawDeg <= angleFor(zone.to))
       return matchedZone >= 0 ? matchedZone + 1 : 0
     },
   }

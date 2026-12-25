@@ -1,7 +1,9 @@
 import { clamp, emptyPoint, round } from './chart.js'
 import type { ChartColor, ChartOptions, ChartPattern, ChartPoint, ChartTable } from './chart.js'
 import { downloadChartCsv, downloadChartPng, downloadChartSvg, sanitizeExportFilename } from './chart-export.js'
-import { ChartZoomController, initialZoomViewport, isZoomed, zoomPercent } from './chart-zoom.js'
+import type { ChartCsvData } from './chart-export.js'
+import type { LiveChartMemory } from './live-chart.js'
+import { ChartZoomController, initialZoomViewport, isInViewport, isZoomed, revealInViewport, zoomPercent } from './chart-zoom.js'
 import type { ChartZoomAxis, ChartZoomOptions, ChartZoomViewport } from './chart-zoom.js'
 import { observeElementSize } from './element-size.js'
 import { observeInteractOutside } from './interact-outside.js'
@@ -20,6 +22,8 @@ export interface ChartShapeSummary {
   missing?: number
   zone?: string
   bins?: number
+  /** Histogram values outside the explicit bin borders; they are not drawn. */
+  outside?: number
 }
 
 /** Every string a shape chart adds on its own. Override them to localize it. */
@@ -32,6 +36,8 @@ export interface ChartShapeLabels {
   share: string
   total: string
   explore: string
+  /** Name of the group of zoom, pause, and export buttons. */
+  controls: string
   bin: string
   count: string
   density: string
@@ -47,12 +53,17 @@ export interface ChartShapeLabels {
   metric: string
   target: string
   zone: string
+  scale: string
+  /** Added to a scatter point that covers others. */
+  overlapping: (count: number) => string
   range: (from: string, to: string) => string
   zoomIn: string
   zoomOut: string
   zoomReset: string
   panLeft: string
   panRight: string
+  panUp: string
+  panDown: string
   zoomLevel: (percent: number) => string
   exportSvg: string
   exportPng: string
@@ -67,14 +78,20 @@ export interface ChartShapeLabels {
 
 export interface ChartShapeOptions extends Omit<ChartOptions, 'labels'> {
   labels?: Partial<ChartShapeLabels>
-  /** Enable mouse wheel, touch pinch/drag, keyboard, and button zoom/pan controls. */
+  /** Show buttons that save the chart as an SVG or PNG picture and its raw numbers as CSV. */
+  exportable?: boolean
+  /** Base filename for exported files (defaults to the chart label). */
+  exportFilename?: string
+}
+
+export interface ZoomableChartOptions extends ChartShapeOptions {
+  /**
+   * Zoom and move with Ctrl or Cmd and the wheel, a pinch, dragging, the keys `+`, `-`, `0` and Shift with an arrow,
+   * or the buttons. A plain wheel and one finger keep scrolling the page.
+   */
   zoomable?: boolean
   /** Fine-tune zoom limits and step size when `zoomable` is enabled. */
   zoomOptions?: ChartZoomOptions
-  /** Show SVG, PNG, and CSV export buttons in the chart toolbar. */
-  exportable?: boolean
-  /** Base filename for exported files (defaults to the sanitized chart label). */
-  exportFilename?: string
 }
 
 export interface ChartShapeMark {
@@ -135,12 +152,16 @@ export interface ChartShapeToolbar {
   zoomable: boolean
   exportable: boolean
   live: boolean
+  /** Accessible name of the group. */
+  name: string
   labels: {
     zoomIn: string
     zoomOut: string
     zoomReset: string
     panLeft: string
     panRight: string
+    panUp: string
+    panDown: string
     exportSvg: string
     exportPng: string
     exportCsv: string
@@ -169,9 +190,17 @@ export interface ChartShapeView {
   legend: ChartShapeKey[]
   center?: { label: string; value: string }
   meter?: ChartShapeMeter
+  /** The meter already says what the drawing shows, so assistive technology skips the drawing. */
+  imageHidden: boolean
+  /** Whether the range input leads to more than the drawing and the meter say. Without it there is no Tab stop. */
+  explorable: boolean
   empty?: string
   tableLabel: string
   table?: ChartTable
+  /** The same data as raw numbers, for the CSV file. */
+  csv?: ChartCsvData
+  /** Locale of the exported numbers. */
+  locale?: string
   toolbar: ChartShapeToolbar
   zoomAxis: ChartZoomAxis
   zoomOptions?: ChartZoomOptions
@@ -180,8 +209,19 @@ export interface ChartShapeView {
   exportFilename: string
   exportDone: (format: string) => string
   exportFailed: string
-  /** Stabilized Y-axis domain returned by `liveChartView` for reuse on the next tick. */
-  domain?: readonly [number, number]
+  /** What a live chart has to remember. Pass it to the next call of `liveChartView`. */
+  memory?: LiveChartMemory
+  /** Set when the owner controls the pause of a live chart. */
+  paused?: boolean
+  /** Visible status of a paused live chart. */
+  liveStatus?: string
+  /** Names of the points of a live chart. The reading position follows its sample while the window moves. */
+  samples?: readonly string[]
+  /** Part of the drawing that zoom acts on, in view-box units. */
+  zoomArea?: { left: number; top: number; right: number; bottom: number }
+  /** Place of a point in the whole, unzoomed drawing: 0 to 1 from the left and from the top. */
+  position?: (index: number) => { x: number; y: number }
+  /** Number of points to explore, also outside the zoomed part. */
   count: number
   lastIndex: number
   point: (index: number) => ChartShapePoint
@@ -198,6 +238,7 @@ export const defaultShapeLabels: ChartShapeLabels = {
   share: 'Share',
   total: 'Total',
   explore: 'Explore values',
+  controls: 'Chart controls',
   bin: 'Bin',
   count: 'Count',
   density: 'Density',
@@ -213,12 +254,16 @@ export const defaultShapeLabels: ChartShapeLabels = {
   metric: 'Metric',
   target: 'Target',
   zone: 'Zone',
+  scale: 'Scale',
+  overlapping: count => `${count} more at this place`,
   range: (from, to) => (/^[-−]/.test(from) || /^[-−]/.test(to) ? `${from} – ${to}` : `${from}–${to}`),
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
   zoomReset: 'Reset zoom',
   panLeft: 'Pan left',
   panRight: 'Pan right',
+  panUp: 'Pan up',
+  panDown: 'Pan down',
   zoomLevel: percent => `Zoom ${percent}%`,
   exportSvg: 'Save SVG',
   exportPng: 'Save PNG',
@@ -230,13 +275,13 @@ export const defaultShapeLabels: ChartShapeLabels = {
   liveStatus: (paused, buffered) => (paused
     ? buffered > 0 ? `Live updates paused, ${buffered} buffered` : 'Live updates paused'
     : 'Live updates active'),
-  summary: ({ type, series, points, min, max, total, value, mean, missing, zone, bins }) => {
+  summary: ({ type, series, points, min, max, total, value, mean, missing, zone, bins, outside }) => {
     const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
     const range = min === undefined ? '' : `, values from ${min} to ${max}`
     const gaps = missing ? `, ${noun(missing, 'value', 'values')} missing` : ''
     switch (type) {
       case 'histogram':
-        return `Histogram of ${noun(points, 'value', 'values')} in ${noun(bins ?? 0, 'bin', 'bins')}${range}${mean ? `, mean ${mean}` : ''}${gaps}`
+        return `Histogram of ${noun(points, 'value', 'values')} in ${noun(bins ?? 0, 'bin', 'bins')}${range}${mean ? `, mean ${mean}` : ''}${gaps}${outside ? `, ${noun(outside, 'value', 'values')} outside the bins` : ''}`
       case 'scatter':
         return `Scatter chart with ${noun(series, 'series', 'series')} and ${noun(points, 'point', 'points')}${range}`
       case 'gauge':
@@ -265,11 +310,12 @@ export function resolveShapeLabels(options: Pick<ChartShapeOptions, 'labels'>): 
 export const safeShapeId = (id: string) => `chart-shape-${id.replace(/[^\w-]/g, '_')}`
 
 export function shapeFrame(
-  options: ChartShapeOptions,
+  options: ZoomableChartOptions,
   id: string,
   labels: ChartShapeLabels,
   summary: ChartShapeSummary,
-  zoomAxis: ChartZoomAxis = 'both',
+  /** Leave it out for a drawing that does not zoom. */
+  zoomAxis?: ChartZoomAxis,
   live = false,
 ) {
   const base = safeShapeId(id)
@@ -283,16 +329,22 @@ export function shapeFrame(
     imageLabel: `${options.label}. ${labels.summary(summary)}`,
     exploreLabel: `${options.label}. ${labels.explore}`,
     tableLabel: labels.dataTable,
+    locale: options.locale,
+    imageHidden: false,
+    explorable: true,
     toolbar: {
-      zoomable: options.zoomable === true,
+      zoomable: options.zoomable === true && zoomAxis !== undefined,
       exportable: options.exportable === true,
       live,
+      name: `${options.label}. ${labels.controls}`,
       labels: {
         zoomIn: labels.zoomIn,
         zoomOut: labels.zoomOut,
         zoomReset: labels.zoomReset,
         panLeft: labels.panLeft,
         panRight: labels.panRight,
+        panUp: labels.panUp,
+        panDown: labels.panDown,
         exportSvg: labels.exportSvg,
         exportPng: labels.exportPng,
         exportCsv: labels.exportCsv,
@@ -300,11 +352,11 @@ export function shapeFrame(
         resume: labels.resume,
       },
     },
-    zoomAxis,
+    zoomAxis: zoomAxis ?? 'both',
     zoomOptions: options.zoomOptions,
     zoomAnnouncement: (viewport: ChartZoomViewport) => labels.zoomLevel(zoomPercent(viewport)),
     liveStatusText: live ? labels.liveStatus : undefined,
-    exportFilename: options.exportFilename || sanitizeExportFilename(options.label || summary.type, 'csv').replace(/\.csv$/, ''),
+    exportFilename: options.exportFilename?.replace(/\.(?:csv|svg|png)$/i, '') || sanitizeExportFilename(options.label || summary.type, 'csv').replace(/\.csv$/, ''),
     exportDone: labels.exportDone,
     exportFailed: labels.exportFailed,
   }
@@ -404,7 +456,9 @@ export class ShapeTextures {
   }
 }
 
-// ── Shared interactive controller (exploration + zoom + export + live pause) ──
+// ── State and controls ─────────────────────────────────────
+
+export type ChartExportFormat = 'svg' | 'png' | 'csv'
 
 export interface ChartShapeState {
   index: number
@@ -412,7 +466,10 @@ export interface ChartShapeState {
   width?: number
   zoom: ChartZoomViewport
   paused: boolean
+  /** Text of the status region. */
   announcement: string
+  /** The announcement reports a failure, so it is also shown on screen. */
+  failed: boolean
 }
 
 export const initialChartShapeState: ChartShapeState = {
@@ -421,6 +478,56 @@ export const initialChartShapeState: ChartShapeState = {
   zoom: initialZoomViewport,
   paused: false,
   announcement: '',
+  failed: false,
+}
+
+/** Whether the readout of the current point belongs on screen: a zoomed chart can have moved away from it. */
+export function isPointShown(view: ChartShapeView, state: ChartShapeState): boolean {
+  if (!state.active || view.count === 0) return false
+  return !view.toolbar.zoomable || !view.position || isInViewport(state.zoom, view.position(Math.min(state.index, view.lastIndex)))
+}
+
+export interface ChartToolbarAction {
+  /** Value of `data-chart-action`. */
+  action: string
+  text: string
+  /** Accessible name of a button that shows a symbol. */
+  label?: string
+  /** Set `aria-disabled` and not `disabled`, which would drop the focus of the button that was just pressed. */
+  disabled: boolean
+}
+
+/** Buttons and readouts above a chart, or `undefined` when it has none. */
+export function chartToolbar(view: ChartShapeView, state: ChartShapeState): { name: string; actions: ChartToolbarAction[]; badges: string[] } | undefined {
+  const { zoomable, exportable, live, labels, name } = view.toolbar
+  if (!zoomable && !exportable && !live) return undefined
+  const button = (action: string, text: string, label?: string, disabled = false): ChartToolbarAction => ({ action, text, label, disabled })
+  const zoomed = zoomable && isZoomed(state.zoom)
+  const largest = view.zoomOptions?.maxScale ?? 16
+  // rtl: the plot is always left to right, so the arrows show the direction on screen.
+  const actions = [
+    ...(live ? [button('toggle-pause', view.paused ?? state.paused ? labels.resume : labels.pause)] : []),
+    ...(zoomable ? [
+      button('zoom-in', '+', labels.zoomIn, Math.max(state.zoom.scaleX, state.zoom.scaleY) >= largest),
+      button('zoom-out', '−', labels.zoomOut, !zoomed),
+      button('zoom-reset', labels.zoomReset, undefined, !zoomed),
+    ] : []),
+    ...(zoomed ? [button('pan-left', '←', labels.panLeft), button('pan-right', '→', labels.panRight)] : []),
+    ...(zoomed && view.zoomAxis === 'both' ? [button('pan-up', '↑', labels.panUp), button('pan-down', '↓', labels.panDown)] : []),
+    ...(exportable ? [button('export-svg', labels.exportSvg), button('export-png', labels.exportPng)] : []),
+    ...(exportable && (view.csv || view.table) ? [button('export-csv', labels.exportCsv)] : []),
+  ]
+  return { name, actions, badges: [...(zoomed ? [`${zoomPercent(state.zoom)}%`] : []), ...(view.liveStatus ? [view.liveStatus] : [])] }
+}
+
+/** Language of the exported numbers: the chart's own, or the one of the page around it. */
+function exportLocale(view: ChartShapeView, root: Element): string | undefined {
+  const language = view.locale || root.closest('[lang]')?.getAttribute('lang') || undefined
+  try {
+    return language && Intl.getCanonicalLocales(language)[0]
+  } catch {
+    return undefined
+  }
 }
 
 // rtl: the plot is always left to right, so arrows move the way they point.
@@ -429,59 +536,71 @@ const explorationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDow
 export interface ChartShapeControllerCallbacks {
   onStateChange: (state: ChartShapeState) => void
   onPausedChange?: (paused: boolean) => void
-  onExport?: (format: 'svg' | 'png' | 'csv', filename: string) => void
+  onExport?: (format: ChartExportFormat, filename: string) => void
 }
 
 /**
- * Shared DOM controller for Histogram, ScatterChart, Gauge, FunnelChart, Treemap, and LiveChart.
- * Owns pointer/keyboard exploration, ResizeObserver width measurement, optional ChartZoomController,
- * toolbar actions (zoom/pan/reset, SVG/PNG/CSV export, live pause/resume), and full cleanup.
+ * DOM controller of every chart with a toolbar: reading values by pointer and keyboard, size, zoom, export, and pause.
+ * The adapter owns the state and renders it, and calls `sync()` after it rendered a new view.
  */
 export class ChartShapeController {
   private readonly events = new AbortController()
   private readonly plot: HTMLElement
-  private state: ChartShapeState = initialChartShapeState
+  private state: ChartShapeState
   private stopSize: (() => void) | undefined
   private stopActive: (() => void) | undefined
   private zoomController: ChartZoomController | undefined
+  /** The reader uses the keyboard, so zoom keeps the current point in place instead of the center. */
+  private reading = false
+  /** Name of the live sample that is being read. */
+  private sample: string | undefined
+  private requestedPause: boolean | undefined
 
   constructor(
     private readonly root: Element,
     private readonly view: () => ChartShapeView,
     private readonly callbacks: ChartShapeControllerCallbacks,
+    /** Pause to continue with, when a chart comes back after it was hidden. */
+    paused = false,
   ) {
     const plot = root.querySelector<HTMLElement>('.chart-plot')
     if (!plot) throw new Error('A chart needs a .chart-plot element')
     this.plot = plot
+    this.state = { ...initialChartShapeState, paused }
 
     const listenPlot = <K extends keyof HTMLElementEventMap>(type: K, listener: (event: HTMLElementEventMap[K]) => void) =>
       plot.addEventListener(type, listener, { signal: this.events.signal })
 
     listenPlot('input', event => {
+      // Exploring a chart is not a form edit.
       event.stopPropagation()
-      this.set({ index: Number(this.cursor()?.value ?? 0), active: true })
+      this.read(Number(this.cursor()?.value ?? 0))
     })
     listenPlot('change', event => event.stopPropagation())
-    listenPlot('focusin', () => this.set({ active: true }))
+    listenPlot('focusin', () => {
+      this.reading = true
+      this.set({ active: true, index: this.nearestShown(this.state.zoom) })
+    })
     listenPlot('focusout', () => this.set({ active: false }))
     listenPlot('keydown', event => {
-      // Shift+Arrow and +/-/0 belong to zoom when zoomable.
       const currentView = this.view()
-      if (currentView.toolbar.zoomable && (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_'
-        || (event.key === '0' && isZoomed(this.state.zoom))
-        || (event.shiftKey && isZoomed(this.state.zoom) && explorationKeys.has(event.key)))) {
-        return
-      }
+      // These keys belong to the zoom, which has its own listener.
+      if (currentView.toolbar.zoomable && !event.altKey && !event.metaKey && !event.ctrlKey && (
+        ['+', '=', '-', '_'].includes(event.key)
+        || (isZoomed(this.state.zoom) && (event.key === '0' || (event.shiftKey && event.key.startsWith('Arrow'))))
+      )) return
       const next = event.altKey || event.metaKey
         ? undefined
         : currentView.move?.(Math.min(this.state.index, currentView.lastIndex), event.key, event.ctrlKey)
       if (next !== undefined) {
         event.preventDefault()
-        this.set({ index: next, active: true })
+        this.read(next)
         return
       }
+      // At either end the value does not change, so a dismissed readout would stay hidden.
       if (explorationKeys.has(event.key)) this.set({ active: true })
     })
+    // A press moves the focus to the page, which would hide the readout that it should show.
     listenPlot('mousedown', event => { if (this.focused()) event.preventDefault() })
     listenPlot('pointermove', event => this.explore(event))
     listenPlot('pointerdown', event => this.explore(event))
@@ -489,12 +608,10 @@ export class ChartShapeController {
       if (event.pointerType !== 'touch') this.release()
     })
 
-    // Toolbar button clicks delegated from figure root.
+    // Toolbar buttons change, so their clicks are delegated.
     root.addEventListener('click', event => {
       const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-chart-action]') : null
-      if (!button) return
-      const action = button.dataset.chartAction
-      if (action) void this.handleAction(action)
+      if (button && button.getAttribute('aria-disabled') !== 'true') this.act(button.dataset.chartAction!)
     }, { signal: this.events.signal })
 
     if (view().type !== 'gauge') {
@@ -502,29 +619,27 @@ export class ChartShapeController {
       this.stopSize = observeElementSize(plot, ({ width }) => this.resize(width))
     }
 
-    this.syncZoomController()
+    this.sync()
   }
 
-  syncZoomController() {
+  /** Follow the rendered view: whether it zooms, who owns the pause, and where the sample being read has moved. */
+  sync() {
     const currentView = this.view()
-    const shouldZoom = currentView.toolbar.zoomable
-    if (shouldZoom && !this.zoomController) {
-      this.zoomController = new ChartZoomController(
-        this.plot,
-        viewport => {
-          this.set({ zoom: viewport, announcement: this.view().zoomAnnouncement(viewport) })
-        },
-        { axis: currentView.zoomAxis, ...currentView.zoomOptions },
-      )
-    } else if (!shouldZoom && this.zoomController) {
-      this.zoomController.dispose()
-      this.zoomController = undefined
-      if (isZoomed(this.state.zoom)) this.set({ zoom: initialZoomViewport })
-    }
-  }
+    this.syncZoom(currentView)
 
-  syncPaused(paused: boolean) {
-    if (this.state.paused !== paused) this.set({ paused })
+    if (this.requestedPause !== undefined && currentView.paused === this.requestedPause) {
+      this.requestedPause = undefined
+      this.announce(currentView.liveStatusText?.(currentView.paused, 0) ?? '')
+    }
+
+    const { samples } = currentView
+    if (samples && this.sample !== undefined && samples[this.state.index] !== this.sample) {
+      // Names can repeat, so the closest earlier one wins. A sample that left the window hands over to the oldest.
+      const index = Math.max(0, samples.lastIndexOf(this.sample, this.state.index))
+      this.sample = samples[index]
+      this.set({ index })
+      this.reveal(index)
+    }
   }
 
   dispose() {
@@ -536,54 +651,89 @@ export class ChartShapeController {
     this.stopActive = undefined
   }
 
-  private async handleAction(action: string) {
-    const currentView = this.view()
-    this.syncZoomController()
+  private syncZoom(view: ChartShapeView) {
+    if (!view.toolbar.zoomable) {
+      if (!this.zoomController) return
+      this.zoomController.dispose()
+      this.zoomController = undefined
+      this.set({ zoom: initialZoomViewport })
+      return
+    }
+    const options = {
+      ...view.zoomOptions,
+      axis: view.zoomAxis === 'both' ? view.zoomOptions?.axis ?? 'both' : view.zoomAxis,
+      area: () => this.zoomArea(),
+      anchor: () => this.anchor(),
+    }
+    if (this.zoomController) this.zoomController.setOptions(options)
+    else {
+      this.zoomController = new ChartZoomController(this.plot, (zoom, source) => {
+        const text = this.view().zoomAnnouncement(zoom)
+        this.set({ zoom, index: this.nearestShown(zoom), ...(source === 'step' && { announcement: this.fresh(text), failed: false }) })
+      }, options)
+    }
+  }
+
+  private act(action: string) {
     switch (action) {
       case 'zoom-in': this.zoomController?.zoomIn(); break
       case 'zoom-out': this.zoomController?.zoomOut(); break
       case 'zoom-reset': this.zoomController?.reset(); break
       case 'pan-left': this.zoomController?.pan(-1, 0); break
       case 'pan-right': this.zoomController?.pan(1, 0); break
-      case 'toggle-pause': {
-        const nextPaused = !this.state.paused
-        const announcement = currentView.liveStatusText?.(nextPaused, 0) ?? ''
-        this.set({ paused: nextPaused, announcement })
-        this.callbacks.onPausedChange?.(nextPaused)
-        break
-      }
-      case 'export-csv': {
-        if (!currentView.table) return
-        const filename = `${currentView.exportFilename}.csv`
-        downloadChartCsv(currentView.table, filename, undefined, this.root.ownerDocument)
-        this.set({ announcement: currentView.exportDone('CSV') })
-        this.callbacks.onExport?.('csv', filename)
-        break
-      }
-      case 'export-svg': {
-        const svg = this.plot.querySelector<SVGSVGElement>('svg.chart-image')
-        if (!svg) return
-        const filename = `${currentView.exportFilename}.svg`
-        downloadChartSvg(svg, filename, { title: currentView.label })
-        this.set({ announcement: currentView.exportDone('SVG') })
-        this.callbacks.onExport?.('svg', filename)
-        break
-      }
-      case 'export-png': {
-        const svg = this.plot.querySelector<SVGSVGElement>('svg.chart-image')
-        if (!svg) return
-        const filename = `${currentView.exportFilename}.png`
-        try {
-          await downloadChartPng(svg, filename, { title: currentView.label })
-          this.set({ announcement: currentView.exportDone('PNG') })
-          this.callbacks.onExport?.('png', filename)
-        } catch {
-          this.set({ announcement: currentView.exportFailed })
-        }
-        break
-      }
+      case 'pan-up': this.zoomController?.pan(0, -1); break
+      case 'pan-down': this.zoomController?.pan(0, 1); break
+      case 'toggle-pause': this.togglePause(); break
+      case 'export-csv': void this.export('csv'); break
+      case 'export-svg': void this.export('svg'); break
+      case 'export-png': void this.export('png'); break
       default: break
     }
+  }
+
+  private togglePause() {
+    const view = this.view()
+    const paused = !(view.paused ?? this.state.paused)
+    if (view.paused === undefined) {
+      this.set({ paused })
+      this.announce(view.liveStatusText?.(paused, 0) ?? '')
+    } else {
+      // The owner decides. The change is announced once it is there.
+      this.requestedPause = paused
+    }
+    this.callbacks.onPausedChange?.(paused)
+  }
+
+  private async export(format: ChartExportFormat) {
+    const view = this.view()
+    const filename = `${view.exportFilename}.${format}`
+    const done = await this.save(format, filename, view).catch(() => false)
+    if (this.events.signal.aborted) return
+    this.announce(done ? view.exportDone(format.toUpperCase()) : view.exportFailed, !done)
+    if (done) this.callbacks.onExport?.(format, filename)
+  }
+
+  private async save(format: ChartExportFormat, filename: string, view: ChartShapeView): Promise<boolean> {
+    if (format === 'csv') {
+      const data = view.csv ?? view.table
+      return data !== undefined
+        && downloadChartCsv(data, filename, { locale: exportLocale(view, this.root) }, this.root.ownerDocument).downloaded
+    }
+    const svg = this.plot.querySelector<SVGSVGElement>('svg.chart-image')
+    if (!svg) return false
+    const options = { title: view.imageLabel }
+    return format === 'svg'
+      ? downloadChartSvg(svg, filename, options).downloaded
+      : (await downloadChartPng(svg, filename, options)).downloaded
+  }
+
+  /** A status region stays silent when its text does not change, for example after a second export. */
+  private fresh(text: string) {
+    return text && text === this.state.announcement ? `${text}\u00a0` : text
+  }
+
+  private announce(text: string, failed = false) {
+    this.set({ announcement: this.fresh(text), failed })
   }
 
   private cursor() {
@@ -595,26 +745,86 @@ export class ChartShapeController {
     return cursor !== null && cursor.ownerDocument.activeElement === cursor
   }
 
-  private explore(event: PointerEvent) {
-    if (event.target instanceof Element && event.target.closest('.chart-tooltip, .chart-toolbar')) return
-    const image = this.plot.querySelector<SVGSVGElement>('.chart-image')
-    if (!image) return
-    const box = image.getBoundingClientRect()
-    const currentView = this.view()
-    const vb = currentView.viewBox.split(/\s+/).map(Number)
-    const vbX = vb.length === 4 && Number.isFinite(vb[0]) ? vb[0]! : 0
-    const vbY = vb.length === 4 && Number.isFinite(vb[1]) ? vb[1]! : 0
-    const vbW = vb.length === 4 && Number.isFinite(vb[2]) && vb[2]! > 0 ? vb[2]! : currentView.width
-    const vbH = vb.length === 4 && Number.isFinite(vb[3]) && vb[3]! > 0 ? vb[3]! : currentView.height
-    const scale = Math.min(box.width / vbW, box.height / vbH)
-    if (!(scale > 0)) return
-    const x = vbX + (event.clientX - box.left - (box.width - vbW * scale) / 2) / scale
-    const y = vbY + (event.clientY - box.top - (box.height - vbH * scale) / 2) / scale
-    const index = currentView.indexAt(x, y)
-    if (index === undefined) this.release()
-    else if (index !== null) this.set({ index, active: true })
+  /** The keyboard went to a point: show it, also when it lies outside the zoomed part. */
+  private read(index: number) {
+    this.reading = true
+    this.goTo(index)
+    this.reveal(index)
   }
 
+  private goTo(index: number) {
+    this.sample = this.view().samples?.[index]
+    this.set({ index, active: true })
+  }
+
+  private reveal(index: number) {
+    const place = this.view().position?.(index)
+    const zoom = this.zoomController
+    if (place && zoom && isZoomed(zoom.getViewport())) zoom.setViewport(revealInViewport(zoom.getViewport(), place), 'gesture')
+  }
+
+  /** The current point, or the closest one that the zoomed part shows. */
+  private nearestShown(zoom: ChartZoomViewport): number {
+    const { index } = this.state
+    const view = this.view()
+    if (!view.toolbar.zoomable || !view.position || view.count === 0 || !isZoomed(zoom)) return index
+    const from = view.position(Math.min(index, view.lastIndex))
+    if (isInViewport(zoom, from)) return index
+    let nearest = index
+    let shortest = Infinity
+    for (let candidate = 0; candidate < view.count; candidate++) {
+      const place = view.position(candidate)
+      if (!isInViewport(zoom, place)) continue
+      const distance = Math.hypot((place.x - from.x) * zoom.scaleX, (place.y - from.y) * zoom.scaleY)
+      if (distance < shortest) { shortest = distance; nearest = candidate }
+    }
+    if (nearest !== index) this.sample = view.samples?.[nearest]
+    return nearest
+  }
+
+  /** The point that is being read, as a place in the visible part. */
+  private anchor() {
+    const view = this.view()
+    if (!this.reading || !view.position || view.count === 0) return undefined
+    const { x, y } = view.position(Math.min(this.state.index, view.lastIndex))
+    const { zoom } = this.state
+    return { x: clamp((x - zoom.x) * zoom.scaleX, 0, 1), y: clamp((y - zoom.y) * zoom.scaleY, 0, 1) }
+  }
+
+  /** Where the drawing lies on screen and how large one of its units is. */
+  private drawing() {
+    const box = this.plot.querySelector('.chart-image')?.getBoundingClientRect()
+    const { width, height } = this.view()
+    const scale = box ? Math.min(box.width / width, box.height / height) : 0
+    return box && scale > 0
+      ? { left: box.left + (box.width - width * scale) / 2, top: box.top + (box.height - height * scale) / 2, scale }
+      : undefined
+  }
+
+  private zoomArea() {
+    const drawing = this.drawing()
+    const area = this.view().zoomArea
+    return drawing && area ? {
+      left: drawing.left + area.left * drawing.scale,
+      top: drawing.top + area.top * drawing.scale,
+      width: (area.right - area.left) * drawing.scale,
+      height: (area.bottom - area.top) * drawing.scale,
+    } : undefined
+  }
+
+  private explore(event: PointerEvent) {
+    // The pointer can rest on the readout, for example to read it with a magnifier.
+    if (event.target instanceof Element && event.target.closest('.chart-tooltip')) return
+    if (this.zoomController?.isPinching()) return
+    const drawing = this.drawing()
+    if (!drawing) return
+    this.reading = false
+    const index = this.view().indexAt((event.clientX - drawing.left) / drawing.scale, (event.clientY - drawing.top) / drawing.scale)
+    if (index === undefined) this.release()
+    else if (index !== null) this.goTo(index)
+  }
+
+  /** Stop following the pointer, but keep the readout for keyboard focus. */
   private release() {
     if (!this.focused()) this.set({ active: false })
   }
@@ -626,17 +836,8 @@ export class ChartShapeController {
 
   private set(change: Partial<ChartShapeState>) {
     const next: ChartShapeState = { ...this.state, ...change }
-    if (
-      next.index === this.state.index
-      && next.active === this.state.active
-      && next.width === this.state.width
-      && next.paused === this.state.paused
-      && next.announcement === this.state.announcement
-      && next.zoom.x === this.state.zoom.x
-      && next.zoom.y === this.state.zoom.y
-      && next.zoom.scaleX === this.state.zoom.scaleX
-      && next.zoom.scaleY === this.state.zoom.scaleY
-    ) return
+    const same = (Object.keys(next) as (keyof ChartShapeState)[]).every(key => next[key] === this.state[key])
+    if (same || this.events.signal.aborted) return
     this.state = next
     if (next.active) this.watchDismissal()
     else {
@@ -646,6 +847,7 @@ export class ChartShapeController {
     this.callbacks.onStateChange(next)
   }
 
+  /** While values are visible, Escape or a press elsewhere hides them, also when nothing has focus. */
   private watchDismissal() {
     if (this.stopActive) return
     const events = new AbortController()

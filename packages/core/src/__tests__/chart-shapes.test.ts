@@ -5,6 +5,8 @@ import { gaugeView } from '../gauge.js'
 import { funnelChartView } from '../funnel-chart.js'
 import { squarifyTreemap, treemapView } from '../treemap.js'
 import { LiveChartBuffer, liveChartView, stabilizeLiveDomain } from '../live-chart.js'
+import type { LiveChartOptions } from '../live-chart.js'
+import type { ChartShapeView } from '../chart-shapes-base.js'
 
 describe('histogram', () => {
   it('bins continuous data with automatic, explicit count, and explicit edges rules', () => {
@@ -56,8 +58,12 @@ describe('histogram', () => {
       { x: 0.2, y: 0, scaleX: 2.5, scaleY: 1 },
     )
     expect(full.count).toBe(10)
-    expect(zoomed.count).toBeLessThan(full.count)
-    expect(zoomed.count).toBeGreaterThan(0)
+    // Fewer bars are drawn, but a bin keeps its position, so the reader stays on it.
+    const bars = (view: typeof full) => view.marks[0]!.d.split('Z').length - 1
+    expect([bars(full), bars(zoomed)]).toEqual([10, 4])
+    expect(zoomed.count).toBe(10)
+    expect(zoomed.point(3).title).toBe(full.point(3).title)
+    expect(zoomed.indexAt(zoomed.width - 13, 50)).toBe(5)
   })
 })
 
@@ -103,8 +109,10 @@ describe('scatter chart', () => {
     expect(view.move!(2, 'Home', false)).toBe(0)
 
     const zoomed = scatterChartView(sample, 's1', 600, { x: 0.4, y: 0, scaleX: 2, scaleY: 2 })
-    expect(zoomed.count).toBeLessThan(view.count)
-    expect(zoomed.count).toBeGreaterThan(0)
+    // Points outside are not drawn or hit, and every point keeps its position.
+    const markers = (drawn: typeof view) => drawn.marks.flatMap(mark => mark.d.split('Z')).filter(Boolean).length
+    expect([markers(view), markers(zoomed)]).toEqual([5, 1])
+    expect([0, 1, 2, 3, 4].map(index => zoomed.point(index).title)).toEqual([0, 1, 2, 3, 4].map(index => view.point(index).title))
   })
 
   it('handles empty and single-point datasets without NaN paths', () => {
@@ -249,7 +257,11 @@ describe('treemap', () => {
       600,
       { x: 0.25, y: 0.25, scaleX: 2, scaleY: 2 },
     )
-    expect(zoomed.viewBox).toBe('150 80 300 160')
+    // The middle of the picture is shown twice as large, so the border between the tiles is drawn twice as far out.
+    const border = (view: typeof zoomed) => Number(/^M([\d.]+)/.exec(view.marks.filter(mark => mark.kind === 'tile').at(-1)!.d)![1]) - 5.5
+    const full = treemapView({ label: 'Budget', items: [{ label: 'Cloud', value: 420 }, { label: 'Labs', value: 260 }] }, 't3', 600)
+    expect(zoomed.viewBox).toBe('0 0 600 320')
+    expect(border(zoomed)).toBeCloseTo((border(full) - 150) * 2, -1)
   })
 })
 
@@ -308,10 +320,88 @@ describe('live chart without jumping', () => {
       categories: ['1s', '2s', '3s'],
       series: [{ name: 'API', values: [120, 150, 140] }],
       windowSize: 10,
-    }, 'l1', 600, undefined, small.domain)
+    }, 'l1', 600, undefined, small.memory)
     const leftSmall = Number(/M([\d.]+)/.exec(small.grid[0]!.d)![1])
     const leftLarger = Number(/M([\d.]+)/.exec(larger.grid[0]!.d)![1])
     expect(leftSmall).toBe(leftLarger)
     expect(larger.toolbar.live).toBe(true)
+  })
+
+  const live = (values: number[], options: Partial<LiveChartOptions> = {}): LiveChartOptions => ({
+    label: 'Latency', categories: values.map((_, index) => `t${index}`), series: [{ name: 'API', values }], ...options,
+  })
+  const axis = (view: ChartShapeView) => view.axis.filter(({ key }) => key.startsWith('y-')).map(({ text }) => text)
+
+  it('keeps the axis still for data inside its range, after a resize, and while zoomed', () => {
+    let view = liveChartView(live([2, 6, 9, 11]), 'l', 600)
+    const first = axis(view)
+    for (let step = 0; step < 6; step++) {
+      view = liveChartView(live([3 + step * 0.1, 6, 9, 10]), 'l', 600, undefined, view.memory)
+      expect(axis(view)).toEqual(first)
+    }
+    const { memory } = view
+    expect(liveChartView(live([3.5, 6, 9, 10]), 'l', 300, undefined, memory).memory).toBe(memory)
+    const zoomed = liveChartView(live([3.5, 6, 9, 10], { zoomable: true }), 'l', 600, { x: 0, y: 0, scaleX: 3, scaleY: 1 }, memory)
+    expect(axis(zoomed)).toEqual(first)
+  })
+
+  it('returns to a readable range after a spike has left', () => {
+    let view = liveChartView(live([40, 45, 1000]), 'l', 600)
+    for (let step = 0; step < 80; step++) view = liveChartView(live([40, 45, 41 + (step % 4)]), 'l', 600, undefined, view.memory)
+    expect(Number(axis(view).at(-1))).toBeLessThan(100)
+  })
+
+  it('does not react to the same data drawn again', () => {
+    const spike = liveChartView(live([40, 45, 1000]), 'l', 600)
+    const after = liveChartView(live([40, 45, 42]), 'l', 600, undefined, spike.memory)
+    let again = after
+    for (let step = 0; step < 50; step++) again = liveChartView(live([40, 45, 42]), 'l', 600, undefined, again.memory)
+    expect(again.memory).toBe(after.memory)
+  })
+
+  it('shows the same samples during a pause and the latest ones afterwards', () => {
+    const values = [1, 2, 3]
+    const before = liveChartView(live(values), 'l')
+    values.push(9)
+    const paused = liveChartView(live(values), 'l', 640, undefined, before.memory, true)
+    expect(paused.table!.rows.map(row => row.cells[0])).toEqual(['1', '2', '3'])
+    expect(liveChartView(live(values, { paused: true, pendingCount: 1 }), 'l', 640, undefined, paused.memory).liveStatus)
+      .toBe('Live updates paused, 1 buffered')
+    expect(liveChartView(live(values), 'l', 640, undefined, paused.memory).count).toBe(4)
+  })
+
+  it('draws only the latest samples of a longer series and leaves room for the first ones', () => {
+    const long = liveChartView(live([1, 2, 3, 4, 5], { windowSize: 3 }), 'l')
+    expect(long.table!.rows.map(row => row.header)).toEqual(['t2', 't3', 't4'])
+    const short = liveChartView(live([1, 2]), 'l', 640)
+    expect(short.position!(1).x).toBe(1)
+    expect(Number(/L([\d.]+)/.exec(short.marks[0]!.d)![1])).toBeLessThan(150)
+  })
+
+  it('puts late samples in order, replaces repeated ones, and drops those older than the window', () => {
+    const buffer = new LiveChartBuffer([{ name: 'A' }], { windowSize: 3 })
+    buffer.push('10:01', [1], 1)
+    buffer.push('10:03', [3], 3)
+    buffer.push('10:02', [2], 2)
+    buffer.push('10:03', [33], 3)
+    expect(buffer.snapshot().series[0]!.values).toEqual([1, 2, 33])
+    buffer.push('10:00', [0], 0)
+    expect(buffer.snapshot().categories).toEqual(['10:01', '10:02', '10:03'])
+    buffer.pause()
+    buffer.push('10:05', [5], 5)
+    buffer.push('10:04', [4], 4)
+    buffer.resume()
+    expect(buffer.snapshot().categories).toEqual(['10:03', '10:04', '10:05'])
+  })
+
+  it('limits its memory for any options', () => {
+    const buffer = new LiveChartBuffer([{ name: 'A' }], { windowSize: NaN, maxPending: 10 })
+    for (let index = 0; index < 100; index++) buffer.push(String(index), [index])
+    expect(buffer.snapshot().categories).toHaveLength(30)
+    buffer.pause()
+    for (let index = 100; index < 200; index++) buffer.push(String(index), [index])
+    expect(buffer.pendingCount()).toBe(30)
+    buffer.resume()
+    expect(buffer.snapshot().categories.at(0)).toBe('170')
   })
 })

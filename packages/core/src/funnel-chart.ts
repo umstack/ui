@@ -56,7 +56,7 @@ export function funnelChartView(
     return { index, label: stage.label, value, positive, style: styles[index]! }
   })
   const maxVal = Math.max(0, ...resolved.map(stage => stage.positive))
-  const firstPositive = resolved.find(stage => stage.positive > 0)?.positive ?? 0
+  const first = resolved[0]?.value
   const hasValues = maxVal > 0
 
   const padTop = 10
@@ -76,8 +76,9 @@ export function funnelChartView(
     const stepRatio = index === 0
       ? (stage.positive > 0 ? 1 : undefined)
       : (prev && prev.positive > 0 && stage.value !== undefined && stage.value >= 0 ? stage.positive / prev.positive : undefined)
-    const overallRatio = firstPositive > 0 && stage.value !== undefined && stage.value >= 0
-      ? stage.positive / firstPositive
+    // The column says "of first step", so a first step without a positive value leaves it empty.
+    const overallRatio = first !== undefined && first > 0 && stage.value !== undefined && stage.value >= 0
+      ? stage.positive / first
       : undefined
     const topY = padTop + index * (stageHeight + gap)
     const bottomY = topY + stageHeight
@@ -102,13 +103,16 @@ export function funnelChartView(
       marks,
       keyMarks,
       valueStr,
+      stepRatio,
+      overallRatio,
       stepStr,
       overallStr,
     }
   })
 
   const marks: ChartShapeMark[] = entries.flatMap(entry => entry.marks)
-  const shapeLabels: ChartShapeText[] = hasValues
+  // Names of very thin stages would overlap; the legend and the table still have them.
+  const shapeLabels: ChartShapeText[] = hasValues && stageHeight + gap >= 14
     ? entries.flatMap(entry => {
         const midY = round((entry.topY + entry.bottomY) / 2 + 4)
         const stageText = truncate(entry.label, labelGutter - 16)
@@ -131,9 +135,8 @@ export function funnelChartView(
         type: 'funnel',
         series: 1,
         points: entries.length,
-        ...(hasValues && firstPositive > 0 ? { total: format(firstPositive) } : {}),
+        ...(hasValues && first !== undefined ? { total: format(first) } : {}),
       },
-      'both',
     ),
     width,
     height,
@@ -161,6 +164,10 @@ export function funnelChartView(
         cells: [entry.valueStr, entry.stepStr, entry.overallStr],
       })),
     } : undefined,
+    csv: entries.length ? {
+      columns: [labels.stage, labels.value, labels.conversion, labels.overallShare],
+      rows: entries.map(entry => [entry.label, entry.value, entry.stepRatio, entry.overallRatio]),
+    } : undefined,
     count: hasValues ? entries.length : 0,
     lastIndex: hasValues ? entries.length - 1 : 0,
     point: requested => {
@@ -169,7 +176,11 @@ export function funnelChartView(
       const highlight = entry.d || trapezoidPath(cx, entry.topY, entry.bottomY, Math.max(12, maxBarWidth * 0.2), Math.max(12, maxBarWidth * 0.2))
       return {
         title: entry.label,
-        valueText: `${entry.label}: ${entry.valueStr}, ${labels.conversion} ${entry.stepStr}, ${labels.overallShare} ${entry.overallStr}`,
+        valueText: [
+          `${entry.label}: ${entry.valueStr}`,
+          ...(entry.stepRatio === undefined ? [] : [`${labels.conversion} ${entry.stepStr}`]),
+          ...(entry.overallRatio === undefined ? [] : [`${labels.overallShare} ${entry.overallStr}`]),
+        ].join(', '),
         rows: [
           { key: 'value', label: labels.value, value: entry.valueStr, marks: entry.keyMarks },
           { key: 'step', label: labels.conversion, value: entry.stepStr, marks: [] },

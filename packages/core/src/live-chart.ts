@@ -7,7 +7,7 @@ import {
   shapeIdentities,
   shapeMarkerPath,
 } from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
@@ -39,13 +39,18 @@ export function stabilizeLiveDomain(
   values: readonly ChartValue[],
   options: LiveDomainOptions = {},
 ): [number, number] {
-  const valid = values.filter(isValue)
+  let dataMin = Infinity
+  let dataMax = -Infinity
+  for (const value of values) {
+    if (!isValue(value)) continue
+    dataMin = Math.min(dataMin, value)
+    dataMax = Math.max(dataMax, value)
+  }
+  if (dataMin > dataMax) { dataMin = 0; dataMax = 1 }
   const zero = options.zeroBaseline === true
   const padding = clamp(isValue(options.padding) ? options.padding : 0.15, 0, 1)
   const shrinkRate = clamp(isValue(options.shrinkRate) ? options.shrinkRate : 0.08, 0, 0.5)
 
-  let dataMin = valid.length ? Math.min(...valid) : 0
-  let dataMax = valid.length ? Math.max(...valid) : 1
   if (zero) {
     dataMin = Math.min(0, dataMin)
     dataMax = Math.max(0, dataMax)
@@ -90,35 +95,43 @@ export interface LiveBufferSnapshot {
   pendingCount: number
 }
 
-/** Fixed-window rolling buffer with pause/resume queuing so inspecting live data never jumps. */
+/** A sample waiting in or shown by a `LiveChartBuffer`. */
+interface LiveSample {
+  category: string
+  values: readonly ChartValue[]
+  at?: number
+}
+
+/** Rolling buffer of a fixed size. While it is paused, new samples wait and the shown ones stay. */
 export class LiveChartBuffer {
-  private readonly names: string[]
-  private readonly colors: (ChartSeries['color'])[]
+  private readonly series: readonly Pick<ChartSeries, 'name' | 'color'>[]
   private readonly windowSize: number
   private readonly maxPending: number
-  private categories: string[] = []
-  private columns: ChartValue[][] = []
-  private pending: { category: string; values: readonly ChartValue[] }[] = []
+  private samples: LiveSample[] = []
+  private pending: LiveSample[] = []
   private pausedState = false
 
   constructor(
     series: readonly Pick<ChartSeries, 'name' | 'color'>[],
     options: { windowSize?: number; maxPending?: number } = {},
   ) {
-    this.names = series.map(s => s.name)
-    this.colors = series.map(s => s.color)
-    this.windowSize = clamp(Math.round(options.windowSize ?? 30), 2, 500)
-    this.maxPending = clamp(Math.round(options.maxPending ?? 500), 10, 5000)
-    this.columns = series.map(() => [])
+    const size = (value: number | undefined, fallback: number, min: number, max: number) =>
+      clamp(Math.round(isValue(value) ? value : fallback), min, max)
+    this.series = series.map(({ name, color }) => ({ name, color }))
+    this.windowSize = size(options.windowSize, 30, 2, 500)
+    // Fewer than a window of waiting samples would leave a hole after the pause.
+    this.maxPending = Math.max(this.windowSize, size(options.maxPending, 500, 10, 5000))
   }
 
-  push(category: string, values: readonly ChartValue[]) {
-    if (this.pausedState) {
-      if (this.pending.length >= this.maxPending) this.pending.shift()
-      this.pending.push({ category, values: [...values] })
-      return
-    }
-    this.appendSample(category, values)
+  /**
+   * Add a sample. Pass its time as `at` (any growing number, such as milliseconds) when samples can arrive late or
+   * twice: a late one takes its place, one older than the full window is dropped, and the same time replaces its sample.
+   */
+  push(category: string, values: readonly ChartValue[], at?: number) {
+    const sample: LiveSample = { category, values: [...values], at: isValue(at) ? at : undefined }
+    if (!this.pausedState) return this.append(sample)
+    this.pending.push(sample)
+    if (this.pending.length > this.maxPending) this.pending.shift()
   }
 
   pause() {
@@ -127,7 +140,7 @@ export class LiveChartBuffer {
 
   resume() {
     this.pausedState = false
-    for (const item of this.pending.splice(0)) this.appendSample(item.category, item.values)
+    for (const sample of this.pending.splice(0)) this.append(sample)
   }
 
   togglePause(): boolean {
@@ -145,38 +158,45 @@ export class LiveChartBuffer {
   }
 
   reset() {
-    this.categories = []
-    this.columns = this.names.map(() => [])
+    this.samples = []
     this.pending = []
   }
 
   snapshot(): LiveBufferSnapshot {
     return {
-      categories: [...this.categories],
-      series: this.names.map((name, index) => ({
+      categories: this.samples.map(({ category }) => category),
+      series: this.series.map(({ name, color }, index) => ({
         name,
-        color: this.colors[index],
-        values: [...this.columns[index]!],
+        color,
+        values: this.samples.map(({ values }) => values[index] ?? null),
       })),
       paused: this.pausedState,
       pendingCount: this.pending.length,
     }
   }
 
-  private appendSample(category: string, values: readonly ChartValue[]) {
-    this.categories.push(category)
-    if (this.categories.length > this.windowSize) this.categories.shift()
-    this.columns.forEach((list, index) => {
-      list.push(values[index] ?? null)
-      if (list.length > this.windowSize) list.shift()
-    })
+  private append(sample: LiveSample) {
+    const { at } = sample
+    let index = this.samples.length
+    if (at !== undefined) {
+      while (index > 0 && (this.samples[index - 1]!.at ?? -Infinity) >= at) index--
+      if (this.samples[index]?.at === at) {
+        this.samples[index] = sample
+        return
+      }
+    }
+    this.samples.splice(index, 0, sample)
+    if (this.samples.length > this.windowSize) this.samples.shift()
   }
 }
 
-export interface LiveChartOptions extends ChartShapeOptions {
+export interface LiveChartOptions extends ZoomableChartOptions {
   categories: readonly string[]
   series: readonly ChartSeries[]
-  /** Fixed number of horizontal slots so incoming samples do not stretch the X axis. Defaults to `Math.max(categories.length, 20)`. */
+  /**
+   * Fixed number of horizontal slots, so that new samples do not stretch the X axis. With more samples only the latest
+   * ones are drawn. Defaults to the number of samples, but at least 20.
+   */
   windowSize?: number
   /** Fixed or minimum Y-axis bound for jump-free scaling. */
   yMin?: number
@@ -188,14 +208,47 @@ export interface LiveChartOptions extends ChartShapeOptions {
   shrinkRate?: number
   /** Include zero on the Y axis. Defaults to `false`. */
   zeroBaseline?: boolean
-  /** Controlled pause state for live updates. */
+  /** Controlled pause. A paused chart keeps the samples it shows and continues with the latest data after the pause. */
   paused?: boolean
-  /** Number of buffered samples while paused (shown in status readout). */
+  /** Number of samples that wait during the pause, shown beside the controls. */
   pendingCount?: number
   /** Minimum Y-axis label gutter in pixels so tick label widths never shift the plot. Defaults to `56`. */
   gutterWidth?: number
   /** Height in pixels, 280 by default. */
   height?: number
+}
+
+/** What a live chart carries from one drawing to the next: the samples it shows and the range of its value axis. */
+export interface LiveChartMemory {
+  /** Identifies the data. Drawing the same data again changes nothing, for example after a resize. */
+  key: string
+  domain?: readonly [number, number]
+  categories: readonly string[]
+  series: readonly ChartSeries[]
+}
+
+function remember(options: LiveChartOptions, memory: LiveChartMemory | undefined): LiveChartMemory {
+  const series = options.series ?? []
+  const total = Math.max(options.categories?.length ?? 0, ...series.map(({ values }) => values.length))
+  const start = isValue(options.windowSize) && options.windowSize > 0
+    ? Math.max(0, total - Math.max(2, Math.round(options.windowSize)))
+    : 0
+  const categories = Array.from({ length: total - start }, (_, index) => options.categories?.[start + index] ?? String(start + index + 1))
+  // Copies: the owner may keep pushing into its arrays while the chart is paused.
+  const shown = series.map(({ name, color, values }) => ({ name, color, values: categories.map((_, index) => values[start + index]) }))
+  const { yMin, yMax, domainPadding, zeroBaseline, shrinkRate } = options
+  const key = JSON.stringify([categories, shown, yMin, yMax, domainPadding, zeroBaseline, shrinkRate])
+  if (memory?.key === key) return memory
+  const values = shown.flatMap(item => item.values)
+  return {
+    key,
+    categories,
+    series: shown,
+    // Without any value the axis keeps its range for the next one.
+    domain: values.some(isValue) ? stabilizeLiveDomain(values, {
+      min: yMin, max: yMax, padding: domainPadding, zeroBaseline, shrinkRate, previousDomain: memory?.domain,
+    }) : memory?.domain,
+  }
 }
 
 /** Streaming line chart with stabilized Y domain, fixed gutter width, and pause/resume controls. */
@@ -204,16 +257,18 @@ export function liveChartView(
   id: string,
   measuredWidth?: number,
   zoom: ChartZoomViewport = initialZoomViewport,
-  previousDomain?: readonly [number, number],
+  memory?: LiveChartMemory,
+  paused = false,
 ): ChartShapeView {
   const labels = resolveShapeLabels(options)
   const formats = numberFormats({ label: options.label, locale: options.locale, formatValue: options.formatValue })
   const width = dimension(measuredWidth, 640, 140)
   const height = dimension(options.height, 280, 140)
-  const series = options.series ?? []
-  const totalCount = Math.max(options.categories?.length ?? 0, ...series.map(s => s.values.length))
-  const windowSlots = Math.max(totalCount, dimension(options.windowSize, Math.max(totalCount, 1), 2))
-  const allNames = Array.from({ length: totalCount }, (_, index) => options.categories?.[index] ?? String(index + 1))
+  const isPaused = options.paused ?? paused
+  const current = isPaused && memory ? memory : remember(options, memory)
+  const { series, categories: allNames } = current
+  const totalCount = allNames.length
+  const windowSlots = Math.max(totalCount, dimension(options.windowSize, 20, 2))
   const styles = shapeIdentities(series.map(s => s.color))
 
   // Slice visible window when zoomed along X.
@@ -221,8 +276,8 @@ export function liveChartView(
   let endIndex = totalCount
   if (totalCount > 1 && options.zoomable && isZoomed(zoom)) {
     const [startRatio, endRatio] = zoomVisibleDomain(0, totalCount - 1, zoom.x, zoom.scaleX)
-    startIndex = clamp(Math.floor(startRatio), 0, totalCount - 1)
-    endIndex = clamp(Math.ceil(endRatio) + 1, startIndex + 2, totalCount)
+    startIndex = clamp(Math.floor(Number(startRatio.toFixed(6))), 0, totalCount - 1)
+    endIndex = clamp(Math.ceil(Number(endRatio.toFixed(6))) + 1, startIndex + 2, totalCount)
   }
 
   const names = allNames.slice(startIndex, endIndex)
@@ -236,28 +291,17 @@ export function liveChartView(
     }),
   }))
 
-  const allFlatValues: ChartValue[] = []
   let dataMin = Infinity
   let dataMax = -Infinity
-  for (const row of rows) {
-    for (const v of row.values) {
-      if (v === undefined) continue
-      allFlatValues.push(v)
-      dataMin = Math.min(dataMin, v)
-      dataMax = Math.max(dataMax, v)
+  for (const { values } of series) {
+    for (const value of values) {
+      if (!isValue(value)) continue
+      dataMin = Math.min(dataMin, value)
+      dataMax = Math.max(dataMax, value)
     }
   }
   const hasValues = dataMin <= dataMax
-  const domain = hasValues
-    ? stabilizeLiveDomain(allFlatValues, {
-        min: options.yMin,
-        max: options.yMax,
-        padding: options.domainPadding,
-        zeroBaseline: options.zeroBaseline,
-        shrinkRate: options.shrinkRate,
-        previousDomain,
-      })
-    : [0, 1] as [number, number]
+  const domain = current.domain ?? [0, 1]
 
   const top = 14
   const bottom = height - 28
@@ -345,7 +389,7 @@ export function liveChartView(
     shapeLabels: [],
     legend: rows.length > 0 && hasValues
       ? rows.map((row, index) => {
-          const latest = [...row.values].reverse().find(v => v !== undefined)
+          const latest = [...series[index]!.values].reverse().find(isValue)
           return {
             key: String(index),
             label: row.name,
@@ -367,12 +411,21 @@ export function liveChartView(
         }),
       })),
     } : undefined,
-    domain: [low, high],
-    count: hasValues ? count : 0,
-    lastIndex: hasValues ? count - 1 : 0,
+    csv: rows.length && totalCount ? {
+      columns: [labels.category, ...series.map(s => s.name)],
+      rows: allNames.map((name, index) => [name, ...series.map(s => s.values[index])]),
+    } : undefined,
+    memory: current,
+    paused: options.paused,
+    liveStatus: isPaused ? labels.liveStatus(true, options.pendingCount ?? 0) : undefined,
+    samples: allNames,
+    zoomArea: { left, top, right, bottom },
+    position: index => ({ x: totalCount > 1 ? index / (totalCount - 1) : 0.5, y: 0.5 }),
+    count: hasValues ? totalCount : 0,
+    lastIndex: hasValues ? totalCount - 1 : 0,
     point: requested => {
       if (!hasValues) return emptyShapePoint(labels.empty)
-      const index = clamp(requested, 0, count - 1)
+      const index = clamp(requested - startIndex, 0, count - 1)
       const values = rows.map(row => cell(row.values[index]))
       const px = x(index)
       return {
@@ -391,7 +444,7 @@ export function liveChartView(
     },
     indexAt: px => {
       if (!hasValues || px < 0 || px > width) return undefined
-      return clamp(Math.round((px - left) / Math.max(step, 1)), 0, count - 1)
+      return startIndex + clamp(Math.round((px - left) / step), 0, count - 1)
     },
   }
 }

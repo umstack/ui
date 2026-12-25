@@ -7,7 +7,7 @@ import {
   shapeIdentities,
   shapeMarkerPath,
 } from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView, ShapeIdentity } from './chart-shapes-base.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions, ShapeIdentity } from './chart-shapes-base.js'
 import { initialZoomViewport, isZoomed, zoomVisibleDomain, zoomVisibleYDomain } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
@@ -26,7 +26,7 @@ export interface ScatterSeries {
   color?: ChartColor
 }
 
-export interface ScatterChartOptions extends ChartShapeOptions {
+export interface ScatterChartOptions extends ZoomableChartOptions {
   series: readonly ScatterSeries[]
   /** Horizontal axis title. */
   xLabel?: string
@@ -170,10 +170,17 @@ export function scatterChartView(
     }))
     .sort((a, b) => a.x - b.x || a.y - b.y || a.seriesIndex - b.seriesIndex)
 
-  const visiblePoints = zoomed
-    ? allPoints.filter(p => p.x >= lowX && p.x <= highX && p.y >= lowY && p.y <= highY)
-    : allPoints
-  const activePoints = visiblePoints.length ? visiblePoints : allPoints
+  const isVisible = (p: ResolvedScatterPoint) => !zoomed || (p.x >= lowX && p.x <= highX && p.y >= lowY && p.y <= highY)
+  const visiblePoints = allPoints.filter(isVisible)
+  // Only the topmost of equal points can be seen or pointed at, so its readout names the others.
+  let places: Map<string, number> | undefined
+  const pointsAt = ({ x, y }: ResolvedScatterPoint) => {
+    if (!places) {
+      places = new Map()
+      for (const p of allPoints) places.set(`${p.x} ${p.y}`, (places.get(`${p.x} ${p.y}`) ?? 0) + 1)
+    }
+    return places.get(`${x} ${y}`) ?? 1
+  }
 
   const marks: ChartShapeMark[] = []
   seriesList.forEach((_, seriesIndex) => {
@@ -274,12 +281,25 @@ export function scatterChartView(
         ],
       })),
     } : undefined,
-    count: hasValues ? activePoints.length : 0,
-    lastIndex: hasValues ? activePoints.length - 1 : 0,
+    csv: allPoints.length ? {
+      columns: [labels.item, ...(seriesList.length > 1 ? [labels.series] : []), xAxisTitle, yAxisTitle, ...(hasSize ? [labels.size] : [])],
+      rows: allPoints.map(point => [
+        point.label, ...(seriesList.length > 1 ? [point.seriesName] : []), point.x, point.y, ...(hasSize ? [point.size] : []),
+      ]),
+    } : undefined,
+    zoomArea: { left, top, right, bottom },
+    position: index => {
+      const point = allPoints[clamp(index, 0, allPoints.length - 1)]
+      return point
+        ? { x: (point.x - fullLowX) / (fullHighX - fullLowX || 1), y: (fullHighY - point.y) / (fullHighY - fullLowY || 1) }
+        : { x: 0.5, y: 0.5 }
+    },
+    count: allPoints.length,
+    lastIndex: Math.max(0, allPoints.length - 1),
     point: requested => {
       if (!hasValues) return emptyShapePoint(labels.empty)
-      const index = clamp(requested, 0, activePoints.length - 1)
-      const point = activePoints[index]!
+      const point = allPoints[clamp(requested, 0, allPoints.length - 1)]!
+      const others = pointsAt(point) - 1
       const xText = xFormats.value(point.x)
       const yText = yFormats.value(point.y)
       const sizeText = point.size !== undefined ? baseFormats.value(point.size) : undefined
@@ -288,10 +308,11 @@ export function scatterChartView(
         { key: 'x', label: xAxisTitle, value: xText, marks: seriesList.length > 1 ? [] : keyMarks(point.style) },
         { key: 'y', label: yAxisTitle, value: yText, marks: [] },
         ...(sizeText ? [{ key: 'size', label: labels.size, value: sizeText, marks: [] }] : []),
+        ...(others ? [{ key: 'others', label: labels.overlapping(others), value: '', marks: [] }] : []),
       ]
       return {
         title: point.label,
-        valueText: `${point.label}${seriesList.length > 1 ? ` (${point.seriesName})` : ''}: ${xAxisTitle} ${xText}, ${yAxisTitle} ${yText}${sizeText ? `, ${labels.size} ${sizeText}` : ''}`,
+        valueText: `${point.label}${seriesList.length > 1 ? ` (${point.seriesName})` : ''}: ${xAxisTitle} ${xText}, ${yAxisTitle} ${yText}${sizeText ? `, ${labels.size} ${sizeText}` : ''}${others ? `, ${labels.overlapping(others)}` : ''}`,
         rows,
         highlight: `M${point.px} ${top}V${bottom}M${left} ${point.py}H${right}`,
         marks: [{
@@ -309,7 +330,8 @@ export function scatterChartView(
       if (!hasValues || x < left - 12 || x > right + 12 || y < top - 12 || y > bottom + 12) return undefined
       let bestIndex = -1
       let bestDist = Infinity
-      activePoints.forEach((point, index) => {
+      allPoints.forEach((point, index) => {
+        if (!isVisible(point)) return
         const dist = Math.hypot(point.px - x, point.py - y)
         if (dist < bestDist) {
           bestDist = dist
@@ -320,17 +342,17 @@ export function scatterChartView(
     },
     move: (index, key) => {
       if (!hasValues) return undefined
-      const current = activePoints[clamp(index, 0, activePoints.length - 1)]!
+      const current = allPoints[clamp(index, 0, allPoints.length - 1)]!
       // rtl: the plot is always left to right, so arrows move the way they point.
       switch (key) {
         case 'ArrowLeft': return Math.max(0, index - 1)
-        case 'ArrowRight': return Math.min(activePoints.length - 1, index + 1)
+        case 'ArrowRight': return Math.min(allPoints.length - 1, index + 1)
         case 'ArrowUp':
         case 'ArrowDown': {
           const up = key === 'ArrowUp'
           let best = index
           let bestScore = Infinity
-          activePoints.forEach((candidate, candidateIndex) => {
+          allPoints.forEach((candidate, candidateIndex) => {
             if (candidateIndex === index) return
             const dy = up ? candidate.y - current.y : current.y - candidate.y
             if (dy <= 0) return
@@ -343,7 +365,7 @@ export function scatterChartView(
           return best
         }
         case 'Home': return 0
-        case 'End': return activePoints.length - 1
+        case 'End': return allPoints.length - 1
         default: return undefined
       }
     },

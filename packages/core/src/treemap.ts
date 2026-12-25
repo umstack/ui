@@ -9,8 +9,8 @@ import {
   shapeFrame,
   shapeIdentities,
 } from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView, ShapeIdentity } from './chart-shapes-base.js'
-import { initialZoomViewport, isZoomed, viewBoxForZoom } from './chart-zoom.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions, ShapeIdentity } from './chart-shapes-base.js'
+import { initialZoomViewport, isZoomed } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
 export interface TreemapItem {
@@ -23,7 +23,7 @@ export interface TreemapItem {
   children?: readonly TreemapItem[]
 }
 
-export interface TreemapOptions extends ChartShapeOptions {
+export interface TreemapOptions extends ZoomableChartOptions {
   items: readonly TreemapItem[]
   /** Height in pixels, 320 by default. */
   height?: number
@@ -200,40 +200,63 @@ export function treemapView(
   const textures = new ShapeTextures(safeShapeId(id))
 
   const pad = 4
-  const tiles = squarifyTreemap(leaves, { x: pad, y: pad, width: width - pad * 2, height: height - pad * 2 })
+  const bounds = { x: pad, y: pad, width: width - pad * 2, height: height - pad * 2 }
   const total = leaves.reduce((sum, leaf) => sum + leaf.positive, 0)
+  const groupOf = (leaf: TreemapLeaf) => leaf.group ?? leaf.label
+  const byGroup = new Map<string, TreemapLeaf[]>(groupKeys.map(key => [key, []]))
+  if (hasGroups) for (const leaf of leaves) byGroup.get(groupOf(leaf))!.push(leaf)
+  // Groups are laid out first and their parts inside them, so that a group stays in one piece.
+  const tiles = hasGroups
+    ? squarifyTreemap(groupKeys.map(key => {
+        const sum = byGroup.get(key)!.reduce((value, leaf) => value + leaf.positive, 0)
+        return { key, label: key, value: sum, positive: sum }
+      }), bounds).flatMap(({ leaf, ...area }) => squarifyTreemap(byGroup.get(leaf.key)!, area))
+        .map(tile => ({ ...tile, share: tile.leaf.positive / total }))
+    : squarifyTreemap(leaves, bounds)
+  const { x: originX, y: originY, scaleX, scaleY } = options.zoomable && isZoomed(zoom) ? zoom : initialZoomViewport
   const hasValues = tiles.length > 0
+
+  // A negative or missing value has no share of the whole; zero has an empty one.
+  const shareOf = (leaf: TreemapLeaf) => (leaf.value === undefined || leaf.value < 0 || total <= 0 ? undefined : leaf.positive / total)
 
   const marks: ChartShapeMark[] = []
   const shapeLabels: ChartShapeText[] = []
   const resolvedTiles = tiles.map((tile, index) => {
-    const styleKey = hasGroups ? (tile.leaf.group ?? tile.leaf.label) : tile.leaf.key
+    const styleKey = hasGroups ? groupOf(tile.leaf) : tile.leaf.key
     const style = styleByKey.get(styleKey) ?? { color: '1', shape: 0 }
-    const gap = tile.width > 10 && tile.height > 10 ? 1.5 : 0.5
-    const x = round(tile.x + gap)
-    const y = round(tile.y + gap)
-    const w = round(Math.max(1, tile.width - gap * 2))
-    const h = round(Math.max(1, tile.height - gap * 2))
+    // Zoom enlarges the tiles and not the letters, so small tiles get room for their names.
+    const tileWidth = tile.width * scaleX
+    const tileHeight = tile.height * scaleY
+    const gap = tileWidth > 10 && tileHeight > 10 ? 1.5 : 0.5
+    const x = round(tile.x * scaleX - originX * scaleX * width + gap)
+    const y = round(tile.y * scaleY - originY * scaleY * height + gap)
+    const w = round(Math.max(1, tileWidth - gap * 2))
+    const h = round(Math.max(1, tileHeight - gap * 2))
     const d = rectPath(x, y, w, h, Math.min(4, w / 4, h / 4))
-    marks.push(...textures.fill('tile', `tile-${index}`, style, d))
+    // The part inside the drawing: names and the readout belong there.
+    const left = clamp(x, 0, width)
+    const top = clamp(y, 0, height)
+    const shownWidth = clamp(x + w, 0, width) - left
+    const shownHeight = clamp(y + h, 0, height) - top
+    if (shownWidth > 0 && shownHeight > 0) marks.push(...textures.fill('tile', `tile-${index}`, style, d))
 
     const valueStr = format(tile.leaf.positive)
     const shareStr = percent.format(tile.share)
-    if (w >= 52 && h >= 26) {
+    if (shownWidth >= 52 && shownHeight >= 26) {
       shapeLabels.push({
         key: `label-${index}`,
-        x: round(x + 8),
-        y: round(y + 18),
-        text: truncate(tile.leaf.label, w - 16),
+        x: round(left + 8),
+        y: round(top + 18),
+        text: truncate(tile.leaf.label, shownWidth - 16),
         anchor: 'start',
         role: 'tile',
       })
-      if (h >= 42) {
+      if (shownHeight >= 42) {
         shapeLabels.push({
           key: `sub-${index}`,
-          x: round(x + 8),
-          y: round(y + 34),
-          text: truncate(`${valueStr} (${shareStr})`, w - 16),
+          x: round(left + 8),
+          y: round(top + 34),
+          text: truncate(`${valueStr} (${shareStr})`, shownWidth - 16),
           anchor: 'start',
           role: 'tile-sub',
         })
@@ -245,6 +268,8 @@ export function treemapView(
       y,
       w,
       h,
+      top,
+      center: left + shownWidth / 2,
       cx: x + w / 2,
       cy: y + h / 2,
       d,
@@ -258,7 +283,7 @@ export function treemapView(
   const legend = hasValues
     ? (hasGroups
         ? groupKeys.map((groupName, index) => {
-            const groupTotal = leaves.filter(leaf => (leaf.group ?? leaf.label) === groupName).reduce((sum, l) => sum + l.positive, 0)
+            const groupTotal = byGroup.get(groupName)!.reduce((sum, l) => sum + l.positive, 0)
             return {
               key: `group-${index}`,
               label: groupName,
@@ -273,10 +298,6 @@ export function treemapView(
             marks: tile.keyMarks,
           })))
     : []
-
-  const vb = options.zoomable && isZoomed(zoom)
-    ? viewBoxForZoom(width, height, zoom).viewBox
-    : `0 0 ${width} ${height}`
 
   return {
     ...shapeFrame(
@@ -293,7 +314,7 @@ export function treemapView(
     ),
     width,
     height,
-    viewBox: vb,
+    viewBox: `0 0 ${width} ${height}`,
     patterns: textures.patterns,
     grid: [],
     axis: [],
@@ -308,7 +329,8 @@ export function treemapView(
         : [labels.item, labels.value, labels.share],
       rows: leaves.map(leaf => {
         const valueStr = leaf.value === undefined ? labels.missing : format(leaf.value)
-        const shareStr = leaf.positive > 0 && total > 0 ? percent.format(leaf.positive / total) : '–'
+        const share = shareOf(leaf)
+        const shareStr = share === undefined ? '–' : percent.format(share)
         return {
           key: leaf.key,
           header: leaf.label,
@@ -316,6 +338,15 @@ export function treemapView(
         }
       }),
     } : undefined,
+    csv: leaves.length ? {
+      columns: hasGroups ? [labels.item, labels.group, labels.value, labels.share] : [labels.item, labels.value, labels.share],
+      rows: leaves.map(leaf => [leaf.label, ...(hasGroups ? [leaf.group] : []), leaf.value ?? null, shareOf(leaf) ?? null]),
+    } : undefined,
+    zoomArea: { left: 0, top: 0, right: width, bottom: height },
+    position: index => {
+      const tile = tiles[clamp(index, 0, tiles.length - 1)]
+      return tile ? { x: (tile.x + tile.width / 2) / width, y: (tile.y + tile.height / 2) / height } : { x: 0.5, y: 0.5 }
+    },
     count: hasValues ? resolvedTiles.length : 0,
     lastIndex: hasValues ? resolvedTiles.length - 1 : 0,
     point: requested => {
@@ -331,9 +362,9 @@ export function treemapView(
         ],
         highlight: '',
         marks: [{ key: 'outline', kind: 'outline', color: tile.style.color, d: tile.d }],
-        left: `${round((clamp(tile.cx, 0, width) / width) * 100)}%`,
-        top: `${round((clamp(tile.y, 0, height - 48) / height) * 100)}%`,
-        side: tile.cx > width / 2 ? 'start' : 'end',
+        left: `${round((tile.center / width) * 100)}%`,
+        top: `${round((clamp(tile.top, 0, height - 48) / height) * 100)}%`,
+        side: tile.center > width / 2 ? 'start' : 'end',
       }
     },
     indexAt: (x, y) => {

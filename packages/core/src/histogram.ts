@@ -8,8 +8,8 @@ import {
   safeShapeId,
   shapeFrame,
 } from './chart-shapes-base.js'
-import type { ChartShapeMark, ChartShapeOptions, ChartShapeText, ChartShapeView } from './chart-shapes-base.js'
-import { initialZoomViewport, isZoomed, zoomVisibleDomain } from './chart-zoom.js'
+import type { ChartShapeMark, ChartShapeText, ChartShapeView, ZoomableChartOptions } from './chart-shapes-base.js'
+import { initialZoomViewport, isZoomed, zoomVisibleItems } from './chart-zoom.js'
 import type { ChartZoomViewport } from './chart-zoom.js'
 
 export type HistogramBinRule = number | 'auto' | 'sturges' | 'fd' | 'scott'
@@ -23,10 +23,10 @@ export interface HistogramBin {
   label: string
 }
 
-export interface HistogramOptions extends ChartShapeOptions {
+export interface HistogramOptions extends ZoomableChartOptions {
   /** Raw numeric observations. `null`, `undefined`, and non-finite values are counted as missing. */
   values: readonly ChartValue[]
-  /** Number of bins or automatic binning rule. Defaults to `'auto'` (Freedman–Diaconis with Sturges fallback). */
+  /** Number of bins (1 to 100) or automatic binning rule. Defaults to `'auto'` (Freedman–Diaconis with Sturges fallback). */
   bins?: HistogramBinRule
   /** Explicit sorted bin boundaries; overrides `bins`, `min`, and `max`. */
   binEdges?: readonly number[]
@@ -53,8 +53,9 @@ function quantile(sorted: readonly number[], p: number): number {
 
 function chooseBinCount(sorted: readonly number[], low: number, high: number, rule: HistogramBinRule): number {
   const n = sorted.length
-  if (n <= 1 || high <= low) return 1
+  if (high <= low) return 1
   if (typeof rule === 'number' && Number.isFinite(rule) && rule >= 1) return clamp(Math.round(rule), 1, 100)
+  if (n <= 1) return 1
   const sturges = Math.max(1, Math.ceil(Math.log2(n) + 1))
   if (rule === 'sturges') return clamp(sturges, 1, 60)
   const span = high - low
@@ -76,10 +77,10 @@ function chooseBinCount(sorted: readonly number[], low: number, high: number, ru
 export function computeHistogramBins(
   values: readonly ChartValue[],
   options: Pick<HistogramOptions, 'bins' | 'binEdges' | 'min' | 'max' | 'locale' | 'formatValue' | 'labels'> = {},
-): { bins: HistogramBin[]; validCount: number; missingCount: number; min?: number; max?: number; mean?: number } {
+): { bins: HistogramBin[]; validCount: number; missingCount: number; outsideCount: number; min?: number; max?: number; mean?: number } {
   const valid = (values ?? []).filter(isValue)
   const missingCount = (values?.length ?? 0) - valid.length
-  if (valid.length === 0) return { bins: [], validCount: 0, missingCount }
+  if (valid.length === 0) return { bins: [], validCount: 0, missingCount, outsideCount: 0 }
 
   const sorted = [...valid].sort((a, b) => a - b)
   const dataMin = sorted[0]!
@@ -103,36 +104,41 @@ export function computeHistogramBins(
         bins: [{ from: low, to: high, count: valid.length, share: 1, density: 1, label: only }],
         validCount: valid.length,
         missingCount,
+        outsideCount: 0,
         min: dataMin,
         max: dataMax,
         mean,
       }
     }
     const count = chooseBinCount(sorted, low, high, options.bins ?? 'auto')
-    const step = (high - low) / count
-    edges = Array.from({ length: count + 1 }, (_, index) => (index === count ? high : low + step * index))
+    // Dividing first keeps an extreme span finite.
+    const step = high / count - low / count
+    // Without rounding, a border meant to be 0.3 becomes 0.30000000000000004, and the value 0.3 lands one bin too low.
+    const rounded = step > Math.max(Math.abs(low), Math.abs(high)) * 1e-9
+    edges = Array.from({ length: count + 1 }, (_, index) => {
+      if (index === 0) return low
+      if (index === count) return high
+      const edge = low + step * index
+      return rounded ? Number(edge.toPrecision(12)) : edge
+    })
   }
 
   const counts = new Array<number>(edges.length - 1).fill(0)
   const firstEdge = edges[0]!
   const lastEdge = edges.at(-1)!
+  let bin = 0
   for (const value of sorted) {
     if (value < firstEdge || value > lastEdge) continue
-    let placed = false
-    for (let index = 0; index < counts.length; index++) {
-      const from = edges[index]!
-      const to = edges[index + 1]!
-      const isLast = index === counts.length - 1
-      if (value >= from && (isLast ? value <= to : value < to)) {
-        counts[index]! += 1
-        placed = true
-        break
-      }
-    }
-    if (!placed && value === lastEdge) counts[counts.length - 1]! += 1
+    // A bin holds its lower border; the last one holds both. Values are sorted, so the bin only moves forward.
+    while (bin < counts.length - 1 && value >= edges[bin + 1]!) bin++
+    counts[bin]! += 1
   }
 
-  const totalInBins = counts.reduce((sum, count) => sum + count, 0) || valid.length
+  const totalInBins = counts.reduce((sum, count) => sum + count, 0)
+  // Enough decimals to tell neighboring borders apart, and no more.
+  const narrowest = Math.min(...counts.map((_, index) => edges[index + 1]! - edges[index]!))
+  const digits = clamp(2 - Math.floor(Math.log10(narrowest)), 0, 12)
+  const border = (value: number) => format(Number(value.toFixed(Number.isFinite(digits) ? digits : 0)))
   const bins: HistogramBin[] = counts.map((count, index) => {
     const from = edges[index]!
     const to = edges[index + 1]!
@@ -144,11 +150,11 @@ export function computeHistogramBins(
       count,
       share,
       density: share / width,
-      label: labels.range(format(Number(from.toPrecision(6))), format(Number(to.toPrecision(6)))),
+      label: labels.range(border(from), border(to)),
     }
   })
 
-  return { bins, validCount: valid.length, missingCount, min: dataMin, max: dataMax, mean }
+  return { bins, validCount: valid.length, missingCount, outsideCount: valid.length - totalInBins, min: dataMin, max: dataMax, mean }
 }
 
 /** Distribution of continuous values grouped into bins. */
@@ -165,15 +171,16 @@ export function histogramView(
   const height = dimension(options.height, 280, 120)
   const color = singleColor(options.color)
   const showDensity = options.density === true
-  const { bins: allBins, validCount, missingCount, min, max, mean } = computeHistogramBins(options.values, options)
+  const { bins: allBins, validCount, missingCount, outsideCount, min, max, mean } = computeHistogramBins(options.values, options)
   const hasValues = allBins.length > 0
 
   let bins = allBins
+  // Positions count from the first bin of all, so a zoom never moves the reader to another bin.
+  let offset = 0
   if (hasValues && options.zoomable && isZoomed(zoom) && allBins.length > 1) {
-    const [startRatio, endRatio] = zoomVisibleDomain(0, allBins.length, zoom.x, zoom.scaleX)
-    const startIndex = clamp(Math.floor(startRatio), 0, allBins.length - 1)
-    const endIndex = clamp(Math.ceil(endRatio), startIndex + 1, allBins.length)
-    bins = allBins.slice(startIndex, endIndex)
+    const [start, end] = zoomVisibleItems(allBins.length, zoom.x, zoom.scaleX)
+    offset = start
+    bins = allBins.slice(start, end)
   }
 
   const metrics = bins.map(bin => (showDensity ? bin.density : bin.count))
@@ -193,7 +200,6 @@ export function histogramView(
   const barWidth = Math.max(1, step - gap)
 
   const textures = new ShapeTextures(safeShapeId(id))
-  // Shape 1 adds a subtle diagonal hatch option when paired with forced-colors/color identity; slot 0 stays clean solid + outline.
   const barStyle = { color, shape: 0 }
   const barPaths = bins.flatMap((bin, index) => {
     const metric = showDensity ? bin.density : bin.count
@@ -215,7 +221,8 @@ export function histogramView(
       {
         type: 'histogram',
         series: 1,
-        points: validCount,
+        points: validCount - outsideCount,
+        outside: outsideCount,
         bins: allBins.length,
         missing: missingCount,
         ...(min !== undefined && max !== undefined ? { min: formats.value(min), max: formats.value(max) } : {}),
@@ -257,12 +264,18 @@ export function histogramView(
           : [formats.value(bin.count), percent.format(bin.share)],
       })),
     } : undefined,
-    count: hasValues ? bins.length : 0,
-    lastIndex: hasValues ? bins.length - 1 : 0,
+    csv: allBins.length ? {
+      columns: [labels.bin, labels.count, labels.share, ...(showDensity ? [labels.density] : [])],
+      rows: allBins.map(bin => [bin.label, bin.count, bin.share, ...(showDensity ? [bin.density] : [])]),
+    } : undefined,
+    zoomArea: { left, top, right, bottom },
+    position: index => ({ x: (index + 0.5) / Math.max(1, allBins.length), y: 0.5 }),
+    count: allBins.length,
+    lastIndex: Math.max(0, allBins.length - 1),
     point: requested => {
       if (!hasValues) return emptyShapePoint(labels.empty)
-      const index = clamp(requested, 0, bins.length - 1)
-      const bin = bins[index]!
+      const bin = allBins[clamp(requested, 0, allBins.length - 1)]!
+      const index = clamp(requested - offset, 0, bins.length - 1)
       const countText = formats.value(bin.count)
       const shareText = percent.format(bin.share)
       const xCenter = left + step * (index + 0.5)
@@ -285,7 +298,7 @@ export function histogramView(
     },
     indexAt: x => {
       if (!hasValues || x < 0 || x > width) return undefined
-      return clamp(Math.floor((x - left) / step), 0, bins.length - 1)
+      return offset + clamp(Math.floor((x - left) / step), 0, bins.length - 1)
     },
   }
 }
