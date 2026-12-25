@@ -44,7 +44,10 @@ before it is combined.
 | 3 | docs-site | 743-750 | |
 | 3 | browser-features | 685-694 | |
 
-Wave 3 starts after waves 1 and 2 are combined, because it uses or checks their components.
+On 25 December the owner then said: "Run all umstack at once". All 27 groups run at the same time, so the waves are now
+only the order in which finished groups are combined. A group of wave 3 works with the components that exist when it
+starts and writes checks, guides and lists that pick up new components by themselves. After waves 1 and 2 are combined it
+gets a second, short pass over the new components.
 
 ## Limits
 
