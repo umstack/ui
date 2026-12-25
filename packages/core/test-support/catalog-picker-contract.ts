@@ -15,7 +15,6 @@ export interface CatalogPickerMount<TOptions extends CatalogPickerOptions = Cata
 
 export interface CatalogPickerDomainSpec<TOptions extends CatalogPickerOptions = CatalogPickerOptions> {
   componentName: string
-  prefix: string
   initialValue: string
   pickValue: string
   searchQuery: string

@@ -273,7 +273,7 @@ export function filterBuilderContract(
     if (options.controlled !== false) {
       it('keeps the caret while a controlled owner accepts typing, and restores the text when it refuses', async () => {
         let accept = true
-        let accepted: void | Promise<void>
+        let accepted: void | Promise<void> = undefined
         const props: Partial<FilterBuilderContractProps> = { value: sample(), defaultValue: undefined }
         const { all, control }: Awaited<ReturnType<typeof start>> = await start({ ...props, onValueChange: next => { if (accept) accepted = view!.update({ ...all, value: next }) } })
         const input = control('a', 'value')

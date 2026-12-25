@@ -57,7 +57,7 @@ function applyProps(el: HTMLElement, next: Record<string, unknown>, prev: Record
   for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
     const val = next[key]
     if (key.startsWith('on')) continue
-    if (key === 'items' || key === 'fields' || key === 'labels' || key === 'emojis' || key === 'recent' || key === 'now') {
+    if (key === 'items' || key === 'loadItems' || key === 'fields' || key === 'labels' || key === 'emojis' || key === 'recent' || key === 'now') {
       ;(el as unknown as Record<string, unknown>)[key] = val
       continue
     }
@@ -115,9 +115,32 @@ countryPickerContract('Web', mountWeb('um-country-picker'), { controlled: false 
 languagePickerContract('Web', mountWeb('um-language-picker'), { controlled: false })
 timeZonePickerContract('Web', mountWeb('um-time-zone-picker'), { controlled: false })
 currencyPickerContract('Web', mountWeb('um-currency-picker'), { controlled: false })
-mentionFieldContract('Web', mountWeb('um-mention-field'))
+mentionFieldContract('Web', mountWeb('um-mention-field'), { controlled: false })
 filterBuilderContract('Web', mountWeb('um-filter-builder'), { controlled: false })
 emojiPickerContract('Web', mountWeb('um-emoji-picker'))
+
+it('goes on after a text is assigned to MentionField, and reads its triggers from attributes', async () => {
+  const form = document.createElement('form')
+  form.innerHTML = '<um-mention-field name="note" triggers="@ #" allow-spaces></um-mention-field>'
+  document.body.append(form)
+  const field = form.querySelector<UmMentionField>('um-mention-field')!
+  field.items = [{ value: 'olena', label: 'Olena Koval', trigger: '@' }, { value: 'exams', label: 'Winter exams', trigger: '#' }]
+  field.value = 'About '
+  const textarea = form.querySelector('textarea')!
+  const type = (text: string) => {
+    textarea.value = text
+    textarea.setSelectionRange(text.length, text.length)
+    textarea.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+  expect(new FormData(form).get('note')).toBe('About ')
+  type('About #winter e')
+  form.querySelector<HTMLElement>('.mention-field-option')!.click()
+  expect(field.value).toBe('About #exams ')
+  type('About #exams and @')
+  expect([field.value, form.querySelector('.mention-field-option-label')!.textContent]).toEqual(['About #exams and @', 'Olena Koval'])
+  field.value = ''
+  expect(textarea.value).toBe('')
+})
 
 it('keeps one DOM tree and one listener set when moving a picker across forms', () => {
   const [first, second] = [document.createElement('form'), document.createElement('form')]

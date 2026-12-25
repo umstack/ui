@@ -113,11 +113,12 @@
     overscroll-behavior: contain;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
 
-    &:popover-open {
-      display: flex;
-      flex-direction: column;
-      gap: 0.125rem;
-    }
+  }
+
+  .mention-field-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
   }
 
   .mention-field-option {

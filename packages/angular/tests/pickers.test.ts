@@ -105,7 +105,7 @@ Component({
         }
         @case ('mention') {
           <um-mention-field
-            [value]="mention().value" [defaultValue]="mention().defaultValue" [items]="mention().items"
+            [value]="mention().value" [defaultValue]="mention().defaultValue" [items]="mention().items" [loadItems]="mention().loadItems"
             [trigger]="mention().trigger" [locale]="mention().locale" [required]="mention().required"
             [disabled]="mention().disabled" [readOnly]="mention().readOnly" [name]="mention().name"
             [mentionsName]="mention().mentionsName" [label]="mention().label" [placeholder]="mention().placeholder"

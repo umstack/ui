@@ -72,8 +72,8 @@ onUnmounted(() => disconnect())
         role="combobox"
         aria-autocomplete="list"
         aria-haspopup="listbox"
-        :aria-expanded="view.open"
-        :aria-controls="`${id}-popup`"
+        :aria-expanded="view.expanded"
+        :aria-controls="`${id}-list`"
         :aria-activedescendant="view.activeId"
         :aria-label="view.inputLabel"
         :aria-labelledby="view.inputLabelledby"
@@ -82,8 +82,8 @@ onUnmounted(() => disconnect())
         :aria-required="view.behavior === 'aria' && required ? 'true' : undefined"
       />
     </div>
-    <div :id="`${id}-popup`" class="mention-field-popup" popover="manual" role="listbox" :aria-label="view.labels.suggestions" :hidden="!view.open">
-      <template v-if="view.entries.length > 0">
+    <div :id="`${id}-popup`" class="mention-field-popup" popover="manual" :hidden="!view.open">
+      <div :id="`${id}-list`" class="mention-field-list" role="listbox" :aria-label="view.labels.suggestions" :hidden="!view.expanded">
         <div
           v-for="entry in view.entries"
           :key="entry.value"
@@ -101,8 +101,8 @@ onUnmounted(() => disconnect())
           </span>
           <span class="mention-field-option-handle" dir="ltr">{{ entry.handleText }}</span>
         </div>
-      </template>
-      <p v-else class="mention-field-empty">{{ view.labels.empty }}</p>
+      </div>
+      <p class="mention-field-empty" :hidden="!view.message">{{ view.message }}</p>
     </div>
     <input type="hidden" class="mention-field-mentions" :name="mentionsName" :value="view.mentionsJson" :disabled="disabled" />
     <p v-if="description" :id="`${id}-description`" class="mention-field-description">{{ description }}</p>

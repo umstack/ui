@@ -6,7 +6,7 @@
   import '@umstack/core/css/mention-field'
 
   let {
-    value, defaultValue, items, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
+    value, defaultValue, items, loadItems, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
     placeholder, required, disabled, readOnly, label, description, errorMessage,
     validationBehavior, labels, variant = 'flat', size = 'md', radius, fullWidth = true,
     name, mentionsName, onValueChange, onSelect, class: className,
@@ -16,7 +16,7 @@
   const componentId = $props.id()
   const id = `${componentId}-mention-field`
   const options = $derived<MentionFieldOptions>({
-    value, defaultValue, items, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
+    value, defaultValue, items, loadItems, trigger, triggers, maxSuggestions, allowSpaces, rows, locale,
     placeholder, required, disabled, readOnly, label, description, errorMessage,
     validationBehavior, labels, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,
@@ -72,8 +72,8 @@
       role="combobox"
       aria-autocomplete="list"
       aria-haspopup="listbox"
-      aria-expanded={view.open}
-      aria-controls={`${id}-popup`}
+      aria-expanded={view.expanded}
+      aria-controls={`${id}-list`}
       aria-activedescendant={view.activeId}
       aria-label={view.inputLabel}
       aria-labelledby={view.inputLabelledby}
@@ -82,8 +82,8 @@
       aria-required={view.behavior === 'aria' && required ? 'true' : undefined}
     ></textarea>
   </div>
-  <div id={`${id}-popup`} class="mention-field-popup" popover="manual" role="listbox" aria-label={view.labels.suggestions} hidden={!view.open}>
-    {#if view.entries.length > 0}
+  <div id={`${id}-popup`} class="mention-field-popup" popover="manual" hidden={!view.open}>
+    <div id={`${id}-list`} class="mention-field-list" role="listbox" aria-label={view.labels.suggestions} hidden={!view.expanded}>
       {#each view.entries as entry (entry.value)}
         <div
           id={entry.id}
@@ -103,9 +103,8 @@
           <span class="mention-field-option-handle" dir="ltr">{entry.handleText}</span>
         </div>
       {/each}
-    {:else}
-      <p class="mention-field-empty">{view.labels.empty}</p>
-    {/if}
+    </div>
+    <p class="mention-field-empty" hidden={!view.message}>{view.message}</p>
   </div>
   <input type="hidden" class="mention-field-mentions" name={mentionsName} value={view.mentionsJson} {disabled} />
   {#if description}

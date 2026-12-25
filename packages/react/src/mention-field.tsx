@@ -98,8 +98,8 @@ export function MentionField({
           role="combobox"
           aria-autocomplete="list"
           aria-haspopup="listbox"
-          aria-expanded={view.open}
-          aria-controls={`${id}-popup`}
+          aria-expanded={view.expanded}
+          aria-controls={`${id}-list`}
           aria-activedescendant={view.activeId}
           aria-label={view.inputLabel}
           aria-labelledby={view.inputLabelledby}
@@ -108,27 +108,28 @@ export function MentionField({
           aria-required={(view.behavior === 'aria' && field.required) || undefined}
         />
       </div>
-      <div id={`${id}-popup`} className="mention-field-popup" popover="manual" role="listbox" aria-label={view.labels.suggestions} hidden={!view.open}>
-        {view.entries.length > 0 ? view.entries.map(entry => (
-          <div
-            key={entry.value}
-            id={entry.id}
-            className="mention-field-option"
-            role="option"
-            aria-selected={entry.active}
-            aria-disabled={entry.disabled || undefined}
-            data-value={entry.value}
-            data-active={entry.active ? 'true' : undefined}
-          >
-            <span className="mention-field-option-main">
-              <span className="mention-field-option-label">{entry.label}</span>
-              {entry.description && <span className="mention-field-option-description">{entry.description}</span>}
-            </span>
-            <span className="mention-field-option-handle" dir="ltr">{entry.handleText}</span>
-          </div>
-        )) : (
-          <p className="mention-field-empty">{view.labels.empty}</p>
-        )}
+      <div id={`${id}-popup`} className="mention-field-popup" popover="manual" hidden={!view.open}>
+        <div id={`${id}-list`} className="mention-field-list" role="listbox" aria-label={view.labels.suggestions} hidden={!view.expanded}>
+          {view.entries.map(entry => (
+            <div
+              key={entry.value}
+              id={entry.id}
+              className="mention-field-option"
+              role="option"
+              aria-selected={entry.active}
+              aria-disabled={entry.disabled || undefined}
+              data-value={entry.value}
+              data-active={entry.active ? 'true' : undefined}
+            >
+              <span className="mention-field-option-main">
+                <span className="mention-field-option-label">{entry.label}</span>
+                {entry.description && <span className="mention-field-option-description">{entry.description}</span>}
+              </span>
+              <span className="mention-field-option-handle" dir="ltr">{entry.handleText}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mention-field-empty" hidden={!view.message}>{view.message}</p>
       </div>
       <input type="hidden" className="mention-field-mentions" name={mentionsName} defaultValue={view.mentionsJson} disabled={field.disabled} />
       {field.description && <p id={`${id}-description`} className="mention-field-description">{field.description}</p>}

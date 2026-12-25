@@ -63,8 +63,8 @@ let nextMentionFieldId = 0
           role="combobox"
           aria-autocomplete="list"
           aria-haspopup="listbox"
-          [attr.aria-expanded]="view().open"
-          [attr.aria-controls]="id + '-popup'"
+          [attr.aria-expanded]="view().expanded"
+          [attr.aria-controls]="id + '-list'"
           [attr.aria-activedescendant]="view().activeId ?? null"
           [attr.aria-label]="view().inputLabel ?? null"
           [attr.aria-labelledby]="view().inputLabelledby ?? null"
@@ -73,8 +73,8 @@ let nextMentionFieldId = 0
           [attr.aria-required]="view().behavior === 'aria' && required() ? 'true' : null"
         ></textarea>
       </div>
-      <div [id]="id + '-popup'" class="mention-field-popup" popover="manual" role="listbox" [attr.aria-label]="view().labels.suggestions" [hidden]="!view().open">
-        @if (view().entries.length > 0) {
+      <div [id]="id + '-popup'" class="mention-field-popup" popover="manual" [hidden]="!view().open">
+        <div [id]="id + '-list'" class="mention-field-list" role="listbox" [attr.aria-label]="view().labels.suggestions" [hidden]="!view().expanded">
           @for (entry of view().entries; track entry.value) {
             <div
               [id]="entry.id"
@@ -94,9 +94,8 @@ let nextMentionFieldId = 0
               <span class="mention-field-option-handle" dir="ltr">{{ entry.handleText }}</span>
             </div>
           }
-        } @else {
-          <p class="mention-field-empty">{{ view().labels.empty }}</p>
-        }
+        </div>
+        <p class="mention-field-empty" [hidden]="!view().message">{{ view().message }}</p>
       </div>
       <input type="hidden" class="mention-field-mentions" [attr.name]="mentionsName() ?? null" [value]="view().mentionsJson" [disabled]="!!disabled()" />
       @if (description()) {
@@ -111,6 +110,7 @@ export class UmMentionField {
   readonly value = input<string | undefined>(undefined)
   readonly defaultValue = input<string | undefined>(undefined)
   readonly items = input<readonly MentionItem[] | undefined>(undefined)
+  readonly loadItems = input<MentionFieldOptions['loadItems']>(undefined)
   readonly trigger = input<string | undefined>(undefined)
   readonly triggers = input<readonly string[] | undefined>(undefined)
   readonly maxSuggestions = input<number | undefined>(undefined)
@@ -153,6 +153,7 @@ export class UmMentionField {
       value: this.value(),
       defaultValue: this.defaultValue(),
       items: this.items(),
+      loadItems: this.loadItems(),
       trigger: this.trigger(),
       triggers: this.triggers(),
       maxSuggestions: this.maxSuggestions(),

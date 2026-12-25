@@ -1,5 +1,5 @@
 import { connectMentionField, MentionFieldState, syncMentionField } from '@umstack/core'
-import type { MentionFieldLabels, MentionFieldOptions, MentionItem, ValidationBehavior } from '@umstack/core'
+import type { MentionEntry, MentionFieldLabels, MentionFieldOptions, MentionItem, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/mention-field'
 
 export type { MentionFieldLabels, MentionFieldOptions, MentionItem, MentionMatch } from '@umstack/core'
@@ -19,7 +19,7 @@ function parseJsonItems(raw: string | null): MentionItem[] | undefined {
 /** Textarea with `@` mention suggestions. Fires `um-value-change` and `um-select`. */
 export class UmMentionField extends HTMLElement {
   static observedAttributes = [
-    'value', 'default-value', 'items', 'trigger', 'max-suggestions', 'rows', 'locale',
+    'value', 'default-value', 'items', 'trigger', 'triggers', 'allow-spaces', 'max-suggestions', 'rows', 'locale',
     'name', 'mentions-name', 'label', 'placeholder', 'description', 'error-message',
     'required', 'disabled', 'readonly', 'validation-behavior', 'variant', 'size', 'radius', 'full-width',
     'aria-label', 'aria-labelledby', 'aria-describedby',
@@ -31,7 +31,10 @@ export class UmMentionField extends HTMLElement {
   private disconnectBinding: (() => void) | undefined
   private itemList: readonly MentionItem[] | undefined
   private customLabels: Partial<MentionFieldLabels> | undefined
-  private controlledValue: string | undefined
+  private loader: MentionFieldOptions['loadItems']
+  private assignedValue: string | undefined
+  /** What a form reset returns to without `default-value`. */
+  private initialValue: string | undefined
 
   constructor() {
     super()
@@ -39,15 +42,24 @@ export class UmMentionField extends HTMLElement {
     this.fieldId = `um-mf-${uid}`
   }
 
-  get value(): string { return this.state?.value ?? this.controlledValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
+  /** Current text. Assigning one replaces what the user typed and fires no event. */
+  get value(): string { return this.state?.value ?? this.assignedValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
   set value(next: string) {
-    this.controlledValue = next
+    this.assignedValue = next
+    this.state?.setValue(next)
     this.syncView()
   }
 
   get items(): readonly MentionItem[] { return this.itemList ?? parseJsonItems(this.getAttribute('items')) ?? [] }
   set items(next: readonly MentionItem[]) {
     this.itemList = next
+    this.syncView()
+  }
+
+  /** Loads people from a server for the text after the trigger. */
+  get loadItems(): MentionFieldOptions['loadItems'] { return this.loader }
+  set loadItems(next: MentionFieldOptions['loadItems']) {
+    this.loader = next
     this.syncView()
   }
 
@@ -60,14 +72,15 @@ export class UmMentionField extends HTMLElement {
   private options(): MentionFieldOptions {
     const rawBehavior = this.getAttribute('validation-behavior')
     const validationBehavior: ValidationBehavior | undefined = rawBehavior === 'aria' || rawBehavior === 'native' ? rawBehavior : undefined
-    const attrValue = this.getAttribute('value')
     const rowsAttr = this.getAttribute('rows')
     const maxAttr = this.getAttribute('max-suggestions')
     return {
-      value: this.controlledValue !== undefined ? this.controlledValue : (attrValue ?? undefined),
-      defaultValue: this.getAttribute('default-value') ?? undefined,
+      defaultValue: this.getAttribute('default-value') ?? this.initialValue,
       items: this.items,
+      loadItems: this.loader,
       trigger: this.getAttribute('trigger') ?? undefined,
+      triggers: this.getAttribute('triggers')?.split(/\s+/).filter(Boolean),
+      allowSpaces: this.hasAttribute('allow-spaces'),
       maxSuggestions: maxAttr ? Number(maxAttr) || undefined : undefined,
       rows: rowsAttr ? Number(rowsAttr) || undefined : undefined,
       locale: this.getAttribute('locale') ?? undefined,
@@ -88,21 +101,26 @@ export class UmMentionField extends HTMLElement {
 
   connectedCallback(): void {
     if (!this.root) {
-      for (const name of ['value', 'items', 'labels'] as const) {
+      for (const name of ['value', 'items', 'loadItems', 'labels'] as const) {
         const own = Object.getOwnPropertyDescriptor(this, name)
         if (!own) continue
         delete (this as unknown as Record<string, unknown>)[name]
         Object.assign(this, { [name]: own.value })
       }
+      this.initialValue = this.assignedValue ?? this.getAttribute('value') ?? undefined
       this.state = new MentionFieldState(this.fieldId, this.options())
+      if (this.initialValue !== undefined) this.state.setValue(this.initialValue)
       const root = this.ownerDocument.createElement('div')
       root.className = 'mention-field'
       root.innerHTML = `
         <label id="${this.fieldId}-label" for="${this.fieldId}-input" class="mention-field-label" hidden></label>
         <div class="mention-field-control">
-          <textarea id="${this.fieldId}-input" class="mention-field-input" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.fieldId}-popup"></textarea>
+          <textarea id="${this.fieldId}-input" class="mention-field-input" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.fieldId}-list"></textarea>
         </div>
-        <div id="${this.fieldId}-popup" class="mention-field-popup" popover="manual" role="listbox" hidden></div>
+        <div id="${this.fieldId}-popup" class="mention-field-popup" popover="manual" hidden>
+          <div id="${this.fieldId}-list" class="mention-field-list" role="listbox" hidden></div>
+          <p class="mention-field-empty" hidden></p>
+        </div>
         <input type="hidden" class="mention-field-mentions" />
         <p id="${this.fieldId}-description" class="mention-field-description" hidden></p>
         <p id="${this.fieldId}-error" class="mention-field-error" aria-live="polite" hidden></p>
@@ -131,7 +149,10 @@ export class UmMentionField extends HTMLElement {
   }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null): void {
-    if (name === 'value') this.controlledValue = value ?? undefined
+    if (name === 'value') {
+      this.assignedValue = value ?? undefined
+      this.state?.setValue(value ?? '')
+    }
     this.syncView()
   }
 
@@ -173,7 +194,7 @@ export class UmMentionField extends HTMLElement {
     textarea.disabled = this.hasAttribute('disabled')
     textarea.readOnly = this.hasAttribute('readonly')
     textarea.required = view.behavior === 'native' && this.hasAttribute('required')
-    textarea.setAttribute('aria-expanded', String(view.open))
+    textarea.setAttribute('aria-expanded', String(view.expanded))
     setAttr(textarea, 'aria-activedescendant', view.activeId)
     setAttr(textarea, 'aria-label', view.inputLabel)
     setAttr(textarea, 'aria-labelledby', view.inputLabelledby)
@@ -187,43 +208,13 @@ export class UmMentionField extends HTMLElement {
     else hidden.removeAttribute('name')
     hidden.disabled = this.hasAttribute('disabled')
 
-    const popup = root.querySelector<HTMLElement>('.mention-field-popup')!
-    popup.setAttribute('aria-label', view.labels.suggestions)
-    if (view.entries.length) {
-      popup.replaceChildren(...view.entries.map(entry => {
-        const opt = this.ownerDocument.createElement('div')
-        opt.id = entry.id
-        opt.className = 'mention-field-option'
-        opt.setAttribute('role', 'option')
-        opt.setAttribute('aria-selected', String(entry.active))
-        opt.dataset.value = entry.value
-        if (entry.active) opt.dataset.active = 'true'
-        if (entry.disabled) opt.setAttribute('aria-disabled', 'true')
-        const main = this.ownerDocument.createElement('span')
-        main.className = 'mention-field-option-main'
-        const lbl = this.ownerDocument.createElement('span')
-        lbl.className = 'mention-field-option-label'
-        lbl.textContent = entry.label
-        main.append(lbl)
-        if (entry.description) {
-          const desc = this.ownerDocument.createElement('span')
-          desc.className = 'mention-field-option-description'
-          desc.textContent = entry.description
-          main.append(desc)
-        }
-        const handle = this.ownerDocument.createElement('span')
-        handle.className = 'mention-field-option-handle'
-        handle.dir = 'ltr'
-        handle.textContent = entry.handleText
-        opt.append(main, handle)
-        return opt
-      }))
-    } else {
-      const empty = this.ownerDocument.createElement('p')
-      empty.className = 'mention-field-empty'
-      empty.textContent = view.labels.empty
-      popup.replaceChildren(empty)
-    }
+    const list = root.querySelector<HTMLElement>('.mention-field-list')!
+    list.setAttribute('aria-label', view.labels.suggestions)
+    list.hidden = !view.expanded
+    this.patchList(list, view.entries)
+    const message = root.querySelector<HTMLElement>('.mention-field-empty')!
+    message.hidden = !view.message
+    message.textContent = view.message
 
     const descEl = root.querySelector<HTMLElement>('.mention-field-description')!
     const descText = this.getAttribute('description') ?? ''
@@ -236,5 +227,41 @@ export class UmMentionField extends HTMLElement {
 
     const statusEl = root.querySelector<HTMLElement>('.mention-field-status')!
     statusEl.textContent = view.status
+  }
+
+  /** Keeps the rows that stay: a row that is replaced between press and release gets no click. */
+  private patchList(list: HTMLElement, entries: readonly MentionEntry[]): void {
+    const text = (className: string, content: string) => {
+      const span = this.ownerDocument.createElement('span')
+      span.className = `mention-field-option-${className}`
+      span.textContent = content
+      return span
+    }
+    const rows = new Map(Array.from(list.children, row => [(row as HTMLElement).dataset.key!, row as HTMLElement]))
+    const next = entries.map(entry => {
+      const key = JSON.stringify([entry.value, entry.label, entry.description, entry.handleText])
+      let row = rows.get(key)
+      if (!row) {
+        row = this.ownerDocument.createElement('div')
+        row.className = 'mention-field-option'
+        row.setAttribute('role', 'option')
+        row.dataset.key = key
+        row.dataset.value = entry.value
+        const main = text('main', '')
+        main.append(text('label', entry.label))
+        if (entry.description) main.append(text('description', entry.description))
+        const handle = text('handle', entry.handleText)
+        handle.dir = 'ltr'
+        row.append(main, handle)
+      }
+      row.id = entry.id
+      row.setAttribute('aria-selected', String(entry.active))
+      if (entry.active) row.dataset.active = 'true'
+      else delete row.dataset.active
+      if (entry.disabled) row.setAttribute('aria-disabled', 'true')
+      else row.removeAttribute('aria-disabled')
+      return row
+    })
+    if (next.length !== list.children.length || next.some((row, index) => row !== list.children[index])) list.replaceChildren(...next)
   }
 }

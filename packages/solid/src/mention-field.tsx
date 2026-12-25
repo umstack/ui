@@ -37,6 +37,7 @@ export function MentionField(props: MentionFieldProps) {
     value: props.value,
     defaultValue: props.defaultValue,
     items: props.items,
+    loadItems: props.loadItems,
     trigger: props.trigger,
     triggers: props.triggers,
     maxSuggestions: props.maxSuggestions,
@@ -69,14 +70,20 @@ export function MentionField(props: MentionFieldProps) {
   const entryMap = createMemo(() => new Map(view().entries.map(entry => [entry.value, entry])))
 
   createEffect(view, () => { if (root) syncMentionField(root, state) })
-  onSettled(() => connectMentionField(root!, state, {
-    onValueChange: (value, mentions) => props.onValueChange?.(value, mentions),
-    onSelect: item => props.onSelect?.(item),
-    render: () => {
-      setVersion(v => v + 1)
-      flush()
-    },
-  }))
+  // Solid forbids flush() inside effects, where the field connects. It renders those changes by itself.
+  let connecting = true
+  onSettled(() => {
+    const disconnect = connectMentionField(root!, state, {
+      onValueChange: (value, mentions) => props.onValueChange?.(value, mentions),
+      onSelect: item => props.onSelect?.(item),
+      render: () => {
+        setVersion(v => v + 1)
+        if (!connecting) flush()
+      },
+    })
+    connecting = false
+    return disconnect
+  })
 
   return (
     <div
@@ -110,8 +117,8 @@ export function MentionField(props: MentionFieldProps) {
           role="combobox"
           aria-autocomplete="list"
           aria-haspopup="listbox"
-          aria-expanded={view().open ? 'true' : 'false'}
-          aria-controls={`${id}-popup`}
+          aria-expanded={view().expanded ? 'true' : 'false'}
+          aria-controls={`${id}-list`}
           aria-activedescendant={view().activeId}
           aria-label={view().inputLabel}
           aria-labelledby={view().inputLabelledby}
@@ -120,11 +127,8 @@ export function MentionField(props: MentionFieldProps) {
           aria-required={view().behavior === 'aria' && props.required ? 'true' : undefined}
         />
       </div>
-      <div id={`${id}-popup`} class="mention-field-popup" popover="manual" role="listbox" aria-label={view().labels.suggestions} hidden={!view().open}>
-        <Show
-          when={view().entries.length > 0}
-          fallback={<p class="mention-field-empty">{view().labels.empty}</p>}
-        >
+      <div id={`${id}-popup`} class="mention-field-popup" popover="manual" hidden={!view().open}>
+        <div id={`${id}-list`} class="mention-field-list" role="listbox" aria-label={view().labels.suggestions} hidden={!view().expanded}>
           <For each={values()}>{val => {
             const entry = createMemo<MentionEntry>(previous => entryMap().get(val) ?? previous!)
             return (
@@ -147,7 +151,8 @@ export function MentionField(props: MentionFieldProps) {
               </div>
             )
           }}</For>
-        </Show>
+        </div>
+        <p class="mention-field-empty" hidden={!view().message}>{view().message}</p>
       </div>
       <input type="hidden" class="mention-field-mentions" name={props.mentionsName} value={view().mentionsJson} disabled={props.disabled} />
       <Show when={props.description}>
