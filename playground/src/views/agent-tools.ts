@@ -8,9 +8,11 @@ import {
   type PropsManifest,
 } from '../../../packages/mcp/src/tools.js'
 import { copyTextToClipboard } from '../clipboard'
-import { getLocale } from '../i18n'
+import { getLocale, translateDescription } from '../i18n'
+import { getBySlug } from '../registry'
 import { clear, el } from '../ui'
 import { agentToolsText as t } from './agent-tools-messages'
+import { SAMPLE_SNIPPETS } from './agent-tools-samples'
 import './agent-tools.css'
 
 interface EvalTask {
@@ -33,143 +35,6 @@ const FINDER_PRESETS = [
   'compare two versions of a file',
   'обрати кілька зі списку на 500 записів',
 ]
-
-const SAMPLE_SNIPPETS: Record<FrameworkId, { bad: string; good: string }> = {
-  react: {
-    bad: `import { AlertDialog, AlertDialogHeader, Button, Input } from '@umstack/react'
-
-export function BadExample({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
-  return (
-    <form onSubmit={(e) => e.preventDefault()}>
-      <Input isRequired />
-      <Button variant="primary" iconOnly><svg /></Button>
-      <Button>Save</Button>
-      <AlertDialog open={open} onClose={() => setOpen(false)}>
-        <AlertDialogHeader>Delete item?</AlertDialogHeader>
-      </AlertDialog>
-    </form>
-  )
-}`,
-    good: `import { AlertDialog, AlertDialogHeading, Button, Input } from '@umstack/react'
-import '@umstack/core/css'
-
-export function GoodExample({ open, setOpen }: { open: boolean; setOpen: (v: boolean) => void }) {
-  return (
-    <form onSubmit={(e) => e.preventDefault()}>
-      <Input name="email" label="Work email" required />
-      <Button color="primary" iconOnly aria-label="Help"><svg /></Button>
-      <Button type="submit" color="primary">Save</Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogHeading>Delete item?</AlertDialogHeading>
-      </AlertDialog>
-    </form>
-  )
-}`,
-  },
-  remix: {
-    bad: `import { useState } from 'react'
-import { Button } from '@umstack/remix/button'
-
-export function BadRemix() {
-  const [n] = useState(0)
-  return <Button variant="solid" color="primary">Count {n}</Button>
-}`,
-    good: `import type { Handle } from '@remix-run/component'
-import { Button } from '@umstack/remix/button'
-import '@umstack/core/css'
-
-export function GoodRemix(_handle: Handle) {
-  return () => <Button setup={{ variant: 'solid', color: 'primary', type: 'submit' }}>Save</Button>
-}`,
-  },
-  vue: {
-    bad: `<script setup lang="ts">
-import { Button, Input } from '@umstack/vue'
-</script>
-<template>
-  <form @submit.prevent>
-    <Input />
-    <Button variant="primary">Save</Button>
-  </form>
-</template>`,
-    good: `<script setup lang="ts">
-import { ref } from 'vue'
-import { Button, Input } from '@umstack/vue'
-import '@umstack/core/css'
-const email = ref('')
-</script>
-<template>
-  <form @submit.prevent>
-    <Input v-model="email" label="Email" name="email" />
-    <Button type="submit" color="primary">Save</Button>
-  </form>
-</template>`,
-  },
-  svelte: {
-    bad: `<script lang="ts">
-  import { Drawer, DrawerBody, Switch } from '@umstack/svelte'
-  let open = $state(false)
-</script>
-<Drawer open={open}><DrawerBody><Switch /></DrawerBody></Drawer>`,
-    good: `<script lang="ts">
-  import { Drawer, DrawerBody, DrawerHeader, Switch } from '@umstack/svelte'
-  import '@umstack/core/css'
-  let open = $state(false)
-</script>
-<Drawer bind:open>
-  <DrawerHeader>Settings</DrawerHeader>
-  <DrawerBody><Switch>Notifications</Switch></DrawerBody>
-</Drawer>`,
-  },
-  solid: {
-    bad: `import { render } from 'solid-js/web'
-import { splitProps } from 'solid-js'
-import { Stat } from '@umstack/solid/stat'
-export function BadSolid(props: { label: string }) {
-  const [local] = splitProps(props, ['label'])
-  void render
-  return <Stat label={local.label} value="42" unknownProp="x" />
-}`,
-    good: `import { omit } from 'solid-js'
-import { Stat } from '@umstack/solid/stat'
-import '@umstack/core/css'
-export function GoodSolid(props: { label: string }) {
-  const rest = omit(props, 'label')
-  void rest
-  return <Stat label={props.label} value="42" />
-}`,
-  },
-  angular: {
-    bad: `import { Component } from '@angular/core'
-import { UmButton } from '@umstack/angular/button'
-@Component({
-  standalone: true,
-  imports: [UmButton],
-  template: \`<um-btn [iconOnly]="true" variant="primary"><svg></svg></um-btn>\`,
-})
-export class BadAngular {}`,
-    good: `import { Component } from '@angular/core'
-import { UmButton } from '@umstack/angular/button'
-@Component({
-  standalone: true,
-  imports: [UmButton],
-  template: \`<um-btn [iconOnly]="true" color="primary" aria-label="Refresh"><svg></svg></um-btn>\`,
-})
-export class GoodAngular {}`,
-  },
-  web: {
-    bad: `<form action="/save">
-  <um-input></um-input>
-  <um-button icon-only><svg></svg></um-button>
-  <um-button color="primary">Save</um-button>
-</form>`,
-    good: `<form action="/save">
-  <um-input name="title" label="Title"></um-input>
-  <um-button icon-only aria-label="Help"><svg></svg></um-button>
-  <um-button type="submit" color="primary">Save</um-button>
-</form>`,
-  },
-}
 
 const SKILLS = [
   {
@@ -215,6 +80,11 @@ const SKILLS = [
     summaryUk: '@solidjs/web, omit() замість splitProps(), збереження реактивності пропсів і геттери в @umstack/solid/hooks.',
   },
 ] as const
+
+/** Parts such as ModalFooter have no page of their own. */
+function componentLink(slug: string, text: string, className: string): HTMLElement {
+  return getBySlug(slug) ? el('a', { href: `#${slug}`, className }, text) : el('span', { className }, text)
+}
 
 function copyBlock(text: string): HTMLElement {
   const btn = el('button', {
@@ -266,12 +136,12 @@ export function renderAgentTools(container: HTMLElement): () => void {
       const card = el('article', { className: 'agent-tools__match-card' },
         el('div', { className: 'agent-tools__match-head' },
           el('div', null,
-            el('a', { href: `#${match.slug}`, className: 'agent-tools__match-title' }, match.name),
+            componentLink(match.slug, match.name, 'agent-tools__match-title'),
             el('span', { className: 'agent-tools__pill' }, match.category),
           ),
           el('span', { className: 'agent-tools__score' }, t('finderScore', { score: match.score })),
         ),
-        el('p', { className: 'agent-tools__match-desc' }, match.description),
+        el('p', { className: 'agent-tools__match-desc' }, translateDescription(match.description)),
         el('ul', { className: 'agent-tools__reasons' },
           ...match.reasons.map(reason => el('li', null, reason)),
         ),
@@ -351,7 +221,7 @@ export function renderAgentTools(container: HTMLElement): () => void {
       checkerDetected.append(el('span', { className: 'agent-tools__muted' }, t('checkerNoComponents')))
     } else {
       for (const slug of res.detectedComponents) {
-        checkerDetected.append(el('a', { href: `#${slug}`, className: 'agent-tools__code-pill' }, slug))
+        checkerDetected.append(componentLink(slug, slug, 'agent-tools__code-pill'))
       }
     }
 
@@ -362,7 +232,7 @@ export function renderAgentTools(container: HTMLElement): () => void {
       for (const issue of res.issues) {
         checkerIssues.append(el('li', { className: `agent-tools__issue agent-tools__issue--${issue.severity}` },
           el('div', { className: 'agent-tools__issue-head' },
-            el('span', { className: `agent-tools__sev agent-tools__sev--${issue.severity}` }, issue.severity),
+            el('span', { className: `agent-tools__sev agent-tools__sev--${issue.severity}` }, t(issue.severity)),
             el('code', null, issue.rule),
             el('span', { className: 'agent-tools__loc' }, `L${issue.line}:${issue.column}`),
             issue.component ? el('span', { className: 'agent-tools__pill' }, issue.component) : null,

@@ -16,10 +16,10 @@ test.describe('Agent tools and props manifest playground pages', () => {
     await finderInput.fill('confirm destructive delete')
     await expect(page.locator('#finder .agent-tools__match-title').first()).toHaveText('AlertDialog')
 
-    // Default broken snippet shows errors; loading valid example clears them
+    // Default broken snippet shows errors; showing a correct example clears them
     const banner = page.locator('#checker .agent-tools__banner')
     await expect(banner).toHaveAttribute('data-state', 'error')
-    await page.getByRole('button', { name: 'Load valid example' }).click()
+    await page.getByRole('button', { name: 'Show a correct example' }).click()
     await expect(banner).toHaveAttribute('data-state', 'ok')
 
     // All 7 skills and 10 eval tasks are visible
