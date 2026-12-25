@@ -63,7 +63,7 @@ To transfer a build to another project, run `pnpm --filter @umstack/mcp pack --p
 | `find_component` | Required `need`; optional `framework`, `limit` | Ranked component matches for a natural-language UI need (English or Ukrainian), with reasons and alternatives |
 | `list_components` | Optional `query`, `framework`, `category` | Compact component metadata and actual framework availability |
 | `get_component` | Required `slug`, `framework` | Export name, public import path, extracted props/events/slots, and source files for that adapter |
-| `check_code` | Required `code`, `framework` | Rule diagnostics checking props, enum values, accessibility, Remix setup/render split, and framework contracts |
+| `check_code` | Required `code`, `framework` | Problems with imports, props, values, two-way bindings, accessible names, dialogs, forms, the Remix setup/render split and framework boundaries, each with its line and a suggestion. It reads the text only: run the project's typecheck too |
 | `get_setup` | Required `framework` | Package version, peer dependencies, exports, CSS and setup instructions |
 | `list_guides` | Optional `query` | Guide titles and exact slugs |
 | `get_guide` | Required `slug` | Complete bundled guide |
@@ -106,7 +106,7 @@ cp -R node_modules/@umstack/mcp/dist/skills/umstack-react .claude/skills/
 
 Review existing directories before copying to avoid mixing versions of a skill. In the source checkout the same directories live under `skills/`. Skill discovery locations follow the [Codex skills documentation](https://developers.openai.com/codex/skills) and [Claude Code skills documentation](https://code.claude.com/docs/en/skills).
 
-Skills work without an MCP connection by inspecting installed exports and declarations. Both skills ask the agent to compare the installed library version with the server's snapshot. Updating the MCP package does not update previously copied skill files.
+Skills work without an MCP connection by inspecting installed exports and declarations. The skills ask the agent to compare the installed library version with the server's snapshot. Updating the MCP package does not update previously copied skill files.
 
 ## Development and verification
 
