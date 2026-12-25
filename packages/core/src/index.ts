@@ -236,3 +236,20 @@ export type {
 } from './chart.js'
 export { ChartController, initialChartState } from './chart-controller.js'
 export type { ChartState } from './chart-controller.js'
+
+export {
+  ProductTourController,
+  ProductTourState,
+  featureHintTour,
+  featureHintView,
+  productTourView,
+} from './product-tour.js'
+export type {
+  FeatureHintOptions,
+  ProductTourOptions,
+  ProductTourView,
+  TourEndDetails,
+  TourEndReason,
+  TourStep,
+  TourTarget,
+} from './product-tour.js'

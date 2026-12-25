@@ -24,6 +24,7 @@ import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/solid/chart'
+import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -55,6 +56,8 @@ import {
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
@@ -747,6 +750,43 @@ function CommandPaletteDemo() {
   )
 }
 
+const solidTourSteps = tourSteps('solid')
+
+function ProductTourDemo() {
+  const [open, setOpen] = createSignal(false)
+  const [status, setStatus] = createSignal('Not seen yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Start the Solid tour</button>
+      <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
+        <input id="tour-solid-search" type="search" aria-label="Search Solid courses" />
+        <button type="button" id="tour-solid-filter">Filter</button>
+        <button type="button" id="tour-solid-create">New course</button>
+      </div>
+      <ProductTour
+        steps={solidTourSteps}
+        version="2026-12"
+        open={open()}
+        onOpenChange={setOpen}
+        onEnd={({ reason, version }) => setStatus(`Seen version ${version} (${reason})`)}
+      />
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function FeatureHintDemo() {
+  const [open, setOpen] = createSignal(false)
+
+  return (
+    <div>
+      <button type="button" id="hint-solid" onClick={() => setOpen(true)}>Export from Solid</button>
+      <FeatureHint {...exportHint} target="#hint-solid" open={open()} onOpenChange={setOpen} />
+    </div>
+  )
+}
+
 function HooksDemo() {
   const [lastEvent, setLastEvent] = createSignal('Ready')
   const disclosure = useDisclosure({
@@ -883,6 +923,8 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
       <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
+      <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
+      <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
     </Switch>
   )
 }

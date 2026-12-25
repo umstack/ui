@@ -22,6 +22,7 @@
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
   import { BarChart, DonutChart, LineChart } from '@umstack/svelte/chart'
+  import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
     useCopy,
@@ -53,6 +54,8 @@
     revenue,
     workload,
     type CatalogKind,
+    exportHint,
+    tourSteps,
   } from './catalog-example-data'
   import { signaturePadTexts } from './signature-pad-texts'
   import { transferListExample } from './transfer-list-example'
@@ -97,6 +100,8 @@
   const loadArchive = createArchiveLoader()
   let page = $state(1)
   let paletteOpen = $state(false)
+  let tourOpen = $state(false)
+  const svelteTourSteps = tourSteps('svelte')
 
   let hookStatus = $state('Ready')
   let hookQuery = $state('')
@@ -540,6 +545,27 @@
       }}
     />
     <output aria-live="polite">{result || `Selected: ${selectedCities.join(', ')}`}</output>
+  </div>
+{:else if kind === 'product-tour'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" onclick={() => { tourOpen = true }}>Start the Svelte tour</button>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+      <input id="tour-svelte-search" type="search" aria-label="Search Svelte courses" />
+      <button type="button" id="tour-svelte-filter">Filter</button>
+      <button type="button" id="tour-svelte-create">New course</button>
+    </div>
+    <ProductTour
+      steps={svelteTourSteps}
+      version="2026-12"
+      bind:open={tourOpen}
+      onEnd={({ reason, version }) => { result = `Seen version ${version} (${reason})` }}
+    />
+    <output aria-live="polite">{result || 'Not seen yet'}</output>
+  </div>
+{:else if kind === 'feature-hint'}
+  <div>
+    <button type="button" id="hint-svelte" onclick={() => { tourOpen = true }}>Export from Svelte</button>
+    <FeatureHint {...exportHint} target="#hint-svelte" bind:open={tourOpen} />
   </div>
 {:else if kind === 'command-palette'}
   <div style="display:grid;gap:0.75rem;justify-items:start">

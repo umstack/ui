@@ -22,6 +22,7 @@ import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/vue/chart'
+import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -53,6 +54,8 @@ import {
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
@@ -205,6 +208,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const paletteOpen = ref(false)
   const audience = ref<string[]>(defaultAudience)
   const loadGroups = createGroupLoader()
+  const tourOpen = ref(false)
+  const vueTourSteps = tourSteps('vue')
   const selectedFiles = ref<string[]>(['week-1'])
   const loadArchive = createArchiveLoader()
   const page = ref(1)
@@ -710,6 +715,37 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Selected: ${selectedCities.value.join(', ')}`),
+        ])
+      }
+
+      if (kind === 'product-tour') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', onClick: () => { tourOpen.value = true } }, 'Start the Vue tour'),
+          h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.5rem' }, [
+            h('input', { id: 'tour-vue-search', type: 'search', 'aria-label': 'Search Vue courses' }),
+            h('button', { type: 'button', id: 'tour-vue-filter' }, 'Filter'),
+            h('button', { type: 'button', id: 'tour-vue-create' }, 'New course'),
+          ]),
+          h(ProductTour, {
+            steps: vueTourSteps,
+            version: '2026-12',
+            open: tourOpen.value,
+            'onUpdate:open': (open: boolean) => { tourOpen.value = open },
+            onEnd: ({ reason, version }: TourEndDetails) => { result.value = `Seen version ${version} (${reason})` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Not seen yet'),
+        ])
+      }
+
+      if (kind === 'feature-hint') {
+        return h('div', [
+          h('button', { type: 'button', id: 'hint-vue', onClick: () => { tourOpen.value = true } }, 'Export from Vue'),
+          h(FeatureHint, {
+            ...exportHint,
+            target: '#hint-vue',
+            open: tourOpen.value,
+            'onUpdate:open': (open: boolean) => { tourOpen.value = open },
+          }),
         ])
       }
 

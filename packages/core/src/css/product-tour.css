@@ -1,0 +1,87 @@
+/* Shared by ProductTour and FeatureHint. The root is an empty box in the top layer, so the page stays usable. */
+@layer components {
+  um-product-tour, um-feature-hint { display: contents; }
+
+  .product-tour {
+    position: fixed;
+    inset-block: 0 auto;
+    inset-inline: 0 auto;
+    z-index: 1000;
+    inline-size: 0;
+    block-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    color: var(--um-foreground);
+
+    &[hidden], & [hidden] { display: none; }
+  }
+
+  .product-tour-ring {
+    position: fixed;
+    border-radius: var(--um-radius-small);
+    outline: 3px solid var(--um-primary);
+    outline-offset: 4px;
+    pointer-events: none;
+  }
+
+  .product-tour-card {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(22rem, calc(100dvi - 1rem));
+    max-block-size: calc(100dvb - 1rem);
+    padding: 1rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--um-radius-large);
+    background-color: var(--um-content1);
+    box-shadow: var(--um-shadow-medium);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    text-align: start;
+    overflow-wrap: anywhere;
+    animation: var(--um-animation-appearance-in);
+  }
+
+  .product-tour-progress {
+    margin-block-end: 0.25rem;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+
+  .product-tour-title {
+    font-size: var(--um-font-size-medium);
+    font-weight: 600;
+  }
+
+  .product-tour-title:not([hidden]) + .product-tour-content { margin-block-start: 0.25rem; }
+
+  .product-tour-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+
+    & > [data-tour-action="skip"] { margin-inline-end: auto; }
+  }
+
+  @media (pointer: coarse) {
+    .product-tour-actions > .btn { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .product-tour-card { border: 1px solid ButtonText; }
+    .product-tour-ring { outline-color: Highlight; }
+  }
+
+  .product-tour[data-disable-animation] > .product-tour-card { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .product-tour-card { animation: none; }
+  }
+}

@@ -17,6 +17,7 @@ import { UmBarChart, UmDonutChart, UmLineChart } from '@umstack/angular/chart'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
+import { UmFeatureHint, UmProductTour } from '@umstack/angular/product-tour'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmPhoneField } from '@umstack/angular/phone-field'
@@ -65,6 +66,8 @@ import {
   enrollment,
   revenue,
   workload,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
@@ -677,6 +680,56 @@ Component({
   `,
 })(MultiAutocompleteHost)
 
+class ProductTourHost {
+  readonly steps = tourSteps('angular')
+  readonly open = signal(false)
+  readonly status = signal('Not seen yet')
+}
+Component({
+  standalone: true,
+  imports: [UmProductTour],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" (click)="open.set(true)">Start the Angular tour</button>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <input id="tour-angular-search" type="search" aria-label="Search Angular courses" />
+        <button type="button" id="tour-angular-filter">Filter</button>
+        <button type="button" id="tour-angular-create">New course</button>
+      </div>
+      <um-product-tour
+        version="2026-12"
+        [steps]="steps"
+        [open]="open()"
+        (openChange)="open.set($event)"
+        (end)="status.set('Seen version ' + $event.version + ' (' + $event.reason + ')')"
+      />
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(ProductTourHost)
+
+class FeatureHintHost {
+  readonly hint = exportHint
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmFeatureHint],
+  template: `
+    <div>
+      <button type="button" id="hint-angular" (click)="open.set(true)">Export from Angular</button>
+      <um-feature-hint
+        target="#hint-angular"
+        [title]="hint.title"
+        [content]="hint.content"
+        [version]="hint.version"
+        [open]="open()"
+        (openChange)="open.set($event)"
+      />
+    </div>
+  `,
+})(FeatureHintHost)
+
 class CommandPaletteHost {
   readonly commands = commands
   readonly open = signal<boolean | undefined>(false)
@@ -1012,6 +1065,8 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'line-chart': UmLineChart,
   'bar-chart': UmBarChart,
   'donut-chart': UmDonutChart,
+  'product-tour': ProductTourHost,
+  'feature-hint': FeatureHintHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

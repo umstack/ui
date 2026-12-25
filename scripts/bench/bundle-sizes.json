@@ -462,6 +462,13 @@
         "css/money-field",
         "css/number-input"
       ]
+    },
+    "product-tour": {
+      "size": 4578,
+      "loads": [
+        "css/button",
+        "css/product-tour"
+      ]
     }
   },
   "@umstack/core": {
@@ -704,6 +711,9 @@
     },
     "css/money-field": {
       "size": 408
+    },
+    "css/product-tour": {
+      "size": 580
     }
   },
   "@umstack/react": {
@@ -1165,6 +1175,13 @@
       "loads": [
         "css/money-field",
         "css/number-input"
+      ]
+    },
+    "product-tour": {
+      "size": 3785,
+      "loads": [
+        "css/button",
+        "css/product-tour"
       ]
     }
   },
@@ -1631,6 +1648,13 @@
         "css/money-field",
         "css/number-input"
       ]
+    },
+    "product-tour": {
+      "size": 3751,
+      "loads": [
+        "css/button",
+        "css/product-tour"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2090,6 +2114,13 @@
         "css/money-field",
         "css/number-input"
       ]
+    },
+    "product-tour": {
+      "size": 4198,
+      "loads": [
+        "css/button",
+        "css/product-tour"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2547,6 +2578,13 @@
       "loads": [
         "css/money-field",
         "css/number-input"
+      ]
+    },
+    "product-tour": {
+      "size": 4240,
+      "loads": [
+        "css/button",
+        "css/product-tour"
       ]
     }
   },
@@ -3009,6 +3047,13 @@
       "loads": [
         "css/money-field",
         "css/number-input"
+      ]
+    },
+    "product-tour": {
+      "size": 4150,
+      "loads": [
+        "css/button",
+        "css/product-tour"
       ]
     }
   },
@@ -3479,6 +3524,13 @@
       "loads": [
         "css/money-field",
         "css/number-input"
+      ]
+    },
+    "product-tour": {
+      "size": 4475,
+      "loads": [
+        "css/button",
+        "css/product-tour"
       ]
     }
   }

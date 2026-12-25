@@ -1718,6 +1718,59 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
 // commands.addEventListener('um-action', event => run(event.detail.value))`,
   },
   {
+    name: 'ProductTour',
+    slug: 'product-tour',
+    category: 'Overlay',
+    description: 'Guided tour with steps attached to page elements. The page behind stays usable.',
+    status: 'stable',
+    props: [
+      { name: 'steps', type: 'TourStep[]', description: 'Steps with target, title and optional content and placement. A target is a selector, an element or a function. Web accepts a JSON attribute with selectors, or the property.' },
+      { name: 'open', type: 'boolean', default: 'false', description: 'Owned by the application, so nothing starts on load. Web has start(), close() and the open property, but no open attribute.' },
+      { name: 'version', type: 'string', description: 'Returned unchanged when the tour ends. Store it to decide whether to offer the tour again.' },
+      { name: 'previousLabel / nextLabel / doneLabel / skipLabel', type: 'string', default: 'Back / Next / Done / Skip tour', description: 'Button texts. Web attributes use kebab-case.' },
+      { name: 'formatProgress', type: '(current, total) => string', default: 'Step 1 of 3', description: 'Progress text, counted over the steps whose element is visible. Web: property only.' },
+      { name: 'disableAnimation / disable-animation', type: 'boolean', default: 'false', description: 'Scroll and appear without motion. Reduced motion does this automatically.' },
+      { name: 'onStepChange / um-step-change', type: '(index, step) => void / CustomEvent', description: 'Runs for every step shown, including the first.' },
+      { name: 'onEnd / um-end', type: '({ reason, version, index }) => void / CustomEvent', description: 'Runs once after closing with the reason: completed, skipped, escape, missing or programmatic. Do not mark missing as seen.' },
+      { name: 'onOpenChange / um-open-change', type: '(open) => void / CustomEvent', description: 'Request to close. The application decides; the Web event supports preventDefault().' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-product-tour id="tour" version="2026-12"
+//   steps='[{"target":"#search","title":"Find a course","content":"Search by name or teacher."}]'></um-product-tour>
+// helpButton.addEventListener('click', () => tour.start())
+// tour.addEventListener('um-end', ({ detail }) => {
+//   if (detail.reason !== 'missing') localStorage.setItem('courses-tour', detail.version)
+// })`,
+  },
+  {
+    name: 'FeatureHint',
+    slug: 'feature-hint',
+    category: 'Overlay',
+    description: 'One small hint about a page element. It never moves focus or scrolls the page.',
+    status: 'stable',
+    props: [
+      { name: 'target', type: 'string | Element | () => Element | null', description: 'Selector, element or function. The first visible match is used, and the hint closes when there is none.' },
+      { name: 'title / heading, content', type: 'string', description: 'Texts of the hint. Web uses heading, because title is a native tooltip.' },
+      { name: 'placement', type: "'top' | 'bottom' | 'left' | 'right'", default: "'bottom'", description: 'Preferred side. Left and right swap in right-to-left layouts, and another side is used when there is no room.' },
+      { name: 'open', type: 'boolean', default: 'false', description: 'Owned by the application, so no hint appears on load. Web has show(), close() and the open property, but no open attribute.' },
+      { name: 'version', type: 'string', description: 'Returned unchanged when the hint ends. Store it to show each hint once.' },
+      { name: 'closeLabel / close-label', type: 'string', default: 'Got it', description: 'Text of the closing button.' },
+      { name: 'disableAnimation / disable-animation', type: 'boolean', default: 'false', description: 'Scroll and appear without motion. Reduced motion does this automatically.' },
+      { name: 'onEnd / um-end', type: '({ reason, version, index }) => void / CustomEvent', description: 'Runs once after closing. The button gives completed, Escape gives escape, and a missing element gives missing.' },
+      { name: 'onOpenChange / um-open-change', type: '(open) => void / CustomEvent', description: 'Request to close. The application decides; the Web event supports preventDefault().' },
+    ],
+    example: `import '@umstack/web'
+
+// <button id="export">Export grades</button>
+// <um-feature-hint id="hint" target="#export" version="export-1"
+//   heading="New: export to Excel" content="Download all grades in one file."></um-feature-hint>
+// if (localStorage.getItem('export-hint') !== 'export-1') hint.show()
+// hint.addEventListener('um-end', ({ detail }) => {
+//   if (detail.reason !== 'missing') localStorage.setItem('export-hint', detail.version)
+// })`,
+  },
+  {
     name: 'Popover',
     slug: 'popover',
     category: 'Overlay',

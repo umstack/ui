@@ -32,6 +32,7 @@ export default defineConfig({
         'transfer-list': resolve(import.meta.dirname, 'src/transfer-list.ts'),
         carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
         chart: resolve(import.meta.dirname, 'src/chart.ts'),
+        'product-tour': resolve(import.meta.dirname, 'src/product-tour.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

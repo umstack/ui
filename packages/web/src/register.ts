@@ -180,6 +180,7 @@ import { UmTreeView } from './elements/um-tree-view.js'
 import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 import { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -209,3 +210,5 @@ customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
 customElements.define('um-donut-chart', UmDonutChart)
+customElements.define('um-product-tour', UmProductTour)
+customElements.define('um-feature-hint', UmFeatureHint)

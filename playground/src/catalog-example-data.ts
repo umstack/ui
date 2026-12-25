@@ -1,10 +1,11 @@
-import type { AutocompleteItem, CommandItem, DonutChartItem, SemanticColor, TreeItem } from '@umstack/core'
+import type { AutocompleteItem, CommandItem, DonutChartItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'phone-field' | 'money-field' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart'
+  | 'product-tour' | 'feature-hint'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -139,3 +140,10 @@ export const workload: { label: string; description: string; items: DonutChartIt
   description: 'Hours in the autumn semester.',
   items: [{ label: 'Lectures', value: 64 }, { label: 'Seminars', value: 48 }, { label: 'Labs', value: 32 }, { label: 'Consultations', value: 16 }],
 }
+/** Each framework demo marks its own page elements, because several demos can be on one page. */
+export const tourSteps = (framework: string): TourStep[] => [
+  { target: `#tour-${framework}-search`, title: 'Find a course', content: 'Search by course name or teacher.' },
+  { target: `#tour-${framework}-filter`, title: 'Narrow the list', content: 'Filters work together with the search.', placement: 'right' },
+  { target: `#tour-${framework}-create`, title: 'Create your own', content: 'A draft stays private until you publish it.' },
+]
+export const exportHint = { title: 'New: export to Excel', content: 'Download the grades of the whole group in one file.', version: 'export-1' }

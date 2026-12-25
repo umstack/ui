@@ -393,6 +393,11 @@
       "svelte": "./dist/chart.js",
       "import": "./dist/chart.js"
     },
+    "./product-tour": {
+      "types": "./dist/product-tour.d.ts",
+      "svelte": "./dist/product-tour.js",
+      "import": "./dist/product-tour.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

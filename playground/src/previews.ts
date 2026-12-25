@@ -23,6 +23,7 @@ import {
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
 import { hooksPreview } from './hooks-preview'
+import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
 import {
   checkboxGroupPreview,
@@ -153,6 +154,8 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
+  'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
+  'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
 }
 
 let activeCleanup: (() => void) | undefined

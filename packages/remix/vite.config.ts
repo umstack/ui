@@ -27,6 +27,7 @@ export default defineConfig({
         'transfer-list': resolve(import.meta.dirname, 'src/transfer-list.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         chart: resolve(import.meta.dirname, 'src/chart.tsx'),
+        'product-tour': resolve(import.meta.dirname, 'src/product-tour.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),

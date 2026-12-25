@@ -52,6 +52,7 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 - Wire controlled values to the component's actual callback or event and update the host state. Use default values only when the component should own its state.
 - `TreeSelect` with several choices submits the highest fully ticked items: a ticked faculty arrives as the faculty, not as its groups. Expand it on the server, or set `independentSelection`.
 - Inspect actual dialog and collection APIs before choosing open state, selection, item keys, or event payloads. Avoid translating another library's prop names by analogy.
+- `ProductTour` and `FeatureHint` never open by themselves. Open them from application state, and store the `version` from the end event unless its `reason` is `missing`.
 - Scope application CSS to avoid accidentally overriding all `button`, `input`, or other native elements rendered by adapters.
 - Avoid replacing an established framework with Web Components just to reuse an example.
 

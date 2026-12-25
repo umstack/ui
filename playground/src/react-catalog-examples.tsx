@@ -24,6 +24,7 @@ import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/react/chart'
+import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -55,6 +56,8 @@ import {
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
@@ -766,6 +769,43 @@ function CommandPaletteDemo() {
   )
 }
 
+const reactTourSteps = tourSteps('react')
+
+function ProductTourDemo() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('Not seen yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Start the React tour</button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <input id="tour-react-search" type="search" aria-label="Search React courses" />
+        <button type="button" id="tour-react-filter">Filter</button>
+        <button type="button" id="tour-react-create">New course</button>
+      </div>
+      <ProductTour
+        steps={reactTourSteps}
+        version="2026-12"
+        open={open}
+        onOpenChange={setOpen}
+        onEnd={({ reason, version }) => setStatus(`Seen version ${version} (${reason})`)}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function FeatureHintDemo() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div>
+      <button type="button" id="hint-react" onClick={() => setOpen(true)}>Export from React</button>
+      <FeatureHint {...exportHint} target="#hint-react" open={open} onOpenChange={setOpen} />
+    </div>
+  )
+}
+
 function HooksDemo() {
   const [lastEvent, setLastEvent] = useState('Ready')
   const disclosure = useDisclosure({
@@ -900,6 +940,8 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'line-chart': return <LineChart {...enrollment} />
     case 'bar-chart': return <BarChart {...revenue} />
     case 'donut-chart': return <DonutChart {...workload} />
+    case 'product-tour': return <ProductTourDemo />
+    case 'feature-hint': return <FeatureHintDemo />
   }
 }
 

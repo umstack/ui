@@ -320,6 +320,10 @@
       "types": "./dist/chart.d.ts",
       "import": "./dist/chart.js"
     },
+    "./product-tour": {
+      "types": "./dist/product-tour.d.ts",
+      "import": "./dist/product-tour.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

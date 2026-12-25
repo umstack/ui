@@ -161,3 +161,5 @@ export type {
   CarouselOptions,
   CarouselSlideOptions,
 } from '@umstack/core'
+export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
+export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'

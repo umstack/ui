@@ -323,6 +323,10 @@
       "types": "./dist/chart.component.d.ts",
       "import": "./dist/chart.js"
     },
+    "./product-tour": {
+      "types": "./dist/product-tour.component.d.ts",
+      "import": "./dist/product-tour.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
