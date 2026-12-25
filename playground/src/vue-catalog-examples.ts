@@ -29,6 +29,12 @@ import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
 import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/vue/chart'
+import { Histogram } from '@umstack/vue/histogram'
+import { ScatterChart } from '@umstack/vue/scatter-chart'
+import { Gauge } from '@umstack/vue/gauge'
+import { FunnelChart } from '@umstack/vue/funnel-chart'
+import { Treemap } from '@umstack/vue/treemap'
+import { LiveChart } from '@umstack/vue/live-chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
@@ -63,6 +69,12 @@ import {
   applications,
   libraryVisits,
   roomLoad,
+  examScoresData,
+  studyScatterData,
+  serverLoadGaugeData,
+  admissionsFunnelData,
+  budgetTreemapData,
+  apiLatencyLiveData,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -399,6 +411,12 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'sparkline') return h(Sparkline, { ...applications, dataTable: true })
       if (kind === 'heatmap') return h(Heatmap, roomLoad)
       if (kind === 'calendar-heatmap') return h(CalendarHeatmap, libraryVisits)
+      if (kind === 'histogram') return h(Histogram, examScoresData)
+      if (kind === 'scatter-chart') return h(ScatterChart, studyScatterData)
+      if (kind === 'gauge') return h(Gauge, serverLoadGaugeData)
+      if (kind === 'funnel-chart') return h(FunnelChart, admissionsFunnelData)
+      if (kind === 'treemap') return h(Treemap, budgetTreemapData)
+      if (kind === 'live-chart') return h(LiveChart, apiLatencyLiveData)
 
       if (kind === 'key-value') {
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:28rem' }, [

@@ -27,6 +27,12 @@
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
   import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
+  import { Histogram } from '@umstack/svelte/histogram'
+  import { ScatterChart } from '@umstack/svelte/scatter-chart'
+  import { Gauge } from '@umstack/svelte/gauge'
+  import { FunnelChart } from '@umstack/svelte/funnel-chart'
+  import { Treemap } from '@umstack/svelte/treemap'
+  import { LiveChart } from '@umstack/svelte/live-chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -62,6 +68,12 @@
     applications,
     libraryVisits,
     roomLoad,
+    examScoresData,
+    studyScatterData,
+    serverLoadGaugeData,
+    admissionsFunnelData,
+    budgetTreemapData,
+    apiLatencyLiveData,
     type CatalogKind,
     exportHint,
     tourSteps,
@@ -275,6 +287,18 @@
   <Heatmap {...roomLoad} />
 {:else if kind === 'calendar-heatmap'}
   <CalendarHeatmap {...libraryVisits} />
+{:else if kind === 'histogram'}
+  <Histogram {...examScoresData} />
+{:else if kind === 'scatter-chart'}
+  <ScatterChart {...studyScatterData} />
+{:else if kind === 'gauge'}
+  <Gauge {...serverLoadGaugeData} />
+{:else if kind === 'funnel-chart'}
+  <FunnelChart {...admissionsFunnelData} />
+{:else if kind === 'treemap'}
+  <Treemap {...budgetTreemapData} />
+{:else if kind === 'live-chart'}
+  <LiveChart {...apiLatencyLiveData} />
 {:else if kind === 'key-value'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">
     <p>Svelte course metadata</p>

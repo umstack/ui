@@ -31,6 +31,12 @@ import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
 import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
+import { Histogram } from '@umstack/react/histogram'
+import { ScatterChart } from '@umstack/react/scatter-chart'
+import { Gauge } from '@umstack/react/gauge'
+import { FunnelChart } from '@umstack/react/funnel-chart'
+import { Treemap } from '@umstack/react/treemap'
+import { LiveChart } from '@umstack/react/live-chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -65,6 +71,12 @@ import {
   applications,
   libraryVisits,
   roomLoad,
+  examScoresData,
+  studyScatterData,
+  serverLoadGaugeData,
+  admissionsFunnelData,
+  budgetTreemapData,
+  apiLatencyLiveData,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -1090,6 +1102,12 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'sparkline': return <Sparkline {...applications} dataTable />
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
+    case 'histogram': return <Histogram {...examScoresData} />
+    case 'scatter-chart': return <ScatterChart {...studyScatterData} />
+    case 'gauge': return <Gauge {...serverLoadGaugeData} />
+    case 'funnel-chart': return <FunnelChart {...admissionsFunnelData} />
+    case 'treemap': return <Treemap {...budgetTreemapData} />
+    case 'live-chart': return <LiveChart {...apiLatencyLiveData} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
   }

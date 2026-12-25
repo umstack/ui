@@ -41,8 +41,8 @@ export function ChartShapeFrame<Options extends ChartShapeOptions>({
   const root = useRef<HTMLElement>(null)
   const [state, setState] = useState(initialChartShapeState)
   const domainRef = useRef<readonly [number, number] | undefined>(undefined)
-  const callbacksRef = useRef({ onPausedChange, onExport })
-  callbacksRef.current = { onPausedChange, onExport }
+  const callbacksRef = useRef({ onPausedChange, onExport, paused })
+  callbacksRef.current = { onPausedChange, onExport, paused }
 
   const view = useMemo(
     () => create(options, id, state.width, state.zoom, domainRef.current),
@@ -66,7 +66,7 @@ export function ChartShapeFrame<Options extends ChartShapeOptions>({
       onExport: (format, filename) => callbacksRef.current.onExport?.(format, filename),
     })
     controllerRef.current = controller
-    if (paused !== undefined) controller.syncPaused(paused)
+    if (callbacksRef.current.paused !== undefined) controller.syncPaused(callbacksRef.current.paused)
     return () => {
       controller.dispose()
       controllerRef.current = undefined

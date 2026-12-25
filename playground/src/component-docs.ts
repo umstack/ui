@@ -22,6 +22,8 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   radio: 'radio-group',
   hooks: null,
   'umsystem-workflow': null,
+  'chart-zoom': null,
+  'chart-export': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -39,6 +41,8 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   container: './layout',
   'aspect-ratio': './layout',
   'umsystem-workflow': null,
+  'chart-zoom': null,
+  'chart-export': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {

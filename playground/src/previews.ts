@@ -24,6 +24,16 @@ import {
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
+import {
+  chartExportPreview,
+  chartZoomPreview,
+  funnelChartPreview,
+  gaugePreview,
+  histogramPreview,
+  liveChartPreview,
+  scatterChartPreview,
+  treemapPreview,
+} from './charts-shapes-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { chatMessagePreview } from './chat-message-previews'
@@ -161,6 +171,14 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
   heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
   'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
+  histogram: withCatalogPreview(histogramPreview, 'histogram'),
+  'scatter-chart': withCatalogPreview(scatterChartPreview, 'scatter-chart'),
+  gauge: withCatalogPreview(gaugePreview, 'gauge'),
+  'funnel-chart': withCatalogPreview(funnelChartPreview, 'funnel-chart'),
+  treemap: withCatalogPreview(treemapPreview, 'treemap'),
+  'live-chart': withCatalogPreview(liveChartPreview, 'live-chart'),
+  'chart-zoom': chartZoomPreview,
+  'chart-export': chartExportPreview,
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),

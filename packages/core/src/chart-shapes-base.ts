@@ -1,5 +1,5 @@
 import { clamp, emptyPoint, round } from './chart.js'
-import type { ChartColor, ChartKey, ChartOptions, ChartPattern, ChartPoint, ChartTable, ChartValue } from './chart.js'
+import type { ChartColor, ChartOptions, ChartPattern, ChartPoint, ChartTable } from './chart.js'
 import { downloadChartCsv, downloadChartPng, downloadChartSvg, sanitizeExportFilename } from './chart-export.js'
 import { ChartZoomController, initialZoomViewport, isZoomed, zoomPercent } from './chart-zoom.js'
 import type { ChartZoomAxis, ChartZoomOptions, ChartZoomViewport } from './chart-zoom.js'
@@ -403,10 +403,6 @@ export class ShapeTextures {
     return [...this.used.values()]
   }
 }
-
-export const asChartKey = (key: ChartShapeKey): ChartKey => key as unknown as ChartKey
-export const toFiniteNumber = (value: ChartValue): number | undefined =>
-  (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
 
 // ── Shared interactive controller (exploration + zoom + export + live pause) ──
 
