@@ -42,6 +42,7 @@ expandableTextContract('Svelte', makeHarness('expandable-text'))
 
 // Svelte compiles a component for the server separately, so the server output needs its own Vite.
 let server: ViteDevServer
+let renderPage: (kind: string, props: object) => string
 beforeAll(async () => {
   const root = resolve(import.meta.dirname, '..')
   server = await createServer({
@@ -49,16 +50,14 @@ beforeAll(async () => {
     server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { conditions: [] },
   })
-})
+  const { render } = await server.ssrLoadModule('svelte/server')
+  const { default: Page } = await server.ssrLoadModule('/tests/CodeAndTextHarness.svelte')
+  renderPage = (kind, props) => (render(Page, { props: { kind, initial: props } }) as { body: string }).body
+}, 60_000)
 afterAll(() => server.close())
 
 codeAndTextServerContract('Svelte', {
-  async renderToString(kind, props) {
-    const [{ render }, { default: Page }] = await Promise.all([
-      server.ssrLoadModule('svelte/server'), server.ssrLoadModule('/tests/CodeAndTextHarness.svelte'),
-    ])
-    return (render(Page, { props: { kind, initial: props } }) as { body: string }).body
-  },
+  renderToString: (kind, props) => renderPage(kind, props),
   async hydrate(container, kind, props) {
     const app = hydrate(Harness, { target: container, props: { kind, initial: props as Record<string, unknown> } })
     const flush = async () => { flushSync(); await tick(); flushSync() }
