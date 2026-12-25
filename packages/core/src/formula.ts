@@ -79,7 +79,7 @@ const BIG_OPERATORS: Record<string, [string, string]> = {
   lim: ['lim', 'limit'],
 }
 
-const FUNCTIONS = new Set([
+const FUNCTIONS = /*#__PURE__*/ new Set([
   'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'arcsin', 'arccos', 'arctan',
   'sinh', 'cosh', 'tanh', 'log', 'ln', 'exp', 'det', 'dim', 'gcd', 'max', 'min', 'sup', 'inf', 'arg', 'mod', 'Pr',
 ])
@@ -122,7 +122,7 @@ const MATRIX_FENCES: Record<string, [string, string] | undefined> = {
   cases: ['{', ''],
 }
 
-const BLOCKED_COMMANDS = new Set(['href', 'url', 'htmlClass', 'htmlId', 'htmlStyle', 'htmlData', 'style', 'class', 'cssId'])
+const BLOCKED_COMMANDS = /*#__PURE__*/ new Set(['href', 'url', 'htmlClass', 'htmlId', 'htmlStyle', 'htmlData', 'style', 'class', 'cssId'])
 
 class FormulaError extends Error {
   constructor(message: string, readonly position: number) {
@@ -499,14 +499,20 @@ class FormulaParser {
   }
 }
 
-const SPOKEN_SYMBOLS = new Map<string, string>([
-  ...Object.values(GREEK),
-  ...Object.values(OPERATORS),
-  ...Object.values(BIG_OPERATORS),
-  ['−', 'minus'],
-  ['+', 'plus'],
-  ['=', 'equals'],
-])
+let spokenSymbolsCache: Map<string, string> | undefined
+function getSpokenSymbols(): Map<string, string> {
+  if (!spokenSymbolsCache) {
+    spokenSymbolsCache = new Map<string, string>([
+      ...Object.values(GREEK),
+      ...Object.values(OPERATORS),
+      ...Object.values(BIG_OPERATORS),
+      ['−', 'minus'],
+      ['+', 'plus'],
+      ['=', 'equals'],
+    ])
+  }
+  return spokenSymbolsCache
+}
 
 /** Generates a readable spoken description of a parsed formula for assistive technology. */
 export function formulaToSpokenText(node: MathNode): string {
@@ -516,9 +522,9 @@ export function formulaToSpokenText(node: MathNode): string {
     case 'mi':
     case 'mn':
     case 'mtext':
-      return SPOKEN_SYMBOLS.get(node.text) ?? node.text
+      return getSpokenSymbols().get(node.text) ?? node.text
     case 'mo':
-      return SPOKEN_SYMBOLS.get(node.text) ?? node.text
+      return getSpokenSymbols().get(node.text) ?? node.text
     case 'mspace':
       return ''
     case 'mfrac':

@@ -6,6 +6,14 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  codeBlockPreview,
+  expandableTextPreview,
+  formulaViewerPreview,
+  jsonViewerPreview,
+  logViewerPreview,
+  markdownViewerPreview,
+} from './code-and-text-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -170,6 +178,12 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'json-viewer': withCatalogPreview(jsonViewerPreview, 'json-viewer'),
+  'log-viewer': withCatalogPreview(logViewerPreview, 'log-viewer'),
+  'code-block': withCatalogPreview(codeBlockPreview, 'code-block'),
+  'markdown-viewer': withCatalogPreview(markdownViewerPreview, 'markdown-viewer'),
+  'formula-viewer': withCatalogPreview(formulaViewerPreview, 'formula-viewer'),
+  'expandable-text': withCatalogPreview(expandableTextPreview, 'expandable-text'),
 }
 
 let activeCleanup: (() => void) | undefined

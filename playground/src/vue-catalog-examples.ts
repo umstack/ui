@@ -8,6 +8,20 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { JsonViewer } from '@umstack/vue/json-viewer'
+import { LogViewer } from '@umstack/vue/log-viewer'
+import { CodeBlock } from '@umstack/vue/code-block'
+import { MarkdownViewer } from '@umstack/vue/markdown-viewer'
+import { FormulaViewer } from '@umstack/vue/formula-viewer'
+import { ExpandableText } from '@umstack/vue/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -508,6 +522,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('output', `Showing file ${fileIndex.value + 1}`),
         ])
       }
+
+      if (kind === 'json-viewer') return h(JsonViewer, { label: 'Vue API response', value: sampleJsonPayload, defaultExpandDepth: 2 })
+      if (kind === 'log-viewer') return h(LogViewer, { label: 'Vue server logs', entries: sampleLogEntries })
+      if (kind === 'code-block') return h(CodeBlock, { label: 'Vue code block', title: 'release-notes.ts', language: 'ts', code: sampleCodeSnippet, markedLines: '4-5' })
+      if (kind === 'markdown-viewer') return h(MarkdownViewer, { label: 'Vue safe Markdown', content: sampleMarkdownContent, headingOffset: 2, openLinksInNewTab: true })
+      if (kind === 'formula-viewer') return h(FormulaViewer, { label: 'Vue quadratic formula', formula: sampleFormulaQuadratic, showCopyButton: true, showSourceToggle: true })
+      if (kind === 'expandable-text') return h(ExpandableText, { label: 'Vue syllabus', text: sampleLongTextEn, maxChars: 140 })
 
       if (kind === 'floating-action') {
         return h('div', { style: 'display:grid;gap:0.75rem' }, [

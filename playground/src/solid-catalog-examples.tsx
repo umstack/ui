@@ -10,6 +10,20 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { JsonViewer } from '@umstack/solid/json-viewer'
+import { LogViewer } from '@umstack/solid/log-viewer'
+import { CodeBlock } from '@umstack/solid/code-block'
+import { MarkdownViewer } from '@umstack/solid/markdown-viewer'
+import { FormulaViewer } from '@umstack/solid/formula-viewer'
+import { ExpandableText } from '@umstack/solid/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -1082,6 +1096,12 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'json-viewer'}><JsonViewer label="Solid API response" value={sampleJsonPayload} defaultExpandDepth={2} /></Match>
+      <Match when={props.kind === 'log-viewer'}><LogViewer label="Solid server logs" entries={sampleLogEntries} /></Match>
+      <Match when={props.kind === 'code-block'}><CodeBlock label="Solid code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" /></Match>
+      <Match when={props.kind === 'markdown-viewer'}><MarkdownViewer label="Solid safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab /></Match>
+      <Match when={props.kind === 'formula-viewer'}><FormulaViewer label="Solid quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle /></Match>
+      <Match when={props.kind === 'expandable-text'}><ExpandableText label="Solid syllabus" text={sampleLongTextEn} maxChars={140} /></Match>
     </Switch>
   )
 }

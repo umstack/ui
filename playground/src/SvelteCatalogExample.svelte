@@ -6,6 +6,20 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { JsonViewer } from '@umstack/svelte/json-viewer'
+  import { LogViewer } from '@umstack/svelte/log-viewer'
+  import { CodeBlock } from '@umstack/svelte/code-block'
+  import { MarkdownViewer } from '@umstack/svelte/markdown-viewer'
+  import { FormulaViewer } from '@umstack/svelte/formula-viewer'
+  import { ExpandableText } from '@umstack/svelte/expandable-text'
+  import {
+    sampleCodeSnippet,
+    sampleFormulaQuadratic,
+    sampleJsonPayload,
+    sampleLogEntries,
+    sampleLongTextEn,
+    sampleMarkdownContent,
+  } from './code-and-text-example-data'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -351,6 +365,18 @@
     <FileViewer label="Svelte course attachments" files={sampleFiles} index={fileIndex} onIndexChange={(next) => { fileIndex = next }} />
     <output>Showing file {fileIndex + 1}</output>
   </div>
+{:else if kind === 'json-viewer'}
+  <JsonViewer label="Svelte API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+{:else if kind === 'log-viewer'}
+  <LogViewer label="Svelte server logs" entries={sampleLogEntries} />
+{:else if kind === 'code-block'}
+  <CodeBlock label="Svelte code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+{:else if kind === 'markdown-viewer'}
+  <MarkdownViewer label="Svelte safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+{:else if kind === 'formula-viewer'}
+  <FormulaViewer label="Svelte quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+{:else if kind === 'expandable-text'}
+  <ExpandableText label="Svelte syllabus" text={sampleLongTextEn} maxChars={140} />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>

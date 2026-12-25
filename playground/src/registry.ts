@@ -1442,6 +1442,122 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'JsonViewer',
+    slug: 'json-viewer',
+    category: 'Data Display',
+    description: 'Collapsible JSON tree viewer with keyboard navigation, Ukrainian-aware search, copy, and cycle-safe untrusted rendering.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'unknown', description: 'Any JavaScript value (object, array, primitive). Circular references and BigInt are formatted safely.' },
+      { name: 'source', type: 'string', description: 'Untrusted JSON string parsed safely; malformed JSON renders an accessible alert.' },
+      { name: 'default-expand-depth', type: 'number', default: '2', description: 'Initial expansion depth when uncontrolled. Framework adapters: defaultExpandDepth.' },
+      { name: 'expandedPaths / defaultExpandedPaths', type: 'string[]', description: 'Controlled or initial list of expanded JSON paths (e.g. ["$", "$.stats"]).' },
+      { name: 'searchable / copyable / sort-keys', type: 'boolean', default: 'true / true / false', description: 'Toggle search input, Copy JSON button, or alphabetical key sorting. Framework adapters: sortKeys.' },
+      { name: 'label', type: 'string', default: "'JSON data'", description: 'Accessible name for the tree and region.' },
+      { name: 'labels', type: 'Partial<JsonViewerLabels>', description: 'Property only. Translations for buttons, counts, errors, and announcements.' },
+      { name: 'um-expanded-paths-change', type: 'CustomEvent<{ expandedPaths: string[] }>', description: 'Dispatched when expanded paths change. Framework adapters: onExpandedPathsChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-json-viewer id="payload" label="API response" default-expand-depth="2"></um-json-viewer>
+// document.querySelector('#payload').value = { service: 'umstack', active: true }`,
+  },
+  {
+    name: 'LogViewer',
+    slug: 'log-viewer',
+    category: 'Data Display',
+    description: 'Streaming log viewer with level filters, highlighted search, expandable details, and follow-the-end tailing.',
+    status: 'stable',
+    props: [
+      { name: 'entries', type: 'LogEntry[]', description: 'Structured log entries with level, message, and optional timestamp, source, and details.' },
+      { name: 'text', type: 'string', description: 'Plain multi-line log text parsed automatically when entries is omitted.' },
+      { name: 'levels / defaultLevels', type: 'LogLevel[]', default: "['debug', 'info', 'warn', 'error']", description: 'Controlled or initial visible log levels.' },
+      { name: 'query / default-query', type: 'string', default: "''", description: 'Controlled or initial search query with Ukrainian-aware matching.' },
+      { name: 'follow / default-follow', type: 'boolean', default: 'true', description: 'Follow new entries at the end; pauses automatically when scrolling up.' },
+      { name: 'show-line-numbers / show-timestamps / wrap-lines', type: 'boolean', default: 'true', description: 'Configure line numbers, timestamps, and line wrapping.' },
+      { name: 'labels', type: 'Partial<LogViewerLabels>', description: 'Property only. Translations for levels, controls, and announcements.' },
+      { name: 'um-levels-change / um-follow-change', type: 'CustomEvent', description: 'Emitted on level filter or follow toggle. Framework adapters: onLevelsChange / onFollowChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-log-viewer id="logs" label="Server logs"></um-log-viewer>
+// document.querySelector('#logs').entries = [{ level: 'info', message: 'Ready' }]`,
+  },
+  {
+    name: 'CodeBlock',
+    slug: 'code-block',
+    category: 'Data Display',
+    description: 'Syntax-highlighted code block with line numbers, marked lines, safe text-node rendering, and clipboard copy.',
+    status: 'stable',
+    props: [
+      { name: 'code', type: 'string', description: 'Source code treated as untrusted text and tokenized without innerHTML.' },
+      { name: 'language', type: 'string', default: "'plain'", description: 'Language name or alias (ts, js, json, html, css, py, bash, sql, yaml, md).' },
+      { name: 'title', type: 'string', description: 'Optional filename or heading displayed in the header bar.' },
+      { name: 'show-line-numbers / start-line', type: 'boolean / number', default: 'true / 1', description: 'Show non-selectable line numbers starting at startLine.' },
+      { name: 'marked-lines', type: 'number[] | string', description: 'Line numbers to mark, such as [2, 5] or "2, 4-6". Framework adapters: markedLines.' },
+      { name: 'wrap-lines / hide-copy-button', type: 'boolean', default: 'false', description: 'Wrap long lines or hide the copy button.' },
+      { name: 'labels', type: 'Partial<CodeBlockLabels>', description: 'Property only. Translations for copy button, marked line cue, and announcements.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-code-block title="demo.ts" language="ts" marked-lines="2-3" code="const x = 1\nconst y = 2"></um-code-block>`,
+  },
+  {
+    name: 'MarkdownViewer',
+    slug: 'markdown-viewer',
+    category: 'Data Display',
+    description: 'Safe Markdown viewer built on a structured AST that blocks raw HTML, scripts, event attributes, and unsafe URLs.',
+    status: 'stable',
+    props: [
+      { name: 'content', type: 'string', description: 'Untrusted Markdown text rendered exclusively via DOM nodes and textContent.' },
+      { name: 'heading-offset', type: 'number', default: '0', description: 'Shifts heading levels down (0-5) to preserve page document outline. Framework adapters: headingOffset.' },
+      { name: 'open-links-in-new-tab', type: 'boolean', default: 'false', description: 'Opens external links with target="_blank" and rel="noopener noreferrer".' },
+      { name: 'allow-images / allow-mailto / allow-tel', type: 'boolean', default: 'true', description: 'Control safe http/https/relative images and mailto/tel links; javascript/data URLs are always blocked.' },
+      { name: 'max-length', type: 'number', default: '500000', description: 'Maximum character length parsed before refusing oversized untrusted input.' },
+      { name: 'labels', type: 'Partial<MarkdownViewerLabels>', description: 'Property only. Translations for code copy, external link hint, and limit message.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-markdown-viewer label="Notes" heading-offset="2" content="# Hello\n\nSafe **Markdown**."></um-markdown-viewer>`,
+  },
+  {
+    name: 'FormulaViewer',
+    slug: 'formula-viewer',
+    category: 'Data Display',
+    description: 'Dependency-free LaTeX math viewer rendering native MathML with spoken accessible names and safe error handling.',
+    status: 'stable',
+    props: [
+      { name: 'formula', type: 'string', description: 'Untrusted LaTeX math expression rendered to native MathML elements.' },
+      { name: 'display', type: "'block' | 'inline'", default: "'block'", description: 'Block display equation or inline formula inside prose.' },
+      { name: 'label', type: 'string', description: 'Accessible name for the formula; defaults to an auto-generated spoken description.' },
+      { name: 'show-copy-button / show-source-toggle', type: 'boolean', default: 'false', description: 'Show Copy TeX and Show/Hide TeX source buttons in block mode.' },
+      { name: 'max-length', type: 'number', default: '10000', description: 'Maximum characters parsed before reporting an error.' },
+      { name: 'labels', type: 'Partial<FormulaViewerLabels>', description: 'Property only. Translations for controls, errors, and announcements.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-formula-viewer formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" show-copy-button></um-formula-viewer>`,
+  },
+  {
+    name: 'ExpandableText',
+    slug: 'expandable-text',
+    category: 'Data Display',
+    description: 'Long plain text with an accessible "Show more / Show less" button, line clamping, or word-boundary truncation.',
+    status: 'stable',
+    props: [
+      { name: 'text', type: 'string', description: 'Untrusted plain text rendered via textContent.' },
+      { name: 'lines', type: 'number', default: '3', description: 'Visible lines when collapsed using CSS line-clamp and ResizeObserver.' },
+      { name: 'max-chars', type: 'number', description: 'Optional deterministic character limit on word boundaries. Framework adapters: maxChars.' },
+      { name: 'expanded / default-expanded', type: 'boolean', default: 'false', description: 'Controlled or initial expanded state.' },
+      { name: 'label', type: 'string', description: 'Optional context appended to the toggle button accessible name.' },
+      { name: 'labels', type: 'Partial<ExpandableTextLabels>', description: 'Property only. Custom Show more / Show less button texts.' },
+      { name: 'um-expanded-change', type: 'CustomEvent<{ expanded: boolean }>', description: 'Emitted when toggled. Framework adapters: onExpandedChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-expandable-text lines="2" text="Long announcement text..."></um-expandable-text>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

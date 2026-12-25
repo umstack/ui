@@ -127,38 +127,40 @@ export function parseLineRange(input?: string | readonly number[]): Set<number> 
   return result
 }
 
-const JS_KEYWORDS = new Set([
+const JS_KEYWORD_LIST = [
   'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger',
   'default', 'delete', 'do', 'else', 'export', 'extends', 'finally', 'for', 'from',
   'function', 'if', 'import', 'in', 'instanceof', 'let', 'new', 'of', 'return', 'static',
   'super', 'switch', 'this', 'throw', 'try', 'typeof', 'var', 'void', 'while', 'with', 'yield',
-])
+]
 
-const TS_KEYWORDS = new Set([
-  ...JS_KEYWORDS,
+const JS_KEYWORDS = /*#__PURE__*/ new Set(JS_KEYWORD_LIST)
+
+const TS_KEYWORDS = /*#__PURE__*/ new Set([
+  ...JS_KEYWORD_LIST,
   'abstract', 'as', 'asserts', 'declare', 'enum', 'implements', 'infer', 'interface',
   'is', 'keyof', 'namespace', 'override', 'private', 'protected', 'public', 'readonly',
   'satisfies', 'type',
 ])
 
-const TS_TYPES = new Set([
+const TS_TYPES = /*#__PURE__*/ new Set([
   'any', 'bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown', 'void',
   'Array', 'Date', 'Error', 'Map', 'Promise', 'Record', 'RegExp', 'Set', 'Partial', 'Required', 'Omit', 'Pick',
 ])
 
-const PY_KEYWORDS = new Set([
+const PY_KEYWORDS = /*#__PURE__*/ new Set([
   'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def', 'del',
   'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in',
   'is', 'lambda', 'match', 'case', 'nonlocal', 'not', 'or', 'pass', 'raise', 'return',
   'try', 'while', 'with', 'yield',
 ])
 
-const BASH_KEYWORDS = new Set([
+const BASH_KEYWORDS = /*#__PURE__*/ new Set([
   'if', 'then', 'else', 'elif', 'fi', 'for', 'in', 'do', 'done', 'while', 'until',
   'case', 'esac', 'function', 'return', 'export', 'local', 'readonly', 'set', 'unset', 'shift',
 ])
 
-const SQL_KEYWORDS = new Set([
+const SQL_KEYWORDS = /*#__PURE__*/ new Set([
   'select', 'from', 'where', 'insert', 'into', 'values', 'update', 'set', 'delete',
   'create', 'table', 'alter', 'drop', 'index', 'view', 'join', 'inner', 'left', 'right',
   'full', 'outer', 'on', 'group', 'by', 'order', 'asc', 'desc', 'having', 'limit',
@@ -167,7 +169,7 @@ const SQL_KEYWORDS = new Set([
   'references', 'default', 'constraint', 'unique', 'check', 'returning', 'with',
 ])
 
-const BOOLEANS = new Set(['true', 'false', 'null', 'undefined', 'True', 'False', 'None', 'NULL', 'TRUE', 'FALSE'])
+const BOOLEANS = /*#__PURE__*/ new Set(['true', 'false', 'null', 'undefined', 'True', 'False', 'None', 'NULL', 'TRUE', 'FALSE'])
 
 function pushToken(line: HighlightLine, type: HighlightTokenType, text: string): void {
   if (!text) return

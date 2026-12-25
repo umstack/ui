@@ -406,4 +406,40 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['json-viewer'],
+    notes: 'Pass any JavaScript value in value, or an untrusted raw JSON string in source. Circular references, BigInt, and malformed JSON are handled safely without throwing. All keys and values are rendered as text nodes, never HTML. Uses the WAI-ARIA tree pattern with arrow-key navigation (including RTL) and Ukrainian-aware search. Translate all strings through labels.',
+    markup: `<JsonViewer label="API response" value={{ service: 'umstack', active: true }} defaultExpandDepth={2}></JsonViewer>`,
+    variants: {
+      web: `<JsonViewer label="API response" default-expand-depth="2" source='{"service":"umstack","active":true}'></JsonViewer>`,
+    },
+  },
+  {
+    components: ['log-viewer'],
+    notes: 'Pass structured entries or plain multi-line log text. Level buttons filter by debug, info, warn, and error with counts and text labels (never color alone). Search uses Ukrainian-aware matching and highlights substrings safely via text nodes. Follow-end scrolls new entries into view and pauses automatically when scrolling up, offering a Jump to latest button. Translate all strings through labels.',
+    markup: `<LogViewer label="Server logs" entries={[{ level: 'info', timestamp: '09:14:03', message: 'Ready' }]}></LogViewer>`,
+    variants: {
+      web: `<LogViewer label="Server logs" text="09:14:03 [INFO] Ready"></LogViewer>`,
+    },
+  },
+  {
+    components: ['code-block'],
+    notes: 'Renders untrusted source code using the shared zero-dependency highlightCode tokenizer in @umstack/core without innerHTML. Supports line numbers with startLine, markedLines (array or range string like "2, 4-6") with an accessible screen-reader cue, and clipboard copy. The code viewport stays LTR even on RTL pages. Translate all strings through labels.',
+    markup: `<CodeBlock title="demo.ts" language="ts" markedLines="2" code="const a = 1\\nconst b = 2"></CodeBlock>`,
+  },
+  {
+    components: ['markdown-viewer'],
+    notes: 'Parses untrusted Markdown using parseMarkdown from @umstack/core into a structured AST and builds DOM nodes with textContent only. Raw HTML, script tags, event attributes, and javascript:/data:/vbscript: URLs are never executed and render as plain text. Use headingOffset to align heading levels with the surrounding page. Fenced code blocks are highlighted with a copy button.',
+    markup: `<MarkdownViewer label="Release notes" headingOffset={2} content="# Overview\\n\\nSafe **Markdown** with [docs](https://umstack.dev)."></MarkdownViewer>`,
+  },
+  {
+    components: ['formula-viewer'],
+    notes: 'Parses untrusted LaTeX math expressions with parseFormula from @umstack/core and renders native MathML elements without runtime dependencies. Unsafe link or style commands such as \\href are blocked, and syntax errors show an accessible alert alongside the raw TeX. Use display="inline" inside prose or display="block" with optional showCopyButton and showSourceToggle.',
+    markup: `<FormulaViewer label="Quadratic formula" formula="x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}" showCopyButton></FormulaViewer>`,
+  },
+  {
+    components: ['expandable-text'],
+    notes: 'Truncates long plain text with a native Show more / Show less button (aria-expanded and aria-controls) that preserves focus when toggled. Use lines for CSS line-clamp with ResizeObserver overflow detection, or maxChars for deterministic word-boundary truncation. Text is always rendered via textContent, never HTML.',
+    markup: `<ExpandableText label="Course overview" lines={3} text="Long course description text..."></ExpandableText>`,
+  },
 ]

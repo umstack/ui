@@ -52,6 +52,13 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/highlight.ts`, `src/markdown.ts`, `src/formula.ts`, `src/json-viewer.ts`,
+  `src/log-viewer.ts`, `src/code-block.ts`, `src/markdown-viewer.ts`,
+  `src/formula-viewer.ts`, and `src/expandable-text.ts`: shared zero-dependency
+  syntax highlighting, safe Markdown AST/URL sanitization, native MathML formula
+  parsing, and controllers for JsonViewer, LogViewer, CodeBlock, MarkdownViewer,
+  FormulaViewer, and ExpandableText. Treat all inputs as untrusted and never use
+  `innerHTML`.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
