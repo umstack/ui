@@ -482,7 +482,9 @@ export class ImageCropperState {
   /** File for the form, drawn from the picture that is on the page. */
   createFile(image: HTMLImageElement | null): File | undefined {
     const { value } = this
-    if (!value || !image || !this.size || this.exportBlocked) return this.removedStored && !value ? emptyFormFile() : undefined
+    // The server already has an untouched stored picture. A new copy on every save would also lose quality.
+    if (!this.own) return this.removedStored ? emptyFormFile() : undefined
+    if (!value || !image || !this.size || this.exportBlocked) return undefined
     const { maxDimension, outputType: type } = this.options
     const canvas = drawCrop(image, value, maxDimension)
     const result = canvas && encodePictureNow(canvas, value.source, { type })
