@@ -406,4 +406,80 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['org-chart'],
+    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text via core folding and opens ancestor branches automatically. Horizontal arrow keys follow reading direction (RTL). Translate UI copy through labels.',
+    markup: `<OrgChart label="University leadership" searchable
+  items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [{ value: 'dean', label: 'Taras Melnyk', title: 'Dean' }] }]}></OrgChart>`,
+    variants: {
+      web: `<OrgChart label="University leadership" searchable
+  items='[{"value":"rector","label":"Olena Kovalenko","title":"Rector","children":[{"value":"dean","label":"Taras Melnyk","title":"Dean"}]}]'></OrgChart>`,
+    },
+  },
+  {
+    components: ['flow-diagram'],
+    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches are automatically layered into the same stage in O(V + E), and cyclic routes are handled safely without infinite recursion. Every step status includes both a symbol and visible text so status never relies on color alone. Translate strings through labels.',
+    markup: `<FlowDiagram label="Purchase approval"
+  nodes={[{ id: 'draft', label: 'Request', status: 'approved' }, { id: 'legal', label: 'Legal review', status: 'active' }]}
+  edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}></FlowDiagram>`,
+    variants: {
+      web: `<FlowDiagram label="Purchase approval"
+  nodes='[{"id":"draft","label":"Request","status":"approved"},{"id":"legal","label":"Legal review","status":"active"}]'
+  edges='[{"from":"draft","to":"legal","label":"Submitted"}]'></FlowDiagram>`,
+    },
+  },
+  {
+    components: ['comparison-table'],
+    notes: 'Compare plans or versions side by side using native table headers with scope="col" and scope="row". Boolean values always render accessible text alongside visual markers. Enable differencesOnly (or let users toggle it) to focus on rows where columns differ. Translate strings through labels.',
+    markup: `<ComparisonTable label="Plan comparison"
+  columns={[{ key: 'free', label: 'Starter', price: '$0' }, { key: 'pro', label: 'Pro', price: '$29', highlighted: true }]}
+  rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}></ComparisonTable>`,
+    variants: {
+      web: `<ComparisonTable label="Plan comparison"
+  columns='[{"key":"free","label":"Starter","price":"$0"},{"key":"pro","label":"Pro","price":"$29","highlighted":true}]'
+  rows='[{"key":"sso","label":"SAML SSO","values":{"free":false,"pro":true}}]'></ComparisonTable>`,
+    },
+  },
+  {
+    components: ['pivot-table'],
+    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Multi-level row groups expand and collapse with subtotals, row totals, column totals, and a grand total in tfoot. Tables above 100 visible rows virtualize automatically to keep DOM size bounded. Translate strings through labels.',
+    markup: `<PivotTable label="Course enrollment"
+  data={[{ faculty: 'CS', semester: 'Autumn', students: 145 }]}
+  rows={['faculty']} columns={['semester']} valueField="students"></PivotTable>`,
+    variants: {
+      web: `<PivotTable label="Course enrollment" value-field="students"
+  data='[{"faculty":"CS","semester":"Autumn","students":145}]'
+  rows='["faculty"]' columns='["semester"]'></PivotTable>`,
+    },
+  },
+  {
+    components: ['comment-thread'],
+    notes: 'Pass nested comments with optional replies. Comment bodies are always rendered as plain text (never HTML). Inline reply forms validate empty input, support Ctrl/Cmd+Enter to post and Escape to cancel, and restore focus cleanly. Use resolved with onResolveChange for controlled thread resolution. Translate strings through labels.',
+    markup: `<CommentThread label="Syllabus review"
+  comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}></CommentThread>`,
+    variants: {
+      web: `<CommentThread label="Syllabus review"
+  comments='[{"id":"c1","author":"Olena Kovalenko","body":"Check Week 3 dates.","time":"10:15"}]'></CommentThread>`,
+    },
+  },
+  {
+    components: ['activity-feed'],
+    notes: 'Pass chronological ActivityEvent items; similar adjacent events are joined into expandable groups according to groupBy and optional groupWindowMs. Unsafe URL schemes in href are blocked and rendered as plain text. Set filterable to offer event-type filter chips and pageSize for pagination. Translate strings through labels.',
+    markup: `<ActivityFeed label="Workspace activity" filterable
+  items={[{ id: '1', type: 'edit', actor: 'Olena', target: 'Syllabus', summary: 'Updated Week 1', time: '10:00' }]}></ActivityFeed>`,
+    variants: {
+      web: `<ActivityFeed label="Workspace activity" filterable
+  items='[{"id":"1","type":"edit","actor":"Olena","target":"Syllabus","summary":"Updated Week 1","time":"10:00"}]'></ActivityFeed>`,
+    },
+  },
+  {
+    components: ['seat-map'],
+    notes: 'Render auditorium seating (mode="seats") or 2D floor plans (mode="floor-plan") with labeled zones. Every seat or space is a native button with status text, accessible marker support, 2D arrow-key navigation (RTL-aware), and zoom controls. Set name to participate in native HTML forms with reset restoration. Translate strings through labels.',
+    markup: `<SeatMap label="Lecture Hall A" stageLabel="Stage" name="seats" maxSelected={4}
+  items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available', price: '$20' }]}></SeatMap>`,
+    variants: {
+      web: `<SeatMap label="Lecture Hall A" stage-label="Stage" name="seats" max-selected="4"
+  items='[{"id":"a1","label":"A1","row":"A","x":1,"y":1,"status":"available","price":"$20"}]'></SeatMap>`,
+    },
+  },
 ]
