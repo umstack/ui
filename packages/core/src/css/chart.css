@@ -25,6 +25,32 @@
     & [data-color="8"] { --chart-color: var(--um-chart-8); }
     & [data-color="other"] { --chart-color: var(--um-default-500); }
   }
+  :is([data-chart-palette="colorblind"], [data-chart-palette="cvd"]) {
+    & :is(.chart, .sparkline) [data-color="1"],
+    &.chart [data-color="1"],
+    &.sparkline [data-color="1"] { --chart-color: var(--um-chart-cvd-1); }
+    & :is(.chart, .sparkline) [data-color="2"],
+    &.chart [data-color="2"],
+    &.sparkline [data-color="2"] { --chart-color: var(--um-chart-cvd-2); }
+    & :is(.chart, .sparkline) [data-color="3"],
+    &.chart [data-color="3"],
+    &.sparkline [data-color="3"] { --chart-color: var(--um-chart-cvd-3); }
+    & :is(.chart, .sparkline) [data-color="4"],
+    &.chart [data-color="4"],
+    &.sparkline [data-color="4"] { --chart-color: var(--um-chart-cvd-4); }
+    & :is(.chart, .sparkline) [data-color="5"],
+    &.chart [data-color="5"],
+    &.sparkline [data-color="5"] { --chart-color: var(--um-chart-cvd-5); }
+    & :is(.chart, .sparkline) [data-color="6"],
+    &.chart [data-color="6"],
+    &.sparkline [data-color="6"] { --chart-color: var(--um-chart-cvd-6); }
+    & :is(.chart, .sparkline) [data-color="7"],
+    &.chart [data-color="7"],
+    &.sparkline [data-color="7"] { --chart-color: var(--um-chart-cvd-7); }
+    & :is(.chart, .sparkline) [data-color="8"],
+    &.chart [data-color="8"],
+    &.sparkline [data-color="8"] { --chart-color: var(--um-chart-cvd-8); }
+  }
 
   .chart-caption {
     display: flex;

@@ -302,3 +302,94 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+
+export {
+  motionDurationNames,
+  motionDurations,
+  motionDurationToken,
+  motionEasingNames,
+  motionEasings,
+  motionEasingToken,
+  motionTransition,
+} from './motion.js'
+export type { MotionDurationName, MotionEasingName } from './motion.js'
+export { applyDensity, densities, densityScales, isDensity, readDensity } from './density.js'
+export type { Density, DensityScale } from './density.js'
+export {
+  applyTextSize,
+  createTextSizePreference,
+  defaultTextSizeStorageKey,
+  isTextSize,
+  parseTextSize,
+  readTextSize,
+  renderTextSizeInitScript,
+  textSizes,
+  textSizeScales,
+} from './text-size.js'
+export type { TextSize, TextSizePreference, TextSizePreferenceOptions } from './text-size.js'
+export {
+  auditChartPalette,
+  colorContrastRatio,
+  colorVisionTypes,
+  cvdSafeChartPalettes,
+  perceptualDistance,
+  relativeLuminance,
+  rgbToOklab,
+  simulateColorVision,
+} from './color-vision.js'
+export type {
+  ChartPaletteAudit,
+  ChartPaletteAuditOptions,
+  ColorVisionType,
+  DichromacyType,
+  PalettePairDistance,
+  SurfaceContrastFailure,
+  VisionAuditResult,
+} from './color-vision.js'
+export {
+  auditedContrastPairs,
+  auditThemeContrast,
+  formatGeneratedThemeCss,
+  generateThemeFromBrand,
+} from './theme-generator.js'
+export type {
+  BrandHarmony,
+  BrandThemeOptions,
+  ContrastPairResult,
+  GeneratedTheme,
+  ThemeContrastAudit,
+} from './theme-generator.js'
+export {
+  applyRuntimeTheme,
+  createRuntimeThemeManager,
+  renderRuntimeThemeInitScript,
+  renderRuntimeThemeStyle,
+  serializeRuntimeThemePayload,
+  validateRuntimeTheme,
+} from './runtime-theme.js'
+export type {
+  AppliedRuntimeThemeHandle,
+  ApplyRuntimeThemeOptions,
+  RenderRuntimeThemeStyleOptions,
+  RuntimeThemeError,
+  RuntimeThemeInput,
+  RuntimeThemeManager,
+  RuntimeThemeScriptOptions,
+  RuntimeThemeValidationResult,
+  ValidatedRuntimeTheme,
+} from './runtime-theme.js'
+export { parseThemeCssTokens, previewFigmaTokenImport } from './figma-import.js'
+export type {
+  FigmaImportIssue,
+  FigmaImportPreview,
+  FigmaScheme,
+  FigmaTokenDiff,
+} from './figma-import.js'
+export { createEmailStyles, formatInlineStyle, renderEmailHtml, resolveEmailTheme } from './email-styles.js'
+export type {
+  EmailStyleKit,
+  EmailTemplateContent,
+  EmailTheme,
+  EmailThemeOptions,
+  InlineStyleMap,
+} from './email-styles.js'

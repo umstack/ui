@@ -78,7 +78,7 @@
 			position: relative;
 		}
 		&[data-dismissing="true"] {
-			animation: alert-dismiss 200ms ease-out forwards;
+			animation: alert-dismiss var(--um-motion-normal) var(--um-motion-ease-enter) forwards;
 		}
 		&[data-dismissed="true"] {
 			display: none;

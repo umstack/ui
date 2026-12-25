@@ -1,0 +1,129 @@
+/*
+ * User-chosen text size scale (item 678).
+ * Set data-text-size="sm" | "md" | "lg" | "xl" on :root or any container.
+ * Layouts hold at the largest size (xl = 150%) without clipping or overlapping.
+ */
+@layer base {
+  :where([data-text-size="sm"]) {
+    --um-text-scale: 0.875;
+    --um-font-size-tiny: 0.65625rem;
+    --um-font-size-small: 0.765625rem;
+    --um-font-size-medium: 0.875rem;
+    --um-font-size-large: 0.984375rem;
+    --um-line-height-tiny: 0.9375rem;
+    --um-line-height-small: 1.125rem;
+    --um-line-height-medium: 1.3125rem;
+    --um-line-height-large: 1.5625rem;
+  }
+
+  :where([data-text-size="md"]) {
+    --um-text-scale: 1;
+    --um-font-size-tiny: 0.75rem;
+    --um-font-size-small: 0.875rem;
+    --um-font-size-medium: 1rem;
+    --um-font-size-large: 1.125rem;
+    --um-line-height-tiny: 1rem;
+    --um-line-height-small: 1.25rem;
+    --um-line-height-medium: 1.5rem;
+    --um-line-height-large: 1.75rem;
+  }
+
+  :where([data-text-size="lg"]) {
+    --um-text-scale: 1.25;
+    --um-font-size-tiny: 0.9375rem;
+    --um-font-size-small: 1.09375rem;
+    --um-font-size-medium: 1.25rem;
+    --um-font-size-large: 1.40625rem;
+    --um-line-height-tiny: 1.25rem;
+    --um-line-height-small: 1.5625rem;
+    --um-line-height-medium: 1.875rem;
+    --um-line-height-large: 2.1875rem;
+  }
+
+  :where([data-text-size="xl"]) {
+    --um-text-scale: 1.5;
+    --um-font-size-tiny: 1.125rem;
+    --um-font-size-small: 1.3125rem;
+    --um-font-size-medium: 1.5rem;
+    --um-font-size-large: 1.6875rem;
+    --um-line-height-tiny: 1.5rem;
+    --um-line-height-small: 1.875rem;
+    --um-line-height-medium: 2.25rem;
+    --um-line-height-large: 2.625rem;
+  }
+}
+
+@layer components {
+  /* Hold component layouts at large and extra-large user text sizes without clipping or overlap. */
+  :is([data-text-size="lg"], [data-text-size="xl"]) {
+    font-size: var(--um-font-size-medium);
+    line-height: var(--um-line-height-medium);
+
+    & :is(
+      .btn,
+      .toggle-btn,
+      .chip,
+      .tab,
+      .nav-link,
+      .listbox-item,
+      .menu-item,
+      .dropdown-item,
+      .tree-view-row,
+      .transfer-list-item,
+      .sidebar-nav-item,
+      .accordion-trigger
+    ) {
+      height: auto;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & :is(
+      .input-inner,
+      .select-trigger,
+      .autocomplete-inner,
+      .number-input-inner,
+      .date-picker-inner,
+      .phone-field-inner,
+      .money-field-inner,
+      .color-picker-inner,
+      .tree-select-inner,
+      .search-input-inner
+    ) {
+      height: auto;
+      min-height: max(2.5rem, calc(var(--um-line-height-small) + 1rem));
+    }
+
+    & :is(.tab-list, .btn-group, .breadcrumbs-list, .pagination-list, .card-header, .card-footer, .modal-footer, .drawer-footer) {
+      flex-wrap: wrap;
+      row-gap: 0.375rem;
+    }
+
+    & .badge {
+      height: auto;
+      min-height: 1.25em;
+      padding-block: 0.125em;
+      line-height: 1.2;
+    }
+
+    & .table-column-header {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    & :is(.alert, .banner, .toast, .card-body, .modal-body, .drawer-body, .empty-state) {
+      overflow-wrap: anywhere;
+      min-inline-size: 0;
+    }
+
+    & .navbar {
+      height: auto;
+      min-height: 4rem;
+      padding-block: 0.5rem;
+    }
+    & .navbar-content {
+      flex-wrap: wrap;
+      row-gap: 0.5rem;
+    }
+  }
+}
