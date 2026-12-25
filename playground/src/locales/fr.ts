@@ -425,6 +425,90 @@ export const frMessages: LocalizedMessages = {
   'treeSelect.loadError': 'Impossible de charger les éléments. Réessayer',
   'treeSelect.required': 'Choisissez un élément.',
 
+  // Audio and video players
+  'mediaPlayer.play': 'Lire',
+  'mediaPlayer.pause': 'Mettre en pause',
+  'mediaPlayer.mute': 'Couper le son',
+  'mediaPlayer.unmute': 'Rétablir le son',
+  'mediaPlayer.volume': 'Volume',
+  'mediaPlayer.speed': 'Vitesse de lecture',
+  'mediaPlayer.timeDisplay': '{current} sur {total}',
+  'mediaPlayer.loading': 'Chargement…',
+  'mediaPlayer.playBlocked': 'Le navigateur n’a pas lancé la lecture. Appuyez de nouveau sur « Lire ».',
+  'audioPlayer.player': 'Lecteur audio',
+  'audioPlayer.seek': 'Position dans l’enregistrement',
+  'audioPlayer.skipBack': {
+    one: 'Reculer de {count} seconde',
+    other: 'Reculer de {count} secondes',
+  },
+  'audioPlayer.skipForward': {
+    one: 'Avancer de {count} seconde',
+    other: 'Avancer de {count} secondes',
+  },
+  'audioPlayer.markers': 'Repères temporels',
+  'audioPlayer.markerAt': '{label} à {time}',
+  'audioPlayer.jumpedToMarker': 'Passage à « {label} » à {time}',
+  'audioPlayer.loadError': 'Impossible de lire ce fichier audio.',
+  'videoPlayer.player': 'Lecteur vidéo',
+  'videoPlayer.seek': 'Position dans la vidéo',
+  'videoPlayer.captions': 'Sous-titres',
+  'videoPlayer.captionsOff': 'Sous-titres désactivés',
+  'videoPlayer.captionTrack': 'Langue des sous-titres',
+  'videoPlayer.trackSelected': 'Sous-titres : {label}',
+  'videoPlayer.fullscreen': 'Passer en plein écran',
+  'videoPlayer.exitFullscreen': 'Quitter le plein écran',
+  'videoPlayer.pictureInPicture': 'Activer l’image dans l’image',
+  'videoPlayer.exitPictureInPicture': 'Quitter l’image dans l’image',
+  'videoPlayer.transcript': 'Transcription',
+  'videoPlayer.loadError': 'Impossible de lire cette vidéo.',
+
+  // Image comparison
+  'imageCompare.label': 'Comparaison d’images',
+  'imageCompare.before': 'Avant',
+  'imageCompare.after': 'Après',
+  'imageCompare.slider': 'Limite entre « {before} » et « {after} »',
+  'imageCompare.valueText': '{before} : {beforePercent} %, {after} : {afterPercent} %',
+
+  // Image gallery
+  'imageGallery.gallery': 'Galerie d’images',
+  'imageGallery.fullscreen': 'Visionneuse d’images en plein écran',
+  'imageGallery.openImage': 'Ouvrir l’image {index} sur {total}',
+  'imageGallery.openNamedImage': 'Ouvrir « {alt} » ({index} sur {total})',
+  'imageGallery.close': 'Fermer le plein écran',
+  'imageGallery.previous': 'Image précédente',
+  'imageGallery.next': 'Image suivante',
+  'imageGallery.zoomIn': 'Agrandir',
+  'imageGallery.zoomOut': 'Réduire',
+  'imageGallery.resetZoom': 'Réinitialiser le zoom',
+  'imageGallery.zoomLevel': 'Zoom {percent} %',
+  'imageGallery.imageOf': 'Image {index} sur {total}',
+  'imageGallery.namedImageOf': 'Image {index} sur {total} : {alt}',
+  'imageGallery.thumbnails': 'Miniatures de la galerie',
+  'imageGallery.empty': 'Aucune image à afficher.',
+  'imageGallery.loadError': 'Impossible de charger cette image.',
+
+  // Overflow list
+  'overflowList.list': 'Éléments',
+  'overflowList.showMore': {
+    one: 'Afficher {count} élément de plus',
+    other: 'Afficher {count} éléments de plus',
+  },
+  'overflowList.menu': 'Autres éléments',
+
+  // QR code
+  'qrCode.label': 'Code QR',
+  'qrCode.labelFor': 'Code QR pour {value}',
+  'qrCode.empty': 'Saisissez un texte pour créer un code QR.',
+  'qrCode.tooLong': 'Le texte est trop long pour un code QR (au plus {maxBytes} octets à ce niveau).',
+  'qrCode.download': 'Télécharger le SVG',
+  'qrCode.downloaded': 'Code QR téléchargé.',
+
+  // Snap row
+  'snapRow.label': 'Rangée de cartes',
+  'snapRow.previous': 'Carte précédente',
+  'snapRow.next': 'Carte suivante',
+  'snapRow.item': 'Aller à la carte {index} sur {total}',
+
   // Upload
   'upload.placeholder': 'Déposez les fichiers ici ou cliquez pour parcourir',
   'upload.maxSize': 'Taille max. : {size}',

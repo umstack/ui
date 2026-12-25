@@ -1,3 +1,5 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { DialogController } from './dialog.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { adopt, create, createButton, setAttribute, setName, setText, syncChildren } from './media-dom.js'
@@ -55,28 +57,34 @@ export interface ImageGalleryOptions {
   onIndexChange?: (index: number) => void
   onOpenChange?: (open: boolean) => void
   labels?: Partial<ImageGalleryLabels>
+  /** Language context. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultGalleryLabels: ImageGalleryLabels = {
-  gallery: 'Image gallery',
-  fullscreen: 'Full-screen image viewer',
-  openImage: (index, total, alt) => alt ? `Open ${alt} (${index} of ${total})` : `Open image ${index} of ${total}`,
-  close: 'Close full-screen view',
-  previous: 'Previous image',
-  next: 'Next image',
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  resetZoom: 'Reset zoom',
-  counter: (index, total) => `${index} / ${total}`,
-  imageOf: (index, total, alt) => alt ? `Image ${index} of ${total}: ${alt}` : `Image ${index} of ${total}`,
-  zoomLevel: percent => `Zoom ${percent}%`,
-  thumbnails: 'Gallery thumbnails',
-  empty: 'No images to display.',
-  loadError: 'This image could not be loaded.',
-}
-
-export function imageGalleryLabels(labels?: Partial<ImageGalleryLabels>): ImageGalleryLabels {
-  return { ...defaultGalleryLabels, ...labels }
+export function imageGalleryLabels(labels?: Partial<ImageGalleryLabels>, i18n: I18nContextValue = defaultI18nContext()): ImageGalleryLabels {
+  const { t } = i18n
+  return {
+    gallery: t('imageGallery.gallery', 'Image gallery'),
+    fullscreen: t('imageGallery.fullscreen', 'Full-screen image viewer'),
+    openImage: (index, total, alt) => alt
+      ? t('imageGallery.openNamedImage', 'Open {alt} ({index} of {total})', { index, total, alt })
+      : t('imageGallery.openImage', 'Open image {index} of {total}', { index, total }),
+    close: t('imageGallery.close', 'Close full-screen view'),
+    previous: t('imageGallery.previous', 'Previous image'),
+    next: t('imageGallery.next', 'Next image'),
+    zoomIn: t('imageGallery.zoomIn', 'Zoom in'),
+    zoomOut: t('imageGallery.zoomOut', 'Zoom out'),
+    resetZoom: t('imageGallery.resetZoom', 'Reset zoom'),
+    counter: (index, total) => `${index} / ${total}`,
+    imageOf: (index, total, alt) => alt
+      ? t('imageGallery.namedImageOf', 'Image {index} of {total}: {alt}', { index, total, alt })
+      : t('imageGallery.imageOf', 'Image {index} of {total}', { index, total }),
+    zoomLevel: percent => t('imageGallery.zoomLevel', 'Zoom {percent}%', { percent }),
+    thumbnails: t('imageGallery.thumbnails', 'Gallery thumbnails'),
+    empty: t('imageGallery.empty', 'No images to display.'),
+    loadError: t('imageGallery.loadError', 'This image could not be loaded.'),
+    ...labels,
+  }
 }
 
 /** Clamps or wraps an index within `[0, length - 1]`. Returns 0 when empty. */
@@ -128,8 +136,8 @@ export interface ImageGalleryView {
 }
 
 /** The thumbnails of a gallery, without a DOM, so that adapters can render them on the server. */
-export function imageGalleryView(options: Pick<ImageGalleryOptions, 'items' | 'label' | 'labels'>): ImageGalleryView {
-  const labels = imageGalleryLabels(options.labels)
+export function imageGalleryView(options: Pick<ImageGalleryOptions, 'items' | 'label' | 'labels' | 'i18n'>): ImageGalleryView {
+  const labels = imageGalleryLabels(options.labels, options.i18n)
   const items = options.items ?? []
   return {
     label: options.label ?? labels.gallery,
@@ -215,7 +223,7 @@ export class ImageGalleryController {
   sync() {
     if (!this.abort) return
     const options = this.readOptions()
-    const labels = imageGalleryLabels(options.labels)
+    const labels = imageGalleryLabels(options.labels, options.i18n)
     const view = imageGalleryView(options)
     const columns = imageGalleryStyle(options)['--image-gallery-columns']
     if (this.namesRoot) setAttribute(this.root, 'aria-label', view.label)
@@ -419,7 +427,7 @@ export class ImageGalleryController {
     // rtl: signed like the offset above
     scroller.scrollLeft = centerX * scroller.scrollWidth - half
     scroller.scrollTop = centerY * scroller.scrollHeight - scroller.clientHeight / 2
-    this.status.textContent = imageGalleryLabels(options.labels).zoomLevel(Math.round(zoom * 100))
+    this.status.textContent = imageGalleryLabels(options.labels, options.i18n).zoomLevel(Math.round(zoom * 100))
   }
 
   private renderThumbs(view: ImageGalleryView) {
@@ -446,7 +454,7 @@ export class ImageGalleryController {
   }
 
   private renderZoom(options: ImageGalleryOptions) {
-    const labels = imageGalleryLabels(options.labels)
+    const labels = imageGalleryLabels(options.labels, options.i18n)
     this.zoomGroup.hidden = options.zoomable === false
     this.stage.style.setProperty('--image-gallery-zoom', String(this.zoom))
     setAttribute(this.stage, 'data-zoomed', this.zoom > 1 ? 'true' : undefined)
@@ -462,7 +470,7 @@ export class ImageGalleryController {
 
   private announce() {
     const options = this.readOptions()
-    const labels = imageGalleryLabels(options.labels)
+    const labels = imageGalleryLabels(options.labels, options.i18n)
     const index = this.currentIndex(options)
     const name = labels.imageOf(index + 1, options.items.length, options.items[index]?.alt ?? '')
     this.status.textContent = this.failed ? `${name}. ${labels.loadError}` : name
@@ -470,7 +478,7 @@ export class ImageGalleryController {
 
   private renderViewer() {
     const options = this.readOptions()
-    const labels = imageGalleryLabels(options.labels)
+    const labels = imageGalleryLabels(options.labels, options.i18n)
     const { items } = options
     const total = items.length
     const index = this.currentIndex(options)

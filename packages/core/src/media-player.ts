@@ -1,3 +1,4 @@
+import type { I18nContextValue } from './i18n/context.js'
 import { inlineArrowStep } from './direction.js'
 import { pressedKey } from './hotkey.js'
 import { adopt, create, createButton, setAttribute, setIcon, setName, setText } from './media-dom.js'
@@ -44,6 +45,8 @@ export interface MediaPlayerOptions {
   onMutedChange?: (muted: boolean) => void
   /** Receives the message shown when loading fails or the browser refuses to play. */
   onError?: (message: string) => void
+  /** Language context. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 const PLAY_ICON = 'M7 5l12 7-12 7V5z'

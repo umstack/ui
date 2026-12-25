@@ -426,6 +426,90 @@ export const deMessages: LocalizedMessages = {
   'treeSelect.loadError': 'Einträge konnten nicht geladen werden. Erneut versuchen',
   'treeSelect.required': 'Wählen Sie einen Eintrag aus.',
 
+  // Audio and video players
+  'mediaPlayer.play': 'Wiedergeben',
+  'mediaPlayer.pause': 'Pausieren',
+  'mediaPlayer.mute': 'Stummschalten',
+  'mediaPlayer.unmute': 'Stummschaltung aufheben',
+  'mediaPlayer.volume': 'Lautstärke',
+  'mediaPlayer.speed': 'Wiedergabegeschwindigkeit',
+  'mediaPlayer.timeDisplay': '{current} von {total}',
+  'mediaPlayer.loading': 'Wird geladen…',
+  'mediaPlayer.playBlocked': 'Der Browser hat die Wiedergabe nicht gestartet. Drücken Sie noch einmal „Wiedergeben“.',
+  'audioPlayer.player': 'Audioplayer',
+  'audioPlayer.seek': 'Position in der Aufnahme',
+  'audioPlayer.skipBack': {
+    one: '{count} Sekunde zurück',
+    other: '{count} Sekunden zurück',
+  },
+  'audioPlayer.skipForward': {
+    one: '{count} Sekunde vor',
+    other: '{count} Sekunden vor',
+  },
+  'audioPlayer.markers': 'Zeitmarken',
+  'audioPlayer.markerAt': '{label} bei {time}',
+  'audioPlayer.jumpedToMarker': 'Zu „{label}“ bei {time} gesprungen',
+  'audioPlayer.loadError': 'Diese Audiodatei konnte nicht wiedergegeben werden.',
+  'videoPlayer.player': 'Videoplayer',
+  'videoPlayer.seek': 'Position im Video',
+  'videoPlayer.captions': 'Untertitel',
+  'videoPlayer.captionsOff': 'Untertitel aus',
+  'videoPlayer.captionTrack': 'Sprache der Untertitel',
+  'videoPlayer.trackSelected': 'Untertitel: {label}',
+  'videoPlayer.fullscreen': 'Vollbild einschalten',
+  'videoPlayer.exitFullscreen': 'Vollbild beenden',
+  'videoPlayer.pictureInPicture': 'Bild-in-Bild einschalten',
+  'videoPlayer.exitPictureInPicture': 'Bild-in-Bild beenden',
+  'videoPlayer.transcript': 'Transkript',
+  'videoPlayer.loadError': 'Dieses Video konnte nicht wiedergegeben werden.',
+
+  // Image comparison
+  'imageCompare.label': 'Bildvergleich',
+  'imageCompare.before': 'Vorher',
+  'imageCompare.after': 'Nachher',
+  'imageCompare.slider': 'Vergleichsposition zwischen „{before}“ und „{after}“',
+  'imageCompare.valueText': '{before}: {beforePercent} %, {after}: {afterPercent} %',
+
+  // Image gallery
+  'imageGallery.gallery': 'Bildergalerie',
+  'imageGallery.fullscreen': 'Bildansicht im Vollbild',
+  'imageGallery.openImage': 'Bild {index} von {total} öffnen',
+  'imageGallery.openNamedImage': '„{alt}“ öffnen ({index} von {total})',
+  'imageGallery.close': 'Vollbildansicht schließen',
+  'imageGallery.previous': 'Vorheriges Bild',
+  'imageGallery.next': 'Nächstes Bild',
+  'imageGallery.zoomIn': 'Vergrößern',
+  'imageGallery.zoomOut': 'Verkleinern',
+  'imageGallery.resetZoom': 'Zoom zurücksetzen',
+  'imageGallery.zoomLevel': 'Zoom {percent} %',
+  'imageGallery.imageOf': 'Bild {index} von {total}',
+  'imageGallery.namedImageOf': 'Bild {index} von {total}: {alt}',
+  'imageGallery.thumbnails': 'Vorschaubilder der Galerie',
+  'imageGallery.empty': 'Keine Bilder vorhanden.',
+  'imageGallery.loadError': 'Dieses Bild konnte nicht geladen werden.',
+
+  // Overflow list
+  'overflowList.list': 'Elemente',
+  'overflowList.showMore': {
+    one: '{count} weiteres Element anzeigen',
+    other: '{count} weitere Elemente anzeigen',
+  },
+  'overflowList.menu': 'Weitere Elemente',
+
+  // QR code
+  'qrCode.label': 'QR-Code',
+  'qrCode.labelFor': 'QR-Code für {value}',
+  'qrCode.empty': 'Geben Sie einen Text ein, um einen QR-Code zu erstellen.',
+  'qrCode.tooLong': 'Der Text ist zu lang für einen QR-Code (höchstens {maxBytes} Byte auf dieser Stufe).',
+  'qrCode.download': 'SVG herunterladen',
+  'qrCode.downloaded': 'QR-Code heruntergeladen.',
+
+  // Snap row
+  'snapRow.label': 'Kartenreihe',
+  'snapRow.previous': 'Vorherige Karte',
+  'snapRow.next': 'Nächste Karte',
+  'snapRow.item': 'Zu Karte {index} von {total}',
+
   // Upload
   'upload.placeholder': 'Dateien hierher ziehen oder zum Auswählen klicken',
   'upload.maxSize': 'Maximale Größe: {size}',

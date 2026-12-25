@@ -1,3 +1,5 @@
+import { defaultI18nContext } from './i18n/context.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { adopt, create, createButton, setAttribute, setName, setText, syncChildren } from './media-dom.js'
 import { MediaPlayerController } from './media-player.js'
 import type { MediaPlayerLabels, MediaPlayerOptions } from './media-player.js'
@@ -31,28 +33,28 @@ export interface AudioPlayerOptions extends MediaPlayerOptions {
   labels?: Partial<AudioPlayerLabels>
 }
 
-const defaultAudioLabels: AudioPlayerLabels = {
-  player: 'Audio player',
-  play: 'Play',
-  pause: 'Pause',
-  seek: 'Seek timeline',
-  skipBack: seconds => `Skip back ${seconds} seconds`,
-  skipForward: seconds => `Skip forward ${seconds} seconds`,
-  mute: 'Mute',
-  unmute: 'Unmute',
-  volume: 'Volume',
-  speed: 'Playback speed',
-  markers: 'Time marks',
-  markerAt: (label, time) => `${label} at ${time}`,
-  timeDisplay: (current, total) => `${current} of ${total}`,
-  jumpedToMarker: (label, time) => `Jumped to ${label} at ${time}`,
-  loading: 'Loading…',
-  playBlocked: 'The browser did not start playback. Press Play again.',
-  loadError: 'This audio file could not be played.',
-}
-
-export function audioPlayerLabels(labels?: Partial<AudioPlayerLabels>): AudioPlayerLabels {
-  return { ...defaultAudioLabels, ...labels }
+export function audioPlayerLabels(labels?: Partial<AudioPlayerLabels>, i18n: I18nContextValue = defaultI18nContext()): AudioPlayerLabels {
+  const { t } = i18n
+  return {
+    player: t('audioPlayer.player', 'Audio player'),
+    play: t('mediaPlayer.play', 'Play'),
+    pause: t('mediaPlayer.pause', 'Pause'),
+    seek: t('audioPlayer.seek', 'Seek timeline'),
+    skipBack: count => t('audioPlayer.skipBack', { one: 'Skip back {count} second', other: 'Skip back {count} seconds' }, { count }),
+    skipForward: count => t('audioPlayer.skipForward', { one: 'Skip forward {count} second', other: 'Skip forward {count} seconds' }, { count }),
+    mute: t('mediaPlayer.mute', 'Mute'),
+    unmute: t('mediaPlayer.unmute', 'Unmute'),
+    volume: t('mediaPlayer.volume', 'Volume'),
+    speed: t('mediaPlayer.speed', 'Playback speed'),
+    markers: t('audioPlayer.markers', 'Time marks'),
+    markerAt: (label, time) => t('audioPlayer.markerAt', '{label} at {time}', { label, time }),
+    jumpedToMarker: (label, time) => t('audioPlayer.jumpedToMarker', 'Jumped to {label} at {time}', { label, time }),
+    timeDisplay: (current, total) => t('mediaPlayer.timeDisplay', '{current} of {total}', { current, total }),
+    loading: t('mediaPlayer.loading', 'Loading…'),
+    playBlocked: t('mediaPlayer.playBlocked', 'The browser did not start playback. Press Play again.'),
+    loadError: t('audioPlayer.loadError', 'This audio file could not be played.'),
+    ...labels,
+  }
 }
 
 /** Returns markers with valid finite times >= 0 sorted chronologically. */
@@ -75,7 +77,7 @@ export interface AudioPlayerView {
 /** The audio element and header, without a DOM, so that adapters can render them on the server. */
 export function audioPlayerView(options: AudioPlayerOptions): AudioPlayerView {
   return {
-    label: options.label ?? options.title ?? audioPlayerLabels(options.labels).player,
+    label: options.label ?? options.title ?? audioPlayerLabels(options.labels, options.i18n).player,
     src: safeMediaUrl(options.src),
     preload: options.preload ?? 'metadata',
     title: options.title ?? '',
@@ -102,7 +104,7 @@ export class AudioPlayerController extends MediaPlayerController<AudioPlayerOpti
     super(root, readOptions, 'audio-player')
   }
 
-  protected labels(options: AudioPlayerOptions) { return audioPlayerLabels(options.labels) }
+  protected labels(options: AudioPlayerOptions) { return audioPlayerLabels(options.labels, options.i18n) }
 
   protected override controlledTime(options: AudioPlayerOptions) {
     return Number.isFinite(options.currentTime) ? options.currentTime : undefined

@@ -425,6 +425,90 @@ export const esMessages: LocalizedMessages = {
   'treeSelect.loadError': 'No se pudieron cargar los elementos. Inténtalo de nuevo',
   'treeSelect.required': 'Elige un elemento.',
 
+  // Audio and video players
+  'mediaPlayer.play': 'Reproducir',
+  'mediaPlayer.pause': 'Pausar',
+  'mediaPlayer.mute': 'Silenciar',
+  'mediaPlayer.unmute': 'Activar el sonido',
+  'mediaPlayer.volume': 'Volumen',
+  'mediaPlayer.speed': 'Velocidad de reproducción',
+  'mediaPlayer.timeDisplay': '{current} de {total}',
+  'mediaPlayer.loading': 'Cargando…',
+  'mediaPlayer.playBlocked': 'El navegador no inició la reproducción. Pulsa «Reproducir» otra vez.',
+  'audioPlayer.player': 'Reproductor de audio',
+  'audioPlayer.seek': 'Posición en la grabación',
+  'audioPlayer.skipBack': {
+    one: 'Retroceder {count} segundo',
+    other: 'Retroceder {count} segundos',
+  },
+  'audioPlayer.skipForward': {
+    one: 'Avanzar {count} segundo',
+    other: 'Avanzar {count} segundos',
+  },
+  'audioPlayer.markers': 'Marcas de tiempo',
+  'audioPlayer.markerAt': '{label} en {time}',
+  'audioPlayer.jumpedToMarker': 'Salto a «{label}» en {time}',
+  'audioPlayer.loadError': 'No se pudo reproducir este archivo de audio.',
+  'videoPlayer.player': 'Reproductor de vídeo',
+  'videoPlayer.seek': 'Posición en el vídeo',
+  'videoPlayer.captions': 'Subtítulos',
+  'videoPlayer.captionsOff': 'Subtítulos desactivados',
+  'videoPlayer.captionTrack': 'Idioma de los subtítulos',
+  'videoPlayer.trackSelected': 'Subtítulos: {label}',
+  'videoPlayer.fullscreen': 'Pantalla completa',
+  'videoPlayer.exitFullscreen': 'Salir de pantalla completa',
+  'videoPlayer.pictureInPicture': 'Activar imagen en imagen',
+  'videoPlayer.exitPictureInPicture': 'Salir de imagen en imagen',
+  'videoPlayer.transcript': 'Transcripción',
+  'videoPlayer.loadError': 'No se pudo reproducir este vídeo.',
+
+  // Image comparison
+  'imageCompare.label': 'Comparación de imágenes',
+  'imageCompare.before': 'Antes',
+  'imageCompare.after': 'Después',
+  'imageCompare.slider': 'Límite entre «{before}» y «{after}»',
+  'imageCompare.valueText': '{before}: {beforePercent} %, {after}: {afterPercent} %',
+
+  // Image gallery
+  'imageGallery.gallery': 'Galería de imágenes',
+  'imageGallery.fullscreen': 'Visor de imágenes a pantalla completa',
+  'imageGallery.openImage': 'Abrir la imagen {index} de {total}',
+  'imageGallery.openNamedImage': 'Abrir «{alt}» ({index} de {total})',
+  'imageGallery.close': 'Cerrar la vista completa',
+  'imageGallery.previous': 'Imagen anterior',
+  'imageGallery.next': 'Imagen siguiente',
+  'imageGallery.zoomIn': 'Ampliar',
+  'imageGallery.zoomOut': 'Reducir',
+  'imageGallery.resetZoom': 'Restablecer el zoom',
+  'imageGallery.zoomLevel': 'Zoom {percent} %',
+  'imageGallery.imageOf': 'Imagen {index} de {total}',
+  'imageGallery.namedImageOf': 'Imagen {index} de {total}: {alt}',
+  'imageGallery.thumbnails': 'Miniaturas de la galería',
+  'imageGallery.empty': 'No hay imágenes que mostrar.',
+  'imageGallery.loadError': 'No se pudo cargar esta imagen.',
+
+  // Overflow list
+  'overflowList.list': 'Elementos',
+  'overflowList.showMore': {
+    one: 'Mostrar {count} elemento más',
+    other: 'Mostrar {count} elementos más',
+  },
+  'overflowList.menu': 'Más elementos',
+
+  // QR code
+  'qrCode.label': 'Código QR',
+  'qrCode.labelFor': 'Código QR de {value}',
+  'qrCode.empty': 'Escribe un texto para crear un código QR.',
+  'qrCode.tooLong': 'El texto es demasiado largo para un código QR (máximo de {maxBytes} bytes en este nivel).',
+  'qrCode.download': 'Descargar SVG',
+  'qrCode.downloaded': 'Código QR descargado.',
+
+  // Snap row
+  'snapRow.label': 'Fila de tarjetas',
+  'snapRow.previous': 'Tarjeta anterior',
+  'snapRow.next': 'Tarjeta siguiente',
+  'snapRow.item': 'Ir a la tarjeta {index} de {total}',
+
   // Upload
   'upload.placeholder': 'Arrastra archivos aquí o haz clic para explorar',
   'upload.maxSize': 'Tamaño máximo: {size}',

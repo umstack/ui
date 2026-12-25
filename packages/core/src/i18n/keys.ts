@@ -422,6 +422,81 @@ export interface LocalizedMessages {
   readonly 'treeSelect.loadError': string
   readonly 'treeSelect.required': string
 
+  // Audio and video players
+  readonly 'mediaPlayer.play': string
+  readonly 'mediaPlayer.pause': string
+  readonly 'mediaPlayer.mute': string
+  readonly 'mediaPlayer.unmute': string
+  readonly 'mediaPlayer.volume': string
+  readonly 'mediaPlayer.speed': string
+  readonly 'mediaPlayer.timeDisplay': string
+  readonly 'mediaPlayer.loading': string
+  readonly 'mediaPlayer.playBlocked': string
+  readonly 'audioPlayer.player': string
+  readonly 'audioPlayer.seek': string
+  readonly 'audioPlayer.skipBack': PluralMessage
+  readonly 'audioPlayer.skipForward': PluralMessage
+  readonly 'audioPlayer.markers': string
+  readonly 'audioPlayer.markerAt': string
+  readonly 'audioPlayer.jumpedToMarker': string
+  readonly 'audioPlayer.loadError': string
+  readonly 'videoPlayer.player': string
+  readonly 'videoPlayer.seek': string
+  readonly 'videoPlayer.captions': string
+  readonly 'videoPlayer.captionsOff': string
+  readonly 'videoPlayer.captionTrack': string
+  readonly 'videoPlayer.trackSelected': string
+  readonly 'videoPlayer.fullscreen': string
+  readonly 'videoPlayer.exitFullscreen': string
+  readonly 'videoPlayer.pictureInPicture': string
+  readonly 'videoPlayer.exitPictureInPicture': string
+  readonly 'videoPlayer.transcript': string
+  readonly 'videoPlayer.loadError': string
+
+  // Image comparison
+  readonly 'imageCompare.label': string
+  readonly 'imageCompare.before': string
+  readonly 'imageCompare.after': string
+  readonly 'imageCompare.slider': string
+  readonly 'imageCompare.valueText': string
+
+  // Image gallery
+  readonly 'imageGallery.gallery': string
+  readonly 'imageGallery.fullscreen': string
+  readonly 'imageGallery.openImage': string
+  readonly 'imageGallery.openNamedImage': string
+  readonly 'imageGallery.close': string
+  readonly 'imageGallery.previous': string
+  readonly 'imageGallery.next': string
+  readonly 'imageGallery.zoomIn': string
+  readonly 'imageGallery.zoomOut': string
+  readonly 'imageGallery.resetZoom': string
+  readonly 'imageGallery.zoomLevel': string
+  readonly 'imageGallery.imageOf': string
+  readonly 'imageGallery.namedImageOf': string
+  readonly 'imageGallery.thumbnails': string
+  readonly 'imageGallery.empty': string
+  readonly 'imageGallery.loadError': string
+
+  // Overflow list
+  readonly 'overflowList.list': string
+  readonly 'overflowList.showMore': PluralMessage
+  readonly 'overflowList.menu': string
+
+  // QR code
+  readonly 'qrCode.label': string
+  readonly 'qrCode.labelFor': string
+  readonly 'qrCode.empty': string
+  readonly 'qrCode.tooLong': string
+  readonly 'qrCode.download': string
+  readonly 'qrCode.downloaded': string
+
+  // Snap row
+  readonly 'snapRow.label': string
+  readonly 'snapRow.previous': string
+  readonly 'snapRow.next': string
+  readonly 'snapRow.item': string
+
   // Upload
   readonly 'upload.placeholder': string
   readonly 'upload.maxSize': string

@@ -425,6 +425,90 @@ export const enMessages: LocalizedMessages = {
   'treeSelect.loadError': 'Could not load items. Try again',
   'treeSelect.required': 'Choose an item.',
 
+  // Audio and video players
+  'mediaPlayer.play': 'Play',
+  'mediaPlayer.pause': 'Pause',
+  'mediaPlayer.mute': 'Mute',
+  'mediaPlayer.unmute': 'Unmute',
+  'mediaPlayer.volume': 'Volume',
+  'mediaPlayer.speed': 'Playback speed',
+  'mediaPlayer.timeDisplay': '{current} of {total}',
+  'mediaPlayer.loading': 'Loading…',
+  'mediaPlayer.playBlocked': 'The browser did not start playback. Press Play again.',
+  'audioPlayer.player': 'Audio player',
+  'audioPlayer.seek': 'Seek timeline',
+  'audioPlayer.skipBack': {
+    one: 'Skip back {count} second',
+    other: 'Skip back {count} seconds',
+  },
+  'audioPlayer.skipForward': {
+    one: 'Skip forward {count} second',
+    other: 'Skip forward {count} seconds',
+  },
+  'audioPlayer.markers': 'Time marks',
+  'audioPlayer.markerAt': '{label} at {time}',
+  'audioPlayer.jumpedToMarker': 'Jumped to {label} at {time}',
+  'audioPlayer.loadError': 'This audio file could not be played.',
+  'videoPlayer.player': 'Video player',
+  'videoPlayer.seek': 'Seek video',
+  'videoPlayer.captions': 'Captions',
+  'videoPlayer.captionsOff': 'Captions off',
+  'videoPlayer.captionTrack': 'Caption language',
+  'videoPlayer.trackSelected': 'Captions: {label}',
+  'videoPlayer.fullscreen': 'Enter full screen',
+  'videoPlayer.exitFullscreen': 'Exit full screen',
+  'videoPlayer.pictureInPicture': 'Enter picture in picture',
+  'videoPlayer.exitPictureInPicture': 'Exit picture in picture',
+  'videoPlayer.transcript': 'Transcript',
+  'videoPlayer.loadError': 'This video could not be played.',
+
+  // Image comparison
+  'imageCompare.label': 'Image comparison',
+  'imageCompare.before': 'Before',
+  'imageCompare.after': 'After',
+  'imageCompare.slider': 'Comparison position between {before} and {after}',
+  'imageCompare.valueText': '{beforePercent}% {before}, {afterPercent}% {after}',
+
+  // Image gallery
+  'imageGallery.gallery': 'Image gallery',
+  'imageGallery.fullscreen': 'Full-screen image viewer',
+  'imageGallery.openImage': 'Open image {index} of {total}',
+  'imageGallery.openNamedImage': 'Open {alt} ({index} of {total})',
+  'imageGallery.close': 'Close full-screen view',
+  'imageGallery.previous': 'Previous image',
+  'imageGallery.next': 'Next image',
+  'imageGallery.zoomIn': 'Zoom in',
+  'imageGallery.zoomOut': 'Zoom out',
+  'imageGallery.resetZoom': 'Reset zoom',
+  'imageGallery.zoomLevel': 'Zoom {percent}%',
+  'imageGallery.imageOf': 'Image {index} of {total}',
+  'imageGallery.namedImageOf': 'Image {index} of {total}: {alt}',
+  'imageGallery.thumbnails': 'Gallery thumbnails',
+  'imageGallery.empty': 'No images to display.',
+  'imageGallery.loadError': 'This image could not be loaded.',
+
+  // Overflow list
+  'overflowList.list': 'Items',
+  'overflowList.showMore': {
+    one: 'Show {count} more item',
+    other: 'Show {count} more items',
+  },
+  'overflowList.menu': 'More items',
+
+  // QR code
+  'qrCode.label': 'QR code',
+  'qrCode.labelFor': 'QR code for {value}',
+  'qrCode.empty': 'Enter text to generate a QR code.',
+  'qrCode.tooLong': 'Text is too long for a QR code (maximum {maxBytes} bytes at this level).',
+  'qrCode.download': 'Download SVG',
+  'qrCode.downloaded': 'QR code downloaded.',
+
+  // Snap row
+  'snapRow.label': 'Card row',
+  'snapRow.previous': 'Previous card',
+  'snapRow.next': 'Next card',
+  'snapRow.item': 'Go to card {index} of {total}',
+
   // Upload
   'upload.placeholder': 'Drop files here or click to browse',
   'upload.maxSize': 'Max size: {size}',
