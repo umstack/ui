@@ -1,0 +1,269 @@
+@layer components {
+  .app-frame {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--app-frame-sidebar-width, 15rem) minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "header header header"
+      "sidebar main aside"
+      "bottom bottom bottom";
+    min-block-size: var(--app-frame-min-height, 100dvh);
+    min-inline-size: 0;
+    background: var(--um-background);
+    color: var(--um-foreground);
+
+    &[data-no-sidebar="true"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "header header"
+        "main aside"
+        "bottom bottom";
+    }
+
+    &[data-sidebar-collapsed="true"]:not([data-no-sidebar="true"]) {
+      grid-template-columns: var(--app-frame-sidebar-collapsed-width, 4rem) minmax(0, 1fr) auto;
+    }
+  }
+
+  .app-frame-skip {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-start: 0.5rem;
+    z-index: 60;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--um-radius-small);
+    background: var(--um-primary);
+    color: var(--um-primary-foreground);
+    font-size: var(--um-font-size-small);
+    font-weight: 600;
+    text-decoration: none;
+    transform: translateY(-200%);
+
+    &:focus-visible {
+      transform: translateY(0);
+    }
+  }
+
+  .app-frame-header {
+    grid-area: header;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-block-size: 3.5rem;
+    padding-block: 0.5rem;
+    padding-inline: 1rem;
+    background: var(--um-content1);
+    border-block-end: var(--um-border-width-small) solid var(--um-divider);
+    min-inline-size: 0;
+  }
+
+  .app-frame-header-content {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .app-frame-menu-toggle,
+  .app-frame-sidebar-toggle,
+  .app-frame-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-inline-size: 2.25rem;
+    min-block-size: 2.25rem;
+    padding: 0.375rem;
+    border: var(--um-border-width-small) solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    cursor: pointer;
+    transition: background-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &:hover { background: var(--um-default-100); }
+    & svg { inline-size: 1.125rem; block-size: 1.125rem; }
+  }
+
+  .app-frame-menu-toggle {
+    display: none;
+  }
+
+  .app-frame-drawer-close {
+    display: none;
+  }
+
+  .app-frame-sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding: 0.75rem;
+    background: var(--um-content1);
+    border-inline-end: var(--um-border-width-small) solid var(--um-divider);
+    overflow-y: auto;
+  }
+
+  .app-frame-sidebar-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .app-frame[data-sidebar-collapsed="true"] .app-frame-sidebar {
+    align-items: center;
+    padding-inline: 0.5rem;
+
+    & .app-frame-sidebar-bar {
+      justify-content: center;
+    }
+
+    & .app-frame-sidebar-toggle svg {
+      transform: rotate(180deg);
+    }
+
+    & .nav-link {
+      inline-size: 2.5rem;
+      min-block-size: 2.5rem;
+      justify-content: center;
+      padding: 0.5rem;
+      gap: 0;
+    }
+
+    & .nav-link-label,
+    & .nav-link-end {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+  }
+
+  .app-frame-main {
+    grid-area: main;
+    min-inline-size: 0;
+    padding: var(--app-frame-main-padding, 1.25rem);
+    outline: none;
+  }
+
+  .app-frame-aside {
+    grid-area: aside;
+    min-inline-size: 0;
+    border-inline-start: var(--um-border-width-small) solid var(--um-divider);
+    background: var(--um-content1);
+  }
+
+  .app-frame-bottom {
+    grid-area: bottom;
+    display: none;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 30;
+  }
+
+  .app-frame-backdrop {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .app-frame {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "header"
+        "main"
+        "aside"
+        "bottom";
+    }
+
+    .app-frame[data-sidebar-collapsed="true"]:not([data-no-sidebar="true"]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app-frame-menu-toggle {
+      display: inline-flex;
+    }
+
+    .app-frame-sidebar-toggle {
+      display: none;
+    }
+
+    .app-frame-sidebar {
+      position: fixed;
+      inset-block: 0;
+      inset-inline-start: 0;
+      z-index: 50;
+      inline-size: min(18rem, 85vw);
+      max-inline-size: 100%;
+      box-shadow: var(--um-shadow-large);
+      transform: translateX(calc(var(--um-inline-sign) * -105%));
+      visibility: hidden;
+      transition: transform var(--um-transition-duration) var(--um-ease),
+        visibility var(--um-transition-duration);
+    }
+
+    .app-frame[data-mobile-open="true"] .app-frame-sidebar {
+      transform: translateX(0);
+      visibility: visible;
+    }
+
+    .app-frame[data-mobile-open="true"] .app-frame-drawer-close {
+      display: inline-flex;
+    }
+
+    .app-frame[data-mobile-open="true"] .app-frame-backdrop {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      border: 0;
+      padding: 0;
+      background: color-mix(in oklch, var(--um-overlay) 45%, transparent);
+      cursor: pointer;
+    }
+
+    .app-frame-bottom {
+      display: block;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .app-frame-menu-toggle,
+    .app-frame-sidebar-toggle,
+    .app-frame-drawer-close {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .app-frame-sidebar,
+    .app-frame-menu-toggle,
+    .app-frame-sidebar-toggle,
+    .app-frame-drawer-close {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .app-frame-header,
+    .app-frame-sidebar,
+    .app-frame-aside,
+    .app-frame-menu-toggle,
+    .app-frame-sidebar-toggle,
+    .app-frame-drawer-close {
+      border-color: ButtonText;
+    }
+  }
+}

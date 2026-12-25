@@ -310,3 +310,22 @@ export {
   defaultBreadcrumbsCollapseLabels,
 } from './breadcrumbs.js'
 export type { BreadcrumbCollapsePlan, BreadcrumbsCollapseOptions } from './breadcrumbs.js'
+export { AppFrameController, defaultAppFrameLabels, resolveAppFrameLabels } from './app-frame.js'
+export type { AppFrameLabels, AppFrameOptions } from './app-frame.js'
+export { handleBottomNavKeyDown, resolveBottomNavValue, safeNavigationHref } from './bottom-nav.js'
+export type { BottomNavItem, BottomNavOptions, BottomNavPosition } from './bottom-nav.js'
+export {
+  normalizePageHeaderLevel,
+  resolvePageHeaderActiveTab,
+  resolvePageHeaderBreadcrumbs,
+  resolvePageHeaderTabs,
+} from './page-header.js'
+export type {
+  PageHeaderBreadcrumb,
+  PageHeaderBreadcrumbView,
+  PageHeaderHeadingLevel,
+  PageHeaderOptions,
+  PageHeaderTab,
+  PageHeaderTabView,
+  PageHeaderVariant,
+} from './page-header.js'

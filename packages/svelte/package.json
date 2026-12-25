@@ -423,6 +423,21 @@
       "svelte": "./dist/file-viewer.js",
       "import": "./dist/file-viewer.js"
     },
+    "./app-frame": {
+      "types": "./dist/app-frame.d.ts",
+      "svelte": "./dist/app-frame.js",
+      "import": "./dist/app-frame.js"
+    },
+    "./bottom-nav": {
+      "types": "./dist/bottom-nav.d.ts",
+      "svelte": "./dist/bottom-nav.js",
+      "import": "./dist/bottom-nav.js"
+    },
+    "./page-header": {
+      "types": "./dist/page-header.d.ts",
+      "svelte": "./dist/page-header.js",
+      "import": "./dist/page-header.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

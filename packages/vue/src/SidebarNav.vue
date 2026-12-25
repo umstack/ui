@@ -35,7 +35,6 @@ function handleToggle() {
   if (props.collapsed === undefined) internalCollapsed.value = next
   emit('update:collapsed', next)
   emit('collapsedChange', next)
-  props.onCollapsedChange?.(next)
 }
 </script>
 

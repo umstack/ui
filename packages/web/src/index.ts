@@ -154,6 +154,12 @@ export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove
 export { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 export { UmFileViewer } from './elements/um-file-viewer.js'
 export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './elements/um-file-viewer.js'
+export { UmAppFrame } from './elements/um-app-frame.js'
+export type { AppFrameLabels, AppFrameOptions } from './elements/um-app-frame.js'
+export { UmBottomNav } from './elements/um-bottom-nav.js'
+export type { BottomNavItem, BottomNavOptions, BottomNavPosition } from './elements/um-bottom-nav.js'
+export { UmPageHeader } from './elements/um-page-header.js'
+export type { PageHeaderBreadcrumb, PageHeaderHeadingLevel, PageHeaderOptions, PageHeaderTab, PageHeaderVariant } from './elements/um-page-header.js'
 export type {
   LayoutAlign,
   LayoutJustify,

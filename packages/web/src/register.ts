@@ -187,6 +187,9 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmAppFrame } from './elements/um-app-frame.js'
+import { UmBottomNav } from './elements/um-bottom-nav.js'
+import { UmPageHeader } from './elements/um-page-header.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +229,6 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-app-frame', UmAppFrame)
+customElements.define('um-bottom-nav', UmBottomNav)
+customElements.define('um-page-header', UmPageHeader)

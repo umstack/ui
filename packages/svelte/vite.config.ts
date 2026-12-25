@@ -38,6 +38,9 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'app-frame': resolve(import.meta.dirname, 'src/app-frame.ts'),
+        'bottom-nav': resolve(import.meta.dirname, 'src/bottom-nav.ts'),
+        'page-header': resolve(import.meta.dirname, 'src/page-header.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

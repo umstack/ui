@@ -122,7 +122,10 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/app-frame": "./dist/app-frame.css",
+    "./css/bottom-nav": "./dist/bottom-nav.css",
+    "./css/page-header": "./dist/page-header.css"
   },
   "sideEffects": [
     "*.css"
