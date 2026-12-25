@@ -182,7 +182,7 @@
         "scripts/generate-component-guides.mjs:19-120",
         "packages/mcp/src/server.ts:16-159",
         "packages/mcp/scripts/generate-catalog.ts:19-112",
-        "packages/cli/src/index.ts:31-103",
+        "packages/cli/src/index.ts:37-109",
         "packages/cli/src/registry.ts:8-93",
         "playground/vite.config.ts:8-25",
         ".github/actions/verify/action.yml:1-40",

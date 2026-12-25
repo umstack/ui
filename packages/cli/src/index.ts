@@ -16,6 +16,12 @@ switch (command) {
   case 'list':
     list()
     break
+  case 'migrate': {
+    // Loaded on demand so the other commands do not pay for the parser.
+    let { migrate } = await import('./migrate')
+    process.exitCode = migrate(args)
+    break
+  }
   case undefined:
   case 'help':
   case '-h':
@@ -116,13 +122,22 @@ function printHelp() {
 Commands:
   add <component...> [-o dir]   Copy components into your project
   list                          Show available components
+  migrate [dir]                 Preview updates for umstack breaking changes
 
 Options:
   -o, --output <dir>  Output directory (default: components)
   -h, --help          Show this help
 
+Migrate options:
+  --write             Change the files instead of previewing
+  --allow-dirty       Write even with uncommitted changes or without Git
+  --only <name>       Run one migration
+  --list              Show the migrations
+
 Examples:
   npx @umstack/cli add counter
   npx @umstack/cli add counter toggle -o src/components
-  npx @umstack/cli list`)
+  npx @umstack/cli list
+  npx @umstack/cli migrate
+  npx @umstack/cli migrate src --write`)
 }

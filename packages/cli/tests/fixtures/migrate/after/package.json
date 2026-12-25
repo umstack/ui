@@ -1,0 +1,8 @@
+{
+  "name": "consumer",
+  "private": true,
+  "dependencies": {
+    "@remix-run/component": "^1.4.0",
+    "@umstack/react": "^0.1.0"
+  }
+}

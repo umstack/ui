@@ -39,5 +39,5 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/pub
    - The rehearsal rebuilds first (right after `pnpm build`, use `node scripts/rehearse-publish.mjs --skip-build`) and only talks to a localhost registry for `@umstack/*`.
 
 5. **Check decision records and handoff**
-   - Confirm substantive changes have records in `docs/decisions/`.
+   - Confirm substantive changes have records in `docs/decisions/`, and that breaking ones have a CLI migration or a recorded reason for not having one.
    - Report exact commands run, pass/fail counts, and anything not run locally (such as Chromium `pnpm test:e2e`, which runs in CI before publication).

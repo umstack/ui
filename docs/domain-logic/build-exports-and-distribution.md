@@ -101,14 +101,18 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   release.
 
 ### `@umstack/cli` (`packages/cli/`)
-- Exposes binary `library` (`packages/cli/package.json:7-8`), bundling a standalone Node ESM
-  executable externalizing `node:` imports.
+- Exposes binary `library` (`packages/cli/package.json:7-8`), bundling a Node ESM
+  executable that externalizes `node:` imports and its one dependency, `@babel/parser`.
 - Scoped strictly to **2 Remix 3 starter templates** (`counter`, `toggle`;
   `packages/cli/src/registry.ts:8-93`) — **not** an installer for the full component catalog.
-- **Atomic & non-destructive `add` (`packages/cli/src/index.ts:31-103`):** Resolves and
+- **Atomic & non-destructive `add` (`packages/cli/src/index.ts:37-109`):** Resolves and
   validates *all* requested component names before creating directories or writing files (so one
   typo leaves output untouched), skips existing files, deduplicates repeated names and printed
   peer dependencies, and exits non-zero on unknown commands or missing `-o`/`--output` values.
+- **Preview-first `migrate` (`packages/cli/src/migrate.ts`):** Applies the ordered list in
+  `packages/cli/src/migrations/index.ts` to files Git does not ignore. Writes only with
+  `--write`, refuses uncommitted work without `--allow-dirty`, and leaves a file alone when a
+  second pass over the result would still change it.
 
 ### `playground` (`playground/`)
 - Private Vite 8 multi-framework demo & EN/UK documentation site (`pnpm dev`, port `3000`;

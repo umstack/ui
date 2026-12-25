@@ -41,7 +41,7 @@ the playground; `pnpm dev` alone does not build them.
 | `@umstack/svelte` | Svelte adapter | [Svelte](packages/svelte/AGENTS.md) |
 | `@umstack/solid` | Solid adapter | [Solid](packages/solid/AGENTS.md) |
 | `@umstack/angular` | Angular adapter | [Angular](packages/angular/AGENTS.md) |
-| `@umstack/cli` | Copies the Remix `counter` and `toggle` starter templates | [CLI](packages/cli/AGENTS.md) |
+| `@umstack/cli` | Copies the Remix `counter` and `toggle` starter templates and migrates application code | [CLI](packages/cli/AGENTS.md) |
 | `@umstack/mcp` | Read-only component discovery, source, and integration guidance for agents | [MCP](packages/mcp/README.md) |
 | `playground` | Interactive component catalog and usage guide | [Playground](playground/AGENTS.md) |
 
@@ -152,6 +152,9 @@ node packages/cli/dist/index.js add counter toggle --output /tmp/umstack-example
 For your app, run the built executable by absolute path from that project's
 directory and choose its output directory. Existing files are skipped. The CLI
 prints required dependencies; install them separately.
+
+`migrate` updates an application for breaking changes in `@umstack/*`. It previews by
+default; see the [CLI README](packages/cli/README.md#update-your-code-for-breaking-changes).
 
 ## MCP and agent skills
 
