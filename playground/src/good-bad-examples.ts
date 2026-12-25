@@ -345,6 +345,117 @@ export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
     `<um-input name="fee" type="number" label="Amount"></um-input>`,
   ),
 
+  'tag-input': pair(
+    'Let people paste a whole list', 'Дозвольте вставити весь список',
+    'A list from a letter or a table is split into addresses, and each mistake is named.', 'Список із листа чи таблиці ділиться на адреси, а кожна помилка називається окремо.',
+    `<um-tag-input name="emails" type="email" label="Invite by email" required></um-tag-input>`,
+    'Ask for a list in one text field', 'Просити список в одному текстовому полі',
+    'One wrong address spoils the whole list, and nobody sees which one it is.', 'Одна неправильна адреса псує весь список, і незрозуміло, яка саме.',
+    `<um-input name="emails" label="Emails separated by commas"></um-input>`,
+  ),
+
+  'repeatable-rows': pair(
+    'Set the largest number of rows', 'Задайте найбільшу кількість рядків',
+    'People see the limit before they fill in a row that cannot be sent.', 'Люди бачать межу раніше, ніж заповнять рядок, який не можна надіслати.',
+    `<um-repeatable-rows name="team" label="Team members" min-rows="1" max-rows="4" fields='[{"name":"name","label":"Name","required":true}]'></um-repeatable-rows>`,
+    'Show a fixed set of numbered fields', 'Показувати сталий набір нумерованих полів',
+    'A team of two sees empty fields, and a team of five has no room.', 'Команда з двох бачить порожні поля, а команді з п’яти бракує місця.',
+    `<um-input name="member1" label="Member 1"></um-input>
+<um-input name="member2" label="Member 2"></um-input>
+<um-input name="member3" label="Member 3"></um-input>`,
+  ),
+
+  'cascading-select': pair(
+    'Use it for levels that everyone knows', 'Використовуйте для рівнів, які всі знають',
+    'Each list stays short, because it shows only what belongs to the choice above.', 'Кожен список короткий, бо показує лише те, що належить до вибору вище.',
+    `<um-cascading-select name="unit" label="Academic unit" levels='[{"id":"faculty","label":"Faculty","options":[{"value":"science","label":"Science","children":[{"value":"physics","label":"Physics"}]}]},{"id":"department","label":"Department"}]' required></um-cascading-select>`,
+    'Put every combination into one list', 'Скласти всі поєднання в один список',
+    'People read the same faculty name again and again to find one department.', 'Щоб знайти кафедру, доводиться багато разів читати назву того самого факультету.',
+    `<um-select name="unit" label="Academic unit" options='[{"value":"science-physics","label":"Science / Physics"},{"value":"science-biology","label":"Science / Biology"}]'></um-select>`,
+  ),
+
+  'password-field': pair(
+    'Say the rules before people type', 'Назвіть вимоги до введення',
+    'The rules are visible at once, and a password manager can suggest a new password.', 'Вимоги видно одразу, а менеджер паролів може запропонувати новий пароль.',
+    `<um-password-field name="password" purpose="new-password" label="New password" description="At least 12 characters" minlength="12" required></um-password-field>`,
+    'Ask for the password twice', 'Просити ввести пароль двічі',
+    'Nobody can see what was typed, so the same mistake is easy to repeat.', 'Введеного не видно, тож ту саму помилку легко повторити.',
+    `<um-input name="password" type="password" label="Password"></um-input>
+<um-input name="repeat" type="password" label="Repeat the password"></um-input>`,
+  ),
+
+  'choice-cards': pair(
+    'Explain what each option means', 'Поясніть, що означає кожен варіант',
+    'People compare the options side by side and choose without opening a help page.', 'Варіанти можна порівняти поруч і обрати, не відкриваючи довідку.',
+    `<um-choice-cards name="format" label="Course format" options='[{"value":"online","title":"Online","description":"Live lectures and recordings"},{"value":"campus","title":"On campus","description":"Seminars and labs in person"}]' required></um-choice-cards>`,
+    'Make big cards for simple words', 'Робити великі картки для простих слів',
+    'The cards take the whole screen and say nothing new. Use Radio.', 'Картки займають увесь екран і не кажуть нічого нового. Краще Radio.',
+    `<um-choice-cards name="agree" label="Do you need a dormitory?" options='[{"value":"yes","title":"Yes"},{"value":"no","title":"No"}]'></um-choice-cards>`,
+  ),
+
+  'survey-grid': pair(
+    'Ask a few questions with the same answers', 'Поставте кілька запитань з однаковими відповідями',
+    'People learn the scale once and answer quickly, also on a phone.', 'Шкалу досить зрозуміти один раз, тож відповідати швидко навіть на телефоні.',
+    `<um-survey-grid name="survey" label="Course feedback" questions='[{"id":"clarity","label":"The goals were clear"},{"id":"pace","label":"The pace was comfortable"}]' scale='[{"value":"1","label":"Disagree"},{"value":"2","label":"Neutral"},{"value":"3","label":"Agree"}]' required></um-survey-grid>`,
+    'Name the answers with numbers only', 'Позначати відповіді лише числами',
+    'Some people think that 1 is the best mark, and others think that it is the worst.', 'Одні вважають 1 найкращою оцінкою, а інші — найгіршою.',
+    `<um-survey-grid name="survey" label="Rate the course" questions='[{"id":"all","label":"Everything"}]' scale='[{"value":"1","label":"1"},{"value":"2","label":"2"}]'></um-survey-grid>`,
+  ),
+
+  'rating': pair(
+    'Let people take the mark back', 'Дозвольте скасувати оцінку',
+    'An accidental tap on a phone does not become an opinion.', 'Випадковий дотик на телефоні не стає думкою людини.',
+    `<um-rating name="score" label="Lecture rating" max="5" allow-clear></um-rating>`,
+    'Choose five stars in advance', 'Обрати п’ять зірок заздалегідь',
+    'Many people send the form without looking, so the average means nothing.', 'Багато хто надішле форму не дивлячись, і середня оцінка нічого не означатиме.',
+    `<um-rating name="score" label="Your rating" max="5" default-value="5"></um-rating>`,
+  ),
+
+  'unit-field': pair(
+    'Show the unit next to the number', 'Показуйте одиницю поруч із числом',
+    'The unit is visible, a screen reader says it, and the form sends a plain number.', 'Одиницю видно, читач екрана її озвучує, а форма надсилає просте число.',
+    `<um-unit-field name="area" label="Room area" unit="m2" unit-symbol="m²" unit-label="square metres" min="1" required></um-unit-field>`,
+    'Let people type the unit', 'Просити вписати одиницю вручну',
+    'The answers come as “12 kg”, “12kg” and “12 kilos”, and nobody can count them.', 'Надходять відповіді «12 кг», «12кг» і «12 кіло», які неможливо порахувати.',
+    `<um-input name="weight" label="Weight with the unit"></um-input>`,
+  ),
+
+  'ukrainian-name-field': pair(
+    'Leave the patronymic optional', 'Залиште по батькові необов’язковим',
+    'Each part goes to its own place in a document, and a foreign student can finish the form.', 'Кожна частина потрапляє на своє місце в документі, а іноземний студент зможе завершити форму.',
+    `<um-ukrainian-name-field name="student" label="Student full name" required></um-ukrainian-name-field>`,
+    'Guess the parts of a name from one line', 'Вгадувати частини імені з одного рядка',
+    'A double surname or another word order puts the wrong words on a diploma.', 'Через подвійне прізвище або інший порядок слів у дипломі буде помилка.',
+    `<um-input name="fullName" label="Surname, first name, patronymic" required></um-input>`,
+  ),
+
+  'address-field': pair(
+    'Let the browser fill in the address', 'Дозвольте браузеру заповнити адресу',
+    'Every part has its standard name for autofill, so one tap is enough.', 'Кожна частина має стандартну назву для автозаповнення, тож досить одного дотику.',
+    `<um-address-field name="address" label="Postal address" required></um-address-field>`,
+    'Ask for the address in a comment', 'Просити адресу в коментарі',
+    'People forget the postcode or the flat, and the parcel comes back.', 'Люди забувають індекс або квартиру, і посилка повертається.',
+    `<um-textarea name="address" label="Where should we send it?"></um-textarea>`,
+  ),
+
+  'consent-field': pair(
+    'Keep the version of the text', 'Зберігайте версію тексту',
+    'You can show later which exact text the person agreed to.', 'Згодом можна показати, з яким саме текстом погодилася людина.',
+    `<um-consent-field name="consent" version="2026-09-v1" text="I agree to the processing of my data for enrolment."></um-consent-field>`,
+    'Tick the box for the person', 'Поставити позначку замість людини',
+    'A box that was ticked in advance is not consent, so the answer has no legal force.', 'Позначка, поставлена заздалегідь, не є згодою, тож відповідь не має юридичної сили.',
+    `<um-checkbox name="consent" value="yes" checked>I agree to everything</um-checkbox>`,
+  ),
+
+  'slug-field': pair(
+    'Make the address from the title', 'Утворюйте адресу з назви',
+    'A Ukrainian title becomes a readable Latin address, and a manual change stays.', 'Українська назва стає зрозумілою адресою латинкою, а ручна зміна зберігається.',
+    `<um-slug-field name="slug" label="Course address" prefix="https://courses.edu.ua/" source="Вступ до алгебри" required></um-slug-field>`,
+    'Ask for the whole link', 'Просити ввести все посилання',
+    'People paste spaces, Ukrainian letters or a link to another site.', 'Люди вставляють пробіли, українські літери або посилання на інший сайт.',
+    `<um-input name="link" type="url" label="Link to the course"></um-input>`,
+  ),
+
   'date-input': pair(
     'Use it for a date that people already know', 'Використовуйте для дати, яку людина вже знає',
     'A birthday is faster to type than to find in a calendar.', 'День народження швидше надрукувати, ніж знайти в календарі.',

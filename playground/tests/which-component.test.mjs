@@ -79,6 +79,8 @@ test('common needs lead to the expected component', () => {
     'enter a deadline': ['enter', 'date', 'date-picker'],
     'upload a PDF': ['enter', 'file', 'file-upload'],
     'choose a department inside a faculty': ['choose', 'levels', 'tree-select'],
+    'invite people by email': ['enter', 'many', 'tag-input'],
+    'rate a lecture': ['choose', 'opinion', 'rating'],
     'agree to the rules in a form': ['choose', 'yes-no', 'checkbox'],
     'choose the format of a course': ['choose', 'one', 'radio'],
     'set the volume': ['choose', 'scale', 'slider'],

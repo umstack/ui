@@ -180,6 +180,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('input', 'The answer fits on one line.', 'Відповідь уміщається в один рядок.'),
             choice('textarea', 'The answer takes several sentences.', 'Відповідь займає кілька речень.'),
             choice('search-input', 'The words are used to find something.', 'Слова потрібні, щоб щось знайти.'),
+            choice('password-field', 'It is a password, new or existing.', 'Це пароль, новий або наявний.'),
           ],
           tip: text('Always show a label. A hint inside the field disappears as soon as a person starts typing.', 'Завжди показуйте підпис. Підказка всередині поля зникає, щойно людина почне писати.'),
         },
@@ -193,6 +194,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('number-input', 'It is an exact quantity.', 'Це точна кількість.'),
             choice('money-field', 'It is a sum in a currency.', 'Це сума у валюті.'),
             choice('slider', 'A rough value is enough, and the range is short.', 'Досить приблизного значення, а діапазон невеликий.'),
+            choice('unit-field', 'It is a measurement, such as kilograms or square metres.', 'Це вимірювання, наприклад кілограми або квадратні метри.'),
           ],
           tip: text('Phone numbers and postal codes are not amounts, even though they contain digits.', 'Номери телефонів та індекси — не кількість, хоча й складаються з цифр.'),
         },
@@ -215,6 +217,30 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('masked-input', 'The value is always written in the same way, such as an IBAN.', 'Значення завжди пишеться однаково, наприклад IBAN.'),
             choice('input-otp', 'It is a short one-time code from a message.', 'Це короткий одноразовий код із повідомлення.'),
+            choice('slug-field', 'It is the web address of a page, made from its title.', 'Це вебадреса сторінки, утворена з її назви.'),
+          ],
+        },
+      },
+      {
+        id: 'person',
+        label: text('A full name or a postal address', 'Повне ім’я або поштову адресу'),
+        hint: text('Surname and first name, street and postcode', 'Прізвище та ім’я, вулиця та індекс'),
+        next: {
+          choices: [
+            choice('ukrainian-name-field', 'Documents need the surname, first name and patronymic apart.', 'Для документів потрібні окремо прізвище, ім’я та по батькові.'),
+            choice('address-field', 'A letter or a parcel must reach the person.', 'Лист або посилка має дійти до людини.'),
+          ],
+          tip: text('Never require a patronymic: some people have none.', 'Ніколи не вимагайте по батькові: воно є не в усіх.'),
+        },
+      },
+      {
+        id: 'many',
+        label: text('Many values of one kind', 'Багато значень одного виду'),
+        hint: text('Emails to invite, members of a team', 'Адреси для запрошень, учасники команди'),
+        next: {
+          choices: [
+            choice('tag-input', 'Each item is one short value, such as an email.', 'Кожен пункт — одне коротке значення, наприклад електронна адреса.'),
+            choice('repeatable-rows', 'Each item has several fields, such as a name and a role.', 'Кожен пункт має кілька полів, наприклад ім’я та роль.'),
           ],
         },
       },
@@ -268,6 +294,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('checkbox', 'The answer is sent with a form.', 'Відповідь надсилається разом із формою.'),
             choice('switch', 'The change works at once, without a Save button.', 'Зміна діє одразу, без кнопки «Зберегти».'),
+            choice('consent-field', 'You must prove later which text the person agreed to.', 'Згодом треба довести, з яким текстом людина погодилася.'),
           ],
         },
       },
@@ -279,6 +306,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('radio', 'There are two to six options, and there is room to show them.', 'Варіантів два–шість, і є місце їх показати.'),
             choice('select', 'There are more options, or little room.', 'Варіантів більше або мало місця.'),
+            choice('choice-cards', 'Each option needs a picture or an explanation.', 'Кожен варіант потребує зображення або пояснення.'),
           ],
         },
       },
@@ -312,6 +340,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('tree-select', 'It is a field in a form.', 'Це поле у формі.'),
             choice('tree-view', 'The levels are the main content of the page.', 'Рівні — головний вміст сторінки.'),
+            choice('cascading-select', 'There are always the same levels, and each one loads after the choice above it.', 'Рівні завжди однакові, і кожен завантажується після вибору вище.'),
           ],
         },
       },
@@ -323,6 +352,17 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('slider', 'A rough value is enough.', 'Досить приблизного значення.'),
             choice('number-input', 'The value must be exact.', 'Значення має бути точним.'),
+          ],
+        },
+      },
+      {
+        id: 'opinion',
+        label: text('An opinion', 'Свою думку'),
+        hint: text('Stars for a lecture, a course survey', 'Зірки за лекцію, опитування про курс'),
+        next: {
+          choices: [
+            choice('rating', 'There is one thing to rate.', 'Оцінити треба щось одне.'),
+            choice('survey-grid', 'Several questions have the same answers.', 'Кілька запитань мають однакові відповіді.'),
           ],
         },
       },
