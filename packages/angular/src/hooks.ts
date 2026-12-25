@@ -443,6 +443,7 @@ export function injectPresence(
 export interface RowSelectionHookState<K extends string | number = string> {
   readonly snapshot: Signal<RowSelectionSnapshot<K>>
   readonly selectedKeys: Signal<readonly K[]>
+  readonly selectedCount: Signal<number>
   readonly selectAllState: Signal<SelectAllState>
   readonly isAllSelected: Signal<boolean>
   readonly isIndeterminate: Signal<boolean>
@@ -478,6 +479,7 @@ export function injectRowSelection<K extends string | number = string>(
   return {
     snapshot: snap.asReadonly(),
     selectedKeys: computed(() => snap().selectedKeys),
+    selectedCount: computed(() => snap().selectedCount),
     selectAllState: computed(() => snap().selectAllState),
     isAllSelected: computed(() => snap().isAllSelected),
     isIndeterminate: computed(() => snap().isIndeterminate),

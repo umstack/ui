@@ -694,6 +694,7 @@ export function usePresence(
 export interface RowSelectionResult<K extends string | number = string> {
   snapshot: () => RowSelectionSnapshot<K>
   selectedKeys: () => readonly K[]
+  selectedCount: () => number
   selectAllState: () => SelectAllState
   isAllSelected: () => boolean
   isIndeterminate: () => boolean
@@ -734,6 +735,7 @@ export function useRowSelection<K extends string | number = string>(
   return {
     snapshot: () => sync(),
     selectedKeys: () => sync().selectedKeys,
+    selectedCount: () => sync().selectedCount,
     selectAllState: () => sync().selectAllState,
     isAllSelected: () => sync().isAllSelected,
     isIndeterminate: () => sync().isIndeterminate,

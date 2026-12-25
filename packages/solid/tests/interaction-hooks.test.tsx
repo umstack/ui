@@ -67,7 +67,7 @@ function InteractionDemo() {
           </button>
         )}
       </For>
-      <output data-ihook="row-state">{`${selection.selectAllState()}:${selection.selectedKeys().join(',')}`}</output>
+      <output data-ihook="row-state">{`${selection.selectAllState()}:${selection.selectedCount()}:${selection.selectedKeys().join(',')}`}</output>
 
       <div ref={setRovingEl} data-ihook="roving">
         <button type="button" data-ihook="roving-item">One</button>

@@ -638,6 +638,7 @@ export function usePresence(
 export interface UseRowSelectionReturn<K extends string | number = string> {
   snapshot: Readonly<Ref<RowSelectionSnapshot<K>>>
   selectedKeys: Readonly<Ref<readonly K[]>>
+  selectedCount: Readonly<Ref<number>>
   selectAllState: Readonly<Ref<SelectAllState>>
   isAllSelected: Readonly<Ref<boolean>>
   isIndeterminate: Readonly<Ref<boolean>>
@@ -688,6 +689,7 @@ export function useRowSelection<K extends string | number = string>(
   return {
     snapshot: computed(() => snap.value),
     selectedKeys: computed(() => snap.value.selectedKeys),
+    selectedCount: computed(() => snap.value.selectedCount),
     selectAllState: computed(() => snap.value.selectAllState),
     isAllSelected: computed(() => snap.value.isAllSelected),
     isIndeterminate: computed(() => snap.value.isIndeterminate),

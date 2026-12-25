@@ -104,26 +104,26 @@ export function interactionHooksContract(
     })
 
     it('625: row selection supports Shift ranges, select-all, disabled rows, and changing data', async () => {
-      expect(text('row-state')).toBe('none:')
+      expect(text('row-state')).toBe('none:0:')
 
       find<HTMLButtonElement>('row-a')!.click()
       await app!.flush()
-      expect(text('row-state')).toBe('some:a')
+      expect(text('row-state')).toBe('some:1:a')
 
       find<HTMLButtonElement>('row-d')!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }))
       await app!.flush()
       // 'c' is disabled, so a..d selects a, b, d (= all enabled!)
-      expect(text('row-state')).toBe('all:a,b,d')
+      expect(text('row-state')).toBe('all:3:a,b,d')
 
       // Changing data to ['a', 'd'] prunes 'b'
       find<HTMLButtonElement>('row-shrink')!.click()
       await app!.flush()
-      expect(text('row-state')).toBe('all:a,d')
+      expect(text('row-state')).toBe('all:2:a,d')
 
       // Select all toggles off
       find<HTMLButtonElement>('row-all')!.click()
       await app!.flush()
-      expect(text('row-state')).toBe('none:')
+      expect(text('row-state')).toBe('none:0:')
     })
 
     it('625: isSelected and isDisabled update the rendered rows', async () => {

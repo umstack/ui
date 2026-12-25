@@ -66,7 +66,7 @@ const DemoComponent = {
           onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
         }, key),
       ),
-      h('output', { 'data-ihook': 'row-state' }, `${selection.selectAllState.value}:${selection.selectedKeys.value.join(',')}`),
+      h('output', { 'data-ihook': 'row-state' }, `${selection.selectAllState.value}:${selection.selectedCount.value}:${selection.selectedKeys.value.join(',')}`),
 
       h('div', { ref: rovingRef, 'data-ihook': 'roving' }, [
         h('button', { type: 'button', 'data-ihook': 'roving-item' }, 'One'),

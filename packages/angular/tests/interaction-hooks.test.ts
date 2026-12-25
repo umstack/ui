@@ -121,7 +121,7 @@ Component({
     @for (key of rows(); track key) {
       <button type="button" [attr.data-ihook]="'row-' + key" [attr.data-flags]="(selection.isSelected(key) ? 'selected' : '') + (selection.isDisabled(key) ? 'disabled' : '')" (click)="toggleRow(key, $event)">{{ key }}</button>
     }
-    <output data-ihook="row-state">{{ selection.selectAllState() }}:{{ selection.selectedKeys().join(',') }}</output>
+    <output data-ihook="row-state">{{ selection.selectAllState() }}:{{ selection.selectedCount() }}:{{ selection.selectedKeys().join(',') }}</output>
 
     <div data-ihook="roving">
       <button type="button" data-ihook="roving-item">One</button>
