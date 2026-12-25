@@ -138,6 +138,16 @@ export function extractVisibleText(element: Element): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
+/** The text a person sees as the name of a field: its caption when it is a button, otherwise its labels. */
+function visibleLabelText(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
+  if (['button', 'submit', 'reset'].includes(field.type)) return field.value.trim()
+  return Array.from(field.labels ?? [])
+    .filter(label => !isVisuallyHiddenClass(label))
+    .map(label => extractVisibleText(label))
+    .filter(Boolean)
+    .join(' ')
+}
+
 /** Extract text from subtree for accessible name calculation (keeps sr-only, skips aria-hidden). */
 function extractAccessibleSubtreeText(element: Element): string {
   const parts: string[] = []
@@ -370,8 +380,11 @@ export function auditLabelInName(root: Document | Element): LabelInNameAuditResu
   for (const control of controls) {
     if (hasHiddenAncestor(control, root)) continue
     const tag = control.tagName.toLowerCase()
-    if (tag === 'input' || tag === 'select' || tag === 'textarea') continue
-    const visibleText = extractVisibleText(control)
+    // A combobox button shows its value, like a native select. Its name is the label next to it.
+    const field = tag === 'input' || tag === 'select' || tag === 'textarea' || control.getAttribute('role') === 'combobox'
+    const visibleText = field
+      ? visibleLabelText(control as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)
+      : extractVisibleText(control)
     if (!visibleText) continue
 
     const accessibleName = computeAccessibleName(control, root)

@@ -63,6 +63,7 @@ const { renderThemeBuilder } = await import('../src/views/theme-builder.ts')
 const { renderNotFound } = await import('../src/views/not-found.ts')
 const { renderComponentPage } = await import('../src/views/component-page.ts')
 const { registry } = await import('../src/registry.ts')
+const { setLocale } = await import('../src/i18n.ts')
 
 const main = document.getElementById('main')
 let disposeView
@@ -71,6 +72,7 @@ afterEach(() => {
   disposeView?.()
   disposeView = undefined
   main.replaceChildren()
+  setLocale('en')
   window.localStorage.clear()
 })
 
@@ -118,6 +120,24 @@ test('auditLabelInName passes when visible text is contained in spoken name and 
   assert.equal(result.violations[0].accessibleName, 'Confirm submission')
 })
 
+test('auditLabelInName compares a field with its visible label and ignores the value it shows', () => {
+  const host = document.createElement('div')
+  host.innerHTML = `
+    <label for="course">Course name</label><input id="course" aria-label="Title">
+    <label for="year">Year</label><select id="year"><option>First year</option></select>
+    <input type="submit" value="Save" aria-label="Send">
+    <button type="button" role="combobox" aria-label="Group">Choose a group</button>`
+  document.body.append(host)
+  try {
+    assert.deepEqual(
+      auditLabelInName(host).violations.map(item => [item.visibleText, item.accessibleName]),
+      [['Course name', 'Title'], ['Save', 'Send']],
+    )
+  } finally {
+    host.remove()
+  }
+})
+
 test('playground shell views (home, getting-started, theme-builder, not-found) pass heading, landmark, and label-in-name checks', () => {
   const screens = [
     ['home', () => renderHome(main, { onOpenSearch() {} })],
@@ -126,17 +146,18 @@ test('playground shell views (home, getting-started, theme-builder, not-found) p
     ['not-found', () => renderNotFound(main, { slug: 'unknown-control' })],
   ]
 
-  for (const [name, mount] of screens) {
+  for (const locale of ['en', 'uk']) for (const [name, mount] of screens) {
+    setLocale(locale)
     disposeView?.()
     disposeView = undefined
     main.replaceChildren()
     mount()
 
     const structure = auditHeadingsAndRegions(document)
-    assert.equal(structure.ok, true, `${name} heading/region issues: ${JSON.stringify(structure.issues)}`)
+    assert.equal(structure.ok, true, `${name} (${locale}) heading/region issues: ${JSON.stringify(structure.issues)}`)
 
     const labels = auditLabelInName(main)
-    assert.equal(labels.ok, true, `${name} label-in-name issues: ${JSON.stringify(labels.violations)}`)
+    assert.equal(labels.ok, true, `${name} (${locale}) label-in-name issues: ${JSON.stringify(labels.violations)}`)
   }
 })
 

@@ -189,61 +189,61 @@ export function breadcrumbPreview(c: HTMLElement) {
 
   c.innerHTML = showcase(
     section('Default',
-      `<um-breadcrumbs>
+      `<um-breadcrumbs aria-label="Default path">
         <um-breadcrumb-item href="#">Home</um-breadcrumb-item>
         <um-breadcrumb-item href="#">Components</um-breadcrumb-item>
         <um-breadcrumb-item current>Breadcrumbs</um-breadcrumb-item>
       </um-breadcrumbs>`
     ),
     section('Sizes', [
-      item('sm', `<um-breadcrumbs size="sm">
+      item('sm', `<um-breadcrumbs aria-label="Size sm path" size="sm">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Leaf</um-breadcrumb-item>
       </um-breadcrumbs>`),
-      item('md', `<um-breadcrumbs size="md">
+      item('md', `<um-breadcrumbs aria-label="Size md path" size="md">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Leaf</um-breadcrumb-item>
       </um-breadcrumbs>`),
-      item('lg', `<um-breadcrumbs size="lg">
+      item('lg', `<um-breadcrumbs aria-label="Size lg path" size="lg">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Leaf</um-breadcrumb-item>
       </um-breadcrumbs>`),
     ].join('')),
     section('Colors',
       COLORS.map(color =>
-        item(color, `<um-breadcrumbs color="${color}">
+        item(color, `<um-breadcrumbs aria-label="Color ${color} path" color="${color}">
           <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
           <um-breadcrumb-item current>${color}</um-breadcrumb-item>
         </um-breadcrumbs>`)
       ).join('')
     ),
     section('Custom separator',
-      `<um-breadcrumbs>
+      `<um-breadcrumbs aria-label="Custom separator path">
         <um-breadcrumb-item href="#" separator="›">Home</um-breadcrumb-item>
         <um-breadcrumb-item href="#" separator="›">Docs</um-breadcrumb-item>
         <um-breadcrumb-item current>Guide</um-breadcrumb-item>
       </um-breadcrumbs>`
     ),
     section('Underline variants', [
-      item('none', `<um-breadcrumbs underline="none">
+      item('none', `<um-breadcrumbs aria-label="Underline none path" underline="none">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>None</um-breadcrumb-item>
       </um-breadcrumbs>`),
-      item('hover', `<um-breadcrumbs underline="hover">
+      item('hover', `<um-breadcrumbs aria-label="Underline hover path" underline="hover">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Hover</um-breadcrumb-item>
       </um-breadcrumbs>`),
-      item('always', `<um-breadcrumbs underline="always">
+      item('always', `<um-breadcrumbs aria-label="Underline always path" underline="always">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Always</um-breadcrumb-item>
       </um-breadcrumbs>`),
-      item('active', `<um-breadcrumbs underline="active">
+      item('active', `<um-breadcrumbs aria-label="Underline active path" underline="active">
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>Active</um-breadcrumb-item>
       </um-breadcrumbs>`),
     ].join('')),
     section('Disabled item',
-      `<um-breadcrumbs>
+      `<um-breadcrumbs aria-label="Disabled item path">
         <um-breadcrumb-item href="#">Home</um-breadcrumb-item>
         <um-breadcrumb-item disabled>Locked</um-breadcrumb-item>
         <um-breadcrumb-item current>Here</um-breadcrumb-item>

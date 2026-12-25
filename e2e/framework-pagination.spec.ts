@@ -7,7 +7,7 @@ for (const framework of ['Vue', 'Svelte', 'Solid']) {
     test('accepts and rejects controlled requests with custom content', async ({ page }) => {
       const demo = page.locator(`[data-pagination-demo="${framework}"]`)
       const nav = demo.getByRole('navigation', { name: `${framework} pages` })
-      await expect(nav.getByRole('button', { name: 'Page 5', exact: true })).toHaveText('Ch. 5')
+      await expect(nav.getByRole('button', { name: 'Page 5', exact: true }).locator('strong')).toHaveText('5')
       await nav.getByRole('button', { name: 'Next page' }).click()
       await expect(nav.getByRole('button', { name: 'Page 6', exact: true })).toHaveAttribute('aria-current', 'page')
       await expect(demo.locator('output')).toHaveText('Requested 6; accepted 6; changes 1')
