@@ -15,12 +15,14 @@ import {
 } from '../src/index.js'
 import { overlaysContract } from '../../core/test-support/overlays-contract.js'
 
-function mountSolid<TProps>(host: HTMLElement, renderEl: (props: () => TProps) => JSX.Element, initial: TProps) {
-  const [props, setProps] = createSignal(initial)
-  const dispose = render(() => renderEl(props), host)
+function mountSolid<TProps extends object>(host: HTMLElement, renderEl: (props: () => TProps) => JSX.Element, initial: TProps) {
+  let current = initial
+  const [version, setVersion] = createSignal(0)
+  const readProps = () => { version(); return current }
+  const dispose = render(() => renderEl(readProps), host)
   flush()
   return {
-    update: (next: TProps) => { setProps(() => next); flush() },
+    update: (next: TProps) => { current = next; setVersion(v => v + 1); flush() },
     flush: () => { flush() },
     destroy: () => { dispose() },
   }
