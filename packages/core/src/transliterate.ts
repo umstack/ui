@@ -48,6 +48,9 @@ const medialMap: Readonly<Record<string, string>> = {
   я: 'ia',
 }
 
+/** Stress marks, soft hyphens and zero-width characters inside a word. They have no Latin spelling and do not end the word. */
+const marksInsideWords = /([а-щьюяєіїґ][\u0306\u0308]?)[\u0300\u0301\u00ad\u200b-\u200d\u2060]+/giu
+
 const apostropheChars = new Set(["'", '’', '‘', 'ʼ', 'ʹ', '`', '´', '＇', '′'])
 
 function isUkrainianLetter(ch: string | undefined): boolean {
@@ -99,11 +102,12 @@ function applyCase(latin: string, uppercase: boolean, allCaps: boolean): string 
  *   `Й`/`й` → `Y`/`i`, `Ю`/`ю` → `Yu`/`iu`, `Я`/`я` → `Ya`/`ia`).
  * - Digraph `зг` → `zgh` (distinguished from `ж` → `zh`).
  * - Soft sign (`ь`) and Ukrainian apostrophes (`'`, `’`, `ʼ`, etc.) are omitted without starting a new word.
+ * - Stress marks and invisible characters after a Ukrainian letter are dropped without starting a new word.
  * - Non-Ukrainian characters (Latin, digits, hyphens, spaces, punctuation) are preserved.
  */
 export function transliterateUkrainian(text: string): string {
   if (!text) return ''
-  const chars = [...text.normalize('NFC')]
+  const chars = [...text.replace(marksInsideWords, '$1').normalize('NFC')]
   let result = ''
   let atWordStart = true
 

@@ -111,3 +111,17 @@ describe('transliterateUkrainian — KMU Resolution No. 55 (27 January 2010)', (
     expect(transliterateUkrainian('Kyiv 2026!')).toBe('Kyiv 2026!')
   })
 })
+
+describe('transliterateUkrainian — marks and quotes', () => {
+  it('drops stress marks and invisible characters without starting a new word', () => {
+    expect(transliterateUkrainian('Марі\u0301я')).toBe('Mariia')
+    expect(transliterateUkrainian('Киі\u0308\u0301в')).toBe('Kyiv')
+    expect(transliterateUkrainian('Зна\u00ADм’я\u00ADнка')).toBe('Znamianka')
+    expect(transliterateUkrainian('Анто\u200Bнія')).toBe('Antoniia')
+  })
+
+  it('leaves other letters and quotation marks alone', () => {
+    expect(transliterateUkrainian('Café ‘Яна’')).toBe('Café ‘Yana’')
+    expect(transliterateUkrainian('«Їжа»')).toBe('«Yizha»')
+  })
+})
