@@ -17,6 +17,7 @@ import {
   type KeyboardEvent,
   type KeyboardEventHandler,
 } from 'react'
+import { useI18n } from './i18n.js'
 import { setNativeValue } from './native-value.js'
 
 export interface NumberInputProps {
@@ -31,6 +32,7 @@ export interface NumberInputProps {
   name?: string
   value?: string
   defaultValue?: string
+  locale?: string
   min?: number
   max?: number
   step?: number
@@ -63,6 +65,7 @@ export function NumberInput({
   name,
   value,
   defaultValue,
+  locale,
   min,
   max,
   step = 1,
@@ -82,6 +85,8 @@ export function NumberInput({
   onValueChange,
   onKeyDown,
 }: NumberInputProps) {
+  const i18n = useI18n()
+  const resolvedLocale = locale ?? i18n.locale
   const fieldId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -99,11 +104,11 @@ export function NumberInput({
       const input = inputRef.current
       if (!input || input.disabled || input.readOnly) return
 
-      const nextValue = stepNumberValue(input.value, direction, { step, min, max })
+      const nextValue = stepNumberValue(input.value, direction, { step, min, max, locale: resolvedLocale })
       setNativeValue(input, nextValue)
       input.focus()
     },
-    [step, min, max],
+    [step, min, max, resolvedLocale],
   )
 
   const handleKeyDown = useCallback(
@@ -204,7 +209,7 @@ export function NumberInput({
               <button
                 type="button"
                 className="number-input-stepper"
-                aria-label="Increase value"
+                aria-label={i18n.t('numberInput.increase', 'Increase value')}
                 disabled={disabled}
                 onClick={() => handleStep(1)}
               >
@@ -213,7 +218,7 @@ export function NumberInput({
               <button
                 type="button"
                 className="number-input-stepper"
-                aria-label="Decrease value"
+                aria-label={i18n.t('numberInput.decrease', 'Decrease value')}
                 disabled={disabled}
                 onClick={() => handleStep(-1)}
               >

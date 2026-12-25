@@ -13,6 +13,7 @@ import {
 } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
 import { useState, useRef, useCallback, useEffect, useId, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export interface DatePickerProps {
@@ -27,6 +28,7 @@ export interface DatePickerProps {
   name?: string
   value?: string
   defaultValue?: string
+  locale?: string
   min?: string
   max?: string
   placeholder?: string
@@ -63,6 +65,7 @@ export function DatePicker({
   name,
   value: controlledValue,
   defaultValue,
+  locale,
   min,
   max,
   placeholder = 'YYYY-MM-DD',
@@ -77,6 +80,8 @@ export function DatePicker({
   ref,
   onValueChange,
 }: DatePickerProps) {
+  const i18n = useI18n()
+  const resolvedLocale = locale ?? i18n.locale
   const autoId = useId()
   const inputId = `date-picker-input-${autoId}`
   const helperId = `date-picker-helper-${autoId}`
@@ -154,8 +159,8 @@ export function DatePicker({
     })
   }, [disabled, resolvedValue])
 
-  const weekdayLabels = isOpen ? getDatePickerWeekdayLabels() : []
-  const calendarDays = isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate) : []
+  const weekdayLabels = isOpen ? getDatePickerWeekdayLabels(resolvedLocale) : []
+  const calendarDays = isOpen ? getDatePickerDays(displayedMonth, selectedDate, minDate, maxDate, resolvedLocale) : []
 
   const labelEl = label ? <label className="date-picker-label" htmlFor={inputId}>{label}</label> : null
 
@@ -208,7 +213,7 @@ export function DatePicker({
                 <button
                   type="button"
                   className="date-picker-clear-btn"
-                  aria-label="Clear date"
+                  aria-label={i18n.t('date.clear', 'Clear date')}
                   tabIndex={-1}
                   onMouseDown={(e) => { e.preventDefault(); e.stopPropagation() }}
                   onClick={(e) => { e.stopPropagation(); clearDate() }}
@@ -222,7 +227,7 @@ export function DatePicker({
             <button
               type="button"
               className="date-picker-selector-button"
-              aria-label="Open calendar"
+              aria-label={i18n.t('date.openCalendar', 'Open calendar')}
               aria-controls={popoverId}
               aria-haspopup="dialog"
               tabIndex={-1}
@@ -240,20 +245,21 @@ export function DatePicker({
           className="date-picker-popover"
           popover="manual"
           role="dialog"
-          aria-label={label ? `${label} calendar` : 'Calendar'}
+          dir={i18n.hasProvider ? i18n.direction : undefined}
+          aria-label={label ? i18n.t('date.calendarWithLabel', '{label} calendar', { label }) : i18n.t('calendar.label', 'Calendar')}
           style={{ positionAnchor: anchorName } as React.CSSProperties}
         >
           <div className="date-picker-calendar">
             <div className="date-picker-calendar-content">
               <div className="date-picker-calendar-header">
                 <div className="date-picker-calendar-title">
-                  {getDatePickerMonthTitle(displayedMonth)}
+                  {getDatePickerMonthTitle(displayedMonth, resolvedLocale)}
                 </div>
                 <div className="date-picker-calendar-nav">
                   <button
                     type="button"
                     className="date-picker-calendar-nav-button"
-                    aria-label="Previous month"
+                    aria-label={i18n.t('calendar.previousMonth', 'Previous month')}
                     onClick={() => setDisplayedMonth((m) => addDatePickerMonths(m, -1))}
                   >
                     &#8249;
@@ -261,7 +267,7 @@ export function DatePicker({
                   <button
                     type="button"
                     className="date-picker-calendar-nav-button"
-                    aria-label="Next month"
+                    aria-label={i18n.t('calendar.nextMonth', 'Next month')}
                     onClick={() => setDisplayedMonth((m) => addDatePickerMonths(m, 1))}
                   >
                     &#8250;

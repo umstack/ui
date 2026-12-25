@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, LabelPlacement, MoneyFieldOptions, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/money-field'
@@ -56,8 +57,17 @@ export function MoneyField({
   ref,
   ...field
 }: MoneyFieldProps) {
+  const contextI18n = useI18n()
+  const resolvedI18n = field.i18n ?? contextI18n
   const id = `um-mf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: MoneyFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: MoneyFieldOptions = {
+    ...field,
+    i18n: resolvedI18n,
+    locale: field.locale ?? resolvedI18n.locale,
+    ariaLabel,
+    ariaLabelledby,
+    ariaDescribedby,
+  }
   const [state] = useState(() => new MoneyFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

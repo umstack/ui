@@ -2,6 +2,7 @@ import '@umstack/core/css/navbar'
 import { cls } from './cls.js'
 import type { NavbarMaxWidth } from '@umstack/core'
 import { type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface NavbarProps {
   maxWidth?: NavbarMaxWidth
@@ -83,6 +84,7 @@ export function NavbarItem({ active, className, children }: NavbarItemProps) {
 }
 
 export interface NavbarMenuToggleProps {
+  'aria-label'?: string
   isOpen?: boolean
   onChange?: (isOpen: boolean) => void
   className?: string
@@ -90,11 +92,13 @@ export interface NavbarMenuToggleProps {
 }
 
 export function NavbarMenuToggle({
+  'aria-label': ariaLabel,
   isOpen,
   onChange,
   className,
   children,
 }: NavbarMenuToggleProps) {
+  const i18n = useI18n()
   const handleClick = () => {
     onChange?.(!isOpen)
   }
@@ -103,7 +107,7 @@ export function NavbarMenuToggle({
     <button
       type="button"
       className={cls('navbar-toggle', className)}
-      aria-label="Toggle navigation"
+      aria-label={ariaLabel ?? i18n.t('navbar.toggleNavigation', 'Toggle navigation')}
       aria-expanded={Boolean(isOpen)}
       onClick={handleClick}
     >

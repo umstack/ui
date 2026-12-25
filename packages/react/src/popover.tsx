@@ -3,12 +3,14 @@ import '@umstack/core/css/button'
 import type { PopoverPlacement } from '@umstack/core'
 import { useId, type AriaAttributes, type ReactNode, type Ref } from 'react'
 import { cls } from './cls.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
 
 export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
 
 export interface PopoverProps {
+  dir?: string
   'aria-label'?: string
   'aria-labelledby'?: string
   'aria-describedby'?: string
@@ -33,6 +35,7 @@ function resolveAriaHasPopup(role: PopoverRole): AriaAttributes['aria-haspopup']
 }
 
 export function Popover({
+  dir,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledby,
   'aria-describedby': ariaDescribedby,
@@ -49,6 +52,7 @@ export function Popover({
   children,
   ref,
 }: PopoverProps) {
+  const i18n = useI18n()
   const autoId = useId()
   const resolvedId = propsId || `popover-${autoId}`
 
@@ -75,6 +79,7 @@ export function Popover({
     <>
       {triggerElement}
       <div
+        dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
         aria-describedby={ariaDescribedby}

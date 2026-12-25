@@ -2,6 +2,7 @@ import '@umstack/core/css/tree-view'
 import { cls, TreeController, TreeState } from '@umstack/core'
 import type { TreeItem, TreeOptions, TreeRow } from '@umstack/core'
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export type { TreeItem, TreeRow }
 
@@ -17,14 +18,16 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 export function TreeView(props: TreeViewProps) {
   const {
     items, expandedKeys, defaultExpandedKeys, selectionMode, selectedKeys, defaultSelectedKeys, disabledKeys, disabled,
-    disallowEmptySelection, loadChildren, loadingContent, loadedContent, errorContent, emptyContent,
+    disallowEmptySelection, loadChildren, loadingContent, loadedContent, errorContent, emptyContent, i18n: propsI18n,
     onExpandedChange, onSelectionChange, onAction,
     label, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledby, 'aria-describedby': ariaDescribedby,
     renderItem, className, ref, ...rest
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propsI18n ?? contextI18n
   const options: TreeOptions = {
     items, expandedKeys, defaultExpandedKeys, selectionMode, selectedKeys, defaultSelectedKeys, disabledKeys, disabled,
-    disallowEmptySelection, loadChildren, loadingContent, loadedContent, errorContent, emptyContent,
+    disallowEmptySelection, loadChildren, loadingContent, loadedContent, errorContent, emptyContent, i18n: resolvedI18n,
     onExpandedChange, onSelectionChange, onAction,
   }
   const [state] = useState(() => new TreeState(options))
@@ -32,9 +35,10 @@ export function TreeView(props: TreeViewProps) {
   const treeRef = useRef<HTMLDivElement>(null)
   const controllerRef = useRef<TreeController | null>(null)
   const committedProps = useRef(props)
+  const committedI18n = useRef(resolvedI18n)
   // React may discard this render, so new props reach the live state only after the commit.
   // Moving focus renders again with the same props object and does not index the items again.
-  const view = committedProps.current === props ? state : state.fork(options)
+  const view = committedProps.current === props && committedI18n.current === resolvedI18n ? state : state.fork(options)
 
   useIsomorphicLayoutEffect(() => {
     const abort = new AbortController()
@@ -44,8 +48,9 @@ export function TreeView(props: TreeViewProps) {
     return () => { abort.abort(); controllerRef.current = null }
   }, [state])
   useIsomorphicLayoutEffect(() => {
-    if (committedProps.current !== props) {
+    if (committedProps.current !== props || committedI18n.current !== resolvedI18n) {
       committedProps.current = props
+      committedI18n.current = resolvedI18n
       state.sync(options)
     }
     controllerRef.current?.paint()

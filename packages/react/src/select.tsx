@@ -2,6 +2,7 @@ import '@umstack/core/css/select'
 import { cls, mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
 import { useRef, useState, useLayoutEffect, useId, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface SelectProps extends AccessibilityProps {
   variant?: InputVariant
@@ -27,6 +28,7 @@ export interface SelectProps extends AccessibilityProps {
 
 
 export function Select(props: SelectProps) {
+  const i18n = useI18n()
   const current = useRef(props)
   current.current = props
   const [, update] = useState(0)
@@ -67,7 +69,7 @@ export function Select(props: SelectProps) {
               {options.filter(option => option.value !== '').map(option =>
                 <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
             </select>
-            {clearable && !disabled && <button type="button" className="select-clear-btn" aria-label="Clear selection" onClick={() => controller.clear()}>×</button>}
+            {clearable && !disabled && <button type="button" className="select-clear-btn" aria-label={i18n.t('select.clear', 'Clear selection')} onClick={() => controller.clear()}>×</button>}
           </div>
         </div>
         {(errorMessage || description) && <div className="select-helper" id={helperId}>

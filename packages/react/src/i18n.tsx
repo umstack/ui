@@ -173,6 +173,7 @@ function optionsKey(options?: object): string {
 export function useDateFormatter(options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => getDateFormatter(locale, options), [locale, key])
 }
 
@@ -180,6 +181,7 @@ export function useDateFormatter(options?: Intl.DateTimeFormatOptions): Intl.Dat
 export function useNumberFormatter(options?: Intl.NumberFormatOptions): Intl.NumberFormat {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => getNumberFormatter(locale, options), [locale, key])
 }
 
@@ -187,6 +189,7 @@ export function useNumberFormatter(options?: Intl.NumberFormatOptions): Intl.Num
 export function useListFormatter(options?: Intl.ListFormatOptions): Intl.ListFormat {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => getListFormatter(locale, options), [locale, key])
 }
 
@@ -196,6 +199,7 @@ export function useRelativeTimeFormatter(
 ): Intl.RelativeTimeFormat {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => getRelativeTimeFormatter(locale, options), [locale, key])
 }
 
@@ -203,6 +207,7 @@ export function useRelativeTimeFormatter(
 export function useCollator(options?: Intl.CollatorOptions): Intl.Collator {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => getCollator(locale, options), [locale, key])
 }
 
@@ -210,5 +215,6 @@ export function useCollator(options?: Intl.CollatorOptions): Intl.Collator {
 export function useFilter(options?: Intl.CollatorOptions): LocaleFilter {
   const { locale } = useI18n()
   const key = optionsKey(options)
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- keyed by serialized optionsKey(options) so inline option literals stay stable
   return useMemo(() => createFilter(locale, options), [locale, key])
 }

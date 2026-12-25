@@ -2,6 +2,7 @@ import '@umstack/core/css/avatar'
 import { cls } from './cls.js'
 import type { SemanticColor, Size, Radius } from '@umstack/core'
 import { useState, useCallback, type ReactNode, type Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 function getInitials(name: string): string {
   return name
@@ -96,6 +97,7 @@ export function AvatarGroup({
   children,
   ref,
 }: AvatarGroupProps) {
+  const i18n = useI18n()
   const childArray = Array.isArray(children) ? children : children ? [children] : []
   const visible = max != null ? childArray.slice(0, max) : childArray
   const overflowCount = max != null ? childArray.length - max : 0
@@ -104,7 +106,12 @@ export function AvatarGroup({
     <div ref={ref} className={cls('avatar-group', className)}>
       {visible}
       {overflowCount > 0 && (
-        <span className="avatar"><bdi>+{overflowCount}</bdi></span>
+        <span
+          className="avatar"
+          aria-label={i18n.t('avatar.moreUsers', { one: '{count} more user', other: '{count} more users' }, { count: overflowCount })}
+        >
+          <bdi>+{overflowCount}</bdi>
+        </span>
       )}
     </div>
   )

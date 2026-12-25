@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import type { ReactNode } from 'react'
-import { cls, statDirectionLabels, statDirectionSymbols } from '@umstack/core'
+import { cls, statDirectionLabel, statDirectionSymbols } from '@umstack/core'
 import type { StatOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stat'
 export interface StatProps extends StatOptions {
   label: ReactNode
@@ -14,6 +15,7 @@ export interface StatProps extends StatOptions {
 }
 
 export function Stat(p: StatProps) {
+  const i18n = useI18n()
   const id = useId()
   return (
     <div
@@ -62,7 +64,7 @@ export function Stat(p: StatProps) {
                   {statDirectionSymbols[p.direction]}
                 </span>
                 <span className="stat-trend-direction">
-                  {statDirectionLabels[p.direction]}
+                  {statDirectionLabel(p.direction, i18n)}
                 </span>
               </>
             )}

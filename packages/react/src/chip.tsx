@@ -2,6 +2,7 @@ import '@umstack/core/css/chip'
 import { cls, xIcon } from '@umstack/core'
 import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface ChipProps {
   variant?: ChipVariant
@@ -32,6 +33,7 @@ export function Chip({
   children,
   ref,
 }: ChipProps) {
+  const i18n = useI18n()
   const text = typeof children === 'string' ? children : ''
   const isOneChar = text.length === 1
   const isCloseable = !!onClose
@@ -58,7 +60,7 @@ export function Chip({
         <button
           type="button"
           className="chip-close"
-          aria-label="Close"
+          aria-label={i18n.t('chip.close', 'Close')}
           disabled={disabled}
           onClick={onClose}
         >

@@ -3,6 +3,7 @@ import type { AlertDialogSize, DialogCloseDetails, ModalPlacement, ModalBackdrop
 import type { Ref, ReactNode } from 'react'
 import { cls } from './cls.js'
 import { useDialog, type DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 
 export interface AlertDialogProps extends DialogProps {
   size?: AlertDialogSize
@@ -24,6 +25,7 @@ export function AlertDialog({
   onClose,
   ...props
 }: AlertDialogProps) {
+  const i18n = useI18n()
   const setRef = useDialog('alert-dialog', props, {
     dismissable: props.dismissable ?? !noDismiss,
     keyboardDismissDisabled: props.keyboardDismissDisabled ?? noKeyboardDismiss ?? false,
@@ -32,6 +34,7 @@ export function AlertDialog({
   return (
     <dialog
       id={props.id}
+      dir={props.dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}

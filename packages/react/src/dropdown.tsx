@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react'
 import { cls } from './cls.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
 
@@ -21,6 +22,7 @@ export interface DropdownProps {
   onOpenChange?: (open: boolean) => void
   closeOnSelect?: boolean
   disableAnimation?: boolean
+  dir?: string
   className?: string
   children?: ReactNode
   ref?: Ref<HTMLElement>
@@ -33,10 +35,12 @@ export function Dropdown({
   onOpenChange,
   closeOnSelect = true,
   disableAnimation,
+  dir,
   className,
   children,
   ref,
 }: DropdownProps) {
+  const i18n = useI18n()
   const autoId = useId()
   const id = `dropdown-${autoId}`
   const fallbackTriggerId = `dropdown-trigger-${autoId}`
@@ -150,6 +154,7 @@ export function Dropdown({
       <div
         ref={setRef}
         id={id}
+        dir={dir ?? (i18n.hasProvider ? i18n.direction : undefined)}
         className={cls('dropdown', className)}
         popover={controlled ? 'manual' : 'auto'}
         role="menu"

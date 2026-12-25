@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { cls, CopyController } from '@umstack/core'
 import type { CopyButtonOptions, CopyState } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
 export interface CopyButtonProps extends CopyButtonOptions {
@@ -8,19 +9,21 @@ export interface CopyButtonProps extends CopyButtonOptions {
 }
 
 export function CopyButton(p: CopyButtonProps) {
+  const i18n = useI18n()
   const id = useId()
-  const current = useRef(p)
-  current.current = p
+  const current = useRef({ p, i18n })
+  current.current = { p, i18n }
   const controller = useRef<CopyController | undefined>(undefined)
   const [state, setState] = useState<CopyState>('idle')
   useLayoutEffect(() => {
     const c = new CopyController({
-      text: () => current.current.text,
-      disabled: () => !!current.current.disabled,
-      resetDelay: () => current.current.resetDelay ?? 2000,
+      text: () => current.current.p.text,
+      disabled: () => !!current.current.p.disabled,
+      resetDelay: () => current.current.p.resetDelay ?? 2000,
+      i18n: () => current.current.i18n,
       onStateChange: setState,
-      onCopy: (text) => current.current.onCopy?.(text),
-      onCopyError: (error, text) => current.current.onCopyError?.(error, text),
+      onCopy: (text) => current.current.p.onCopy?.(text),
+      onCopyError: (error, text) => current.current.p.onCopyError?.(error, text),
     })
     controller.current = c
     return () => {
@@ -33,13 +36,14 @@ export function CopyButton(p: CopyButtonProps) {
   }, [p.text, p.disabled, p.resetDelay])
   const status = state
   const copy = () => controller.current?.copy()
+  const defaultLabel = i18n.t('copyButton.copy', 'Copy')
   const feedback =
     status === 'pending'
-      ? (p.pendingLabel ?? 'Copying…')
+      ? (p.pendingLabel ?? i18n.t('copyButton.copying', 'Copying…'))
       : status === 'copied'
-        ? (p.copiedLabel ?? 'Copied')
+        ? (p.copiedLabel ?? i18n.t('copyButton.copied', 'Copied'))
         : status === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? i18n.t('copyButton.error', 'Copy failed'))
           : ''
   return (
     <span className="copy-button-group">
@@ -49,7 +53,7 @@ export function CopyButton(p: CopyButtonProps) {
         title={p.title}
         disabled={p.disabled || !p.text || status === 'pending'}
         aria-busy={status === 'pending' || undefined}
-        aria-label={p.iconOnly ? feedback || p.label || 'Copy' : undefined}
+        aria-label={p.iconOnly ? feedback || p.label || defaultLabel : undefined}
         aria-describedby={id}
         data-state={status}
         data-variant={p.variant ?? 'bordered'}
@@ -94,7 +98,7 @@ export function CopyButton(p: CopyButtonProps) {
         </span>
         {!p.iconOnly && (
           <span className="copy-button-label">
-            {feedback || p.label || 'Copy'}
+            {feedback || p.label || defaultLabel}
           </span>
         )}
       </button>

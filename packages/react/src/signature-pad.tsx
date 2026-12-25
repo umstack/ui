@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
 import type { AccessibilityProps, Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/signature-pad'
 
@@ -30,8 +31,9 @@ export function SignaturePad({
   ref,
   ...field
 }: SignaturePadProps) {
+  const contextI18n = useI18n()
   const id = `um-sp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: SignaturePadOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const options: SignaturePadOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new SignaturePadState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

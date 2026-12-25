@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
 import { cls, DiffViewerController } from '@umstack/core'
 import type { DiffViewerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/diff-viewer'
 
@@ -12,17 +13,19 @@ export interface DiffViewerProps extends DiffViewerOptions, Omit<HTMLAttributes<
 
 export function DiffViewer(props: DiffViewerProps) {
   const {
-    oldText, newText, label, view, defaultView, onViewChange, onCompare, context, maxLength, hideViewSwitch, textLang, labels,
+    oldText, newText, label, view, defaultView, onViewChange, onCompare, context, maxLength, hideViewSwitch, textLang, labels, i18n: propsI18n,
     className, ref, ...rest
   } = props
+  const contextI18n = useI18n()
+  const resolvedI18n = propsI18n ?? contextI18n
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef<DiffViewerOptions>({ ...props, i18n: resolvedI18n })
   const controller = useRef<DiffViewerController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   // Declared before the connection so that the first sync reads committed props.
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = { ...props, i18n: resolvedI18n }
     controller.current?.sync()
   })
   useLayoutEffect(() => {

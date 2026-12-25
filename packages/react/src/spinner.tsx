@@ -2,6 +2,7 @@ import '@umstack/core/css/spinner'
 import { cls } from './cls.js'
 import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
 import type { Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface SpinnerProps {
   variant?: SpinnerVariant
@@ -22,6 +23,7 @@ export function Spinner({
   className,
   ref,
 }: SpinnerProps) {
+  const i18n = useI18n()
   const barClass = variant === 'wave' ? 'spinner-wave-bar' : 'spinner-dot'
 
   return (
@@ -29,7 +31,7 @@ export function Spinner({
       ref={ref}
       className={cls('spinner', className)}
       role="status"
-      aria-label={label || 'Loading'}
+      aria-label={label || i18n.t('spinner.label', 'Loading')}
       data-variant={variant !== 'default' ? variant : undefined}
       data-color={color}
       data-size={size}

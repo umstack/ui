@@ -2,6 +2,7 @@ import '@umstack/core/css/autocomplete'
 import { cls, mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
 import { useState, useRef, useCallback, useEffect, useId, type Ref, type ReactNode } from 'react'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export interface AutocompleteProps {
@@ -61,7 +62,7 @@ export function Autocomplete({
   readOnly,
   required,
   clearable,
-  emptyContent = 'No results found',
+  emptyContent,
   startContent,
   endContent,
   className,
@@ -69,6 +70,7 @@ export function Autocomplete({
   onSelectionChange,
   onInputChange,
 }: AutocompleteProps) {
+  const i18n = useI18n()
   const autoId = useId()
   const inputId = `autocomplete-input-${autoId}`
   const helperId = `autocomplete-helper-${autoId}`
@@ -258,7 +260,7 @@ export function Autocomplete({
                 <button
                   type="button"
                   className="autocomplete-clear-btn"
-                  aria-label="Clear input"
+                  aria-label={i18n.t('autocomplete.clearInput', 'Clear input')}
                   tabIndex={-1}
                 >
                   <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -290,6 +292,7 @@ export function Autocomplete({
           className="autocomplete-listbox"
           popover="manual"
           role="listbox"
+          dir={i18n.hasProvider ? i18n.direction : undefined}
           style={{ positionAnchor: anchorName } as React.CSSProperties}
         >
           {filteredItems.length > 0 ? (
@@ -319,7 +322,7 @@ export function Autocomplete({
               ))}
             </div>
           ) : (
-            <div className="autocomplete-empty">{emptyContent}</div>
+            <div className="autocomplete-empty">{emptyContent ?? i18n.t('autocomplete.empty', 'No results found')}</div>
           )}
         </div>
         {(errorMessage || description) && (

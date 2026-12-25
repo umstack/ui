@@ -21,6 +21,7 @@ import {
 } from 'react'
 import { cls } from './cls.js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import { setNativeValue } from './native-value.js'
 
@@ -155,9 +156,9 @@ export function Input({
   noClear = false,
   autocomplete,
   autoComplete,
-  clearLabel = 'Clear input',
+  clearLabel,
   revealable = false,
-  revealLabel = 'Show password',
+  revealLabel,
   minLength,
   maxLength,
   min,
@@ -175,6 +176,7 @@ export function Input({
   onClear,
   ...rest
 }: InputProps) {
+  const i18n = useI18n()
   const generatedId = useId()
   const inputId = id ?? generatedId
   const helperId = `${inputId}-helper`
@@ -308,7 +310,7 @@ export function Input({
             <button
               type="button"
               className="input-clear-btn"
-              aria-label={clearLabel}
+              aria-label={clearLabel ?? i18n.t('input.clear', 'Clear input')}
               tabIndex={-1}
               onClick={handleClear}
             >
@@ -319,7 +321,7 @@ export function Input({
             <button
               type="button"
               className="input-reveal-btn"
-              aria-label={revealLabel}
+              aria-label={revealLabel ?? i18n.t('input.showPassword', 'Show password')}
               aria-pressed={revealed}
               onMouseDown={preventMouseDown}
               onClick={handleToggleReveal}

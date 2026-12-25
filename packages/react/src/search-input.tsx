@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { cls, SearchInputController } from '@umstack/core'
 import type { SearchInputConfiguration } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 export interface SearchInputProps extends SearchInputConfiguration {
@@ -8,6 +9,7 @@ export interface SearchInputProps extends SearchInputConfiguration {
 }
 
 export function SearchInput(p: SearchInputProps) {
+  const i18n = useI18n()
   const generated = useId()
   const input = useRef<HTMLInputElement>(null)
   const current = useRef(p)
@@ -77,11 +79,11 @@ export function SearchInput(p: SearchInputProps) {
             id={id}
             name={p.name}
             form={p.form}
-            placeholder={p.placeholder ?? 'Search…'}
+            placeholder={p.placeholder ?? i18n.t('searchInput.placeholder', 'Search…')}
             autoComplete={p.autoComplete ?? 'off'}
             aria-label={
               p.ariaLabel ??
-              (p.label || p.ariaLabelledby ? undefined : 'Search')
+              (p.label || p.ariaLabelledby ? undefined : i18n.t('searchInput.label', 'Search'))
             }
             aria-labelledby={p.ariaLabelledby}
             aria-describedby={
@@ -99,7 +101,10 @@ export function SearchInput(p: SearchInputProps) {
               className="search-input-clear"
               type="button"
               aria-label={
-                p.clearLabel ?? `Clear ${p.label ?? p.ariaLabel ?? 'search'}`
+                p.clearLabel ??
+                (p.label || p.ariaLabel
+                  ? i18n.t('searchInput.clear', 'Clear {label}', { label: (p.label ?? p.ariaLabel)! })
+                  : i18n.t('searchInput.clearDefault', 'Clear search'))
               }
               disabled={!value}
               tabIndex={value ? 0 : -1}

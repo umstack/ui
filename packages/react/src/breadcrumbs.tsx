@@ -2,8 +2,10 @@ import '@umstack/core/css/breadcrumbs'
 import { cls } from './cls.js'
 import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 import type { ReactNode, Ref } from 'react'
+import { useI18n } from './i18n.js'
 
 export interface BreadcrumbsProps {
+  'aria-label'?: string
   size?: Size
   radius?: Radius
   color?: SemanticColor | 'foreground'
@@ -15,6 +17,7 @@ export interface BreadcrumbsProps {
 }
 
 export function Breadcrumbs({
+  'aria-label': ariaLabel,
   size,
   radius,
   color,
@@ -24,8 +27,9 @@ export function Breadcrumbs({
   children,
   ref,
 }: BreadcrumbsProps) {
+  const i18n = useI18n()
   return (
-    <nav ref={ref} aria-label="Breadcrumb">
+    <nav ref={ref} aria-label={ariaLabel ?? i18n.t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         className={cls('breadcrumbs', className)}
         data-size={size}
