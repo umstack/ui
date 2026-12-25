@@ -229,3 +229,11 @@ test('findComponent weighs how many values are chosen and from how many', () => 
   assert.equal(first('обрати одну з 900 спеціальностей'), 'autocomplete')
   assert.equal(first('обрати декілька з 5 спеціальностей'), 'checkbox-group')
 })
+
+test('findComponent trusts rare words more than common ones, and prefers a whole component to its parts', () => {
+  const first = (need: string) => findComponent({ need }, { propsManifest: manifest })[0]?.slug
+  // "buttons", "field" and "user" fit many components; "dialog" and "sum" fit few.
+  assert.equal(first('dialog with a header and buttons'), 'modal')
+  assert.equal(first('поле, де користувач вводить суму'), 'money-field')
+  assert.equal(first('breadcrumb with items'), 'breadcrumbs')
+})
