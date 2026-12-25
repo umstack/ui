@@ -63,7 +63,7 @@ export function appFramePreview(c: HTMLElement) {
           </div>
           <div style="display:grid;gap:0.5rem">
             <h3 style="margin:0">${text('Main content region', 'Основна область вмісту')}</h3>
-            <p style="margin:0;opacity:0.8">${text('Links remain real anchors, sidebar folds to icons, and mobile menu restores focus on Escape.', 'Посилання лишаються справжніми анкорами, бічне меню згортається до піктограм, а мобільне меню повертає фокус на Escape.')}</p>
+            <p style="margin:0;opacity:0.8">${text('Links remain real anchors, sidebar folds to icons, and mobile menu restores focus on Escape.', 'Посилання лишаються звичайними посиланнями, бічне меню згортається до піктограм, а Escape закриває меню телефону й повертає фокус на кнопку.')}</p>
           </div>
           <div slot="bottom">
             <um-bottom-nav id="af-phone-nav" position="static" label="Phone tabs"></um-bottom-nav>

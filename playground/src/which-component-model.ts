@@ -525,6 +525,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('spinner', 'The wait is short, and its length is unknown.', 'Чекати недовго, а скільки саме — невідомо.'),
             choice('progress', 'You know how much is done.', 'Відомо, скільки вже виконано.'),
             choice('skeleton', 'You know what the content will look like.', 'Відомо, який вигляд матиме вміст.'),
+            choice('navigation-progress', 'The next page is opening.', 'Відкривається наступна сторінка.'),
           ],
         },
       },
@@ -596,6 +597,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('feature-hint', 'You explain one new control.', 'Ви пояснюєте один новий елемент.'),
             choice('product-tour', 'You explain several controls, one after another.', 'Ви по черзі пояснюєте кілька елементів.'),
+            choice('help-panel', 'People look for an answer while they work on the page.', 'Людина шукає відповідь, не залишаючи сторінку.'),
           ],
         },
       },
@@ -624,6 +626,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('navbar', 'There are up to about six main links.', 'Головних посилань приблизно до шести.'),
             choice('sidebar-nav', 'There are many links, and they form groups.', 'Посилань багато, і вони об’єднані в групи.'),
+            choice('mega-menu', 'A large public site has many links under each main one.', 'На великому сайті під кожним головним посиланням є багато інших.'),
+            choice('bottom-nav', 'People use a phone and move between three to five pages.', 'Людина користується телефоном і переходить між трьома–п’ятьма сторінками.'),
           ],
         },
       },
@@ -635,6 +639,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('tabs', 'People need one part at a time.', 'За раз потрібна лише одна частина.'),
             choice('accordion', 'People look through titles and open what they need.', 'Людина переглядає заголовки й відкриває потрібне.'),
+            choice('table-of-contents', 'The whole text is on one long page.', 'Увесь текст розміщений на одній довгій сторінці.'),
+            choice('tab-bar', 'People open, close and move the parts themselves.', 'Людина сама відкриває, закриває й переставляє частини.'),
           ],
         },
       },
@@ -679,12 +685,33 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           ],
         },
       },
+      {
+        id: 'accounts',
+        label: text('Between organizations or accounts', 'Між організаціями чи акаунтами'),
+        hint: text('Two faculties, a work and a personal account', 'Два факультети, робочий і особистий акаунти'),
+        next: {
+          choices: [
+            choice('account-switcher', 'One person works in several places.', 'Одна людина працює в кількох місцях.'),
+          ],
+        },
+      },
     ],
   },
 
   layout: {
     prompt: text('What do you want to arrange?', 'Що треба розташувати?'),
     options: [
+      {
+        id: 'page',
+        label: text('The main parts of a page', 'Головні частини сторінки'),
+        hint: text('Header, side menu, title and buttons', 'Шапка, бічне меню, заголовок і кнопки'),
+        next: {
+          choices: [
+            choice('app-frame', 'You need a header, a side menu and the content together.', 'Потрібні разом шапка, бічне меню та вміст.'),
+            choice('page-header', 'You need only the title of the page with its buttons.', 'Потрібен лише заголовок сторінки з кнопками.'),
+          ],
+        },
+      },
       {
         id: 'items',
         label: text('Several items next to each other', 'Кілька елементів поруч'),

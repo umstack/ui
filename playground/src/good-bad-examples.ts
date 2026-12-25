@@ -1068,6 +1068,175 @@ if (response.ok) skeleton.toggleAttribute('loaded', true)`,
 </um-sidebar-nav>`,
   ),
 
+  'app-frame': pair(
+    'Put the header, the side menu and the content in their places', 'Розкладіть шапку, бічне меню та вміст по своїх місцях',
+    'On a phone the side menu becomes a menu that opens and closes by itself.', 'На телефоні бічне меню саме перетворюється на меню, яке відкривають кнопкою.',
+    `<um-app-frame label="University portal" collapsible>
+  <strong slot="header">University portal</strong>
+  <um-sidebar-nav slot="sidebar" label="Main sections">
+    <um-nav-link href="#courses" active>Courses</um-nav-link>
+    <um-nav-link href="#schedule">Schedule</um-nav-link>
+  </um-sidebar-nav>
+  <h1>Courses</h1>
+</um-app-frame>`,
+    'Build the page from columns that never change', 'Складати сторінку з колонок, які ніколи не змінюються',
+    'On a phone the menu takes half of the screen, and nothing can close it.', 'На телефоні меню займає пів екрана, і закрити його нічим.',
+    `<div style="display:grid;grid-template-columns:16rem 1fr">
+  <um-sidebar-nav label="Main sections">
+    <um-nav-link href="#courses" active>Courses</um-nav-link>
+    <um-nav-link href="#schedule">Schedule</um-nav-link>
+  </um-sidebar-nav>
+  <h1>Courses</h1>
+</div>`,
+  ),
+
+  'bottom-nav': pair(
+    'Keep three to five main pages with short names', 'Залиште від трьох до п’яти головних сторінок із короткими назвами',
+    'Each button is wide enough for a thumb, and its name fits on one line.', 'У кожну кнопку легко влучити пальцем, а назва вміщується в один рядок.',
+    `<um-bottom-nav position="static" label="Phone menu" default-value="courses" items='[
+  {"value":"courses","label":"Courses","href":"#courses"},
+  {"value":"schedule","label":"Schedule","href":"#schedule"},
+  {"value":"messages","label":"Messages","href":"#messages","badge":3,"badgeLabel":"3 unread messages"}
+]'></um-bottom-nav>`,
+    'Put every page of the site into the bar', 'Помістити в панель усі сторінки сайту',
+    'The buttons become narrow, the names are cut, and people press the wrong one.', 'Кнопки стають вузькими, назви обрізаються, і людина натискає не ту.',
+    `<um-bottom-nav position="static" label="Phone menu" default-value="courses" items='[
+  {"value":"courses","label":"Courses and programs","href":"#courses"},
+  {"value":"schedule","label":"Class schedule","href":"#schedule"},
+  {"value":"messages","label":"Messages","href":"#messages"},
+  {"value":"grades","label":"Grade reports","href":"#grades"},
+  {"value":"library","label":"Library catalog","href":"#library"},
+  {"value":"payments","label":"Payments and debts","href":"#payments"},
+  {"value":"settings","label":"Account settings","href":"#settings"}
+]'></um-bottom-nav>`,
+  ),
+
+  'tab-bar': pair(
+    'Allow closing only the tabs that people opened', 'Дозволяйте закривати лише ті вкладки, які людина відкрила сама',
+    'The first tab always stays, so there is a place to return to.', 'Перша вкладка завжди лишається, тож є куди повернутися.',
+    `<um-tab-bar label="Open documents" default-value="syllabus" addable items='[
+  {"value":"overview","label":"Overview","pinned":true},
+  {"value":"syllabus","label":"Syllabus","closable":true},
+  {"value":"exam","label":"Exam questions","closable":true}
+]'></um-tab-bar>`,
+    'Put a cross on the permanent sections of a page', 'Ставити хрестик на постійних розділах сторінки',
+    'One wrong press removes the grades, and it is not clear how to get them back.', 'Один випадковий дотик прибирає оцінки, і незрозуміло, як їх повернути.',
+    `<um-tab-bar label="Course sections" default-value="overview" closable items='[
+  {"value":"overview","label":"Overview"},
+  {"value":"grades","label":"Grades"},
+  {"value":"students","label":"Students"}
+]'></um-tab-bar>`,
+  ),
+
+  'table-of-contents': pair(
+    'Repeat the headings of the page word for word', 'Повторюйте заголовки сторінки слово в слово',
+    'After a jump people see the same words and know that they came to the right place.', 'Після переходу людина бачить ті самі слова й розуміє, що потрапила куди треба.',
+    `<um-table-of-contents title="On this page" default-active-id="grading" items='[
+  {"id":"dates","label":"Dates","level":2},
+  {"id":"grading","label":"Grading","level":2},
+  {"id":"exam","label":"Exam","level":3}
+]'></um-table-of-contents>
+<h2 id="dates">Dates</h2>
+<h2 id="grading">Grading</h2>
+<h3 id="exam">Exam</h3>`,
+    'Give the links other names than the headings have', 'Називати посилання інакше, ніж заголовки',
+    'People press “How you pass” and land on “Grading”, so they look for the text again.', 'Людина натискає «Як здати», потрапляє на «Оцінювання» й шукає потрібне ще раз.',
+    `<um-table-of-contents title="Useful things" default-active-id="grading" items='[
+  {"id":"dates","label":"Do not be late","level":2},
+  {"id":"grading","label":"How you pass","level":2}
+]'></um-table-of-contents>
+<h2 id="dates">Dates</h2>
+<h2 id="grading">Grading</h2>`,
+  ),
+
+  'page-header': pair(
+    'Name the page and show its one main action', 'Назвіть сторінку й покажіть одну головну дію',
+    'People see at once where they are and what they can do here.', 'Одразу видно, де ти є і що тут можна зробити.',
+    `<um-page-header title="Algorithms" subtitle="Fall 2026, 24 students" breadcrumbs='[
+  {"label":"Courses","href":"#courses"},
+  {"label":"Algorithms"}
+]'>
+  <um-button slot="actions" color="primary">Add a student</um-button>
+</um-page-header>`,
+    'Fill the header with equal bright buttons', 'Заповнити верх сторінки однаково яскравими кнопками',
+    'The title says nothing, and five buttons compete to be the main one.', 'Заголовок нічого не пояснює, а п’ять кнопок змагаються за увагу.',
+    `<um-page-header title="Page">
+  <div slot="actions">
+    <um-button color="primary">Add</um-button>
+    <um-button color="primary">Import</um-button>
+    <um-button color="primary">Export</um-button>
+    <um-button color="primary">Print</um-button>
+    <um-button color="primary">Archive</um-button>
+  </div>
+</um-page-header>`,
+  ),
+
+  'account-switcher': pair(
+    'Separate organizations from personal accounts', 'Відділіть організації від особистих акаунтів',
+    'The groups and the short notes tell apart accounts with similar names.', 'Групи й короткі пояснення допомагають не сплутати схожі назви.',
+    `<um-account-switcher default-value="science" items='[
+  {"value":"science","name":"Faculty of Science","description":"Administrator","group":"Organizations"},
+  {"value":"arts","name":"Faculty of Arts","description":"Teacher","group":"Organizations"},
+  {"value":"personal","name":"Olena Koval","description":"Personal account","group":"Accounts"}
+]'></um-account-switcher>`,
+    'List accounts that look the same', 'Показати акаунти, які не відрізнити один від одного',
+    'People open the wrong account and change the data of another faculty.', 'Людина відкриває не той акаунт і змінює дані іншого факультету.',
+    `<um-account-switcher default-value="1" items='[
+  {"value":"1","name":"University"},
+  {"value":"2","name":"University"},
+  {"value":"3","name":"University"}
+]'></um-account-switcher>`,
+  ),
+
+  'navigation-progress': pair(
+    'Show the line while the next page is loading', 'Показуйте лінію, поки завантажується наступна сторінка',
+    'The page stays readable, and people see that their press worked.', 'Сторінку й далі можна читати, і видно, що натискання спрацювало.',
+    `<um-navigation-progress position="fixed" color="primary" label="The page is loading"></um-navigation-progress>`,
+    'Cover the page with a spinner at every press', 'Закривати сторінку індикатором після кожного натискання',
+    'The screen flashes even when the next page opens in a moment.', 'Екран блимає, навіть коли наступна сторінка відкривається миттєво.',
+    `<div style="position:fixed;inset:0;display:grid;place-items:center;background:white">
+  <um-spinner label="The page is loading"></um-spinner>
+</div>`,
+  ),
+
+  'mega-menu': pair(
+    'Divide many links into columns with titles', 'Поділіть багато посилань на колонки із заголовками',
+    'People read three titles first and not twenty links one after another.', 'Спершу людина читає кілька заголовків, а не двадцять посилань поспіль.',
+    `<um-mega-menu label="University site" items='[
+  {"value":"study","label":"Study","columns":[
+    {"heading":"Programs","links":[{"label":"Bachelor","href":"#bachelor"},{"label":"Master","href":"#master"}]},
+    {"heading":"Admission","links":[{"label":"Dates","href":"#dates"},{"label":"Tuition","href":"#tuition"}]}
+  ]},
+  {"value":"about","label":"About","href":"#about"}
+]'></um-mega-menu>`,
+    'Open a wide panel for a single link', 'Відкривати широку панель заради одного посилання',
+    'People press twice to reach a page that one link could open.', 'Доводиться натискати двічі, хоча вистачило б звичайного посилання.',
+    `<um-mega-menu label="University site" items='[
+  {"value":"about","label":"About","columns":[{"links":[{"label":"About the university","href":"#about"}]}]},
+  {"value":"contacts","label":"Contacts","columns":[{"links":[{"label":"Contacts","href":"#contacts"}]}]}
+]'></um-mega-menu>`,
+  ),
+
+  'help-panel': pair(
+    'Show help about the page that is open now', 'Показуйте довідку саме про відкриту сторінку',
+    'The answer is next to the work, so people do not leave the page to find it.', 'Відповідь поруч із роботою, тож не треба йти зі сторінки й шукати її.',
+    `<um-help-panel page-key="/courses/algorithms" default-open="true" contexts='[
+  {"id":"courses","match":"/courses/*","title":"Help with courses","articles":[
+    {"id":"invite","title":"Invite students","body":"Copy the course link and send it to the group."}
+  ]},
+  {"id":"reports","match":"/reports/*","title":"Help with reports","articles":[
+    {"id":"export","title":"Export a report","body":"Choose the dates and press Export."}
+  ]}
+]'></um-help-panel>`,
+    'Show the same general text on every page', 'Показувати на всіх сторінках той самий загальний текст',
+    'People open help once, find nothing about their task and never open it again.', 'Людина раз відкриє довідку, не знайде нічого про своє завдання й більше її не відкриє.',
+    `<um-help-panel page-key="/courses/algorithms" default-open="true" contexts='[
+  {"id":"all","match":"*","title":"Help","articles":[
+    {"id":"about","title":"About the system","body":"The system has many useful functions."}
+  ]}
+]'></um-help-panel>`,
+  ),
+
   modal: pair(
     'Use it for one short task with a clear title', 'Використовуйте для одного короткого завдання з чітким заголовком',
     'The page behind is blocked. After closing, focus returns to the button that opened the window.', 'Сторінка позаду заблокована. Після закриття фокус повертається до кнопки, яка відкрила вікно.',
