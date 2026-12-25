@@ -22,7 +22,9 @@
         "vitest",
         // tsconfig.base.json names the JSX runtime; each package installs its own.
         "@remix-run/component"
-      ]
+      ],
+      // Part of Xcode. scripts/tests/native-tokens.test.mjs skips the Swift check without it.
+      "ignoreBinaries": ["swiftc"]
     },
     "packages/cli": {
       // Input and expected output of the migrations, compared as text.

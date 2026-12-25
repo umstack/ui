@@ -12,8 +12,10 @@ const tokens = readThemeTokens(coreCss('theme'))
 const model = new ThemeModel(tokens)
 
 test('reads every core token with its light and dark value', () => {
-  // The reading direction is not part of a theme.
-  const theme = coreCss('theme').replace(/:where\([^{}]*\[dir=[^{}]*\{[^{}]*\}/g, '')
+  // The reading direction and the density and text size of a page are not part of a theme.
+  const theme = coreCss('theme')
+    .replace(/:where\([^{}]*\[dir=[^{}]*\{[^{}]*\}/g, '')
+    .replace(/:where\(:root\) \{[^{}]*\}/, '')
   const declared = new Set(theme.match(/--um-[\w-]+(?=\s*:)/g))
   assert.deepEqual(new Set(tokens.map(token => `--um-${token.name}`)), declared)
   assert.deepEqual(tokens.find(token => token.name === 'danger-solid'), {
