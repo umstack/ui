@@ -20,6 +20,7 @@ This review uses the published `@heroui/theme` 2.4.26 package, the renamed NextU
 | `divider.css`, `spacer.css`, `scroll-shadow.css` | Divider, Spacer, ScrollShadow | Divider uses the 1px baseline and a UMSystem tint. Spacer uses CSS dimensions. ScrollShadow uses native scrolling and directional masks with a local fade-size scale. |
 | `listbox.css`, `menu.css`, `dropdown.css` | Listbox, Menu, Dropdown | Section labels and item states have v2 analogues. Umstack applies shared surface and selected-row colors with native popovers or ARIA composites, including native anchoring and viewport constraints. |
 | `tree-view.css` | None | v2 has no tree. Rows reuse the listbox surface, selected and disabled colors, and the spinner animation. |
+| `transfer-list.css` | None | v2 has no transfer list. It reuses the content surface, default field and button fills, listbox row shape, and checkbox colors. |
 | `table.css` | Table | Header, cell, compact, striped, and sorting styles have v2 counterparts. Umstack uses a native table, with local pinned-cell, wrapper, and scroll behavior. |
 | `accordion.css`, `tabs.css`, `pagination.css` | Accordion, Tabs, Pagination | Accordion uses native details where supported. Tabs keep the UMSystem fixed horizontal padding and selected/disabled colors. Pagination shares the 32/40/48px size scale and adds native keyed buttons and a compact summary. |
 | `carousel.css` | None | NextUI v2 has no carousel. Umstack composes the Pagination surface, radius, and primary tokens around a native scroll container. |

@@ -85,6 +85,7 @@ Names present only in Umstack relative to that local reference:
 - `progress-circle`
 - `textarea`
 - `toggle-button`
+- `transfer-list`
 - `tree-view`
 - `upload`
 
@@ -374,3 +375,7 @@ HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters
 ### ColorPicker
 
 Added in every adapter as one field built on the native color input, with typed values, optional opacity, and swatches. It is not a port of HeroUI's compound color components: a custom color area, channel sliders, and channel fields are deliberately absent. See the [contract](components/color-picker.md) and [decision](decisions/2026-12-24-color-picker.md).
+
+## TransferList — 2026-12-25
+
+HeroUI has no transfer list, so this is an Umstack addition in all seven adapters. It covers search, select all shown, moving by button and keyboard, ordering, disabled items, and forms. Drag and drop, virtualization, and custom item content are left out. See the [contract](components/transfer-list.md) and [decision](decisions/2026-12-25-transfer-list.md).

@@ -37,6 +37,7 @@ import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
 import { UmTreeView } from '@umstack/angular/tree-view'
+import { UmTransferList } from '@umstack/angular/transfer-list'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import {
   accentSwatches,
@@ -52,6 +53,7 @@ import {
   inviteCode,
   milestones,
 } from './catalog-example-data'
+import { transferListExample } from './transfer-list-example'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -543,6 +545,46 @@ Component({
   `,
 })(CommandPaletteHost)
 
+class TransferListHost {
+  readonly example = transferListExample()
+  readonly value = signal(this.example.enrolled)
+  readonly saved = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    const submitted = new FormData(event.target as HTMLFormElement).getAll('students')
+    this.saved.set(`${this.example.text.saved}: ${submitted.join(', ')}`)
+  }
+
+  onReset(): void {
+    this.value.set(this.example.enrolled)
+    this.saved.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTransferList],
+  template: `
+    <form style="display:grid;gap:0.75rem;inline-size:100%" (submit)="onSubmit($event)" (reset)="onReset()">
+      <um-transfer-list
+        name="students"
+        [label]="'Angular: ' + example.text.students"
+        [items]="example.students"
+        [labels]="example.labels"
+        [required]="true"
+        [reorderable]="true"
+        [value]="value()"
+        (valueChange)="value.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">{{ example.text.save }}</button>
+        <button type="reset">{{ example.text.reset }}</button>
+      </div>
+      <output aria-live="polite">{{ saved() }}</output>
+    </form>
+  `,
+})(TransferListHost)
+
 class TreeViewHost {
   readonly items = courseTree
   readonly expanded = ['lessons']
@@ -759,6 +801,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-view': TreeViewHost,
+  'transfer-list': TransferListHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
   'command-palette': CommandPaletteHost,

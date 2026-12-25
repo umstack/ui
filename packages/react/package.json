@@ -291,6 +291,10 @@
       "types": "./dist/tree-view.d.ts",
       "import": "./dist/tree-view.js"
     },
+    "./transfer-list": {
+      "types": "./dist/transfer-list.d.ts",
+      "import": "./dist/transfer-list.js"
+    },
     "./carousel": {
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"

@@ -7,6 +7,7 @@ import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
+import { TransferList } from '@umstack/vue/transfer-list'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
@@ -41,6 +42,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { transferListExample } from './transfer-list-example'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -175,6 +177,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
+  const transferList = transferListExample()
+  const enrolled = ref(transferList.enrolled)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -579,6 +583,42 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
         ])
+      }
+
+      if (kind === 'transfer-list') {
+        const { students, labels, text } = transferList
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;inline-size:100%',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              const submitted = new FormData(event.currentTarget as HTMLFormElement).getAll('students')
+              result.value = `${text.saved}: ${submitted.join(', ')}`
+            },
+            onReset: () => {
+              enrolled.value = transferList.enrolled
+              result.value = ''
+            },
+          },
+          [
+            h(TransferList, {
+              label: `Vue: ${text.students}`,
+              name: 'students',
+              items: students,
+              labels,
+              required: true,
+              reorderable: true,
+              value: enrolled.value,
+              'onUpdate:value': (value: string[]) => { enrolled.value = value },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, text.save),
+              h('button', { type: 'reset' }, text.reset),
+            ]),
+            h('output', { 'aria-live': 'polite' }, result.value),
+          ],
+        )
       }
 
       if (kind === 'tree-view') {

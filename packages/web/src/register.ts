@@ -170,6 +170,7 @@ import { UmFloatingAction } from './elements/um-floating-action.js'
 import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 import { UmCommandPalette } from './elements/um-command-palette.js'
 import { UmTreeView } from './elements/um-tree-view.js'
+import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 
 customElements.define('um-empty-state', UmEmptyState)
@@ -193,5 +194,6 @@ customElements.define('um-sidebar-nav', UmSidebarNav)
 customElements.define('um-sidebar-nav-group', UmSidebarNavGroup)
 customElements.define('um-command-palette', UmCommandPalette)
 customElements.define('um-tree-view', UmTreeView)
+customElements.define('um-transfer-list', UmTransferList)
 customElements.define('um-carousel', UmCarousel)
 customElements.define('um-carousel-slide', UmCarouselSlide)

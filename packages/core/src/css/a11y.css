@@ -11,7 +11,7 @@
     .search-input-wrapper, .select-wrapper, .sidebar-nav, .skeleton, .slider, .snippet,
     .spacer, .spinner, .stat, .stepper, .switch, .table, .table-root, .tabs,
     .textarea-wrapper, .toast, .toast-region, .toggle-btn, .toggle-btn-group,
-    .tooltip, .tooltip-trigger, .tree-view, .upload-wrapper, .user
+    .tooltip, .tooltip-trigger, .transfer-list, .tree-view, .upload-wrapper, .user
   ) {
     &:focus-visible,
     & :focus-visible {

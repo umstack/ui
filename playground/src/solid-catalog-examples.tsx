@@ -9,6 +9,7 @@ import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeView } from '@umstack/solid/tree-view'
+import { TransferList } from '@umstack/solid/transfer-list'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { transferListExample } from './transfer-list-example'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -443,6 +445,42 @@ function MultiAutocompleteDemo() {
   )
 }
 
+function TransferListDemo() {
+  const { students, enrolled, labels, text } = transferListExample()
+  const [value, setValue] = createSignal(enrolled)
+  const [saved, setSaved] = createSignal('')
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSaved(`${text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`)
+      }}
+      onReset={() => {
+        setValue(enrolled)
+        setSaved('')
+      }}
+    >
+      <TransferList
+        label={`Solid: ${text.students}`}
+        name="students"
+        items={students}
+        labels={labels}
+        required
+        reorderable
+        value={value()}
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{text.save}</button>
+        <button type="reset">{text.reset}</button>
+      </div>
+      <output aria-live="polite">{saved()}</output>
+    </form>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = createSignal<string[]>(['week-1'])
   const loadChildren = createArchiveLoader()
@@ -655,6 +693,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
+      <Match when={props.kind === 'transfer-list'}><TransferListDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>

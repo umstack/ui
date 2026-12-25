@@ -1,0 +1,269 @@
+@layer components {
+  um-transfer-list { display: block; }
+
+  /* The layout follows the space the component gets, not the window, so it also stacks in a narrow dialog. */
+  .transfer-list {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    overflow-wrap: anywhere;
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .transfer-list-label { font-weight: 500; color: var(--um-foreground-600); }
+  .transfer-list[data-required="true"] > .transfer-list-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .transfer-list[data-invalid="true"] > .transfer-list-label { color: var(--um-danger-700); }
+  .transfer-list-description { font-size: var(--um-font-size-tiny); color: var(--um-foreground-600); }
+  .transfer-list-error { font-size: var(--um-font-size-tiny); color: var(--um-danger-700); }
+
+  .transfer-list-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  /* ── One list ────────────────────────────── */
+
+  .transfer-list-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 0.75rem;
+    border: 1px solid var(--um-default-200);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+  }
+  .transfer-list[data-invalid="true"] .transfer-list-panel[data-side="chosen"] { border-color: var(--um-danger); }
+
+  .transfer-list-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+  .transfer-list-title { font-weight: 600; }
+  .transfer-list-count {
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+    color: var(--um-foreground-600);
+  }
+
+  .transfer-list-search {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 2.25rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  .transfer-list-select-all {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2rem;
+    padding-inline: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:has(:disabled) { cursor: default; }
+  }
+
+  /* The same box marks one row and all of them. */
+  .transfer-list-select-all-input,
+  .transfer-list-mark {
+    appearance: none;
+    display: grid;
+    flex: none;
+    place-content: center;
+    box-sizing: border-box;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    margin: 0;
+    border: 2px solid var(--um-default-400);
+    border-radius: calc(var(--um-radius-medium) * 0.5);
+    cursor: inherit;
+  }
+  .transfer-list-select-all-input:is(:checked, :indeterminate),
+  .transfer-list-item[data-selected="true"] > .transfer-list-mark {
+    border-color: var(--um-primary);
+    background-color: var(--um-primary);
+    color: var(--um-primary-foreground);
+  }
+  .transfer-list-select-all-input:checked::before,
+  .transfer-list-item[data-selected="true"] > .transfer-list-mark::before {
+    content: "";
+    inline-size: 0.25rem;
+    block-size: 0.5rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .transfer-list-select-all-input:indeterminate::before {
+    content: "";
+    inline-size: 0.5rem;
+    block-size: 0;
+    border: 0;
+    border-block-start: 2px solid currentColor;
+    transform: none;
+  }
+
+  .transfer-list-items {
+    box-sizing: border-box;
+    flex: 1;
+    min-block-size: 0;
+    max-block-size: min(16rem, 40dvb);
+    margin: 0;
+    padding: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--um-radius-small);
+    list-style: none;
+  }
+
+  .transfer-list-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-block-size: 2.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--um-radius-small);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 100ms;
+
+    &:hover { background-color: var(--um-default-100); }
+    &[data-selected="true"] { background-color: color-mix(in srgb, var(--um-primary) 12%, transparent); }
+    &[data-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: default; }
+  }
+  .transfer-list[data-disabled="true"] .transfer-list-item { opacity: 1; }
+  .transfer-list[data-readonly="true"] .transfer-list-item { cursor: default; }
+  /* The list has the focus and names its active row, so both show it. */
+  .transfer-list-items:focus-visible > .transfer-list-item[data-active="true"] {
+    outline: 2px solid var(--um-focus, Highlight);
+    outline-offset: -2px;
+  }
+  .transfer-list-content { flex: 1; min-inline-size: 0; }
+  .transfer-list-item-description {
+    display: block;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .transfer-list-empty {
+    padding: 0.75rem;
+    text-align: center;
+    color: var(--um-foreground-600);
+  }
+
+  /* ── Buttons ─────────────────────────────── */
+
+  .transfer-list-moves,
+  .transfer-list-orders {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .transfer-list-orders { justify-content: flex-start; }
+
+  .transfer-list-button {
+    /* Points down. Side by side, the move buttons turn along the reading direction. */
+    --transfer-list-turn: 45deg;
+
+    appearance: none;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &::before {
+      content: "";
+      box-sizing: border-box;
+      inline-size: 0.625rem;
+      block-size: 0.625rem;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: rotate(var(--transfer-list-turn)) translate(-10%, -10%);
+    }
+    &:is([data-transfer-action="remove"], [data-transfer-action="up"]) { --transfer-list-turn: 225deg; }
+    &:hover { background-color: var(--um-default-200); }
+    &:is([aria-disabled="true"], :disabled) {
+      background-color: var(--um-default-100);
+      color: var(--um-default-400);
+      cursor: default;
+    }
+  }
+
+  @container (min-width: 34rem) {
+    .transfer-list-layout { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .transfer-list-moves { flex-direction: column; }
+    .transfer-list-button[data-transfer-action="add"] {
+      --transfer-list-turn: -45deg;
+      &:dir(rtl) { --transfer-list-turn: 135deg; }
+    }
+    .transfer-list-button[data-transfer-action="remove"] {
+      --transfer-list-turn: 135deg;
+      &:dir(rtl) { --transfer-list-turn: -45deg; }
+    }
+  }
+
+  @media (pointer: coarse) {
+    .transfer-list-search { min-block-size: 2.75rem; font-size: max(1rem, 16px); }
+    .transfer-list-select-all, .transfer-list-item { min-block-size: 2.75rem; }
+    .transfer-list-button { inline-size: 2.75rem; block-size: 2.75rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transfer-list-item, .transfer-list-button { transition: none; }
+  }
+
+  /* High-contrast modes drop background colors. */
+  @media (forced-colors: active) {
+    .transfer-list-search, .transfer-list-button { border: 1px solid ButtonText; }
+    .transfer-list-button:is([aria-disabled="true"], :disabled) { border-color: GrayText; color: GrayText; }
+    .transfer-list-select-all-input { appearance: auto; forced-color-adjust: auto; }
+    .transfer-list-select-all-input::before { display: none; }
+    .transfer-list-item[data-selected="true"] > .transfer-list-mark {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

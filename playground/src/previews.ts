@@ -57,6 +57,7 @@ import { listPreview, menuPreview, treeViewPreview } from './collection-previews
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
+import { transferListPreview } from './transfer-list-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -125,6 +126,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   list: listPreview,
   menu: menuPreview,
   'tree-view': withCatalogPreview(treeViewPreview, 'tree-view'),
+  'transfer-list': withCatalogPreview(transferListPreview, 'transfer-list'),
   'scroll-area': scrollAreaPreview,
   stack: withCatalogPreview(stackPreview, 'stack'),
   grid: withCatalogPreview(gridPreview, 'grid'),

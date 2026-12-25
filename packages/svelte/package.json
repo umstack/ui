@@ -358,6 +358,11 @@
       "svelte": "./dist/tree-view.js",
       "import": "./dist/tree-view.js"
     },
+    "./transfer-list": {
+      "types": "./dist/transfer-list.d.ts",
+      "svelte": "./dist/transfer-list.js",
+      "import": "./dist/transfer-list.js"
+    },
     "./carousel": {
       "types": "./dist/carousel.d.ts",
       "svelte": "./dist/carousel.js",

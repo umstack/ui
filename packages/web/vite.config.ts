@@ -23,6 +23,7 @@ export default defineConfig({
         'elements/um-sidebar-nav': resolve(import.meta.dirname, 'src/elements/um-sidebar-nav.ts'),
         'elements/um-command-palette': resolve(import.meta.dirname, 'src/elements/um-command-palette.ts'),
         'elements/um-tree-view': resolve(import.meta.dirname, 'src/elements/um-tree-view.ts'),
+        'elements/um-transfer-list': resolve(import.meta.dirname, 'src/elements/um-transfer-list.ts'),
         'elements/um-carousel': resolve(import.meta.dirname, 'src/elements/um-carousel.ts'),
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),

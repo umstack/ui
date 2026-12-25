@@ -1,6 +1,9 @@
 const cityItems = "[{ value: 'kyiv', label: 'Kyiv' }, { value: 'lviv', label: 'Lviv' }]"
 const cityJson = '[{"value":"kyiv","label":"Kyiv"},{"value":"lviv","label":"Lviv"}]'
 
+const studentItems = "[{ value: 'anna', label: 'Anna' }, { value: 'bohdan', label: 'Bohdan' }, { value: 'clara', label: 'Clara', disabled: true }]"
+const studentJson = '[{"value":"anna","label":"Anna"},{"value":"bohdan","label":"Bohdan"},{"value":"clara","label":"Clara","disabled":true}]'
+
 export const examples = [
   {
     components: ['input'],
@@ -98,6 +101,16 @@ export const examples = [
     variants: {
       web: `<ColorPicker label="Course color" name="accent" defaultValue="#006fee" required
   swatches='[{"value":"#006fee","label":"Blue"},{"value":"#17c964","label":"Green"}]'></ColorPicker>`,
+    },
+  },
+  {
+    components: ['transfer-list'],
+    notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
+    markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required
+  items={${studentItems}}></TransferList>`,
+    variants: {
+      web: `<TransferList label="Course students" name="students" defaultValue='["anna"]' reorderable required
+  items='${studentJson}'></TransferList>`,
     },
   },
   {

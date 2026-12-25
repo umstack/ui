@@ -307,6 +307,10 @@
       "types": "./dist/elements/um-tree-view.d.ts",
       "import": "./dist/elements/um-tree-view.js"
     },
+    "./transfer-list": {
+      "types": "./dist/elements/um-transfer-list.d.ts",
+      "import": "./dist/elements/um-transfer-list.js"
+    },
     "./carousel": {
       "types": "./dist/elements/um-carousel.d.ts",
       "import": "./dist/elements/um-carousel.js"
