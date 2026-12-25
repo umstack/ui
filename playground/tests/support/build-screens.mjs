@@ -23,7 +23,7 @@ export async function buildScreens() {
       minify: false,
       reportCompressedSize: false,
       copyPublicDir: false,
-      lib: { entry: join(playground, 'tests/support/screens-entry.ts'), formats: ['es'], fileName: 'screens' },
+      lib: { entry: join(playground, 'tests/fixtures/screens-entry.ts'), formats: ['es'], fileName: 'screens' },
     },
   })
   return import(pathToFileURL(join(outDir, 'screens.js')).href)
