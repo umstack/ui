@@ -1,6 +1,9 @@
 import { UmCalendar } from './elements/um-calendar.js'
 import { UmColorPicker } from './elements/um-color-picker.js'
 import { UmMaskedInput } from './elements/um-masked-input.js'
+import { UmSignaturePad } from './elements/um-signature-pad.js'
+import { UmPhoneField } from './elements/um-phone-field.js'
+import { UmMoneyField } from './elements/um-money-field.js'
 import { UmDateInput } from './elements/um-date-input.js'
 import { UmCheckboxGroup } from './elements/um-checkbox-group.js'
 import { UmPagination } from './elements/um-pagination.js'
@@ -62,6 +65,9 @@ import { UmForm } from './elements/um-form.js'
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
 customElements.define('um-masked-input', UmMaskedInput)
+customElements.define('um-signature-pad', UmSignaturePad)
+customElements.define('um-phone-field', UmPhoneField)
+customElements.define('um-money-field', UmMoneyField)
 customElements.define('um-date-input', UmDateInput)
 customElements.define('um-button', UmButton)
 customElements.define('um-button-group', UmButtonGroup)
@@ -171,9 +177,12 @@ import { UmBanner } from './elements/um-banner.js'
 import { UmFloatingAction } from './elements/um-floating-action.js'
 import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 import { UmCommandPalette } from './elements/um-command-palette.js'
+import { UmTreeSelect } from './elements/um-tree-select.js'
 import { UmTreeView } from './elements/um-tree-view.js'
+import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 import { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -195,9 +204,13 @@ customElements.define('um-floating-action', UmFloatingAction)
 customElements.define('um-sidebar-nav', UmSidebarNav)
 customElements.define('um-sidebar-nav-group', UmSidebarNavGroup)
 customElements.define('um-command-palette', UmCommandPalette)
+customElements.define('um-tree-select', UmTreeSelect)
 customElements.define('um-tree-view', UmTreeView)
+customElements.define('um-transfer-list', UmTransferList)
 customElements.define('um-carousel', UmCarousel)
 customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
 customElements.define('um-donut-chart', UmDonutChart)
+customElements.define('um-product-tour', UmProductTour)
+customElements.define('um-feature-hint', UmFeatureHint)

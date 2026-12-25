@@ -23,6 +23,7 @@ import {
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
 import { hooksPreview } from './hooks-preview'
+import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
 import {
   checkboxGroupPreview,
@@ -41,6 +42,9 @@ import {
   toggleButtonPreview,
 } from './form-previews'
 import { maskedInputPreview } from './masked-input-previews'
+import { signaturePadPreview } from './signature-pad-previews'
+import { phoneFieldPreview } from './phone-field-previews'
+import { moneyFieldPreview } from './money-field-previews'
 import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
 import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
 import {
@@ -56,9 +60,11 @@ import {
   userPreview,
 } from './data-display-previews'
 import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
+import { treeSelectPreview } from './tree-select-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
+import { transferListPreview } from './transfer-list-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -75,6 +81,10 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   calendar: withCatalogPreview(calendarPreview, 'calendar'),
   'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
   'masked-input': withCatalogPreview(maskedInputPreview, 'masked-input'),
+  'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
+  'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
+  'phone-field': withCatalogPreview(phoneFieldPreview, 'phone-field'),
+  'money-field': withCatalogPreview(moneyFieldPreview, 'money-field'),
   'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),
@@ -128,6 +138,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   list: listPreview,
   menu: menuPreview,
   'tree-view': withCatalogPreview(treeViewPreview, 'tree-view'),
+  'transfer-list': withCatalogPreview(transferListPreview, 'transfer-list'),
   'scroll-area': scrollAreaPreview,
   stack: withCatalogPreview(stackPreview, 'stack'),
   grid: withCatalogPreview(gridPreview, 'grid'),
@@ -145,6 +156,8 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
+  'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
+  'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
 }
 
 let activeCleanup: (() => void) | undefined

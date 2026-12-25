@@ -256,6 +256,18 @@
       "types": "./dist/masked-input.d.ts",
       "import": "./dist/masked-input.js"
     },
+    "./signature-pad": {
+      "types": "./dist/signature-pad.d.ts",
+      "import": "./dist/signature-pad.js"
+    },
+    "./phone-field": {
+      "types": "./dist/phone-field.d.ts",
+      "import": "./dist/phone-field.js"
+    },
+    "./money-field": {
+      "types": "./dist/money-field.d.ts",
+      "import": "./dist/money-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"
@@ -292,9 +304,17 @@
       "types": "./dist/command-palette.d.ts",
       "import": "./dist/command-palette.js"
     },
+    "./tree-select": {
+      "types": "./dist/tree-select.d.ts",
+      "import": "./dist/tree-select.js"
+    },
     "./tree-view": {
       "types": "./dist/tree-view.d.ts",
       "import": "./dist/tree-view.js"
+    },
+    "./transfer-list": {
+      "types": "./dist/transfer-list.d.ts",
+      "import": "./dist/transfer-list.js"
     },
     "./carousel": {
       "types": "./dist/carousel.d.ts",
@@ -303,6 +323,10 @@
     "./chart": {
       "types": "./dist/chart.d.ts",
       "import": "./dist/chart.js"
+    },
+    "./product-tour": {
+      "types": "./dist/product-tour.d.ts",
+      "import": "./dist/product-tour.js"
     },
     "./hooks": {
       "types": "./dist/hooks.d.ts",

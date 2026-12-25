@@ -313,6 +313,21 @@
       "svelte": "./dist/masked-input.js",
       "import": "./dist/masked-input.js"
     },
+    "./signature-pad": {
+      "types": "./dist/signature-pad.d.ts",
+      "svelte": "./dist/signature-pad.js",
+      "import": "./dist/signature-pad.js"
+    },
+    "./phone-field": {
+      "types": "./dist/phone-field.d.ts",
+      "svelte": "./dist/phone-field.js",
+      "import": "./dist/phone-field.js"
+    },
+    "./money-field": {
+      "types": "./dist/money-field.d.ts",
+      "svelte": "./dist/money-field.js",
+      "import": "./dist/money-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "svelte": "./dist/date-input.js",
@@ -358,10 +373,20 @@
       "svelte": "./dist/command-palette.js",
       "import": "./dist/command-palette.js"
     },
+    "./tree-select": {
+      "types": "./dist/tree-select.d.ts",
+      "svelte": "./dist/tree-select.js",
+      "import": "./dist/tree-select.js"
+    },
     "./tree-view": {
       "types": "./dist/tree-view.d.ts",
       "svelte": "./dist/tree-view.js",
       "import": "./dist/tree-view.js"
+    },
+    "./transfer-list": {
+      "types": "./dist/transfer-list.d.ts",
+      "svelte": "./dist/transfer-list.js",
+      "import": "./dist/transfer-list.js"
     },
     "./carousel": {
       "types": "./dist/carousel.d.ts",
@@ -372,6 +397,11 @@
       "types": "./dist/chart.d.ts",
       "svelte": "./dist/chart.js",
       "import": "./dist/chart.js"
+    },
+    "./product-tour": {
+      "types": "./dist/product-tour.d.ts",
+      "svelte": "./dist/product-tour.js",
+      "import": "./dist/product-tour.js"
     },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
@@ -406,12 +436,11 @@
   "devDependencies": {
     "@sveltejs/package": "^3.0.3",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
-    "@typescript/native": "npm:typescript@^7.1.2",
+    "jsdom": "^31.3.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.5",
-    "jsdom": "^31.3.0",
     "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,270 @@
+@layer components {
+  um-tree-select { display: block; }
+
+  .tree-select {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+
+    &[data-full-width="true"] { inline-size: 100%; }
+    &[data-disabled="true"] { opacity: var(--um-opacity-disabled); }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .tree-select-label {
+    align-self: start;
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .tree-select[data-required="true"] .tree-select-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .tree-select[data-invalid="true"] .tree-select-label { color: var(--um-danger-700); }
+
+  /* ── Trigger ─────────────────────────────── */
+
+  .tree-select-field { position: relative; min-inline-size: 0; }
+
+  .tree-select-trigger {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 2.5rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+
+    &:hover { background-color: var(--um-default-200); }
+    &:disabled, &[aria-readonly="true"] { cursor: default; }
+    &:disabled:hover, &[aria-readonly="true"]:hover { background-color: var(--um-default-100); }
+
+    &::after {
+      content: "";
+      box-sizing: border-box;
+      flex: none;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      margin-inline: 0.25rem;
+      border-block-end: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      transform: translateY(-25%) rotate(45deg);
+    }
+    &:dir(rtl)::after { transform: translateY(-25%) rotate(-45deg); }
+  }
+
+  .tree-select-value {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[data-empty="true"] { color: var(--um-foreground-600); }
+  }
+  /* Keeps the text clear of the button that lies over the trigger. */
+  .tree-select-field:has(.tree-select-clear) .tree-select-value { padding-inline-end: 2rem; }
+
+  .tree-select-clear {
+    appearance: none;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 2rem;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin: auto 0;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--um-default-600);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-300); color: var(--um-foreground); }
+  }
+
+  /* The form reads this element. Its browser message needs a place next to the trigger. */
+  .tree-select-native {
+    position: absolute;
+    inset-block-end: 0;
+    left: 50%;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .tree-select[data-size="sm"] .tree-select-trigger {
+    min-block-size: 2rem;
+    border-radius: var(--um-radius-small);
+  }
+  .tree-select[data-size="lg"] .tree-select-trigger {
+    min-block-size: 3rem;
+    border-radius: var(--um-radius-large);
+    font-size: var(--um-font-size-medium);
+  }
+
+  .tree-select[data-radius="none"] .tree-select-trigger { border-radius: 0; }
+  .tree-select[data-radius="sm"] .tree-select-trigger { border-radius: var(--um-radius-small); }
+  .tree-select[data-radius="md"] .tree-select-trigger { border-radius: var(--um-radius-medium); }
+  .tree-select[data-radius="lg"] .tree-select-trigger { border-radius: var(--um-radius-large); }
+  .tree-select[data-radius="full"] .tree-select-trigger { border-radius: 9999px; }
+
+  .tree-select:is([data-variant="bordered"], [data-variant="faded"]) .tree-select-trigger {
+    border: var(--um-border-width-medium) solid var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+    &[aria-expanded="true"] { border-color: var(--um-foreground); }
+  }
+  .tree-select[data-variant="bordered"] .tree-select-trigger { background-color: transparent; }
+  .tree-select[data-variant="underlined"] .tree-select-trigger {
+    border-radius: 0;
+    border-block-end: var(--um-border-width-medium) solid var(--um-default-200);
+    background-color: transparent;
+    &:hover { border-block-end-color: var(--um-default-400); }
+    &[aria-expanded="true"] { border-block-end-color: var(--um-foreground); }
+  }
+
+  .tree-select[data-invalid="true"] .tree-select-trigger { box-shadow: inset 0 0 0 2px var(--um-danger); }
+  .tree-select[data-invalid="true"]:is([data-variant="bordered"], [data-variant="faded"], [data-variant="underlined"]) .tree-select-trigger {
+    border-color: var(--um-danger);
+    box-shadow: none;
+  }
+
+  /* ── Popup ───────────────────────────────── */
+
+  .tree-select-popover {
+    position-area: bottom var(--um-span-end);
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    box-sizing: border-box;
+    inline-size: max(anchor-size(inline), 16rem);
+    max-inline-size: calc(100dvi - 1rem);
+    max-block-size: min(22rem, 100dvb - 2rem);
+    inset: unset;
+    margin: 0;
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    box-shadow: var(--um-shadow-medium);
+    overflow: hidden;
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      animation: var(--um-animation-appearance-in);
+    }
+    & .tree-view { flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+    & .tree-view-description { grid-column: 2; }
+  }
+
+  .tree-select-search {
+    flex: none;
+    box-sizing: border-box;
+    inline-size: calc(100% - 0.5rem);
+    min-block-size: 2.25rem;
+    margin: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border: var(--um-border-width-medium) solid var(--um-default-200);
+    border-radius: var(--um-radius-small);
+    background-color: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  /* ── Checkboxes ──────────────────────────── */
+
+  .tree-select-popover .tree-view-item[aria-checked] {
+    & .tree-view-content {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      column-gap: 0.5rem;
+    }
+    /* The box and its mark share the first grid cell. */
+    & .tree-view-content::before {
+      content: "";
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      border: 2px solid var(--um-default-500);
+      border-radius: calc(var(--um-radius-medium) * 0.5);
+      transition: background-color 200ms, border-color 200ms;
+    }
+    &:is([aria-checked="true"], [aria-checked="mixed"]) .tree-view-content::before {
+      border-color: var(--um-primary);
+      background-color: var(--um-primary);
+    }
+    &:is([aria-checked="true"], [aria-checked="mixed"]) .tree-view-content::after {
+      content: "";
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      place-self: center;
+    }
+    &[aria-checked="true"] .tree-view-content::after {
+      inline-size: 0.375rem;
+      block-size: 0.625rem;
+      border-right: 2px solid var(--um-primary-foreground); /* rtl: a check mark is not mirrored. */
+      border-bottom: 2px solid var(--um-primary-foreground);
+      transform: translateY(-1px) rotate(45deg);
+    }
+    &[aria-checked="mixed"] .tree-view-content::after {
+      inline-size: 0.5rem;
+      border-block-start: 2px solid var(--um-primary-foreground);
+    }
+  }
+
+  /* ── Help and announcements ──────────────── */
+
+  .tree-select-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .tree-select-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+
+  @media (pointer: coarse) {
+    .tree-select .tree-select-trigger { min-block-size: 2.75rem; }
+    .tree-select-clear { inline-size: 2.75rem; block-size: 2.75rem; }
+    .tree-select-field:has(.tree-select-clear) .tree-select-value { padding-inline-end: 3rem; }
+    .tree-select-search { min-block-size: 2.75rem; font-size: max(1rem, 16px); }
+  }
+
+  @media (forced-colors: active) {
+    .tree-select-popover { border: 1px solid ButtonText; }
+    .tree-select-popover .tree-view-item:is([aria-checked="true"], [aria-checked="mixed"]) .tree-view-content {
+      &::before { forced-color-adjust: none; border-color: Highlight; background-color: Highlight; }
+      &::after { forced-color-adjust: none; border-color: HighlightText; }
+    }
+  }
+}

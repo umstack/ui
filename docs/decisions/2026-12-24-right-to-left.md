@@ -55,6 +55,7 @@ These were written on other branches and checked when the branches were merged.
 | Charts | The plot is always left to right (`dir="ltr"`), so the arrow keys match the drawing. Negative values in the legend and data table are isolated from page direction. |
 | Tree view | Left and Right swap through `inlineArrowStep()`; indentation is logical; the arrow mirrors. |
 | Carousel | Arrow keys, scrolling, mouse dragging, and the button icons mirror. |
+| Tree select | The popup opens from the start side of the nearest direction; keys and indentation come from Tree view; check marks are not mirrored. |
 | Colour picker | The typed value stays left to right and starts next to the color well; the opacity slider follows Slider. |
 | Command palette | Correct already: logical styles, and shortcut hints use Kbd. |
 

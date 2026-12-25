@@ -63,12 +63,12 @@ application descriptions remain attached.
 | Family | Components | Contract to preserve in application composition |
 | --- | --- | --- |
 | Actions | Button, ButtonGroup, ToggleButton, ToggleButtonGroup, CopyButton, Link, NavLink | Meaningful names, native activation, disabled/busy/pressed states |
-| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, MaskedInput, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
+| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, TransferList, TreeSelect, PhoneField, MoneyField, MaskedInput, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
 | Carousel | Carousel, CarouselSlide | Region name without the word "carousel", slide names, focus in off-screen slides, and a visible pause button for rotation; see [Carousel](carousel.md) |
 | Collections | Table, Listbox, Menu, Dropdown, TreeView and compound parts | Native table structure or collection roles, headers, names, disabled items |
-| Overlays | Modal, Drawer, AlertDialog, CommandPalette, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |
+| Overlays | Modal, Drawer, AlertDialog, CommandPalette, ProductTour, FeatureHint, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |
 | Feedback | Alert, Toast, ToastRegion, Spinner, Progress, ProgressCircle, EmptyState, Stat | Meaningful status text; avoid repeated or redundant announcements |
 | Content and layout | Avatar, AvatarGroup, User, Image, Badge, Chip, Card, Code, Kbd, Snippet, ScrollShadow, Divider, Spacer, Skeleton and compound parts | Useful image alternatives, decorative hiding where appropriate, visible focus for interactive content |
 

@@ -8,11 +8,16 @@ import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
+import { TreeSelect } from '@umstack/solid/tree-select'
 import { TreeView } from '@umstack/solid/tree-view'
+import { TransferList } from '@umstack/solid/transfer-list'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
 import { MaskedInput } from '@umstack/solid/masked-input'
+import { SignaturePad } from '@umstack/solid/signature-pad'
+import { PhoneField } from '@umstack/solid/phone-field'
+import { MoneyField } from '@umstack/solid/money-field'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -20,6 +25,7 @@ import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/solid/chart'
+import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -41,14 +47,24 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
+import { signaturePadTexts } from './signature-pad-texts'
+import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -428,7 +444,128 @@ function MaskedInputDemo() {
         <button type="submit">{copy.save}</button>
         <button type="reset">{copy.reset}</button>
       </div>
-      <output aria-live="polite">{copy.shown}: {rawText(shown())} · {copy.raw}: {rawText(value())} · {sent()}</output>
+      <p role="status" style="margin:0">{copy.shown}: {rawText(shown())} · {copy.raw}: {rawText(value())} · {sent()}</p>
+    </form>
+  )
+}
+
+function SignaturePadDemo() {
+  const texts = signaturePadTexts()
+  const [value, setValue] = createSignal('')
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(texts.describe(new FormData(event.currentTarget).get('signature')))
+        }}
+        onReset={() => {
+          setValue('')
+          setSubmitted('')
+        }}
+      >
+        <SignaturePad
+          name="signature"
+          label={`${texts.label} (Solid)`}
+          description={texts.description}
+          labels={texts.labels}
+          required
+          value={value()}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted() || texts.describe(value())}</output>
+    </div>
+  )
+}
+
+function PhoneFieldDemo() {
+  const example = phoneExamples[getLocale()]
+  const [value, setValue] = createSignal('')
+  const [country, setCountry] = createSignal<string | undefined>('UA')
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(String(new FormData(event.currentTarget).get('phone')))
+        }}
+        onReset={() => {
+          setValue('')
+          setCountry('UA')
+          setSubmitted('')
+        }}
+      >
+        <PhoneField
+          name="phone"
+          label={`Solid: ${example.label}`}
+          description={example.description}
+          locale={example.locale}
+          labels={example.labels}
+          defaultCountry="UA"
+          value={value()}
+          required
+          onValueChange={setValue}
+          onCountryChange={setCountry}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">{example.submit}</button>
+          <button type="reset">{example.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{country()}: {value() || '—'} · FormData: {submitted() || '—'}</output>
+    </div>
+  )
+}
+
+function MoneyFieldDemo() {
+  const example = moneyExample()
+  const [value, setValue] = createSignal(example.defaultPrice)
+  const [currency, setCurrency] = createSignal(example.defaultCurrency)
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <form
+      style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultPrice)
+        setCurrency(example.defaultCurrency)
+        setSubmitted('')
+      }}
+    >
+      <MoneyField
+        name="price"
+        currencyName="currency"
+        label={`Solid: ${example.price}`}
+        description={example.priceHelp}
+        locale={example.locale}
+        labels={example.labels}
+        currencies={example.currencies}
+        value={value()}
+        currency={currency()}
+        required
+        onValueChange={setValue}
+        onCurrencyChange={setCurrency}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style="margin:0">{submitted() || example.describe(value(), currency())}</p>
     </form>
   )
 }
@@ -486,6 +623,82 @@ function MultiAutocompleteDemo() {
         onSelectionChange={setSelected}
       />
       <output aria-live="polite">Selected cities: {selected().join(', ') || 'none'}</output>
+    </div>
+  )
+}
+
+function TransferListDemo() {
+  const { students, enrolled, labels, text } = transferListExample()
+  const [value, setValue] = createSignal(enrolled)
+  const [saved, setSaved] = createSignal('')
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSaved(`${text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`)
+      }}
+      onReset={() => {
+        setValue(enrolled)
+        setSaved('')
+      }}
+    >
+      <TransferList
+        label={`Solid: ${text.students}`}
+        name="students"
+        items={students}
+        labels={labels}
+        required
+        reorderable
+        value={value()}
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{text.save}</button>
+        <button type="reset">{text.reset}</button>
+      </div>
+      <p role="status" style="margin:0">{saved()}</p>
+    </form>
+  )
+}
+
+function TreeSelectDemo() {
+  const [selected, setSelected] = createSignal<string[]>(defaultAudience)
+  const [submitted, setSubmitted] = createSignal('Not submitted yet')
+  const loadChildren = createGroupLoader()
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(`Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`)
+        }}
+        onReset={() => {
+          setSelected(defaultAudience)
+          setSubmitted('Reset')
+        }}
+      >
+        <TreeSelect
+          name="audience"
+          label="Solid course audience"
+          items={facultyTree}
+          selectionMode="multiple"
+          searchable
+          clearable
+          required
+          selectedKeys={selected()}
+          loadChildren={loadChildren}
+          onSelectionChange={setSelected}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {selected().join(', ') || 'empty'}; {submitted()}</output>
     </div>
   )
 }
@@ -576,6 +789,43 @@ function CommandPaletteDemo() {
         onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
       />
       <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+const solidTourSteps = tourSteps('solid')
+
+function ProductTourDemo() {
+  const [open, setOpen] = createSignal(false)
+  const [status, setStatus] = createSignal('Not seen yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Start the Solid tour</button>
+      <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
+        <input id="tour-solid-search" type="search" aria-label="Search Solid courses" />
+        <button type="button" id="tour-solid-filter">Filter</button>
+        <button type="button" id="tour-solid-create">New course</button>
+      </div>
+      <ProductTour
+        steps={solidTourSteps}
+        version="2026-12"
+        open={open()}
+        onOpenChange={setOpen}
+        onEnd={({ reason, version }) => setStatus(`Seen version ${version} (${reason})`)}
+      />
+      <output aria-live="polite">{status()}</output>
+    </div>
+  )
+}
+
+function FeatureHintDemo() {
+  const [open, setOpen] = createSignal(false)
+
+  return (
+    <div>
+      <button type="button" id="hint-solid" onClick={() => setOpen(true)}>Export from Solid</button>
+      <FeatureHint {...exportHint} target="#hint-solid" open={open()} onOpenChange={setOpen} />
     </div>
   )
 }
@@ -701,8 +951,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'masked-input'}><MaskedInputDemo /></Match>
+      <Match when={props.kind === 'signature-pad'}><SignaturePadDemo /></Match>
+      <Match when={props.kind === 'phone-field'}><PhoneFieldDemo /></Match>
+      <Match when={props.kind === 'money-field'}><MoneyFieldDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
+      <Match when={props.kind === 'tree-select'}><TreeSelectDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
+      <Match when={props.kind === 'transfer-list'}><TransferListDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
@@ -712,6 +967,8 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
       <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
+      <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
+      <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
     </Switch>
   )
 }

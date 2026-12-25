@@ -23,7 +23,7 @@ function MaskedInputExample(handle: Handle) {
         <button type="submit">{copy.save}</button>
         <button type="reset">{copy.reset}</button>
       </div>
-      <output aria-live="polite">{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</output>
+      <p role="status" style="margin:0">{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</p>
     </form>
   )
 }

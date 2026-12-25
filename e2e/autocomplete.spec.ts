@@ -110,6 +110,7 @@ test('MultiAutocomplete selects multiple destinations, submits repeated keys, re
     await expect(input).toHaveAttribute('aria-invalid', 'false')
   } catch (error) {
     try { await testInfo.attach('autocomplete-events', { body: JSON.stringify(await events(), null, 2), contentType: 'application/json' }) }
+    // oxlint-disable-next-line eslint/no-unsafe-finally -- the test failure matters more than a failed attachment
     finally { throw error }
   }
 })

@@ -46,9 +46,14 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 - Use `MaskedInput` for codes with one fixed shape (ЄДРПОУ, РНОКПП, IBAN, a copied date). Its value is raw, and `complete` says only that every slot is filled, so validate check digits yourself. Never mask names, addresses, email, or free text.
 - Prefer documented composition and public subcomponents over copying internal implementation. Layout primitives (`Stack`, `Grid`, `Container`, `AspectRatio`), application components (`Timeline`, `KeyValue`, `Banner`, `FloatingAction`, `SidebarNav`, `Carousel`), and charts (`LineChart`, `BarChart`, `DonutChart`) share `@umstack/core` CSS and contracts; tags and counters compose `Chip` and `NumberInput`.
 - Reuse the package's shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`; `inject*` in Angular; `handle`-first in Remix; core primitives in `@umstack/core`) instead of reimplementing listeners, timers, or observers. Check the target adapter's hook signature before calling it.
+- Use `SignaturePad` for a drawn or typed signature. It submits an SVG picture, not a qualified electronic signature: read it on the server with `parseSignature` from `@umstack/core`, and never hide its text field.
 - Provide real labels for inputs and accessible names for icon controls. Keep disabled, loading, keyboard, and focus behavior supplied by the component.
+- For phone numbers use `PhoneField` instead of a masked `Input`: it submits one `+…` value. It checks only the number of digits, so pass `validate` for a stricter check and verify the number on the server.
+- Use `MoneyField` for amounts of money. Its value is an exact decimal string: store and send that string, or convert it with `toMinorUnits` from `@umstack/core`. Do not call `parseFloat` on it to calculate.
 - Wire controlled values to the component's actual callback or event and update the host state. Use default values only when the component should own its state.
+- `TreeSelect` with several choices submits the highest fully ticked items: a ticked faculty arrives as the faculty, not as its groups. Expand it on the server, or set `independentSelection`.
 - Inspect actual dialog and collection APIs before choosing open state, selection, item keys, or event payloads. Avoid translating another library's prop names by analogy.
+- `ProductTour` and `FeatureHint` never open by themselves. Open them from application state, and store the `version` from the end event unless its `reason` is `missing`.
 - Scope application CSS to avoid accidentally overriding all `button`, `input`, or other native elements rendered by adapters.
 - Avoid replacing an established framework with Web Components just to reuse an example.
 

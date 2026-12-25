@@ -6,11 +6,16 @@ import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
+import { TreeSelect } from '@umstack/vue/tree-select'
 import { TreeView } from '@umstack/vue/tree-view'
+import { TransferList } from '@umstack/vue/transfer-list'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
 import { MaskedInput } from '@umstack/vue/masked-input'
+import { SignaturePad } from '@umstack/vue/signature-pad'
+import { PhoneField } from '@umstack/vue/phone-field'
+import { MoneyField } from '@umstack/vue/money-field'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -18,6 +23,7 @@ import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/vue/chart'
+import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -39,14 +45,24 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
+import { signaturePadTexts } from './signature-pad-texts'
+import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -183,9 +199,21 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const accent = ref(defaultAccent)
   const iban = ref('')
   const ibanShown = ref('')
+  const signature = ref('')
+  const transferList = transferListExample()
+  const enrolled = ref(transferList.enrolled)
+  const phone = ref('')
+  const phoneCountry = ref<string | undefined>('UA')
+  const money = moneyExample()
+  const price = ref(money.defaultPrice)
+  const priceCurrency = ref(money.defaultCurrency)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
+  const audience = ref<string[]>(defaultAudience)
+  const loadGroups = createGroupLoader()
+  const tourOpen = ref(false)
+  const vueTourSteps = tourSteps('vue')
   const selectedFiles = ref<string[]>(['week-1'])
   const loadArchive = createArchiveLoader()
   const page = ref(1)
@@ -550,8 +578,123 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               h('button', { type: 'submit' }, copy.save),
               h('button', { type: 'reset' }, copy.reset),
             ]),
-            h('output', { 'aria-live': 'polite' },
+            h('p', { role: 'status', style: 'margin:0' },
               `${copy.shown}: ${rawText(ibanShown.value)} · ${copy.raw}: ${rawText(iban.value)} · ${result.value || copy.nothing}`),
+          ],
+        )
+      }
+
+      if (kind === 'signature-pad') {
+        const texts = signaturePadTexts()
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:30rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                result.value = texts.describe(new FormData(event.currentTarget as HTMLFormElement).get('signature'))
+              },
+              onReset: () => {
+                signature.value = ''
+                result.value = ''
+              },
+            },
+            [
+              h(SignaturePad, {
+                name: 'signature',
+                label: `${texts.label} (Vue)`,
+                description: texts.description,
+                labels: texts.labels,
+                required: true,
+                value: signature.value,
+                onValueChange: (next: string) => { signature.value = next },
+              }),
+              h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, texts.submit),
+                h('button', { type: 'reset' }, texts.reset),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, result.value || texts.describe(signature.value)),
+        ])
+      }
+
+      if (kind === 'phone-field') {
+        const example = phoneExamples[getLocale()]
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                result.value = String(new FormData(event.currentTarget as HTMLFormElement).get('phone'))
+              },
+              onReset: () => {
+                phone.value = ''
+                phoneCountry.value = 'UA'
+                result.value = ''
+              },
+            },
+            [
+              h(PhoneField, {
+                name: 'phone',
+                label: `Vue: ${example.label}`,
+                description: example.description,
+                locale: example.locale,
+                labels: example.labels,
+                defaultCountry: 'UA',
+                value: phone.value,
+                required: true,
+                onValueChange: (next: string) => { phone.value = next },
+                onCountryChange: (next: string | undefined) => { phoneCountry.value = next },
+              }),
+              h('div', { style: 'display:flex;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, example.submit),
+                h('button', { type: 'reset' }, example.reset),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, `${phoneCountry.value}: ${phone.value || '—'} · FormData: ${result.value || '—'}`),
+        ])
+      }
+
+      if (kind === 'money-field') {
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;max-inline-size:22rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              result.value = money.describeSubmission(event.currentTarget as HTMLFormElement)
+            },
+            onReset: () => {
+              price.value = money.defaultPrice
+              priceCurrency.value = money.defaultCurrency
+              result.value = ''
+            },
+          },
+          [
+            h(MoneyField, {
+              name: 'price',
+              currencyName: 'currency',
+              label: `Vue: ${money.price}`,
+              description: money.priceHelp,
+              locale: money.locale,
+              labels: money.labels,
+              currencies: money.currencies,
+              value: price.value,
+              currency: priceCurrency.value,
+              required: true,
+              'onUpdate:value': (next: string) => { price.value = next },
+              'onUpdate:currency': (next: string) => { priceCurrency.value = next },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, money.submit),
+              h('button', { type: 'reset' }, money.reset),
+            ]),
+            h('p', { role: 'status', style: 'margin:0' }, result.value || money.describe(price.value, priceCurrency.value)),
           ],
         )
       }
@@ -615,6 +758,37 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         ])
       }
 
+      if (kind === 'product-tour') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h('button', { type: 'button', onClick: () => { tourOpen.value = true } }, 'Start the Vue tour'),
+          h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.5rem' }, [
+            h('input', { id: 'tour-vue-search', type: 'search', 'aria-label': 'Search Vue courses' }),
+            h('button', { type: 'button', id: 'tour-vue-filter' }, 'Filter'),
+            h('button', { type: 'button', id: 'tour-vue-create' }, 'New course'),
+          ]),
+          h(ProductTour, {
+            steps: vueTourSteps,
+            version: '2026-12',
+            open: tourOpen.value,
+            'onUpdate:open': (open: boolean) => { tourOpen.value = open },
+            onEnd: ({ reason, version }: TourEndDetails) => { result.value = `Seen version ${version} (${reason})` },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Not seen yet'),
+        ])
+      }
+
+      if (kind === 'feature-hint') {
+        return h('div', [
+          h('button', { type: 'button', id: 'hint-vue', onClick: () => { tourOpen.value = true } }, 'Export from Vue'),
+          h(FeatureHint, {
+            ...exportHint,
+            target: '#hint-vue',
+            open: tourOpen.value,
+            'onUpdate:open': (open: boolean) => { tourOpen.value = open },
+          }),
+        ])
+      }
+
       if (kind === 'command-palette') {
         return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
           h('button', { type: 'button', 'aria-haspopup': 'dialog', onClick: () => { paletteOpen.value = true } }, 'Open Vue commands'),
@@ -626,6 +800,81 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
+        ])
+      }
+
+      if (kind === 'transfer-list') {
+        const { students, labels, text } = transferList
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;inline-size:100%',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              const submitted = new FormData(event.currentTarget as HTMLFormElement).getAll('students')
+              result.value = `${text.saved}: ${submitted.join(', ')}`
+            },
+            onReset: () => {
+              enrolled.value = transferList.enrolled
+              result.value = ''
+            },
+          },
+          [
+            h(TransferList, {
+              label: `Vue: ${text.students}`,
+              name: 'students',
+              items: students,
+              labels,
+              required: true,
+              reorderable: true,
+              value: enrolled.value,
+              'onUpdate:value': (value: string[]) => { enrolled.value = value },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, text.save),
+              h('button', { type: 'reset' }, text.reset),
+            ]),
+            h('p', { role: 'status', style: 'margin:0' }, result.value),
+          ],
+        )
+      }
+
+      if (kind === 'tree-select') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                const submitted = new FormData(event.currentTarget as HTMLFormElement).getAll('audience')
+                result.value = `Submitted: ${submitted.join(', ')}`
+              },
+              onReset: () => {
+                audience.value = defaultAudience
+                result.value = 'Reset'
+              },
+            },
+            [
+              h(TreeSelect, {
+                name: 'audience',
+                label: 'Vue course audience',
+                items: facultyTree,
+                selectionMode: 'multiple',
+                searchable: true,
+                clearable: true,
+                required: true,
+                selectedKeys: audience.value,
+                loadChildren: loadGroups,
+                'onUpdate:selectedKeys': (keys: string[]) => { audience.value = keys },
+              }),
+              h('div', { style: 'display:flex;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, 'Submit audience'),
+                h('button', { type: 'reset' }, 'Reset audience'),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, `Value: ${audience.value.join(', ') || 'empty'}; ${result.value || 'Not submitted yet'}`),
         ])
       }
 

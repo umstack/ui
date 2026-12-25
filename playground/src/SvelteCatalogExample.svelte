@@ -6,11 +6,16 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
+  import { TreeSelect } from '@umstack/svelte/tree-select'
   import { TreeView } from '@umstack/svelte/tree-view'
+  import { TransferList } from '@umstack/svelte/transfer-list'
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
   import { MaskedInput } from '@umstack/svelte/masked-input'
+  import { SignaturePad } from '@umstack/svelte/signature-pad'
+  import { PhoneField } from '@umstack/svelte/phone-field'
+  import { MoneyField } from '@umstack/svelte/money-field'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -18,6 +23,7 @@
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
   import { BarChart, DonutChart, LineChart } from '@umstack/svelte/chart'
+  import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
     useCopy,
@@ -39,14 +45,24 @@
     courses,
     courseTree,
     createArchiveLoader,
+    createGroupLoader,
+    defaultAudience,
+    facultyTree,
     inviteCode,
     milestones,
+    phoneExamples,
     enrollment,
     revenue,
     workload,
     type CatalogKind,
+    exportHint,
+    tourSteps,
   } from './catalog-example-data'
   import { maskedInputCopy, rawText } from './masked-input-copy'
+  import { signaturePadTexts } from './signature-pad-texts'
+  import { transferListExample } from './transfer-list-example'
+  import { getLocale } from './i18n'
+  import { moneyExample } from './money-example'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -71,12 +87,26 @@
   const maskCopy = maskedInputCopy()
   let iban = $state('')
   let ibanShown = $state('')
+  let signature = $state('')
+  const signatureTexts = signaturePadTexts()
+  const transferList = transferListExample()
+  let enrolled = $state(transferList.enrolled)
+  let phone = $state('')
+  let phoneCountry = $state<string | undefined>('UA')
+  const phoneExample = phoneExamples[getLocale()]
+  const money = moneyExample()
+  let price = $state(money.defaultPrice)
+  let priceCurrency = $state(money.defaultCurrency)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
+  let audience = $state(defaultAudience)
+  const loadGroups = createGroupLoader()
   let selectedFiles = $state(['week-1'])
   const loadArchive = createArchiveLoader()
   let page = $state(1)
   let paletteOpen = $state(false)
+  let tourOpen = $state(false)
+  const svelteTourSteps = tourSteps('svelte')
 
   let hookStatus = $state('Ready')
   let hookQuery = $state('')
@@ -400,7 +430,103 @@
       <button type="submit">{maskCopy.save}</button>
       <button type="reset">{maskCopy.reset}</button>
     </div>
-    <output aria-live="polite">{maskCopy.shown}: {rawText(ibanShown)} · {maskCopy.raw}: {rawText(iban)} · {result || maskCopy.nothing}</output>
+    <p role="status" style="margin:0">{maskCopy.shown}: {rawText(ibanShown)} · {maskCopy.raw}: {rawText(iban)} · {result || maskCopy.nothing}</p>
+  </form>
+{:else if kind === 'signature-pad'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:30rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = signatureTexts.describe(new FormData(event.currentTarget).get('signature'))
+      }}
+      onreset={() => {
+        signature = ''
+        result = ''
+      }}
+    >
+      <SignaturePad
+        name="signature"
+        label={`${signatureTexts.label} (Svelte)`}
+        description={signatureTexts.description}
+        labels={signatureTexts.labels}
+        required
+        value={signature}
+        onValueChange={(next) => { signature = next }}
+      />
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <button type="submit">{signatureTexts.submit}</button>
+        <button type="reset">{signatureTexts.reset}</button>
+      </div>
+    </form>
+    <output aria-live="polite">{result || signatureTexts.describe(signature)}</output>
+  </div>
+{:else if kind === 'phone-field'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = String(new FormData(event.currentTarget).get('phone'))
+      }}
+      onreset={() => {
+        phone = ''
+        phoneCountry = 'UA'
+        result = ''
+      }}
+    >
+      <PhoneField
+        name="phone"
+        label={`Svelte: ${phoneExample.label}`}
+        description={phoneExample.description}
+        locale={phoneExample.locale}
+        labels={phoneExample.labels}
+        defaultCountry="UA"
+        value={phone}
+        required
+        onValueChange={(next) => { phone = next }}
+        onCountryChange={(next) => { phoneCountry = next }}
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">{phoneExample.submit}</button>
+        <button type="reset">{phoneExample.reset}</button>
+      </div>
+    </form>
+    <output aria-live="polite">{phoneCountry}: {phone || '—'} · FormData: {result || '—'}</output>
+  </div>
+{:else if kind === 'money-field'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:22rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = money.describeSubmission(event.currentTarget)
+    }}
+    onreset={() => {
+      price = money.defaultPrice
+      priceCurrency = money.defaultCurrency
+      result = ''
+    }}
+  >
+    <MoneyField
+      name="price"
+      currencyName="currency"
+      label={`Svelte: ${money.price}`}
+      description={money.priceHelp}
+      locale={money.locale}
+      labels={money.labels}
+      currencies={money.currencies}
+      value={price}
+      currency={priceCurrency}
+      required
+      onValueChange={(next) => { price = next }}
+      onCurrencyChange={(next) => { priceCurrency = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{money.submit}</button>
+      <button type="reset">{money.reset}</button>
+    </div>
+    <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
+    <p role="status" style="margin:0">{result || money.describe(price, priceCurrency)}</p>
   </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
@@ -453,6 +579,27 @@
     />
     <output aria-live="polite">{result || `Selected: ${selectedCities.join(', ')}`}</output>
   </div>
+{:else if kind === 'product-tour'}
+  <div style="display:grid;gap:0.75rem;justify-items:start">
+    <button type="button" onclick={() => { tourOpen = true }}>Start the Svelte tour</button>
+    <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+      <input id="tour-svelte-search" type="search" aria-label="Search Svelte courses" />
+      <button type="button" id="tour-svelte-filter">Filter</button>
+      <button type="button" id="tour-svelte-create">New course</button>
+    </div>
+    <ProductTour
+      steps={svelteTourSteps}
+      version="2026-12"
+      bind:open={tourOpen}
+      onEnd={({ reason, version }) => { result = `Seen version ${version} (${reason})` }}
+    />
+    <output aria-live="polite">{result || 'Not seen yet'}</output>
+  </div>
+{:else if kind === 'feature-hint'}
+  <div>
+    <button type="button" id="hint-svelte" onclick={() => { tourOpen = true }}>Export from Svelte</button>
+    <FeatureHint {...exportHint} target="#hint-svelte" bind:open={tourOpen} />
+  </div>
 {:else if kind === 'command-palette'}
   <div style="display:grid;gap:0.75rem;justify-items:start">
     <button type="button" aria-haspopup="dialog" onclick={() => { paletteOpen = true }}>Open Svelte commands</button>
@@ -463,6 +610,65 @@
       onAction={(_, item) => { result = `Ran: ${item.label}` }}
     />
     <output aria-live="polite">{result || 'No command yet'}</output>
+  </div>
+{:else if kind === 'transfer-list'}
+  <form
+    style="display:grid;gap:0.75rem;inline-size:100%"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = `${transferList.text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`
+    }}
+    onreset={() => {
+      enrolled = transferList.enrolled
+      result = ''
+    }}
+  >
+    <TransferList
+      label={`Svelte: ${transferList.text.students}`}
+      name="students"
+      items={transferList.students}
+      labels={transferList.labels}
+      required
+      reorderable
+      value={enrolled}
+      onValueChange={(next) => { enrolled = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{transferList.text.save}</button>
+      <button type="reset">{transferList.text.reset}</button>
+    </div>
+    <p role="status" style="margin:0">{result}</p>
+  </form>
+{:else if kind === 'tree-select'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = `Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`
+      }}
+      onreset={() => {
+        audience = defaultAudience
+        result = 'Reset'
+      }}
+    >
+      <TreeSelect
+        name="audience"
+        label="Svelte course audience"
+        items={facultyTree}
+        selectionMode="multiple"
+        searchable
+        clearable
+        required
+        loadChildren={loadGroups}
+        bind:selectedKeys={audience}
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">Submit audience</button>
+        <button type="reset">Reset audience</button>
+      </div>
+    </form>
+    <output aria-live="polite">Value: {audience.join(', ') || 'empty'}; {result || 'Not submitted yet'}</output>
   </div>
 {:else if kind === 'tree-view'}
   <div style="display:grid;gap:0.75rem;max-inline-size:24rem">

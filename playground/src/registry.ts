@@ -547,6 +547,122 @@ locker.addEventListener('um-value-change', event => {
 })`,
   },
   {
+    name: 'SignaturePad', slug: 'signature-pad', category: 'Forms', status: 'stable',
+    description: 'Signature field to draw with a mouse, finger, or pen, or to type a name. It produces a picture, not a qualified electronic signature.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'A value this component submitted earlier. Other text, including other SVG, counts as no signature. Remix: value / defaultValue.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules. The form receives one SVG document. Remix: readOnly.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Visible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'variant / radius', type: 'flat | bordered | faded / Radius', default: 'flat', description: 'Surface style and corners of the pad and the text field.' },
+      { name: 'labels', type: 'Partial<SignaturePadLabels>', description: 'Translations for the hint, buttons, text field, and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'The SVG document after each stroke, typed letter, undo, or clear. An empty string without a signature. Remix: onValueChange.' },
+      { name: 'signatureToPng(value, options)', type: 'Promise<Blob | undefined>', description: 'Function. Draws a value as a PNG in the browser with a chosen width, ink color, and paper color.' },
+    ],
+    example: `import { signatureToPng } from '@umstack/web'
+
+// <um-signature-pad label="Parent signature" name="signature" required></um-signature-pad>
+
+const pad = document.querySelector('um-signature-pad')
+pad.addEventListener('um-value-change', async event => {
+  const svg = event.detail.value
+  const png = await signatureToPng(svg, { width: 960, background: 'white' })
+})`,
+  },
+  {
+    name: 'TransferList',
+    slug: 'transfer-list',
+    category: 'Forms',
+    description: 'Two lists for choosing many items, with search, counts, moving by button or keyboard, and optional ordering.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'TransferListItem[] / JSON', default: '[]', description: 'Items with a unique value, a label, and optional description and disabled. A disabled item stays in its list.' },
+      { name: 'value / default-value', type: 'string[]', description: 'Chosen values in order. Web attributes use JSON arrays. Framework adapters treat value as controlled and defaultValue as the initial choice.' },
+      { name: 'reorderable', type: 'boolean', default: 'false', description: 'Add buttons and Alt+Arrow keys that change the order of the chosen items.' },
+      { name: 'searchable', type: 'boolean', default: 'true', description: 'Show a search field above each list. Select all covers only the items it shows. Web: searchable="false" removes it.' },
+      { name: 'name', type: 'string', description: 'Submit one form field for each chosen value, in order.' },
+      { name: 'required / disabled / readonly', type: 'boolean', default: 'false', description: 'Require a choice, block the whole field, or allow browsing only. Remix: readOnly.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Field name, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<TransferListLabels>', description: 'Translations for list titles, buttons, counts, and announcements. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string[] }>', description: 'The chosen values after each move or reorder. Remix: onValueChange(value).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-transfer-list label="Course students" name="students" default-value='["melnyk"]' reorderable
+//   items='[{"value":"bondar","label":"Anna Bondar"},{"value":"melnyk","label":"Maria Melnyk"}]'></um-transfer-list>`,
+  },
+  {
+    name: 'TreeSelect', slug: 'tree-select', category: 'Forms', status: 'stable',
+    description: 'Field that opens a tree to choose one or several items, with search and branches loaded on demand.',
+    props: [
+      { name: 'items', type: 'TreeItem[] / JSON', default: '[]', description: 'Nested items, the same as in TreeView: a unique value, a label, and optional description, textValue, disabled, children, and hasChildren.' },
+      { name: 'selection-mode', type: "'single' | 'multiple'", default: "'single'", description: 'With several choices, ticking a parent ticks everything enabled inside it, and a partly ticked parent shows a dash.' },
+      { name: 'independent-selection', type: 'boolean', default: 'false', description: 'With several choices, tick a parent and its children separately.' },
+      { name: 'selected-keys / default-selected-keys', type: 'string[]', description: 'Chosen values. A fully ticked parent replaces its children, so it also covers a branch that is not loaded.' },
+      { name: 'valueLabels', type: 'Record<string, string>', description: 'Names for chosen values whose branch is not loaded yet. Web: property only.' },
+      { name: 'searchable', type: 'boolean', default: 'false', description: 'Add a search field. Parents of a match stay visible. It covers the loaded items.' },
+      { name: 'clearable', type: 'boolean', default: 'false', description: 'Add a button that removes the choice. Disabled choices stay when several are possible.' },
+      { name: 'loadChildren', type: '(item, { signal }) => Promise<TreeItem[]>', description: 'Load children when an item with hasChildren opens. A rejected promise shows a retry row. Web: property only.' },
+      { name: 'default-expanded-keys / disabled-keys', type: 'string[]', description: 'Branches that are open at first, and items that cannot be chosen or opened.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation. The form receives one entry per chosen value.' },
+      { name: 'label / placeholder / description / error-message', type: 'string', description: 'Accessible field name, empty text, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<TreeSelectLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-selection-change', type: 'CustomEvent<{ selectedKeys: string[] }>', description: 'One notification per changed choice. Remix: onSelectionChange(keys).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-tree-select label="Audience" name="audience" selection-mode="multiple" searchable
+//   items='[{"value":"science","label":"Science","children":[{"value":"math","label":"Mathematics"}]}]'></um-tree-select>`,
+  },
+  {
+    name: 'PhoneField', slug: 'phone-field', category: 'Forms', status: 'stable',
+    description: 'Phone number with a searchable country list, formatting while typing, and one international value.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'International number such as +380671234567. The form submits the same format. Remix: value / defaultValue.' },
+      { name: 'default-country', type: 'string', description: 'ISO country code selected while there is no number, such as UA. Remix: defaultCountry.' },
+      { name: 'countries', type: 'string', description: 'ISO codes of the countries to offer, separated by spaces. All countries by default. Remix: string[].' },
+      { name: 'locale', type: 'string', default: "'en'", description: 'Language of the country names, taken from the browser through Intl.' },
+      { name: 'validate', type: '(value, country) => string | undefined', description: 'Extra check after the built-in length check. Returns the message to show. Web: a property, not an attribute.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<PhoneFieldLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string; country?: string }>', description: 'The number typed so far, possibly incomplete, or an empty string. Remix: onValueChange.' },
+      { name: 'um-country-change', type: 'CustomEvent<{ country?: string }>', description: 'A country picked from the list or recognized in the number. Remix: onCountryChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-phone-field label="Contact phone" name="phone" default-country="UA" required></um-phone-field>
+// The form submits phone=+380671234567.`,
+  },
+  {
+    name: 'MoneyField', slug: 'money-field', category: 'Forms', status: 'stable',
+    description: 'Exact amount with a fixed or selectable currency, written the way the reader\'s language writes it.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Exact decimal string with a dot, such as 1234.50. Extra decimal places are reported, never rounded. Adapters: value / defaultValue.' },
+      { name: 'currency / default-currency', type: 'string', description: 'ISO 4217 code of the amount. It sets the symbol and the number of decimal places.' },
+      { name: 'currencies', type: 'string', description: 'Codes to choose from, separated by spaces, such as UAH USD EUR. Adapters: a string array.' },
+      { name: 'locale', type: 'string', description: 'Language of the separators, symbol position, and digits. Defaults to the reader\'s language.' },
+      { name: 'min / max / step', type: 'string', description: 'Exact limits and step in the current currency. A typed amount outside the limits is reported, not changed.' },
+      { name: 'allow-negative', type: 'boolean', description: 'Accept amounts below zero. A negative min does too. Adapters: allowNegative.' },
+      { name: 'name / currency-name', type: 'string', description: 'Form fields that receive the decimal string and the currency code. Adapters: name / currencyName.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'required / disabled / readonly / hide-stepper', type: 'boolean', description: 'Native validation, editing rules, and the step buttons.' },
+      { name: 'variant / color / size / radius / label-placement', type: 'string', description: 'The same appearance options as NumberInput.' },
+      { name: 'labels', type: 'Partial<MoneyFieldLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Each new amount, or an empty string while the text is not a readable amount. Adapters: onValueChange.' },
+      { name: 'um-currency-change', type: 'CustomEvent<{ currency: string }>', description: 'A currency chosen in the list or named in pasted text. Adapters: onCurrencyChange.' },
+    ],
+    example: `import '@umstack/web'
+import { toMinorUnits } from '@umstack/core'
+
+// <um-money-field label="Course price" name="price" currency-name="currency"
+//   currencies="UAH USD EUR" default-value="1234.50" locale="uk-UA" required></um-money-field>
+
+document.querySelector('um-money-field').addEventListener('um-value-change', event => {
+  // '1234.50' in UAH is 123450n. Never use parseFloat to add amounts.
+  console.log(toMinorUnits(event.detail.value, event.currentTarget.currency))
+})`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [
@@ -1626,6 +1742,59 @@ locker.addEventListener('um-value-change', event => {
 // <um-command-palette id="commands" hotkey="mod+k" label="Course commands"
 //   items='[{"value":"new","label":"New course","section":"Create"}]'></um-command-palette>
 // commands.addEventListener('um-action', event => run(event.detail.value))`,
+  },
+  {
+    name: 'ProductTour',
+    slug: 'product-tour',
+    category: 'Overlay',
+    description: 'Guided tour with steps attached to page elements. The page behind stays usable.',
+    status: 'stable',
+    props: [
+      { name: 'steps', type: 'TourStep[]', description: 'Steps with target, title and optional content and placement. A target is a selector, an element or a function. Web accepts a JSON attribute with selectors, or the property.' },
+      { name: 'open', type: 'boolean', default: 'false', description: 'Owned by the application, so nothing starts on load. Web has start(), close() and the open property, but no open attribute.' },
+      { name: 'version', type: 'string', description: 'Returned unchanged when the tour ends. Store it to decide whether to offer the tour again.' },
+      { name: 'previousLabel / nextLabel / doneLabel / skipLabel', type: 'string', default: 'Back / Next / Done / Skip tour', description: 'Button texts. Web attributes use kebab-case.' },
+      { name: 'formatProgress', type: '(current, total) => string', default: 'Step 1 of 3', description: 'Progress text, counted over the steps whose element is visible. Web: property only.' },
+      { name: 'disableAnimation / disable-animation', type: 'boolean', default: 'false', description: 'Scroll and appear without motion. Reduced motion does this automatically.' },
+      { name: 'onStepChange / um-step-change', type: '(index, step) => void / CustomEvent', description: 'Runs for every step shown, including the first.' },
+      { name: 'onEnd / um-end', type: '({ reason, version, index }) => void / CustomEvent', description: 'Runs once after closing with the reason: completed, skipped, escape, missing or programmatic. Do not mark missing as seen.' },
+      { name: 'onOpenChange / um-open-change', type: '(open) => void / CustomEvent', description: 'Request to close. The application decides; the Web event supports preventDefault().' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-product-tour id="tour" version="2026-12"
+//   steps='[{"target":"#search","title":"Find a course","content":"Search by name or teacher."}]'></um-product-tour>
+// helpButton.addEventListener('click', () => tour.start())
+// tour.addEventListener('um-end', ({ detail }) => {
+//   if (detail.reason !== 'missing') localStorage.setItem('courses-tour', detail.version)
+// })`,
+  },
+  {
+    name: 'FeatureHint',
+    slug: 'feature-hint',
+    category: 'Overlay',
+    description: 'One small hint about a page element. It never moves focus or scrolls the page.',
+    status: 'stable',
+    props: [
+      { name: 'target', type: 'string | Element | () => Element | null', description: 'Selector, element or function. The first visible match is used, and the hint closes when there is none.' },
+      { name: 'title / heading, content', type: 'string', description: 'Texts of the hint. Web uses heading, because title is a native tooltip.' },
+      { name: 'placement', type: "'top' | 'bottom' | 'left' | 'right'", default: "'bottom'", description: 'Preferred side. Left and right swap in right-to-left layouts, and another side is used when there is no room.' },
+      { name: 'open', type: 'boolean', default: 'false', description: 'Owned by the application, so no hint appears on load. Web has show(), close() and the open property, but no open attribute.' },
+      { name: 'version', type: 'string', description: 'Returned unchanged when the hint ends. Store it to show each hint once.' },
+      { name: 'closeLabel / close-label', type: 'string', default: 'Got it', description: 'Text of the closing button.' },
+      { name: 'disableAnimation / disable-animation', type: 'boolean', default: 'false', description: 'Scroll and appear without motion. Reduced motion does this automatically.' },
+      { name: 'onEnd / um-end', type: '({ reason, version, index }) => void / CustomEvent', description: 'Runs once after closing. The button gives completed, Escape gives escape, and a missing element gives missing.' },
+      { name: 'onOpenChange / um-open-change', type: '(open) => void / CustomEvent', description: 'Request to close. The application decides; the Web event supports preventDefault().' },
+    ],
+    example: `import '@umstack/web'
+
+// <button id="export">Export grades</button>
+// <um-feature-hint id="hint" target="#export" version="export-1"
+//   heading="New: export to Excel" content="Download all grades in one file."></um-feature-hint>
+// if (localStorage.getItem('export-hint') !== 'export-1') hint.show()
+// hint.addEventListener('um-end', ({ detail }) => {
+//   if (detail.reason !== 'missing') localStorage.setItem('export-hint', detail.version)
+// })`,
   },
   {
     name: 'Popover',

@@ -63,6 +63,7 @@ for (const { name, renderer, image } of scenes) {
 }
 
 test.describe('baselines', () => {
+  // oxlint-disable-next-line eslint/no-empty-pattern -- Playwright requires a destructured first argument
   test.beforeEach(({}, { config, project }) => {
     test.skip(config.updateSnapshots !== 'none' || project.name !== 'light', 'Checked once, when comparing')
   })

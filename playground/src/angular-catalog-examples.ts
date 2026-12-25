@@ -17,8 +17,12 @@ import { UmBarChart, UmDonutChart, UmLineChart } from '@umstack/angular/chart'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
+import { UmFeatureHint, UmProductTour } from '@umstack/angular/product-tour'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmMaskedInput } from '@umstack/angular/masked-input'
+import { UmSignaturePad } from '@umstack/angular/signature-pad'
+import { UmPhoneField } from '@umstack/angular/phone-field'
+import { UmMoneyField } from '@umstack/angular/money-field'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -38,8 +42,11 @@ import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
+import { UmTreeSelect } from '@umstack/angular/tree-select'
 import { UmTreeView } from '@umstack/angular/tree-view'
+import { UmTransferList } from '@umstack/angular/transfer-list'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
+import { keepWebElementsOut } from './angular-renderer'
 import {
   accentSwatches,
   calendarRange,
@@ -51,13 +58,23 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
+import { signaturePadTexts } from './signature-pad-texts'
+import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -495,12 +512,151 @@ Component({
         <button type="submit">{{ copy.save }}</button>
         <button type="reset">{{ copy.reset }}</button>
       </div>
-      <output aria-live="polite">
+      <p role="status" style="margin:0">
         {{ copy.shown }}: {{ rawText(shown()) }} · {{ copy.raw }}: {{ rawText(value()) }} · {{ sent() }}
-      </output>
+      </p>
     </form>
   `,
 })(MaskedInputHost)
+
+class SignaturePadHost {
+  readonly texts = signaturePadTexts()
+  readonly value = signal('')
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.texts.describe(new FormData(event.target as HTMLFormElement).get('signature')))
+  }
+
+  onReset(): void {
+    this.value.set('')
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmSignaturePad],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:30rem">
+      <form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()">
+        <um-signature-pad
+          name="signature"
+          [label]="texts.label + ' (Angular)'"
+          [description]="texts.description"
+          [labels]="texts.labels"
+          [required]="true"
+          [value]="value()"
+          (valueChange)="value.set($event)"
+        />
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+          <button type="submit">{{ texts.submit }}</button>
+          <button type="reset">{{ texts.reset }}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{{ submitted() || texts.describe(value()) }}</output>
+    </div>
+  `,
+})(SignaturePadHost)
+
+class PhoneFieldHost {
+  readonly example = phoneExamples[getLocale()]
+  readonly value = signal('')
+  readonly country = signal<string | undefined>('UA')
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(String(new FormData(event.target as HTMLFormElement).get('phone')))
+  }
+
+  onReset(): void {
+    this.value.set('')
+    this.country.set('UA')
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmPhoneField],
+  template: `
+    <div style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem">
+      <form
+        style="display:flex;flex-direction:column;gap:0.75rem"
+        (submit)="onSubmit($event)"
+        (reset)="onReset()"
+      >
+        <um-phone-field
+          name="phone"
+          [label]="'Angular: ' + example.label"
+          [description]="example.description"
+          [locale]="example.locale"
+          [labels]="example.labels"
+          defaultCountry="UA"
+          [required]="true"
+          [value]="value()"
+          (valueChange)="value.set($event)"
+          (countryChange)="country.set($event)"
+        />
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button type="submit">{{ example.submit }}</button>
+          <button type="reset">{{ example.reset }}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{{ country() }}: {{ value() || '—' }} · FormData: {{ submitted() || '—' }}</output>
+    </div>
+  `,
+})(PhoneFieldHost)
+
+class MoneyFieldHost {
+  readonly example = moneyExample()
+  readonly value = signal(this.example.defaultPrice)
+  readonly currency = signal(this.example.defaultCurrency)
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
+  }
+
+  onReset(): void {
+    this.value.set(this.example.defaultPrice)
+    this.currency.set(this.example.defaultCurrency)
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmMoneyField],
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <um-money-field
+        name="price"
+        currencyName="currency"
+        [label]="'Angular: ' + example.price"
+        [description]="example.priceHelp"
+        [locale]="example.locale"
+        [labels]="example.labels"
+        [currencies]="example.currencies"
+        [required]="true"
+        [value]="value()"
+        [currency]="currency()"
+        (valueChange)="value.set($event)"
+        (currencyChange)="currency.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ example.submit }}</button>
+        <button type="reset">{{ example.reset }}</button>
+      </div>
+      <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
+      <p role="status" style="margin:0">{{ submitted() || example.describe(value(), currency()) }}</p>
+    </form>
+  `,
+})(MoneyFieldHost)
 
 class DateInputHost {
   readonly range = calendarRange
@@ -575,6 +731,56 @@ Component({
   `,
 })(MultiAutocompleteHost)
 
+class ProductTourHost {
+  readonly steps = tourSteps('angular')
+  readonly open = signal(false)
+  readonly status = signal('Not seen yet')
+}
+Component({
+  standalone: true,
+  imports: [UmProductTour],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <button type="button" (click)="open.set(true)">Start the Angular tour</button>
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <input id="tour-angular-search" type="search" aria-label="Search Angular courses" />
+        <button type="button" id="tour-angular-filter">Filter</button>
+        <button type="button" id="tour-angular-create">New course</button>
+      </div>
+      <um-product-tour
+        version="2026-12"
+        [steps]="steps"
+        [open]="open()"
+        (openChange)="open.set($event)"
+        (end)="status.set('Seen version ' + $event.version + ' (' + $event.reason + ')')"
+      />
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(ProductTourHost)
+
+class FeatureHintHost {
+  readonly hint = exportHint
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmFeatureHint],
+  template: `
+    <div>
+      <button type="button" id="hint-angular" (click)="open.set(true)">Export from Angular</button>
+      <um-feature-hint
+        target="#hint-angular"
+        [title]="hint.title"
+        [content]="hint.content"
+        [version]="hint.version"
+        [open]="open()"
+        (openChange)="open.set($event)"
+      />
+    </div>
+  `,
+})(FeatureHintHost)
+
 class CommandPaletteHost {
   readonly commands = commands
   readonly open = signal<boolean | undefined>(false)
@@ -597,6 +803,89 @@ Component({
     </div>
   `,
 })(CommandPaletteHost)
+
+class TransferListHost {
+  readonly example = transferListExample()
+  readonly value = signal(this.example.enrolled)
+  readonly saved = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    const submitted = new FormData(event.target as HTMLFormElement).getAll('students')
+    this.saved.set(`${this.example.text.saved}: ${submitted.join(', ')}`)
+  }
+
+  onReset(): void {
+    this.value.set(this.example.enrolled)
+    this.saved.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTransferList],
+  template: `
+    <form style="display:grid;gap:0.75rem;inline-size:100%" (submit)="onSubmit($event)" (reset)="onReset()">
+      <um-transfer-list
+        name="students"
+        [label]="'Angular: ' + example.text.students"
+        [items]="example.students"
+        [labels]="example.labels"
+        [required]="true"
+        [reorderable]="true"
+        [value]="value()"
+        (valueChange)="value.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">{{ example.text.save }}</button>
+        <button type="reset">{{ example.text.reset }}</button>
+      </div>
+      <p role="status" style="margin:0">{{ saved() }}</p>
+    </form>
+  `,
+})(TransferListHost)
+
+class TreeSelectHost {
+  readonly items = facultyTree
+  readonly loadChildren = createGroupLoader()
+  readonly selected = signal<string[]>(defaultAudience)
+  readonly submitted = signal('Not submitted yet')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(`Submitted: ${new FormData(event.target as HTMLFormElement).getAll('audience').join(', ')}`)
+  }
+
+  onReset(): void {
+    this.selected.set(defaultAudience)
+    this.submitted.set('Reset')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTreeSelect],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()">
+        <um-tree-select
+          name="audience"
+          label="Angular course audience"
+          selectionMode="multiple"
+          [searchable]="true"
+          [clearable]="true"
+          [required]="true"
+          [items]="items"
+          [loadChildren]="loadChildren"
+          [(selectedKeys)]="selected"
+        />
+        <div style="display:flex;gap:0.5rem">
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {{ selected().join(', ') || 'empty' }}; {{ submitted() }}</output>
+    </div>
+  `,
+})(TreeSelectHost)
 
 class TreeViewHost {
   readonly items = courseTree
@@ -812,9 +1101,14 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   calendar: CalendarHost,
   'color-picker': ColorPickerHost,
   'masked-input': MaskedInputHost,
+  'signature-pad': SignaturePadHost,
+  'phone-field': PhoneFieldHost,
+  'money-field': MoneyFieldHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
+  'tree-select': TreeSelectHost,
   'tree-view': TreeViewHost,
+  'transfer-list': TransferListHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
   'command-palette': CommandPaletteHost,
@@ -823,15 +1117,19 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'line-chart': UmLineChart,
   'bar-chart': UmBarChart,
   'donut-chart': UmDonutChart,
+  'product-tour': ProductTourHost,
+  'feature-hint': FeatureHintHost,
 }
 
-// Mounted on a `div` below: the catalog also registers the Web elements, which would draw in the same tags again.
+export const angularKinds = Object.keys(hosts) as CatalogKind[]
+
 const chartInputs: Partial<Record<CatalogKind, object>> = { 'line-chart': enrollment, 'bar-chart': revenue, 'donut-chart': workload }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {
   const app = await createApplication({
     providers: [provideZonelessChangeDetection()],
   })
+  keepWebElementsOut(app.injector)
   const host = document.createElement('div')
   container.append(host)
   let ref: ReturnType<typeof createComponent>

@@ -1,0 +1,244 @@
+@layer components {
+  um-phone-field { display: block; }
+
+  .phone-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+
+    &[data-full-width="true"] { inline-size: 100%; }
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .phone-field-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .phone-field[data-required="true"] .phone-field-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .phone-field[data-invalid="true"] .phone-field-label { color: var(--um-danger-700); }
+
+  /* ── Field ───────────────────────────────── */
+
+  .phone-field-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--um-radius-medium);
+    font-size: var(--um-font-size-small);
+    background-color: var(--um-default-100);
+    transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+
+    &:hover { background-color: var(--um-default-200); }
+    &:focus-within { background-color: var(--um-default-100); }
+    &:has(> .phone-field-input:focus-visible) {
+      outline: 2px solid var(--um-focus, Highlight);
+      outline-offset: 2px;
+    }
+    /* A phone number reads left to right in every script, with the calling code first. */
+    &:dir(rtl) { flex-direction: row-reverse; }
+  }
+
+  .phone-field[data-size="sm"] .phone-field-control {
+    min-block-size: 2rem;
+    border-radius: var(--um-radius-small);
+  }
+  .phone-field[data-size="lg"] .phone-field-control {
+    min-block-size: 3rem;
+    border-radius: var(--um-radius-large);
+    font-size: var(--um-font-size-medium);
+  }
+
+  .phone-field[data-radius="none"] .phone-field-control { border-radius: 0; }
+  .phone-field[data-radius="sm"] .phone-field-control { border-radius: var(--um-radius-small); }
+  .phone-field[data-radius="md"] .phone-field-control { border-radius: var(--um-radius-medium); }
+  .phone-field[data-radius="lg"] .phone-field-control { border-radius: var(--um-radius-large); }
+  .phone-field[data-radius="full"] .phone-field-control { border-radius: 9999px; }
+
+  .phone-field:is([data-variant="bordered"], [data-variant="faded"]) .phone-field-control {
+    border: var(--um-border-width-medium) solid var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+    &:focus-within { border-color: var(--um-foreground); }
+  }
+  .phone-field[data-variant="bordered"] .phone-field-control { background-color: transparent; }
+  .phone-field[data-variant="underlined"] .phone-field-control {
+    border-radius: 0;
+    border-block-end: var(--um-border-width-medium) solid var(--um-default-200);
+    background-color: transparent;
+    &:hover { border-block-end-color: var(--um-default-400); }
+    &:focus-within { border-block-end-color: var(--um-foreground); }
+  }
+
+  .phone-field[data-invalid="true"] .phone-field-control { box-shadow: inset 0 0 0 2px var(--um-danger); }
+  .phone-field[data-invalid="true"]:is([data-variant="bordered"], [data-variant="faded"], [data-variant="underlined"]) .phone-field-control {
+    border-color: var(--um-danger);
+    box-shadow: none;
+  }
+
+  /* The focused field already has a ring. */
+  .phone-field .phone-field-input:focus-visible { outline: none !important; }
+
+  .phone-field-country {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0.25rem 0.375rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-200);
+    color: var(--um-foreground);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    appearance: none;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-300); }
+    &:disabled { cursor: default; }
+    & > svg { inline-size: 1em; block-size: 1em; flex-shrink: 0; }
+  }
+
+  .phone-field-input {
+    flex: 1;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  /* ── Country list ────────────────────────── */
+
+  .phone-field-popup {
+    box-sizing: border-box;
+    inline-size: anchor-size(inline);
+    min-inline-size: min(17rem, calc(100dvw - 1rem));
+    max-inline-size: calc(100dvw - 1rem);
+    inset: unset;
+    margin: 0;
+    margin-block: 0.25rem;
+    padding: 0.5rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    box-shadow: var(--um-shadow-medium);
+    position-area: bottom var(--um-span-end);
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+
+    &:popover-open { animation: var(--um-animation-appearance-in); }
+  }
+
+  .phone-field-search {
+    box-sizing: border-box;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--um-default-300);
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  .phone-field-list {
+    max-block-size: min(16rem, 40dvb);
+    margin-block-start: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .phone-field-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    padding: 0.375rem 0.5rem;
+    border-radius: var(--um-radius-small);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-active="true"] { background-color: var(--um-default-200); }
+    &[aria-selected="true"] { font-weight: 600; }
+    /* The empty alternative text keeps the mark out of the option's name. */
+    &[aria-selected="true"]::after { content: "✓" / ""; }
+  }
+  .phone-field-option-name {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .phone-field-option-code {
+    flex-shrink: 0;
+    color: var(--um-foreground-600);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .phone-field .phone-field-empty {
+    padding: 1rem 0.5rem;
+    text-align: center;
+    color: var(--um-foreground-600);
+  }
+
+  /* ── Help and announcements ──────────────── */
+
+  .phone-field-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .phone-field-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  .phone-field .phone-field-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .phone-field-input { font-size: max(1rem, 16px); }
+    .phone-field-search { min-block-size: 2.75rem; font-size: max(1rem, 16px); }
+    .phone-field .phone-field-control { min-block-size: 3.25rem; }
+    .phone-field-country, .phone-field-option { min-block-size: 2.75rem; }
+    .phone-field-input { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .phone-field-country { border: 1px solid ButtonText; }
+    .phone-field-option[data-active="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  }
+}

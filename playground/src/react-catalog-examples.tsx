@@ -8,11 +8,16 @@ import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
+import { TreeSelect } from '@umstack/react/tree-select'
 import { TreeView } from '@umstack/react/tree-view'
+import { TransferList } from '@umstack/react/transfer-list'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { MaskedInput } from '@umstack/react/masked-input'
+import { SignaturePad } from '@umstack/react/signature-pad'
+import { PhoneField } from '@umstack/react/phone-field'
+import { MoneyField } from '@umstack/react/money-field'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -20,6 +25,7 @@ import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
 import { BarChart, DonutChart, LineChart } from '@umstack/react/chart'
+import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -41,14 +47,24 @@ import {
   courses,
   courseTree,
   createArchiveLoader,
+  createGroupLoader,
+  defaultAudience,
+  facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
+import { signaturePadTexts } from './signature-pad-texts'
+import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -443,7 +459,128 @@ function MaskedInputDemo() {
         <button type="submit">{copy.save}</button>
         <button type="reset">{copy.reset}</button>
       </div>
-      <output aria-live="polite">{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</output>
+      <p role="status" style={{ margin: 0 }}>{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</p>
+    </form>
+  )
+}
+
+function SignaturePadDemo() {
+  const texts = signaturePadTexts()
+  const [value, setValue] = useState('')
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(texts.describe(new FormData(event.currentTarget).get('signature')))
+        }}
+        onReset={() => {
+          setValue('')
+          setSubmitted('')
+        }}
+      >
+        <SignaturePad
+          name="signature"
+          label={`${texts.label} (React)`}
+          description={texts.description}
+          labels={texts.labels}
+          required
+          value={value}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted || texts.describe(value)}</output>
+    </div>
+  )
+}
+
+function PhoneFieldDemo() {
+  const example = phoneExamples[getLocale()]
+  const [value, setValue] = useState('')
+  const [country, setCountry] = useState<string | undefined>('UA')
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(String(new FormData(event.currentTarget).get('phone')))
+        }}
+        onReset={() => {
+          setValue('')
+          setCountry('UA')
+          setSubmitted('')
+        }}
+      >
+        <PhoneField
+          name="phone"
+          label={`React: ${example.label}`}
+          description={example.description}
+          locale={example.locale}
+          labels={example.labels}
+          defaultCountry="UA"
+          value={value}
+          required
+          onValueChange={setValue}
+          onCountryChange={setCountry}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">{example.submit}</button>
+          <button type="reset">{example.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{country}: {value || '—'} · FormData: {submitted || '—'}</output>
+    </div>
+  )
+}
+
+function MoneyFieldDemo() {
+  const [example] = useState(moneyExample)
+  const [value, setValue] = useState(example.defaultPrice)
+  const [currency, setCurrency] = useState(example.defaultCurrency)
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <form
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '22rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultPrice)
+        setCurrency(example.defaultCurrency)
+        setSubmitted('')
+      }}
+    >
+      <MoneyField
+        name="price"
+        currencyName="currency"
+        label={`React: ${example.price}`}
+        description={example.priceHelp}
+        locale={example.locale}
+        labels={example.labels}
+        currencies={example.currencies}
+        value={value}
+        currency={currency}
+        required
+        onValueChange={setValue}
+        onCurrencyChange={setCurrency}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{submitted || example.describe(value, currency)}</p>
     </form>
   )
 }
@@ -501,6 +638,82 @@ function MultiAutocompleteDemo() {
         onSelectionChange={setSelected}
       />
       <output aria-live="polite">Selected cities: {selected.join(', ') || 'none'}</output>
+    </div>
+  )
+}
+
+function TransferListDemo() {
+  const [{ students, enrolled, labels, text }] = useState(transferListExample)
+  const [value, setValue] = useState(enrolled)
+  const [saved, setSaved] = useState('')
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSaved(`${text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`)
+      }}
+      onReset={() => {
+        setValue(enrolled)
+        setSaved('')
+      }}
+    >
+      <TransferList
+        label={`React: ${text.students}`}
+        name="students"
+        items={students}
+        labels={labels}
+        required
+        reorderable
+        value={value}
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{text.save}</button>
+        <button type="reset">{text.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{saved}</p>
+    </form>
+  )
+}
+
+function TreeSelectDemo() {
+  const [selected, setSelected] = useState<string[]>(defaultAudience)
+  const [submitted, setSubmitted] = useState('Not submitted yet')
+  const [loadChildren] = useState(createGroupLoader)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(`Submitted: ${new FormData(event.currentTarget).getAll('audience').join(', ')}`)
+        }}
+        onReset={() => {
+          setSelected(defaultAudience)
+          setSubmitted('Reset')
+        }}
+      >
+        <TreeSelect
+          name="audience"
+          label="React course audience"
+          items={facultyTree}
+          selectionMode="multiple"
+          searchable
+          clearable
+          required
+          selectedKeys={selected}
+          loadChildren={loadChildren}
+          onSelectionChange={setSelected}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit audience</button>
+          <button type="reset">Reset audience</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {selected.join(', ') || 'empty'}; {submitted}</output>
     </div>
   )
 }
@@ -595,6 +808,43 @@ function CommandPaletteDemo() {
         onAction={(_, item) => setStatus(`Ran: ${item.label}`)}
       />
       <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+const reactTourSteps = tourSteps('react')
+
+function ProductTourDemo() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('Not seen yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Start the React tour</button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <input id="tour-react-search" type="search" aria-label="Search React courses" />
+        <button type="button" id="tour-react-filter">Filter</button>
+        <button type="button" id="tour-react-create">New course</button>
+      </div>
+      <ProductTour
+        steps={reactTourSteps}
+        version="2026-12"
+        open={open}
+        onOpenChange={setOpen}
+        onEnd={({ reason, version }) => setStatus(`Seen version ${version} (${reason})`)}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function FeatureHintDemo() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div>
+      <button type="button" id="hint-react" onClick={() => setOpen(true)}>Export from React</button>
+      <FeatureHint {...exportHint} target="#hint-react" open={open} onOpenChange={setOpen} />
     </div>
   )
 }
@@ -718,17 +968,24 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar': return <CalendarDemo />
     case 'color-picker': return <ColorPickerDemo />
     case 'masked-input': return <MaskedInputDemo />
+    case 'signature-pad': return <SignaturePadDemo />
+    case 'phone-field': return <PhoneFieldDemo />
+    case 'money-field': return <MoneyFieldDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />
     case 'pagination': return <PaginationDemo />
     case 'command-palette': return <CommandPaletteDemo />
+    case 'tree-select': return <TreeSelectDemo />
     case 'tree-view': return <TreeViewDemo />
+    case 'transfer-list': return <TransferListDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'line-chart': return <LineChart {...enrollment} />
     case 'bar-chart': return <BarChart {...revenue} />
     case 'donut-chart': return <DonutChart {...workload} />
+    case 'product-tour': return <ProductTourDemo />
+    case 'feature-hint': return <FeatureHintDemo />
   }
 }
 

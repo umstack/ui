@@ -178,8 +178,9 @@ export async function measurePackages(targets) {
   return sizes
 }
 
-/** The files that implement an entry: itself, or what it re-exports when it is only a facade. */
-function homeModules({ entry, modules, imports }) {
+/** The files that implement an entry: itself, or what it re-exports from its own package when it is only a facade. */
+function homeModules({ target, entry, modules, imports }) {
   if (modules.has(entry.file)) return [entry.file]
-  return (imports.get(entry.file) ?? []).filter(id => modules.has(id))
+  const own = fileURLToPath(target.directory)
+  return (imports.get(entry.file) ?? []).filter(id => modules.has(id) && id.startsWith(own))
 }

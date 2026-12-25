@@ -1,6 +1,9 @@
 const cityItems = "[{ value: 'kyiv', label: 'Kyiv' }, { value: 'lviv', label: 'Lviv' }]"
 const cityJson = '[{"value":"kyiv","label":"Kyiv"},{"value":"lviv","label":"Lviv"}]'
 
+const studentItems = "[{ value: 'anna', label: 'Anna' }, { value: 'bohdan', label: 'Bohdan' }, { value: 'clara', label: 'Clara', disabled: true }]"
+const studentJson = '[{"value":"anna","label":"Anna"},{"value":"bohdan","label":"Bohdan"},{"value":"clara","label":"Clara","disabled":true}]'
+
 export const examples = [
   {
     components: ['input'],
@@ -108,6 +111,46 @@ export const examples = [
 <MaskedInput mask="iban" label="IBAN" name="account" description="29 символів, з UA або без"></MaskedInput>
 <MaskedInput mask="date" label="Дата народження" name="birthDate" placeholder="ДД.ММ.РРРР"></MaskedInput>
 <MaskedInput mask="@@ ######" label="Серія та номер паспорта" name="passport"></MaskedInput>`,
+  },
+  {
+    components: ['signature-pad'],
+    notes: 'Give the field a visible label and a form name. The form submits one SVG document for a drawn or a typed signature. Keep the text field: it is the equal way to sign for people who cannot draw. The result is a picture, not a qualified electronic signature, so do not use it where the law asks for one.',
+    markup: '<SignaturePad label="Parent signature" name="signature" description="Draw or type your name." required></SignaturePad>',
+  },
+  {
+    components: ['transfer-list'],
+    notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
+    markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required
+  items={${studentItems}}></TransferList>`,
+    variants: {
+      web: `<TransferList label="Course students" name="students" defaultValue='["anna"]' reorderable required
+  items='${studentJson}'></TransferList>`,
+    },
+  },
+  {
+    components: ['tree-select'],
+    notes: 'Give the field a visible label and every item a value that is unique in the whole tree. With several choices, the form receives the highest fully ticked items: a ticked faculty is submitted as the faculty and not as its groups, so the server has to expand it. Set hasChildren and loadChildren to fetch a branch when it opens. See the [tree select contract](../tree-select.md).',
+    markup: `<TreeSelect label="Audience" name="audience" selectionMode="multiple" searchable required
+  items={[{ value: 'science', label: 'Science', children: [{ value: 'math', label: 'Mathematics' }] }]}></TreeSelect>`,
+    variants: {
+      web: `<TreeSelect label="Audience" name="audience" selection-mode="multiple" searchable required
+  items='[{"value":"science","label":"Science","children":[{"value":"math","label":"Mathematics"}]}]'></TreeSelect>`,
+    },
+  },
+  {
+    components: ['phone-field'],
+    notes: 'Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country, and pass `locale` and translated labels when the page is not in English. The built-in check covers only the number of digits, so verify the number on the server.',
+    markup: '<PhoneField label="Contact phone" name="phone" defaultCountry="UA" required></PhoneField>',
+  },
+  {
+    components: ['money-field'],
+    notes: 'Set the locale of the page and the currency, or a list of currencies to choose from. The value and the form entry are an exact decimal string such as 1234.50. Send that string to the server, or convert it with toMinorUnits from @umstack/core; never parse it into a floating point number to calculate. Limits are decimal strings in the current currency, so update them when the currency changes. Amounts below zero need allowNegative or a negative min.',
+    markup: `<MoneyField label="Course price" name="price" currencyName="currency" locale="uk-UA"
+  currencies={['UAH', 'USD', 'EUR']} defaultValue="1234.50" min="0.01" required></MoneyField>`,
+    variants: {
+      web: `<MoneyField label="Course price" name="price" currencyName="currency" locale="uk-UA"
+  currencies="UAH USD EUR" defaultValue="1234.50" min="0.01" required></MoneyField>`,
+    },
   },
   {
     components: ['date-input'],

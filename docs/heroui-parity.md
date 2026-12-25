@@ -81,10 +81,16 @@ Shared surface already present in Umstack and HeroUI:
 Names present only in Umstack relative to that local reference:
 - `alert-dialog`
 - `command-palette`
+- `money-field`
+- `phone-field`
 - `carousel` (exported by all seven adapters; [contract](components/carousel.md))
+- `product-tour`, `feature-hint` (exported by all seven adapters; [contract](components/product-tour.md))
 - `progress-circle`
+- `signature-pad`
 - `textarea`
 - `toggle-button`
+- `transfer-list`
+- `tree-select`
 - `tree-view`
 - `upload`
 - `line-chart`, `bar-chart`, `donut-chart` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
@@ -372,6 +378,10 @@ Modal, Drawer, and AlertDialog now use the shared native lifecycle in all seven 
 
 HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters. It covers keyboard navigation, expansion, single and multiple selection, disabled items, and children loaded on demand. Drag and drop, checkbox selection that includes children, and virtualization are not implemented. See the [tree view contract](components/tree-view.md) and the [decision](decisions/2026-12-24-tree-view.md).
 
+### TreeSelect
+
+HeroUI v2 has no tree select, so this is an Umstack addition in all seven adapters: one or several choices from a TreeView in a popover, with search, branches loaded on demand, and form support. Not implemented: chips for the choices, a limit to items without children, server search, and virtualization. See the [contract](components/tree-select.md) and [decision](decisions/2026-12-25-tree-select.md).
+
 ### ColorPicker
 
 Added in every adapter as one field built on the native color input, with typed values, optional opacity, and swatches. It is not a port of HeroUI's compound color components: a custom color area, channel sliders, and channel fields are deliberately absent. See the [contract](components/color-picker.md) and [decision](decisions/2026-12-24-color-picker.md).
@@ -379,3 +389,19 @@ Added in every adapter as one field built on the native color input, with typed 
 ### MaskedInput
 
 HeroUI v2 has no input mask, so this is an Umstack addition in every adapter. It shares the Input styles and has no clear button or start and end content. See the [contract](components/masked-input.md) and [decision](decisions/2026-12-25-masked-input.md).
+
+### SignaturePad
+
+HeroUI has no signature field, so this is an Umstack addition in all seven adapters. See the [contract](components/signature-pad.md) and [decision](decisions/2026-12-25-signature-pad.md).
+
+## TransferList — 2026-12-25
+
+HeroUI has no transfer list, so this is an Umstack addition in all seven adapters. It covers search, select all shown, moving by button and keyboard, ordering, disabled items, and forms. Drag and drop, virtualization, and custom item content are left out. See the [contract](components/transfer-list.md) and [decision](decisions/2026-12-25-transfer-list.md).
+
+### PhoneField
+
+HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapters. It covers a searchable country list, formatting while typing, pasted international numbers, and one international form value. Checking that a number really exists is left to an optional `validate` function. See the [contract](components/phone-field.md) and [decision](decisions/2026-12-25-phone-field.md).
+
+### MoneyField
+
+Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).

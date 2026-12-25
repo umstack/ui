@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // Report code nothing uses, not a needless `export` keyword.
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": [
+        ".claude/hooks/*.mjs",
+        "scripts/*.mjs",
+        "scripts/bench/*.{mjs,bench.tsx}",
+        "scripts/bench/vitest.config.ts",
+        // An entry, not a Playwright config: it refuses to load outside its container.
+        "playwright.visual.config.ts",
+        "e2e/visual/*.visual.ts"
+      ],
+      "ignoreDependencies": [
+        // scripts/rehearse-publish.mjs starts it by path.
+        "verdaccio",
+        // scripts/check-package-types.mjs starts `attw` by path.
+        "@arethetypeswrong/cli",
+        // scripts/bench runs with the Vitest installed in packages/remix.
+        "vitest",
+        // tsconfig.base.json names the JSX runtime; each package installs its own.
+        "@remix-run/component"
+      ]
+    },
+    "packages/cli": {
+      // Input and expected output of the migrations, compared as text.
+      "ignore": ["tests/fixtures/**"]
+    },
+    "packages/svelte": {
+      "entry": ["benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"]
+    },
+    "packages/vue": {
+      "entry": ["benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"]
+    },
+    "playground": {
+      "entry": [
+        // Loaded through Vite by path from the tests.
+        "tests/fixtures/*.ts",
+        // Scene page of the visual tests. main.tsx finds the scenes with `import.meta.glob`.
+        "visual/main.tsx",
+        "visual/scenes/*.tsx"
+      ],
+      "vite": {
+        "config": ["vite.config.ts", "visual/vite.config.ts"]
+      }
+    }
+  }
+}

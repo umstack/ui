@@ -15,6 +15,9 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Checkbox, CheckboxGroup, Radio, RadioGroup, Switch | Native checkbox/radio inputs; `fieldset`/`legend` for CheckboxGroup. Radio/Switch containers provide grouping and styling. |
 | ColorPicker | Native color input for the popup, plus a text input, optional `input type="range"` for opacity, and swatch buttons with `aria-pressed`. See [ColorPicker](color-picker.md). |
 | MaskedInput | Native text input that the browser edits first, plus a hidden input with the raw value. See [MaskedInput](masked-input.md). |
+| SignaturePad | `button` for undo and clear, and a text input that is the equal alternative to drawing. The pad is an SVG image with pointer events, because HTML has no drawing control. See [SignaturePad](signature-pad.md). |
+| PhoneField | `input type="tel"` for the number, a `button` that opens a popover with a search input (`role="combobox"`) and a listbox of countries, and a hidden input with the international number. See [PhoneField](phone-field.md). |
+| MoneyField | Text input with `inputmode="decimal"`, a native `select` when the currency can change, and step buttons. `input type="number"` cannot show grouping or a currency's decimal places. See [MoneyField](money-field.md). |
 | Slider | `input type="range"`; do not replace its native keyboard behavior with an ARIA slider. |
 | Select | **Changed:** visible `select`/`option` in all seven adapters, replacing simulated combobox/listbox pickers and hidden form surrogates. |
 | Autocomplete, MultiAutocomplete | Native text input plus ARIA listbox and native selected-value form fields. Keep the custom suggestion layer: filtering, async results and removable multiple selections exceed the single-choice Select contract. |
@@ -23,13 +26,16 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Form | Native `form`. |
 | Modal, Drawer, AlertDialog | Native `dialog` and shared lifecycle/controller. `alertdialog` adds semantics without replacing modal behavior. |
 | CommandPalette | Native `dialog` with the shared controller, a native text input as the combobox, and an ARIA listbox. No native element offers a searchable, grouped list of actions. |
+| ProductTour, FeatureHint | Native Popover API in manual mode with native buttons. The tour card is a non-modal ARIA dialog, because native `dialog` offers no top layer without making the page inert. |
 | Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. Vue and Svelte also use `<details name>` for single selection. |
 | Popover, Tooltip, Dropdown | Native Popover API and native invoker where appropriate. Tooltip retains hover/focus timing and accessible description association. |
 | DropdownItem | **Changed:** native `button type="button"` with real disabled behavior. Content is a label/icon, not another interactive control. |
 | Menu, MenuItem, MenuSection | ARIA composite: preserve its explicit contract for embedded interactive descendants. Wrapping the whole item in a button would create invalid nested controls. |
 | MenuDivider, Divider | **Changed:** MenuDivider uses `hr` across adapters; Divider already does. |
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
+| TreeSelect | A button with the `combobox` role opens a native popover with a TreeView. A hidden native `select` carries the form value and browser validation. See [TreeSelect](tree-select.md). |
 | TreeView | ARIA composite: HTML has no tree with selection and levels. Use `details` or SidebarNav for a plain disclosure list. |
+| TransferList | Native search inputs, checkboxes and buttons around two multi-select ARIA listboxes. `select multiple` cannot be used by touch in the same way, show descriptions, or keep a disabled option readable. See [TransferList](transfer-list.md). |
 | Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |
 | Table, TableHeader, TableBody, TableRow, TableColumn, TableCell, TableFooter | Native table structure, with layout containers only outside the table. |
 | Navbar, NavbarBrand, NavbarContent, NavbarItem, NavbarMenu, NavbarMenuToggle | Semantic page/header containers and native toggle buttons; retain links supplied as content. |

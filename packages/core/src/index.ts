@@ -1,6 +1,27 @@
+export { TransferListController, TransferListState } from './transfer-list.js'
+export type {
+  TransferListAction,
+  TransferListActionView,
+  TransferListBinding,
+  TransferListItem,
+  TransferListLabels,
+  TransferListOptions,
+  TransferListPanel,
+  TransferListRow,
+  TransferListSide,
+  TransferListView,
+} from './transfer-list.js'
 export { parseColor, formatColor } from './color.js'
 export type { RgbaColor } from './color.js'
 export { ColorPickerState, connectColorPicker, syncColorPicker } from './color-picker.js'
+export type {
+  PhoneFieldBinding,
+  PhoneFieldCountry,
+  PhoneFieldEntry,
+  PhoneFieldLabels,
+  PhoneFieldOptions,
+  PhoneFieldView,
+} from './phone-field.js'
 export type {
   ColorPickerBinding,
   ColorPickerLabels,
@@ -15,6 +36,30 @@ export { InputMaskController } from './input-mask-controller.js'
 export type { InputMaskBinding, InputMaskOptions } from './input-mask-controller.js'
 export { maskedInputView } from './masked-input.js'
 export type { MaskedInputOptions, MaskedInputView } from './masked-input.js'
+export { formatSignature, parseSignature, signatureHeight, SignatureStroke, signatureToPng, signatureWidth } from './signature.js'
+export type { Signature, SignaturePngOptions } from './signature.js'
+export { connectSignaturePad, SignaturePadState, syncSignaturePad } from './signature-pad.js'
+export type {
+  SignaturePadBinding,
+  SignaturePadLabels,
+  SignaturePadOptions,
+  SignaturePadVariant,
+  SignaturePadView,
+} from './signature-pad.js'
+export { formatPhoneNumber, parsePhoneNumber } from './phone.js'
+export type { PhoneNumber } from './phone.js'
+export { PhoneFieldState, connectPhoneField, syncPhoneField } from './phone-field.js'
+export { compareDecimals, currencyDigits, formatMoney, fromMinorUnits, normalizeMoney, parseMoney, toMinorUnits } from './money.js'
+export type { ParsedMoney, ParseMoneyOptions } from './money.js'
+export { connectMoneyField, MoneyFieldState, syncMoneyField } from './money-field.js'
+export type {
+  MoneyFieldBinding,
+  MoneyFieldChange,
+  MoneyFieldCurrencyOption,
+  MoneyFieldLabels,
+  MoneyFieldOptions,
+  MoneyFieldView,
+} from './money-field.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'
@@ -48,6 +93,8 @@ export { CollectionState, CollectionTypeahead, CollectionController } from './co
 export type { CollectionItem, CollectionOptions } from './collection.js'
 export { TreeState, TreeController } from './tree.js'
 export type { TreeItem, TreeOptions, TreeRow, TreeRowKind } from './tree.js'
+export { TreeSelectState, TreeSelectController } from './tree-select.js'
+export type { TreeSelectBinding, TreeSelectLabels, TreeSelectOptions, TreeSelectView } from './tree-select.js'
 export { CheckboxGroupState } from './checkbox-group.js'
 export type { CheckboxGroupOptions, CheckboxGroupConfiguration, CheckboxGroupSnapshot, CheckboxGroupBinding } from './checkbox-group.js'
 export { clampPage, pageCount, paginationItems, paginationTarget, paginationKeyTarget, paginationControls } from './pagination.js'
@@ -195,3 +242,20 @@ export type {
 } from './chart.js'
 export { ChartController, initialChartState } from './chart-controller.js'
 export type { ChartState } from './chart-controller.js'
+
+export {
+  ProductTourController,
+  ProductTourState,
+  featureHintTour,
+  featureHintView,
+  productTourView,
+} from './product-tour.js'
+export type {
+  FeatureHintOptions,
+  ProductTourOptions,
+  ProductTourView,
+  TourEndDetails,
+  TourEndReason,
+  TourStep,
+  TourTarget,
+} from './product-tour.js'

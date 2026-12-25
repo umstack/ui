@@ -1,21 +1,10 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { JSDOM } from 'jsdom'
+import { installPage } from './support/page-dom.mjs'
 import './support/source-modules.mjs'
 
 // The real page with the built @umstack/web elements. jsdom does no layout and applies no stylesheet.
-const { window } = new JSDOM('<!doctype html><html lang="en"><body><main></main></body></html>', {
-  url: 'http://localhost:3000/#theme-builder', pretendToBeVisual: true,
-})
-for (const name of Object.getOwnPropertyNames(window)) {
-  if (!(name in globalThis) || ['Event', 'CustomEvent', 'EventTarget', 'AbortController', 'AbortSignal'].includes(name)) {
-    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: window[name] })
-  }
-}
-Object.defineProperty(globalThis, 'navigator', { configurable: true, value: window.navigator })
-Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: window.localStorage })
-globalThis.window = window
-globalThis.document = window.document
+installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 'http://localhost:3000/#theme-builder')
 
 const { renderThemeBuilder } = await import('../src/views/theme-builder.ts')
 const main = document.querySelector('main')
