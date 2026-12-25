@@ -135,7 +135,10 @@ export class DictationController {
   private readonly ctor: SpeechRecognitionConstructorLike | null
   private recognition: SpeechRecognitionLike | null = null
   private probe = 0
+  /** Where the next recording would be processed. */
   private processingLocation: DictationProcessingLocation
+  /** Where the current recording is processed; a later check must not change it. */
+  private recordingLocation: DictationProcessingLocation = 'unknown'
   private status: DictationStatus
   private transcript = ''
   private interimTranscript = ''
@@ -192,13 +195,14 @@ export class DictationController {
 
   private buildSnapshot(): DictationSnapshot {
     const supported = this.ctor !== null
-    const onDevice = this.processingLocation === 'on-device'
+    const processingLocation = this.recognition ? this.recordingLocation : this.processingLocation
+    const onDevice = processingLocation === 'on-device'
     const requiresDisclosure = supported && !onDevice
     return {
       supported,
       status: supported ? this.status : 'unavailable',
       listening: this.status === 'listening',
-      processingLocation: this.processingLocation,
+      processingLocation,
       onDevice,
       requiresDisclosure,
       disclosureAcknowledged: this.disclosureAcknowledged,
@@ -225,6 +229,7 @@ export class DictationController {
     this.onDisclosureRequired = options.onDisclosureRequired
     this.onError = options.onError
     if (this.disposed) return
+    if (this.onDeviceOnly) this.abortCloudRecording()
     if (langChanged) this.changeLang(options.lang)
     if (disclosureChanged && options.disclosureAcknowledged) this.acknowledgeDisclosure()
     else if (disclosureChanged) this.revokeDisclosure()
@@ -253,11 +258,13 @@ export class DictationController {
   revokeDisclosure(): void {
     if (this.disposed) return
     this.disclosureAcknowledged = false
-    if (this.status === 'listening' && this.processingLocation !== 'on-device') {
-      this.abort()
-    } else {
-      this.emit()
-    }
+    if (!this.abortCloudRecording()) this.emit()
+  }
+
+  private abortCloudRecording(): boolean {
+    if (!this.recognition || this.recordingLocation === 'on-device') return false
+    this.abort()
+    return true
   }
 
   getSnapshot(): DictationSnapshot {
@@ -283,6 +290,8 @@ export class DictationController {
       this.disclosureAcknowledged = true
     }
 
+    if (this.status === 'listening') return true
+
     const onDevice = this.processingLocation === 'on-device'
     if (this.onDeviceOnly && !onDevice) {
       this.status = 'unavailable'
@@ -300,8 +309,6 @@ export class DictationController {
       this.onDisclosureRequired?.(this.processingLocation)
       return false
     }
-
-    if (this.status === 'listening') return true
 
     if (typeof navigator !== 'undefined' && navigator.userActivation?.isActive === false) {
       this.status = 'error'
@@ -322,6 +329,7 @@ export class DictationController {
       if (onDevice) recognition.processLocally = true
 
       this.recognition = recognition
+      this.recordingLocation = this.processingLocation
       this.error = null
       this.interimTranscript = ''
 

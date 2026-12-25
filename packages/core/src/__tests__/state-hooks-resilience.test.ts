@@ -748,6 +748,44 @@ describe('dictation (648)', () => {
     dictation.dispose()
   })
 
+  it('describes the running recording, not a later device check, and stops it when consent is withdrawn', async () => {
+    let answer: (value: string) => void = () => {}
+    availability = () => new Promise((resolve) => { answer = resolve })
+    const dictation = createDictation({ lang: 'uk-UA', disclosureAcknowledged: true })
+    dictation.start()
+    answer('available')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(dictation.getSnapshot()).toMatchObject({ listening: true, onDevice: false, processingLocation: 'cloud' })
+
+    dictation.revokeDisclosure()
+    expect(recorders[0]!.aborted).toBe(true)
+    expect(dictation.getSnapshot()).toMatchObject({ listening: false, onDevice: true })
+
+    dictation.start()
+    dictation.setLang('en-US')
+    dictation.setOptions({ disclosureAcknowledged: false })
+    expect(dictation.getSnapshot()).toMatchObject({ listening: true, onDevice: true })
+    expect(dictation.start()).toBe(true)
+    expect(dictation.getSnapshot().listening).toBe(true)
+    dictation.revokeDisclosure()
+    expect(recorders[1]!.aborted).toBe(false)
+    dictation.dispose()
+  })
+
+  it('stops a cloud recording that is still finishing or that the application no longer allows', () => {
+    const dictation = createDictation({ disclosureAcknowledged: true })
+    dictation.start()
+    dictation.stop()
+    dictation.revokeDisclosure()
+    expect(recorders[0]!.aborted).toBe(true)
+
+    dictation.acknowledgeDisclosure()
+    dictation.start()
+    dictation.setOptions({ disclosureAcknowledged: true, onDeviceOnly: true })
+    expect(recorders[1]!.aborted).toBe(true)
+    dictation.dispose()
+  })
+
   it('keeps the given consent when unchanged options are applied again', () => {
     const dictation = createDictation({ disclosureAcknowledged: false })
     dictation.acknowledgeDisclosure()
