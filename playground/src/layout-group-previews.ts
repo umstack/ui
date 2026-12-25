@@ -290,10 +290,10 @@ export function headingPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section('Semantic level decoupled from visual size', `
       <div style="inline-size:100%;display:grid;gap:0.75rem">
-        <um-heading level="1" size="lg">h1 element styled compact (size=&quot;lg&quot;)</um-heading>
+        <um-heading level="2" size="lg">h2 element styled compact (size=&quot;lg&quot;)</um-heading>
         <um-heading level="3" size="3xl">h3 element styled large (size=&quot;3xl&quot;)</um-heading>
-        <um-heading level="2">h2 element with default scale (2xl)</um-heading>
         <um-heading level="4" size="md" tone="muted">h4 element with muted tone (size=&quot;md&quot;)</um-heading>
+        <um-heading level="2">h2 element with default scale (2xl)</um-heading>
       </div>
     `),
     section('Ukrainian heading with balanced wrapping', `

@@ -125,13 +125,15 @@ test('auditLabelInName compares a field with its visible label and ignores the v
   host.innerHTML = `
     <label for="course">Course name</label><input id="course" aria-label="Title">
     <label for="year">Year</label><select id="year"><option>First year</option></select>
+    <label>Card radius: <select aria-label="Card radius"><option>none</option><option>small</option></select></label>
+    <label>--um-variant: <select aria-label="Parent variant"><option>flat</option></select></label>
     <input type="submit" value="Save" aria-label="Send">
     <button type="button" role="combobox" aria-label="Group">Choose a group</button>`
   document.body.append(host)
   try {
     assert.deepEqual(
       auditLabelInName(host).violations.map(item => [item.visibleText, item.accessibleName]),
-      [['Course name', 'Title'], ['Save', 'Send']],
+      [['Course name', 'Title'], ['--um-variant:', 'Parent variant'], ['Save', 'Send']],
     )
   } finally {
     host.remove()

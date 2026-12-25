@@ -119,7 +119,7 @@ function textFromIdRefs(root: Document | Element, ids: string | null): string {
 }
 
 /** Extract visible text presented on screen, excluding screen-reader-only and hidden nodes. */
-export function extractVisibleText(element: Element): string {
+export function extractVisibleText(element: Element, skip?: Element): string {
   const parts: string[] = []
   const walk = (node: Node) => {
     if (node.nodeType === 3) {
@@ -127,7 +127,7 @@ export function extractVisibleText(element: Element): string {
       if (value.trim()) parts.push(value)
       return
     }
-    if (node.nodeType !== 1) return
+    if (node.nodeType !== 1 || node === skip) return
     const child = node as Element
     const tag = child.tagName.toLowerCase()
     if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') return
@@ -138,12 +138,12 @@ export function extractVisibleText(element: Element): string {
   return parts.join(' ').replace(/\s+/g, ' ').trim()
 }
 
-/** The text a person sees as the name of a field: its caption when it is a button, otherwise its labels. */
+/** The text a person sees as the name of a field: its caption when it is a button, otherwise its labels without the field itself. */
 function visibleLabelText(field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string {
   if (['button', 'submit', 'reset'].includes(field.type)) return field.value.trim()
   return Array.from(field.labels ?? [])
     .filter(label => !isVisuallyHiddenClass(label))
-    .map(label => extractVisibleText(label))
+    .map(label => extractVisibleText(label, field))
     .filter(Boolean)
     .join(' ')
 }

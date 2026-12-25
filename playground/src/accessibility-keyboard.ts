@@ -51,6 +51,11 @@ const staticFeedback = nonInteractive(
   'Показує перебіг або очікування й ніколи не отримує фокус.',
 )
 
+const tokensOnly = nonInteractive(
+  'Named values for styles. They take no focus and handle no keys.',
+  'Іменовані значення для стилів. Вони не отримують фокус і не обробляють клавіш.',
+)
+
 const tab = (action: string, actionUk: string) => browser(['Tab'], action, actionUk)
 const press = (action: string, actionUk: string) => browser(['Enter', 'Space'], action, actionUk)
 const follow = browser(['Enter'], 'Open the focused link.', 'Відкрити посилання у фокусі.')
@@ -295,6 +300,12 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     step,
     submit,
   ),
+  'natural-date-input': keys(
+    tab('Move between the field and its buttons.', 'Переходити між полем та його кнопками.'),
+    own(['Enter'], 'Accept the understood date. With nothing to accept, the browser submits the form.', 'Прийняти розпізнану дату. Якщо приймати нічого, браузер надсилає форму.'),
+    own(['Escape'], 'Drop the typed text and return to the accepted date.', 'Відкинути введений текст і повернути прийняту дату.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  ),
   'date-input': rtlKeys(
     own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next part of the date.', 'Перейти до попередньої або наступної частини дати.'),
     own(['ArrowUp', 'ArrowDown'], 'Raise or lower the focused part.', 'Збільшити або зменшити частину у фокусі.'),
@@ -428,6 +439,21 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   'line-chart': seriesChart,
   'bar-chart': seriesChart,
   'donut-chart': seriesChart,
+  'area-chart': seriesChart,
+  'combo-chart': seriesChart,
+  'small-multiples': described(
+    'Each small chart is its own slider. It is always drawn from left to right, so the arrows never reverse.',
+    'Кожен малий графік — окремий повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',
+    keys(
+      tab('Move to the next small chart.', 'Перейти до наступного малого графіка.'),
+      ...seriesChart.bindings.slice(1),
+    ),
+  ),
+  'chart-colorblind': seriesChart,
+  icons: nonInteractive(
+    'An icon is a picture. It takes no focus and handles no keys. The button or link around it does.',
+    'Іконка — це зображення. Вона не отримує фокус і не обробляє клавіш. Це робить кнопка чи посилання навколо неї.',
+  ),
   'chat-message': keys(
     tab('Move between the links and buttons of the messages.', 'Переходити між посиланнями та кнопками повідомлень.'),
     press('Open the focused link or activate the focused button.', 'Відкрити посилання або натиснути кнопку у фокусі.'),
@@ -573,7 +599,83 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     own(['Tab'], 'Close the menu and move on.', 'Закрити меню й перейти далі.', 'menu'),
   ),
 
+  // ── Layout ──
+  density: described(
+    'Density only changes sizes and has no keys. The tabs of this demo use the keys listed here.',
+    'Щільність змінює лише розміри й не має клавіш. Вкладки цієї демонстрації використовують описані тут клавіші.',
+    rtlKeys(
+      tab('Move between the controls.', 'Переходити між елементами керування.'),
+      press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+      own(['ArrowLeft', 'ArrowRight', 'Home', 'End'], 'Move between the tabs and open the focused one.', 'Переходити між вкладками й відкривати вкладку у фокусі.'),
+    ),
+  ),
+  'motion-tokens': tokensOnly,
+  'native-tokens': tokensOnly,
+  'email-styles': nonInteractive(
+    'Styles for an email. They handle no keys. The links in the email use the keys of the mail program.',
+    'Стилі для листа. Вони не обробляють клавіш. Посилання в листі використовують клавіші поштової програми.',
+  ),
+  'overflow-list': keys(
+    tab('Move between the visible items and the “+N” button.', 'Переходити між видимими елементами та кнопкою «+N».'),
+    press('Choose an item, or open and close the menu from its button.', 'Вибрати елемент або відкрити чи закрити меню його кнопкою.'),
+    own(['ArrowDown', 'ArrowUp'], 'Open the menu on its first or last item.', 'Відкрити меню на першому або останньому пункті.', 'button'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous item and wrap around at the ends.', 'Перейти до наступного або попереднього пункту, з переходом по колу.', 'menu'),
+    own(['Home', 'End'], 'Move to the first or last item.', 'Перейти до першого або останнього пункту.', 'menu'),
+    own(['Escape'], 'Close the menu and return to its button.', 'Закрити меню й повернутися до його кнопки.', 'menu'),
+    own(['Tab'], 'Close the menu and move on.', 'Закрити меню й перейти далі.', 'menu'),
+  ),
+  'container-visibility': nonInteractive(
+    'Handles no keys. Controls in hidden content cannot take focus.',
+    'Не обробляє клавіш. Елементи в прихованому вмісті не отримують фокус.',
+  ),
+  'sticky-section': described(
+    'Handles no keys. The focused control scrolls clear of the header and footer bars.',
+    'Не обробляє клавіш. Елемент у фокусі прокручується так, щоб панелі зверху та знизу його не закривали.',
+    keys(tab('Move between the controls of the section.', 'Переходити між елементами керування розділу.')),
+  ),
+  masonry: staticLayout,
+  'split-tabs': described(
+    'On a narrow container the two sides are tabs. On a wide one both are visible and there are no tab keys.',
+    'У вузькому контейнері дві сторони — це вкладки. У широкому видно обидві, і клавіш вкладок немає.',
+    rtlKeys(
+      tab('Move focus to the open tab, then into its side.', 'Перейти до відкритої вкладки, а потім до її вмісту.'),
+      own(['ArrowLeft', 'ArrowRight'], 'Open the other side.', 'Відкрити іншу сторону.'),
+      own(['Home', 'End'], 'Open the first or the second side.', 'Відкрити першу або другу сторону.'),
+    ),
+  ),
+  'snap-row': rtlKeys(
+    tab('Move between the row, its cards and its buttons.', 'Переходити між рядком, його картками та кнопками.'),
+    own(['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown'], 'Move to the previous or next card while the row has focus.', 'Перейти до попередньої або наступної картки, коли рядок у фокусі.'),
+    own(['Home', 'End'], 'Move to the first or last card.', 'Перейти до першої або останньої картки.'),
+    press('Go to a card with the focused button.', 'Перейти до картки кнопкою у фокусі.'),
+  ),
+  'auto-hide-header': described(
+    'Handles no keys. A hidden header comes back when focus enters it.',
+    'Не обробляє клавіш. Прихована шапка повертається, коли в неї входить фокус.',
+    keys(tab('Move into the header and show it.', 'Перейти до шапки й показати її.')),
+  ),
+  text: staticDisplay,
+  heading: staticDisplay,
+  'visually-hidden': described(
+    'Handles no keys. Focusable hidden content, such as a skip link, appears while it has focus.',
+    'Не обробляє клавіш. Прихований вміст, який може отримати фокус, як-от посилання для пропуску, з’являється у фокусі.',
+    keys(tab('Move to the hidden link and show it.', 'Перейти до прихованого посилання й показати його.'), follow),
+  ),
+
   // ── Hooks ──
+  languages: described(
+    'The helpers have no keys. The search field of this demo is an Autocomplete and uses the keys listed here.',
+    'Ці функції не мають клавіш. Поле пошуку в цій демонстрації — Autocomplete, воно використовує описані тут клавіші.',
+    keys(...suggestions),
+  ),
+  'browser-features': described(
+    'The demos use native controls and handle no keys themselves.',
+    'Демонстрації використовують стандартні елементи й самі не обробляють клавіш.',
+    keys(
+      tab('Move between the controls.', 'Переходити між елементами керування.'),
+      press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+    ),
+  ),
   hooks: described(
     'Hooks have no keys of their own. This demo registers one shortcut with the hotkey hook.',
     'Хуки не мають власних клавіш. Ця демонстрація реєструє одне скорочення через хук гарячих клавіш.',

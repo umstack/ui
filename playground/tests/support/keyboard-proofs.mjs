@@ -327,6 +327,25 @@ export const keyboardProofs = {
     await keys.sets('tree:Enter', item(), state, 'false')
   },
 
+  async 'natural-date-input'(keys) {
+    const form = keys.one('#ndi-form')
+    const input = keys.one('.natural-date-input-field', form)
+    const value = () => new FormData(form).get('deadline')
+    const start = value()
+    const typed = '2026-01-15'
+    const type = async () => {
+      input.focus()
+      input.value = typed
+      input.dispatchEvent(new window.InputEvent('input', { bubbles: true, data: typed, inputType: 'insertText' }))
+      await settle()
+    }
+    await type()
+    await keys.sets('Escape', input, () => input.value === typed, false)
+    assert.equal(value(), start, 'Escape keeps the accepted date')
+    await type()
+    await keys.sets('Enter', input, value, typed)
+  },
+
   async 'phone-field'(keys) {
     const button = keys.one('.phone-field-country')
     const popup = keys.one('.phone-field-popup')
@@ -459,6 +478,10 @@ export const keyboardProofs = {
   'line-chart': seriesChartKeys,
   'bar-chart': seriesChartKeys,
   'donut-chart': seriesChartKeys,
+  'area-chart': seriesChartKeys,
+  'combo-chart': seriesChartKeys,
+  'small-multiples': seriesChartKeys,
+  'chart-colorblind': seriesChartKeys,
 
   heatmap: keys => gridChartKeys(keys, [
     ['ArrowRight', 'Monday, 10:20'], ['ArrowLeft', 'Monday, 08:30'], ['ArrowDown', 'Tuesday, 08:30'], ['ArrowUp', 'Monday, 08:30'],
@@ -624,6 +647,54 @@ export const keyboardProofs = {
     await keys.sets('menu:Enter', items[1], () => clicks, 1)
     press(button, 'ArrowDown')
     await keys.sets('menu:Space', items[1], () => clicks, 2)
+  },
+
+  density: tabKeys,
+
+  async 'overflow-list'(keys) {
+    // jsdom has no layout, so the list hides items by its `max-visible` limit.
+    const list = keys.one('um-overflow-list')
+    list.setAttribute('max-visible', '2')
+    await settle()
+    const button = keys.one('.overflow-list-trigger', list)
+    const open = () => button.getAttribute('aria-expanded') === 'true'
+    const items = () => keys.all('[role="menuitem"]:not(:disabled)', list)
+    await keys.sets('button:ArrowDown', button, () => open() && document.activeElement === items()[0], true)
+    await keys.moves('menu:ArrowDown', items()[0], items()[1])
+    await keys.moves('menu:ArrowUp', items()[1], items()[0])
+    await keys.moves('menu:End', items()[0], items().at(-1))
+    await keys.moves('menu:Home', items().at(-1), items()[0])
+    await keys.sets('menu:Escape', items()[0], () => !open() && document.activeElement === button, true)
+    await keys.sets('button:ArrowUp', button, () => open() && document.activeElement === items().at(-1), true)
+    await keys.sets('menu:Tab', items().at(-1), open, false)
+  },
+
+  async 'split-tabs'(keys) {
+    const [start, end] = keys.all('[role="tab"]', keys.one('um-split-tabs'))
+    const chosen = () => [start, end].find(tab => tab.getAttribute('aria-selected') === 'true').textContent
+    await keys.sets('ArrowRight', start, chosen, end.textContent)
+    await keys.sets('ArrowLeft', end, chosen, start.textContent)
+    await keys.sets('End', start, chosen, end.textContent)
+    await keys.sets('Home', end, chosen, start.textContent)
+  },
+
+  async 'snap-row'(keys) {
+    const row = keys.one('um-snap-row')
+    const track = keys.one('.snap-row-track', row)
+    const dots = keys.all('.snap-row-dot', row)
+    const at = () => dots.findIndex(dot => dot.hasAttribute('aria-current')) + 1
+    await keys.sets('ArrowRight', track, at, 2)
+    await keys.sets('ArrowLeft', track, at, 1)
+    await keys.sets('PageDown', track, at, 2)
+    await keys.sets('PageUp', track, at, 1)
+    await keys.sets('End', track, at, dots.length)
+    await keys.sets('Home', track, at, 1)
+  },
+
+  async languages(keys) {
+    const { input, popup, options } = await suggestionKeys(keys)
+    press(input, 'Home')
+    await keys.sets('Enter', input, () => !isOpen(popup) && input.value, options[0].getAttribute('aria-label'))
   },
 
   async hooks(keys) {

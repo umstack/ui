@@ -130,7 +130,6 @@ export function browserFeaturesPreview(
   )
   const radiusSelect = el('select', {
     className: 'bf-native-select',
-    'aria-label': uk ? 'Радіус зовнішньої картки' : 'Outer card radius',
     onChange: (event: Event) => {
       outerCard.setAttribute('data-radius', (event.target as HTMLSelectElement).value)
     },
@@ -182,7 +181,6 @@ export function browserFeaturesPreview(
 
   const sqVariantSel = el('select', {
     className: 'bf-native-select',
-    'aria-label': uk ? 'Варіант контейнера' : 'Parent variant',
     onChange: (event: Event) => {
       const value = (event.target as HTMLSelectElement).value
       sqZone.dataset.umVariant = value
@@ -193,7 +191,6 @@ export function browserFeaturesPreview(
 
   const sqColorSel = el('select', {
     className: 'bf-native-select',
-    'aria-label': uk ? 'Колір контейнера' : 'Parent color',
     onChange: (event: Event) => {
       const value = (event.target as HTMLSelectElement).value
       sqZone.dataset.umColor = value
@@ -219,8 +216,8 @@ export function browserFeaturesPreview(
   root.append(
     demoSection('686', uk ? 'Варіанти від батька (Container Style Queries)' : 'Parent variants via container style queries', support['container-style-queries'], 'container style queries', copy,
       el('div', { className: 'bf-controls' },
-        el('label', { className: 'bf-select-label' }, '--um-variant:', sqVariantSel),
-        el('label', { className: 'bf-select-label' }, '--um-color:', sqColorSel),
+        el('label', { className: 'bf-select-label' }, uk ? 'Варіант контейнера (--um-variant):' : 'Parent variant (--um-variant):', sqVariantSel),
+        el('label', { className: 'bf-select-label' }, uk ? 'Колір контейнера (--um-color):' : 'Parent color (--um-color):', sqColorSel),
         el('label', { className: 'bf-checkbox-label' }, sqForceCb, copy.forceFallbackLabel),
       ),
       sqZone,
