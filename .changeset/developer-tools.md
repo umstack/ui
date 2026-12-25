@@ -3,7 +3,11 @@
 "@umstack/oxlint-plugin": minor
 ---
 
-Add developer tooling across `@umstack/cli` and `@umstack/oxlint-plugin`:
+Add developer tools.
 
-- `@umstack/cli`: add `doctor` (version alignment, peer checks, duplicate packages, missing styles), `init` (dry-run-first style and theme setup), `codemod heroui` and `codemod react-aria` (idempotent AST migrations with manual reports), `report` (component, prop, and version usage across apps), and `snippets` (VS Code autocomplete snippets generated from source).
-- `@umstack/oxlint-plugin`: add `@umstack/no-raw-colors`, `@umstack/no-nested-interactive`, and `@umstack/no-deprecated-props` (with quick fixes), backed by build-time workspace component and token discovery.
+- `library doctor` finds wrong versions, double packages and missing styles.
+- `library init` adds the shared styles and a theme with your color to a project.
+- `library codemod heroui` and `library codemod react-aria` convert components to `@umstack/react`. Code that cannot keep its meaning stays unchanged and is listed.
+- `library report` shows which application uses which component, prop and version.
+- `library snippets` adds snippets to VS Code.
+- New lint rules: `no-raw-colors`, `no-nested-interactive` and `no-deprecated-props`. The first and the last only warn in the recommended config.

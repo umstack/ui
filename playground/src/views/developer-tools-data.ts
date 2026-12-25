@@ -1,337 +1,314 @@
 import type { SearchableComponent } from '../shell-search'
 
+interface GuideText {
+  title: string
+  summary: string
+  details: string
+  notes: string[]
+}
+
 export interface DeveloperToolGuide {
   id: 'doctor' | 'init' | 'lint' | 'snippets' | 'codemods' | 'report' | 'figma'
-  items: string
-  en: {
-    title: string
-    summary: string
-    details: string
-    notes: string[]
-  }
-  uk: {
-    title: string
-    summary: string
-    details: string
-    notes: string[]
-  }
+  en: GuideText
+  uk: GuideText
   commands: string[]
-  sampleOutputLabel: { en: string; uk: string }
-  sampleOutput: string
-  secondaryLabel?: { en: string; uk: string }
-  secondaryOutput?: string
+  /** What the command prints for a small sample project. */
+  outputs: { label: { en: string; uk: string }; text: string }[]
 }
 
 export const developerToolGuides: readonly DeveloperToolGuide[] = [
   {
     id: 'doctor',
-    items: '718',
     en: {
       title: 'CLI doctor',
-      summary: 'Verify package versions, peer ranges, duplicate installs, and shared styles in one check.',
-      details: 'Scans package.json, node_modules (including nested and .pnpm copies), lockfiles, and entry files. Exits with code 1 when any error is found and supports --json for CI scripts.',
+      summary: 'Find wrong versions, double packages and missing styles in one check.',
+      details: 'It works with npm, pnpm, Yarn and Bun, also inside a workspace. The exit code is 1 when something must be fixed, so it can run in CI. Use --json to read the result in a script.',
       notes: [
-        'Checks lockstep alignment between @umstack/core and all installed @umstack/* adapters.',
-        'Verifies framework peer minimums from each adapter manifest, including react/react-dom parity and Remix-vs-React separation.',
-        'Finds duplicate @umstack/* versions in nested node_modules or lockfiles and detects missing @umstack/core/css imports.',
+        'The core package and every adapter must have one version.',
+        'React, Vue and the other frameworks must have a version that the adapter supports.',
+        'Two copies of umstack in one application and missing @umstack/core/css are reported.',
       ],
     },
     uk: {
       title: 'CLI doctor',
-      summary: 'Перевірка версій пакетів, peer-залежностей, дублікатів у node_modules і підключених стилів.',
-      details: 'Сканує package.json, node_modules (включно з вкладеними та .pnpm-копіями), lock-файли й файли входу. Повертає код 1 за наявності помилок і підтримує --json для CI.',
+      summary: 'Знаходить неправильні версії, подвійні пакети й непідключені стилі за одну перевірку.',
+      details: 'Працює з npm, pnpm, Yarn і Bun, також у монорепозиторії. Якщо щось треба виправити, код завершення дорівнює 1, тому команду можна запускати в CI. Для скриптів є --json.',
       notes: [
-        'Перевіряє узгодженість версій між @umstack/core та всіма встановленими адаптерами @umstack/*.',
-        'Звіряє мінімальні версії peer-залежностей із маніфестів, включно з парою react/react-dom і відокремленням Remix від React.',
-        'Виявляє подвійні версії @umstack/* у node_modules або lock-файлах та відсутній імпорт @umstack/core/css.',
+        'Основний пакет і всі адаптери повинні мати одну версію.',
+        'React, Vue та інші фреймворки повинні мати версію, яку підтримує адаптер.',
+        'Команда повідомляє про дві копії umstack в одному застосунку та про відсутній @umstack/core/css.',
       ],
     },
     commands: [
       'npx @umstack/cli doctor',
-      'npx @umstack/cli doctor ./apps/web --json',
+      'npx @umstack/cli doctor apps/web --json',
     ],
-    sampleOutputLabel: { en: 'Real output on a sample app with issues', uk: 'Реальний вивід на прикладі застосунку з проблемами' },
-    sampleOutput: `umstack doctor — /workspace/broken-app
+    outputs: [{
+      label: { en: 'Output for an application with problems', uk: 'Вивід для застосунку з проблемами' },
+      text: `umstack doctor: .
 
 [PASS] Found umstack packages
+       @umstack/core@^0.1.0 (not installed), @umstack/react@^0.2.0 (not installed)
+[FAIL] Core and adapter versions differ
        @umstack/core@^0.1.0, @umstack/react@^0.2.0
-[FAIL] Mismatched @umstack/* declared versions
-       0.1.0: @umstack/core (^0.1.0); 0.2.0: @umstack/react (^0.2.0)
-       Fix: Keep @umstack/core and all @umstack/* adapters on the same version.
-[FAIL] Outdated peer dependency react
-       Found react@^18.2.0, but @umstack/react requires ^19.3.1.
-       Fix: Upgrade react to ^19.3.1.
+       Fix: Give @umstack/core and every adapter the same version, then install again.
+[FAIL] Wrong version of react
+       Found react@^18.2.0, but @umstack/react needs ^19.3.1.
+       Fix: pnpm add 'react@^19.3.1'
 [FAIL] react and react-dom versions differ
-       react is ^18.2.0 while react-dom is ^19.3.1.
-       Fix: Keep react and react-dom on the exact same release.
-[PASS] No duplicate @umstack/* packages
-       No double installations found in node_modules or lockfiles.
-[FAIL] Missing @umstack/core/css import
-       No import of "@umstack/core/css" (or "@umstack/web") was found in project source or stylesheets.
-       Fix: Run \`library init --write\` or add \`import '@umstack/core/css'\` to your application entry.
+       react is ^18.2.0, react-dom is ^19.3.1.
+       Fix: Give react and react-dom the same version.
+[WARN] Could not look for double packages
+       The packages are not installed and there is no lockfile.
+       Fix: Install the packages and run doctor again.
+[FAIL] The shared styles are not loaded
+       No file of the project imports "@umstack/core/css".
+       Fix: Run \`library init\`, or add \`import '@umstack/core/css'\` to the first file of the application.
 
-Summary: 4 errors, 0 warnings.`,
+4 to fix, 1 to look at.`,
+    }],
   },
   {
     id: 'init',
-    items: '719',
     en: {
       title: 'CLI init',
-      summary: 'Set up @umstack/core/css and a light/dark theme override stylesheet with a dry run by default.',
-      details: 'Detects your adapter and entry file automatically, creates a commented theme CSS file with --um-* tokens, and adds the missing imports without duplicating lines on a second run.',
+      summary: 'Add the shared styles and a theme with your color to a new project.',
+      details: 'It finds your adapter and the file where the application starts, creates a theme file and adds the two imports. The text on your color becomes white or black, whichever is easier to read.',
       notes: [
-        'Dry run by default (or pass --dry-run explicitly); pass --write to create and update files.',
-        'Safe to run twice: skips an existing theme stylesheet and leaves entry files untouched when imports are already present.',
-        'Validates --accent hex values strictly and preserves leading directives such as "use client".',
+        'Without --write it only shows the changes.',
+        'It never changes an existing theme file, and a second run changes nothing.',
+        'For Sass, HTML and Svelte it prints the imports, and you add them yourself.',
       ],
     },
     uk: {
       title: 'CLI init',
-      summary: 'Налаштування @umstack/core/css і файлу теми (світлої й темної) з попереднім переглядом за замовчуванням.',
-      details: 'Автоматично визначає адаптер і файл входу, створює файл перевизначень --um-* токенів і додає імпорти без дублювання при повторному запуску.',
+      summary: 'Додає спільні стилі й тему з вашим кольором до нового проєкту.',
+      details: 'Команда знаходить адаптер і файл, з якого стартує застосунок, створює файл теми й додає два імпорти. Текст на вашому кольорі стає білим або чорним — залежно від того, що краще читається.',
       notes: [
-        'За замовчуванням працює в режимі dry run (або з --dry-run); додайте --write, щоб записати файли.',
-        'Безпечно запускати двічі: наявний файл теми не перезаписується, а вже додані імпорти пропускаються.',
-        'Суворо перевіряє hex-колір у --accent і зберігає директиви на кшталт "use client".',
+        'Без --write команда лише показує зміни.',
+        'Наявний файл теми ніколи не змінюється, а повторний запуск нічого не змінює.',
+        'Для Sass, HTML і Svelte команда виводить імпорти, а додаєте їх ви самі.',
       ],
     },
     commands: [
-      'npx @umstack/cli init --accent #2563eb',
-      'npx @umstack/cli init --accent #2563eb --write',
+      'npx @umstack/cli init --accent 2563eb',
+      'npx @umstack/cli init --accent 2563eb --write',
     ],
-    sampleOutputLabel: { en: 'Real dry-run output on a sample React app', uk: 'Реальний вивід dry run на прикладі React-застосунку' },
-    sampleOutput: `umstack init — adapter: @umstack/react
+    outputs: [{
+      label: { en: 'Preview for a React application', uk: 'Попередній перегляд для React-застосунку' },
+      text: `umstack init, adapter: @umstack/react
   would create src/styles/umstack-theme.css
   would update src/main.tsx
-      1 - import { createRoot } from 'react-dom/client'
-        + import '@umstack/core/css'
-        + import './styles/umstack-theme.css'
-        + import { createRoot } from 'react-dom/client'
+      + import '@umstack/core/css'
+      + import './styles/umstack-theme.css'
 
-This was a dry run. Run again with --write to apply these changes.`,
+This was a preview. Run it again with --write to change the files.`,
+    }],
   },
   {
     id: 'lint',
-    items: '720–722',
     en: {
       title: 'Oxlint rules',
-      summary: 'Catch raw CSS colors, nested buttons/links, and legacy props with quick fixes in @umstack/oxlint-plugin.',
-      details: 'Extends the existing @umstack/oxlint-plugin with three source-backed rules: no-raw-colors, no-nested-interactive, and no-deprecated-props. Component and token lists are read from workspace source at build time.',
+      summary: 'Find direct colors, a button inside a link, and old prop names in React, Remix and Solid code.',
+      details: 'The rules are part of @umstack/oxlint-plugin and its recommended config. When a rule cannot be sure, it stays silent.',
       notes: [
-        '@umstack/no-raw-colors flags hex, rgb(), hsl(), oklch(), and named CSS colors in inline styles or presentation attributes while allowing var(--um-...) tokens (including fallbacks), semantic color="primary" props, and ColorPicker data values.',
-        '@umstack/no-nested-interactive prevents nesting buttons, links, or native inputs inside any button or link — including new *Button and *Link components.',
-        '@umstack/no-deprecated-props warns on legacy aliases (React noDismiss/noKeyboardDismiss) and HeroUI-style is*/onPress props with automatic quick fixes where behavior is preserved.',
+        'no-raw-colors warns about colors such as #ffffff or red in styles and SVG, because they ignore the dark theme.',
+        'no-nested-interactive reports a button, link or field inside a button or link.',
+        'no-deprecated-props warns about names such as isDisabled and offers the current name in the editor. Only names with the same meaning are fixed automatically.',
       ],
     },
     uk: {
       title: 'Правила Oxlint',
-      summary: 'Виявлення прямих кольорів, вкладених кнопок/посилань і застарілих пропів зі швидким виправленням у @umstack/oxlint-plugin.',
-      details: 'Розширює наявний @umstack/oxlint-plugin трьома правилами, що читають перелік компонентів і токенів із вихідного коду під час збірки: no-raw-colors, no-nested-interactive і no-deprecated-props.',
+      summary: 'Знаходять прямі кольори, кнопку всередині посилання та старі назви пропів у коді React, Remix і Solid.',
+      details: 'Правила входять до @umstack/oxlint-plugin і його рекомендованої конфігурації. Якщо правило не впевнене, воно мовчить.',
       notes: [
-        '@umstack/no-raw-colors повідомляє про hex, rgb(), hsl(), oklch() та іменовані кольори в інлайн-стилях, але дозволяє var(--um-...) (разом із фолбеком), семантичні color="primary" і значення ColorPicker.',
-        '@umstack/no-nested-interactive забороняє вкладати кнопки, посилання або нативні поля всередину кнопок чи посилань, включно з новими *Button і *Link компонентами.',
-        '@umstack/no-deprecated-props попереджає про старі аліаси (React noDismiss/noKeyboardDismiss) і пропи is*/onPress у стилі HeroUI та пропонує швидке виправлення.',
+        'no-raw-colors попереджає про кольори на кшталт #ffffff чи red у стилях і SVG, бо вони не зважають на темну тему.',
+        'no-nested-interactive повідомляє про кнопку, посилання чи поле всередині кнопки або посилання.',
+        'no-deprecated-props попереджає про назви на кшталт isDisabled і пропонує в редакторі сучасну. Автоматично виправляються лише назви з тим самим значенням.',
       ],
     },
     commands: [
       'pnpm add -D @umstack/oxlint-plugin oxlint',
-      'npx oxlint --fix src/',
+      'npx oxlint src',
     ],
-    sampleOutputLabel: { en: 'Real Oxlint output on a sample TSX file', uk: 'Реальний вивід Oxlint на прикладі TSX-файлу' },
-    sampleOutput: `x @umstack(no-raw-colors): Avoid direct color \`#ff0000\` in \`color\`. Use an umstack design token such as \`var(--um-foreground)\` so light, dark, and custom themes stay consistent.
-   ,-[src/view.tsx:4:26]
- 4 |     <div style={{ color: "#ff0000" }}>
-   :                          ^^^^^^^^^
-   \`----
-
-x @umstack(no-deprecated-props): Prop \`isDisabled\` on Button is deprecated or legacy. umstack uses the native \`disabled\` prop instead of \`isDisabled\`.
-   ,-[src/view.tsx:5:37]
- 5 |       <Link href="/courses"><Button isDisabled onPress={() => {}}>Open</Button></Link>
-   :                                     ^^^^^^^^^^
-   \`----
-
-x @umstack(no-deprecated-props): Prop \`onPress\` on Button is deprecated or legacy. umstack uses the native \`onClick\` handler instead of \`onPress\`.
-   ,-[src/view.tsx:5:48]
- 5 |       <Link href="/courses"><Button isDisabled onPress={() => {}}>Open</Button></Link>
-   :                                                ^^^^^^^^^^^^^^^^^^
-   \`----
-
-x @umstack(no-nested-interactive): Do not nest Button inside Link. Interactive controls inside a button or link produce invalid HTML and break keyboard and screen reader activation.
-   ,-[src/view.tsx:5:29]
- 5 |       <Link href="/courses"><Button isDisabled onPress={() => {}}>Open</Button></Link>
-   :                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   \`----
-
-Found 0 warnings and 4 errors.`,
+    outputs: [{
+      label: { en: 'Output for a small file', uk: 'Вивід для невеликого файлу' },
+      text: `src/view.tsx:4:24: warning @umstack(no-raw-colors): \`#006fee\` in \`color\` stays the same in the dark theme and in your own theme. \`var(--um-primary)\` has this value in the light theme.
+src/view.tsx:5:35: warning @umstack(no-deprecated-props): \`Button\` has no \`isDisabled\`. umstack calls it \`disabled\`.
+src/view.tsx:5:27: error @umstack(no-nested-interactive): \`Button\` is inside \`Link\`. A button or link cannot hold another control: browsers and screen readers do not reliably reach the inner one.`,
+    }],
   },
   {
     id: 'snippets',
-    items: '723',
     en: {
       title: 'VS Code snippets',
-      summary: 'Generated autocomplete snippets for every exported component, Web Component tag, adapter import, and theme token.',
-      details: 'Reads adapter barrels and theme.css directly so new components are automatically included. Checked into .vscode/umstack.code-snippets for contributors and installable in consumer apps via the CLI.',
+      summary: 'Type um- in VS Code to insert a component, an import or a theme token.',
+      details: 'The command creates .vscode/umstack.code-snippets in your project. The snippets cover JSX, Vue, Svelte, HTML and CSS files.',
       notes: [
-        'Prefixes: um-<slug> for JSX components (e.g. um-button, um-modal), um-el-<slug> for Web Components (um-el-button), um-import-<adapter> for imports, and um-theme / um-var for CSS tokens.',
-        'Install or refresh in any project with dry-run preview first and idempotent --write.',
-        'Verified in CI with pnpm snippets:vscode --check.',
+        'Examples: um-button, um-modal, um-theme.',
+        'Run the command again after an update of umstack. It replaces the file only while nobody has changed it.',
+        'Keep your own snippets in another file.',
       ],
     },
     uk: {
       title: 'Сніпети VS Code',
-      summary: 'Згенеровані сніпети автодоповнення для кожного експортованого компонента, Web Component тегу, імпорту й токена теми.',
-      details: 'Читає експорти адаптерів і theme.css напряму, тому нові компоненти потрапляють до сніпетів автоматично. Збережено в .vscode/umstack.code-snippets і доступно через CLI для застосунків.',
+      summary: 'Наберіть um- у VS Code, щоб вставити компонент, імпорт або токен теми.',
+      details: 'Команда створює .vscode/umstack.code-snippets у вашому проєкті. Сніпети працюють у файлах JSX, Vue, Svelte, HTML і CSS.',
       notes: [
-        'Префікси: um-<slug> для JSX-компонентів (наприклад, um-button, um-modal), um-el-<slug> для Web Components, um-import-<adapter> для імпортів і um-theme / um-var для CSS-токенів.',
-        'Установлення чи оновлення в будь-якому проєкті з попереднім переглядом і безпечним повторним --write.',
-        'Перевіряється в CI командою pnpm snippets:vscode --check.',
+        'Приклади: um-button, um-modal, um-theme.',
+        'Запустіть команду ще раз після оновлення umstack. Вона замінить файл, лише якщо його ніхто не змінював.',
+        'Власні сніпети тримайте в окремому файлі.',
       ],
     },
     commands: [
       'npx @umstack/cli snippets',
       'npx @umstack/cli snippets --write',
-      'pnpm snippets:vscode --check',
     ],
-    sampleOutputLabel: { en: 'Real CLI dry-run output', uk: 'Реальний вивід dry run команди CLI' },
-    sampleOutput: `Would create .vscode/umstack.code-snippets (285 snippets).
-This was a dry run. Run again with --write to write the file.`,
+    outputs: [{
+      label: { en: 'Preview', uk: 'Попередній перегляд' },
+      text: `Would create .vscode/umstack.code-snippets (558 snippets).
+This was a preview. Run it again with --write to write the file.`,
+    }],
   },
   {
     id: 'codemods',
-    items: '724–725',
     en: {
-      title: 'HeroUI & React Aria codemods',
-      summary: 'AST-based migrations from @heroui/*, @nextui-org/*, and react-aria-components to umstack.',
-      details: 'Powered by @babel/parser inside @umstack/cli. Previews diffs by default, checks Git cleanliness before --write, verifies idempotency on every file, and prints line-numbered manual notes for anything that cannot be rewritten safely.',
+      title: 'HeroUI and React Aria codemods',
+      summary: 'Convert HeroUI, NextUI 2 and React Aria Components code to @umstack/react.',
+      details: 'A component is converted only when every use in the file keeps its meaning. Otherwise it stays as it was, and the output names the line and the reason. Both libraries can work side by side, so you can finish step by step.',
       notes: [
-        'HeroUI codemod rewrites imports, renames CircularProgress to ProgressCircle, maps is* props and zero-arg onPress, preserves Tooltip isDisabled and ToggleButton isSelected, and reports HeroUIProvider, ModalContent, classNames, and useDisclosure differences.',
-        'React Aria codemod maps ListBox, Column, Separator, NumberField, ProgressBar, SearchField, TextField, and Checkbox onChange -> onValueChange while reporting DialogTrigger, Switch onChange, and render-prop children/className.',
-        'Also runnable via library migrate --only from-heroui or --only from-react-aria.',
+        'Without --write the command only shows the changes.',
+        '--write stops when the repository has uncommitted changes or a file cannot be read.',
+        'Each codemod converts a fixed list of components. The CLI README names them.',
       ],
     },
     uk: {
       title: 'Кодемоди з HeroUI та React Aria',
-      summary: 'AST-міграції з @heroui/*, @nextui-org/* та react-aria-components на umstack.',
-      details: 'Працюють на базі @babel/parser у @umstack/cli. За замовчуванням показують diff без запису, перевіряють чистоту Git перед --write, перевіряють ідемпотентність кожного файлу й виводять ручні нотатки з номерами рядків.',
+      summary: 'Кодемоди переводять код з HeroUI, NextUI 2 і React Aria Components на @umstack/react.',
+      details: 'Компонент переводиться, лише якщо кожне його використання у файлі зберігає зміст. Інакше він лишається без змін, а у виводі є рядок і причина. Обидві бібліотеки можуть працювати поруч, тож решту можна перевести поступово.',
       notes: [
-        'Кодемод HeroUI оновлює імпорти, перейменовує CircularProgress у ProgressCircle, замінює пропи is* і onPress без аргументів, зберігає Tooltip isDisabled і ToggleButton isSelected та повідомляє про HeroUIProvider, ModalContent, classNames і useDisclosure.',
-        'Кодемод React Aria переносить ListBox, Column, Separator, NumberField, ProgressBar, SearchField, TextField і Checkbox onChange -> onValueChange та повідомляє про DialogTrigger, Switch onChange і render-пропи.',
-        'Також доступні через library migrate --only from-heroui або --only from-react-aria.',
+        'Без --write команда лише показує зміни.',
+        '--write зупиняється, якщо в репозиторії є незакомічені зміни або файл не вдається прочитати.',
+        'Кожен кодемод переводить визначений перелік компонентів. Він є в README пакета CLI.',
       ],
     },
     commands: [
-      'npx @umstack/cli codemod --list',
       'npx @umstack/cli codemod heroui src',
       'npx @umstack/cli codemod heroui src --write',
-      'npx @umstack/cli codemod react-aria src --write',
+      'npx @umstack/cli codemod react-aria src',
     ],
-    sampleOutputLabel: { en: 'Real HeroUI codemod preview output', uk: 'Реальний попередній перегляд кодемоду HeroUI' },
-    sampleOutput: `src/form.tsx (codemod:heroui)
-    1 - import { Button, CircularProgress, HeroUIProvider, Input } from '@heroui/react'
-      + import { Button, ProgressCircle, Input } from '@umstack/react'
+    outputs: [
+      {
+        label: { en: 'Preview for HeroUI', uk: 'Попередній перегляд для HeroUI' },
+        text: `form.tsx (heroui)
+    1 - import { Button, HeroUIProvider, Input } from '@heroui/react'
       + import { HeroUIProvider } from '@heroui/react'
-    4 -     <Input label="Email" isRequired isInvalid />
-      +     <Input label="Email" required validationState="invalid" />
-    5 -     <Button isLoading onPress={() => {}}>Save</Button>
-      +     <Button loading onClick={() => {}}>Save</Button>
-    6 -     <CircularProgress aria-label="Loading" />
-      +     <ProgressCircle aria-label="Loading" />
+      + import { Button, Input } from '@umstack/react'
+    5 -     <Input label="Email" isRequired isInvalid />
+      +     <Input label="Email" required validationState="invalid" noClear labelPlacement="inside" />
+    6 -     <Button isLoading onPress={() => save()}>Save</Button>
+      +     <Button loading onClick={() => save()}>Save</Button>
 
 Check these by hand:
-  src/form.tsx:1 (codemod:heroui)
-    Remove \`HeroUIProvider\`. umstack needs no root provider — import \`@umstack/core/css\` once in your application entry.
+  form.tsx:1 (heroui)
+    \`HeroUIProvider\` was left as it is. umstack needs no provider. Remove it when no HeroUI component is left, and import \`@umstack/core/css\` once.
 
 Checked 1 file. 1 file would change, 1 place to check by hand.
-This was a dry run. Run again with --write to change the files.`,
-    secondaryLabel: { en: 'Real React Aria Components codemod preview output', uk: 'Реальний попередній перегляд кодемоду React Aria Components' },
-    secondaryOutput: `src/aria.tsx (codemod:react-aria)
-    1 - import { Button, Checkbox, ListBox, ListBoxItem, Separator } from 'react-aria-components'
-      + import { Button, Checkbox, Listbox, ListboxItem, Divider } from '@umstack/react'
-    4 -     <Checkbox isSelected onChange={onPick}>Agree</Checkbox>
-      +     <Checkbox checked onValueChange={onPick}>Agree</Checkbox>
-    5 -     <Separator />
+This was a preview. Run it again with --write to change the files.`,
+      },
+      {
+        label: { en: 'Preview for React Aria Components', uk: 'Попередній перегляд для React Aria Components' },
+        text: `terms.tsx (react-aria)
+    1 - import { Button, Checkbox, DialogTrigger, Separator } from 'react-aria-components'
+      + import { Button, DialogTrigger } from 'react-aria-components'
+      + import { Checkbox, Divider } from '@umstack/react'
+    5 -     <Checkbox isSelected={agreed} onChange={setAgreed}>Agree</Checkbox>
+      +     <Checkbox checked={agreed} onValueChange={setAgreed}>Agree</Checkbox>
+    6 -     <Separator />
       +     <Divider />
-    6 -     <ListBox><ListBoxItem>Kyiv</ListBoxItem></ListBox>
-      +     <Listbox><ListboxItem>Kyiv</ListboxItem></Listbox>
-    7 -     <Button isDisabled onPress={() => {}}>Submit</Button>
-      +     <Button disabled onClick={() => {}}>Submit</Button>
 
-Checked 1 file. 1 file would change, 0 places to check by hand.
-This was a dry run. Run again with --write to change the files.`,
+Check these by hand:
+  terms.tsx:1 (react-aria)
+    \`DialogTrigger\` was left as it is. umstack opens \`Modal\`, \`Drawer\` and \`Popover\` with \`open\` and \`onOpenChange\` instead of a trigger component.
+  terms.tsx:7 (react-aria)
+    \`Button\` was left as it is. It is inside \`DialogTrigger\`, which stays and may control it.
+
+Checked 1 file. 1 file would change, 2 places to check by hand.
+This was a preview. Run it again with --write to change the files.`,
+      },
+    ],
   },
   {
     id: 'report',
-    items: '726',
     en: {
       title: 'Usage report',
-      summary: 'See which apps use which umstack components, props, and package versions — plus version drift.',
-      details: 'Scans one or more application folders using Babel AST for JSX imports (including renamed, namespace, and Remix setup props) and HTML/Vue/Svelte/Angular scanning for um-* custom elements.',
+      summary: 'See which application uses which component, prop and version.',
+      details: 'Give one or more folders. The report counts umstack components in JSX, Vue, Svelte, HTML and Angular templates.',
       notes: [
-        'Recognizes all components and um-* tags read from workspace source so new components are counted automatically.',
-        'Outputs human-readable text, --json for dashboards, or --markdown for release reviews.',
-        'Highlights package version drift across multiple apps.',
+        'It shows where applications use different umstack versions.',
+        'It reads only the given folders, without files that Git ignores.',
+        'Use --markdown for a document and --json for a script.',
       ],
     },
     uk: {
       title: 'Звіт використання',
-      summary: 'Показує, які застосунки використовують які компоненти, пропи та версії umstack, а також розбіжності версій.',
-      details: 'Сканує один або кілька застосунків через Babel AST для JSX-імпортів (включно з перейменуваннями, namespace і Remix setup) та знаходить елементи um-* у HTML, Vue, Svelte і Angular.',
+      summary: 'Показує, який застосунок використовує які компоненти, пропи й версії.',
+      details: 'Вкажіть одну або кілька папок. Звіт рахує компоненти umstack у JSX, Vue, Svelte, HTML і шаблонах Angular.',
       notes: [
-        'Читає список компонентів і тегів um-* із вихідного коду, тому нові компоненти враховуються автоматично.',
-        'Підтримує текстовий формат, --json для дашбордів і --markdown для звітів релізу.',
-        'Виявляє розбіжність версій пакетів між різними застосунками.',
+        'Видно, де застосунки мають різні версії umstack.',
+        'Команда читає лише вказані папки й пропускає файли, які ігнорує Git.',
+        '--markdown готує документ, а --json — дані для скрипту.',
       ],
     },
     commands: [
       'npx @umstack/cli report apps/web apps/admin',
       'npx @umstack/cli report apps/web apps/admin --markdown',
-      'npx @umstack/cli report apps/web apps/admin --json',
     ],
-    sampleOutputLabel: { en: 'Real report output across two sample apps', uk: 'Реальний звіт по двох тестових застосунках' },
-    sampleOutput: `umstack usage report
+    outputs: [{
+      label: { en: 'Report for two applications', uk: 'Звіт для двох застосунків' },
+      text: `umstack usage report
 
 Apps:
-  portal-web (1 files, 2 components, 2 usages)
+  web (1 file, 2 components, 2 uses)
     packages: @umstack/core@^0.1.0, @umstack/react@^0.1.0
-  portal-admin (1 files, 1 components, 1 usages)
+  admin (1 file, 1 component, 1 use)
     packages: @umstack/core@^0.2.0, @umstack/web@^0.2.0
 
 Components:
-  Button                  2  apps: portal-admin, portal-web  props: color(2), variant(2)
-  Input                   1  apps: portal-web  props: label(1), required(1)
+  Button     2  apps: admin, web  props: color (2), variant (1)
+  Input      1  apps: web  props: label (1), required (1)
 
-Version drift across apps:
-  @umstack/core: ^0.1.0 (portal-web) vs ^0.2.0 (portal-admin)`,
+Different versions:
+  @umstack/core: ^0.1.0 (web) and ^0.2.0 (admin)`,
+    }],
   },
   {
     id: 'figma',
-    items: '732',
     en: {
       title: 'Figma Code Connect',
-      summary: 'Connect Figma library components to @umstack/react code snippets in Dev Mode.',
-      details: 'Generates docs/figma/figma.config.json and docs/figma/code-connect.manifest.json from live exports, validates Figma component node URLs, and emits TypeScript-checked .figma.tsx files. Publishing requires your Figma Organization/Enterprise account.',
+      summary: 'Show the @umstack/react code of a component when a developer selects it in Figma.',
+      details: 'This runs in the umstack repository. Nothing is connected yet: it needs a published component library in Figma, and an Organization or Enterprise plan.',
       notes: [
-        'Prepared and tested locally: 100% component coverage from packages/react/src/index.ts, strict URL validation, and Babel TSX parse verification on all generated .figma.tsx files.',
-        'Owner action needed: paste published Figma component URLs into docs/figma/component-urls.json, run pnpm figma:connect --emit, verify with npx @figma/code-connect connect parse, and publish with FIGMA_ACCESS_TOKEN set in your shell.',
+        'Paste the link of each Figma component into docs/figma/component-urls.json, then run the command.',
+        'It writes one file for each link and keeps files that exist.',
+        'docs/figma/code-connect.md lists all the steps, including how to publish.',
       ],
     },
     uk: {
       title: 'Figma Code Connect',
-      summary: 'Зв’язування компонентів бібліотеки Figma з прикладами коду @umstack/react у Dev Mode.',
-      details: 'Генерує docs/figma/figma.config.json і docs/figma/code-connect.manifest.json із живих експортів, перевіряє URL-и вузлів Figma й створює синтаксично перевірені файли .figma.tsx. Публікація потребує облікового запису Figma Organization або Enterprise.',
+      summary: 'Показує код @umstack/react, коли розробник вибирає компонент у Figma.',
+      details: 'Команда працює в репозиторії umstack. Поки що нічого не під’єднано: потрібні опублікована бібліотека компонентів у Figma та план Organization або Enterprise.',
       notes: [
-        'Підготовлено й протестовано локально: 100% покриття компонентів із packages/react/src/index.ts, сувора валідація URL та перевірка парсингу всіх згенерованих .figma.tsx через Babel.',
-        'Дії власника: вставте URL опублікованих компонентів у docs/figma/component-urls.json, запустіть pnpm figma:connect --emit, перевірте через npx @figma/code-connect connect parse і опублікуйте з FIGMA_ACCESS_TOKEN у змінній середовища.',
+        'Вставте посилання на кожен компонент Figma у docs/figma/component-urls.json і запустіть команду.',
+        'Вона створює один файл для кожного посилання й не змінює наявних.',
+        'Усі кроки, разом із публікацією, описано в docs/figma/code-connect.md.',
       ],
     },
-    commands: [
-      'pnpm figma:connect --check',
-      'pnpm figma:connect --emit',
-      'npx @figma/code-connect connect parse --config docs/figma/figma.config.json',
-      'FIGMA_ACCESS_TOKEN="<token>" npx @figma/code-connect connect publish --config docs/figma/figma.config.json',
-    ],
-    sampleOutputLabel: { en: 'Real local verification output (no Figma account needed)', uk: 'Реальний вивід локальної перевірки (без облікового запису Figma)' },
-    sampleOutput: `Figma Code Connect files match source (137 components: 0 linked, 137 awaiting Figma URLs).`,
+    commands: ['pnpm figma:connect'],
+    outputs: [{
+      label: { en: 'Output before any link is added', uk: 'Вивід, поки посилань немає' },
+      text: 'No component has a Figma link yet. Paste links into docs/figma/component-urls.json first.',
+    }],
   },
 ]
 

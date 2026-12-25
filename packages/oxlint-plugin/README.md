@@ -153,7 +153,7 @@ and `keyboardDismissDisabled`. The rule reports them, and `oxlint --fix` rewrite
 the current names. `Tooltip` keeps `isDisabled`, `ToggleButton` keeps `isSelected`, and `NavbarMenuToggle`
 keeps `isOpen`.
 
-To move a whole project from HeroUI, use `library codemod from-heroui` from
+To move a whole project from HeroUI, use `library codemod heroui` from
 [`@umstack/cli`](https://www.npmjs.com/package/@umstack/cli).
 
 ### `no-nested-interactive`

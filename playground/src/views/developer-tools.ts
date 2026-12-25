@@ -5,26 +5,26 @@ import './developer-tools.css'
 const copy = {
   en: {
     title: 'Developer tools',
-    intro: 'CLI checks, style initialization, Oxlint rules, VS Code snippets, HeroUI & React Aria codemods, cross-app usage reports, and Figma Code Connect — with real captured command output.',
+    intro: 'Check a project, set up the styles, find mistakes and move from another library.',
     back: 'Back to components',
     allTools: 'All tools',
     commands: 'Commands',
     copy: 'Copy',
     copied: 'Copied',
     copyFailed: 'Copy failed',
-    itemTag: (items: string) => `Items ${items}`,
+    copyCommands: (tool: string) => `Copy the ${tool} commands`,
     gettingStarted: 'Open Getting started',
   },
   uk: {
     title: 'Інструменти розробника',
-    intro: 'Перевірки CLI, ініціалізація стилів, правила Oxlint, сніпети VS Code, кодемоди з HeroUI та React Aria, звіти використання по застосунках і Figma Code Connect — із реальним виводом команд.',
+    intro: 'Перевірте проєкт, підключіть стилі, знайдіть помилки й перейдіть з іншої бібліотеки.',
     back: 'До компонентів',
     allTools: 'Усі інструменти',
     commands: 'Команди',
     copy: 'Копіювати',
     copied: 'Скопійовано',
     copyFailed: 'Не вдалося скопіювати',
-    itemTag: (items: string) => `Пункти ${items}`,
+    copyCommands: (tool: string) => `Копіювати команди: ${tool}`,
     gettingStarted: 'Відкрити Початок роботи',
   },
 } as const
@@ -88,16 +88,12 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
     const copyBtn = el('button', {
       type: 'button',
       className: 'dev-tools__copy',
+      'aria-label': labels.copyCommands(text.title),
       onClick: () => { void copyText(commandsText, copyBtn) },
     }, labels.copy) as HTMLButtonElement
 
-    const children: (HTMLElement | null)[] = [
-      el(
-        'div',
-        { className: 'dev-tools__section-header' },
-        el('h2', null, text.title),
-        el('span', { className: 'dev-tools__badge' }, labels.itemTag(guide.items)),
-      ),
+    const children = [
+      el('h2', null, text.title),
       el('p', null, text.summary),
       el('p', null, text.details),
       el('ul', { className: 'dev-tools__notes' }, ...text.notes.map(note => el('li', null, note))),
@@ -108,22 +104,10 @@ export function renderDeveloperTools(container: HTMLElement, activeSection?: str
         copyBtn,
       ),
       el('pre', { tabindex: '0' }, el('code', null, commandsText)),
-      el(
-        'div',
-        { className: 'dev-tools__block-header' },
-        el('h3', { className: 'dev-tools__label' }, guide.sampleOutputLabel[locale]),
-      ),
-      el('pre', { tabindex: '0' }, el('code', null, guide.sampleOutput)),
-      guide.secondaryLabel && guide.secondaryOutput
-        ? el(
-            'div',
-            { className: 'dev-tools__block-header' },
-            el('h3', { className: 'dev-tools__label' }, guide.secondaryLabel[locale]),
-          )
-        : null,
-      guide.secondaryLabel && guide.secondaryOutput
-        ? el('pre', { tabindex: '0' }, el('code', null, guide.secondaryOutput))
-        : null,
+      ...guide.outputs.flatMap(({ label, text }) => [
+        el('h3', { className: 'dev-tools__label' }, label[locale]),
+        el('pre', { tabindex: '0' }, el('code', null, text)),
+      ]),
     ]
 
     return el(
