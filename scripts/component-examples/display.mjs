@@ -774,4 +774,60 @@ export const examples = [
   items='[{"id":"a1","label":"A1","row":"A","x":1,"y":1,"status":"available","price":"$20"}]'></SeatMap>`,
     },
   },
+  {
+    components: ['json-viewer'],
+    notes: 'Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<JsonViewer label="API response" value={{ service: 'umstack', active: true }} defaultExpandDepth={2}></JsonViewer>`,
+    variants: {
+      web: `<JsonViewer label="API response" default-expand-depth="2" source='{"service":"umstack","active":true}'></JsonViewer>`,
+    },
+  },
+  {
+    components: ['log-viewer'],
+    notes: 'Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<LogViewer label="Server logs" entries={[{ level: 'info', timestamp: '09:14:03', message: 'Ready' }]}></LogViewer>`,
+    variants: {
+      web: `<LogViewer label="Server logs" text="09:14:03 [INFO] Ready"></LogViewer>`,
+    },
+  },
+  {
+    components: ['code-block'],
+    notes: 'The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\\nconst b = 2'}></CodeBlock>`,
+    variants: {
+      web: `<CodeBlock title="demo.ts" language="ts" marked-lines="2">
+  const a = 1
+  const b = 2
+</CodeBlock>`,
+    },
+  },
+  {
+    components: ['markdown-viewer'],
+    notes: 'The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\\n\\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>`,
+    variants: {
+      web: `<MarkdownViewer label="Release notes" heading-offset="2">
+  # Overview
+
+  Safe **Markdown** with [docs](https://umstack.dev).
+</MarkdownViewer>`,
+    },
+  },
+  {
+    components: ['formula-viewer'],
+    notes: 'Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<FormulaViewer label="Quadratic formula" formula={'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>`,
+    variants: {
+      web: `<FormulaViewer label="Quadratic formula" show-copy-button>x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}</FormulaViewer>`,
+      angular: `<FormulaViewer label="Quadratic formula" formula={formula} showCopyButton></FormulaViewer>`,
+    },
+    variantSetup: {
+      angular: { body: `readonly formula = 'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'` },
+    },
+  },
+  {
+    components: ['expandable-text'],
+    notes: 'Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<ExpandableText label="Course overview" lines={3} text="Long course description text..."></ExpandableText>`,
+  },
 ]

@@ -26,6 +26,7 @@ export type CatalogKind =
   | 'relative-time' | 'countdown' | 'count-up' | 'meter' | 'status-dot' | 'reaction-bar' | 'result-page' | 'error-page' | 'settings-list' | 'watermark'
   | 'qr-code' | 'image-gallery' | 'image-compare' | 'audio-player' | 'video-player'
   | 'org-chart' | 'flow-diagram' | 'comparison-table' | 'pivot-table' | 'comment-thread' | 'activity-feed' | 'seat-map'
+  | 'json-viewer' | 'log-viewer' | 'code-block' | 'markdown-viewer' | 'formula-viewer' | 'expandable-text'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

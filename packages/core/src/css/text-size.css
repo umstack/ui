@@ -1333,6 +1333,36 @@
         min-block-size: 2.5rem;
       }
     }
+    /* json-viewer.css */
+    &.json-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.json-viewer-action, &.json-viewer-search-input, &.json-viewer-node {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* log-viewer.css */
+    &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.log-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle, &.log-viewer-search-input {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* formula-viewer.css */
+    &.formula-viewer-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.formula-viewer-btn {
+        min-block-size: 2.75rem;
+      }
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */

@@ -2774,5 +2774,180 @@
         min-block-size: 2.5rem;
       }
     }
+    /* json-viewer.css */
+    &.json-viewer-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.625rem * var(--um-density-space-x)) calc(2rem * var(--um-density-space-x));
+    }
+    &.json-viewer-actions {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.json-viewer-action {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.json-viewer-body {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+    }
+    &.json-viewer-node {
+      gap: calc(0.25rem * var(--um-density-scale));
+      padding-block: 0.125rem;
+      padding-inline-start: calc(0.5rem + var(--json-depth, 0) * 1.125rem);
+      padding-inline-end: 0.75rem;
+    }
+    &.json-viewer-error {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-truncated {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.json-viewer-empty {
+      padding: calc(1rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.json-viewer-action, &.json-viewer-search-input, &.json-viewer-node {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* log-viewer.css */
+    &.log-viewer-toolbar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.log-viewer-levels {
+      gap: calc(0.25rem * var(--um-density-scale));
+    }
+    &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: 0.25rem 0.625rem;
+    }
+    &.log-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.625rem * var(--um-density-space-x)) calc(2rem * var(--um-density-space-x));
+    }
+    &.log-viewer-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.log-viewer-row {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.log-viewer-line {
+      column-gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.log-viewer-badge {
+      padding: 0.0625rem calc(0.375rem * var(--um-density-space-x));
+    }
+    &.log-viewer-mark {
+      padding-inline: 0.125rem;
+    }
+    &.log-viewer-details-toggle {
+      padding: 0.125rem 0.5rem;
+    }
+    &.log-viewer-details {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.log-viewer-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle, &.log-viewer-search-input {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* code-block.css */
+    &.code-block-header {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.4375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.code-block-meta {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.code-block-language {
+      padding: 0.0625rem calc(0.4375rem * var(--um-density-space-x));
+    }
+    &.code-block-copy {
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.code-block-viewport {
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.code-block-line {
+      padding-inline: calc(0.75rem * var(--um-density-space-x));
+      &[data-marked="true"] {
+        padding-inline-start: calc(0.75rem - 3px);
+      }
+    }
+    /* markdown-viewer.css */
+    &.markdown-viewer-body {
+      & h1 {
+        padding-block-end: 0.3em;
+      }
+      & h2 {
+        padding-block-end: 0.25em;
+      }
+    }
+    &.markdown-viewer-list {
+      padding-inline-start: 1.5rem;
+    }
+    &.markdown-viewer-blockquote {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(1rem * var(--um-density-space-x)) calc(0.5rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-inline-code {
+      padding: 0.1em 0.35em;
+    }
+    &.markdown-viewer-table {
+      & th, & td {
+        padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+      }
+    }
+    &.markdown-viewer-code-bar {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding: calc(0.375rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-code-copy {
+      padding: 0.125rem calc(0.5rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-pre {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.markdown-viewer-message {
+      padding: calc(0.75rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    /* formula-viewer.css */
+    &.formula-viewer {
+      &[data-display="block"] {
+        gap: calc(0.5rem * var(--um-density-scale));
+        padding: calc(0.875rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+      }
+    }
+    &.formula-viewer-actions {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding-block-start: calc(0.5rem * var(--um-density-space-y));
+    }
+    &.formula-viewer-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-density-control-scale));
+      padding: calc(0.25rem * var(--um-density-space-y)) calc(0.625rem * var(--um-density-space-x));
+    }
+    &.formula-viewer-source {
+      padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+    }
+    &.formula-viewer-fallback {
+      padding: 0.125rem calc(0.375rem * var(--um-density-space-x));
+    }
+    @media (pointer: coarse) {
+      &.formula-viewer-btn {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* expandable-text.css */
+    &.expandable-text-toggle {
+      padding: 0.125rem 0.5rem;
+    }
   }
 }

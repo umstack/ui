@@ -46,6 +46,20 @@ import { UmPivotTable } from '@umstack/angular/pivot-table'
 import { UmCommentThread } from '@umstack/angular/comment-thread'
 import { UmActivityFeed } from '@umstack/angular/activity-feed'
 import { UmSeatMap } from '@umstack/angular/seat-map'
+import { UmJsonViewer } from '@umstack/angular/json-viewer'
+import { UmLogViewer } from '@umstack/angular/log-viewer'
+import { UmCodeBlock } from '@umstack/angular/code-block'
+import { UmMarkdownViewer } from '@umstack/angular/markdown-viewer'
+import { UmFormulaViewer } from '@umstack/angular/formula-viewer'
+import { UmExpandableText } from '@umstack/angular/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -782,6 +796,24 @@ Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity
 
 class SeatMapHost { readonly d = seatMapData[getLocale()] }
 Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [labels]="d.labels" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
+
+class JsonViewerHost { readonly value = sampleJsonPayload }
+Component({ standalone: true, imports: [UmJsonViewer], template: `<um-json-viewer label="Angular API response" [value]="value" [defaultExpandDepth]="2" />` })(JsonViewerHost)
+
+class LogViewerHost { readonly entries = sampleLogEntries }
+Component({ standalone: true, imports: [UmLogViewer], template: `<um-log-viewer label="Angular server logs" [entries]="entries" />` })(LogViewerHost)
+
+class CodeBlockHost { readonly code = sampleCodeSnippet }
+Component({ standalone: true, imports: [UmCodeBlock], template: `<um-code-block label="Angular code block" title="release-notes.ts" language="ts" [code]="code" markedLines="4-5" />` })(CodeBlockHost)
+
+class MarkdownViewerHost { readonly content = sampleMarkdownContent }
+Component({ standalone: true, imports: [UmMarkdownViewer], template: `<um-markdown-viewer label="Angular safe Markdown" [content]="content" [headingOffset]="2" [openLinksInNewTab]="true" />` })(MarkdownViewerHost)
+
+class FormulaViewerHost { readonly formula = sampleFormulaQuadratic }
+Component({ standalone: true, imports: [UmFormulaViewer], template: `<um-formula-viewer label="Angular quadratic formula" [formula]="formula" [showCopyButton]="true" [showSourceToggle]="true" />` })(FormulaViewerHost)
+
+class ExpandableTextHost { readonly text = sampleLongTextEn }
+Component({ standalone: true, imports: [UmExpandableText], template: `<um-expandable-text label="Angular syllabus" [text]="text" [maxChars]="140" />` })(ExpandableTextHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -2034,6 +2066,12 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'comment-thread': CommentThreadHost,
   'activity-feed': ActivityFeedHost,
   'seat-map': SeatMapHost,
+  'json-viewer': JsonViewerHost,
+  'log-viewer': LogViewerHost,
+  'code-block': CodeBlockHost,
+  'markdown-viewer': MarkdownViewerHost,
+  'formula-viewer': FormulaViewerHost,
+  'expandable-text': ExpandableTextHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

@@ -89,6 +89,16 @@ the Web Components and framework adapters.
   `src/comment-thread.ts`, `src/activity-feed.ts`, and `src/seat-map.ts`: the rules and the
   `ViewController` of each component. Adapters render only the outer element and its name.
 - `src/safe-link.ts`: the check for every address that comes from data.
+- `src/view.ts` and `src/view-controller.ts`: DOM content as plain data, a patcher
+  that takes over server markup and changes only what differs, and the shared
+  life of its controllers. Use them for components whose content core builds.
+- `src/highlight.ts`, `src/markdown.ts`, and `src/formula.ts`: parsers for code,
+  Markdown, and a part of LaTeX. Input is untrusted: keep them linear in time and
+  test hostile text. `commonmark-examples.json` holds the official examples.
+- `src/json-viewer.ts`, `src/log-viewer.ts`, `src/code-block.ts`,
+  `src/markdown-viewer.ts`, `src/formula-viewer.ts`, and `src/expandable-text.ts`:
+  a `…View()` function for servers and a controller for browsers. Never use
+  `innerHTML`. See [Code and text](../../docs/components/code-and-text.md).
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,
