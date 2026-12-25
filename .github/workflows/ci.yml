@@ -117,3 +117,23 @@ jobs:
             echo "::warning title=Release note missing::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  public-api-changes:
+    name: public API changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_REF: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+
+      - name: Summarize public API changes
+        run: node scripts/api-diff.mjs --base "$BASE_REF" | tee -a "$GITHUB_STEP_SUMMARY"

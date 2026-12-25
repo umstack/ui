@@ -7,6 +7,7 @@
   "private": true,
   "packageManager": "pnpm@12.30.1",
   "scripts": {
+    "api:diff": "node scripts/api-diff.mjs",
     "changeset": "changeset",
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
