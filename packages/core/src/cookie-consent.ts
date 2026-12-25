@@ -1,31 +1,39 @@
 import { DialogController } from './dialog.js'
+import { createButton, KeyedContent, safeHref, setText } from './overlay-parts.js'
 import type { OverlayQueue } from './overlay-queue.js'
+import { createStoredPreference, parseStoredPreference } from './stored-preference.js'
 
 export interface CookieCategory {
   id: string
   label: string
   description?: string
+  /** Always on and shown as locked. Every other category starts switched off. */
   required?: boolean
-  defaultEnabled?: boolean
 }
 
 export type CookieConsentChoice = 'accept-all' | 'reject-all' | 'custom'
 
 export interface CookieConsentOptions {
+  /** Set it to open the window again later, for example from a "Cookie settings" link. */
   open?: boolean
+  /** Defaults to open until `storageKey` holds an answer for every category. */
   defaultOpen?: boolean
-  /** When true, opens as a centered modal dialog; otherwise opens as a non-blocking bottom window. Defaults to false. */
+  /** Block the page until the person decides. Defaults to false: a window at the bottom that leaves the page usable. */
   modal?: boolean
   placement?: 'bottom' | 'center'
   title?: string
   description?: string
+  /** Address of your cookie or privacy policy. */
+  policyHref?: string
+  policyLabel?: string
   categories?: readonly CookieCategory[]
+  /** The choice that is stored elsewhere, for example in the user's account. */
   value?: Readonly<Record<string, boolean>>
   acceptAllLabel?: string
   rejectAllLabel?: string
   customizeLabel?: string
   saveLabel?: string
-  /** Optional localStorage key for remembering saved cookie choices. */
+  /** `localStorage` key for the choice. Read it with `readCookieConsent` before you load optional scripts. */
   storageKey?: string
   queue?: boolean | OverlayQueue
   disableAnimation?: boolean
@@ -34,40 +42,26 @@ export interface CookieConsentOptions {
 }
 
 export const defaultCookieCategories: readonly CookieCategory[] = [
-  { id: 'essential', label: 'Essential', description: 'Required for core site security and functionality.', required: true, defaultEnabled: true },
-  { id: 'preferences', label: 'Preferences', description: 'Remembers language and display settings.', defaultEnabled: false },
-  { id: 'analytics', label: 'Analytics', description: 'Helps us understand aggregate site usage.', defaultEnabled: false },
-  { id: 'marketing', label: 'Marketing', description: 'Used to measure campaign effectiveness.', defaultEnabled: false },
+  { id: 'essential', label: 'Essential', description: 'Needed for the site to work.', required: true },
+  { id: 'preferences', label: 'Preferences', description: 'Remember language and display settings.' },
+  { id: 'analytics', label: 'Analytics', description: 'Show how people use the site.' },
+  { id: 'marketing', label: 'Marketing', description: 'Measure advertising campaigns.' },
 ]
 
-function readStored(key: string | undefined): Record<string, boolean> | undefined {
-  if (!key || typeof localStorage === 'undefined') return undefined
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return undefined
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined
-    const result: Record<string, boolean> = {}
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof v === 'boolean') result[k] = v
-    }
-    return result
-  } catch {
-    return undefined
-  }
+function parseChoice(raw: string): Record<string, boolean> | undefined {
+  const parsed: unknown = JSON.parse(raw)
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined
+  return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'))
 }
 
-function writeStored(key: string | undefined, value: Record<string, boolean>) {
-  if (!key || typeof localStorage === 'undefined') return
-  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* quota or privacy mode */ }
+/** The choice that `CookieConsent` stored under this key, or `undefined` when the person has not decided. */
+export function readCookieConsent(storageKey: string): Record<string, boolean> | undefined {
+  return parseStoredPreference(createStoredPreference(storageKey).getSnapshot(), undefined, parseChoice)
 }
 
 let nextCookieConsentId = 0
 
-/**
- * Framework-free controller for a cookie choice window with visually and functionally
- * equal "Accept all" and "Reject all" buttons plus category customization (item 606).
- */
+/** A cookie choice window in which accepting and refusing look the same and take one press each. */
 export class CookieConsentController {
   private readonly id = `um-cookie-consent-${++nextCookieConsentId}`
   private events: AbortController | undefined
@@ -75,12 +69,16 @@ export class CookieConsentController {
   private initialized = false
   private internalOpen = true
   private customizing = false
+  /** What the switches show; it becomes the choice only when the person saves. */
   private draft: Record<string, boolean> = {}
+  private valueSignature: string | undefined
 
   private dialog!: HTMLDialogElement
   private headingEl!: HTMLHeadingElement
   private descEl!: HTMLParagraphElement
+  private policyEl!: HTMLAnchorElement
   private categoriesEl!: HTMLDivElement
+  private categoryRows!: KeyedContent
   private rejectBtn!: HTMLButtonElement
   private acceptBtn!: HTMLButtonElement
   private customizeBtn!: HTMLButtonElement
@@ -91,31 +89,24 @@ export class CookieConsentController {
     private readOptions: () => CookieConsentOptions,
   ) {}
 
-  private get doc(): Document { return this.root.ownerDocument }
-
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
     this.dialogController = new DialogController(this.dialog, this.id)
     this.dialogController.connect(signal)
-
-    this.acceptBtn.addEventListener('click', () => this.commitAll(true, 'accept-all'), { signal })
-    this.rejectBtn.addEventListener('click', () => this.commitAll(false, 'reject-all'), { signal })
+    this.acceptBtn.addEventListener('click', () => this.save('accept-all', () => true), { signal })
+    this.rejectBtn.addEventListener('click', () => this.save('reject-all', () => false), { signal })
+    this.saveBtn.addEventListener('click', () => this.save('custom', id => Boolean(this.draft[id])), { signal })
     this.customizeBtn.addEventListener('click', () => {
       this.customizing = !this.customizing
       this.sync()
     }, { signal })
-    this.saveBtn.addEventListener('click', () => this.commitDraft(), { signal })
-
     this.categoriesEl.addEventListener('change', event => {
-      const input = event.target instanceof HTMLInputElement ? event.target : null
-      if (!input || !input.dataset.cookieCategory) return
-      this.draft[input.dataset.cookieCategory] = input.checked
+      const input = event.target
+      if (input instanceof HTMLInputElement && input.dataset.cookieCategory) this.draft[input.dataset.cookieCategory] = input.checked
     }, { signal })
-
     this.sync()
   }
 
@@ -126,181 +117,146 @@ export class CookieConsentController {
   }
 
   sync() {
-    if (!this.dialog) return
-    const opts = this.readOptions()
-    const categories = opts.categories?.length ? opts.categories : defaultCookieCategories
-
-    if (!this.initialized) {
+    if (!this.events) return
+    const options = this.readOptions()
+    const categories = this.categories(options)
+    const signature = JSON.stringify(options.value)
+    if (!this.initialized || signature !== this.valueSignature) {
+      const saved = options.value ?? (options.storageKey ? readCookieConsent(options.storageKey) : undefined)
+      this.draft = { ...saved }
+      if (!this.initialized) {
+        this.internalOpen = options.defaultOpen ?? categories.some(({ id, required }) => !required && saved?.[id] === undefined)
+      }
       this.initialized = true
-      const stored = readStored(opts.storageKey)
-      this.internalOpen = opts.defaultOpen !== undefined ? Boolean(opts.defaultOpen) : !stored
-      this.draft = this.buildInitialDraft(categories, opts.value ?? stored)
-    } else if (opts.value) {
-      this.draft = this.buildInitialDraft(categories, opts.value)
+      this.valueSignature = signature
     }
+    // An owner that stops controlling `open` leaves the window as it was.
+    const open = this.internalOpen = options.open ?? this.internalOpen
+    const modal = Boolean(options.modal)
+    if (!open) this.customizing = false
 
-    const open = opts.open !== undefined ? Boolean(opts.open) : this.internalOpen
-    const modal = Boolean(opts.modal)
-    const placement = opts.placement ?? (modal ? 'center' : 'bottom')
-
-    this.dialog.dataset.placement = placement
-    if (opts.disableAnimation) this.dialog.setAttribute('data-disable-animation', '')
-    else this.dialog.removeAttribute('data-disable-animation')
-
-    this.headingEl.textContent = opts.title || 'Cookie preferences'
-    this.descEl.textContent = opts.description || 'Choose which cookies you allow. Essential cookies stay on so the site works.'
-    this.rejectBtn.textContent = opts.rejectAllLabel || 'Reject all'
-    this.acceptBtn.textContent = opts.acceptAllLabel || 'Accept all'
-    this.customizeBtn.textContent = opts.customizeLabel || 'Customize'
+    this.dialog.dataset.placement = options.placement ?? (modal ? 'center' : 'bottom')
+    this.dialog.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    setText(this.headingEl, options.title || 'Cookie preferences')
+    setText(this.descEl, options.description || 'Choose which cookies you allow. Essential cookies stay on so the site works.')
+    const href = safeHref(options.policyHref)
+    if (href) this.policyEl.setAttribute('href', href)
+    else this.policyEl.removeAttribute('href')
+    this.policyEl.hidden = !href
+    setText(this.policyEl, options.policyLabel || 'Cookie policy')
+    setText(this.rejectBtn, options.rejectAllLabel || 'Reject all')
+    setText(this.acceptBtn, options.acceptAllLabel || 'Accept all')
+    setText(this.customizeBtn, options.customizeLabel || 'Customize')
     this.customizeBtn.setAttribute('aria-expanded', String(this.customizing))
-    this.saveBtn.textContent = opts.saveLabel || 'Save preferences'
+    setText(this.saveBtn, options.saveLabel || 'Save preferences')
     this.saveBtn.hidden = !this.customizing
     this.categoriesEl.hidden = !this.customizing
-
-    if (this.customizing) {
-      this.renderCategories(categories)
-    }
+    this.renderCategories(categories)
 
     this.dialogController?.update({
       open,
       modal,
-      dismissable: false,
       keyboardDismissDisabled: !modal,
-      queue: opts.queue,
+      queue: options.queue,
       headingSelector: '.cookie-consent-title',
       bodySelector: '.cookie-consent-description',
+      // Focus on a button would be a suggestion, and Enter pressed out of habit would be an answer.
+      initialFocus: () => this.dialog,
       onRequestClose: () => this.setOpen(false),
     })
   }
 
-  private buildInitialDraft(categories: readonly CookieCategory[], source?: Readonly<Record<string, boolean>>): Record<string, boolean> {
-    const result: Record<string, boolean> = {}
-    for (const cat of categories) {
-      result[cat.id] = cat.required ? true : (source?.[cat.id] ?? Boolean(cat.defaultEnabled))
-    }
-    return result
+  private categories(options: CookieConsentOptions) {
+    return options.categories?.length ? options.categories : defaultCookieCategories
   }
 
-  private commitAll(enabled: boolean, choice: 'accept-all' | 'reject-all') {
-    const opts = this.readOptions()
-    const categories = opts.categories?.length ? opts.categories : defaultCookieCategories
-    const next: Record<string, boolean> = {}
-    for (const cat of categories) {
-      next[cat.id] = cat.required ? true : enabled
-    }
-    this.draft = next
-    this.customizing = false
-    writeStored(opts.storageKey, next)
-    opts.onSave?.({ ...next }, choice)
+  private save(choice: CookieConsentChoice, enabled: (id: string) => boolean) {
+    const options = this.readOptions()
+    const chosen = Object.fromEntries(this.categories(options).map(({ id, required }) => [id, Boolean(required) || enabled(id)]))
+    this.draft = { ...chosen }
+    if (options.storageKey) createStoredPreference(options.storageKey).set(JSON.stringify(chosen))
+    options.onSave?.(chosen, choice)
     this.setOpen(false)
   }
 
-  private commitDraft() {
-    const opts = this.readOptions()
-    const categories = opts.categories?.length ? opts.categories : defaultCookieCategories
-    const next: Record<string, boolean> = {}
-    for (const cat of categories) {
-      next[cat.id] = cat.required ? true : Boolean(this.draft[cat.id])
-    }
-    this.draft = next
-    this.customizing = false
-    writeStored(opts.storageKey, next)
-    opts.onSave?.({ ...next }, 'custom')
-    this.setOpen(false)
-  }
-
-  private setOpen(next: boolean) {
-    const opts = this.readOptions()
-    if (opts.open === undefined) this.internalOpen = next
-    opts.onOpenChange?.(next)
+  private setOpen(open: boolean) {
+    const options = this.readOptions()
+    this.internalOpen = open
+    options.onOpenChange?.(open)
     this.sync()
   }
 
   private renderCategories(categories: readonly CookieCategory[]) {
-    const doc = this.doc
-    this.categoriesEl.replaceChildren(...categories.map(cat => {
+    const doc = this.root.ownerDocument
+    this.categoryRows.render(categories, () => categories.map(category => {
       const row = doc.createElement('label')
       row.className = 'cookie-consent-category'
-
       const text = doc.createElement('span')
       text.className = 'cookie-consent-category-text'
       const name = doc.createElement('span')
       name.className = 'cookie-consent-category-label'
-      name.textContent = cat.label
+      name.textContent = category.label
       text.append(name)
-      if (cat.description) {
-        const desc = doc.createElement('span')
-        desc.className = 'cookie-consent-category-desc'
-        desc.textContent = cat.description
-        text.append(desc)
+      if (category.description) {
+        const description = doc.createElement('span')
+        description.className = 'cookie-consent-category-desc'
+        description.textContent = category.description
+        text.append(description)
       }
-
       const input = doc.createElement('input')
       input.type = 'checkbox'
       input.setAttribute('role', 'switch')
       input.className = 'cookie-consent-switch'
-      input.dataset.cookieCategory = cat.id
-      input.checked = cat.required ? true : Boolean(this.draft[cat.id])
-      input.disabled = Boolean(cat.required)
-
+      input.dataset.cookieCategory = input.dataset.focusKey = category.id
+      input.disabled = Boolean(category.required)
       row.append(text, input)
       return row
     }))
+    for (const input of this.categoriesEl.querySelectorAll('input')) {
+      input.checked = input.disabled || Boolean(this.draft[input.dataset.cookieCategory!])
+    }
   }
 
   private build() {
-    const doc = this.doc
-    this.dialog = doc.createElement('dialog')
-    this.dialog.className = 'cookie-consent'
-    this.dialog.setAttribute('role', 'dialog')
+    const doc = this.root.ownerDocument
+    const dialog = this.dialog = doc.createElement('dialog')
+    dialog.className = 'cookie-consent'
+    dialog.tabIndex = -1
+    // The browser then focuses the window itself, not its first button.
+    dialog.setAttribute('autofocus', '')
 
     const header = doc.createElement('header')
     header.className = 'cookie-consent-header'
     this.headingEl = doc.createElement('h2')
     this.headingEl.className = 'cookie-consent-title'
     header.append(this.headingEl)
-
     this.descEl = doc.createElement('p')
     this.descEl.className = 'cookie-consent-description'
+    this.policyEl = doc.createElement('a')
+    this.policyEl.className = 'cookie-consent-policy'
 
     this.categoriesEl = doc.createElement('div')
     this.categoriesEl.className = 'cookie-consent-categories'
     this.categoriesEl.id = `${this.id}-categories`
-    this.categoriesEl.hidden = true
+    this.categoryRows = new KeyedContent(this.categoriesEl)
+
+    this.rejectBtn = createButton(doc, 'cookie-consent-equal-btn cookie-consent-reject')
+    this.acceptBtn = createButton(doc, 'cookie-consent-equal-btn cookie-consent-accept')
+    const equalGroup = doc.createElement('div')
+    equalGroup.className = 'cookie-consent-equal-group'
+    equalGroup.append(this.rejectBtn, this.acceptBtn)
+
+    this.customizeBtn = createButton(doc, 'cookie-consent-customize')
+    this.customizeBtn.setAttribute('aria-controls', this.categoriesEl.id)
+    this.saveBtn = createButton(doc, 'cookie-consent-equal-btn cookie-consent-save')
+    const secondaryGroup = doc.createElement('div')
+    secondaryGroup.className = 'cookie-consent-secondary-group'
+    secondaryGroup.append(this.customizeBtn, this.saveBtn)
 
     const footer = doc.createElement('footer')
     footer.className = 'cookie-consent-actions'
-
-    const equalGroup = doc.createElement('div')
-    equalGroup.className = 'cookie-consent-equal-group'
-
-    this.rejectBtn = doc.createElement('button')
-    this.rejectBtn.type = 'button'
-    this.rejectBtn.className = 'cookie-consent-equal-btn cookie-consent-reject'
-
-    this.acceptBtn = doc.createElement('button')
-    this.acceptBtn.type = 'button'
-    this.acceptBtn.className = 'cookie-consent-equal-btn cookie-consent-accept'
-
-    equalGroup.append(this.rejectBtn, this.acceptBtn)
-
-    const secondaryGroup = doc.createElement('div')
-    secondaryGroup.className = 'cookie-consent-secondary-group'
-
-    this.customizeBtn = doc.createElement('button')
-    this.customizeBtn.type = 'button'
-    this.customizeBtn.className = 'cookie-consent-customize'
-    this.customizeBtn.setAttribute('aria-controls', `${this.id}-categories`)
-
-    this.saveBtn = doc.createElement('button')
-    this.saveBtn.type = 'button'
-    this.saveBtn.className = 'cookie-consent-equal-btn cookie-consent-save'
-    this.saveBtn.hidden = true
-
-    secondaryGroup.append(this.customizeBtn, this.saveBtn)
     footer.append(equalGroup, secondaryGroup)
-
-    this.dialog.append(header, this.descEl, this.categoriesEl, footer)
-    this.root.replaceChildren(this.dialog)
+    dialog.append(header, this.descEl, this.policyEl, this.categoriesEl, footer)
+    this.root.replaceChildren(dialog)
   }
 }

@@ -1,5 +1,8 @@
+import { Announcer } from './announcer.js'
+import { isEditable } from './hotkey.js'
 import { xIcon } from './icons.js'
-import { isTopOverlayLayer, pushOverlayLayer, removeOverlayLayer } from './overlay-queue.js'
+import { createButton, createStrokeIcon, FocusOrigin, KeyedContent, returnFocus, setText } from './overlay-parts.js'
+import { hasOpenAutoPopover, isEscapeRequest, topLayerIn } from './overlay-stack.js'
 import type { SemanticColor } from './types.js'
 
 export interface SelectionBarAction {
@@ -10,13 +13,14 @@ export interface SelectionBarAction {
 }
 
 export interface SelectionBarOptions {
-  /** Number of selected rows/items. The bar is visible when `count > 0` unless `open` overrides it. */
+  /** Number of selected rows. The bar is visible when `count > 0` unless `open` says otherwise. */
   count: number
-  /** Total selectable count. When `count < total` and `onSelectAll` is provided, shows a "Select all" button. */
+  /** Number of rows that can be selected. With `onSelectAll`, a "Select all" button appears below this number. */
   total?: number
   open?: boolean
   placement?: 'bottom' | 'top' | 'inline'
   label?: string
+  /** Visible and spoken text for the number of selected rows. */
   formatCount?: (count: number, total?: number) => string
   clearLabel?: string
   selectAllLabel?: string
@@ -28,188 +32,137 @@ export interface SelectionBarOptions {
   onSelectAll?: () => void
 }
 
-let nextSelectionBarId = 0
-
-/**
- * Framework-free controller for a contextual bar showing actions for selected rows (item 591).
- */
+/** A bar with actions for the selected rows. */
 export class SelectionBarController {
-  private readonly id = `um-selection-bar-${++nextSelectionBarId}`
   private events: AbortController | undefined
-  private wasOpen = false
-  private lastCount = -1
+  private announcer: Announcer | undefined
+  private origin: FocusOrigin | undefined
+  private open = false
+  private spoken = ''
 
-  private summaryEl!: HTMLDivElement
   private countBadge!: HTMLSpanElement
   private countText!: HTMLSpanElement
   private selectAllBtn!: HTMLButtonElement
   private actionsList!: HTMLDivElement
+  private actionButtons!: KeyedContent
   private clearBtn!: HTMLButtonElement
-  private statusEl!: HTMLSpanElement
 
   constructor(
     readonly root: HTMLElement,
     private readOptions: () => SelectionBarOptions,
   ) {}
 
-  private get doc(): Document { return this.root.ownerDocument }
-
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
-    this.clearBtn.addEventListener('click', () => {
-      this.readOptions().onClear?.()
-    }, { signal })
-
-    this.selectAllBtn.addEventListener('click', () => {
-      this.readOptions().onSelectAll?.()
-    }, { signal })
-
+    this.announcer = new Announcer()
+    this.origin = new FocusOrigin(this.root, signal)
+    this.clearBtn.addEventListener('click', () => this.readOptions().onClear?.(), { signal })
+    this.selectAllBtn.addEventListener('click', () => this.readOptions().onSelectAll?.(), { signal })
     this.actionsList.addEventListener('click', event => {
-      const btn = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-selection-action]') : null
-      if (!btn || btn.disabled) return
-      const id = btn.dataset.selectionAction!
-      const opts = this.readOptions()
-      const action = opts.actions?.find(item => item.id === id)
-      if (action && !action.disabled) opts.onAction?.(id, action)
+      const id = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-selection-action]')?.dataset.selectionAction : undefined
+      const options = this.readOptions()
+      const action = options.actions?.find(item => item.id === id)
+      if (action && !action.disabled) options.onAction?.(action.id, action)
     }, { signal })
-
-    this.doc.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !this.wasOpen) return
-      const opts = this.readOptions()
-      if (opts.dismissOnEscape === false) return
-      if (!isTopOverlayLayer(this.doc, this.id)) return
+    this.root.ownerDocument.addEventListener('keydown', event => {
+      const options = this.readOptions()
+      if (!this.open || options.dismissOnEscape === false || !isEscapeRequest(event) || !this.ownsEscape(event)) return
       event.preventDefault()
-      opts.onClear?.()
+      options.onClear?.()
     }, { signal })
-
     this.sync()
   }
 
   disconnect() {
     this.events?.abort()
     this.events = undefined
-    removeOverlayLayer(this.doc, this.id)
-    this.wasOpen = false
-    this.lastCount = -1
+    this.announcer?.dispose()
+    this.announcer = undefined
+    this.open = false
+    this.spoken = ''
   }
 
   sync() {
-    if (!this.summaryEl) return
-    const opts = this.readOptions()
-    const count = Math.max(0, Math.floor(opts.count || 0))
-    const open = opts.open !== undefined ? Boolean(opts.open) : count > 0
-    const placement = opts.placement ?? 'bottom'
+    if (!this.events) return
+    const { root } = this
+    const options = this.readOptions()
+    const count = Math.max(0, Math.floor(options.count || 0))
+    const open = options.open ?? count > 0
+    const text = options.formatCount?.(count, options.total)
+      ?? (options.total === undefined ? `${count} selected` : `${count} of ${options.total} selected`)
 
-    this.root.setAttribute('role', 'region')
-    this.root.setAttribute('aria-label', opts.label || 'Selection actions')
-    this.root.dataset.placement = placement
-    if (opts.disableAnimation) this.root.setAttribute('data-disable-animation', '')
-    else this.root.removeAttribute('data-disable-animation')
-    this.root.hidden = !open
+    root.setAttribute('role', 'region')
+    root.setAttribute('aria-label', options.label || 'Selection actions')
+    root.dataset.placement = options.placement ?? 'bottom'
+    root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    setText(this.countBadge, String(count))
+    setText(this.countText, text)
 
-    const formatted = opts.formatCount
-      ? opts.formatCount(count, opts.total)
-      : opts.total !== undefined
-        ? `${count} of ${opts.total} selected`
-        : `${count} selected`
-    this.countBadge.textContent = String(count)
-    this.countText.textContent = formatted
+    this.selectAllBtn.hidden = !options.onSelectAll || options.total === undefined || count >= options.total
+    setText(this.selectAllBtn, options.selectAllLabel || 'Select all')
+    this.clearBtn.hidden = !options.onClear
+    this.clearBtn.setAttribute('aria-label', options.clearLabel || 'Clear selection')
+    this.clearBtn.title = options.clearLabel || 'Clear selection'
 
-    const canSelectAll = opts.total !== undefined && count < opts.total && Boolean(opts.onSelectAll)
-    this.selectAllBtn.hidden = !canSelectAll
-    this.selectAllBtn.textContent = opts.selectAllLabel || 'Select all'
-
-    this.clearBtn.setAttribute('aria-label', opts.clearLabel || 'Clear selection')
-    this.clearBtn.title = opts.clearLabel || 'Clear selection'
-
-    // Render data-driven actions (while preserving any consumer-slotted `.selection-bar-slot` siblings).
-    const actions = opts.actions ?? []
+    const actions = options.actions ?? []
     this.actionsList.hidden = actions.length === 0
-    this.actionsList.replaceChildren(...actions.map(action => {
-      const btn = this.doc.createElement('button')
-      btn.type = 'button'
-      btn.className = 'selection-bar-action'
-      btn.dataset.selectionAction = action.id
-      if (action.color) btn.dataset.color = action.color
-      btn.disabled = Boolean(action.disabled)
-      btn.textContent = action.label
-      return btn
+    this.actionButtons.render(actions.map(({ id, label, color, disabled }) => [id, label, color, disabled]), () => actions.map(action => {
+      const button = createButton(root.ownerDocument, 'selection-bar-action')
+      button.dataset.selectionAction = button.dataset.focusKey = action.id
+      if (action.color) button.dataset.color = action.color
+      button.disabled = Boolean(action.disabled)
+      button.textContent = action.label
+      return button
     }))
 
-    if (open !== this.wasOpen) {
-      this.wasOpen = open
-      if (open) pushOverlayLayer(this.doc, { id: this.id, element: this.root, close: () => this.readOptions().onClear?.() })
-      else removeOverlayLayer(this.doc, this.id)
-    }
+    if (this.open && !open) returnFocus(root, this.origin?.element)
+    this.open = open
+    root.hidden = !open
+    const spoken = open ? text : ''
+    if (spoken && spoken !== this.spoken) this.announcer?.announce(spoken)
+    this.spoken = spoken
+  }
 
-    if (open && count !== this.lastCount) {
-      this.statusEl.textContent = formatted
-    } else if (!open && this.lastCount > 0) {
-      this.statusEl.textContent = ''
-    }
-    this.lastCount = count
+  /** Escape clears the selection only when nothing else on the page has a use for it. */
+  private ownsEscape(event: KeyboardEvent) {
+    const doc = this.root.ownerDocument
+    const dialog = this.root.closest('dialog')
+    const target = event.target instanceof Element ? event.target : null
+    if (isEditable(event) || target?.closest('dialog') !== dialog) return false
+    return !topLayerIn(doc, dialog) && !hasOpenAutoPopover(doc.documentElement)
+      && (dialog !== null || !doc.querySelector('dialog[open][aria-modal="true"]'))
   }
 
   private build() {
-    this.root.querySelector('.selection-bar-chrome')?.remove()
-    this.root.querySelector('.selection-bar-status')?.remove()
-    const doc = this.doc
+    const { root } = this
+    const doc = root.ownerDocument
+    root.querySelector('.selection-bar-chrome')?.remove()
+    root.querySelector('.selection-bar-clear')?.remove()
 
-    const chrome = doc.createElement('div')
-    chrome.className = 'selection-bar-chrome'
-
-    this.summaryEl = doc.createElement('div')
-    this.summaryEl.className = 'selection-bar-summary'
-
+    const summary = doc.createElement('div')
+    summary.className = 'selection-bar-summary'
     this.countBadge = doc.createElement('span')
     this.countBadge.className = 'selection-bar-count'
     this.countBadge.setAttribute('aria-hidden', 'true')
-
     this.countText = doc.createElement('span')
     this.countText.className = 'selection-bar-label'
-
-    this.selectAllBtn = doc.createElement('button')
-    this.selectAllBtn.type = 'button'
-    this.selectAllBtn.className = 'selection-bar-select-all'
-    this.selectAllBtn.hidden = true
-
-    this.summaryEl.append(this.countBadge, this.countText, this.selectAllBtn)
+    this.selectAllBtn = createButton(doc, 'selection-bar-select-all')
+    summary.append(this.countBadge, this.countText, this.selectAllBtn)
 
     this.actionsList = doc.createElement('div')
     this.actionsList.className = 'selection-bar-actions'
-    this.actionsList.setAttribute('role', 'toolbar')
+    this.actionButtons = new KeyedContent(this.actionsList)
 
-    this.clearBtn = doc.createElement('button')
-    this.clearBtn.type = 'button'
-    this.clearBtn.className = 'selection-bar-clear'
-    const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg')
-    svg.setAttribute('aria-hidden', 'true')
-    svg.setAttribute('viewBox', '0 0 24 24')
-    svg.setAttribute('fill', 'none')
-    svg.setAttribute('stroke', 'currentColor')
-    svg.setAttribute('stroke-width', '2')
-    svg.setAttribute('stroke-linecap', 'round')
-    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path')
-    path.setAttribute('d', xIcon)
-    svg.append(path)
-    this.clearBtn.append(svg)
-
-    this.statusEl = doc.createElement('span')
-    this.statusEl.className = 'selection-bar-status'
-    this.statusEl.setAttribute('role', 'status')
-
-    chrome.append(this.summaryEl, this.actionsList)
-    const slot = this.root.querySelector('.selection-bar-slot')
-    if (slot) {
-      this.root.insertBefore(chrome, slot)
-      this.root.append(this.clearBtn, this.statusEl)
-    } else {
-      this.root.prepend(chrome)
-      this.root.append(this.clearBtn, this.statusEl)
-    }
+    const chrome = doc.createElement('div')
+    chrome.className = 'selection-bar-chrome'
+    chrome.append(summary, this.actionsList)
+    this.clearBtn = createButton(doc, 'selection-bar-clear')
+    this.clearBtn.append(createStrokeIcon(doc, xIcon))
+    // The application's own actions, when present, stay between the two.
+    root.prepend(chrome)
+    root.append(this.clearBtn)
   }
 }

@@ -1,5 +1,6 @@
 import { observeInteractOutside } from './interact-outside.js'
-import { isTopOverlayLayer, pushOverlayLayer, removeOverlayLayer } from './overlay-queue.js'
+import { createButton, hidePanel, PendingAction, returnFocus, setText, setUnavailable, showPanel } from './overlay-parts.js'
+import { pushOverlayLayer } from './overlay-stack.js'
 import type { PopoverPlacement, SemanticColor } from './types.js'
 
 export interface ConfirmPopoverOptions {
@@ -9,6 +10,8 @@ export interface ConfirmPopoverOptions {
   description?: string
   confirmLabel?: string
   cancelLabel?: string
+  /** Shown when the promise from `onConfirm` rejects. */
+  failedLabel?: string
   color?: SemanticColor
   placement?: PopoverPlacement
   showArrow?: boolean
@@ -16,58 +19,32 @@ export interface ConfirmPopoverOptions {
   disabled?: boolean
   disableAnimation?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Return a promise to keep the bubble open and busy until the action is done. */
   onConfirm?: () => void | Promise<void>
   onCancel?: () => void
 }
 
 let nextConfirmPopoverId = 0
 
-function setBoolAttr(el: Element, name: string, present: boolean) {
-  if (present) el.setAttribute(name, '')
-  else el.removeAttribute(name)
-}
-
-function showNativePopover(el: HTMLElement) {
-  const anyEl = el as HTMLElement & { showPopover?: () => void }
-  el.hidden = false
-  el.dataset.open = 'true'
-  if (typeof anyEl.showPopover === 'function') {
-    if (!el.hasAttribute('popover')) el.setAttribute('popover', 'manual')
-    try { anyEl.showPopover() } catch { /* already open */ }
-  }
-}
-
-function hideNativePopover(el: HTMLElement) {
-  const anyEl = el as HTMLElement & { hidePopover?: () => void }
-  if (typeof anyEl.hidePopover === 'function') {
-    try { anyEl.hidePopover() } catch { /* already closed */ }
-  }
-  el.hidden = true
-  delete el.dataset.open
-}
-
-/**
- * Framework-free controller for a small "Are you sure?" confirmation bubble anchored
- * next to its trigger button (item 594). Reuses native Popover + shared overlay stack.
- */
+/** A small "Are you sure?" bubble next to the button that opened it. */
 export class ConfirmPopoverController {
   private readonly id = `um-confirm-popover-${++nextConfirmPopoverId}`
   private readonly anchorName = `--confirm-anchor-${nextConfirmPopoverId}`
   private internalOpen = false
   private initialized = false
-  private pending = false
-  private wasOpen = false
+  private shown = false
   private previousFocus: HTMLElement | undefined
   private events: AbortController | undefined
-  private stopOutside: (() => void) | undefined
+  private release: (() => void) | undefined
+  private readonly action = new PendingAction(() => this.sync())
 
   private panel!: HTMLDivElement
   private arrow!: HTMLSpanElement
   private titleEl!: HTMLParagraphElement
   private descEl!: HTMLParagraphElement
+  private errorEl!: HTMLParagraphElement
   private cancelBtn!: HTMLButtonElement
   private confirmBtn!: HTMLButtonElement
-  private statusEl!: HTMLSpanElement
 
   constructor(
     readonly root: HTMLElement,
@@ -75,237 +52,162 @@ export class ConfirmPopoverController {
   ) {}
 
   private get doc(): Document { return this.root.ownerDocument }
+  private get triggerArea() { return this.root.querySelector<HTMLElement>('.confirm-popover-trigger') }
+  private get trigger() {
+    const area = this.triggerArea
+    return area?.querySelector<HTMLElement>('button, [role="button"], a[href]') ?? area ?? undefined
+  }
 
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
     this.root.addEventListener('click', event => {
-      const target = event.target instanceof Element ? event.target : null
-      if (!target || this.panel.contains(target)) return
-      const triggerWrap = this.root.querySelector<HTMLElement>('.confirm-popover-trigger')
-      if (triggerWrap && !triggerWrap.contains(target)) return
-      const opts = this.readOptions()
-      if (opts.disabled) return
+      if (!(event.target instanceof Node) || !this.triggerArea?.contains(event.target)) return
+      const options = this.readOptions()
+      if (options.disabled) return
       event.preventDefault()
-      this.setOpen(!this.isOpen(opts))
+      if (this.isOpen(options)) this.cancel()
+      else this.setOpen(true)
     }, { signal })
-
-    this.cancelBtn.addEventListener('click', () => {
-      if (this.isBusy()) return
-      this.readOptions().onCancel?.()
-      this.setOpen(false)
-    }, { signal })
-
+    this.cancelBtn.addEventListener('click', () => this.cancel(), { signal })
     this.confirmBtn.addEventListener('click', () => {
-      void this.handleConfirm()
+      if (!this.busy) this.action.start(this.readOptions().onConfirm, () => this.setOpen(false))
     }, { signal })
-
-    this.doc.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || event.defaultPrevented || !this.wasOpen) return
-      if (!isTopOverlayLayer(this.doc, this.id)) return
+    // The two buttons are the whole question, so Tab stays with them until it is answered.
+    this.panel.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      const last = event.shiftKey ? this.cancelBtn : this.confirmBtn
+      if (this.doc.activeElement !== last) return
       event.preventDefault()
-      event.stopPropagation()
-      if (this.isBusy()) return
-      this.readOptions().onCancel?.()
-      this.setOpen(false)
+      ;(event.shiftKey ? this.confirmBtn : this.cancelBtn).focus()
     }, { signal })
-
     this.sync()
   }
 
   disconnect() {
-    this.stopOutside?.()
-    this.stopOutside = undefined
     this.events?.abort()
     this.events = undefined
-    removeOverlayLayer(this.doc, this.id)
-    if (this.wasOpen) {
-      this.wasOpen = false
-      if (this.panel) hideNativePopover(this.panel)
-      this.restoreFocus()
-    }
-    this.pending = false
+    this.action.reset()
+    this.closePanel()
   }
 
   sync() {
-    if (!this.panel) return
-    const opts = this.readOptions()
+    if (!this.events) return
+    const options = this.readOptions()
     if (!this.initialized) {
-      this.internalOpen = Boolean(opts.defaultOpen)
+      this.internalOpen = Boolean(options.defaultOpen)
       this.initialized = true
     }
-    const open = this.isOpen(opts)
-    const busy = Boolean(opts.loading || this.pending)
+    const open = this.isOpen(options)
+    if (!open) this.action.reset()
+    const { busy, panel, trigger } = this
 
-    const triggerWrap = this.root.querySelector<HTMLElement>('.confirm-popover-trigger')
-    if (triggerWrap) {
-      triggerWrap.style.setProperty('anchor-name', this.anchorName)
-      const interactive = triggerWrap.querySelector<HTMLElement>('button, [role="button"], a[href]') ?? triggerWrap
-      interactive.setAttribute('aria-haspopup', 'dialog')
-      interactive.setAttribute('aria-expanded', String(open))
-      interactive.setAttribute('aria-controls', this.id)
-    }
+    this.triggerArea?.style.setProperty('anchor-name', this.anchorName)
+    trigger?.setAttribute('aria-haspopup', 'dialog')
+    trigger?.setAttribute('aria-expanded', String(open))
+    trigger?.setAttribute('aria-controls', this.id)
 
-    this.panel.style.setProperty('position-anchor', this.anchorName)
-    this.panel.dataset.placement = opts.placement ?? 'top'
-    this.panel.dataset.color = opts.color ?? 'danger'
-    setBoolAttr(this.panel, 'data-disable-animation', Boolean(opts.disableAnimation))
-    this.arrow.hidden = opts.showArrow === false
+    panel.dataset.placement = options.placement ?? 'top'
+    panel.dataset.color = options.color ?? 'danger'
+    panel.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    this.arrow.hidden = options.showArrow === false
 
-    const title = opts.title ?? 'Are you sure?'
-    this.titleEl.textContent = title
-    if (opts.description) {
-      this.descEl.textContent = opts.description
-      this.descEl.hidden = false
-      this.panel.setAttribute('aria-describedby', `${this.id}-desc`)
-    } else {
-      this.descEl.textContent = ''
-      this.descEl.hidden = true
-      this.panel.removeAttribute('aria-describedby')
-    }
+    setText(this.titleEl, options.title ?? 'Are you sure?')
+    setText(this.descEl, options.description ?? '')
+    this.descEl.hidden = !options.description
+    if (options.description) panel.setAttribute('aria-describedby', this.descEl.id)
+    else panel.removeAttribute('aria-describedby')
+    setText(this.errorEl, this.action.failed ? options.failedLabel || 'That did not work. Try again.' : '')
+    this.errorEl.hidden = !this.action.failed
 
-    this.cancelBtn.textContent = opts.cancelLabel ?? 'Cancel'
-    this.cancelBtn.disabled = busy
-    this.confirmBtn.textContent = opts.confirmLabel ?? 'Confirm'
-    this.confirmBtn.dataset.color = opts.color ?? 'danger'
-    this.confirmBtn.disabled = busy
-    this.confirmBtn.setAttribute('aria-busy', String(busy))
+    setText(this.cancelBtn, options.cancelLabel ?? 'Cancel')
+    setUnavailable(this.cancelBtn, busy)
+    setText(this.confirmBtn, options.confirmLabel ?? 'Confirm')
+    this.confirmBtn.dataset.color = options.color ?? 'danger'
+    setUnavailable(this.confirmBtn, busy, busy)
 
-    if (open && !this.wasOpen) {
-      this.openPanel()
-    } else if (!open && this.wasOpen) {
-      this.closePanel()
-    }
+    if (open) this.openPanel()
+    else this.closePanel()
   }
 
-  private isOpen(opts: ConfirmPopoverOptions): boolean {
-    return opts.open !== undefined ? Boolean(opts.open) : this.internalOpen
-  }
+  private get busy() { return this.action.pending || Boolean(this.readOptions().loading) }
+  private isOpen(options: ConfirmPopoverOptions) { return options.open ?? this.internalOpen }
 
-  private isBusy(): boolean {
-    return Boolean(this.pending || this.readOptions().loading)
-  }
-
-  private setOpen(next: boolean) {
-    const opts = this.readOptions()
-    if (opts.open === undefined) this.internalOpen = next
-    opts.onOpenChange?.(next)
+  private setOpen(open: boolean) {
+    const options = this.readOptions()
+    if (options.open === undefined) this.internalOpen = open
+    options.onOpenChange?.(open)
     this.sync()
   }
 
-  private async handleConfirm() {
-    if (this.isBusy()) return
-    const opts = this.readOptions()
-    try {
-      const result = opts.onConfirm?.()
-      if (result && typeof (result as Promise<void>).then === 'function') {
-        this.pending = true
-        this.sync()
-        await result
-      }
-      if (!this.events || this.events.signal.aborted) return
-      this.pending = false
-      this.setOpen(false)
-    } catch {
-      if (!this.events || this.events.signal.aborted) return
-      this.pending = false
-      this.sync()
-    }
+  private cancel() {
+    if (this.busy) return
+    this.readOptions().onCancel?.()
+    this.setOpen(false)
   }
 
   private openPanel() {
-    const doc = this.doc
+    if (this.shown) return
+    this.shown = true
+    const { panel, doc } = this
     this.previousFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : undefined
-    this.wasOpen = true
-    showNativePopover(this.panel)
-    pushOverlayLayer(doc, { id: this.id, element: this.panel, close: () => this.setOpen(false) })
-    this.stopOutside?.()
-    this.stopOutside = observeInteractOutside(
-      () => [this.panel, this.root.querySelector('.confirm-popover-trigger')],
-      () => {
-        if (!this.isBusy()) {
-          this.readOptions().onCancel?.()
-          this.setOpen(false)
-        }
-      },
-    )
-    this.statusEl.textContent = this.titleEl.textContent ?? ''
-    // Focus the safer Cancel action first.
+    showPanel(panel)
+    const popLayer = pushOverlayLayer({ element: panel, close: () => this.cancel() })
+    const stopOutside = observeInteractOutside(() => [panel, this.triggerArea], () => this.cancel())
+    this.release = () => { popLayer(); stopOutside() }
+    // The safe answer.
     this.cancelBtn.focus({ preventScroll: true })
   }
 
   private closePanel() {
-    this.wasOpen = false
-    this.stopOutside?.()
-    this.stopOutside = undefined
-    removeOverlayLayer(this.doc, this.id)
-    hideNativePopover(this.panel)
-    this.statusEl.textContent = ''
-    this.restoreFocus()
-  }
-
-  private restoreFocus() {
-    const target = this.previousFocus
+    if (!this.shown) return
+    this.shown = false
+    this.release?.()
+    this.release = undefined
+    const { previousFocus, trigger } = this
     this.previousFocus = undefined
-    if (target?.isConnected && (this.doc.activeElement === this.doc.body || this.panel?.contains(this.doc.activeElement))) {
-      target.focus({ preventScroll: true })
-    }
+    // Safari does not focus a clicked button.
+    returnFocus(this.panel, previousFocus === this.doc.body ? undefined : previousFocus, trigger)
+    hidePanel(this.panel)
   }
 
   private build() {
-    const existing = this.root.querySelector<HTMLDivElement>('.confirm-popover')
-    if (existing) existing.remove()
-    const doc = this.doc
-
-    this.panel = doc.createElement('div')
-    this.panel.id = this.id
-    this.panel.className = 'popover confirm-popover'
-    if (typeof (this.panel as HTMLElement & { showPopover?: () => void }).showPopover === 'function') {
-      this.panel.setAttribute('popover', 'manual')
-    }
-    this.panel.setAttribute('role', 'alertdialog')
-    this.panel.setAttribute('aria-labelledby', `${this.id}-title`)
-    this.panel.hidden = true
+    const { doc } = this
+    this.root.querySelector('.confirm-popover')?.remove()
+    const panel = this.panel = doc.createElement('div')
+    panel.id = this.id
+    panel.className = 'popover confirm-popover'
+    panel.style.setProperty('position-anchor', this.anchorName)
+    panel.setAttribute('role', 'alertdialog')
+    panel.setAttribute('aria-labelledby', `${this.id}-title`)
+    panel.hidden = true
 
     this.arrow = doc.createElement('span')
     this.arrow.className = 'popover-arrow'
     this.arrow.setAttribute('aria-hidden', 'true')
 
-    const body = doc.createElement('div')
-    body.className = 'confirm-popover-body'
-
+    const text = doc.createElement('div')
+    text.className = 'confirm-popover-body'
     this.titleEl = doc.createElement('p')
     this.titleEl.id = `${this.id}-title`
     this.titleEl.className = 'confirm-popover-title'
-
     this.descEl = doc.createElement('p')
     this.descEl.id = `${this.id}-desc`
     this.descEl.className = 'confirm-popover-description'
-    this.descEl.hidden = true
-
-    body.append(this.titleEl, this.descEl)
+    this.errorEl = doc.createElement('p')
+    this.errorEl.className = 'confirm-popover-error'
+    this.errorEl.setAttribute('role', 'alert')
+    text.append(this.titleEl, this.descEl, this.errorEl)
 
     const actions = doc.createElement('div')
     actions.className = 'confirm-popover-actions'
-
-    this.cancelBtn = doc.createElement('button')
-    this.cancelBtn.type = 'button'
-    this.cancelBtn.className = 'confirm-popover-cancel'
-
-    this.confirmBtn = doc.createElement('button')
-    this.confirmBtn.type = 'button'
-    this.confirmBtn.className = 'confirm-popover-confirm'
-
+    this.cancelBtn = createButton(doc, 'confirm-popover-cancel')
+    this.confirmBtn = createButton(doc, 'confirm-popover-confirm')
     actions.append(this.cancelBtn, this.confirmBtn)
 
-    this.statusEl = doc.createElement('span')
-    this.statusEl.className = 'confirm-popover-status'
-    this.statusEl.setAttribute('role', 'status')
-
-    this.panel.append(this.arrow, body, actions, this.statusEl)
-    this.root.append(this.panel)
+    panel.append(this.arrow, text, actions)
+    this.root.append(panel)
   }
 }

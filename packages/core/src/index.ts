@@ -110,7 +110,7 @@ export function cls(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ')
 }
 
-export { xIcon } from './icons.js'
+export { moveIcon, xIcon } from './icons.js'
 export { inlineArrowStep, isRtl } from './direction.js'
 export { triggerRipple, attachRipple } from './ripple.js'
 export type { RippleOptions } from './ripple.js'
@@ -187,17 +187,8 @@ export type { DialogOptions, DialogCloseReason, DialogCloseDetails } from './dia
 export {
   createOverlayQueue,
   getDialogQueue,
-  pushOverlayLayer,
-  removeOverlayLayer,
-  getTopOverlayLayer,
-  isTopOverlayLayer,
-  getOverlayStack,
-  acquireOverlayScrollLock,
-  releaseOverlayScrollLock,
-  isOverlayScrollLocked,
 } from './overlay-queue.js'
 export type {
-  OverlayLayer,
   OverlayPriority,
   OverlayQueue,
   OverlayQueueEnqueueOptions,
@@ -353,12 +344,12 @@ export { ShortcutSheetController } from './shortcut-sheet.js'
 export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions } from './shortcut-sheet.js'
 export { SessionWarningController, formatSessionCountdown } from './session-warning.js'
 export type { SessionWarningOptions } from './session-warning.js'
-export { CookieConsentController, defaultCookieCategories } from './cookie-consent.js'
+export { CookieConsentController, defaultCookieCategories, readCookieConsent } from './cookie-consent.js'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from './cookie-consent.js'
 export { NotificationCenterController } from './notification-center.js'
 export type { NotificationCenterOptions, NotificationFilter, NotificationItem } from './notification-center.js'
 export { SwipeActionsController } from './swipe-actions.js'
-export type { SwipeActionItem, SwipeActionsOptions } from './swipe-actions.js'
+export type { SwipeActionItem, SwipeActionsOptions, SwipeActionsSide } from './swipe-actions.js'
 export { PullToRefreshController } from './pull-to-refresh.js'
 export type { PullToRefreshOptions, PullToRefreshState } from './pull-to-refresh.js'
 export { FileViewerController, fileViewerDownloadIcon, fileViewerKind } from './file-viewer.js'

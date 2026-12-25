@@ -1,35 +1,39 @@
-export type PullToRefreshState = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'complete'
+import { createButton, PendingAction, setText, setUnavailable } from './overlay-parts.js'
+
+export type PullToRefreshState = 'idle' | 'pulling' | 'ready' | 'refreshing' | 'complete' | 'failed'
 
 export interface PullToRefreshOptions {
-  /** Pull distance in pixels required to trigger a refresh. Defaults to 64. */
+  /** Pull distance in pixels that starts a refresh. Defaults to 64. */
   threshold?: number
-  /** Controlled refreshing indicator. */
+  /** Set it when the owner knows when a refresh runs. Its end is announced. */
   refreshing?: boolean
   disabled?: boolean
-  /** Always keep the keyboard-accessible refresh button visible (otherwise visible on focus). */
+  /** Show the refresh button on touch screens too. It is always visible for a mouse, and on keyboard focus. */
   showRefreshButton?: boolean
   pullLabel?: string
   releaseLabel?: string
   refreshingLabel?: string
   completeLabel?: string
+  /** Shown when the promise from `onRefresh` rejects. */
+  failedLabel?: string
   refreshButtonLabel?: string
   disableAnimation?: boolean
   onRefresh?: () => void | Promise<void>
 }
 
-/**
- * Framework-free controller for pull-down-to-refresh with an accessible button alternative
- * and live status announcements (item 600).
- */
+/** Movement that decides between a pull and scrolling. */
+const SLOP = 6
+const RESULT_DURATION = { complete: 800, failed: 4000 }
+
+/** Pull the content down with a finger to refresh it, or press the button. */
 export class PullToRefreshController {
   private events: AbortController | undefined
   private state: PullToRefreshState = 'idle'
-  private pulling = false
-  private pointerId: number | undefined
-  private startY = 0
-  private pullDistance = 0
-  private internalRefreshing = false
-  private completeTimer: ReturnType<typeof setTimeout> | undefined
+  private pull: { x: number; y: number; active: boolean } | undefined
+  private distance = 0
+  private wasRefreshing = false
+  private resultTimer: ReturnType<typeof setTimeout> | undefined
+  private readonly action = new PendingAction(() => this.sync())
 
   private indicatorEl!: HTMLDivElement
   private labelEl!: HTMLSpanElement
@@ -42,180 +46,161 @@ export class PullToRefreshController {
     private readOptions: () => PullToRefreshOptions,
   ) {}
 
-  private get doc(): Document { return this.root.ownerDocument }
+  get currentState(): PullToRefreshState { return this.state }
 
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
-    this.refreshBtn.addEventListener('click', () => {
-      void this.triggerRefresh()
+    this.refreshBtn.addEventListener('click', () => this.refresh(), { signal })
+    // Touch events, because the browser ends pointer events as soon as it may scroll.
+    this.contentEl.addEventListener('touchstart', event => {
+      this.cancelPull()
+      const touch = event.touches[0]
+      if (event.touches.length !== 1 || !touch || this.unavailable || !this.atTop(event.target)) return
+      this.pull = { x: touch.clientX, y: touch.clientY, active: false }
+    }, { signal, passive: true })
+    this.contentEl.addEventListener('touchmove', event => this.movePull(event), { signal, passive: false })
+    this.contentEl.addEventListener('touchend', () => {
+      const ready = this.state === 'ready'
+      this.cancelPull()
+      if (ready) this.refresh()
     }, { signal })
-
-    this.contentEl.addEventListener('pointerdown', event => {
-      const opts = this.readOptions()
-      if (opts.disabled || this.isRefreshing(opts) || event.button !== 0) return
-      if (this.contentEl.scrollTop > 0) return
-      this.pulling = true
-      this.pointerId = event.pointerId
-      this.startY = event.clientY
-      this.pullDistance = 0
-    }, { signal })
-
-    this.doc.addEventListener('pointermove', event => {
-      if (!this.pulling || event.pointerId !== this.pointerId) return
-      const dy = event.clientY - this.startY
-      if (dy <= 0) {
-        this.pullDistance = 0
-        this.state = 'idle'
-        this.applyPull()
-        return
-      }
-      const opts = this.readOptions()
-      const threshold = opts.threshold ?? 64
-      // Smooth damped resistance curve capped at 1.75x threshold.
-      this.pullDistance = Math.min(Math.round(threshold * 1.75), Math.round(dy * 0.65))
-      this.state = this.pullDistance >= threshold ? 'ready' : 'pulling'
-      this.applyPull()
-    }, { signal })
-
-    const finishPull = (event: PointerEvent) => {
-      if (!this.pulling || event.pointerId !== this.pointerId) return
-      this.pulling = false
-      this.pointerId = undefined
-      const opts = this.readOptions()
-      const threshold = opts.threshold ?? 64
-      if (this.pullDistance >= threshold && !opts.disabled) {
-        void this.triggerRefresh()
-      } else {
-        this.pullDistance = 0
-        this.state = 'idle'
-        this.applyPull()
-      }
-    }
-    this.doc.addEventListener('pointerup', finishPull, { signal })
-    this.doc.addEventListener('pointercancel', finishPull, { signal })
-
+    this.contentEl.addEventListener('touchcancel', () => this.cancelPull(), { signal })
     this.sync()
   }
 
   disconnect() {
-    if (this.completeTimer !== undefined) {
-      clearTimeout(this.completeTimer)
-      this.completeTimer = undefined
-    }
     this.events?.abort()
     this.events = undefined
-    this.pulling = false
-    this.pointerId = undefined
-    this.pullDistance = 0
-    this.internalRefreshing = false
+    clearTimeout(this.resultTimer)
+    this.action.reset()
+    this.pull = undefined
+    this.wasRefreshing = false
+    this.distance = 0
     this.state = 'idle'
   }
 
-  get currentState(): PullToRefreshState { return this.state }
-
   sync() {
-    if (!this.indicatorEl) return
-    const opts = this.readOptions()
-    if (opts.disableAnimation) this.root.setAttribute('data-disable-animation', '')
-    else this.root.removeAttribute('data-disable-animation')
+    if (!this.events) return
+    const options = this.readOptions()
+    this.root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    setText(this.refreshBtn, options.refreshButtonLabel || 'Refresh')
+    this.refreshBtn.dataset.alwaysVisible = String(Boolean(options.showRefreshButton))
 
-    this.refreshBtn.textContent = opts.refreshButtonLabel || 'Refresh'
-    this.refreshBtn.disabled = Boolean(opts.disabled || this.isRefreshing(opts))
-    this.refreshBtn.dataset.alwaysVisible = opts.showRefreshButton ? 'true' : 'false'
-
-    if (opts.refreshing !== undefined) {
-      if (opts.refreshing) {
-        this.state = 'refreshing'
-        this.pullDistance = opts.threshold ?? 64
-      } else if (this.state === 'refreshing') {
-        this.state = 'idle'
-        this.pullDistance = 0
-      }
+    const { refreshing } = this
+    if (refreshing) {
+      clearTimeout(this.resultTimer)
+      this.show('refreshing', options.threshold ?? 64)
+    } else if (this.wasRefreshing) {
+      this.finish(this.action.failed ? 'failed' : 'complete')
     }
-    this.applyPull()
+    this.wasRefreshing = refreshing
+    if (options.disabled) this.cancelPull()
+    this.render()
   }
 
-  private isRefreshing(opts: PullToRefreshOptions): boolean {
-    return Boolean(opts.refreshing || this.internalRefreshing)
+  private get refreshing() { return this.action.pending || Boolean(this.readOptions().refreshing) }
+  private get unavailable() { return this.refreshing || Boolean(this.readOptions().disabled) }
+
+  private refresh() {
+    if (this.unavailable) return
+    const { onRefresh, refreshing } = this.readOptions()
+    this.action.start(onRefresh, () => {
+      // An action that is already done was never shown as running. With `refreshing`, the owner reports the result.
+      if (!this.action.pending && refreshing === undefined && !this.wasRefreshing) this.finish('complete')
+    })
   }
 
-  private async triggerRefresh() {
-    const opts = this.readOptions()
-    if (opts.disabled || this.isRefreshing(opts)) return
-    const threshold = opts.threshold ?? 64
-    this.internalRefreshing = true
-    this.state = 'refreshing'
-    this.pullDistance = threshold
-    this.applyPull()
-    this.statusEl.textContent = opts.refreshingLabel || 'Refreshing…'
-    try {
-      await opts.onRefresh?.()
-    } finally {
-      if (this.events && !this.events.signal.aborted) {
-        this.internalRefreshing = false
-        this.state = 'complete'
-        this.statusEl.textContent = opts.completeLabel || 'Content updated'
-        this.applyPull()
-        if (this.completeTimer !== undefined) clearTimeout(this.completeTimer)
-        this.completeTimer = setTimeout(() => {
-          this.completeTimer = undefined
-          if (!this.events || this.events.signal.aborted) return
-          if (!this.isRefreshing(this.readOptions())) {
-            this.state = 'idle'
-            this.pullDistance = 0
-            this.applyPull()
-          }
-        }, 600)
-      }
+  private finish(result: 'complete' | 'failed') {
+    this.show(result, this.readOptions().threshold ?? 64)
+    clearTimeout(this.resultTimer)
+    this.resultTimer = setTimeout(() => this.show('idle', 0), RESULT_DURATION[result])
+  }
+
+  private movePull(event: TouchEvent) {
+    const { pull } = this
+    const touch = event.touches[0]
+    if (!pull || !touch) return
+    if (event.touches.length !== 1) {
+      this.cancelPull()
+      return
     }
+    const x = touch.clientX - pull.x
+    const y = touch.clientY - pull.y
+    if (!pull.active) {
+      if (Math.hypot(x, y) < SLOP) return
+      if (y <= Math.abs(x)) {
+        this.pull = undefined
+        return
+      }
+      pull.active = true
+    }
+    // The finger now belongs to the pull: no scrolling, and no reload by the browser.
+    if (event.cancelable) event.preventDefault()
+    const threshold = this.readOptions().threshold ?? 64
+    const distance = Math.round(Math.min(threshold * 1.75, Math.max(0, y) * 0.65))
+    this.show(distance >= threshold ? 'ready' : 'pulling', distance)
   }
 
-  private applyPull() {
-    const opts = this.readOptions()
-    this.root.dataset.state = this.state
-    this.root.style.setProperty('--pull-offset', `${this.pullDistance}px`)
-    this.indicatorEl.setAttribute('aria-busy', String(this.state === 'refreshing'))
+  private cancelPull() {
+    this.pull = undefined
+    if (this.state === 'pulling' || this.state === 'ready') this.show('idle', 0)
+  }
 
-    const label = this.state === 'refreshing'
-      ? (opts.refreshingLabel || 'Refreshing…')
-      : this.state === 'ready'
-        ? (opts.releaseLabel || 'Release to refresh')
-        : this.state === 'complete'
-          ? (opts.completeLabel || 'Content updated')
-          : (opts.pullLabel || 'Pull down to refresh')
-    this.labelEl.textContent = label
+  /** Whether nothing under the finger can scroll up. */
+  private atTop(target: EventTarget | null) {
+    const { contentEl } = this
+    const scrollsItself = contentEl.scrollHeight > contentEl.clientHeight
+    for (let node = target instanceof Element ? target : null; node; node = node.parentElement) {
+      if (node.scrollTop > 0) return false
+      if (node === contentEl && scrollsItself) return true
+    }
+    return true
+  }
+
+  private show(state: PullToRefreshState, distance: number) {
+    this.state = state
+    this.distance = distance
+    this.render()
+  }
+
+  private render() {
+    const options = this.readOptions()
+    const { state } = this
+    this.root.dataset.state = state
+    this.root.style.setProperty('--pull-offset', `${this.distance}px`)
+    setUnavailable(this.refreshBtn, this.unavailable, this.refreshing)
+    const results: Partial<Record<PullToRefreshState, string>> = {
+      refreshing: options.refreshingLabel || 'Refreshing…',
+      complete: options.completeLabel || 'Content updated',
+      failed: options.failedLabel || 'Could not refresh. Try again.',
+    }
+    setText(this.labelEl, results[state] ?? (state === 'ready' ? options.releaseLabel || 'Release to refresh' : options.pullLabel || 'Pull down to refresh'))
+    // The pull itself is visible only; its result is also spoken.
+    if (results[state]) setText(this.statusEl, results[state])
+    else if (state === 'idle') setText(this.statusEl, '')
   }
 
   private build() {
-    const doc = this.doc
-    const existingContent = this.root.querySelector<HTMLDivElement>('.pull-to-refresh-content')
-
-    this.refreshBtn = doc.createElement('button')
-    this.refreshBtn.type = 'button'
-    this.refreshBtn.className = 'pull-to-refresh-button'
-
+    const doc = this.root.ownerDocument
+    this.refreshBtn = createButton(doc, 'pull-to-refresh-button')
     this.indicatorEl = doc.createElement('div')
     this.indicatorEl.className = 'pull-to-refresh-indicator'
     this.indicatorEl.setAttribute('aria-hidden', 'true')
-
     const spinner = doc.createElement('span')
     spinner.className = 'pull-to-refresh-spinner'
     this.labelEl = doc.createElement('span')
     this.labelEl.className = 'pull-to-refresh-label'
     this.indicatorEl.append(spinner, this.labelEl)
 
-    this.contentEl = existingContent ?? doc.createElement('div')
-    this.contentEl.className = 'pull-to-refresh-content'
-
+    // The application renders this part, so it is moved and never replaced.
+    this.contentEl = this.root.querySelector<HTMLDivElement>('.pull-to-refresh-content') ?? doc.createElement('div')
+    this.contentEl.classList.add('pull-to-refresh-content')
     this.statusEl = doc.createElement('span')
     this.statusEl.className = 'pull-to-refresh-status'
     this.statusEl.setAttribute('role', 'status')
-    this.statusEl.setAttribute('aria-live', 'polite')
-
     this.root.replaceChildren(this.refreshBtn, this.indicatorEl, this.contentEl, this.statusEl)
   }
 }

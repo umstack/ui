@@ -136,14 +136,9 @@
     & > svg { inline-size: 1.125rem; block-size: 1.125rem; }
   }
 
-  .selection-bar-status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  /* Keep a focused field of the page out from under the bar. */
+  html:has(.selection-bar[data-placement="bottom"]:not([hidden])) { scroll-padding-block-end: 6rem; }
+  html:has(.selection-bar[data-placement="top"]:not([hidden])) { scroll-padding-block-start: 6rem; }
 
   @media (pointer: coarse) {
     .selection-bar-action,

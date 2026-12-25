@@ -14,6 +14,14 @@
     line-height: 1.5;
   }
 
+  .session-warning-error {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-solid);
+
+    &[hidden] { display: none; }
+  }
+
   .session-warning-meter {
     display: flex;
     flex-direction: column;
@@ -68,20 +76,20 @@
     font-weight: 500;
     cursor: pointer;
 
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:is(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
   }
 
   .session-warning-signout {
     background-color: var(--um-default-100);
     color: var(--um-foreground);
-    &:hover:not(:disabled) { background-color: var(--um-default-200); }
+    &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-default-200); }
   }
 
   .session-warning-stay {
     background-color: var(--um-primary);
     color: var(--um-primary-foreground);
-    &:hover:not(:disabled) { opacity: var(--um-opacity-hover); }
+    &:hover:not(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-hover); }
   }
 
   .session-warning-status {

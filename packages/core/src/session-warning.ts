@@ -1,59 +1,72 @@
 import { DialogController } from './dialog.js'
+import { createButton, PendingAction, setText, setUnavailable } from './overlay-parts.js'
 import type { OverlayQueue } from './overlay-queue.js'
 
 export interface SessionWarningOptions {
   open: boolean
-  /** Seconds remaining when the warning opens. Countdown tracks real wall-clock deadline so it stays accurate after sleep. */
+  /** Seconds left. A new value while the warning is open sets the countdown again. */
   remainingSeconds: number
-  /** Total warning window in seconds for the progress bar. Defaults to initial `remainingSeconds`. */
+  /** Length of the full bar in seconds. Defaults to the longest time that was left since the warning opened. */
   totalSeconds?: number
   extending?: boolean
   title?: string
   description?: string
   staySignedInLabel?: string
   signOutLabel?: string
+  /** Why staying signed in or signing out failed. Replaces `failedLabel`. */
+  error?: string
+  /** Shown when the promise from `onExtend` or `onSignOut` rejects. */
+  failedLabel?: string
   formatRemaining?: (seconds: number) => string
+  /** Spoken when the warning opens and at 60, 30, 10 and 0 seconds. */
   formatAnnouncement?: (seconds: number) => string
+  /**
+   * The warning takes part in the dialog queue of the document: it opens at once, above the dialog that is open,
+   * and holds the others back. Pass another queue, or `false` to leave the queue alone.
+   */
   queue?: boolean | OverlayQueue
   disableAnimation?: boolean
+  /** Return a promise to keep the warning busy. It does not expire in the meantime. */
   onExtend?: () => void | Promise<void>
-  onSignOut?: () => void
+  onSignOut?: () => void | Promise<void>
   onExpire?: () => void
 }
 
-const ANNOUNCE_MILESTONES = new Set([60, 30, 10, 0])
+const MILESTONES = [60, 30, 10, 0]
 
 export function formatSessionCountdown(seconds: number): string {
-  const clamped = Math.max(0, Math.ceil(seconds))
-  const mins = Math.floor(clamped / 60)
-  const secs = clamped % 60
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  const whole = Math.max(0, Math.ceil(seconds) || 0)
+  return `${String(Math.floor(whole / 60)).padStart(2, '0')}:${String(whole % 60).padStart(2, '0')}`
+}
+
+function describeRemaining(seconds: number) {
+  if (seconds === 0) return 'Session expired'
+  const part = (count: number, unit: string) => count ? [`${count} ${unit}${count === 1 ? '' : 's'}`] : []
+  return `Session expires in ${[...part(Math.floor(seconds / 60), 'minute'), ...part(seconds % 60, 'second')].join(' ')}`
 }
 
 let nextSessionWarningId = 0
 
-/**
- * Framework-free controller for a session timeout alert dialog with wall-clock deadline countdown
- * and "Stay signed in" / "Sign out" actions (item 605).
- */
+/** Warns that the session ends soon, with the time left and a button to stay signed in. */
 export class SessionWarningController {
   private readonly id = `um-session-warning-${++nextSessionWarningId}`
   private events: AbortController | undefined
   private dialogController: DialogController | undefined
   private timer: ReturnType<typeof setInterval> | undefined
+  /** The owner's value that the deadline was calculated from. */
+  private source: number | undefined
   private deadline = 0
-  private totalDuration = 60
-  private currentRemaining = 0
-  private expiredFired = false
-  private lastAnnounced: number | undefined
-  private pendingExtend = false
-  private wasOpen = false
+  private total = 1
+  private remaining = 0
+  private expired = false
+  private readonly action = new PendingAction(() => this.sync())
 
   private dialog!: HTMLDialogElement
   private headingEl!: HTMLHeadingElement
   private descEl!: HTMLParagraphElement
-  private countdownEl!: HTMLOutputElement
+  private countdownEl!: HTMLDivElement
   private progressEl!: HTMLProgressElement
+  private errorEl!: HTMLParagraphElement
   private signOutBtn!: HTMLButtonElement
   private stayBtn!: HTMLButtonElement
   private statusEl!: HTMLSpanElement
@@ -63,169 +76,117 @@ export class SessionWarningController {
     private readOptions: () => SessionWarningOptions,
   ) {}
 
-  private get doc(): Document { return this.root.ownerDocument }
-
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
     this.dialogController = new DialogController(this.dialog, this.id)
     this.dialogController.connect(signal)
-
-    this.stayBtn.addEventListener('click', () => {
-      void this.handleExtend()
-    }, { signal })
-
-    this.signOutBtn.addEventListener('click', () => {
-      if (this.isBusy()) return
-      this.stopTimer()
-      this.readOptions().onSignOut?.()
-    }, { signal })
-
-    this.doc.addEventListener('visibilitychange', () => {
-      if (this.wasOpen && !this.doc.hidden) this.tick()
-    }, { signal })
-
+    this.stayBtn.addEventListener('click', () => { if (!this.busy) this.action.start(this.readOptions().onExtend) }, { signal })
+    this.signOutBtn.addEventListener('click', () => { if (!this.busy) this.action.start(this.readOptions().onSignOut) }, { signal })
+    // A page in the background, or a computer that slept, runs timers late.
+    this.root.ownerDocument.addEventListener('visibilitychange', () => { if (!this.root.ownerDocument.hidden) this.tick() }, { signal })
     this.sync()
   }
 
   disconnect() {
-    this.stopTimer()
+    this.stop()
     this.events?.abort()
     this.events = undefined
     this.dialogController = undefined
-    this.wasOpen = false
-    this.pendingExtend = false
-    this.expiredFired = false
-    this.lastAnnounced = undefined
+    this.action.reset()
   }
 
   sync() {
-    if (!this.dialog) return
-    const opts = this.readOptions()
-    const open = Boolean(opts.open)
-    const busy = Boolean(opts.extending || this.pendingExtend)
-
-    this.headingEl.textContent = opts.title || 'Your session is about to expire'
-    this.descEl.textContent = opts.description || 'You will be signed out soon due to inactivity.'
-    this.stayBtn.textContent = opts.staySignedInLabel || 'Stay signed in'
-    this.signOutBtn.textContent = opts.signOutLabel || 'Sign out'
-    this.stayBtn.disabled = busy
-    this.signOutBtn.disabled = busy
-    this.stayBtn.setAttribute('aria-busy', String(busy))
-
-    if (opts.disableAnimation) this.dialog.setAttribute('data-disable-animation', '')
-    else this.dialog.removeAttribute('data-disable-animation')
-
-    if (open && !this.wasOpen) {
-      this.wasOpen = true
-      const initial = Math.max(0, Math.floor(opts.remainingSeconds))
-      this.totalDuration = Math.max(1, Math.floor(opts.totalSeconds ?? initial))
-      this.deadline = Date.now() + initial * 1000
-      this.currentRemaining = initial
-      this.expiredFired = false
-      this.lastAnnounced = undefined
-      this.updateCountdownUI(opts, true)
-      this.startTimer()
-    } else if (!open && this.wasOpen) {
-      this.wasOpen = false
-      this.stopTimer()
-      this.statusEl.textContent = ''
-      this.lastAnnounced = undefined
-    } else if (open) {
-      this.updateCountdownUI(opts, false)
+    if (!this.events) return
+    const options = this.readOptions()
+    if (!options.open) {
+      this.stop()
+      this.action.reset()
+    } else if (this.source === undefined || !Object.is(options.remainingSeconds, this.source)) {
+      this.restart(options)
     }
+    const { busy } = this
+
+    setText(this.headingEl, options.title || 'Your session is about to expire')
+    setText(this.descEl, options.description || 'You will be signed out soon due to inactivity.')
+    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || 'That did not work. Try again.' : '')
+    setText(this.errorEl, error)
+    this.errorEl.hidden = !error
+    setText(this.stayBtn, options.staySignedInLabel || 'Stay signed in')
+    setText(this.signOutBtn, options.signOutLabel || 'Sign out')
+    setUnavailable(this.stayBtn, busy, busy)
+    setUnavailable(this.signOutBtn, busy)
+    this.dialog.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    this.renderTime(options)
 
     this.dialogController?.update({
-      open,
-      dismissable: false,
+      open: Boolean(options.open),
       keyboardDismissDisabled: true,
-      queue: opts.queue,
-      queuePriority: 'high',
+      queue: options.queue ?? true,
+      queuePriority: 'immediate',
       headingSelector: '.alert-dialog-heading',
-      bodySelector: '.alert-dialog-body',
+      bodySelector: '.session-warning-description',
       initialFocus: () => this.stayBtn,
+      // Browsers close a dialog by force when someone insists on Escape or Back. The session still ends, so show it again.
+      onRequestClose: reason => { if (reason === 'native') this.sync() },
     })
   }
 
-  private isBusy(): boolean {
-    return Boolean(this.pendingExtend || this.readOptions().extending)
-  }
+  private get busy() { return this.action.pending || Boolean(this.readOptions().extending) }
 
-  private async handleExtend() {
-    if (this.isBusy()) return
-    const opts = this.readOptions()
-    try {
-      const result = opts.onExtend?.()
-      if (result && typeof (result as Promise<void>).then === 'function') {
-        this.pendingExtend = true
-        this.sync()
-        await result
-      }
-    } catch {
-      // Owner handles error presentation.
-    } finally {
-      if (this.events && !this.events.signal.aborted) {
-        this.pendingExtend = false
-        this.sync()
-      }
-    }
-  }
-
-  private startTimer() {
-    this.stopTimer()
+  private restart(options: SessionWarningOptions) {
+    const seconds = Math.max(0, Math.floor(options.remainingSeconds) || 0)
+    const first = this.source === undefined
+    this.total = Math.max(1, Math.floor(options.totalSeconds ?? 0) || (first ? seconds : Math.max(this.total, seconds)))
+    this.source = options.remainingSeconds
+    this.deadline = Date.now() + seconds * 1000
+    this.expired = false
+    const previous = this.remaining
+    this.remaining = seconds
+    if (first || seconds > previous) this.announce(options)
+    clearInterval(this.timer)
     this.timer = setInterval(() => this.tick(), 1000)
   }
 
-  private stopTimer() {
-    if (this.timer !== undefined) {
-      clearInterval(this.timer)
-      this.timer = undefined
-    }
+  private stop() {
+    clearInterval(this.timer)
+    this.timer = undefined
+    this.source = undefined
+    if (this.events) setText(this.statusEl, '')
   }
 
   private tick() {
-    if (!this.wasOpen) return
-    const remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000))
-    this.currentRemaining = remaining
-    const opts = this.readOptions()
-    this.updateCountdownUI(opts, false)
-    if (remaining <= 0 && !this.expiredFired) {
-      this.expiredFired = true
-      this.stopTimer()
-      opts.onExpire?.()
-    }
+    if (this.timer === undefined) return
+    const options = this.readOptions()
+    const previous = this.remaining
+    this.remaining = Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000))
+    this.renderTime(options)
+    if (MILESTONES.some(milestone => previous > milestone && this.remaining <= milestone)) this.announce(options)
+    // A request to stay that is still on its way may save the session.
+    if (this.remaining > 0 || this.expired || this.busy) return
+    this.expired = true
+    clearInterval(this.timer)
+    options.onExpire?.()
   }
 
-  private updateCountdownUI(opts: SessionWarningOptions, forceAnnounce: boolean) {
-    const formatted = opts.formatRemaining
-      ? opts.formatRemaining(this.currentRemaining)
-      : formatSessionCountdown(this.currentRemaining)
-    this.countdownEl.textContent = formatted
-    this.progressEl.max = this.totalDuration
-    this.progressEl.value = Math.min(this.totalDuration, this.currentRemaining)
-    this.progressEl.setAttribute('aria-valuetext', formatted)
+  private announce(options: SessionWarningOptions) {
+    setText(this.statusEl, (options.formatAnnouncement ?? describeRemaining)(this.remaining))
+  }
 
-    if ((forceAnnounce || ANNOUNCE_MILESTONES.has(this.currentRemaining)) && this.lastAnnounced !== this.currentRemaining) {
-      this.lastAnnounced = this.currentRemaining
-      this.statusEl.textContent = opts.formatAnnouncement
-        ? opts.formatAnnouncement(this.currentRemaining)
-        : `Session expires in ${formatted}`
-    }
+  private renderTime(options: SessionWarningOptions) {
+    setText(this.countdownEl, (options.formatRemaining ?? formatSessionCountdown)(this.remaining))
+    this.progressEl.max = this.total
+    this.progressEl.value = Math.min(this.total, this.remaining)
   }
 
   private build() {
-    const doc = this.doc
-    this.dialog = doc.createElement('dialog')
-    this.dialog.className = 'alert-dialog session-warning'
-    this.dialog.setAttribute('role', 'alertdialog')
-    Object.assign(this.dialog.dataset, {
-      size: 'sm',
-      placement: 'center',
-      backdrop: 'opaque',
-    })
+    const doc = this.root.ownerDocument
+    const dialog = this.dialog = doc.createElement('dialog')
+    dialog.className = 'alert-dialog session-warning'
+    dialog.setAttribute('role', 'alertdialog')
+    Object.assign(dialog.dataset, { size: 'sm', placement: 'center', backdrop: 'opaque' })
 
     const header = doc.createElement('header')
     header.className = 'alert-dialog-header'
@@ -233,43 +194,35 @@ export class SessionWarningController {
     this.headingEl.className = 'alert-dialog-heading'
     header.append(this.headingEl)
 
-    const body = doc.createElement('div')
-    body.className = 'alert-dialog-body session-warning-body'
-
     this.descEl = doc.createElement('p')
     this.descEl.className = 'session-warning-description'
-
-    const meter = doc.createElement('div')
-    meter.className = 'session-warning-meter'
-
-    this.countdownEl = doc.createElement('output')
+    // `timer` is silent on its own; the status below speaks at the times that matter.
+    this.countdownEl = doc.createElement('div')
     this.countdownEl.className = 'session-warning-countdown'
-
+    this.countdownEl.setAttribute('role', 'timer')
     this.progressEl = doc.createElement('progress')
     this.progressEl.className = 'session-warning-progress'
-
+    this.progressEl.setAttribute('aria-hidden', 'true')
+    const meter = doc.createElement('div')
+    meter.className = 'session-warning-meter'
     meter.append(this.countdownEl, this.progressEl)
-    body.append(this.descEl, meter)
+    this.errorEl = doc.createElement('p')
+    this.errorEl.className = 'session-warning-error'
+    this.errorEl.setAttribute('role', 'alert')
+    const body = doc.createElement('div')
+    body.className = 'alert-dialog-body session-warning-body'
+    body.append(this.descEl, meter, this.errorEl)
 
+    this.signOutBtn = createButton(doc, 'session-warning-signout')
+    this.stayBtn = createButton(doc, 'session-warning-stay')
     const footer = doc.createElement('footer')
     footer.className = 'alert-dialog-footer session-warning-footer'
-
-    this.signOutBtn = doc.createElement('button')
-    this.signOutBtn.type = 'button'
-    this.signOutBtn.className = 'session-warning-signout'
-
-    this.stayBtn = doc.createElement('button')
-    this.stayBtn.type = 'button'
-    this.stayBtn.className = 'session-warning-stay'
-
     footer.append(this.signOutBtn, this.stayBtn)
 
     this.statusEl = doc.createElement('span')
     this.statusEl.className = 'session-warning-status'
     this.statusEl.setAttribute('role', 'status')
-    this.statusEl.setAttribute('aria-live', 'polite')
-
-    this.dialog.append(header, body, footer, this.statusEl)
-    this.root.replaceChildren(this.dialog)
+    dialog.append(header, body, footer, this.statusEl)
+    this.root.replaceChildren(dialog)
   }
 }

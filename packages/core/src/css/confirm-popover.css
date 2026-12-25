@@ -47,6 +47,14 @@
     line-height: 1.4;
   }
 
+  .confirm-popover-error {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-solid);
+
+    &[hidden] { display: none; }
+  }
+
   .confirm-popover-actions {
     display: flex;
     align-items: center;
@@ -71,7 +79,7 @@
     transition-duration: var(--um-transition-duration);
     transition-timing-function: var(--um-transition-easing);
 
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:is(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
   }
 
@@ -79,7 +87,7 @@
     background-color: var(--um-default-100);
     color: var(--um-foreground);
 
-    &:hover:not(:disabled) { background-color: var(--um-default-200); }
+    &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-default-200); }
   }
 
   .confirm-popover-confirm {
@@ -92,16 +100,7 @@
     &[data-color="warning"] { background-color: var(--um-warning); color: var(--um-warning-foreground); }
     &[data-color="default"] { background-color: var(--um-default-800); color: var(--um-background); }
 
-    &:hover:not(:disabled) { opacity: var(--um-opacity-hover); }
-  }
-
-  .confirm-popover-status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    &:hover:not(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-hover); }
   }
 
   @media (pointer: coarse) {

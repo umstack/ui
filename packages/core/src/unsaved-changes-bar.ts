@@ -1,174 +1,148 @@
+import { Announcer } from './announcer.js'
+import { createButton, FocusOrigin, PendingAction, returnFocus, setText, setUnavailable } from './overlay-parts.js'
+
 export interface UnsavedChangesBarOptions {
   /** Shows the bar when true. */
   dirty: boolean
   saving?: boolean
   disabled?: boolean
+  /** Why the last save failed. Replaces `failedLabel`. */
   error?: string
   placement?: 'bottom' | 'top' | 'inline'
   label?: string
   message?: string
   saveLabel?: string
   savingLabel?: string
+  /** Spoken after a save from this bar, when the bar disappears. */
+  savedLabel?: string
+  /** Shown when the promise from `onSave` rejects. */
+  failedLabel?: string
   discardLabel?: string
   hideDiscard?: boolean
   disableAnimation?: boolean
+  /** Return a promise to keep the bar busy until the changes are saved. */
   onSave?: () => void | Promise<void>
   onDiscard?: () => void
 }
 
-/**
- * Framework-free controller for a "You have unsaved changes" floating/sticky bar (item 592).
- */
+/** The "You have unsaved changes" bar. */
 export class UnsavedChangesBarController {
   private events: AbortController | undefined
-  private pending = false
-  private wasDirty = false
+  private announcer: Announcer | undefined
+  private origin: FocusOrigin | undefined
+  private dirty = false
+  private spoken = ''
+  /** The last action was a save, so the disappearing bar means success. */
+  private saved = false
+  private readonly action = new PendingAction(() => this.sync())
 
   private messageEl!: HTMLSpanElement
   private errorEl!: HTMLSpanElement
   private discardBtn!: HTMLButtonElement
   private saveBtn!: HTMLButtonElement
-  private statusEl!: HTMLSpanElement
 
   constructor(
     readonly root: HTMLElement,
     private readOptions: () => UnsavedChangesBarOptions,
   ) {}
 
-  private get doc(): Document { return this.root.ownerDocument }
-
   connect() {
     this.disconnect()
     this.events = new AbortController()
     const { signal } = this.events
     this.build()
-
+    this.announcer = new Announcer()
+    this.origin = new FocusOrigin(this.root, signal)
     this.discardBtn.addEventListener('click', () => {
-      if (this.isBusy()) return
+      if (this.unavailable) return
+      this.saved = false
+      this.action.failed = false
       this.readOptions().onDiscard?.()
+      this.sync()
     }, { signal })
-
     this.saveBtn.addEventListener('click', () => {
-      void this.handleSave()
+      if (this.unavailable) return
+      this.saved = true
+      this.action.start(this.readOptions().onSave)
     }, { signal })
-
     this.sync()
   }
 
   disconnect() {
     this.events?.abort()
     this.events = undefined
-    this.pending = false
-    this.wasDirty = false
+    this.announcer?.dispose()
+    this.announcer = undefined
+    this.action.reset()
+    this.dirty = false
+    this.saved = false
+    this.spoken = ''
   }
 
   sync() {
-    if (!this.messageEl) return
-    const opts = this.readOptions()
-    const dirty = Boolean(opts.dirty)
-    const busy = Boolean(opts.saving || this.pending)
-    const disabled = Boolean(opts.disabled || busy)
+    if (!this.events) return
+    const { root } = this
+    const options = this.readOptions()
+    const dirty = Boolean(options.dirty)
+    if (!dirty) this.action.failed = false
+    const busy = this.busy
+    const message = options.message || 'You have unsaved changes'
+    const savingLabel = options.savingLabel || 'Saving…'
 
-    this.root.setAttribute('role', 'region')
-    this.root.setAttribute('aria-label', opts.label || 'Unsaved changes')
-    this.root.dataset.placement = opts.placement ?? 'bottom'
-    if (busy) this.root.dataset.saving = 'true'
-    else delete this.root.dataset.saving
-    if (opts.disableAnimation) this.root.setAttribute('data-disable-animation', '')
-    else this.root.removeAttribute('data-disable-animation')
-    this.root.hidden = !dirty
+    root.setAttribute('role', 'region')
+    root.setAttribute('aria-label', options.label || 'Unsaved changes')
+    root.dataset.placement = options.placement ?? 'bottom'
+    root.toggleAttribute('data-disable-animation', Boolean(options.disableAnimation))
+    if (busy) root.dataset.saving = 'true'
+    else delete root.dataset.saving
+    setText(this.messageEl, message)
 
-    const message = opts.message || 'You have unsaved changes'
-    this.messageEl.textContent = message
+    const error = busy ? '' : options.error || (this.action.failed ? options.failedLabel || 'Could not save. Try again.' : '')
+    setText(this.errorEl, error)
+    this.errorEl.hidden = !error
+    if (error) this.saved = false
 
-    if (opts.error) {
-      this.errorEl.textContent = opts.error
-      this.errorEl.hidden = false
-    } else {
-      this.errorEl.textContent = ''
-      this.errorEl.hidden = true
+    this.discardBtn.hidden = Boolean(options.hideDiscard)
+    setText(this.discardBtn, options.discardLabel || 'Discard')
+    setUnavailable(this.discardBtn, this.unavailable)
+    setText(this.saveBtn, busy ? savingLabel : options.saveLabel || 'Save changes')
+    setUnavailable(this.saveBtn, this.unavailable, busy)
+
+    if (this.dirty && !dirty) returnFocus(root, this.origin?.element)
+    root.hidden = !dirty
+    const spoken = busy ? savingLabel : dirty ? message : ''
+    if (spoken !== this.spoken) {
+      if (busy || (dirty && !this.dirty)) this.announcer?.announce(spoken)
+      else if (!dirty && this.saved) this.announcer?.announce(options.savedLabel || 'Changes saved')
     }
-
-    this.discardBtn.hidden = Boolean(opts.hideDiscard)
-    this.discardBtn.textContent = opts.discardLabel || 'Discard'
-    this.discardBtn.disabled = disabled
-
-    const saveText = busy ? (opts.savingLabel || 'Saving…') : (opts.saveLabel || 'Save changes')
-    this.saveBtn.textContent = saveText
-    this.saveBtn.disabled = disabled
-    this.saveBtn.setAttribute('aria-busy', String(busy))
-
-    if (dirty && !this.wasDirty) {
-      this.statusEl.textContent = message
-    } else if (dirty && busy) {
-      this.statusEl.textContent = opts.savingLabel || 'Saving…'
-    } else if (!dirty) {
-      this.statusEl.textContent = ''
-    }
-    this.wasDirty = dirty
+    if (!dirty && !busy) this.saved = false
+    this.spoken = spoken
+    this.dirty = dirty
   }
 
-  private isBusy(): boolean {
-    const opts = this.readOptions()
-    return Boolean(this.pending || opts.saving || opts.disabled)
-  }
-
-  private async handleSave() {
-    if (this.isBusy()) return
-    const opts = this.readOptions()
-    try {
-      const result = opts.onSave?.()
-      if (result && typeof (result as Promise<void>).then === 'function') {
-        this.pending = true
-        this.sync()
-        await result
-      }
-    } catch {
-      // Owner handles error display via `error` prop.
-    } finally {
-      if (this.events && !this.events.signal.aborted) {
-        this.pending = false
-        this.sync()
-      }
-    }
-  }
+  private get busy() { return this.action.pending || Boolean(this.readOptions().saving) }
+  private get unavailable() { return this.busy || Boolean(this.readOptions().disabled) }
 
   private build() {
-    const doc = this.doc
+    const doc = this.root.ownerDocument
     const indicator = doc.createElement('span')
     indicator.className = 'unsaved-changes-indicator'
     indicator.setAttribute('aria-hidden', 'true')
 
-    const textWrap = doc.createElement('div')
-    textWrap.className = 'unsaved-changes-text'
-
+    const text = doc.createElement('div')
+    text.className = 'unsaved-changes-text'
     this.messageEl = doc.createElement('span')
     this.messageEl.className = 'unsaved-changes-message'
-
     this.errorEl = doc.createElement('span')
     this.errorEl.className = 'unsaved-changes-error'
     this.errorEl.setAttribute('role', 'alert')
-    this.errorEl.hidden = true
-
-    textWrap.append(this.messageEl, this.errorEl)
+    text.append(this.messageEl, this.errorEl)
 
     const actions = doc.createElement('div')
     actions.className = 'unsaved-changes-actions'
-
-    this.discardBtn = doc.createElement('button')
-    this.discardBtn.type = 'button'
-    this.discardBtn.className = 'unsaved-changes-discard'
-
-    this.saveBtn = doc.createElement('button')
-    this.saveBtn.type = 'button'
-    this.saveBtn.className = 'unsaved-changes-save'
-
+    this.discardBtn = createButton(doc, 'unsaved-changes-discard')
+    this.saveBtn = createButton(doc, 'unsaved-changes-save')
     actions.append(this.discardBtn, this.saveBtn)
-
-    this.statusEl = doc.createElement('span')
-    this.statusEl.className = 'unsaved-changes-status'
-    this.statusEl.setAttribute('role', 'status')
-
-    this.root.replaceChildren(indicator, textWrap, actions, this.statusEl)
+    this.root.replaceChildren(indicator, text, actions)
   }
 }

@@ -4,6 +4,9 @@
   .notification-center {
     display: inline-flex;
     position: relative;
+    /* The button is added in the browser. Its place is kept from the start. */
+    min-inline-size: 2.5rem;
+    min-block-size: 2.5rem;
   }
 
   .notification-center-trigger {
@@ -87,8 +90,8 @@
     font-weight: 600;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background-color: var(--um-primary-50); }
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-primary-50); }
+    &:is(:disabled, [aria-disabled="true"]) { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
   }
 
@@ -241,7 +244,7 @@
     color: var(--um-foreground-600);
   }
 
-  .notification-center-status {
+  .notification-center-hidden-text {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -251,6 +254,7 @@
   }
 
   @media (pointer: coarse) {
+    .notification-center,
     .notification-center-trigger,
     .notification-center-tab,
     .notification-center-mark-all,

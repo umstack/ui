@@ -80,7 +80,8 @@
     font-weight: 600;
     cursor: pointer;
 
-    &:hover { background-color: color-mix(in oklch, currentColor 12%, transparent); }
+    &:hover:not([aria-disabled="true"]) { background-color: color-mix(in oklch, currentColor 12%, transparent); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
     &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
     &[hidden] { display: none; }
   }
@@ -103,6 +104,10 @@
     & > svg { inline-size: 1rem; block-size: 1rem; }
     &[hidden] { display: none; }
   }
+
+  /* Keep a focused field of the page out from under the bar. */
+  html:has(.connection-bar[data-placement="top"]:not([hidden])) { scroll-padding-block-start: 4rem; }
+  html:has(.connection-bar[data-placement="bottom"]:not([hidden])) { scroll-padding-block-end: 4rem; }
 
   @media (pointer: coarse) {
     .connection-bar-retry,

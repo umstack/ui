@@ -83,7 +83,7 @@ function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   return key.length === 1 && key.charCodeAt(0) > 127 && event.code.toLowerCase() === `key${hotkey.key}`
 }
 
-function isEditable(event: Event): boolean {
+export function isEditable(event: Event): boolean {
   const target = event.composedPath()[0]
   if (!(target instanceof HTMLElement)) return false
   if (target instanceof HTMLInputElement) {
