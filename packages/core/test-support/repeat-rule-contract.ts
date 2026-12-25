@@ -55,6 +55,18 @@ export function repeatRuleContract(
       vi.useRealTimers()
     })
 
+    it('connects an error text to the whole field', async () => {
+      const props = { name: 'rrule', label: 'Repeats', locale: 'en-US' }
+      await start({ ...props, errorMessage: 'Refused by the server' })
+      const group = () => host.querySelector('[role="group"][data-invalid="true"]')
+      const reasons = (group()?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+      expect(reasons).toContain('Refused by the server')
+
+      await app!.update(props)
+      await settle()
+      expect(group()).toBeNull()
+    })
+
     it('emits RFC 5545 RRULE, shows localized sentence and 5 preview dates, and resets in a form', async () => {
       const onValueChange = vi.fn()
       await start({

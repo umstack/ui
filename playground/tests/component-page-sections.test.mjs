@@ -10,7 +10,7 @@ window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEven
 // The live demos and the framework examples need Vite, and these tests are about the rest of the page.
 const replacements = {
   '../previews': 'export const hasPreview = () => false; export const renderPreview = () => {}; export const disposePreview = () => {}',
-  '../component-guide-loader': 'export const getCachedComponentGuide = () => null; export const loadComponentGuide = async () => null',
+  '../component-guide-loader': 'export const hasComponentGuide = () => false; export const getCachedComponentGuide = () => null; export const loadComponentGuide = async () => null',
 }
 registerHooks({
   resolve: (specifier, context, next) => specifier in replacements
