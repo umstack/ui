@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core'
 import { email, form, FormField, minLength, required, submit } from '@angular/forms/signals'
 import type { SelectOption } from '@umstack/core'
 import { UmAlert } from '@umstack/angular/alert'
@@ -7,9 +7,10 @@ import { UmCard, UmCardBody, UmCardFooter, UmCardHeader } from '@umstack/angular
 import { UmSelect } from '@umstack/angular/select'
 import { SignalUmCheckbox, SignalUmInput } from './signal-form-controls'
 
+const emptyRegistration = { fullName: '', email: '', department: 'cs', accepted: false }
+
 @Component({
   selector: 'app-registration-signal-form',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormField,
@@ -35,7 +36,6 @@ import { SignalUmCheckbox, SignalUmInput } from './signal-form-controls'
               label="Full name"
               placeholder="Olena Koval"
               [formField]="registrationForm.fullName"
-              [errorMessage]="firstError(registrationForm.fullName)"
             />
 
             <app-signal-input
@@ -43,7 +43,6 @@ import { SignalUmCheckbox, SignalUmInput } from './signal-form-controls'
               label="Email"
               placeholder="olena@example.ua"
               [formField]="registrationForm.email"
-              [errorMessage]="firstError(registrationForm.email)"
             />
 
             <um-select
@@ -58,7 +57,7 @@ import { SignalUmCheckbox, SignalUmInput } from './signal-form-controls'
               I accept the registration policy
             </app-signal-checkbox>
 
-            @if (firstError(registrationForm.accepted); as termsError) {
+            @if (acceptedError(); as termsError) {
               <um-alert color="danger" [title]="termsError" />
             }
 
@@ -88,12 +87,7 @@ export class RegistrationSignalFormComponent {
     { value: 'design', label: 'Interaction Design' },
   ]
 
-  readonly model = signal({
-    fullName: '',
-    email: '',
-    department: 'cs',
-    accepted: false,
-  })
+  readonly model = signal(emptyRegistration)
 
   readonly registrationForm = form(this.model, (schema) => {
     required(schema.fullName, { message: 'Full name is required.' })
@@ -105,11 +99,11 @@ export class RegistrationSignalFormComponent {
 
   readonly savedSummary = signal<string | null>(null)
 
-  firstError(field: () => { touched(): boolean; errors(): readonly { message?: string }[] }): string | undefined {
-    const state = field()
-    if (!state.touched()) return undefined
-    return state.errors()[0]?.message
-  }
+  // A checkbox has no error text of its own, so the form shows it in an alert.
+  readonly acceptedError = computed(() => {
+    const field = this.registrationForm.accepted()
+    return field.touched() ? field.errors()[0]?.message : undefined
+  })
 
   async onSubmit(event: Event): Promise<void> {
     event.preventDefault()
@@ -120,7 +114,8 @@ export class RegistrationSignalFormComponent {
   }
 
   resetForm(): void {
-    this.model.set({ fullName: '', email: '', department: 'cs', accepted: false })
+    // `reset` also clears "touched". Setting only the model would leave every error on the page.
+    this.registrationForm().reset(emptyRegistration)
     this.savedSummary.set(null)
   }
 }

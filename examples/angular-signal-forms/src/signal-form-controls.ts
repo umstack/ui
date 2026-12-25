@@ -1,17 +1,17 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
-import type { FormCheckboxControl, FormValueControl } from '@angular/forms/signals'
+import { ChangeDetectionStrategy, Component, computed, input, model, output } from '@angular/core'
+import type { FormCheckboxControl, FormValueControl, ValidationError } from '@angular/forms/signals'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmInput } from '@umstack/angular/input'
 
 /**
- * Thin Angular 22 Signal Forms bridge for `UmInput`.
- * Implements `FormValueControl<string>` so callers can bind `[formField]="profileForm.email"`.
+ * Lets `UmInput` take a `[formField]`. The directive fills `name`, `disabled`, `readonly`, `required`,
+ * `touched` and `errors` from the field, and `touch` marks the field as touched when focus leaves it.
  */
 @Component({
   selector: 'app-signal-input',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UmInput],
+  host: { '(focusout)': 'touch.emit()' },
   template: `
     <um-inp
       [name]="name()"
@@ -28,26 +28,28 @@ import { UmInput } from '@umstack/angular/input'
   `,
 })
 export class SignalUmInput implements FormValueControl<string> {
-  readonly value = model<string>('')
+  readonly value = model('')
+  readonly name = input('')
   readonly disabled = input(false)
   readonly readonly = input(false)
   readonly required = input(false)
-  readonly name = input<string | undefined>(undefined)
-  readonly type = input<string>('text')
-  readonly label = input<string | undefined>(undefined)
-  readonly placeholder = input<string | undefined>(undefined)
-  readonly errorMessage = input<string | undefined>(undefined)
+  readonly touched = input(false)
+  readonly errors = input<readonly ValidationError.WithOptionalFieldTree[]>([])
+  readonly touch = output<void>()
+
+  readonly type = input('text')
+  readonly label = input<string>()
+  readonly placeholder = input<string>()
+
+  protected readonly errorMessage = computed(() => (this.touched() ? this.errors()[0]?.message : undefined))
 }
 
-/**
- * Thin Angular 22 Signal Forms bridge for `UmCheckbox`.
- * Implements `FormCheckboxControl` (`checked` model without a `value` property).
- */
+/** Lets `UmCheckbox` take a `[formField]`. A `FormCheckboxControl` must not have a `value` input. */
 @Component({
   selector: 'app-signal-checkbox',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [UmCheckbox],
+  host: { '(focusout)': 'touch.emit()' },
   template: `
     <um-checkbox
       [name]="name()"
@@ -62,9 +64,10 @@ export class SignalUmInput implements FormValueControl<string> {
   `,
 })
 export class SignalUmCheckbox implements FormCheckboxControl {
-  readonly checked = model<boolean>(false)
+  readonly checked = model(false)
+  readonly name = input('')
   readonly disabled = input(false)
   readonly readonly = input(false)
   readonly required = input(false)
-  readonly name = input<string | undefined>(undefined)
+  readonly touch = output<void>()
 }

@@ -40,7 +40,7 @@ export function EnrollmentForm({ courses }: EnrollmentFormProps) {
     <form onSubmit={handleSubmit} noValidate>
       <Card>
         <CardHeader>
-          <h2 style={{ margin: 0, fontSize: '1rem' }}>Interactive Client Island</h2>
+          <h2 style={{ margin: 0, fontSize: '1rem' }}>Your details</h2>
         </CardHeader>
         <CardBody>
           <div style={{ display: 'grid', gap: '1rem' }}>

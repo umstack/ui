@@ -1,8 +1,7 @@
 import { EnrollmentForm } from './components/EnrollmentForm'
 import { CourseSummary } from './components/CourseSummary'
 
-// React Server Component (default in Next.js 16 App Router).
-// Fetches or computes data on the server and passes plain props across the 'use client' boundary.
+// A Server Component. It passes only plain data to the 'use client' form.
 export default async function HomePage() {
   const courses = [
     { value: 'cs-101', label: 'CS 101 — Distributed Systems' },
@@ -11,7 +10,7 @@ export default async function HomePage() {
   ]
 
   return (
-    <main style={{ maxWidth: '42rem', margin: '2rem auto', padding: '0 1rem' }}>
+    <main style={{ display: 'grid', gap: '1.5rem', maxWidth: '42rem', margin: '2rem auto', padding: '0 1rem' }}>
       <CourseSummary semester="Autumn 2026" openSeats={24} />
       <EnrollmentForm courses={courses} />
     </main>

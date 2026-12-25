@@ -1,10 +1,11 @@
 @page
-@model UmstackRazorExample.Pages.IndexModel
+@model IndexModel
 @{
     ViewData["Title"] = "Course Application";
     var fullNameError = Model.FieldError(nameof(Model.FullName));
     var emailError = Model.FieldError(nameof(Model.Email));
     var facultyError = Model.FieldError(nameof(Model.Faculty));
+    var notesError = Model.FieldError(nameof(Model.Notes));
     var termsError = Model.FieldError(nameof(Model.AcceptedTerms));
 }
 
@@ -18,16 +19,14 @@
             <um-alert color="success" title="@Model.StatusMessage"></um-alert>
         }
 
+        @* The form tag helper adds the anti-forgery token. *@
         <form method="post">
-            @Html.AntiForgeryToken()
-
             <div style="display: grid; gap: 1rem;">
                 <um-input
                     name="FullName"
                     label="Full name"
                     value="@Model.FullName"
                     placeholder="Olena Koval"
-                    validation-state="@(fullNameError is not null ? "invalid" : null)"
                     error-message="@fullNameError"
                     required>
                 </um-input>
@@ -38,7 +37,6 @@
                     label="Email"
                     value="@Model.Email"
                     placeholder="olena@example.ua"
-                    validation-state="@(emailError is not null ? "invalid" : null)"
                     error-message="@emailError"
                     required>
                 </um-input>
@@ -49,13 +47,14 @@
                     value="@Model.Faculty"
                     error-message="@facultyError"
                     required
-                    options='[{"value":"cs","label":"Computer Science"},{"value":"math","label":"Mathematics"},{"value":"law","label":"Law"}]'>
+                    options="@IndexModel.FacultyOptions">
                 </um-select>
 
                 <um-textarea
                     name="Notes"
                     label="Notes"
                     value="@Model.Notes"
+                    error-message="@notesError"
                     placeholder="Optional comments for the admission committee">
                 </um-textarea>
 

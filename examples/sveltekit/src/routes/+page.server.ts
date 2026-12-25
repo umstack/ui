@@ -1,18 +1,23 @@
 import { fail } from '@sveltejs/kit'
+import { tracks } from '#lib/tracks.ts'
+import type { Actions } from './$types'
 
-export const actions = {
-  default: async ({ request }: { request: Request }) => {
+export const actions: Actions = {
+  default: async ({ request }) => {
     const data = await request.formData()
-    const fullName = String(data.get('fullName') ?? '').trim()
-    const track = String(data.get('track') ?? '')
-    const accepted = data.get('accepted') !== null
+    const values = {
+      fullName: String(data.get('fullName') ?? '').trim(),
+      track: String(data.get('track') ?? ''),
+      accepted: data.has('accepted'),
+    }
+    const track = tracks.find(option => option.value === values.track)
+    const errors = {
+      fullName: values.fullName ? undefined : 'Enter your name.',
+      track: track ? undefined : 'Choose a track from the list.',
+      accepted: values.accepted ? undefined : 'Confirm that you will attend.',
+    }
 
-    if (!fullName) {
-      return fail(400, { fullName, track, error: 'Enter your name before submitting.' })
-    }
-    if (!accepted) {
-      return fail(400, { fullName, track, error: 'Accept the workshop terms to register.' })
-    }
-    return { registered: true, fullName, track }
+    if (!track || errors.fullName || errors.accepted) return fail(400, { values, errors })
+    return { registered: `Registered ${values.fullName} for ${track.label}.` }
   },
 }

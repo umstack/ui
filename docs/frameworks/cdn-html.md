@@ -41,7 +41,6 @@ The script puts one `<style data-umstack-cdn>` at the start of `<head>`, so the 
 | `script-src` with a nonce | Put the nonce on the `<script>`. The style element gets the same nonce. |
 | `script-src` with a host or a hash | Allow the host, or allow the integrity value as a hash. |
 | `style-src` without `'unsafe-inline'` and without a nonce | Nothing. The browser blocks the style element and reports it, then the script adopts the same styles as a constructed stylesheet, which `style-src` does not cover. |
-| `img-src` | Allow `data:`. The styles hold small SVG icons as `data:` addresses. |
 | `require-trusted-types-for 'script'` | Not supported. `um-copy-button`, `um-money-field` and `um-snippet` still set `innerHTML`. |
 
 The file uses no `eval` and writes no inline `style` attribute through markup.

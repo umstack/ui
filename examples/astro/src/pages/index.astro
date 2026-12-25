@@ -6,14 +6,14 @@ import { ContactIsland } from '../components/ContactIsland'
 <BaseLayout title="umstack + Astro 7">
   <section class="card" style="margin-block-end: 1.5rem;">
     <div class="card-header">
-      <h1 style="margin: 0; font-size: 1.25rem;">Astro 7 + umstack Web Components & Islands</h1>
+      <h1 style="margin: 0; font-size: 1.25rem;">umstack + Astro 7</h1>
     </div>
     <div class="card-body" style="display: grid; gap: 1rem;">
       <p style="margin: 0;">
-        Static content ships zero JavaScript. Web Components upgrade only the elements imported below,
-        while interactive framework widgets hydrate on demand with <code>client:visible</code>.
+        This card is static HTML. The browser loads the alert element below, and the React form only when
+        it scrolls into view.
       </p>
-      <um-alert color="primary" title="Zero-framework Web Component rendered directly in Astro markup"></um-alert>
+      <um-alert color="primary" title="This alert is a Web Component in Astro markup"></um-alert>
       <ContactIsland client:visible />
     </div>
   </section>
