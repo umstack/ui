@@ -1,210 +1,147 @@
-import './ready-screens.css'
+import './ready-screens-previews.css'
 import { getLocale, t } from './i18n'
-import { FRAMEWORK_IDS, FRAMEWORK_LABELS, type FrameworkId } from './framework-preference'
-import {
-  getScreenChromeCopy,
-  READY_SCREEN_SLUGS,
-  type ReadyScreenSlug,
-  type ScreenViewState,
-} from './ready-screens-data'
-import { mountWebReadyScreen, type ReadyScreenMountOptions } from './ready-screens-web'
+import { FRAMEWORK_IDS, FRAMEWORK_LABELS, getPreferredFramework, type FrameworkId } from './framework-preference'
+import { mountReadyScreen, sampleRequest } from './ready-screens-mount'
+import { SCREEN_NAMES, type ScreenName } from './ready-screens-names'
+import type { LoadScreen } from './screens/screen'
 
 type Cleanup = () => void
-type ScreenMountFn = (
-  container: HTMLElement,
-  slug: ReadyScreenSlug,
-  options: ReadyScreenMountOptions,
-) => Cleanup | Promise<Cleanup>
+const STATES = ['ready', 'loading', 'empty', 'error'] as const
+type ShownState = (typeof STATES)[number]
 
-export type ReadyScreenFrameworkLoaders = Record<FrameworkId, () => Promise<ScreenMountFn>>
-
-export const defaultReadyScreenLoaders: ReadyScreenFrameworkLoaders = {
-  web: async () => mountWebReadyScreen,
-  remix: async () => (await import('./remix-ready-screens')).mountRemixReadyScreen,
-  react: async () => (await import('./react-ready-screens')).mountReactReadyScreen,
-  vue: async () => (await import('./vue-ready-screens')).mountVueReadyScreen,
-  svelte: async () => {
-    const [{ mount, unmount }, { default: Screen }] = await Promise.all([
-      import('svelte'),
-      import('./SvelteReadyScreens.svelte'),
-    ])
-    return (target, slug, options) => {
-      const app = mount(Screen, { target, props: { slug, options } })
-      return () => { void unmount(app) }
-    }
+const texts = {
+  en: {
+    framework: 'Framework',
+    state: 'First answer',
+    states: { ready: 'Sample data', loading: 'No answer yet', empty: 'Nothing found', error: 'Request failed' },
+    note: 'All data is invented. Nothing is sent or stored.',
   },
-  solid: async () => (await import('./solid-ready-screens')).mountSolidReadyScreen,
-  angular: async () => (await import('./angular-ready-screens')).mountAngularReadyScreen,
+  uk: {
+    framework: 'Фреймворк',
+    state: 'Перша відповідь',
+    states: { ready: 'Дані для прикладу', loading: 'Відповіді ще немає', empty: 'Нічого не знайдено', error: 'Помилка запиту' },
+    note: 'Усі дані вигадані. Нічого не надсилається і не зберігається.',
+  },
 }
 
-function formatError(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) return error.message.trim()
-  return String(error)
+/**
+ * The request for the chosen state. Only the first answer is empty or failed: the button on the screen
+ * asks again and gets the sample data, the way it would after a real problem.
+ */
+export function requestFor(state: ShownState, sample: LoadScreen<unknown>, delay = 600): LoadScreen<unknown> {
+  if (state === 'ready') return sample
+  if (state === 'loading') return () => new Promise(() => {})
+  let isFirst = true
+  return async (locale, signal) => {
+    if (isFirst) {
+      isFirst = false
+      return { status: state }
+    }
+    await new Promise(resolve => setTimeout(resolve, delay))
+    return sample(locale, signal)
+  }
 }
 
-export function createReadyScreenPreview(
-  slug: ReadyScreenSlug,
-  loaders: ReadyScreenFrameworkLoaders = defaultReadyScreenLoaders,
-): (container: HTMLElement) => Cleanup {
-  return (container: HTMLElement) => {
+function createSelect<Value extends string>(
+  label: string, options: readonly Value[], labels: Record<Value, string>, value: Value, name: string,
+): [HTMLLabelElement, HTMLSelectElement] {
+  const select = document.createElement('select')
+  select.dataset[name] = ''
+  for (const option of options) select.add(new Option(labels[option], option))
+  select.value = value
+  const field = document.createElement('label')
+  field.className = 'ready-screen__field'
+  field.append(label, select)
+  return [field, select]
+}
+
+export function createReadyScreenPreview(name: ScreenName, mount = mountReadyScreen, sample = sampleRequest) {
+  return (container: HTMLElement): Cleanup => {
     const locale = getLocale()
-    const chrome = getScreenChromeCopy(locale)
-
-    const root = document.createElement('div')
-    root.className = 'rs-preview'
-
+    const words = texts[locale]
+    const [frameworkField, frameworkSelect] = createSelect(words.framework, FRAMEWORK_IDS, FRAMEWORK_LABELS, getPreferredFramework(), 'readyFramework')
+    const [stateField, stateSelect] = createSelect(words.state, STATES, words.states, 'ready', 'readyState')
+    const note = document.createElement('p')
+    note.className = 'ready-screen__note'
+    note.textContent = words.note
     const toolbar = document.createElement('div')
-    toolbar.className = 'rs-toolbar'
-
-    const controls = document.createElement('div')
-    controls.className = 'rs-toolbar__group'
-
-    const fwLabel = document.createElement('label')
-    fwLabel.className = 'rs-toolbar__label'
-    fwLabel.textContent = chrome.frameworkLabel
-
-    const fwSelect = document.createElement('select')
-    fwSelect.className = 'rs-toolbar__select'
-    fwSelect.dataset.readyFramework = 'true'
-    fwSelect.setAttribute('aria-label', chrome.frameworkLabel)
-    for (const fw of FRAMEWORK_IDS) {
-      fwSelect.add(new Option(FRAMEWORK_LABELS[fw], fw))
-    }
-    fwSelect.value = 'web'
-    fwLabel.append(fwSelect)
-
-    const stateLabel = document.createElement('label')
-    stateLabel.className = 'rs-toolbar__label'
-    stateLabel.textContent = chrome.stateLabel
-
-    const stateSelect = document.createElement('select')
-    stateSelect.className = 'rs-toolbar__select'
-    stateSelect.dataset.readyState = 'true'
-    stateSelect.setAttribute('aria-label', chrome.stateLabel)
-    for (const key of ['ready', 'empty', 'loading', 'error'] as const) {
-      stateSelect.add(new Option(chrome.states[key], key))
-    }
-    stateSelect.value = 'ready'
-    stateLabel.append(stateSelect)
-
-    const notice = document.createElement('p')
-    notice.className = 'rs-toolbar__notice'
-    notice.textContent = chrome.demoNotice
-
-    controls.append(fwLabel, stateLabel)
-    toolbar.append(controls, notice)
-
+    toolbar.className = 'ready-screen__toolbar'
+    toolbar.append(frameworkField, stateField, note)
     const stage = document.createElement('div')
-    stage.className = 'rs-stage'
-    root.append(toolbar, stage)
-    container.replaceChildren(root)
+    stage.dataset.readyScreen = name
+    container.replaceChildren(toolbar, stage)
 
-    let activeFramework: FrameworkId = 'web'
-    let activeState: ScreenViewState = 'ready'
-    let generation = 0
-    let activeCleanup: Cleanup | undefined
     const events = new AbortController()
+    let generation = 0
+    let cleanup: Cleanup | undefined
 
-    const requestState = (next: ScreenViewState) => {
-      activeState = next
-      stateSelect.value = next
-      void mountActive()
-    }
-
-    const mountActive = async () => {
+    const show = async () => {
       const current = ++generation
-      activeCleanup?.()
-      activeCleanup = undefined
-      stage.replaceChildren()
-      stage.removeAttribute('aria-busy')
+      const framework = frameworkSelect.value as FrameworkId
+      cleanup?.()
+      cleanup = undefined
 
-      const options: ReadyScreenMountOptions = {
-        locale,
-        viewState: activeState,
-        onRequestState: requestState,
-      }
-
-      // Mount Web Components synchronously so initial render has zero async flicker.
-      if (activeFramework === 'web' && loaders.web === defaultReadyScreenLoaders.web) {
-        const host = document.createElement('div')
-        stage.append(host)
-        activeCleanup = mountWebReadyScreen(host, slug, options)
-        return
-      }
-
-      const fwName = FRAMEWORK_LABELS[activeFramework]
-      const loading = document.createElement('div')
+      const loading = document.createElement('p')
       loading.className = 'preview__loading'
       loading.setAttribute('role', 'status')
-      loading.textContent = t('preview.loadingAdapter', { framework: fwName })
-      stage.setAttribute('aria-busy', 'true')
-      stage.append(loading)
+      loading.textContent = t('preview.loadingAdapter', { framework: FRAMEWORK_LABELS[framework] })
+      stage.replaceChildren(loading)
 
       const host = document.createElement('div')
-      host.hidden = true
-      stage.append(host)
-
       try {
-        const mount = await loaders[activeFramework]()
+        const load = requestFor(stateSelect.value as ShownState, await sample(name))
         if (current !== generation) return
-        host.hidden = false
-        const stop = await mount(host, slug, options)
-        if (current !== generation) {
-          stop()
-          return
-        }
+        stage.append(host)
+        const stop = await mount(framework, name, host, { locale, headingLevel: 3, load })
+        if (current !== generation) return stop()
+        cleanup = stop
         loading.remove()
-        stage.removeAttribute('aria-busy')
-        activeCleanup = stop
       } catch (error) {
-        if (current !== generation) return
-        stage.removeAttribute('aria-busy')
-
-        const box = document.createElement('div')
-        box.className = 'preview__error'
-        box.setAttribute('role', 'alert')
-
-        const title = document.createElement('p')
-        title.className = 'preview__error-title'
-        title.textContent = t('preview.loadAdapterError', { framework: fwName })
-
-        const detail = document.createElement('p')
-        detail.className = 'preview__error-detail'
-        detail.textContent = formatError(error)
-
-        const retry = document.createElement('button')
-        retry.type = 'button'
-        retry.className = 'preview__retry'
-        retry.textContent = t('preview.retry')
-        retry.addEventListener('click', () => { void mountActive() }, { signal: events.signal })
-
-        box.append(title, detail, retry)
-        stage.replaceChildren(box)
+        if (current === generation) showError(framework, error)
       }
     }
 
-    fwSelect.addEventListener('change', () => {
-      activeFramework = fwSelect.value as FrameworkId
-      void mountActive()
-    }, { signal: events.signal })
+    const showError = (framework: FrameworkId, error: unknown) => {
+      const box = document.createElement('div')
+      box.className = 'preview__error'
+      box.setAttribute('role', 'alert')
+      const title = document.createElement('p')
+      title.className = 'preview__error-title'
+      title.textContent = t('preview.loadAdapterError', { framework: FRAMEWORK_LABELS[framework] })
+      const detail = document.createElement('p')
+      detail.className = 'preview__error-detail'
+      detail.textContent = error instanceof Error ? error.message : String(error)
+      const retry = document.createElement('button')
+      retry.type = 'button'
+      retry.className = 'preview__retry'
+      retry.textContent = t('preview.retry')
+      retry.addEventListener('click', () => {
+        frameworkSelect.focus()
+        void show()
+      }, { signal: events.signal })
+      box.append(title, detail, retry)
+      stage.replaceChildren(box)
+    }
 
-    stateSelect.addEventListener('change', () => {
-      activeState = stateSelect.value as ScreenViewState
-      void mountActive()
+    // The sample links lead to pages of an invented site, so they must not leave this one.
+    stage.addEventListener('click', event => {
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+      if (link && !link.hasAttribute('download') && link.getAttribute('target') !== '_blank') event.preventDefault()
     }, { signal: events.signal })
-
-    void mountActive()
+    frameworkSelect.addEventListener('change', () => { void show() }, { signal: events.signal })
+    stateSelect.addEventListener('change', () => { void show() }, { signal: events.signal })
+    void show()
 
     return () => {
       generation++
       events.abort()
-      activeCleanup?.()
-      activeCleanup = undefined
+      cleanup?.()
+      cleanup = undefined
       container.replaceChildren()
     }
   }
 }
 
-export const readyScreenPreviews: Record<ReadyScreenSlug, (container: HTMLElement) => Cleanup> = Object.fromEntries(
-  READY_SCREEN_SLUGS.map(slug => [slug, createReadyScreenPreview(slug)]),
-) as Record<ReadyScreenSlug, (container: HTMLElement) => Cleanup>
+export const readyScreenPreviews: Record<string, (container: HTMLElement) => Cleanup> = Object.fromEntries(
+  SCREEN_NAMES.map(name => [`screen-${name}`, createReadyScreenPreview(name)]),
+)

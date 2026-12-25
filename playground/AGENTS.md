@@ -12,8 +12,9 @@ This guide covers `playground/`, the Vite documentation and demo site. Read the 
 - `src/*-previews.ts` hold the preview renderers by category (action, form, autocomplete, date, data display, collection, layout, feedback, navigation, overlay, chat message); [src/showcase.ts](src/showcase.ts) holds their shared markup helpers.
 - [src/views/component-page.ts](src/views/component-page.ts), the other views, and [src/ui.ts](src/ui.ts) render the site using DOM helpers.
 - `src/remix-*.tsx`, `src/solid-examples.tsx`, `src/framework-*.ts`, and `src/Svelte*Example.svelte` mount actual adapter demos. [src/framework-catalog.ts](src/framework-catalog.ts) loads the `*-catalog-examples` module of the chosen framework for layout, date, collection, pagination, and hook demos; [src/catalog-example-data.ts](src/catalog-example-data.ts) lists the kinds and holds their shared sample content. [src/umsystem-examples.ts](src/umsystem-examples.ts) and [src/workflow-example.ts](src/workflow-example.ts) cover composed workflows.
+- [src/screens/](src/screens) holds the ready screens (`#screen-*`): one folder per screen, with its rules and texts in `<name>.ts` and one file per framework. The page shows these files as the example ([src/ready-screens-source.ts](src/ready-screens-source.ts)), so keep them complete, free of playground imports, and the same in all seven frameworks. [src/ready-screens-mount.ts](src/ready-screens-mount.ts) mounts them and [tests/support/screen-suite.mjs](tests/support/screen-suite.mjs) tests them. See the [decision](../docs/decisions/2026-12-25-ready-screens.md).
 - [visual/](visual) is a separate page for the screenshot suite: one scene per component, built from the packages without source aliases. See [visual tests](../docs/visual-tests.md).
-- [vite.config.ts](vite.config.ts) configures Svelte, the `solid-*.tsx` compiler include, shared CSS source aliases, and port 3000.
+- [vite.config.ts](vite.config.ts) configures Vue, Svelte, the `solid-*.tsx` compiler include, shared CSS source aliases, and port 3000.
 
 ## Component examples
 
@@ -41,7 +42,7 @@ pnpm build
 pnpm --filter playground typecheck
 ```
 
-`pnpm --filter playground build` runs the playground's own typecheck and Vite build. It does not rebuild its workspace dependencies. The typecheck includes both `tsc` and the native Svelte checker; preserve both.
+`pnpm --filter playground build` runs the playground's own typecheck and Vite build. It does not rebuild its workspace dependencies. The typecheck includes `tsc`, `vue-tsc` and the native Svelte checker; preserve all three.
 
 For explicitly requested interactive work, `pnpm dev` starts the site and `pnpm test:e2e` runs the root [Playwright suite](../e2e). Do not launch local E2E or browser automation without a request. `pnpm --filter playground test` runs the Node tests for the shell, preferences and theme builder; `theme-builder.test.mjs` mounts the page in jsdom with the built `@umstack/web`, so build `@umstack/core` and `@umstack/web` first. Report static checks separately from browser verification; a build does not prove pointer reachability, layout, native dialog/popover behavior, or form interaction.
 

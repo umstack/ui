@@ -4,44 +4,77 @@ Date: 2026-12-25
 
 ## Decision
 
-Items 695–707 are complete, copyable example screens composed exclusively from existing umstack components — not new library components. All 13 screens live in a dedicated **Screens** (`Екрани`) category in the playground catalog so they are searchable in English and Ukrainian, reachable by direct hash URL (`#screen-*`), and automatically covered by the playground's width/RTL/theme toolbar and catalog tests.
+Items 695–707 are complete example screens made of the existing components. They are not library components, so no public
+package exports them. The playground shows them in the **Screens** (`Екрани`) category, one address per screen
+(`#screen-auth`, `#screen-list` and so on).
 
-Each screen ships:
+**The code on the page is the code that runs.** The example tabs read the source files of the live screen with `?raw`,
+together with every file they import, and give each file its own copy button. An earlier version kept separate short
+snippets; they showed less than the live screen and nothing compared the two.
 
-1. **Shared invented data and pure logic** ([playground/src/ready-screens-data.ts](../../playground/src/ready-screens-data.ts)) with full English and Ukrainian copy, fictional RFC 2606 `@northstar.example` addresses, and zero external form submission (`event.preventDefault()` on every form).
-2. **Responsive phone-and-desktop CSS** ([playground/src/ready-screens.css](../../playground/src/ready-screens.css)) using container queries, fluid auto-fit grids (`minmax(min(100%, ...), 1fr)`), logical RTL properties only, `--um-*` design tokens, and dedicated `@media print` rules for item 706 (`#screen-report`).
-3. **Live interactive execution in all 7 frameworks** (`Web Components`, `Remix`, `React`, `Vue`, `Svelte`, `Solid`, `Angular`) via a unified framework + view-state (`ready` / `empty` / `loading` / `error`) switcher in [playground/src/ready-screens-previews.ts](../../playground/src/ready-screens-previews.ts). Web Components mount synchronously so initial load and catalog checks have zero async flicker; the other six framework renderers lazy-load on demand with stale-load cancellation, error/retry UI, and clean disposal.
-4. **Copyable code examples in all 7 frameworks** ([playground/src/ready-screens-guides.ts](../../playground/src/ready-screens-guides.ts)) wired into [playground/src/component-guide-loader.ts](../../playground/src/component-guide-loader.ts) so the playground's Example tabs display real, verified `@umstack/<framework>` snippets for every screen without adding fake component docs under `docs/components/`.
-5. **Angular JIT compatibility**: [playground/src/angular-ready-screens.ts](../../playground/src/angular-ready-screens.ts) uses `Component({...})(Class)`, `keepWebElementsOut(app.injector)`, signal configuration (`configure(slug, options)`), and `<p role="status">` instead of `<output>` inside forms so it mounts cleanly in both Vite and Node/jsdom without AOT compilation.
+One folder per screen, in [playground/src/screens](../../playground/src/screens):
 
-## Affected boundaries
+- `<name>/<name>.ts` holds the texts (English and Ukrainian), the sample request, and the rules as plain functions. It
+  imports no framework.
+- One file per framework only keeps the state and draws it.
+- `ScreenFrame` (one per framework) owns the title, the message line, and the loading, error and empty states. It asks
+  again through the same request, and moves focus to the screen before the pressed button disappears.
+- [screen.css](../../playground/src/screens/screen.css) has layout only. Colours, controls and tables come from the
+  components. [report.css](../../playground/src/screens/report/report.css) has the rules for paper.
 
-- Only `playground/`, `e2e/ready-screens.spec.ts`, and `docs/decisions/2026-12-25-ready-screens.md` are modified.
-- No public package under `packages/` changed, so no changeset is required.
-- Merge-conflict footprint in shared playground files is kept to one appended block each in `registry.ts`, `catalog-uk.ts`, `previews.ts`, `component-docs.ts`, and `component-guide-loader.ts`.
+The page loads only the open screen in the open framework.
+
+## Choices worth knowing
+
+- **Props:** `locale`, `headingLevel` and `load`. A person who copies a screen replaces `load` with a real request.
+- **Sign-in (695):** a wrong address and a wrong password give the same answer, and sign-up and reset go to the code step
+  for any address. Nothing is sent or stored. The code has one ordinary field, because `InputOTP` has no way to connect an
+  error message.
+- **Export (705):** the CSV file starts with a byte order mark, uses `;` in Ukrainian (Excel with Ukrainian settings
+  expects it), and puts an apostrophe before a cell that a spreadsheet would run as a formula. JSON keeps the raw values.
+- **Paper (706):** print rules hide everything except the element with the class `screen-print`, also when the report sits
+  deep inside another page.
+- **Vue compiler:** the playground now has `@vitejs/plugin-vue` and `vue-tsc`, because the Vue screens are the same
+  single-file components that people copy.
+
+## Library fixes made for the screens
+
+- `@umstack/web`: Alert, Card, Chip, Link and Toggle Button lost or doubled their content when a page moved them, for
+  example into a table.
+- `@umstack/angular`: a breadcrumb link had no text, and fields without a name got the name "null".
 
 ## Second pass (components from other groups)
 
-Because all 27 groups ran in parallel, each screen uses components already in `merge/umstack-250`. Once waves 1–2 merge, these upgrades will make the screens even more idiomatic:
+The groups of this list were built at the same time, so the screens use only what `merge/umstack-250` had on 25 December 2026. When the other groups are combined, these parts can replace what the screens do today:
 
-| Item | Screen | Current workaround | Better component(s) from other groups |
+| Item | Screen | Today | Parts from other groups |
 | --- | --- | --- | --- |
-| 695 | `#screen-auth` | Native `<input type="password">` with rule validation | Password field with show button and clear rules (509), Consent field (532) |
-| 696 | `#screen-list` | Plain `<input type="search">` + `<select>` filters + HTML `<table>` | Filter builder (520), table URL state hook (624), bulk selection action bar (591), multi-row Shift selection (625) |
-| 697 | `#screen-detail` | Custom tab buttons + header bar + `Timeline` | Page header component (587), Comment thread with replies & resolved (560), Activity feed grouping (562), Relative time (550) |
-| 698 | `#screen-settings` | Local dirty check + status `Chip` + native `<select>` timezone | "You have unsaved changes" bar (592), Time zone picker (523), Unsaved-form warning hook (619), Settings list rows (566) |
-| 699 | `#screen-members` | Single email `<input>` + pending invite list | Tag input for bulk email invites (501), Inline "Are you sure?" popover for revoke/remove (594), Org/account switcher (589) |
-| 700 | `#screen-approvals` | Two-column split grid (`rs-split`) + `KeyValue` + buttons | Two columns that become tabs on a phone (614), Status dot with text (554), Side non-blocking inspector panel (596) |
+| 695 | `#screen-auth` | `Input` for passwords, `Input type="tel"` for the code (`InputOTP` cannot show an error) | Password field with show button and clear rules (509), Consent field (532) |
+| 696 | `#screen-list` | `SearchInput` + `Select` + `Table`, filters kept in the screen | Filter builder (520), table URL state hook (624), bulk selection action bar (591), multi-row Shift selection (625) |
+| 697 | `#screen-detail` | `Breadcrumbs` + `Tabs` + `Timeline`; Vue, Svelte and Angular handle tab keys in the screen | Page header component (587), Comment thread with replies & resolved (560), Activity feed grouping (562), Relative time (550) |
+| 698 | `#screen-settings` | `Tabs` + own comparison with the saved values + `Select` for the time zone | "You have unsaved changes" bar (592), Time zone picker (523), Unsaved-form warning hook (619), Settings list rows (566) |
+| 699 | `#screen-members` | One email `Input` + list of invitations, undo in the message line | Tag input for bulk email invites (501), Inline "Are you sure?" popover for revoke/remove (594), Org/account switcher (589) |
+| 700 | `#screen-approvals` | Two columns that become one on a phone + `Card` + `Textarea` | Two columns that become tabs on a phone (614), Status dot with text (554), Side non-blocking inspector panel (596) |
 | 701 | `#screen-dashboard` | `Stat` + `LineChart` + `BarChart` + `DonutChart` | Stacked/grouped bars (568), Area chart (569), Target line (571), Compare with previous period (581), Export chart as PNG/CSV (579) |
-| 702 | `#screen-chat` | `ChatMessageList` + `ChatMessage` with cited sources + plain `<p>` | Safe Markdown viewer (547), Code block with syntax colours (546), Reaction bar (561) |
-| 703 | `#screen-files` | `TreeView` + `Upload` + file list + `KeyValue` | Drop files anywhere on page hook (636), Storage usage meter (553), Image gallery preview (556), File viewer integration |
-| 704 | `#screen-notifications` | Table matrix of `Switch` controls + digest `<select>` | Settings list rows (566), Notification centre preview (590), Working-hours / quiet-hours editor (507) |
-| 705 | `#screen-audit-log` | Search + severity `<select>` + `KeyValue` + `CopyButton` CSV/JSON | Log viewer with levels/follow (545), JSON collapsible viewer (544), Filter builder (520), Relative time (550) |
-| 706 | `#screen-report` | `@media print` CSS + `window.print()` + `Stat` + `BarChart` | Print-one-part-of-page hook (644), Comparison table (542), Export chart as PNG/CSV (579) |
-| 707 | `#screen-onboarding` | `Progress` + `Checkbox` list + completion `Alert` | Result page for completion celebration (563), Empty-state illustrations in theme colours (681), Confetti/reduced-motion check (654) |
+| 702 | `#screen-chat` | `ChatMessageList` + `ChatMessage` with sources, plain text | Safe Markdown viewer (547), Code block with syntax colours (546), Reaction bar (561) |
+| 703 | `#screen-files` | `TreeView` + `Upload` + `Table` | Drop files anywhere on page hook (636), Storage usage meter (553), Image gallery preview (556), File viewer integration |
+| 704 | `#screen-notifications` | `Table` of `Switch` controls + `Select` for the digest and quiet hours | Settings list rows (566), Notification centre preview (590), Working-hours / quiet-hours editor (507) |
+| 705 | `#screen-audit-log` | `SearchInput` + `Select` + `Table` + CSV and JSON files | Log viewer with levels/follow (545), JSON collapsible viewer (544), Filter builder (520), Relative time (550) |
+| 706 | `#screen-report` | `report.css` + `window.print()` + `Stat` + chart + `Table` | Print-one-part-of-page hook (644), Comparison table (542), Export chart as PNG/CSV (579) |
+| 707 | `#screen-onboarding` | `Progress` + `Checkbox` list + `Card` with the result | Result page for completion celebration (563), Empty-state illustrations in theme colours (681), Confetti/reduced-motion check (654) |
+
+## Library limits that the screens work around
+
+- Tabs in Vue, Svelte and Angular do not change the selected tab themselves, and Upload there has no event with the files.
+- Some texts cannot be translated: "Clear input", "Clear selection", the names of the `InputOTP` cells, the name of
+  `Breadcrumbs`, the direction words of `Stat`, and the size text of `Upload`.
 
 ## Verification limits
 
-- Static checks (`tsc`, `tsc -p visual`, `svelte-check`, Vite build, `oxlint`, `knip`, `docs:components --check`, `check:direction`) and Node/jsdom unit + live-mount tests (Web Components, Vue, Angular, preview harness, and all 7 framework copyable guides) were run and passed.
-- Playwright (`e2e/ready-screens.spec.ts`) and visual regression scenes (`playground/visual/scenes/ready-screens.tsx`) were written and typechecked, but **not executed in a browser** because browser/Playwright/visual runs are deferred until owner approval.
-- Live runtime execution in React, Remix, Svelte, and Solid was verified via TypeScript, Svelte-check, and Vite production bundling; interactive DOM execution of those four runtimes inside a real browser remains covered by `e2e/ready-screens.spec.ts`.
+- The Node tests mount every screen in all seven frameworks in jsdom: one test of its behaviour, one of its loading,
+  error and empty states. jsdom has no layout, so it proves nothing about phone width, colours or paper.
+- [e2e/ready-screens.spec.ts](../../e2e/ready-screens.spec.ts) covers phone width, accessibility scans, printing and
+  right-to-left text. It was written but not run: browser runs wait for the owner.
+- The scene [ready-screens.tsx](../../playground/visual/scenes/ready-screens.tsx) shows the real approvals screen. It has
+  no images yet, so the visual job fails until `pnpm test:visual --update -g ready-screens` is run and the images are
+  reviewed.

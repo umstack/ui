@@ -1,5 +1,11 @@
 import type { FrameworkId } from './framework-preference'
 
+export interface GuideFile {
+  readonly path: string
+  readonly language: string
+  readonly code: string
+}
+
 export interface ParsedFrameworkGuide {
   readonly framework: FrameworkId
   readonly language: string
@@ -8,6 +14,8 @@ export interface ParsedFrameworkGuide {
   readonly fallback: boolean
   readonly registerWeb: boolean
   readonly vueCustomElement: boolean
+  /** Files that the example imports. The person who copies the example needs all of them. */
+  readonly files?: readonly GuideFile[]
 }
 
 const DOC_SLUG_ALIASES: Record<string, string | null> = {

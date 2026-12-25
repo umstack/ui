@@ -480,6 +480,29 @@
   color: var(--text-1);
 }
 
+.code-file { margin-block-start: 12px; }
+
+.code-file__summary {
+  min-block-size: 44px;
+  padding: 11px 16px;
+  background: var(--bg-raised);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.code-file__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.code-file__copy { justify-self: end; margin: 8px 12px 0; }
+
+.component-page .code-file .code__block { max-block-size: 32rem; overflow: auto; }
+
 .copy-btn {
   display: inline-flex;
   align-items: center;
@@ -766,6 +789,7 @@
   .preview__retry,
   .code-tabs__tab,
   .copy-btn,
+  .code-file__summary,
   .props-filter__input,
   .page__pager-link
 ):focus-visible {
