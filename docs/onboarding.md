@@ -16,6 +16,7 @@ How the packages fit together:
    ├─ @umstack/web      um-* custom elements
    ├─ @umstack/remix, react, vue, svelte, solid, angular     one adapter per framework
    └─ playground        live catalog of all components
+@umstack/icons     icon set for every framework, no umstack dependency
 @umstack/mcp       read-only component catalog for coding agents
 @umstack/cli       copies two Remix starter templates
 @umstack/oxlint-plugin     lint rules for applications that use the React, Remix or Solid adapter

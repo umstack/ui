@@ -3,6 +3,8 @@
  * that Figma's own variable import documents:
  * https://help.figma.com/hc/en-us/articles/15343816063383-Modes-for-variables
  */
+import { isPageSetting } from './theme-tokens.mjs'
+
 const rootFontSize = 16
 const number = '[+-]?(?:\\d+\\.?\\d*|\\.\\d+)'
 const patterns = {
@@ -38,6 +40,7 @@ function hslChannels(hue, saturation, lightness) {
 const dimension = value => ({ $type: 'dimension', $value: { value: round(value), unit: 'px' } })
 
 function convertLiteral(name, value) {
+  if (isPageSetting(name)) return { skipped: 'A page setting for density or text size, not a design value.' }
   let match
   if ((match = patterns.hex.exec(value))) {
     const digits = match[1].length === 3 ? match[1].replace(/./g, '$&$&') : match[1]

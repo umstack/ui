@@ -1,6 +1,8 @@
 <script lang="ts">
   import { AspectRatio, Container, Grid, Stack } from '@umstack/svelte/layout'
   import { Timeline, TimelineItem } from '@umstack/svelte/timeline'
+  import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+  import { umIcon } from '@umstack/icons/svelte'
   import { KeyValue, KeyValueItem } from '@umstack/svelte/key-value'
   import { Banner } from '@umstack/svelte/banner'
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
@@ -96,6 +98,7 @@
 
   let result = $state('')
   let bannerDismissed = $state(false)
+  let iconSize = $state(20)
   let bannerKey = $state(0)
   let fabCount = $state(0)
   let slideIndex = $state(0)
@@ -260,6 +263,13 @@
       {/each}
     </Grid>
     <output aria-live="polite">Rendered 16/9, 4/3, and 1/1 aspect ratios</output>
+  </div>
+{:else if kind === 'icons'}
+  <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+    <span><span {@attach umIcon({ icon: iconCheck, size: iconSize })}></span> Saved</span>
+    <span {@attach umIcon({ icon: iconInfo, size: iconSize, label: 'Svelte information' })}></span>
+    <span dir="rtl" {@attach umIcon({ icon: iconChevronRight, size: iconSize })}></span>
+    <button type="button" onclick={() => { iconSize = iconSize === 20 ? 32 : 20 }}>Change icon size</button>
   </div>
 {:else if kind === 'timeline'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">

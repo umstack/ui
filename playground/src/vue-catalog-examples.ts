@@ -1,6 +1,8 @@
 import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/vue'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
@@ -252,6 +254,7 @@ const ChatMessageDemo = defineComponent({
 export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const result = ref('')
   const bannerDismissed = ref(false)
+  const iconSize = ref(20)
   const bannerKey = ref(0)
   const fabCount = ref(0)
   const slideIndex = ref(0)
@@ -378,6 +381,16 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               ),
           ),
           h('output', { 'aria-live': 'polite' }, 'Rendered 16/9, 4/3, and 1/1 aspect ratios'),
+        ])
+      }
+
+      if (kind === 'icons') {
+        const size = iconSize.value
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center' }, [
+          h('span', [h(UmIcon, { icon: iconCheck, size }), ' Saved']),
+          h(UmIcon, { icon: iconInfo, size, label: 'Vue information' }),
+          h('span', { dir: 'rtl' }, [h(UmIcon, { icon: iconChevronRight, size })]),
+          h('button', { type: 'button', onClick: () => { iconSize.value = size === 20 ? 32 : 20 } }, 'Change icon size'),
         ])
       }
 

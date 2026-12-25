@@ -43,6 +43,8 @@ import {
 } from '@umstack/angular/hooks'
 import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { mountUmIcon } from '@umstack/icons/angular'
 import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
@@ -106,6 +108,38 @@ const panelStyle =
   'padding:0.75rem;border-radius:var(--um-radius-medium, 8px);border:1px solid var(--um-primary, #006fee);background:var(--um-content1, #ffffff);font-size:0.875rem'
 const measuredStyle =
   'max-inline-size:100%;min-block-size:3.5rem;padding:0.5rem 0.75rem;border:1px dashed var(--um-primary, #006fee);border-radius:var(--um-radius-medium, 8px);background:var(--um-content1, #ffffff);font-size:0.875rem'
+
+class IconsHost implements AfterViewInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
+  private size = 20
+
+  ngAfterViewInit(): void {
+    this.draw()
+  }
+
+  resize(): void {
+    this.size = this.size === 20 ? 32 : 20
+    this.draw()
+  }
+
+  private draw(): void {
+    const slot = (name: string) => this.host.nativeElement.querySelector<HTMLElement>(`[data-icon="${name}"]`)!
+    mountUmIcon(slot('check'), iconCheck, { size: this.size })
+    mountUmIcon(slot('info'), iconInfo, { size: this.size, label: 'Angular information' })
+    mountUmIcon(slot('next'), iconChevronRight, { size: this.size })
+  }
+}
+Component({
+  standalone: true,
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><span data-icon="check"></span> Saved</span>
+      <span data-icon="info"></span>
+      <span dir="rtl" data-icon="next"></span>
+      <button type="button" (click)="resize()">Change icon size</button>
+    </div>
+  `,
+})(IconsHost)
 
 class StackHost {
   readonly courses = courses
@@ -1332,6 +1366,7 @@ Component({
 })(BarChartHost)
 
 const hosts: Record<CatalogKind, Type<unknown>> = {
+  icons: IconsHost,
   stack: StackHost,
   grid: GridHost,
   container: ContainerHost,

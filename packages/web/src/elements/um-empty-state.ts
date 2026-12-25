@@ -1,13 +1,16 @@
+import { createEmptyStateIllustrationElement, isEmptyStateIllustration, type EmptyStateIllustrationName } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 
 let nextEmptyStateId = 0
 
 /** Slots: icon (decorative), title, description, action; unassigned children are actions. */
 export class UmEmptyState extends HTMLElement {
-  static observedAttributes = ['title', 'description', 'size', 'variant', 'heading-level', 'shadow', 'disable-animation']
+  static observedAttributes = ['title', 'description', 'size', 'variant', 'heading-level', 'shadow', 'illustration', 'disable-animation']
 
   private root: HTMLElement | undefined
   private icon = document.createElement('div')
+  private illustration = document.createElement('div')
+  private renderedIllustration: EmptyStateIllustrationName | null = null
   private body = document.createElement('div')
   private titleElement: HTMLElement = document.createElement('h3')
   private descriptionElement = document.createElement('p')
@@ -23,6 +26,8 @@ export class UmEmptyState extends HTMLElement {
       this.root.className = 'empty-state'
       this.icon.className = 'empty-state-icon'
       this.icon.setAttribute('aria-hidden', 'true')
+      this.illustration.className = 'empty-state-illustration'
+      this.illustration.setAttribute('aria-hidden', 'true')
       this.body.className = 'empty-state-body'
       this.titleElement.className = 'empty-state-title'
       this.titleElement.id = `${id}-title`
@@ -32,7 +37,7 @@ export class UmEmptyState extends HTMLElement {
       this.descriptionElement.append(this.descriptionText)
       this.actions.className = 'empty-state-actions'
       this.body.append(this.titleElement, this.descriptionElement)
-      this.root.append(this.icon, this.body, this.actions)
+      this.root.append(this.icon, this.illustration, this.body, this.actions)
       this.append(this.root)
     }
     this.observer?.disconnect()
@@ -74,7 +79,21 @@ export class UmEmptyState extends HTMLElement {
     if (this.descriptionText.data !== description) this.descriptionText.data = description
     this.titleElement.hidden = !this.hasContent(this.titleElement)
     this.descriptionElement.hidden = !this.hasContent(this.descriptionElement)
-    this.icon.hidden = !this.hasContent(this.icon)
+    const hasIcon = this.hasContent(this.icon)
+    this.icon.hidden = !hasIcon
+    const rawIllustration = this.getAttribute('illustration')
+    const nextIllustration = !hasIcon && isEmptyStateIllustration(rawIllustration) ? rawIllustration : null
+    if (nextIllustration !== this.renderedIllustration) {
+      this.renderedIllustration = nextIllustration
+      this.illustration.replaceChildren()
+      if (nextIllustration) {
+        this.illustration.dataset.illustration = nextIllustration
+        this.illustration.append(createEmptyStateIllustrationElement(this.ownerDocument, nextIllustration))
+      } else {
+        delete this.illustration.dataset.illustration
+      }
+    }
+    this.illustration.hidden = !nextIllustration
     this.actions.hidden = !this.hasContent(this.actions)
 
     const root = this.root!
