@@ -12,7 +12,7 @@ import type { UmCheckbox } from '../src/checkbox.component.js'
 type ExtractInputType<S> =
   S extends ModelSignal<infer M> ? M :
   S extends InputSignal<infer V> ? V :
-  S extends InputSignalWithTransform<infer _V, infer W> ? W :
+  S extends InputSignalWithTransform<never, infer W> ? W :
   never
 
 type AngularInputs<T> = {

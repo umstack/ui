@@ -103,7 +103,7 @@ export function normalizeAdapterHtml(container: Element): string {
       if (name === 'class') {
         const classes = value
           .split(/\s+/)
-          .filter(c => c && !/^ng-/.test(c) && !/^svelte-/.test(c))
+          .filter(c => c && !c.startsWith('ng-') && !c.startsWith('svelte-'))
           .sort()
         if (classes.length === 0) continue
         value = classes.join(' ')
@@ -150,215 +150,273 @@ export function normalizeAdapterHtml(container: Element): string {
  */
 export interface HtmlParityCase {
   slug: string
-  /** Verify semantic tags, classes, ARIA attributes, and normalized HTML structure. */
-  assertStructure: (container: HTMLElement, normalized: string) => void
+  /** Return any structural parity violations for the mounted adapter DOM. */
+  checkStructure: (container: HTMLElement, normalized: string) => string[]
+}
+
+function check(condition: boolean, message: string, errors: string[]) {
+  if (!condition) errors.push(message)
 }
 
 export const HTML_PARITY_CASES: readonly HtmlParityCase[] = [
   {
     slug: 'button',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const btn = container.querySelector('button.btn')
-      expect(btn, `button root missing in ${normalized}`).not.toBeNull()
-      expect(btn!.getAttribute('data-variant')).toBe('solid')
-      expect(btn!.getAttribute('data-color')).toBe('primary')
-      expect(btn!.getAttribute('data-size')).toBe('md')
-      expect(btn!.textContent?.trim()).toBe('Save')
+      check(btn !== null, `button.btn missing in ${normalized}`, errors)
+      if (btn) {
+        check(btn.getAttribute('data-variant') === 'solid', `expected data-variant="solid"`, errors)
+        check(btn.getAttribute('data-color') === 'primary', `expected data-color="primary"`, errors)
+        check(btn.getAttribute('data-size') === 'md', `expected data-size="md"`, errors)
+        check(btn.textContent?.trim() === 'Save', `expected text "Save"`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'badge',
-    assertStructure: (container, normalized) => {
-      const badge = container.querySelector('.badge-content, .badge')
-      expect(badge, `badge missing in ${normalized}`).not.toBeNull()
-      expect(normalized).toContain('New')
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('.badge-content, .badge') !== null, `badge missing in ${normalized}`, errors)
+      check(normalized.includes('New'), `badge text "New" missing in ${normalized}`, errors)
+      return errors
     },
   },
   {
     slug: 'alert',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const alert = container.querySelector('.alert')
-      expect(alert, `alert root missing in ${normalized}`).not.toBeNull()
-      expect(alert!.getAttribute('role')).toBe('alert')
-      expect(alert!.getAttribute('data-color')).toBe('warning')
-      expect(normalized).toContain('Heads up')
+      check(alert !== null, `alert root missing in ${normalized}`, errors)
+      if (alert) {
+        check(alert.getAttribute('role') === 'alert', `expected role="alert"`, errors)
+        check(alert.getAttribute('data-color') === 'warning', `expected data-color="warning"`, errors)
+        check(normalized.includes('Heads up'), `expected title "Heads up"`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'divider',
-    assertStructure: (container, normalized) => {
-      const hr = container.querySelector('hr.divider, [role="separator"].divider')
-      expect(hr, `divider missing in ${normalized}`).not.toBeNull()
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('hr.divider, [role="separator"].divider') !== null, `divider missing in ${normalized}`, errors)
+      return errors
     },
   },
   {
     slug: 'code',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const code = container.querySelector('code.code')
-      expect(code, `code element missing in ${normalized}`).not.toBeNull()
-      expect(code!.textContent?.trim()).toBe('pnpm test')
+      check(code !== null, `code.code missing in ${normalized}`, errors)
+      if (code) check(code.textContent?.trim() === 'pnpm test', `expected "pnpm test"`, errors)
+      return errors
     },
   },
   {
     slug: 'kbd',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const kbd = container.querySelector('kbd.kbd')
-      expect(kbd, `kbd element missing in ${normalized}`).not.toBeNull()
-      expect(kbd!.textContent?.trim()).toContain('K')
+      check(kbd !== null, `kbd.kbd missing in ${normalized}`, errors)
+      if (kbd) check((kbd.textContent?.trim() ?? '').includes('K'), `expected "K"`, errors)
+      return errors
     },
   },
   {
     slug: 'spinner',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const spinner = container.querySelector('.spinner')
-      expect(spinner, `spinner missing in ${normalized}`).not.toBeNull()
-      expect(spinner!.getAttribute('role')).toBe('status')
+      check(spinner !== null, `.spinner missing in ${normalized}`, errors)
+      if (spinner) check(spinner.getAttribute('role') === 'status', `expected role="status"`, errors)
+      return errors
     },
   },
   {
     slug: 'progress',
-    assertStructure: (container, normalized) => {
-      const bar = container.querySelector('[role="progressbar"], progress')
-      expect(bar, `progress control missing in ${normalized}`).not.toBeNull()
-      expect(container.querySelector('.progress')).not.toBeNull()
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('[role="progressbar"], progress') !== null, `progressbar missing in ${normalized}`, errors)
+      check(container.querySelector('.progress') !== null, `.progress missing in ${normalized}`, errors)
+      return errors
     },
   },
   {
     slug: 'skeleton',
-    assertStructure: (container, normalized) => {
-      const sk = container.querySelector('.skeleton')
-      expect(sk, `skeleton missing in ${normalized}`).not.toBeNull()
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('.skeleton') !== null, `.skeleton missing in ${normalized}`, errors)
+      return errors
     },
   },
   {
     slug: 'link',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const link = container.querySelector('a.link')
-      expect(link, `anchor.link missing in ${normalized}`).not.toBeNull()
-      expect(link!.getAttribute('href')).toBe('https://example.com')
-      expect(link!.textContent?.trim()).toBe('Docs')
+      check(link !== null, `a.link missing in ${normalized}`, errors)
+      if (link) {
+        check(link.getAttribute('href') === 'https://example.com', `expected href`, errors)
+        check(link.textContent?.trim() === 'Docs', `expected "Docs"`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'chip',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const chip = container.querySelector('.chip')
-      expect(chip, `chip missing in ${normalized}`).not.toBeNull()
-      expect(chip!.getAttribute('data-color')).toBe('primary')
-      expect(chip!.textContent?.trim()).toContain('Beta')
+      check(chip !== null, `.chip missing in ${normalized}`, errors)
+      if (chip) {
+        check(chip.getAttribute('data-color') === 'primary', `expected data-color="primary"`, errors)
+        check((chip.textContent?.trim() ?? '').includes('Beta'), `expected "Beta"`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'card',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const card = container.querySelector('.card')
-      expect(card, `card missing in ${normalized}`).not.toBeNull()
-      expect(card!.textContent?.trim()).toContain('Summary')
+      check(card !== null, `.card missing in ${normalized}`, errors)
+      if (card) check((card.textContent?.trim() ?? '').includes('Summary'), `expected "Summary"`, errors)
+      return errors
     },
   },
   {
     slug: 'input',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const wrapper = container.querySelector('.input-wrapper')
       const input = container.querySelector<HTMLInputElement>('input.input')
       const label = container.querySelector<HTMLLabelElement>('label.input-label')
-      expect(wrapper, `input-wrapper missing in ${normalized}`).not.toBeNull()
-      expect(input, `input.input missing in ${normalized}`).not.toBeNull()
-      expect(label, `input-label missing in ${normalized}`).not.toBeNull()
-      expect(label!.htmlFor).toBe(input!.id)
-      expect(input!.name).toBe('email')
+      check(wrapper !== null, `.input-wrapper missing in ${normalized}`, errors)
+      check(input !== null, `input.input missing in ${normalized}`, errors)
+      check(label !== null, `label.input-label missing in ${normalized}`, errors)
+      if (input && label) {
+        check(label.htmlFor === input.id, `label htmlFor must match input id`, errors)
+        check(input.name === 'email', `expected name="email"`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'textarea',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const ta = container.querySelector<HTMLTextAreaElement>('textarea.textarea')
       const label = container.querySelector<HTMLLabelElement>('label.textarea-label')
-      expect(ta, `textarea.textarea missing in ${normalized}`).not.toBeNull()
-      expect(label, `textarea-label missing in ${normalized}`).not.toBeNull()
-      expect(label!.htmlFor).toBe(ta!.id)
+      check(ta !== null, `textarea.textarea missing in ${normalized}`, errors)
+      check(label !== null, `label.textarea-label missing in ${normalized}`, errors)
+      if (ta && label) check(label.htmlFor === ta.id, `label htmlFor must match textarea id`, errors)
+      return errors
     },
   },
   {
     slug: 'select',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const sel = container.querySelector<HTMLSelectElement>('select.select-native')
       const label = container.querySelector<HTMLLabelElement>('label.select-label')
-      expect(sel, `select-native missing in ${normalized}`).not.toBeNull()
-      expect(label, `select-label missing in ${normalized}`).not.toBeNull()
-      expect(label!.htmlFor).toBe(sel!.id)
-      expect(Array.from(sel!.options).some(o => o.value === 'kyiv' && o.textContent === 'Kyiv')).toBe(true)
+      check(sel !== null, `select.select-native missing in ${normalized}`, errors)
+      check(label !== null, `label.select-label missing in ${normalized}`, errors)
+      if (sel && label) {
+        check(label.htmlFor === sel.id, `label htmlFor must match select id`, errors)
+        check(Array.from(sel.options).some(o => o.value === 'kyiv' && o.textContent === 'Kyiv'), `expected Kyiv option`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'checkbox',
-    assertStructure: (container, normalized) => {
-      const cb = container.querySelector<HTMLInputElement>('input[type="checkbox"]')
-      expect(cb, `checkbox input missing in ${normalized}`).not.toBeNull()
-      expect(container.textContent?.trim()).toContain('Accept')
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('input[type="checkbox"]') !== null, `checkbox input missing in ${normalized}`, errors)
+      check((container.textContent?.trim() ?? '').includes('Accept'), `expected "Accept"`, errors)
+      return errors
     },
   },
   {
     slug: 'switch',
-    assertStructure: (container, normalized) => {
-      const sw = container.querySelector<HTMLInputElement>('input[type="checkbox"][role="switch"]')
-      expect(sw, `switch input missing in ${normalized}`).not.toBeNull()
-      expect(container.textContent?.trim()).toContain('Alerts')
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('input[type="checkbox"][role="switch"]') !== null, `switch input missing in ${normalized}`, errors)
+      check((container.textContent?.trim() ?? '').includes('Alerts'), `expected "Alerts"`, errors)
+      return errors
     },
   },
   {
     slug: 'tabs',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const tablist = container.querySelector('[role="tablist"]')
       const tabs = container.querySelectorAll('[role="tab"]')
       const panels = container.querySelectorAll('[role="tabpanel"]')
-      expect(tablist, `tablist missing in ${normalized}`).not.toBeNull()
-      expect(tabs.length).toBe(2)
-      expect(panels.length).toBe(2)
-      expect(tabs[0]!.getAttribute('aria-controls')).toBe(panels[0]!.id)
-      expect(panels[0]!.getAttribute('aria-labelledby')).toBe(tabs[0]!.id)
+      check(tablist !== null, `tablist missing in ${normalized}`, errors)
+      check(tabs.length === 2, `expected 2 tabs, got ${tabs.length}`, errors)
+      check(panels.length === 2, `expected 2 panels, got ${panels.length}`, errors)
+      if (tabs[0] && panels[0]) {
+        check(tabs[0].getAttribute('aria-controls') === panels[0].id, `tab aria-controls must match panel id`, errors)
+        check(panels[0].getAttribute('aria-labelledby') === tabs[0].id, `panel aria-labelledby must match tab id`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'pagination',
-    assertStructure: (container, normalized) => {
-      const nav = container.querySelector('nav.pagination')
-      const current = container.querySelector('button[aria-current="page"]')
-      expect(nav, `pagination nav missing in ${normalized}`).not.toBeNull()
-      expect(current?.textContent?.trim()).toBe('1')
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
+      check(container.querySelector('nav.pagination') !== null, `nav.pagination missing in ${normalized}`, errors)
+      check(container.querySelector('button[aria-current="page"]')?.textContent?.trim() === '1', `expected active page 1`, errors)
+      return errors
     },
   },
   {
     slug: 'modal',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const dialog = container.querySelector('dialog.modal')
-      expect(dialog, `dialog.modal missing in ${normalized}`).not.toBeNull()
-      expect(dialog!.getAttribute('aria-modal')).toBe('true')
-      expect(dialog!.querySelector('.modal-close-btn')).not.toBeNull()
+      check(dialog !== null, `dialog.modal missing in ${normalized}`, errors)
+      if (dialog) {
+        check(dialog.getAttribute('aria-modal') === 'true', `expected aria-modal="true"`, errors)
+        check(dialog.querySelector('.modal-close-btn') !== null, `expected .modal-close-btn`, errors)
+      }
+      return errors
     },
   },
   {
     slug: 'empty-state',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const el = container.querySelector('.empty-state')
-      expect(el, `empty-state missing in ${normalized}`).not.toBeNull()
-      expect(el!.textContent).toContain('No items')
+      check(el !== null, `.empty-state missing in ${normalized}`, errors)
+      if (el) check((el.textContent ?? '').includes('No items'), `expected "No items"`, errors)
+      return errors
     },
   },
   {
     slug: 'stat',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const el = container.querySelector('.stat')
-      expect(el, `stat missing in ${normalized}`).not.toBeNull()
-      expect(el!.textContent).toContain('42')
+      check(el !== null, `.stat missing in ${normalized}`, errors)
+      if (el) check((el.textContent ?? '').includes('42'), `expected "42"`, errors)
+      return errors
     },
   },
   {
     slug: 'banner',
-    assertStructure: (container, normalized) => {
+    checkStructure: (container, normalized) => {
+      const errors: string[] = []
       const el = container.querySelector('.banner')
-      expect(el, `banner missing in ${normalized}`).not.toBeNull()
-      expect(el!.textContent).toContain('Maintenance')
+      check(el !== null, `.banner missing in ${normalized}`, errors)
+      if (el) check((el.textContent ?? '').includes('Maintenance'), `expected "Maintenance"`, errors)
+      return errors
     },
   },
 ] as const
@@ -386,7 +444,7 @@ export function htmlParityContract(
         mounted = await mountComponent(testCase.slug)
         const normalized = normalizeAdapterHtml(mounted.container)
         expect(normalized.length).toBeGreaterThan(0)
-        testCase.assertStructure(mounted.container, normalized)
+        expect(testCase.checkStructure(mounted.container, normalized)).toEqual([])
       })
     }
   })

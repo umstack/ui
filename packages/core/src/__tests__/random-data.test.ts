@@ -248,7 +248,6 @@ describe('random-data properties: money', () => {
   it('respects min/max clamping and reversibility in stepMoney', () => {
     forAll('stepMoney bounds and inverse', rng => {
       const currency = rng.pick(CURRENCIES)
-      const digits = currencyDigits(currency)
       const nums = [rng.int(-5000, 5000), rng.int(-5000, 5000), rng.int(-5000, 5000)].sort((x, y) => x - y)
       const stepUnits = BigInt(rng.int(1, 50))
       return {
