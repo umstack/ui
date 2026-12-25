@@ -331,7 +331,9 @@ export type {
   AnnouncerHandle,
   CopyState,
   ElementSize,
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   StoredPreferenceOptions,
 } from './hooks.js'
 

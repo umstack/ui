@@ -15,6 +15,8 @@ export interface HooksHarness {
  * - `button[data-hook=copy]` copies `course-42`, `output[data-hook=copy-state]` prints the copy state
  * - `[data-hook=measured]` is measured, `output[data-hook=size]` prints `<width>x<height>` (`0x0` at first)
  * - `button[data-hook=announce]` announces `Saved`
+ * - `button[data-hook=announce-limited]` announces `Step 1`, `Step 2`, ... through a second announcer with
+ *   `minInterval: 1000`, and `button[data-hook=announce-now]` announces `Stopped` there with `immediate: true`
  */
 export function hooksContract(name: string, mount: (host: HTMLElement) => HooksHarness | Promise<HooksHarness>) {
   describe(`${name} hooks`, () => {
@@ -134,6 +136,22 @@ export function hooksContract(name: string, mount: (host: HTMLElement) => HooksH
       await app!.destroy()
       app = undefined
       expect(document.querySelector('[data-um-announcer]')).toBeNull()
+    })
+
+    it('passes the minimum interval and an urgent message on to the announcer', async () => {
+      const spoken = () => document.querySelector('[data-um-announcer="polite"]')?.textContent
+      find('announce-limited').click()
+      await advance(100)
+      expect(spoken()).toBe('Step 1')
+      find('announce-limited').click()
+      find('announce-limited').click()
+      await advance(500)
+      expect(spoken()).toBe('')
+      await advance(600)
+      expect(spoken()).toBe('Step 3')
+      find('announce-now').click()
+      await advance(100)
+      expect(spoken()).toBe('Stopped')
     })
   })
 }

@@ -138,6 +138,7 @@ const view = computed(() => {
     window: win,
     groups: [...groups.entries()],
     status,
+    announcement: state.announcement(status),
     selectedKeys: state.selectedKeys,
     selectedItems: state.selectedItems,
     selectedSet,
@@ -368,6 +369,6 @@ onUnmounted(() => {
     </div>
 
     <span ref="valuesRef" class="autocomplete-values" hidden />
-    <span class="autocomplete-announcement" role="status">{{ view.isOpen ? view.status : '' }}</span>
+    <span class="autocomplete-announcement" role="status">{{ view.announcement }}</span>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { observeElementSize } from './element-size.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
@@ -146,6 +147,7 @@ export class CarouselController {
   /** Where a scroll that has not arrived was last seen. */
   private restedAt: number | undefined
   private announced: HTMLElement | undefined
+  private readonly live = new LiveStatus()
   /** Slide shown first in an endless ring. CSS order moves the slides; the DOM never changes. */
   private start: number | undefined
   /** Which way round the ring the reader asked to reach a slide. */
@@ -243,6 +245,7 @@ export class CarouselController {
     clearTimeout(this.settleTimer)
     clearTimeout(this.alignTimer)
     clearTimeout(this.clickTimer)
+    this.live.clear()
     this.rotation = undefined
     this.drag = undefined
     this.dragged = false
@@ -402,7 +405,10 @@ export class CarouselController {
     const count = this.slides.length
     const name = this.name(labels, this.position)
     const position = labels.position(this.position + 1, this.lastVisible(this.position), count)
-    status.textContent = first || !slide || this.rotating ? '' : name === position ? position : `${name}, ${position}`
+    // Pressing Next several times passes slides that nobody waits to hear about.
+    this.live.release = () => { status.textContent = this.live.current }
+    this.live.say(first || !slide || this.rotating ? '' : name === position ? position : `${name}, ${position}`)
+    this.live.release()
   }
 
   private syncControls(options: CarouselOptions, labels: CarouselLabels): void {

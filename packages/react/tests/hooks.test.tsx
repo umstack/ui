@@ -36,6 +36,8 @@ function HooksDemo() {
   const copy = useCopy('course-42')
   const { ref: measureRef, width, height } = useElementSize<HTMLDivElement>()
   const { announce } = useAnnouncer()
+  const limited = useAnnouncer({ minInterval: 1000 })
+  const step = useRef(0)
 
   useInteractOutside([panelRef, toggleRef], disclosure.close, { disabled: !disclosure.isOpen })
   useHotkey('mod+k', () => disclosure.open())
@@ -62,6 +64,8 @@ function HooksDemo() {
       <output data-hook="copy-state">{copy.state}</output>
       <div ref={measureRef} data-hook="measured" />
       <output data-hook="size">{`${width}x${height}`}</output>
+      <button type="button" data-hook="announce-limited" onClick={() => limited.announce(`Step ${++step.current}`)}>Step</button>
+      <button type="button" data-hook="announce-now" onClick={() => limited.announce('Stopped', 'polite', { immediate: true })}>Stop</button>
       <button type="button" data-hook="announce" onClick={() => announce('Saved')}>
         Announce
       </button>

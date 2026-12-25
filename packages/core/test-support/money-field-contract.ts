@@ -244,5 +244,21 @@ export function moneyFieldContract(
       await settle()
       expect([shown(), submitted()[0]]).toEqual(['7,5', '7.50'])
     })
+
+    it('announces the first and the last amount while an arrow key is held', async () => {
+      await start({ ...fixed, defaultValue: '1' })
+      const status = () => part('status').textContent!.replace(/[\u00a0\u202f]/g, ' ')
+      const hold = async (times: number) => {
+        for (let press = 0; press < times; press++) {
+          input().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+          await settle()
+        }
+      }
+      await hold(5)
+      expect([shown(), status()]).toEqual(['6,00', expect.stringContaining('2,00')])
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+      expect(status()).toContain('6,00')
+    })
   })
 }

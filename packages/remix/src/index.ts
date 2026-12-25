@@ -318,7 +318,9 @@ export type {
   FloatingActionPlacement,
   CopyState,
   ElementSize,
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
 } from '@umstack/core'
 
 export {

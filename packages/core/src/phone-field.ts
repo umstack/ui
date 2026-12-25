@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { mergeAriaIds } from './a11y.js'
 import { observeInteractOutside } from './interact-outside.js'
 import {
@@ -108,9 +109,9 @@ const defaultLabels: PhoneFieldLabels = {
   required: 'Enter a phone number.',
   countryRequired: 'Choose a country.',
   unknownCountry: 'Start with a country code, such as +380.',
-  unavailable: 'Numbers from this country are not accepted.',
-  tooShort: 'This number is too short.',
-  tooLong: 'This number is too long.',
+  unavailable: 'Numbers from this country are not accepted. Choose another country.',
+  tooShort: 'This number is too short. Add the missing digits.',
+  tooLong: 'This number is too long. Remove the extra digits.',
 }
 
 const defaultLocale = 'en'
@@ -196,6 +197,8 @@ export class PhoneFieldState {
   private requested: string[] = []
   private touched = false
   private countryStatus = ''
+  /** The number of countries found changes with every typed letter. */
+  readonly live = new LiveStatus()
 
   constructor(private readonly id: string, options: PhoneFieldOptions = {}) {
     this.options = options
@@ -388,8 +391,15 @@ export class PhoneFieldState {
       customValidity: behavior === 'native' ? numberError : '',
       behavior,
       locked: this.locked,
-      status: this.open ? codes.length ? labels.results(codes.length) : labels.empty : this.countryStatus,
+      status: this.live.text(this.status),
     }
+  }
+
+  /** The newest announcement, which `view.status` may still hold back. */
+  get status(): string {
+    if (!this.open) return this.countryStatus
+    const { length } = this.matches
+    return length ? this.labels.results(length) : this.labels.empty
   }
 
   private get text() { return formatPhoneEntry(this.entry, this.chosen) }
@@ -499,10 +509,15 @@ export function connectPhoneField(root: HTMLElement, state: PhoneFieldState, bin
   const isInput = (target: EventTarget | null): target is HTMLInputElement => target === input()
   const isSearch = (target: EventTarget | null): target is HTMLInputElement => target === part(root, 'search')
 
-  const refresh = () => {
-    syncPhoneField(root, state)
+  const render = () => {
+    state.live.say(state.status)
     binding.render()
   }
+  const refresh = () => {
+    syncPhoneField(root, state)
+    render()
+  }
+  state.live.release = refresh
   /** Runs a user edit, then reports what it changed. */
   const change = (edit: () => void, { announce = true } = {}) => {
     const { value, country } = state
@@ -514,7 +529,7 @@ export function connectPhoneField(root: HTMLElement, state: PhoneFieldState, bin
     syncPhoneField(root, state)
     if (countryChanged) binding.onCountryChange(state.country)
     if (valueChanged) binding.onValueChange(state.value)
-    binding.render()
+    render()
   }
   const readInput = (event: Event) => {
     const field = input()
@@ -682,6 +697,7 @@ export function connectPhoneField(root: HTMLElement, state: PhoneFieldState, bin
     events.abort()
     for (const task of resets) clearTimeout(task)
     resets.clear()
+    state.live.clear()
     if (state.open) state.close()
   }
 }

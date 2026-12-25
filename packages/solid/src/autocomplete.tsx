@@ -165,6 +165,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
       itemHeight: state.itemHeight,
       virtualized: state.virtualized,
       status,
+      announcement: state.announcement(status),
     }
   })
 
@@ -384,7 +385,7 @@ export function AutocompleteView(props: AutocompleteViewProps) {
         </div>
       </div>
       <span ref={node => { valuesEl = node }} class="autocomplete-values" hidden />
-      <span class="autocomplete-announcement" role="status">{snapshot().isOpen ? snapshot().status : ''}</span>
+      <span class="autocomplete-announcement" role="status">{snapshot().announcement}</span>
     </div>
   )
 }

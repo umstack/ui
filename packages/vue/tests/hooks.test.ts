@@ -24,6 +24,8 @@ hooksContract('Vue', host => {
       const { state: copyState, copy } = useCopy('course-42')
       const { width, height } = useElementSize(measuredRef)
       const { announce } = useAnnouncer()
+      const limited = useAnnouncer({ minInterval: 1000 })
+      let step = 0
 
       useInteractOutside([panelRef, toggleRef], () => disclosure.close())
       useHotkey('mod+k', () => disclosure.open())
@@ -42,6 +44,8 @@ hooksContract('Vue', host => {
         h('output', { 'data-hook': 'copy-state' }, copyState.value),
         h('div', { ref: measuredRef, 'data-hook': 'measured' }),
         h('output', { 'data-hook': 'size' }, `${width.value}x${height.value}`),
+        h('button', { type: 'button', 'data-hook': 'announce-limited', onClick: () => limited.announce(`Step ${++step}`) }, 'Step'),
+        h('button', { type: 'button', 'data-hook': 'announce-now', onClick: () => limited.announce('Stopped', 'polite', { immediate: true }) }, 'Stop'),
         h('button', { type: 'button', 'data-hook': 'announce', onClick: () => announce('Saved') }, 'Announce'),
       ])
     },

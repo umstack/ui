@@ -24,14 +24,16 @@ import {
   serializeStoredPreference,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   ElementSize,
   StoredPreferenceOptions,
   StoredPreferenceStore,
 } from '@umstack/core'
 
-export type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions }
+export type { AnnounceOptions, AnnouncementPoliteness, AnnouncerOptions, CopyState, ElementSize, StoredPreferenceOptions }
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean
@@ -305,20 +307,22 @@ export function useElementSize(target: MaybeRefOrGetter<Element | null | undefin
 }
 
 export interface UseAnnouncerReturn {
-  announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
-export function useAnnouncer(): UseAnnouncerReturn {
+/** `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once. */
+export function useAnnouncer(options?: AnnouncerOptions): UseAnnouncerReturn {
   let announcer: Announcer | undefined
   onMounted(() => {
-    announcer = new Announcer()
+    announcer = new Announcer(options)
   })
   onUnmounted(() => {
     announcer?.dispose()
     announcer = undefined
   })
   return {
-    announce: (message, politeness) => { announcer?.announce(message, politeness) },
+    announce: (message, politeness, options) => { announcer?.announce(message, politeness, options) },
   }
 }
 

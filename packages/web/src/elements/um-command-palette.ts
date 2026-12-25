@@ -167,8 +167,7 @@ export class UmCommandPalette extends HTMLElement {
     list.setAttribute('aria-busy', String(view.loading))
     this.empty.hidden = view.total > 0
     this.empty.textContent = view.status
-    const status = view.open ? view.status : ''
-    if (this.status.textContent !== status) this.status.textContent = status
+    if (this.status.textContent !== view.announcement) this.status.textContent = view.announcement
 
     // Reuse the nodes of unchanged commands, so moving the highlight does not rebuild the list.
     const previous = new Map(this.rows.map(row => [row.entry.id, row]))

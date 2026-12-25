@@ -78,7 +78,7 @@ export class AutocompleteController {
       this.touched = false
       refresh()
     }, 0), { signal })
-    signal.addEventListener('abort', () => { this.open = false; this.state.setOpen(false); this.pendingFocus = undefined }, { once: true })
+    signal.addEventListener('abort', () => { this.open = false; this.state.setOpen(false); this.pendingFocus = undefined; this.state.silence() }, { once: true })
   }
   private remove(key: string) {
     const before = this.state.selectedKeys
@@ -171,6 +171,7 @@ export class AutocompleteController {
     const { input, popup, listbox, root } = this.elements
     const options = this.state.options
     this.syncForm()
+    this.state.announced(this.render)
     const expanded = String(this.state.isOpen)
     if (input.getAttribute('aria-expanded') !== expanded) input.setAttribute('aria-expanded', expanded)
     const required = String(!!options.required)

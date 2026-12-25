@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
 import { foldSearchText } from './search-text.js'
@@ -72,8 +73,10 @@ export interface CommandPaletteView {
   groups: CommandPaletteGroup[]
   total: number
   active: CommandPaletteEntry | undefined
-  /** Loading, empty or result-count text. Visible when there are no results, always announced. */
+  /** Loading, empty or result-count text. Visible when there are no results. */
   status: string
+  /** `status` for the live region: empty while closed, and held back while typing changes it quickly. */
+  announcement: string
 }
 
 export interface CommandPaletteElements {
@@ -150,6 +153,7 @@ export class CommandPaletteState {
   opened: boolean
   /** Results are rendered from the first opening on, and stay in place during the closing animation. */
   started = false
+  readonly live = new LiveStatus()
 
   constructor(readonly id: string, defaultOpen = false) { this.opened = defaultOpen }
 
@@ -157,6 +161,9 @@ export class CommandPaletteState {
   view(options: CommandPaletteOptions): CommandPaletteView {
     const key = JSON.stringify([this.query, this.activeValue, this.opened, this.started])
     if (this.cached?.options !== options || this.cached.key !== key) this.cached = { options, key, view: this.compute(options) }
+    const { view } = this.cached
+    const announcement = this.live.text(view.open ? view.status : '')
+    if (announcement !== view.announcement) this.cached.view = { ...view, announcement }
     return this.cached.view
   }
 
@@ -200,6 +207,7 @@ export class CommandPaletteState {
         : options.loading ? options.loadingContent || 'Loading commands…'
         : !total ? options.emptyContent || 'No commands found'
         : options.formatResults?.(total) ?? `${total} command${total === 1 ? '' : 's'} available.`,
+      announcement: '',
     }
   }
 }
@@ -225,7 +233,9 @@ export class CommandPaletteController {
       this.releaseHotkey?.()
       this.releaseHotkey = undefined
       this.hotkey = undefined
+      this.state.live.clear()
     }, { once: true })
+    this.state.live.release = this.render
     this.dialogController.connect(signal)
     input.addEventListener('input', () => {
       this.state.query = input.value
@@ -263,7 +273,8 @@ export class CommandPaletteController {
     }
     const { dialog, input, list } = this.elements
     const wasOpen = dialog.open
-    const { open, active, label } = this.view
+    const { open, active, label, status } = this.view
+    this.state.live.say(open ? status : '')
     this.syncDialog(open, label)
     if (dialog.open && !wasOpen) {
       this.start()

@@ -1,3 +1,4 @@
+import { LiveStatus } from './live-status.js'
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import {
@@ -141,7 +142,8 @@ export class MoneyFieldState {
   private requested: string | undefined
   private announcing: { value: string; currency: string } | undefined
   private touched = false
-  private status = ''
+  /** A held arrow key changes the amount many times a second. */
+  readonly live = new LiveStatus()
 
   constructor(id: string, options: MoneyFieldOptions = {}) {
     this.id = id
@@ -279,7 +281,7 @@ export class MoneyFieldState {
     this.lastRawValue = this.rawValue
     this.draft = this.requested = this.announcing = undefined
     this.touched = false
-    this.status = ''
+    this.live.say('')
   }
 
   get view(): MoneyFieldView {
@@ -316,7 +318,7 @@ export class MoneyFieldState {
       customValidity: behavior === 'native' ? problem : '',
       behavior,
       locked: this.locked,
-      status: this.status,
+      status: this.live.current,
     }
   }
 
@@ -383,9 +385,9 @@ export class MoneyFieldState {
   private settleStatus() {
     const { announcing, currency } = this
     if (!announcing || announcing.currency !== currency || announcing.value !== this.accepted) return
-    this.status = announcing.value
+    this.live.say(announcing.value
       ? formatMoney(announcing.value, currency, this.options.locale, 'name')
-      : currencyDisplay(currency, this.options.locale).name
+      : currencyDisplay(currency, this.options.locale).name)
     this.announcing = undefined
   }
 }
@@ -422,6 +424,7 @@ export function connectMoneyField(root: HTMLElement, state: MoneyFieldState, bin
     if (change.value !== undefined) binding.onValueChange(change.value)
     binding.render()
   }
+  state.live.release = () => update()
   const isInput = (target: EventTarget | null): target is HTMLInputElement =>
     target instanceof HTMLInputElement && target.classList.contains('money-field-input')
 
@@ -470,5 +473,8 @@ export function connectMoneyField(root: HTMLElement, state: MoneyFieldState, bin
     },
   })
 
-  return () => events.abort()
+  return () => {
+    events.abort()
+    state.live.clear()
+  }
 }

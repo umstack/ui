@@ -62,6 +62,11 @@ export function phoneFieldContract(
       part('search').dispatchEvent(new Event('input', { bubbles: true }))
       await settle()
     }
+    /** Counts that follow each other quickly wait for the end of the interval. */
+    const announceDelay = async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+    }
     const openList = async () => {
       part('country').focus()
       part('country').click()
@@ -156,6 +161,7 @@ export function phoneFieldContract(
       await press(part('search'), 'ArrowUp')
       expect(active()).toBe('Сполучені Штати+1')
       await search('поль')
+      await announceDelay()
       expect([names(), active(), part<HTMLElement>('status').textContent]).toEqual([['Польща'], 'Польща+48', '1 country available.'])
       expect((await press(part('search'), 'Enter')).defaultPrevented).toBe(true)
       expect([shown.has(popup), options().length, document.activeElement]).toEqual([false, 0, part('input')])
@@ -169,6 +175,7 @@ export function phoneFieldContract(
       await start({ name: 'phone', defaultCountry: 'UA', onCountryChange })
       await openList()
       await search('zzz')
+      await announceDelay()
       expect([options().length, part<HTMLElement>('empty').hidden, part<HTMLElement>('status').textContent]).toEqual([0, false, 'No countries found.'])
       expect((await press(part('search'), 'Escape')).defaultPrevented).toBe(true)
       expect([shown.has(part('popup')), document.activeElement, onCountryChange.mock.calls.length]).toEqual([false, part('country'), 0])
@@ -193,7 +200,7 @@ export function phoneFieldContract(
       await settle()
       await leave()
       expect([input.value, input.getAttribute('aria-invalid')]).toEqual(['67 12', 'true'])
-      expect(text(input.getAttribute('aria-describedby'))).toBe('This number is too short.')
+      expect(text(input.getAttribute('aria-describedby'))).toBe('This number is too short. Add the missing digits.')
       await edit('67 1234567')
       expect([form().checkValidity(), input.getAttribute('aria-describedby'), part<HTMLElement>('error').hidden]).toEqual([true, null, true])
     })
@@ -285,6 +292,28 @@ export function phoneFieldContract(
       await field.update({ ...props, value: '' })
       await settle()
       expect([part('input').value, part('country').textContent?.trim(), submitted()]).toEqual(['', 'PL +48', ''])
+    })
+
+    it('announces the first and the last country count while the user types quickly', async () => {
+      await start({ label: 'Phone', locale: 'en' })
+      await openList()
+      const status = () => part<HTMLElement>('status').textContent
+      const first = status()
+      expect(first).toMatch(/countries available/)
+      await search('p')
+      await search('pol')
+      await search('poland')
+      expect([names(), status()]).toEqual([['Poland'], first])
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+      expect(status()).toBe('1 country available.')
+      // Closing is not a text to wait for.
+      await search('po')
+      await press(part('search'), 'Escape')
+      expect(status()).toBe('')
+      await vi.advanceTimersByTimeAsync(2000)
+      await settle()
+      expect(status()).toBe('')
     })
   })
 }

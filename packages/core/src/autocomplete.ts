@@ -1,4 +1,5 @@
 import { CollectionState } from './collection.js'
+import { LiveStatus } from './live-status.js'
 import { foldSearchText } from './search-text.js'
 import type { AutocompleteItem, SelectionMode, ValidationBehavior } from './types.js'
 
@@ -77,6 +78,8 @@ export class AutocompleteState {
   private notifications: (() => void)[] | undefined
   private inputting = false
   activeKey: string | undefined
+  private readonly live = new LiveStatus()
+  private newestStatus = ''
 
   constructor(options: AutocompleteOptions = {}) {
     this.options = options
@@ -91,6 +94,17 @@ export class AutocompleteState {
     this.listeners.add(listener)
     return () => { this.listeners.delete(listener) }
   }
+  /** Text for the live region: empty while closed, and held back while typing changes it quickly. */
+  announcement(status: string): string {
+    this.newestStatus = this.isOpen ? status : ''
+    return this.live.text(this.newestStatus)
+  }
+  /** Call after a render that used `announcement`. `release` renders again when a held text is due. */
+  announced(release: () => void): void {
+    this.live.release = release
+    this.live.say(this.newestStatus)
+  }
+  silence(): void { this.live.clear() }
   private change(update: () => void) {
     if (this.notifications) { update(); return }
     const notifications: (() => void)[] = []

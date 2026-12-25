@@ -24,7 +24,9 @@ export type {
   StoredPreference,
 } from './hooks.svelte.js'
 export type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   ElementSize,
   StoredPreferenceOptions,

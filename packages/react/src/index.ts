@@ -342,7 +342,9 @@ export type {
   LayoutJustify,
   ContainerSize,
   FloatingActionPlacement,
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   ElementSize,
 } from '@umstack/core'

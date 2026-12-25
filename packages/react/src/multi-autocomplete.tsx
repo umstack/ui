@@ -383,7 +383,7 @@ export function MultiAutocomplete(props: MultiAutocompleteProps) {
       </div>
       <span ref={valuesRef} className="autocomplete-values" hidden />
       <span className="autocomplete-announcement" role="status">
-        {state.isOpen ? status : ''}
+        {state.announcement(status)}
       </span>
     </div>
   )

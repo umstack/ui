@@ -277,7 +277,7 @@ export class UmAutocompleteBase extends HTMLElement {
     const status = state.options.loading ? this.getAttribute('loading-content') || 'Loading suggestions…' : !view.total ? this.getAttribute('empty-content') || 'No results found' : `${view.total} suggestion${view.total === 1 ? '' : 's'} available.`
     this.status!.textContent = status
     this.status!.hidden = !state.options.loading && !!view.total
-    this.announcement!.textContent = state.isOpen ? status : ''
+    this.announcement!.textContent = state.announcement(status)
     controller.paint()
   }
 }

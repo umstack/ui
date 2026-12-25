@@ -36,7 +36,15 @@ export class Announcer {
   announce(message: string, politeness: AnnouncementPoliteness = 'polite', options?: AnnounceOptions): void {
     if (this._disposed || typeof document === 'undefined') return
     const text = message.trim()
-    if (!text) return
+    if (!text) {
+      // Nothing to say any more, so an older message that still waits must not be spoken either.
+      clearTimeout(this._timers.get(politeness))
+      this._timers.delete(politeness)
+      this._queued.delete(politeness)
+      const shown = this._regions.get(politeness)
+      if (shown) shown.textContent = ''
+      return
+    }
     const region = this._region(politeness)
     const interval = politeness === 'assertive' ? this._assertiveMin : this._min
     if (!options?.immediate && this._cooldowns.has(politeness)) {
@@ -58,6 +66,7 @@ export class Announcer {
     }, this._delay))
   }
 
+  /** Drops the messages that are shown or still waiting. An empty message does the same but keeps the interval. */
   clear(politeness?: AnnouncementPoliteness): void {
     for (const level of politeness ? [politeness] : ['polite', 'assertive'] as const) {
       clearTimeout(this._timers.get(level))
@@ -83,10 +92,8 @@ export class Announcer {
     this._cooldowns.set(politeness, setTimeout(() => {
       this._cooldowns.delete(politeness)
       const next = this._queued.get(politeness)
-      if (next !== undefined && !this._disposed) {
-        this._queued.delete(politeness)
-        this._commit(politeness, this._region(politeness), next, interval)
-      }
+      // Goes the usual way: focus may be in a dialog by now, and a region that has just moved must be empty first.
+      if (next !== undefined) this.announce(next, politeness)
     }, interval))
   }
 

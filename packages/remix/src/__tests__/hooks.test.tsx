@@ -26,6 +26,8 @@ function ContractExample(handle: Handle) {
   const clipboard = useCopy(handle, () => 'course-42')
   const measured = useElementSize(handle)
   const announcer = useAnnouncer(handle)
+  const limited = useAnnouncer(handle, { minInterval: 1000 })
+  let step = 0
 
   useHotkey(handle, 'mod+k', () => disclosure.open())
   useInteractOutside(handle, () => [toggleEl, panelEl], () => disclosure.close(), {
@@ -73,6 +75,8 @@ function ContractExample(handle: Handle) {
         <output data-hook="copy-state">{clipboard.state()}</output>
         <div data-hook="measured" mix={measured.mix}>Measured</div>
         <output data-hook="size">{`${width}x${height}`}</output>
+        <button type="button" data-hook="announce-limited" mix={on('click', () => limited.announce(`Step ${++step}`))}>Step</button>
+        <button type="button" data-hook="announce-now" mix={on('click', () => limited.announce('Stopped', 'polite', { immediate: true }))}>Stop</button>
         <button
           type="button"
           data-hook="announce"

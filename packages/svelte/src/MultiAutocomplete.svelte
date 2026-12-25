@@ -144,6 +144,10 @@
         ? emptyContent || 'No results found'
         : `${snapshot.view.total} suggestion${snapshot.view.total === 1 ? '' : 's'} available.`,
   )
+  const announcement = $derived.by(() => {
+    snapshot
+    return autocomplete.announcement(status)
+  })
 
   const described = $derived(
     mergeAriaIds(
@@ -336,5 +340,5 @@
     </div>
   </div>
   <span bind:this={values} class="autocomplete-values" hidden></span>
-  <span class="autocomplete-announcement" role="status">{snapshot.isOpen ? status : ''}</span>
+  <span class="autocomplete-announcement" role="status">{announcement}</span>
 </div>

@@ -35,6 +35,8 @@ class HooksExample {
   readonly copy = injectCopy('course-42')
   readonly size = injectElementSize(this.measuredEl)
   readonly announcer = injectAnnouncer()
+  readonly limited = injectAnnouncer({ minInterval: 1000 })
+  step = 0
 
   constructor() {
     injectInteractOutside([this.panelEl, this.toggleEl], () => this.disclosure.close(), {
@@ -67,6 +69,8 @@ Component({
     <output data-hook="copy-state">{{ copy.state() }}</output>
     <div #measuredEl data-hook="measured">Measured</div>
     <output data-hook="size">{{ size().width }}x{{ size().height }}</output>
+    <button type="button" data-hook="announce-limited" (click)="step = step + 1; limited.announce('Step ' + step)">Step</button>
+    <button type="button" data-hook="announce-now" (click)="limited.announce('Stopped', 'polite', { immediate: true })">Stop</button>
     <button type="button" data-hook="announce" (click)="announcer.announce('Saved')">Announce</button>
   `,
 })(HooksExample)

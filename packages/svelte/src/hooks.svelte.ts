@@ -14,7 +14,9 @@ import {
   serializeStoredPreference,
 } from '@umstack/core'
 import type {
+  AnnounceOptions,
   AnnouncementPoliteness,
+  AnnouncerOptions,
   CopyState,
   ElementSize,
   StoredPreferenceOptions,
@@ -235,15 +237,19 @@ export function useElementSize(target?: () => Element | null | undefined): Eleme
 }
 
 export interface AnnouncerHandle {
-  announce: (message: string, politeness?: AnnouncementPoliteness) => void
+  /** Pass `{ immediate: true }` for a message that must not wait for the minimum interval. */
+  announce: (message: string, politeness?: AnnouncementPoliteness, options?: AnnounceOptions) => void
 }
 
-/** Announce status updates to assistive technology and clean up live regions on destroy. */
-export function useAnnouncer(): AnnouncerHandle {
+/**
+ * Announce status updates to assistive technology and clean up live regions on destroy.
+ * `options` limits how often messages are spoken, for example `{ minInterval: 1000 }`. It is read once.
+ */
+export function useAnnouncer(options?: AnnouncerOptions): AnnouncerHandle {
   let announcer: Announcer | undefined
 
   onMount(() => {
-    announcer = new Announcer()
+    announcer = new Announcer(options)
     return () => {
       announcer?.dispose()
       announcer = undefined
@@ -251,8 +257,8 @@ export function useAnnouncer(): AnnouncerHandle {
   })
 
   return {
-    announce(message: string, politeness?: AnnouncementPoliteness) {
-      announcer?.announce(message, politeness)
+    announce(message: string, politeness?: AnnouncementPoliteness, messageOptions?: AnnounceOptions) {
+      announcer?.announce(message, politeness, messageOptions)
     },
   }
 }

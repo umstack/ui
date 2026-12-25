@@ -28,7 +28,7 @@ describe('Announcer rate limiting', () => {
     expect(region.textContent).toBe('')
     vi.advanceTimersByTime(300)
     announcer.announce('8 results')
-    vi.advanceTimersByTime(499)
+    vi.advanceTimersByTime(500 + 99)
     expect(region.textContent).toBe('')
     vi.advanceTimersByTime(1)
     expect(region.textContent).toBe('8 results')
@@ -46,7 +46,7 @@ describe('Announcer rate limiting', () => {
     expect(region.textContent).toBe('First')
     announcer.announce('Second')
     announcer.announce('Third')
-    vi.advanceTimersByTime(399)
+    vi.advanceTimersByTime(400 + 49)
     expect(region.textContent).toBe('')
     vi.advanceTimersByTime(1)
     expect(region.textContent).toBe('Third')
@@ -96,7 +96,7 @@ describe('Announcer rate limiting', () => {
     expect(region.textContent).toBe('First alert')
 
     announcer.announce('Second alert', 'assertive')
-    vi.advanceTimersByTime(399)
+    vi.advanceTimersByTime(400 + 49)
     expect(region.textContent).toBe('')
     vi.advanceTimersByTime(1)
     expect(region.textContent).toBe('Second alert')
@@ -122,6 +122,44 @@ describe('Announcer rate limiting', () => {
     vi.advanceTimersByTime(100)
     expect(document.querySelector('[data-um-announcer="polite"]')?.textContent).toBe('Saved again')
 
+    announcer.dispose()
+  })
+
+  it('does not speak a waiting message after an empty one', () => {
+    const announcer = new Announcer({ minInterval: 1000 })
+    announcer.announce('3 matches')
+    announcer.announce('')
+    vi.runAllTimers()
+    const region = document.querySelector<HTMLElement>('[data-um-announcer="polite"]')!
+    expect(region.textContent).toBe('')
+
+    announcer.announce('2 matches')
+    vi.advanceTimersByTime(100)
+    announcer.announce('1 match')
+    announcer.announce('')
+    vi.runAllTimers()
+    expect(region.textContent).toBe('')
+    announcer.dispose()
+  })
+
+  it('empties the region in a newly opened dialog before it writes the held message', () => {
+    const announcer = new Announcer({ minInterval: 1000 })
+    announcer.announce('First')
+    vi.advanceTimersByTime(100)
+    announcer.announce('Last')
+    const dialog = document.createElement('dialog')
+    dialog.open = true
+    const button = document.createElement('button')
+    dialog.append(button)
+    document.body.append(dialog)
+    button.focus()
+
+    const region = document.querySelector<HTMLElement>('[data-um-announcer="polite"]')!
+    vi.advanceTimersByTime(1000)
+    expect(region.parentElement).toBe(dialog)
+    expect(region.textContent).toBe('')
+    vi.advanceTimersByTime(100)
+    expect(region.textContent).toBe('Last')
     announcer.dispose()
   })
 
