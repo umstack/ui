@@ -2,8 +2,8 @@ import { parseFormula } from './formula.js'
 import type { FormulaParseResult, MathNode, MathVariant } from './formula.js'
 import { h, lastResult } from './view.js'
 import type { View, ViewElement, ViewNode } from './view.js'
-import { copyButtonView, statusView, ViewController } from './view-controller.js'
-import type { ViewState } from './view-controller.js'
+import { copyButtonView, statusView, CopyViewController } from './copy-view-controller.js'
+import type { CopyViewState } from './copy-view-controller.js'
 
 export type FormulaDisplay = 'block' | 'inline'
 
@@ -99,7 +99,7 @@ function mathView(node: MathNode): ViewElement {
   }
 }
 
-interface FormulaState extends ViewState {
+interface FormulaState extends CopyViewState {
   showSource?: boolean
 }
 
@@ -145,21 +145,16 @@ function createFormulaView(): (options: FormulaViewerOptions, state?: FormulaSta
   }
 }
 
-/** The first content of a FormulaViewer, for a server or the first render. */
-export function formulaViewerView(options: FormulaViewerOptions): View {
-  return createFormulaView()(options)
-}
-
-export class FormulaViewerController extends ViewController<FormulaViewerOptions> {
-  private readonly render = createFormulaView()
+export class FormulaViewerController extends CopyViewController<FormulaViewerOptions> {
+  private readonly describe = createFormulaView()
   private showSource = false
 
-  protected view(): View {
-    return this.render(this.readOptions(), { copyState: this.copyState, message: this.message, showSource: this.showSource })
+  view(): View {
+    return this.describe(this.readOptions(), { copyState: this.copyState, message: this.message, showSource: this.showSource })
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       const target = event.target as Element
       if (target.closest('.formula-viewer-source-toggle')) {
         this.showSource = !this.showSource

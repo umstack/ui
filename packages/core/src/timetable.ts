@@ -2,8 +2,8 @@ import { observeElementSize } from './element-size.js'
 import { elementAt, ScheduleController } from './schedule-controller.js'
 import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
 import type { SemanticColor } from './types.js'
-import { h } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
 
 export interface TimetableDay {
   id: string
@@ -163,8 +163,6 @@ interface Place { day: string; period: string }
 const tableWidth = 640
 
 export class TimetableController extends ScheduleController<TimetableOptions, Place, TimetableMove> {
-  /** The content for server HTML. */
-  static html(options: TimetableOptions): string { return new TimetableController(undefined, () => options).html() }
 
   private internalRoom: string
   private internalWeek: TimetableWeek | ''
@@ -180,8 +178,8 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     this.internalWeek = this.options.week ?? this.options.defaultWeek ?? ''
   }
 
-  protected override connected(signal: AbortSignal): void {
-    const root = this.root!
+  protected override listen(root: HTMLElement, signal: AbortSignal): void {
+    super.listen(root, signal)
     const measure = (width: number) => {
       // No width means no layout, as in a hidden tab. The table stays until there is one.
       const narrow = width > 0 && width < tableWidth
@@ -324,7 +322,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     return conflicted
   }
 
-  protected view(): ViewNode[] {
+  protected content(): ViewContent {
     const { labels, options, days, periods, entries } = this
     const rooms = [...new Set(entries.flatMap(({ room }) => room ? [room] : []))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
     const room = rooms.includes(this.internalRoom) ? this.internalRoom : ''
@@ -356,7 +354,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
       !options.hideRoomFilter && rooms.length > 0 && filter('room', labels.roomFilter, room, [['', labels.allRooms], ...rooms.map((room): [string, string] => [room, room])]),
       !options.hideWeekFilter && weeks && filter('week', labels.weekFilter, week, [['', labels.bothWeeks], ['odd', labels.oddWeek], ['even', labels.evenWeek]]),
     ]
-    const content = (day: TimetableDay, period: number): ViewNode => {
+    const content = (day: TimetableDay, period: number): ViewElement => {
       const { starts, continued } = cell(day.id, period)
       if (!starts.length && !continued.length) return h('span', { key: 'empty', class: 'timetable-empty' }, labels.emptyCell)
       return h('div', { key: 'entries', class: 'timetable-cell-entries' },
@@ -372,7 +370,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     return [
       filters.some(Boolean) && h('div', { key: 'toolbar', class: 'timetable-toolbar' }, filters),
       this.list ? this.listView(content, place, today, cell) : h('div', { key: 'table', class: 'timetable-scroll' },
-        h('table', { class: 'timetable-table', 'aria-label': options.label, style: `--timetable-days: ${days.length};` },
+        h('table', { class: 'timetable-table', 'aria-label': options.label, style: { '--timetable-days': days.length } },
           h('thead', {}, h('tr', {},
             h('th', { class: 'timetable-corner', scope: 'col' }, labels.periodColumn),
             days.map(day => h('th', { key: day.id, class: 'timetable-day-header', scope: 'col', 'data-day-id': day.id, 'data-today': day.id === options.today ? 'true' : undefined }, day.label, today(day))))),
@@ -382,7 +380,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     ].filter(node => node !== false)
   }
 
-  private periodHead(period: TimetablePeriod): ViewNode[] {
+  private periodHead(period: TimetablePeriod): ViewElement[] {
     const time = [period.startTime, period.endTime].filter(Boolean).join('–') || period.label
     return [
       h('span', { class: 'timetable-period-number' }, String(period.number)),
@@ -392,11 +390,11 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
 
   /** A day under a day, with the free lessons between the first and the last one. */
   private listView(
-    content: (day: TimetableDay, period: number) => ViewNode,
+    content: (day: TimetableDay, period: number) => ViewElement,
     place: (day: TimetableDay, period: TimetablePeriod) => Record<string, string | undefined>,
-    today: (day: TimetableDay) => ViewNode | false,
+    today: (day: TimetableDay) => ViewElement | false,
     cell: (day: string, period: number) => { starts: unknown[]; continued: unknown[] },
-  ): ViewNode {
+  ): ViewElement {
     const { labels, options, periods } = this
     this.linesPerRow = 1
     const level = Math.max(2, Math.min(6, Math.round(options.headingLevel ?? 3)))
@@ -413,7 +411,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     }))
   }
 
-  private entryNode(entry: TimetableEntry, day: TimetableDay, period: TimetablePeriod, conflict: boolean): ViewNode {
+  private entryNode(entry: TimetableEntry, day: TimetableDay, period: TimetablePeriod, conflict: boolean): ViewElement {
     const { labels, options } = this
     const drag = this.drag?.id === entry.id ? this.drag : undefined
     const groups = typeof entry.group === 'string' ? entry.group : entry.group?.join(', ')

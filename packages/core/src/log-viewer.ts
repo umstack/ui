@@ -2,8 +2,8 @@ import { observeElementSize } from './element-size.js'
 import { findSearchText, foldSearchText } from './search-text.js'
 import { h, lastResult } from './view.js'
 import type { View, ViewElement, ViewNode } from './view.js'
-import { copyButtonView, statusView, ViewController } from './view-controller.js'
-import type { ViewState } from './view-controller.js'
+import { copyButtonView, statusView, CopyViewController } from './copy-view-controller.js'
+import type { CopyViewState } from './copy-view-controller.js'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
@@ -229,8 +229,8 @@ interface RowSettings {
 function rowView(entry: LogEntry, number: number, key: string | undefined, open: boolean, settings: RowSettings): ViewElement {
   const { query, labels } = settings
   const level = levelOf(entry)
-  const row = h(
-    'div', { class: 'log-viewer-row', 'data-level': level },
+  return h(
+    'div', { key, class: 'log-viewer-row', 'data-level': level },
     h(
       'div', { class: 'log-viewer-line' },
       settings.showLineNumbers && h('span', { class: 'log-viewer-number', 'aria-hidden': 'true' }, String(number)),
@@ -245,12 +245,11 @@ function rowView(entry: LogEntry, number: number, key: string | undefined, open:
     ),
     entry.details && open && h('div', { class: 'log-viewer-details' }, markedText(entry.details, query)),
   )
-  return key === undefined ? row : { ...row, key }
 }
 
 interface CachedRow { source: LogEntry; number: number; key: string | undefined; open: boolean; settings: RowSettings; view: ViewElement }
 
-interface LogState extends Pick<ViewState, 'copyState'> {
+interface LogState extends Pick<CopyViewState, 'copyState'> {
   levels: ReadonlySet<LogLevel>
   query: string
   follow: boolean
@@ -308,7 +307,7 @@ function createLogView() {
           'div', { class: 'log-viewer-search' },
           h('input', {
             type: 'search', class: 'log-viewer-search-input', 'aria-label': labels.search, placeholder: labels.searchPlaceholder,
-            value: state.query || undefined,
+            value: state.query,
           }),
           h('button', { type: 'button', class: 'log-viewer-clear', 'aria-label': labels.clearSearch, hidden: !state.query }, '×'),
         ),
@@ -349,18 +348,6 @@ function logEntryText({ level, message, timestamp, source, details }: LogEntry):
   return details ? `${line}\n${details}` : line
 }
 
-/** The first content of a LogViewer, for a server or the first render. */
-export function logViewerView(options: LogViewerOptions): View {
-  return logView(createLogView()(options, options.entries ?? parseLogLines(options.text ?? ''), {
-    levels: new Set(options.levels ?? options.defaultLevels ?? ALL_LOG_LEVELS),
-    query: options.query ?? options.defaultQuery ?? '',
-    follow: options.follow ?? options.defaultFollow ?? true,
-    unseen: 0,
-    dropped: 0,
-    isOpen: () => false,
-  }).children)
-}
-
 function isSameEntry(a: LogEntry, b: LogEntry): boolean {
   return a === b || (a.id !== undefined && a.id === b.id)
 }
@@ -368,8 +355,8 @@ function isSameEntry(a: LogEntry, b: LogEntry): boolean {
 /** Closer to the end than this counts as the end. */
 const END_DISTANCE = 24
 
-export class LogViewerController extends ViewController<LogViewerOptions> {
-  private readonly render = createLogView()
+export class LogViewerController extends CopyViewController<LogViewerOptions> {
+  private readonly describe = createLogView()
   private readonly readText = createLogTextReader()
   private localLevels: ReadonlySet<LogLevel> | undefined
   private localQuery: string | undefined
@@ -386,14 +373,13 @@ export class LogViewerController extends ViewController<LogViewerOptions> {
   private filter: { levels: string; query: string } | undefined
   private scrollHeight = 0
 
-  override connect(): void {
+  protected override adopt(): void {
     // Text that the reader typed before this code was ready.
     const typed = this.find<HTMLInputElement>('log-viewer-search-input')?.value
-    if (!this.connected && typed) this.localQuery ??= typed
-    super.connect()
+    if (typed) this.localQuery ??= typed
   }
 
-  protected view(): View {
+  view(): View {
     const options = this.readOptions()
     const entries = options.entries ?? this.readText(options.text ?? '')
     const levels = this.levels()
@@ -404,7 +390,7 @@ export class LogViewerController extends ViewController<LogViewerOptions> {
     const state: LogState = {
       levels, query, follow, unseen: this.unseen, dropped: this.dropped, copyState: this.copyState, isOpen: entry => this.isOpen(entry),
     }
-    const { children, shown } = this.render(options, entries, state)
+    const { children, shown } = this.describe(options, entries, state)
     this.shown = shown
 
     const filter = { levels: [...levels].sort().join(), query: query.trim() }
@@ -417,14 +403,12 @@ export class LogViewerController extends ViewController<LogViewerOptions> {
   }
 
   protected override updated(): void {
-    const input = this.find<HTMLInputElement>('log-viewer-search-input')!
-    if (input.value !== this.query()) input.value = this.query()
     if (this.follow()) this.scrollToEnd()
     this.scrollHeight = this.viewport().scrollHeight
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       const button = (event.target as Element).closest<HTMLElement>('button')
       if (!button) return
       if (button.matches('.log-viewer-level-btn')) this.toggleLevel(button.dataset.level as LogLevel)
@@ -445,11 +429,11 @@ export class LogViewerController extends ViewController<LogViewerOptions> {
         )
       }
     }, { signal })
-    this.root.addEventListener('input', event => {
+    root.addEventListener('input', event => {
       const input = event.target as HTMLInputElement
       if (input.matches('.log-viewer-search-input')) this.setQuery(input.value)
     }, { signal })
-    this.root.addEventListener('scroll', event => {
+    root.addEventListener('scroll', event => {
       if (event.target === this.viewport()) this.onScroll()
     }, { signal, capture: true })
     queueMicrotask(() => {

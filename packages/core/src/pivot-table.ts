@@ -1,6 +1,6 @@
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, ContentController } from './content-controller.js'
 
 export type PivotAggregatorName = 'sum' | 'count' | 'avg' | 'min' | 'max'
 export type PivotAggregatorFn = (values: readonly number[], rows: readonly Record<string, unknown>[]) => number
@@ -403,7 +403,7 @@ const aggregatorNames: readonly PivotAggregatorName[] = ['sum', 'count', 'avg', 
 const ROW_LIMIT = 100
 
 /** Renders and manages an interactive pivot table inside the element of an adapter. */
-export class PivotTableController extends ViewController<PivotTableOptions> {
+export class PivotTableController extends ContentController<PivotTableOptions> {
   private ownAggregator: PivotAggregatorName | undefined
   private ownSort: PivotSort | null | undefined
   private ownExpanded: ReadonlySet<string> | undefined
@@ -526,20 +526,20 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
     const virtualized = visible.length > 0 && (options.virtualized ?? visible.length > ROW_LIMIT)
     const maxHeight = Math.max(120, options.maxHeight ?? 420)
     return [
-      model.recordCount > 0 && view('div', { class: 'pivot-table-toolbar' },
-        view('p', { class: 'pivot-table-summary' }, labels.summary(visible.length, model.recordCount)),
-        (options.showAggregatorControl ?? true) && !options.customAggregator && view('label', { class: 'pivot-table-controls' },
-          view('span', { class: 'pivot-table-agg-label' }, labels.aggregatorLabel),
-          view('select', { class: 'pivot-table-agg-select', value: this.aggregator },
-            aggregatorNames.map(value => view('option', { key: value, value }, labels.aggregators[value]))))),
+      model.recordCount > 0 && h('div', { class: 'pivot-table-toolbar' },
+        h('p', { class: 'pivot-table-summary' }, labels.summary(visible.length, model.recordCount)),
+        (options.showAggregatorControl ?? true) && !options.customAggregator && h('label', { class: 'pivot-table-controls' },
+          h('span', { class: 'pivot-table-agg-label' }, labels.aggregatorLabel),
+          h('select', { class: 'pivot-table-agg-select', value: this.aggregator },
+            aggregatorNames.map(value => h('option', { key: value, value }, labels.aggregators[value]))))),
       // Focusable, so a keyboard can scroll a table without controls.
-      view('div', {
+      h('div', {
         class: 'pivot-table-wrapper',
         'data-virtualized': virtualized,
         style: virtualized ? { 'max-block-size': `${maxHeight}px` } : undefined,
         ...(visible.length > 0 && { role: 'group', tabindex: 0, ...name }),
-      }, visible.length ? this.table(name, virtualized ? maxHeight : undefined) : view('p', { class: 'pivot-table-empty' }, labels.empty)),
-      view('p', { class: 'pivot-table-status', role: 'status', 'aria-live': 'polite' }, this.status),
+      }, visible.length ? this.table(name, virtualized ? maxHeight : undefined) : h('p', { class: 'pivot-table-empty' }, labels.empty)),
+      this.statusView('pivot-table-status'),
     ]
   }
 
@@ -553,25 +553,25 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
       // Rounded first, so that a tiny loss is not shown as "-0".
       : numbers.format(Math.round(value * 100) / 100 || 0)
     const text = ({ value, count }: PivotValue): ViewContent => value === null || !count
-      ? [view('span', { 'aria-hidden': 'true' }, NO_VALUE), view('span', { class: 'pivot-table-sr' }, labels.noValue)]
+      ? [h('span', { 'aria-hidden': 'true' }, NO_VALUE), h('span', { class: 'pivot-table-sr' }, labels.noValue)]
       : format(value)
     const selectable = options.selectableCells ?? Boolean(options.onCellSelect)
 
     const header = (key: string, extra: string) => {
       const direction = sort?.key === key ? sort.direction : undefined
-      return view('th', {
+      return h('th', {
         key: `column-${key}`,
         scope: 'col',
         class: `pivot-table-th ${extra}`,
         'aria-sort': direction ? `${direction}ending` : 'none',
         'data-sort-direction': direction,
-      }, view('button', { type: 'button', class: 'pivot-table-sort', 'data-pivot-sort': key }, this.columnLabel(key, labels)))
+      }, h('button', { type: 'button', class: 'pivot-table-sort', 'data-pivot-sort': key }, this.columnLabel(key, labels)))
     }
 
     const row = (node: PivotRowNode, index: number) => {
       const open = expanded.has(node.key)
       const parents = node.path.slice(0, -1).join(', ')
-      return view('tr', {
+      return h('tr', {
         key: `row-${node.key}`,
         class: 'pivot-table-row',
         'aria-rowindex': viewport === undefined ? undefined : index + 2,
@@ -579,9 +579,9 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
         'data-row-key': node.key,
         style: viewport === undefined ? undefined : { 'block-size': `${rowHeight}px` },
       },
-      view('th', { scope: 'row', class: 'pivot-table-row-header' },
-        view('div', { class: 'pivot-table-row-label', style: node.depth ? { 'padding-inline-start': `${node.depth * 1.25}rem` } : undefined },
-          node.children.length > 0 && view('button', {
+      h('th', { scope: 'row', class: 'pivot-table-row-header' },
+        h('div', { class: 'pivot-table-row-label', style: node.depth ? { 'padding-inline-start': `${node.depth * 1.25}rem` } : undefined },
+          node.children.length > 0 && h('button', {
             type: 'button',
             class: 'pivot-table-expand',
             'aria-expanded': open,
@@ -589,12 +589,12 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
             'data-pivot-expand': node.key,
           }, open ? '−' : '+'),
           // The indent shows the parent only to people who see it.
-          parents && view('span', { class: 'pivot-table-sr' }, `${parents}: `),
-          view('span', { class: 'pivot-table-row-text' }, node.label))),
+          parents && h('span', { class: 'pivot-table-sr' }, `${parents}: `),
+          h('span', { class: 'pivot-table-row-text' }, node.label))),
       model.columnKeys.map(key => {
         const cell = node.cells.get(key)!
-        return view('td', { key: `cell-${key}`, class: 'pivot-table-cell' }, selectable && cell.count > 0
-          ? view('button', {
+        return h('td', { key: `cell-${key}`, class: 'pivot-table-cell' }, selectable && cell.count > 0
+          ? h('button', {
             type: 'button',
             class: 'pivot-table-cell-btn',
             'aria-label': labels.cell(node.path.join(', '), this.columnLabel(key, labels), cell.value === null ? labels.noValue : format(cell.value)),
@@ -603,33 +603,33 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
           }, cell.value === null ? NO_VALUE : format(cell.value))
           : text(cell))
       }),
-      showRowTotals && view('td', { key: 'total', class: 'pivot-table-cell pivot-table-total-cell' }, text({ value: node.total, count: node.totalCount })))
+      showRowTotals && h('td', { key: 'total', class: 'pivot-table-cell pivot-table-total-cell' }, text({ value: node.total, count: node.totalCount })))
     }
 
     const range = viewport === undefined
       ? { start: 0, end: visible.length, topSpacer: 0, bottomSpacer: 0 }
       : computePivotWindow(visible.length, this.scrollTop, this.wrapper?.clientHeight || viewport, rowHeight)
-    const spacer = (key: string, size: number) => size > 0 && view('tr', { key, class: 'pivot-table-spacer', 'aria-hidden': 'true' },
-      view('td', { colspan: 1 + model.columnKeys.length + (showRowTotals ? 1 : 0), style: { 'block-size': `${size}px` } }))
+    const spacer = (key: string, size: number) => size > 0 && h('tr', { key, class: 'pivot-table-spacer', 'aria-hidden': 'true' },
+      h('td', { colspan: 1 + model.columnKeys.length + (showRowTotals ? 1 : 0), style: { 'block-size': `${size}px` } }))
 
-    return view('table', {
+    return h('table', {
       class: 'pivot-table-grid',
       ...name,
       'aria-rowcount': viewport === undefined ? undefined : visible.length + (showColumnTotals ? 2 : 1),
     },
-    view('thead', { class: 'pivot-table-head' }, view('tr', { 'aria-rowindex': viewport === undefined ? undefined : 1 },
+    h('thead', { class: 'pivot-table-head' }, h('tr', { 'aria-rowindex': viewport === undefined ? undefined : 1 },
       header(ROW_SORT_KEY, 'pivot-table-row-col'),
       model.columnKeys.map(key => header(key, 'pivot-table-num-col')),
       showRowTotals && header(TOTAL_SORT_KEY, 'pivot-table-num-col pivot-table-total-col'))),
-    view('tbody', { class: 'pivot-table-body' },
+    h('tbody', { class: 'pivot-table-body' },
       spacer('before', range.topSpacer),
       visible.slice(range.start, range.end).map((node, index) => row(node, range.start + index)),
       spacer('after', range.bottomSpacer)),
-    showColumnTotals && view('tfoot', { class: 'pivot-table-foot' },
-      view('tr', { class: 'pivot-table-grand-total', 'aria-rowindex': viewport === undefined ? undefined : visible.length + 2 },
-        view('th', { scope: 'row', class: 'pivot-table-row-header' }, view('div', { class: 'pivot-table-row-label' }, labels.grandTotal)),
-        model.columnKeys.map(key => view('td', { key: `cell-${key}`, class: 'pivot-table-cell pivot-table-total-cell' }, text(model.columnTotals.get(key)!))),
-        showRowTotals && view('td', { key: 'total', class: 'pivot-table-cell pivot-table-total-cell pivot-table-grand-cell' },
+    showColumnTotals && h('tfoot', { class: 'pivot-table-foot' },
+      h('tr', { class: 'pivot-table-grand-total', 'aria-rowindex': viewport === undefined ? undefined : visible.length + 2 },
+        h('th', { scope: 'row', class: 'pivot-table-row-header' }, h('div', { class: 'pivot-table-row-label' }, labels.grandTotal)),
+        model.columnKeys.map(key => h('td', { key: `cell-${key}`, class: 'pivot-table-cell pivot-table-total-cell' }, text(model.columnTotals.get(key)!))),
+        showRowTotals && h('td', { key: 'total', class: 'pivot-table-cell pivot-table-total-cell pivot-table-grand-cell' },
           text({ value: model.grandTotal, count: model.grandCount })))))
   }
 }

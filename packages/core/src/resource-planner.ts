@@ -21,8 +21,8 @@ import {
 import type { DayBounds, NormalizedScheduleEvent, ResourceLaneItem, ScheduleEvent, ScheduleTimes, TimeAxis } from './event-layout.js'
 import { elementAt, ScheduleController } from './schedule-controller.js'
 import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
-import { h } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
 
 export type ResourcePlannerView = 'day' | 'week'
 
@@ -171,8 +171,6 @@ const shortestBooking = 60
 const laneHeight = 2.75
 
 export class ResourcePlannerController extends ScheduleController<ResourcePlannerOptions, Place, PlannerMove> {
-  /** The content for server HTML. */
-  static html(options: ResourcePlannerOptions): string { return new ResourcePlannerController(undefined, () => options).html() }
 
   private internalView: ResourcePlannerView
   private internalDate: string
@@ -191,8 +189,9 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
     this.internalGroup = options.group ?? options.defaultGroup ?? ''
   }
 
-  protected override connected(signal: AbortSignal): void {
-    this.root!.addEventListener('change', event => {
+  protected override listen(root: HTMLElement, signal: AbortSignal): void {
+    super.listen(root, signal)
+    root.addEventListener('change', event => {
       const select = event.target
       if (!(select instanceof HTMLSelectElement) || !select.matches('.planner-group-select')) return
       if (this.options.group === undefined) this.internalGroup = select.value
@@ -336,7 +335,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
 
   protected rootData() { return { 'data-view': this.internalView } }
 
-  protected view(): ViewNode[] {
+  protected content(): ViewContent {
     const { labels, options, internalView: view, today } = this
     const locale = dateLocale(options.locale)
     const week = view === 'week'
@@ -383,7 +382,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
     return [
       toolbar,
       h('div', { key: 'planner', class: 'planner-scroll' },
-        h('div', { class: 'planner-grid', style: `--planner-columns: ${columns.length};` },
+        h('div', { class: 'planner-grid', style: { '--planner-columns': columns.length } },
           h('div', { class: 'planner-header' },
             h('div', { class: 'planner-resource-head' }, labels.resourceColumn),
             h('div', { class: 'planner-slots-head' }, columns.map(({ key, label, today }) =>
@@ -403,7 +402,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
                 h('span', { class: 'planner-resource-name' }, resource.name),
                 meta.length > 0 && h('span', { class: 'planner-resource-meta' }, meta.join(' · ')),
                 found?.hasConflict && h('span', { class: 'planner-conflict-badge' }, labels.conflict)),
-              h('div', { class: 'planner-track', style: `min-block-size: ${(found?.laneCount ?? 1) * laneHeight + 0.5}rem;` },
+              h('div', { class: 'planner-track', style: { 'min-block-size': `${(found?.laneCount ?? 1) * laneHeight + 0.5}rem` } },
                 items.length > 0 && h('div', { key: 'items', class: 'planner-items-layer', role: 'list' }, items.map(item => this.allocationNode(item, resource, place(this.byId.get(item.id)!), locale))),
                 at && h('div', { key: 'preview', class: 'planner-preview', 'aria-hidden': 'true', style: at })))
           })))),
@@ -422,7 +421,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
   }
 
   /** Where a booking is in its row. */
-  private position(item: NormalizedScheduleEvent, bounds: DayBounds, columns: number): string {
+  private position(item: NormalizedScheduleEvent, bounds: DayBounds, columns: number): Record<string, string> {
     let from: number
     let to: number
     if (this.internalView === 'week') {
@@ -434,10 +433,10 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
       to = this.axis!.position(bounds.day, minute(item.endEpochMs), true)
     }
     const percent = (value: number) => `${Number((value / columns * 100).toFixed(4))}%`
-    return `inset-inline-start: ${percent(from)}; inline-size: max(${percent(1)}, ${percent(Math.max(0, to - from))});`
+    return { 'inset-inline-start': percent(from), 'inline-size': `max(${percent(1)}, ${percent(Math.max(0, to - from))})` }
   }
 
-  private allocationNode(item: ResourceLaneItem, resource: PlannerResource, position: string, locale: string): ViewNode {
+  private allocationNode(item: ResourceLaneItem, resource: PlannerResource, position: Record<string, string>, locale: string): ViewElement {
     const { labels, options } = this
     const { id, conflict } = item
     const allocation = item.event as ResourceAllocation
@@ -459,7 +458,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
     }, { handle: 'data-planner-handle', menu: 'data-planner-menu-trigger', className: 'planner-control', prefix: 'planner' })
     this.stop(id, id, [open, ...buttons])
     return h('article', {
-      key: id, class: 'planner-allocation', role: 'listitem', style: `${position} inset-block-start: ${item.lane * laneHeight + 0.25}rem;`,
+      key: id, class: 'planner-allocation', role: 'listitem', style: { ...position, 'inset-block-start': `${item.lane * laneHeight + 0.25}rem` },
       'data-allocation-id': id, 'data-schedule-stop': id, 'data-color': allocation.color ?? 'primary', 'data-lane': item.lane,
       'data-continues-before': item.continuesBefore ? 'true' : undefined, 'data-continues-after': item.continuesAfter ? 'true' : undefined,
       'data-conflict': conflict ? 'true' : undefined, 'data-lifted': drag ? 'true' : undefined, 'data-pending': this.isPending(id) ? 'true' : undefined,

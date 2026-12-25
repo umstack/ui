@@ -1,7 +1,7 @@
 import { inlineArrowStep } from './direction.js'
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ContentController } from './content-controller.js'
 
 export type FlowNodeStatus = 'pending' | 'active' | 'approved' | 'rejected' | 'skipped'
 export type FlowNodeKind = 'start' | 'step' | 'decision' | 'parallel' | 'end'
@@ -206,7 +206,7 @@ export function layoutFlowDiagram(
 }
 
 /** Renders and manages an approval route inside the element of an adapter. */
-export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
+export class FlowDiagramController extends ContentController<FlowDiagramOptions> {
   private layout: FlowLayout = layoutFlowDiagram([])
   private nodes: readonly FlowNode[] | undefined
   private edges: readonly FlowEdge[] | undefined
@@ -248,14 +248,14 @@ export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
   }
 
   protected override fallbackFocus(): HTMLElement | null {
-    return this.active === undefined ? null : this.find('data-flow-node', this.active)
+    return this.active === undefined ? null : this.findBy('data-flow-node', this.active)
   }
 
   private focus(id: string | undefined) {
     if (id === undefined) return
     this.active = id
     this.render()
-    this.find('data-flow-node', id)?.focus()
+    this.findBy('data-flow-node', id)?.focus()
   }
 
   private press(id: string) {
@@ -314,32 +314,32 @@ export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
     const { showSummary = true, showDetails = true, orientation = 'horizontal' } = options
     const selectedNode = selected === null ? undefined : layout.nodes.get(selected)
     return [
-      showSummary && layout.order.length > 0 && view('div', { class: 'flow-diagram-summary' },
-        view('span', { class: 'flow-diagram-summary-text' }, labels.summary(layout.counts)),
-        layout.hasCycle && view('span', { class: 'flow-diagram-cycle-warning' }, labels.cycleWarning)),
-      view('div', { class: 'flow-diagram-stage', 'data-orientation': orientation },
+      showSummary && layout.order.length > 0 && h('div', { class: 'flow-diagram-summary' },
+        h('span', { class: 'flow-diagram-summary-text' }, labels.summary(layout.counts)),
+        layout.hasCycle && h('span', { class: 'flow-diagram-cycle-warning' }, labels.cycleWarning)),
+      h('div', { class: 'flow-diagram-stage', 'data-orientation': orientation },
         layout.order.length
-          ? view('ol', { class: 'flow-diagram-stages', role: 'list' }, layout.stages.map((ids, index) =>
-            view('li', { key: String(index), class: 'flow-diagram-stage-col', 'data-stage': index + 1 },
-              view('span', { class: 'flow-diagram-stage-label' }, labels.stage(index + 1)),
-              view('div', { class: 'flow-diagram-lane' }, ids.map(id => this.step(layout.nodes.get(id)!, labels))))))
-          : view('p', { class: 'flow-diagram-empty' }, labels.empty)),
+          ? h('ol', { class: 'flow-diagram-stages', role: 'list' }, layout.stages.map((ids, index) =>
+            h('li', { key: String(index), class: 'flow-diagram-stage-col', 'data-stage': index + 1 },
+              h('span', { class: 'flow-diagram-stage-label' }, labels.stage(index + 1)),
+              h('div', { class: 'flow-diagram-lane' }, ids.map(id => this.step(layout.nodes.get(id)!, labels))))))
+          : h('p', { class: 'flow-diagram-empty' }, labels.empty)),
       showDetails && selectedNode && this.details(selectedNode, labels),
-      view('p', { class: 'flow-diagram-status', role: 'status', 'aria-live': 'polite' }, this.status),
+      this.statusView('flow-diagram-status'),
     ]
   }
 
   private badge(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
     const status = statusOf(node)
-    return view('span', { class: 'flow-diagram-badge', 'data-status': status },
-      view('span', { 'aria-hidden': 'true' }, STATUS_SYMBOL[status]), ` ${labels.statuses[status]}`)
+    return h('span', { class: 'flow-diagram-badge', 'data-status': status },
+      h('span', { 'aria-hidden': 'true' }, STATUS_SYMBOL[status]), ` ${labels.statuses[status]}`)
   }
 
   private step(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
     const status = statusOf(node)
     const outgoing = this.layout.outgoing.get(node.id)!
     const meta = [node.assignee, node.role].filter(Boolean).join(' · ')
-    return view('button', {
+    return h('button', {
       key: node.id,
       type: 'button',
       class: 'flow-diagram-node',
@@ -353,34 +353,34 @@ export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
       'data-status': status,
       'data-selected': this.selected === node.id,
     },
-    view('span', { class: 'flow-diagram-node-top' },
+    h('span', { class: 'flow-diagram-node-top' },
       this.badge(node, labels),
-      node.timestamp && view('span', { class: 'flow-diagram-time' }, node.timestamp)),
-    view('span', { class: 'flow-diagram-node-label' }, node.label),
-    meta && view('span', { class: 'flow-diagram-node-meta' }, meta),
-    outgoing.length > 0 && view('span', { class: 'flow-diagram-edges' }, outgoing.map(edge => {
+      node.timestamp && h('span', { class: 'flow-diagram-time' }, node.timestamp)),
+    h('span', { class: 'flow-diagram-node-label' }, node.label),
+    meta && h('span', { class: 'flow-diagram-node-meta' }, meta),
+    outgoing.length > 0 && h('span', { class: 'flow-diagram-edges' }, outgoing.map(edge => {
       const reason = [edge.label, edge.condition].filter(Boolean).join(' · ')
-      return view('span', { class: 'flow-diagram-edge-pill', 'data-status': edge.status, 'data-back-edge': edge.isBackEdge },
+      return h('span', { class: 'flow-diagram-edge-pill', 'data-status': edge.status, 'data-back-edge': edge.isBackEdge },
         reason && `${reason} `,
-        view('span', { 'aria-hidden': 'true' }, edge.isBackEdge ? '↩ ' : '→ '),
-        view('span', { class: 'flow-diagram-sr' }, `${edge.isBackEdge ? labels.returnsTo : labels.outgoing}: `),
+        h('span', { 'aria-hidden': 'true' }, edge.isBackEdge ? '↩ ' : '→ '),
+        h('span', { class: 'flow-diagram-sr' }, `${edge.isBackEdge ? labels.returnsTo : labels.outgoing}: `),
         this.layout.nodes.get(edge.to)!.label)
     })))
   }
 
   private details(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
     const links = (key: string, title: string, edges: readonly FlowEdgeView[], end: 'from' | 'to') =>
-      edges.length > 0 && view('div', { key, class: 'flow-diagram-details-links' },
-        view('span', { class: 'flow-diagram-details-label' }, `${title}:`),
+      edges.length > 0 && h('div', { key, class: 'flow-diagram-details-links' },
+        h('span', { class: 'flow-diagram-details-label' }, `${title}:`),
         edges.map(edge => {
           const reason = [edge.label, edge.condition].filter(Boolean).join(' · ')
           const { label } = this.layout.nodes.get(edge[end])!
-          return view('button', { key: edge.id, type: 'button', class: 'flow-diagram-jump', 'data-flow-jump': edge[end] }, reason ? `${reason}: ${label}` : label)
+          return h('button', { key: edge.id, type: 'button', class: 'flow-diagram-jump', 'data-flow-jump': edge[end] }, reason ? `${reason}: ${label}` : label)
         }))
     const outgoing = this.layout.outgoing.get(node.id)!
-    return view('div', { class: 'flow-diagram-details', role: 'group', 'aria-label': `${labels.details}: ${node.label}` },
-      view('div', { class: 'flow-diagram-details-header' }, view('strong', {}, node.label), this.badge(node, labels)),
-      node.description && view('p', { class: 'flow-diagram-details-desc' }, node.description),
+    return h('div', { class: 'flow-diagram-details', role: 'group', 'aria-label': `${labels.details}: ${node.label}` },
+      h('div', { class: 'flow-diagram-details-header' }, h('strong', {}, node.label), this.badge(node, labels)),
+      node.description && h('p', { class: 'flow-diagram-details-desc' }, node.description),
       links('from', labels.incoming, this.layout.incoming.get(node.id)!, 'from'),
       links('next', labels.outgoing, outgoing.filter(edge => !edge.isBackEdge), 'to'),
       links('back', labels.returnsTo, outgoing.filter(edge => edge.isBackEdge), 'to'))

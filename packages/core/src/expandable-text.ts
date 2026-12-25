@@ -109,7 +109,7 @@ export function expandableTextView(
         {
           class: 'expandable-text-content', id: contentId,
           'data-clamped': short || expanded ? undefined : 'true',
-          style: `--expandable-text-lines: ${Math.max(1, Math.trunc(options.lines ?? 3) || 3)}`,
+          style: { '--expandable-text-lines': Math.max(1, Math.trunc(options.lines ?? 3) || 3) },
         },
         ...(short?.truncated && !expanded
           ? [
@@ -140,20 +140,19 @@ export class ExpandableTextController extends ViewController<ExpandableTextOptio
   private contentId = ''
   private measured = ''
 
-  override connect(): void {
+  protected override adopt(): void {
     // Server markup brings its own id.
     this.contentId ||= this.content()?.id || `um-expandable-text-${++nextId}`
-    super.connect()
   }
 
-  protected view(): View {
+  view(): View {
     const options = this.readOptions()
     // A measured result is only true for the same text and number of lines.
     const measured = `${options.lines ?? 3} ${options.text}`
     if (measured !== this.measured) this.overflows = undefined
     this.measured = measured
     return expandableTextView(options, this.contentId, {
-      expanded: this.isExpanded(), overflows: this.overflows, findable: 'onbeforematch' in this.root,
+      expanded: this.isExpanded(), overflows: this.overflows, findable: this.root && 'onbeforematch' in this.root,
     })
   }
 
@@ -161,8 +160,8 @@ export class ExpandableTextController extends ViewController<ExpandableTextOptio
     this.measure()
   }
 
-  protected listen(signal: AbortSignal): void {
-    this.root.addEventListener('click', event => {
+  protected listen(root: HTMLElement, signal: AbortSignal): void {
+    root.addEventListener('click', event => {
       const toggle = (event.target as Element).closest<HTMLElement>('.expandable-text-toggle')
       if (!toggle) return
       const expanded = !this.isExpanded()
@@ -173,8 +172,8 @@ export class ExpandableTextController extends ViewController<ExpandableTextOptio
       if (!expanded) toggle.scrollIntoView({ block: 'nearest' })
     }, { signal })
     // Find-in-page found the hidden part. With visible lines only, the browser scrolls the clipped text instead.
-    this.root.addEventListener('beforematch', () => this.setExpanded(true), { signal })
-    this.root.addEventListener('scroll', event => {
+    root.addEventListener('beforematch', () => this.setExpanded(true), { signal })
+    root.addEventListener('scroll', event => {
       const content = event.target as Element
       if (content !== this.content() || this.isExpanded() || content.scrollTop === 0) return
       content.scrollTop = 0

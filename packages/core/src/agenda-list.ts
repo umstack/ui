@@ -10,8 +10,8 @@ import {
 import type { NormalizedScheduleEvent, ScheduleEvent, ScheduleTimes } from './event-layout.js'
 import { ScheduleController } from './schedule-controller.js'
 import type { ScheduleMoveAnswer } from './schedule-controller.js'
-import { h } from './view-node.js'
-import type { ViewNode } from './view-node.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
 
 export interface AgendaListMoveEvent extends ScheduleMoveAnswer {
   eventId: string
@@ -78,8 +78,6 @@ export const defaultAgendaListLabels: AgendaListLabels = {
 type AgendaMove = Omit<AgendaListMoveEvent, 'waitUntil'>
 
 export class AgendaListController extends ScheduleController<AgendaListOptions, ScheduleTimes, AgendaMove> {
-  /** The content for server HTML. */
-  static html(options: AgendaListOptions): string { return new AgendaListController(undefined, () => options).html() }
 
   private events: readonly ScheduleEvent[] = []
   private byId = new Map<string, NormalizedScheduleEvent>()
@@ -136,7 +134,7 @@ export class AgendaListController extends ScheduleController<AgendaListOptions, 
 
   protected rootData() { return {} }
 
-  protected view(): ViewNode[] {
+  protected content(): ViewContent {
     const { options, labels } = this
     const { timeZone } = options
     const locale = dateLocale(options.locale)
@@ -173,7 +171,7 @@ export class AgendaListController extends ScheduleController<AgendaListOptions, 
     }))]
   }
 
-  private itemNode(key: string, event: ScheduleEvent, day: string, time: string, allDay: boolean, notes: string[]): ViewNode {
+  private itemNode(key: string, event: ScheduleEvent, day: string, time: string, allDay: boolean, notes: string[]): ViewElement {
     const { labels, options } = this
     const meta = [event.location, event.description, ...notes].filter(Boolean)
     const open = h('button', {

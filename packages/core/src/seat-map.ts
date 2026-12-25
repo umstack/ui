@@ -1,8 +1,8 @@
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
-import { view } from './element-view.js'
-import type { ViewContent, ViewElement } from './element-view.js'
-import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
+import { h } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ContentController } from './content-controller.js'
 
 export type SeatStatus = 'available' | 'occupied' | 'reserved' | 'disabled'
 export type SeatMapMode = 'seats' | 'floor-plan'
@@ -237,7 +237,7 @@ const MAX_ZOOM = 200
 const ZOOM_STEP = 20
 
 /** Renders and manages a seat map or floor plan with native form values, inside the element of an adapter. */
-export class SeatMapController extends ViewController<SeatMapOptions> {
+export class SeatMapController extends ContentController<SeatMapOptions> {
   private index: SeatMapIndex = indexSeatMap([])
   private items: readonly SeatMapItem[] | undefined
   private zones: readonly SeatMapZone[] | undefined
@@ -327,11 +327,10 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
   }
 
   protected override fallbackFocus(): HTMLElement | null {
-    return this.active === undefined ? null : this.find('data-seat-id', this.active)
+    return this.active === undefined ? null : this.findBy('data-seat-id', this.active)
   }
 
-  protected override render() {
-    super.render()
+  protected override updated() {
     // The browser shows this text, so it has to be in the language of the page.
     this.root?.querySelector<HTMLInputElement>('.seat-map-validity')?.setCustomValidity(this.selected.length ? '' : this.labels.required)
   }
@@ -393,7 +392,7 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
     if (id === undefined) return
     this.active = id
     this.render()
-    this.find('data-seat-id', id)?.focus()
+    this.findBy('data-seat-id', id)?.focus()
   }
 
   private keydown(event: KeyboardEvent) {
@@ -429,7 +428,7 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
   protected content(): ViewContent {
     const { options, labels, selected, index, error, mode, zoom, interactive } = this
     const errorId = this.idPrefix && `${this.idPrefix}-error`
-    const tool = (action: string, name: string, text: string, atLimit = false) => view('button', {
+    const tool = (action: string, name: string, text: string, atLimit = false) => h('button', {
       key: action,
       type: 'button',
       class: action === 'reset' ? 'seat-map-tool seat-map-zoom-label' : 'seat-map-tool',
@@ -439,38 +438,38 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
       'data-seat-zoom': action,
     }, text)
     return [
-      view('div', { class: 'seat-map-toolbar' },
-        mode !== 'none' && view('span', { class: 'seat-map-selection-count' }, labels.selectionCount(selected.length, options.maxSelected)),
+      h('div', { class: 'seat-map-toolbar' },
+        mode !== 'none' && h('span', { class: 'seat-map-selection-count' }, labels.selectionCount(selected.length, options.maxSelected)),
         this.limitReached && options.maxSelected !== undefined
           // The live region says the same.
-          && view('span', { class: 'seat-map-limit', 'aria-hidden': 'true' }, labels.limitReachedAnnouncement(options.maxSelected)),
-        view('div', { class: 'seat-map-controls' },
+          && h('span', { class: 'seat-map-limit', 'aria-hidden': 'true' }, labels.limitReachedAnnouncement(options.maxSelected)),
+        h('div', { class: 'seat-map-controls' },
           (options.showZoom ?? true) && [
             tool('out', labels.zoomOut, '−', zoom <= MIN_ZOOM),
             tool('reset', labels.zoomReset, `${zoom}%`),
             tool('in', labels.zoomIn, '+', zoom >= MAX_ZOOM),
           ],
           interactive && mode !== 'none' && selected.length > 0
-            && view('button', { key: 'clear', type: 'button', class: 'seat-map-tool', 'data-seat-clear': true }, labels.clearSelection))),
+            && h('button', { key: 'clear', type: 'button', class: 'seat-map-tool', 'data-seat-clear': true }, labels.clearSelection))),
       (options.showLegend ?? true) && index.list.length > 0 && this.legend(labels),
-      view('div', { class: 'seat-map-stage' }, index.list.length
+      h('div', { class: 'seat-map-stage' }, index.list.length
         ? this.canvas(labels, new Set(selected), error ? errorId : undefined)
-        : view('p', { class: 'seat-map-empty' }, labels.empty)),
-      view('p', { class: 'seat-map-error', id: errorId, role: 'alert' }, error),
-      options.required && interactive && mode !== 'none' && view('input', {
+        : h('p', { class: 'seat-map-empty' }, labels.empty)),
+      h('p', { class: 'seat-map-error', id: errorId, role: 'alert' }, error),
+      options.required && interactive && mode !== 'none' && h('input', {
         class: 'seat-map-validity', type: 'text', required: true, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', value: selected.join(','),
       }),
-      view('div', { class: 'seat-map-form-inputs', hidden: true },
-        Boolean(options.name) && !options.disabled && selected.map(id => view('input', { key: id, type: 'hidden', name: options.name, value: id }))),
-      view('p', { class: 'seat-map-status', role: 'status', 'aria-live': 'polite' }, this.status),
+      h('div', { class: 'seat-map-form-inputs', hidden: true },
+        Boolean(options.name) && !options.disabled && selected.map(id => h('input', { key: id, type: 'hidden', name: options.name, value: id }))),
+      this.statusView('seat-map-status'),
     ]
   }
 
   private legend(labels: SeatMapLabels): ViewElement {
     const { list, counts } = this.index
-    const entry = (kind: string, symbol: string, text: string) => view('li', { key: kind, class: 'seat-map-legend-item' },
-      view('span', { class: 'seat-map-legend-swatch', 'data-status': kind, 'aria-hidden': 'true' }, symbol), view('span', {}, text))
-    return view('ul', { class: 'seat-map-legend', role: 'list' },
+    const entry = (kind: string, symbol: string, text: string) => h('li', { key: kind, class: 'seat-map-legend-item' },
+      h('span', { class: 'seat-map-legend-swatch', 'data-status': kind, 'aria-hidden': 'true' }, symbol), h('span', {}, text))
+    return h('ul', { class: 'seat-map-legend', role: 'list' },
       entry('available', '○', labels.available),
       this.mode !== 'none' && entry('selected', '✓', labels.selected),
       entry('occupied', STATUS_MARK.occupied, labels.occupied),
@@ -484,13 +483,13 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
     const { minX, minY, maxX, maxY, list } = this.index
     const unit = Math.round((options.mode === 'floor-plan' ? 48 : 40) * (this.zoom / 100))
     const size = (length: number | undefined) => Math.max(1, length ?? 1) * unit
-    return view('div', { class: 'seat-map-viewport', role: 'group', ...this.name(options.label, labels.map), 'aria-invalid': describedBy ? 'true' : undefined, 'aria-describedby': describedBy },
-      options.stageLabel && view('div', { class: 'seat-map-front' }, options.stageLabel),
-      view('div', {
+    return h('div', { class: 'seat-map-viewport', role: 'group', ...this.name(options.label, labels.map), 'aria-invalid': describedBy ? 'true' : undefined, 'aria-describedby': describedBy },
+      options.stageLabel && h('div', { class: 'seat-map-front' }, options.stageLabel),
+      h('div', {
         class: 'seat-map-canvas',
         style: { 'inline-size': `${Math.ceil(maxX - minX) * unit}px`, 'block-size': `${Math.ceil(maxY - minY) * unit}px` },
       },
-      options.zones?.filter(zone => zone && Number.isFinite(zone.x) && Number.isFinite(zone.y)).map(zone => view('div', {
+      options.zones?.filter(zone => zone && Number.isFinite(zone.x) && Number.isFinite(zone.y)).map(zone => h('div', {
         key: `zone-${zone.id}`,
         class: 'seat-map-zone',
         'data-kind': zone.kind ?? 'zone',
@@ -500,13 +499,13 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
           'inline-size': `${size(zone.width)}px`,
           'block-size': `${size(zone.height)}px`,
         },
-      }, view('span', { class: 'seat-map-zone-label' }, zone.label))),
+      }, h('span', { class: 'seat-map-zone-label' }, zone.label))),
       list.map(item => {
         const status = statusOf(item)
         const isSelected = selected.has(item.id)
         const text = labels.itemAriaLabel(item, isSelected ? labels.selected : labels[status], item.accessible ? labels.accessible : '')
         const mark = [isSelected ? '✓' : STATUS_MARK[status], item.accessible ? '♿' : ''].filter(Boolean).join(' ')
-        return view('button', {
+        return h('button', {
           key: `seat-${item.id}`,
           type: 'button',
           class: 'seat-map-item',
@@ -527,8 +526,8 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
             'block-size': `${Math.max(24, size(item.height) - 4)}px`,
           },
         },
-        view('span', { class: 'seat-map-item-label' }, item.label),
-        mark && view('span', { class: 'seat-map-item-mark', 'aria-hidden': 'true' }, mark))
+        h('span', { class: 'seat-map-item-label' }, item.label),
+        mark && h('span', { class: 'seat-map-item-mark', 'aria-hidden': 'true' }, mark))
       })))
   }
 }
