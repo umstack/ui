@@ -24,7 +24,7 @@ const en = {
   states: 'States',
   empty: 'Required',
   error: 'With error',
-  errorMessage: 'This signature does not match the one on file',
+  errorMessage: 'This signature does not match the one on file. Sign again',
   disabled: 'Disabled',
   readOnly: 'Read only',
 }
@@ -49,7 +49,7 @@ const uk: typeof en = {
   states: 'Стани',
   empty: 'Обов’язковий',
   error: 'З помилкою',
-  errorMessage: 'Підпис не збігається зі збереженим зразком',
+  errorMessage: 'Підпис не збігається зі збереженим зразком. Підпишіться ще раз',
   disabled: 'Вимкнений',
   readOnly: 'Лише для читання',
 }

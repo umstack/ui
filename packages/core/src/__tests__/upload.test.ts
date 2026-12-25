@@ -68,11 +68,11 @@ it('formatFileSize promotes values that round up to the next unit', () => {
 it('formats rejection messages for each reason and clears empty inputs without DataTransfer', () => {
   expect(uploadRejectionMessage([])).toBe('')
   expect(uploadRejectionMessage([{ file: file('a.exe'), reason: 'type' }, { file: file('b.txt'), reason: 'size' }]))
-    .toBe('a.exe: file type is not allowed.')
+    .toBe('a.exe: this type of file is not accepted. Choose another type.')
   expect(uploadRejectionMessage([{ file: file('big.pdf'), reason: 'size' }]))
-    .toBe('big.pdf: file is too large.')
+    .toBe('big.pdf: this file is too large. Choose a smaller one.')
   expect(uploadRejectionMessage([{ file: file('extra.png'), reason: 'count' }]))
-    .toBe('extra.png: too many files.')
+    .toBe('extra.png: too many files. Remove a file before you add another.')
 
   const input = document.createElement('input')
   input.type = 'file'
@@ -120,7 +120,7 @@ describe('UploadController', () => {
     expect(Array.from(u.input.files!)).toEqual([first, second])
     expect(u.onChange).toHaveBeenCalledTimes(2)
     expect(u.onReject).toHaveBeenCalledWith([{ file: invalid, reason: 'type' }])
-    expect(u.controller.errorMessage).toContain('file type')
+    expect(u.controller.errorMessage).toContain('type of file')
     u.controller.removeFile(0)
     expect(Array.from(u.input.files!)).toEqual([second])
     expect(u.controller.errorMessage).toBe('')

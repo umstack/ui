@@ -45,7 +45,7 @@ function Example(p: { kind: string }) {
           text="https://umsystem.example/courses"
           label="Copy course link"
           onCopy={() => setResult('Link copied')}
-          onCopyError={() => setResult('Clipboard unavailable')}
+          onCopyError={() => setResult('Could not copy. Select the text and copy it yourself.')}
         />
       )}
       {p.kind === 'search-input' && (

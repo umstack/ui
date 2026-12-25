@@ -954,7 +954,7 @@ function HooksDemo() {
 
   const copy = useCopy(() => inviteCode, {
     onCopy: text => setLastEvent(`Copied ${text}`),
-    onCopyError: () => setLastEvent('Clipboard unavailable'),
+    onCopyError: () => setLastEvent('Could not copy. Select the text and copy it yourself.'),
   })
 
   const [query, setQuery] = createSignal('')

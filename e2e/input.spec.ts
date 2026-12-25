@@ -16,7 +16,7 @@ test.describe('Input', () => {
 
   test('shows error message when errorMessage is set', async () => {
     const errorText = input.errorInput.locator('.input-error')
-    await expect(errorText).toHaveText('This field is required')
+    await expect(errorText).toHaveText('Enter your name')
   })
 
   test('disabled input cannot be typed into', async () => {

@@ -65,7 +65,7 @@ export async function mount(container: HTMLElement, kind: string) {
       () => (result.textContent = 'Link copied'),
     )
     copy.ref.instance.copyError.subscribe(
-      () => (result.textContent = 'Clipboard unavailable'),
+      () => (result.textContent = 'Could not copy. Select the text and copy it yourself.'),
     )
     container.append(copy.host)
   }

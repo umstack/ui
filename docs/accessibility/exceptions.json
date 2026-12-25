@@ -46,40 +46,8 @@
   ],
   "errorMessages": [
     {
-      "target": "packages/core/src/date.ts:Enter a valid date.",
-      "reason": "Pinned by existing unit tests (packages/core/src/__tests__/date.test.ts). Keep until breaking copy updates are scheduled."
-    },
-    {
-      "target": "packages/core/src/date.ts:This date is unavailable.",
-      "reason": "Pinned by existing browser spec (e2e/date.spec.ts). Keep until copy updates are scheduled."
-    },
-    {
-      "target": "packages/core/src/upload.ts:file type is not allowed",
-      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, upload-regressions.test.tsx)."
-    },
-    {
-      "target": "packages/core/src/upload.ts:file is too large",
-      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, ignored-props.test.ts)."
-    },
-    {
-      "target": "packages/core/src/upload.ts:too many files",
-      "reason": "Pinned by existing unit and adapter tests (upload.test.ts, ignored-props.test.ts)."
-    },
-    {
-      "target": "packages/core/src/phone-field.ts:tooShort",
-      "reason": "Pinned by existing unit and contract tests (phone-field.test.ts, phone-field-contract.ts)."
-    },
-    {
-      "target": "packages/core/src/phone-field.ts:tooLong",
-      "reason": "Pinned by existing unit tests (phone-field.test.ts)."
-    },
-    {
-      "target": "packages/core/src/phone-field.ts:unavailable",
-      "reason": "Pinned by existing unit tests (phone-field.test.ts)."
-    },
-    {
-      "target": "packages/core/src/file-viewer.ts:error",
-      "reason": "Pinned by existing contract tests (file-viewer-contract.ts); rendered beside an explicit Try again button."
+      "target": "packages/core/src/kanban.ts:X cannot be moved.",
+      "reason": "Not an error to correct: the answer to a key press on a card that the application has fixed in place. There is nothing the reader could do instead."
     }
   ],
   "headingsAndRegions": []

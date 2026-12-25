@@ -11,7 +11,7 @@ const en = {
   room: 'Locker code', roomHelp: 'A custom slot that takes only A to F and digits',
   name: 'Full name', nameHelp: 'A plain Input. Names have hyphens, apostrophes, spaces, and any length.',
   save: 'Save details', reset: 'Reset', nothing: 'Nothing sent yet', sent: 'Sent to the server', shown: 'Shown', raw: 'Raw', complete: 'Complete',
-  yes: 'yes', no: 'no', empty: 'empty', disabled: 'Disabled', readOnly: 'Read only', error: 'With error', errorText: 'No company has this code',
+  yes: 'yes', no: 'no', empty: 'empty', disabled: 'Disabled', readOnly: 'Read only', error: 'With error', errorText: 'No company has this code. Check the digits',
 }
 const uk: typeof en = {
   company: 'Реквізити компанії', person: 'Показане й сире значення', own: 'Власна маска', looks: 'Варіанти', sizes: 'Розміри',
@@ -24,7 +24,7 @@ const uk: typeof en = {
   room: 'Код шафки', roomHelp: 'Власна позиція, що приймає лише цифри й літери від A до F',
   name: 'Повне ім’я', nameHelp: 'Звичайний Input. В іменах бувають дефіси, апострофи, пробіли й будь-яка довжина.',
   save: 'Зберегти реквізити', reset: 'Скинути', nothing: 'Ще нічого не надіслано', sent: 'Надіслано на сервер', shown: 'Показано', raw: 'Сире', complete: 'Повне',
-  yes: 'так', no: 'ні', empty: 'порожньо', disabled: 'Вимкнене', readOnly: 'Лише читання', error: 'З помилкою', errorText: 'Компанії з таким кодом немає',
+  yes: 'так', no: 'ні', empty: 'порожньо', disabled: 'Вимкнене', readOnly: 'Лише читання', error: 'З помилкою', errorText: 'Компанії з таким кодом немає. Перевірте цифри',
 }
 
 /** Sample texts for every MaskedInput demo, in the language of the page. */

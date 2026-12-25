@@ -47,7 +47,7 @@ export const verifiedDragAlternatives = new Map([
 ])
 
 const dragSignalPattern =
-  /\bdraggable\s*[:=]\s*["']?true\b|(?:addEventListener|listen)\(\s*['"](?:dragstart|dragover|drop|pointermove|touchmove)['"]|\bon(?:DragStart|DragOver|Drop|PointerMove|TouchMove)\b|\bsetPointerCapture\(/g
+  /\bdraggable\s*[:=]\s*["']?true\b|(?:addEventListener|listen)\(\s*['"](?:dragstart|dragover|drop|pointermove|touchmove)['"]|\bon(?:DragStart|DragOver|Drop|PointerMove|TouchMove)\b|(?:@|\bon|\()(?:dragstart|dragover|drop|pointermove|touchmove)(?:\.\w+)*\)?\s*=|\bsetPointerCapture\(/g
 
 const ignoredDirs = new Set(['node_modules', 'dist', '__tests__', 'tests', 'benchmarks', '.angular-build', '.svelte-kit'])
 
@@ -86,12 +86,14 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
 
   const findings = []
   const covered = []
+  const unused = new Set([...verified.keys(), ...exceptions.keys()])
 
   for (const fullPath of files) {
     const rel = relative(root, fullPath).replaceAll('\\', '/')
     const source = readFileSync(fullPath, 'utf8')
     const signals = [...new Set([...source.matchAll(dragSignalPattern)].map(match => match[0]))]
     if (signals.length === 0) continue
+    unused.delete(rel)
 
     const entry = verified.get(rel)
     if (entry) {
@@ -110,6 +112,9 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
     })
   }
 
+  for (const file of unused) {
+    findings.push({ file, signals: [], message: 'Listed as a drag source, but the file has no dragging handler. Remove the entry.' })
+  }
   return { ok: findings.length === 0, covered, findings }
 }
 

@@ -64,9 +64,9 @@ export class DateFieldState {
   get incomplete() { return !this.empty && this.requiredParts.some(type => this.parts.get(type) === undefined) }
   get validationMessage() {
     if (this.options.disabled || this.options.readOnly) return ''
-    if (this.rawValue && !parseDateValue(this.rawValue)) return 'Enter a valid date.'
+    if (this.rawValue && !parseDateValue(this.rawValue)) return 'This date or time does not exist. Check each part.'
     if (this.incomplete) return 'Complete the date.'
-    if (!this.empty && !this.candidate()) return 'Enter a valid date.'
+    if (!this.empty && !this.candidate()) return 'This date or time does not exist. Check each part.'
     return dateValidation(this.empty ? '' : this.value, this.options)
   }
   sync(options: DateFieldOptions) {

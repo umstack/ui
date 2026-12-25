@@ -155,7 +155,7 @@ const defaultLabels: FileViewerLabels = {
   download: 'Download',
   retry: 'Try again',
   loading: 'Loading…',
-  error: 'This file could not be loaded.',
+  error: 'This file could not be loaded. Check your connection and try again.',
   unsupported: 'This type of file cannot be shown here. Download it to open it in another app.',
   noPdfViewer: 'This browser cannot show PDF files here. Download the file to open it.',
   empty: 'There is no file to show.',

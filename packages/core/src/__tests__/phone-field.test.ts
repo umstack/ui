@@ -72,17 +72,17 @@ describe('PhoneFieldState', () => {
 
   it('explains what is wrong with a number without losing it', () => {
     const problem = (options: PhoneFieldOptions, keys: string) => type(create(options), keys).customValidity
-    expect(problem({}, '6712')).toBe('This number is too short.')
-    expect(problem({}, '67123456789')).toBe('This number is too long.')
+    expect(problem({}, '6712')).toBe('This number is too short. Add the missing digits.')
+    expect(problem({}, '67123456789')).toBe('This number is too long. Remove the extra digits.')
     expect(problem({}, '+999')).toBe('Start with a country code, such as +380.')
     expect(problem({ defaultCountry: undefined }, '67')).toBe('Choose a country.')
-    expect(problem({ countries: ['UA', 'PL'] }, '+1201')).toBe('Numbers from this country are not accepted.')
+    expect(problem({ countries: ['UA', 'PL'] }, '+1201')).toBe('Numbers from this country are not accepted. Choose another country.')
     expect(problem({ validate: value => value.startsWith('+38067') ? undefined : 'Unknown operator' }, '991234567')).toBe('Unknown operator')
     const state = create()
     type(state, '6712')
     state.commit()
     state.showValidation()
-    expect(state.view).toMatchObject({ text: '67 12', value: '+3806712', error: 'This number is too short.', describedBy: 'p-error' })
+    expect(state.view).toMatchObject({ text: '67 12', value: '+3806712', error: 'This number is too short. Add the missing digits.', describedBy: 'p-error' })
   })
 
   it('keeps the national number when another country is chosen', () => {

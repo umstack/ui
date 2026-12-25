@@ -112,7 +112,7 @@ export function diffViewerContract(adapter: string, mount: (props: DiffViewerOpt
       const compared = vi.fn()
       await setup({ maxLength: 20, onCompare: compared })
       expect(view.container.querySelector('table')).toBeNull()
-      expect(get('message').textContent).toBe('These texts are too long to compare here. The limit is 20 characters for each text.')
+      expect(get('message').textContent).toBe('These texts are too long to compare here. Use texts of up to 20 characters each.')
       expect(compared).toHaveBeenCalledExactlyOnceWith({ status: 'too-long', limit: 20 })
       await view.update({ maxLength: undefined })
       expect(table().rows.length).toBeGreaterThan(5)

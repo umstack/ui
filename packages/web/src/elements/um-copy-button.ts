@@ -88,7 +88,7 @@ export class UmCopyButton extends HTMLElement {
     const label = this.getAttribute('label') ?? 'Copy'
     const feedback = state === 'pending' ? (this.getAttribute('pending-label') ?? 'Copying…')
       : state === 'copied' ? (this.getAttribute('copied-label') ?? 'Copied')
-      : state === 'error' ? (this.getAttribute('error-label') ?? 'Copy failed') : ''
+      : state === 'error' ? (this.getAttribute('error-label') ?? 'Not copied. Try again') : ''
     button.disabled = this.disabled || !this.text || state === 'pending'
     button.dataset.state = state
     button.dataset.variant = this.getAttribute('variant') ?? 'bordered'

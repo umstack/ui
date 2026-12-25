@@ -46,10 +46,28 @@ describe('checkErrorMessage', () => {
     expect(checkErrorMessage('Invalid input').issues.map(i => i.code)).toEqual(['no-guidance'])
     expect(checkErrorMessage('Something went wrong.').issues.map(i => i.code)).toEqual(['no-guidance'])
     expect(checkErrorMessage('ERR_INVALID_EMAIL: validation failed').issues.map(i => i.code))
-      .toEqual(['error-code', 'jargon'])
+      .toEqual(['error-code', 'jargon', 'no-guidance'])
     expect(checkErrorMessage('Expected integer matching regex ^[0-9]+$').issues.map(i => i.code))
-      .toEqual(['jargon'])
-    expect(checkErrorMessage('A'.repeat(181)).issues.map(i => i.code)).toEqual(['too-long'])
+      .toEqual(['jargon', 'no-guidance'])
+    expect(checkErrorMessage(`Enter ${'a'.repeat(175)}`).issues.map(i => i.code)).toEqual(['too-long'])
+  })
+
+  it('rejects a clear problem without a way to fix it', () => {
+    for (const message of [
+      'This date is unavailable.',
+      'This number is too short.',
+      'notes.txt: file type is not allowed.',
+      'The start of the course must have a date.',
+      'Ця дата недоступна.',
+      'Номер закороткий.',
+    ]) expect(checkErrorMessage(message).issues.map(issue => issue.code), message).toEqual(['no-guidance'])
+    for (const message of [
+      'Complete the date.',
+      'This date is unavailable. Choose another date.',
+      'notes.txt: this file is too large. Choose a smaller one.',
+      'Номер закороткий. Додайте цифри, яких бракує.',
+      'Не вдалося зберегти. Перевірте з’єднання та спробуйте ще раз.',
+    ]) expect(checkErrorMessage(message), message).toEqual({ ok: true, issues: [] })
   })
 
   it('uses an actionable fallback error in CheckboxGroupState when validationState is invalid', () => {

@@ -35,7 +35,7 @@
     text="https://umsystem.example/courses"
     label="Copy course link"
     onCopy={() => (result = 'Link copied')}
-    onCopyError={() => (result = 'Clipboard unavailable')}
+    onCopyError={() => (result = 'Could not copy. Select the text and copy it yourself.')}
   />
 {:else if kind === 'search-input'}<form
     onsubmit={(event) => event.preventDefault()}

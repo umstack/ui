@@ -37,9 +37,9 @@ export function formatFileSize(bytes: number): string {
 export function uploadRejectionMessage(rejected: readonly RejectedFile[]): string {
   const first = rejected[0]
   if (!first) return ''
-  if (first.reason === 'type') return `${first.file.name}: file type is not allowed.`
-  if (first.reason === 'size') return `${first.file.name}: file is too large.`
-  return `${first.file.name}: too many files.`
+  if (first.reason === 'type') return `${first.file.name}: this type of file is not accepted. Choose another type.`
+  if (first.reason === 'size') return `${first.file.name}: this file is too large. Choose a smaller one.`
+  return `${first.file.name}: too many files. Remove a file before you add another.`
 }
 
 export function syncUploadInput(input: HTMLInputElement, files: readonly File[]) {

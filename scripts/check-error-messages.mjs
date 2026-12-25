@@ -1,120 +1,102 @@
 #!/usr/bin/env node
 /**
- * Item 659: Check that built-in default error texts stay simple, plain, and actionable
- * (state what is wrong and how to fix it), with any pinned legacy strings listed in
- * docs/accessibility/exceptions.json.
+ * Error texts that people read must be plain and say how to fix the problem. The rules are `checkErrorMessage`
+ * from @umstack/core. This script finds the texts: defaults in core and every adapter, and the English and
+ * Ukrainian examples in the playground. Real exceptions are listed in docs/accessibility/exceptions.json.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkErrorMessage } from '../packages/core/src/error-message.ts'
 
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const packages = ['core', 'web', 'react', 'vue', 'svelte', 'solid', 'angular', 'remix'].map(name => `packages/${name}/src`)
+const playground = 'playground/src'
 
-const maxErrorLength = 180
-const errorCodePattern = /\b(?:ERR_[A-Z0-9_]+|E_[A-Z0-9_]+|HTTP\s*[45]\d\d|[45]\d\d\s+[A-Z][a-z]+|[A-Z]{2,}_[A-Z0-9_]{2,})\b/
-const jargonPattern = /\b(?:regex|regexp|null|undefined|nan|syntax error|schema|exception|stack trace|boolean|integer|string|array|object|payload|deserialize|parse error|validation failed|constraint|invalid token|typeerror)\b/i
-const bareDeadEndPattern = /^(?:invalid(?:\s+(?:input|value|selection|field|format|entry|data))?|not valid|error|failed|bad request|wrong(?:\s+(?:value|input|format))?|something went wrong|an error occurred|required|missing(?:\s+value)?)\.?$/i
+const literal = String.raw`'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|` + '`((?:[^`\\\\]|\\\\.)*)`'
+const literals = new RegExp(literal, 'g')
+/** Names that always hold an error text, as a property, a default value or a fallback. */
+const errorNames = /^(?:required|invalid|opaque|tooShort|tooLong|tooMany|unavailable|unknownCountry|countryRequired|error|errorMessage|errorText|errorLabel|errorContent|loadError|unsupported|noPdfViewer|decimals|whole|otherCurrency|negative|min|max|.*(?:Failed|LoadError|AdapterError|FailedAnnouncement))$/
+const named = new RegExp(String.raw`(?:['"]?([\w.]+)['"]?(?:\s*(?::|\?\?|\|\|)\s*|\s+=\s+)(?:(?:${literal})|pick\(\s*(?:${literal})\s*,\s*(?:${literal})\)))`, 'g')
+const attributes = /\berror-(?:message|content|label)="([^"]*)"|\b(?:errorMessage|errorLabel|errorContent)="([^"]*)"/g
+const problemWords = /\b(?:not valid|invalid|unavailable|not (?:allowed|accepted|supported)|too (?:large|long|short|many|few|small)|could not|cannot|failed|(?:is|are) (?:required|missing)|must be|unable to|went wrong)\b/i
+const problemStart = /^(?:could not|cannot|unable to|failed to|something went wrong|clipboard unavailable|не вдалося|неможливо|помилка\s|щось пішло не так)/i
 
-/** Checks a single error message string using the same plain-language rules as @umstack/core. */
-export function evaluateErrorText(message) {
-  const text = message.trim().replace(/\s+/g, ' ')
-  const issues = []
-  if (!text) return { ok: false, issues: [{ code: 'empty', detail: 'Error message is empty.' }] }
-  if (text.length > maxErrorLength) {
-    issues.push({ code: 'too-long', detail: `Message is ${text.length} chars (max ${maxErrorLength}).` })
-  }
-  const code = errorCodePattern.exec(text)
-  if (code) issues.push({ code: 'error-code', detail: `Raw error code "${code[0]}".` })
-  const jargon = jargonPattern.exec(text)
-  if (jargon) issues.push({ code: 'jargon', detail: `Technical jargon "${jargon[0]}".` })
-  if (bareDeadEndPattern.test(text)) {
-    issues.push({ code: 'no-guidance', detail: 'Bare error text does not explain how to fix it.' })
-  }
-  return { ok: issues.length === 0, issues }
-}
-
-const errorKeyPattern = /\b(required|invalid|opaque|tooShort|tooLong|unavailable|unknownCountry|error|downloadFailed|unsupported|noPdfViewer|decimals|whole|otherCurrency|negative|min|max|countryRequired)\s*:\s*['"]([^'"]+)['"]/g
-const errorFallbackPattern = /\berrorMessage\s*\|\|\s*['"]([^'"]+)['"]/g
-const returnErrorPattern = /\breturn\s+(?:options\.required\s*\?\s*)?['"]([^'"]*(?:invalid|unavailable|select|enter|date|must|cannot|allowed|large|many)[^'"]*)['"]/gi
+const first = values => values.find(value => value !== undefined)
+/** Values inserted at run time read like a word. */
+const plain = text => text.replace(/\$\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g, 'X').replace(/\\(['"`])/g, '$1').replace(/\s+/g, ' ').trim()
 
 export function extractErrorMessagesFromSource(file, source) {
-  const messages = []
-  const seen = new Set()
-  const add = (key, text) => {
-    const clean = text.trim()
-    if (!clean) return
-    const id = `${key}:${clean}`
-    if (seen.has(id)) return
-    seen.add(id)
-    messages.push({ file, key, text: clean })
+  const messages = new Map()
+  const inPackage = file.startsWith('packages/')
+  const add = (key, raw) => {
+    const text = plain(raw)
+    // One word is an icon, a state or a slot name. A text that is only a placeholder is checked where it is defined.
+    if (/\s/.test(text) && !/^M\d/.test(text) && !messages.has(text)) messages.set(text, { file, key, text })
   }
-
-  for (const match of source.matchAll(errorKeyPattern)) {
-    const [, key, text] = match
-    // Skip non-sentence CSS/icon/status tokens like `error: 'error'` or SVG path data.
-    if (text === key || /^M\d/.test(text) || !text.includes(' ')) continue
-    add(key, text)
+  for (const match of source.matchAll(named)) {
+    const key = match[1].split('.').at(-1)
+    if (!errorNames.test(key)) continue
+    const texts = [first(match.slice(2, 8)), first(match.slice(8, 11))].filter(text => text !== undefined)
+    // In the examples, `error` and `decimals` are also headings of sections, such as "With error".
+    for (const text of texts) if (inPackage || /^error[A-Z]|Failed$/.test(key) || /[.!?…]$/.test(text)) add(key, text)
   }
-  for (const match of source.matchAll(errorFallbackPattern)) {
-    add('errorFallback', match[1])
+  for (const match of source.matchAll(attributes)) if (!/^\$\{|^\{/.test(first(match.slice(1)))) add('attribute', first(match.slice(1)))
+  for (const match of source.matchAll(literals)) {
+    const text = plain(first(match.slice(1)))
+    const lineStart = source.slice(source.lastIndexOf('\n', match.index) + 1, match.index)
+    const returned = inPackage && text.endsWith('.') && /\breturn\b/.test(lineStart)
+    if (!/^[\p{Lu}]/u.test(text) || !(returned || (inPackage ? problemWords : problemStart).test(text))) continue
+    // Messages for developers, and comments.
+    if (/(?:throw new|new \w*Error\(|console\.\w+\()[^\n]{0,60}$/.test(source.slice(Math.max(0, match.index - 80), match.index))) continue
+    if (/^\s*(?:\/\/|\/?\*)/.test(lineStart)) continue
+    add('text', first(match.slice(1)))
   }
-  for (const match of source.matchAll(returnErrorPattern)) {
-    const text = match[1]
-    if (!text.includes(' ') || text.includes('${')) continue
-    add('validationReturn', text)
-  }
-  return messages
+  return [...messages.values()]
 }
 
-export function loadErrorExceptions(root = repoRoot) {
-  const data = JSON.parse(readFileSync(join(root, 'docs/accessibility/exceptions.json'), 'utf8'))
-  return data.errorMessages ?? []
+function* sourceFiles(directory) {
+  if (!existsSync(directory)) return
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name)
+    if (entry.isDirectory()) {
+      if (entry.name !== '__tests__') yield* sourceFiles(path)
+    } else if (/\.(?:ts|tsx|vue|svelte)$/.test(entry.name) && !/\.(?:d|test)\.ts$/.test(entry.name)) yield path
+  }
 }
 
-function isExcepted(entry, exceptions) {
-  return exceptions.some(exc =>
-    exc.target === `${entry.file}:${entry.key}` ||
-    exc.target === `${entry.file}:${entry.text}` ||
-    (exc.target.startsWith(`${entry.file}:`) && entry.text.includes(exc.target.slice(entry.file.length + 1))),
-  )
-}
+/** The rules themselves, and texts about components that only describe an error. */
+const skipped = new Set([
+  'packages/core/src/error-message.ts',
+  'playground/src/registry.ts',
+  'playground/src/catalog-uk.ts',
+])
 
-export function scanCoreErrorMessages(root = repoRoot, options = {}) {
-  const coreSrc = join(root, 'packages/core/src')
-  const files = options.files ?? readdirSync(coreSrc)
-    .filter(name => name.endsWith('.ts') && !name.endsWith('.d.ts') && name !== 'error-message.ts')
-    .map(name => join(coreSrc, name))
-  const exceptions = options.exceptions ?? loadErrorExceptions(root)
-
+export function scanErrorMessages(root = repoRoot) {
+  const exceptions = JSON.parse(readFileSync(join(root, 'docs/accessibility/exceptions.json'), 'utf8')).errorMessages ?? []
+  const unused = new Set(exceptions.map(exception => exception.target))
   const checked = []
   const findings = []
-
-  for (const fullPath of files) {
-    const rel = relative(root, fullPath).replaceAll('\\', '/')
-    const source = readFileSync(fullPath, 'utf8')
-    for (const item of extractErrorMessagesFromSource(rel, source)) {
-      const result = evaluateErrorText(item.text)
-      if (result.ok) {
-        checked.push({ ...item, status: 'pass' })
-      } else if (isExcepted(item, exceptions)) {
-        checked.push({ ...item, status: 'exception', issues: result.issues })
-      } else {
-        findings.push({ ...item, issues: result.issues })
+  for (const directory of [...packages, playground]) {
+    for (const path of sourceFiles(join(root, directory))) {
+      const file = relative(root, path).replaceAll('\\', '/')
+      if (skipped.has(file)) continue
+      for (const message of extractErrorMessagesFromSource(file, readFileSync(path, 'utf8'))) {
+        checked.push(message)
+        const { ok, issues } = checkErrorMessage(message.text)
+        if (!ok && !unused.delete(`${file}:${message.text}`)) findings.push({ ...message, issues })
       }
     }
   }
-
-  return { ok: findings.length === 0, checked, findings }
+  return { ok: !findings.length && !unused.size, checked, findings, unusedExceptions: [...unused] }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = scanCoreErrorMessages()
-  if (!result.ok) {
-    console.error('Error text quality check (item 659) failed:')
-    for (const finding of result.findings) {
-      console.error(`  - ${finding.file} (${finding.key}): "${finding.text}" -> ${finding.issues.map(i => i.detail).join('; ')}`)
-    }
-    process.exit(1)
+  const { ok, checked, findings, unusedExceptions } = scanErrorMessages()
+  for (const { file, key, text, issues } of findings) {
+    console.error(`${file} (${key}): "${text}"\n  ${issues.map(issue => issue.detail).join(' ')}`)
   }
-  console.log(`Error text quality check (item 659) passed: ${result.checked.length} messages checked.`)
+  for (const target of unusedExceptions) console.error(`docs/accessibility/exceptions.json: "${target}" is no longer needed. Remove it.`)
+  if (!ok) process.exit(1)
+  console.log(`Error texts are plain and say how to fix the problem: ${checked.length} checked.`)
 }

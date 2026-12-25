@@ -109,7 +109,7 @@ const VueHooksDemo = defineComponent({
 
     const { state: copyState, copy } = useCopy(() => inviteCode, {
       onCopy: (text) => { status.value = `Copied ${text}` },
-      onCopyError: () => { status.value = 'Clipboard unavailable' },
+      onCopyError: () => { status.value = 'Could not copy. Select the text and copy it yourself.' },
     })
     const debouncedQuery = useDebouncedValue(query, 200)
     const { width, height } = useElementSize(boxRef)
