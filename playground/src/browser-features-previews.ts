@@ -12,7 +12,7 @@ import {
   type BrowserFeatureEnv,
 } from '@umstack/core'
 import { browserFeatureCatalog } from './browser-feature-catalog'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { runScopedRegistryTrial } from './scoped-registry-trial'
 import { el } from './ui'
 import './browser-features-previews.css'
@@ -85,7 +85,7 @@ export function browserFeaturesPreview(
   container: HTMLElement,
   options: BrowserFeaturesPreviewOptions = {},
 ): () => void {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const copy = getCopy(uk)
   const support = detectBrowserFeatures(options.env)
   const cleanups: (() => void)[] = []

@@ -1,5 +1,5 @@
 import type { NaturalDateInputLabels } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export interface NaturalDateExampleCopy {
   locale: string
@@ -32,7 +32,7 @@ const ukLabels: NaturalDateInputLabels = {
 }
 
 export function naturalDateExample(): NaturalDateExampleCopy {
-  const isUk = getLocale() === 'uk'
+  const isUk = getContentLocale() === 'uk'
   return {
     locale: isUk ? 'uk-UA' : 'en-US',
     referenceDate: '2026-12-25',

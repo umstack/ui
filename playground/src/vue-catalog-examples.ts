@@ -31,6 +31,34 @@ import { PivotTable } from '@umstack/vue/pivot-table'
 import { CommentThread } from '@umstack/vue/comment-thread'
 import { ActivityFeed } from '@umstack/vue/activity-feed'
 import { SeatMap } from '@umstack/vue/seat-map'
+import { JsonViewer } from '@umstack/vue/json-viewer'
+import { LogViewer } from '@umstack/vue/log-viewer'
+import { CodeBlock } from '@umstack/vue/code-block'
+import { MarkdownViewer } from '@umstack/vue/markdown-viewer'
+import { FormulaViewer } from '@umstack/vue/formula-viewer'
+import { ExpandableText } from '@umstack/vue/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/vue/event-calendar'
+import { Timetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/vue/timetable'
+import { AgendaList, type AgendaListMoveEvent } from '@umstack/vue/agenda-list'
+import { GanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/vue/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/vue/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { TextEditor } from '@umstack/vue/text-editor'
 import { MarkdownEditor } from '@umstack/vue/markdown-editor'
 import { CodeField } from '@umstack/vue/code-field'
@@ -51,6 +79,12 @@ import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
 import { MoneyField } from '@umstack/vue/money-field'
 import { NaturalDateInput } from '@umstack/vue/natural-date-input'
+import { MonthPicker } from '@umstack/vue/month-picker'
+import { WeekPicker } from '@umstack/vue/week-picker'
+import { DurationField } from '@umstack/vue/duration-field'
+import { WorkingHours } from '@umstack/vue/working-hours'
+import { RepeatRule } from '@umstack/vue/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -145,7 +179,7 @@ const fabStageStyle = 'position:relative;contain:layout;transform:translateZ(0);
 
 const CommentExample = defineComponent({
   setup() {
-    const locale = getLocale()
+    const locale = getContentLocale()
     const { label, labels, comments: initial } = commentThreadData[locale]
     const comments = shallowRef(initial)
     return () => h(CommentThread, {
@@ -411,6 +445,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
+  const locale = getContentLocale()
+  const scheduleEvents = shallowRef(sampleScheduleEvents(locale))
+  const ttData = sampleTimetableData(locale)
+  const ttEntries = shallowRef(ttData.entries)
+  const ganttData = sampleGanttData(locale)
+  const ganttTasks = shallowRef(ganttData.tasks)
+  const plannerData = samplePlannerData(locale)
+  const plannerAllocations = shallowRef(plannerData.allocations)
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
   const qrDownloads = ref(0)
@@ -422,6 +464,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
+  const dateFields = dateFieldsExample()
+  const monthValue = ref(dateFields.month.defaultValue)
+  const weekValue = ref(dateFields.week.defaultValue)
+  const durationValue = ref(dateFields.duration.defaultValue)
+  const durationMinutes = ref<number | null>(90)
+  const workingHoursValue = ref(dateFields.workingHours.defaultValue)
+  const repeatRuleValue = ref(dateFields.repeatRule.defaultValue)
   const accent = ref(defaultAccent)
   const iban = ref('')
   const ibanShown = ref('')
@@ -768,6 +817,90 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', `Captions: ${videoCaption.value}`),
         ])
+      }
+
+      if (kind === 'json-viewer') return h(JsonViewer, { label: 'Vue API response', value: sampleJsonPayload, defaultExpandDepth: 2 })
+      if (kind === 'log-viewer') return h(LogViewer, { label: 'Vue server logs', entries: sampleLogEntries })
+      if (kind === 'code-block') return h(CodeBlock, { label: 'Vue code block', title: 'release-notes.ts', language: 'ts', code: sampleCodeSnippet, markedLines: '4-5' })
+      if (kind === 'markdown-viewer') return h(MarkdownViewer, { label: 'Vue safe Markdown', content: sampleMarkdownContent, headingOffset: 2, openLinksInNewTab: true })
+      if (kind === 'formula-viewer') return h(FormulaViewer, { label: 'Vue quadratic formula', formula: sampleFormulaQuadratic, showCopyButton: true, showSourceToggle: true })
+      if (kind === 'expandable-text') return h(ExpandableText, { label: 'Vue syllabus', text: sampleLongTextEn, maxChars: 140 })
+
+      if (kind === 'event-calendar') {
+        return h(EventCalendar, {
+          label: 'Vue event calendar',
+          events: scheduleEvents.value,
+          defaultView: 'week',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 24,
+          labels: eventCalendarLocaleLabels(locale),
+          onEventMove: (move: EventCalendarMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'timetable') {
+        return h(Timetable, {
+          label: 'Vue timetable',
+          days: ttData.days,
+          periods: ttData.periods,
+          entries: ttEntries.value,
+          labels: ttData.labels,
+          onEntryMove: (move: TimetableMoveEvent) => {
+            ttEntries.value = moveTimetableEntry(ttEntries.value, move)
+          },
+        })
+      }
+
+      if (kind === 'agenda-list') {
+        return h(AgendaList, {
+          label: 'Vue agenda list',
+          events: scheduleEvents.value,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          labels: agendaLocaleLabels(locale),
+          onEventMove: (move: AgendaListMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'gantt-chart') {
+        return h(GanttChart, {
+          label: 'Vue Gantt chart',
+          tasks: ganttTasks.value,
+          today: '2026-09-08',
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          labels: ganttData.labels,
+          onTaskChange: (change: GanttTaskChangeEvent) => {
+            ganttTasks.value = updateGanttTask(ganttTasks.value, change)
+          },
+        })
+      }
+
+      if (kind === 'resource-planner') {
+        return h(ResourcePlanner, {
+          label: 'Vue resource planner',
+          resources: plannerData.resources,
+          allocations: plannerAllocations.value,
+          defaultView: 'day',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 18,
+          labels: plannerData.labels,
+          onAllocationMove: (move: ResourceAllocationMoveEvent) => {
+            plannerAllocations.value = moveResourceAllocation(plannerAllocations.value, move)
+          },
+        })
       }
 
       if (kind === 'floating-action') {
@@ -1464,13 +1597,65 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         ])
       }
 
-      if (kind === 'org-chart') { const d = orgChartData[getLocale()]; return h(OrgChart, { label: d.label, labels: d.labels, items: d.items, searchable: true }) }
-      if (kind === 'flow-diagram') { const d = flowDiagramData[getLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
-      if (kind === 'comparison-table') { const d = comparisonTableData[getLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
-      if (kind === 'pivot-table') { const d = pivotTableData[getLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
+      if (kind === 'org-chart') { const d = orgChartData[getContentLocale()]; return h(OrgChart, { label: d.label, labels: d.labels, items: d.items, searchable: true }) }
+      if (kind === 'flow-diagram') { const d = flowDiagramData[getContentLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
+      if (kind === 'comparison-table') { const d = comparisonTableData[getContentLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
+      if (kind === 'pivot-table') { const d = pivotTableData[getContentLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
       if (kind === 'comment-thread') return h(CommentExample)
-      if (kind === 'activity-feed') { const d = activityFeedData[getLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
-      if (kind === 'seat-map') { const d = seatMapData[getLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }
+      if (kind === 'activity-feed') { const d = activityFeedData[getContentLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
+      if (kind === 'seat-map') { const d = seatMapData[getContentLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }
+
+      if (kind === 'month-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(MonthPicker, {
+            name: 'month', label: `Vue: ${dateFields.month.label}`, locale: dateFields.locale, labels: dateFields.month.labels,
+            value: monthValue.value, min: dateFields.month.min, max: dateFields.month.max, clearable: true,
+            onValueChange: (next: string) => { monthValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Value: ${monthValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'week-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem' }, [
+          h(WeekPicker, {
+            name: 'week', label: `Vue: ${dateFields.week.label}`, locale: dateFields.locale, labels: dateFields.week.labels,
+            value: weekValue.value, min: dateFields.week.min, max: dateFields.week.max, clearable: true,
+            onValueChange: (next: string) => { weekValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Week: ${weekValue.value || '—'}`),
+        ])
+      }
+      if (kind === 'duration-field') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(DurationField, {
+            name: 'duration', minutesName: 'minutes', label: `Vue: ${dateFields.duration.label}`, labels: dateFields.duration.labels,
+            value: durationValue.value, step: dateFields.duration.step, clearable: true,
+            onValueChange: (next: string, mins: number | null) => { durationValue.value = next; durationMinutes.value = mins },
+          }),
+          h('output', { 'aria-live': 'polite' }, `ISO: ${durationValue.value || '—'} · min: ${durationMinutes.value ?? '—'}`),
+        ])
+      }
+      if (kind === 'working-hours') {
+        const openDays = Object.values(workingHoursValue.value).filter(d => !d.closed).length
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:36rem' }, [
+          h(WorkingHours, {
+            name: 'hours', label: `Vue: ${dateFields.workingHours.label}`, locale: dateFields.locale, labels: dateFields.workingHours.labels,
+            value: workingHoursValue.value,
+            onValueChange: (next: typeof workingHoursValue.value) => { workingHoursValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Open days: ${openDays} / 7`),
+        ])
+      }
+      if (kind === 'repeat-rule') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:34rem' }, [
+          h(RepeatRule, {
+            name: 'rrule', label: `Vue: ${dateFields.repeatRule.label}`, locale: dateFields.locale,
+            startDate: dateFields.repeatRule.startDate, value: repeatRuleValue.value,
+            onValueChange: (next: string) => { repeatRuleValue.value = next },
+          }),
+          h('output', { 'aria-live': 'polite' }, `RRULE: ${repeatRuleValue.value}`),
+        ])
+      }
 
       if (kind === 'text-editor') {
         const ex = textEditorExample()

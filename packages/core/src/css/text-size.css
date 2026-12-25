@@ -44,7 +44,7 @@
     &.calendar-day {
       font-size: var(--um-font-size-small);
     }
-    &.calendar-helper {
+    &.calendar-helper, &.calendar-status {
       font-size: var(--um-font-size-tiny);
     }
     @media (pointer: coarse) {
@@ -1280,6 +1280,278 @@
       &.seat-map-tool {
         min-inline-size: 2.5rem;
         min-block-size: 2.5rem;
+      }
+    }
+    /* json-viewer.css */
+    &.json-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.json-viewer-action, &.json-viewer-search-input, &.json-viewer-node {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* log-viewer.css */
+    &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.log-viewer-search-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.log-viewer-level-btn, &.log-viewer-follow, &.log-viewer-copy, &.log-viewer-jump, &.log-viewer-details-toggle, &.log-viewer-search-input {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* formula-viewer.css */
+    &.formula-viewer-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.formula-viewer-btn {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* event-calendar.css */
+    &.event-calendar-nav-btn, &.event-calendar-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-col-head-btn {
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-event-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.event-calendar-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.event-calendar-control, &.event-calendar-nav-btn, &.event-calendar-view-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* timetable.css */
+    &.timetable-entry-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.timetable-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.timetable-control, &.timetable-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* agenda-list.css */
+    &.agenda-list-item-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.agenda-list-shift-btn {
+      min-inline-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.agenda-list-shift-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* gantt-chart.css */
+    &.gantt-scale-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.gantt-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.gantt-control, &.gantt-scale-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* resource-planner.css */
+    &.planner-nav-btn, &.planner-view-btn {
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.planner-allocation-btn {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.planner-control {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.planner-control, &.planner-nav-btn, &.planner-view-btn, &.planner-group-select {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* month-picker.css */
+    &.month-picker-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.month-picker-nav {
+      font-size: calc(1.25rem * var(--um-text-scale));
+    }
+    &.month-picker-cell {
+      font-size: var(--um-font-size-small);
+    }
+    &.month-picker-clear {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.month-picker-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.month-picker-year {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* week-picker.css */
+    &.week-picker-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.week-picker-title {
+      font-size: var(--um-font-size-small);
+    }
+    &.week-picker-nav, &.week-picker-week-btn, &.week-picker-day, &.week-picker-clear {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.week-picker-nav {
+      font-size: calc(1.25rem * var(--um-text-scale));
+    }
+    .week-picker-grid &:is(th) {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.week-picker-week-btn {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.week-picker-day {
+      font-size: var(--um-font-size-small);
+    }
+    &.week-picker-summary {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.week-picker-clear {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.week-picker-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.week-picker-day, &.week-picker-week-btn, &.week-picker-nav, &.week-picker-clear {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* duration-field.css */
+    &.duration-field-part {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.duration-field-unit {
+      font-size: var(--um-font-size-small);
+    }
+    &.duration-field-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.duration-field-part {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* working-hours.css */
+    &.working-hours-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.working-hours-day-name {
+      font-size: var(--um-font-size-small);
+    }
+    &.working-hours-closed-toggle {
+      font-size: var(--um-font-size-small);
+    }
+    &.working-hours-time {
+      font-size: var(--um-font-size-small);
+    }
+    &.working-hours-badge {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.working-hours-break {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.working-hours-btn {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-tiny);
+    }
+    &.working-hours-copy-title {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.working-hours-copy-option {
+      font-size: var(--um-font-size-tiny);
+      min-block-size: max(1.5rem, 1.75rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.working-hours-day-error, &.working-hours-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.working-hours-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.working-hours-time {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.working-hours-btn, &.working-hours-closed-toggle, &.working-hours-copy-option {
+        min-block-size: 2.75rem;
+      }
+    }
+    /* repeat-rule.css */
+    &.repeat-rule-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.repeat-rule-field-label {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.repeat-rule-select, &.repeat-rule-input {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.repeat-rule-weekday {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-tiny);
+    }
+    &.repeat-rule-summary {
+      font-size: var(--um-font-size-small);
+    }
+    &.repeat-rule-preview-heading {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.repeat-rule-preview {
+      font-size: var(--um-font-size-small);
+    }
+    &.repeat-rule-preview-badge {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.repeat-rule-preview-empty {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.repeat-rule-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.repeat-rule-select, &.repeat-rule-input {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.repeat-rule-weekday {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
       }
     }
     /* text-editor.css */

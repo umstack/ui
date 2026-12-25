@@ -12,7 +12,9 @@ export class UmChip extends HTMLElement {
   private _dotEl: HTMLElement | null = null
 
   connectedCallback() {
-    this._buildDom()
+    // An element that only moved keeps the content it already holds.
+    if (this._el?.parentNode === this) this._patch()
+    else this._buildDom()
   }
 
   attributeChangedCallback() {

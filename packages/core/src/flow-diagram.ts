@@ -1,7 +1,7 @@
 import { inlineArrowStep } from './direction.js'
-import { view } from './view.js'
-import type { ViewContent, ViewElement } from './view.js'
-import { eventElement, isPlainKey, ViewController } from './view-controller.js'
+import { view } from './element-view.js'
+import type { ViewContent, ViewElement } from './element-view.js'
+import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
 
 export type FlowNodeStatus = 'pending' | 'active' | 'approved' | 'rejected' | 'skipped'
 export type FlowNodeKind = 'start' | 'step' | 'decision' | 'parallel' | 'end'

@@ -70,6 +70,11 @@ import { UmSnapRow } from './elements/um-snap-row.js'
 import { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
 import { UmText, UmHeading } from './elements/um-typography.js'
 import { UmVisuallyHidden } from './elements/um-visually-hidden.js'
+import { UmEventCalendar } from './elements/um-event-calendar.js'
+import { UmTimetable } from './elements/um-timetable.js'
+import { UmAgendaList } from './elements/um-agenda-list.js'
+import { UmGanttChart } from './elements/um-gantt-chart.js'
+import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -209,6 +214,17 @@ import { UmPivotTable } from './elements/um-pivot-table.js'
 import { UmCommentThread } from './elements/um-comment-thread.js'
 import { UmActivityFeed } from './elements/um-activity-feed.js'
 import { UmSeatMap } from './elements/um-seat-map.js'
+import { UmJsonViewer } from './elements/um-json-viewer.js'
+import { UmLogViewer } from './elements/um-log-viewer.js'
+import { UmCodeBlock } from './elements/um-code-block.js'
+import { UmMarkdownViewer } from './elements/um-markdown-viewer.js'
+import { UmFormulaViewer } from './elements/um-formula-viewer.js'
+import { UmExpandableText } from './elements/um-expandable-text.js'
+import { UmMonthPicker } from './elements/um-month-picker.js'
+import { UmWeekPicker } from './elements/um-week-picker.js'
+import { UmDurationField } from './elements/um-duration-field.js'
+import { UmWorkingHours } from './elements/um-working-hours.js'
+import { UmRepeatRule } from './elements/um-repeat-rule.js'
 import { UmTextEditor } from './elements/um-text-editor.js'
 import { UmMarkdownEditor } from './elements/um-markdown-editor.js'
 import { UmCodeField } from './elements/um-code-field.js'
@@ -278,6 +294,22 @@ customElements.define('um-pivot-table', UmPivotTable)
 customElements.define('um-comment-thread', UmCommentThread)
 customElements.define('um-activity-feed', UmActivityFeed)
 customElements.define('um-seat-map', UmSeatMap)
+customElements.define('um-json-viewer', UmJsonViewer)
+customElements.define('um-log-viewer', UmLogViewer)
+customElements.define('um-code-block', UmCodeBlock)
+customElements.define('um-markdown-viewer', UmMarkdownViewer)
+customElements.define('um-formula-viewer', UmFormulaViewer)
+customElements.define('um-expandable-text', UmExpandableText)
+customElements.define('um-event-calendar', UmEventCalendar)
+customElements.define('um-timetable', UmTimetable)
+customElements.define('um-agenda-list', UmAgendaList)
+customElements.define('um-gantt-chart', UmGanttChart)
+customElements.define('um-resource-planner', UmResourcePlanner)
+customElements.define('um-month-picker', UmMonthPicker)
+customElements.define('um-week-picker', UmWeekPicker)
+customElements.define('um-duration-field', UmDurationField)
+customElements.define('um-working-hours', UmWorkingHours)
+customElements.define('um-repeat-rule', UmRepeatRule)
 customElements.define('um-text-editor', UmTextEditor)
 customElements.define('um-markdown-editor', UmMarkdownEditor)
 customElements.define('um-code-field', UmCodeField)

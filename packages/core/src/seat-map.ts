@@ -1,8 +1,8 @@
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
-import { view } from './view.js'
-import type { ViewContent, ViewElement } from './view.js'
-import { eventElement, isPlainKey, ViewController } from './view-controller.js'
+import { view } from './element-view.js'
+import type { ViewContent, ViewElement } from './element-view.js'
+import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
 
 export type SeatStatus = 'available' | 'occupied' | 'reserved' | 'disabled'
 export type SeatMapMode = 'seats' | 'floor-plan'
@@ -419,7 +419,7 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
     const { options } = this
     return {
       ...this.rootName(options.label, this.labels.map),
-      'aria-invalid': this.error ? 'true' : undefined,
+      'data-invalid': this.error ? 'true' : undefined,
       'data-mode': options.mode ?? 'seats',
       'data-disabled': options.disabled ? 'true' : undefined,
       'data-read-only': options.readOnly ? 'true' : undefined,

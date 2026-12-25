@@ -25,6 +25,7 @@ export const categories = [
   'Overlay',
   'Hooks',
   'Frameworks',
+  'Screens',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -84,6 +85,13 @@ const heatmapProps: PropEntry[] = [
   { name: 'color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '1', description: 'Chart palette slot. Heatmap steps are mixed from it.' },
   { name: 'min', type: 'number', description: 'Lower bound of the scale. Share it between charts to make them comparable; data outside widens it.' },
   { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
+]
+
+/** Every ready screen takes the same three. */
+const screenProps: PropEntry[] = [
+  { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Language of the texts, dates, and numbers.' },
+  { name: 'headingLevel', type: '1 | 2 | 3 | 4 | 5 | 6', default: '1', description: 'Level of the screen title. The headings inside follow it.' },
+  { name: 'load', type: '(locale, signal) => Promise<ScreenResult>', default: 'sample data', description: 'Your request. It answers with data, with “empty”, or with “error”, and the screen shows each of them.' },
 ]
 
 export const registry: ComponentEntry[] = [
@@ -504,19 +512,105 @@ form.addEventListener('submit', event => {
   },
   {
     name: 'Calendar', slug: 'calendar', category: 'Forms', status: 'stable',
-    description: 'Locale-aware date grid with keyboard navigation, multiple months, and unavailable dates.',
+    description: 'Locale-aware date grid with keyboard navigation, multiple separate dates, multiple months, and unavailable dates.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Selected ISO date. Remix value is controlled; defaultValue initializes local selection.' },
+      { name: 'selection-mode', type: "'single' | 'multiple'", default: "'single'", description: 'Select one date or toggle several separate dates. Adapters: selectionMode.' },
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO date in single mode. Adapters: value / defaultValue.' },
+      { name: 'values / default-values / max-selected', type: 'string[] / number', description: 'Selected ISO dates in multiple mode, kept sorted without duplicates, with an optional limit.' },
       { name: 'locale / calendar', type: 'string', description: 'Locale and calendar system for display; values remain ISO dates.' },
       { name: 'min / max / unavailable-dates', type: 'string / JSON string[]', description: 'Selection bounds and unavailable dates. Assign isDateUnavailable for a custom predicate.' },
+      { name: 'labels', type: 'Partial<CalendarLabels>', description: 'Texts of multiple mode: number of dates, added, removed, and limit reached. Property only in Web.' },
       { name: 'visible-months / fixed-weeks', type: 'number / boolean', description: 'Number of visible months and optional six-row grids.' },
       { name: 'show-month-and-year-pickers', type: 'boolean', description: 'Show direct month and year navigation controls.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Selected date. Remix: onValueChange.' },
+      { name: 'um-value-change / um-values-change', type: 'CustomEvent<{ value } | { values }>', description: 'Selected date in single mode or sorted ISO list in multiple mode. Adapters: onValueChange / onValuesChange.' },
     ],
     example: `import '@umstack/web'
 
 // <um-calendar label="Travel dates" default-value="2026-09-15" locale="en-US"
-//   show-month-and-year-pickers></um-calendar>`,
+//   show-month-and-year-pickers></um-calendar>
+// <um-calendar label="Workshop dates" selection-mode="multiple"
+//   default-values='["2026-09-15","2026-09-18","2026-09-24"]'></um-calendar>`,
+  },
+  {
+    name: 'MonthPicker', slug: 'month-picker', category: 'Forms', status: 'stable',
+    description: 'Month and year picker grid submitting a plain ISO year-month (YYYY-MM) with keyboard navigation, bounds, and unavailable months.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO year-month (YYYY-MM). Adapters: value / defaultValue.' },
+      { name: 'min / max / unavailable-months', type: 'string / JSON string[]', description: 'Inclusive month bounds (YYYY-MM or YYYY-MM-DD) and unavailable months.' },
+      { name: 'locale / clearable', type: 'string / boolean', description: 'Locale for month names and optional clear action.' },
+      { name: 'today', type: 'string', description: 'Today as YYYY-MM-DD in the time zone of the user. Without it the browser date is used after the page has loaded.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation, validation, reset, and read-only lock.' },
+      { name: 'labels', type: 'Partial<MonthPickerLabels>', description: 'Translated UI names and validation messages.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted when the user picks or clears a month. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-month-picker label="Billing month" name="month" locale="uk-UA"
+//   default-value="2026-09" min="2026-01" max="2027-12" clearable required></um-month-picker>`,
+  },
+  {
+    name: 'WeekPicker', slug: 'week-picker', category: 'Forms', status: 'stable',
+    description: 'ISO 8601 week picker (YYYY-Www) rendered in a calendar grid with one whole week, Monday to Sunday, in each row.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO 8601 week such as 2026-W53 or 2027-W01. Adapters: value / defaultValue.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Display locale, and another first column. A row then shows days of two ISO weeks, and a click picks the week of that day.' },
+      { name: 'today', type: 'string', description: 'Today as YYYY-MM-DD in the time zone of the user. Without it the browser date is used after the page has loaded.' },
+      { name: 'min / max / unavailable-weeks', type: 'string / JSON string[]', description: 'Inclusive bounds (YYYY-Www or YYYY-MM-DD) and unavailable ISO weeks.' },
+      { name: 'name / clearable / required / disabled / readonly', type: 'string / boolean', description: 'Native form submission, validation, clear button, and form reset.' },
+      { name: 'labels', type: 'Partial<WeekPickerLabels>', description: 'Translated headings, week labels, and validation messages.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted with the selected ISO week string. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-week-picker label="Sprint week" name="week" locale="uk-UA"
+//   default-value="2026-W53" clearable required></um-week-picker>`,
+  },
+  {
+    name: 'DurationField', slug: 'duration-field', category: 'Forms', status: 'stable',
+    description: 'Hours and minutes duration field exposing its value in both ISO 8601 (PT1H30M) and total minutes (90).',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Duration as canonical ISO 8601 string such as PT1H30M. Adapters: value / defaultValue.' },
+      { name: 'minutes / default-minutes', type: 'number | null', description: 'Duration in whole minutes, synchronized with the ISO 8601 value.' },
+      { name: 'min / max / step / allow-zero', type: 'string | number / boolean', description: 'Bounds (ISO 8601 or minutes), step of the arrows and buttons in minutes (typed values are not rounded), and zero-duration validation.' },
+      { name: 'name / minutes-name', type: 'string', description: 'Hidden form field names for the ISO 8601 value and total minutes.' },
+      { name: 'variant / color / size / clearable / hide-stepper', type: 'string / boolean', description: 'Field appearance, clear action, and stepper visibility.' },
+      { name: 'um-value-change / um-minutes-change', type: 'CustomEvent<{ value, minutes }>', description: 'Emitted with both ISO 8601 text and whole minutes. Adapters: onValueChange / onMinutesChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-duration-field label="Lesson duration" name="duration" minutes-name="minutes"
+//   default-value="PT1H30M" min="PT15M" max="PT8H" step="15" clearable required></um-duration-field>`,
+  },
+  {
+    name: 'WorkingHours', slug: 'working-hours', category: 'Forms', status: 'stable',
+    description: 'Seven-day working-hours editor with breaks, closed days, copy to other days, overnight shifts past midnight, and overlap errors.',
+    props: [
+      { name: 'value / default-value', type: 'WorkingHoursSchedule', description: 'Seven-day schedule mapping mon..sun to closed flag and start/end shifts. A day that is missing is closed. 00:00 to 00:00 is the whole day.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Weekday names and row ordering.' },
+      { name: 'allow-overnight / max-shifts-per-day', type: 'boolean / number', description: 'Allow shifts running past midnight into the next day (default true) and cap shifts per day.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Submits canonical JSON in native forms and blocks submission on overlap errors.' },
+      { name: 'labels', type: 'Partial<WorkingHoursLabels>', description: 'Translated button, break, overnight, and overlap error texts.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: WorkingHoursSchedule }>', description: 'Emitted whenever shifts, breaks, closed days, or copied days change. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-working-hours label="Clinic hours" name="hours" locale="uk-UA" required></um-working-hours>`,
+  },
+  {
+    name: 'RepeatRule', slug: 'repeat-rule', category: 'Forms', status: 'stable',
+    description: 'Repeat rule editor outputting RFC 5545 RRULE text, a human-readable sentence in the interface language, and the next five dates preview.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'RFC 5545 RRULE string, empty when nothing repeats. Edits FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, and keeps WKST. Any other rule is shown as a custom rule and submitted unchanged until the user picks a frequency.' },
+      { name: 'start-date / preview-count', type: 'string / number', description: 'Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).' },
+      { name: 'min / max / unavailable-dates', type: 'string / JSON string[]', description: 'End-date bounds and unavailable dates flagged in the preview list.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form submission of the RRULE string, validation, and form reset.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-repeat-rule label="Lecture recurrence" name="rrule" locale="uk-UA"
+//   start-date="2026-01-05" default-value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20260630"></um-repeat-rule>`,
   },
   {
     name: 'ColorPicker', slug: 'color-picker', category: 'Forms', status: 'stable',
@@ -1872,6 +1966,229 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
   items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available' }]}
 />`,
   },
+  {
+    name: 'JsonViewer',
+    slug: 'json-viewer',
+    category: 'Data Display',
+    description: 'Collapsible JSON tree viewer with keyboard navigation, Ukrainian-aware search, copy, and cycle-safe untrusted rendering.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'unknown', description: 'Any JavaScript value. Cycles and BigInt are shown safely. Pass a new object when the data changes.' },
+      { name: 'source', type: 'string', description: 'Untrusted JSON text. Numbers and key order stay as written. A mistake shows a message.' },
+      { name: 'default-expand-depth', type: 'number', default: '2', description: 'Initial expansion depth when uncontrolled. Framework adapters: defaultExpandDepth.' },
+      { name: 'expandedPaths / defaultExpandedPaths', type: 'string[]', description: 'Controlled or initial list of expanded JSON paths (e.g. ["$", "$.stats"]).' },
+      { name: 'searchable / copyable / sort-keys', type: 'boolean', default: 'true / true / false', description: 'Toggle search input, Copy JSON button, or alphabetical key sorting. Framework adapters: sortKeys.' },
+      { name: 'root-name / max-nodes', type: 'string / number', default: '— / 10000', description: 'Name of the root entry, and the most entries to show (outer levels first). Framework adapters: rootName, maxNodes.' },
+      { name: 'label', type: 'string', default: "'JSON data'", description: 'Accessible name of the viewer and the tree.' },
+      { name: 'labels', type: 'Partial<JsonViewerLabels>', description: 'Property only. Translations for buttons, counts, errors, and announcements.' },
+      { name: 'um-expanded-paths-change', type: 'CustomEvent<{ expandedPaths: string[] }>', description: 'Dispatched when expanded paths change. Framework adapters: onExpandedPathsChange.' },
+      { name: 'um-copy', type: 'CustomEvent<{ json: string }>', description: 'Dispatched after the JSON was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-json-viewer id="payload" label="API response" default-expand-depth="2"></um-json-viewer>
+// document.querySelector('#payload').value = { service: 'umstack', active: true }`,
+  },
+  {
+    name: 'LogViewer',
+    slug: 'log-viewer',
+    category: 'Data Display',
+    description: 'Streaming log viewer with level filters, highlighted search, expandable details, and follow-the-end tailing.',
+    status: 'stable',
+    props: [
+      { name: 'entries', type: 'LogEntry[]', description: 'Log entries with level, message, and optional id, timestamp, source, and details. An id keeps the row when older entries are removed.' },
+      { name: 'text', type: 'string', description: 'Plain multi-line log text parsed automatically when entries is omitted.' },
+      { name: 'levels / defaultLevels', type: 'LogLevel[]', default: "['debug', 'info', 'warn', 'error']", description: 'Controlled or initial visible log levels.' },
+      { name: 'query / default-query', type: 'string', default: "''", description: 'Controlled or initial search query with Ukrainian-aware matching.' },
+      { name: 'follow / default-follow', type: 'boolean', default: 'true', description: 'Follow new entries. Scrolling up pauses it, and scrolling back to the end continues it.' },
+      { name: 'show-line-numbers / show-timestamps / wrap-lines', type: 'boolean', default: 'true', description: 'Configure line numbers, timestamps, and line wrapping.' },
+      { name: 'labels', type: 'Partial<LogViewerLabels>', description: 'Property only. Translations for levels, controls, and announcements.' },
+      { name: 'um-levels-change / um-query-change / um-follow-change / um-copy', type: 'CustomEvent', description: 'Emitted when the filters or following change, and after copying. Framework adapters: onLevelsChange, onQueryChange, onFollowChange, onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-log-viewer id="logs" label="Server logs"></um-log-viewer>
+// document.querySelector('#logs').entries = [{ level: 'info', message: 'Ready' }]`,
+  },
+  {
+    name: 'CodeBlock',
+    slug: 'code-block',
+    category: 'Data Display',
+    description: 'Syntax-highlighted code block with line numbers, marked lines, safe text-node rendering, and clipboard copy.',
+    status: 'stable',
+    props: [
+      { name: 'code', type: 'string', description: 'Source code, treated as untrusted text. It can also be the text inside the Web Component.' },
+      { name: 'language', type: 'string', default: "'plain'", description: 'Language name or alias (ts, js, json, html, css, py, bash, sql, yaml, md).' },
+      { name: 'title', type: 'string', description: 'Optional filename or heading displayed in the header bar.' },
+      { name: 'show-line-numbers / start-line', type: 'boolean / number', default: 'true / 1', description: 'Line numbers, which are not copied or read aloud, and the first number. Framework adapters: showLineNumbers, startLine.' },
+      { name: 'marked-lines', type: 'number[] | string', description: 'Line numbers to mark, such as [2, 5] or "2, 4-6". Framework adapters: markedLines.' },
+      { name: 'wrap-lines / hide-copy-button', type: 'boolean', default: 'false', description: 'Wrap long lines or hide the copy button.' },
+      { name: 'labels', type: 'Partial<CodeBlockLabels>', description: 'Property only. Translations for copy button, marked line cue, and announcements.' },
+      { name: 'um-copy', type: 'CustomEvent<{ code: string }>', description: 'Emitted after the code was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-code-block title="demo.ts" language="ts" marked-lines="2">
+//   const x = 1
+//   const y = 2
+// </um-code-block>`,
+  },
+  {
+    name: 'MarkdownViewer',
+    slug: 'markdown-viewer',
+    category: 'Data Display',
+    description: 'Markdown viewer for untrusted text, with tables, task lists, and colored code. HTML in the text stays text.',
+    status: 'stable',
+    props: [
+      { name: 'content', type: 'string', description: 'Untrusted Markdown. It follows CommonMark, except that HTML stays text and only http, https, mailto, and tel links work.' },
+      { name: 'heading-offset', type: 'number', default: '0', description: 'Shifts heading levels down (0-5) to preserve page document outline. Framework adapters: headingOffset.' },
+      { name: 'open-links-in-new-tab', type: 'boolean', default: 'false', description: 'Opens external links with target="_blank" and rel="noopener noreferrer".' },
+      { name: 'allow-images / allow-mailto / allow-tel', type: 'boolean', default: 'true', description: 'Control safe http/https/relative images and mailto/tel links; javascript/data URLs are always blocked.' },
+      { name: 'max-length', type: 'number', default: '500000', description: 'Maximum character length parsed before refusing oversized untrusted input.' },
+      { name: 'labels', type: 'Partial<MarkdownViewerLabels>', description: 'Property only. Translations for code copy, external link hint, and limit message.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-markdown-viewer label="Notes" heading-offset="2">
+//   # Hello
+//
+//   Safe **Markdown**.
+// </um-markdown-viewer>`,
+  },
+  {
+    name: 'FormulaViewer',
+    slug: 'formula-viewer',
+    category: 'Data Display',
+    description: 'Shows a documented part of LaTeX math as native MathML, and the source text of everything else.',
+    status: 'stable',
+    props: [
+      { name: 'formula', type: 'string', description: 'Untrusted formula in a part of LaTeX math. A mistake or an unsupported command shows a message and the source text.' },
+      { name: 'display', type: "'block' | 'inline'", default: "'block'", description: 'Block display equation or inline formula inside prose.' },
+      { name: 'label', type: 'string', description: 'Accessible name. The default is a spoken description in English, so set it in other languages.' },
+      { name: 'show-copy-button / show-source-toggle', type: 'boolean', default: 'false', description: 'Show Copy TeX and Show/Hide TeX source buttons in block mode.' },
+      { name: 'max-length', type: 'number', default: '10000', description: 'Maximum characters parsed before reporting an error.' },
+      { name: 'labels', type: 'Partial<FormulaViewerLabels>', description: 'Property only. Translations for controls, errors, and announcements.' },
+      { name: 'um-copy', type: 'CustomEvent<{ formula: string }>', description: 'Emitted after the formula was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-formula-viewer formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" show-copy-button></um-formula-viewer>`,
+  },
+  {
+    name: 'ExpandableText',
+    slug: 'expandable-text',
+    category: 'Data Display',
+    description: 'Long plain text behind a "Show more" button, limited by lines or characters. Find-in-page still finds all of it.',
+    status: 'stable',
+    props: [
+      { name: 'text', type: 'string', description: 'Untrusted plain text. All of it is in the page, also when it is closed.' },
+      { name: 'lines', type: 'number', default: '3', description: 'Number of visible lines when closed.' },
+      { name: 'max-chars', type: 'number', description: 'Limit in characters instead of lines. The cut is at the end of a word. Framework adapters: maxChars.' },
+      { name: 'expanded / default-expanded', type: 'boolean', default: 'false', description: 'Controlled or initial expanded state.' },
+      { name: 'label', type: 'string', description: 'Optional context appended to the toggle button accessible name.' },
+      { name: 'labels', type: 'Partial<ExpandableTextLabels>', description: 'Property only. Custom Show more / Show less button texts.' },
+      { name: 'um-expanded-change', type: 'CustomEvent<{ expanded: boolean }>', description: 'Emitted when toggled. Framework adapters: onExpandedChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-expandable-text lines="2" text="Long announcement text..."></um-expandable-text>`,
+  },
+  {
+    name: 'EventCalendar',
+    slug: 'event-calendar',
+    category: 'Data Display',
+    description: 'Month, week, and day event calendar with overlapping lanes, all-day tracks, overnight splits, DST-aware grids, and keyboard, menu, and drag rescheduling.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Events with id, title, ISO start/end, optional allDay, color, location, and locked flags.' },
+      { name: 'view / default-view', type: "'month' | 'week' | 'day'", default: "'week'", description: 'Active calendar view. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'first-day-of-week / locale / time-zone', type: 'DayOfWeek / string', description: 'Controls week start, formatting locale, and IANA time zone for DST grids.' },
+      { name: 'start-hour / end-hour / step-minutes', type: 'number', default: '0 / 24 / 30', description: 'Visible hour window, which grows for events outside it, and rescheduling step in minutes.' },
+      { name: 'show-week-numbers', type: 'boolean', default: 'false', description: 'Shows ISO 8601 week numbers. Framework adapters: showWeekNumbers.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and rescheduling menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<EventCalendarLabels>', description: 'Localized strings for toolbar buttons, menu actions, and announcements.' },
+      { name: 'um-event-move', type: 'CustomEvent<EventCalendarMoveEvent>', description: 'Requested reschedule from drag, keyboard, or menu. Leave events as they are to refuse it, or call detail.waitUntil(promise) to answer later. Framework adapters: onEventMove, which can return the promise.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-event-calendar label="Faculty calendar" default-view="week" default-date="2026-09-15"></um-event-calendar>`,
+  },
+  {
+    name: 'Timetable',
+    slug: 'timetable',
+    category: 'Data Display',
+    description: 'Lesson timetable grid by days, lesson numbers, and rooms with room filtering, conflict detection, and keyboard, menu, and drag moves.',
+    status: 'stable',
+    props: [
+      { name: 'days / periods / entries', type: 'TimetableDay[] / TimetablePeriod[] / TimetableEntry[]', description: 'Column days, numbered lesson rows with time ranges, and scheduled lessons.' },
+      { name: 'room / default-room', type: 'string', description: 'Selected room filter; empty string shows all rooms. Framework adapters: room / defaultRoom.' },
+      { name: 'hide-room-filter', type: 'boolean', default: 'false', description: 'Hides the native room filter select. Framework adapters: hideRoomFilter.' },
+      { name: 'week / default-week / hide-week-filter', type: "'' | 'odd' | 'even'", description: 'Week filter, shown when an entry has a week. Framework adapters: week / defaultWeek / hideWeekFilter / onWeekChange.' },
+      { name: 'layout', type: "'auto' | 'table' | 'list'", default: "'auto'", description: 'A table, or a list by day where the table does not fit.' },
+      { name: 'today', type: 'string', description: 'The id of the day that is marked as today.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and action menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<TimetableLabels>', description: 'Localized strings for headers, filters, conflict badges, and announcements.' },
+      { name: 'um-entry-move', type: 'CustomEvent<TimetableMoveEvent>', description: 'Requested cell change from drag, keyboard, or menu. Framework adapters: onEntryMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-timetable label="Group CS-21 timetable"></um-timetable>`,
+  },
+  {
+    name: 'AgendaList',
+    slug: 'agenda-list',
+    category: 'Data Display',
+    description: 'Chronological agenda list grouped by day with all-day events first, overnight continuation notices, keyboard navigation, and optional day-shift actions.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Schedule events grouped chronologically by calendar day.' },
+      { name: 'start-date / end-date / show-empty-days', type: 'string / boolean', description: 'Optional visible date window and toggle to render days with no events.' },
+      { name: 'today / locale / time-zone', type: 'string', description: 'Reference date for the Today badge, formatting locale, and IANA time zone.' },
+      { name: 'heading-level', type: 'number', default: '3', description: 'ARIA heading level for day headers (2 to 6). Framework adapters: headingLevel.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides day-shift action buttons. Framework adapters: readOnly.' },
+      { name: 'um-event-move', type: 'CustomEvent<AgendaListMoveEvent>', description: 'Dispatched when shifting an event to the previous or next day. Framework adapters: onEventMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-agenda-list label="Upcoming agenda" today="2026-09-15"></um-agenda-list>`,
+  },
+  {
+    name: 'GanttChart',
+    slug: 'gantt-chart',
+    category: 'Data Display',
+    description: 'Project and course Gantt chart with date bars, milestones, progress, dependency links, conflict warnings, and keyboard, menu, and drag date adjustments.',
+    status: 'stable',
+    props: [
+      { name: 'tasks / links', type: 'GanttTask[] / GanttLink[]', description: 'Tasks with start/end ISO dates, progress, milestone flag, and dependency links.' },
+      { name: 'scale / default-scale', type: "'day' | 'week' | 'month'", default: "'day'", description: 'Timeline granularity. Framework adapters: scale / defaultScale.' },
+      { name: 'today / locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Today marker line date, formatting locale, and week start.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides keyboard handles, resize edges, and date menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<GanttChartLabels>', description: 'Localized strings for columns, scales, dependency notices, and announcements.' },
+      { name: 'um-task-change', type: 'CustomEvent<GanttTaskChangeEvent>', description: 'Requested start/end update from drag, keyboard, or menu. Framework adapters: onTaskChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-gantt-chart label="Course launch plan" today="2026-09-08"></um-gantt-chart>`,
+  },
+  {
+    name: 'ResourcePlanner',
+    slug: 'resource-planner',
+    category: 'Data Display',
+    description: 'Room and people resource planner with one row per resource, day and week timelines, double-booking conflict lanes, and keyboard, menu, and drag reassignment.',
+    status: 'stable',
+    props: [
+      { name: 'resources / allocations', type: 'PlannerResource[] / ResourceAllocation[]', description: 'Resource rows (rooms, people, equipment) and scheduled allocations assigned by resourceId.' },
+      { name: 'view / default-view', type: "'day' | 'week'", default: "'day'", description: 'Timeline mode. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'group / default-group', type: 'string', description: 'Selected resource group filter. Framework adapters: group / defaultGroup.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and reassignment menus. Framework adapters: readOnly.' },
+      { name: 'um-allocation-move', type: 'CustomEvent<ResourceAllocationMoveEvent>', description: 'Requested resource or time change from drag, keyboard, or menu. Framework adapters: onAllocationMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-resource-planner label="Room and faculty planner" default-view="day" default-date="2026-09-15"></um-resource-planner>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
@@ -3126,6 +3443,125 @@ readonly registrationForm = form(this.model, (schema) => {
   <um-select name="faculty" label="Faculty" value="cs" options='[{"value":"cs","label":"CS"}]'></um-select>
   <um-button type="submit" name="intent" value="save">Save</um-button>
 </form>`,
+  },
+
+  // ── Screens ──────────────────────────────────────────────
+  {
+    name: 'Sign-in Screens',
+    slug: 'screen-auth',
+    category: 'Screens',
+    description: 'Sign-in, sign-up, new password, and code check in one flow, with errors next to the fields they belong to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuthScreen } from './screens/auth/web-auth'\n\nmountAuthScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'List with Filters',
+    slug: 'screen-list',
+    category: 'Screens',
+    description: 'Course list with search, two filters, a table, pages, and a way out when nothing matches.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountListScreen } from './screens/list/web-list'\n\nmountListScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Detail Page',
+    slug: 'screen-detail',
+    category: 'Screens',
+    description: 'One course with its status, actions, and tabs for facts, history, and notes.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDetailScreen } from './screens/detail/web-detail'\n\nmountDetailScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Settings',
+    slug: 'screen-settings',
+    category: 'Screens',
+    description: 'Settings in sections, with checks, a mark for unsaved changes, and a way to discard them.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountSettingsScreen } from './screens/settings/web-settings'\n\nmountSettingsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Members and Invitations',
+    slug: 'screen-members',
+    category: 'Screens',
+    description: 'People with their roles, invitations by email, and undo for everything that was removed.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountMembersScreen } from './screens/members/web-members'\n\nmountMembersScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Approval Inbox',
+    slug: 'screen-approvals',
+    category: 'Screens',
+    description: 'Requests to approve, return, or reject, with a note and a move to the next one after each decision.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountApprovalsScreen } from './screens/approvals/web-approvals'\n\nmountApprovalsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Dashboard',
+    slug: 'screen-dashboard',
+    category: 'Screens',
+    description: 'Numbers with their change and three charts for a week, a month, or a year.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDashboardScreen } from './screens/dashboard/web-dashboard'\n\nmountDashboardScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Chat with Sources',
+    slug: 'screen-chat',
+    category: 'Screens',
+    description: 'Questions to an assistant, answers with links to their sources, and another try when an answer does not arrive.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountChatScreen } from './screens/chat/web-chat'\n\nmountChatScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'File Manager',
+    slug: 'screen-files',
+    category: 'Screens',
+    description: 'Folder tree, upload of several files, search, and details of the chosen file.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountFilesScreen } from './screens/files/web-files'\n\nmountFilesScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Notification Settings',
+    slug: 'screen-notifications',
+    category: 'Screens',
+    description: 'A switch for each topic and channel, a pause for everything, quiet hours, and a digest.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountNotificationsScreen } from './screens/notifications/web-notifications'\n\nmountNotificationsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Audit Log',
+    slug: 'screen-audit-log',
+    category: 'Screens',
+    description: 'Events with search and filters, and export of the shown events to CSV for Excel or to JSON.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuditLogScreen } from './screens/audit-log/web-audit-log'\n\nmountAuditLogScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Printable Report',
+    slug: 'screen-report',
+    category: 'Screens',
+    description: 'Report with totals, a chart, and a table that keeps its header on every printed page.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountReportScreen } from './screens/report/web-report'\n\nmountReportScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'First Steps',
+    slug: 'screen-onboarding',
+    category: 'Screens',
+    description: 'Checklist for a new user with progress, the next step, and steps that can be skipped and returned to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountOnboardingScreen } from './screens/onboarding/web-onboarding'\n\nmountOnboardingScreen(document.querySelector('main')!, { locale: 'en' })`,
   },
 ]
 
