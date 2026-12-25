@@ -12,6 +12,7 @@ export function injectServerView(): (root: HTMLElement, create: () => { server()
     if (!onServer) return
     const { attributes, html } = create().server()
     for (const [name, value] of Object.entries(attributes)) root.setAttribute(name, value)
+    // csp: runs on a server only, and viewToHtml() escaped every value.
     root.innerHTML = html
   }
 }
