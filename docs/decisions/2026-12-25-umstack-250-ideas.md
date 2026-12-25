@@ -11,7 +11,8 @@ decisions of the owner.
 
 Agents on Gemini 4 Neon write the groups, as [AGENTS.md](../../AGENTS.md) asks. After a group is finished, a
 Claude Opus agent reviews its branch and fixes what it finds, before the group is combined. The owner asked for this on
-25 December: "Run opus review and fix when neon finish".
+25 December: "Run opus review and fix when neon finish". If the Gemini
+limit runs out, Claude Opus builds the rest ("If you run out of neon - run opus for umstack").
 
 ## Groups and owners of shared helpers
 
