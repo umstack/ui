@@ -1,18 +1,156 @@
 import { createPasswordRules } from '@umstack/core'
 import type {
+  AddressFieldLabels,
+  CascadingSelectLabels,
   CascadingSelectLevel,
   ChoiceCardOption,
+  ChoiceCardsLabels,
+  ConsentFieldLabels,
+  PasswordFieldLabels,
+  RatingLabels,
   RepeatableField,
+  RepeatableRowsLabels,
+  SlugFieldLabels,
+  SurveyGridLabels,
   SurveyQuestion,
   SurveyScaleOption,
+  TagInputLabels,
+  UkrainianNameFieldLabels,
+  UnitFieldLabels,
   UnitOption,
 } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+
+/** Every built-in text of the 12 fields in Ukrainian. An application passes the ones it needs as `labels`. */
+const ukLabels = {
+  tagInput: {
+    list: 'Додані адреси',
+    remove: 'Вилучити {value}',
+    required: 'Додайте хоча б одну адресу.',
+    invalid: '«{value}» не підходить.',
+    invalidEmail: '«{value}» — не адреса e-mail.',
+    invalidUrl: '«{value}» — не вебадреса.',
+    duplicate: '«{value}» уже додано.',
+    maxTags: 'Можна додати не більше ніж {max}.',
+    added: 'Додано {value}.',
+    addedMany: 'Додано: {count}.',
+    removed: 'Вилучено {value}.',
+    pasteSummary: 'Додано: {added}. Пропущено: {skipped}.',
+    skippedDuplicates: 'повтори — {count} ({values})',
+    skippedInvalid: 'з помилкою — {count} ({values})',
+    skippedLimit: 'понад ліміт — {count} ({values})',
+  } satisfies Partial<TagInputLabels>,
+  repeatableRows: {
+    rowLabel: 'Учасник {index}',
+    add: 'Додати учасника',
+    duplicateText: 'Копіювати',
+    duplicate: 'Копіювати рядок {index}',
+    removeText: 'Вилучити',
+    remove: 'Вилучити рядок {index}',
+    moveUp: 'Перемістити рядок {index} вище',
+    moveDown: 'Перемістити рядок {index} нижче',
+    empty: 'Поки що нікого немає.',
+    fieldRequired: 'Заповніть поле «{label}».',
+    choose: 'Оберіть…',
+    required: 'Додайте хоча б одного учасника.',
+    minRows: 'Найменша кількість рядків: {min}.',
+    maxRows: 'Найбільша кількість рядків: {max}.',
+    added: 'Додано рядок {index} з {total}.',
+    duplicated: 'Рядок {from} скопійовано в рядок {to}.',
+    removed: 'Рядок {index} вилучено.',
+    moved: 'Рядок {from} тепер на місці {to} з {total}.',
+  } satisfies Partial<RepeatableRowsLabels>,
+  cascadingSelect: {
+    placeholder: '{label}: оберіть',
+    loading: '{label}: завантаження…',
+    loadError: '{label}: не вдалося завантажити.',
+    retry: '{label}: спробувати ще раз',
+    empty: '{label}: немає варіантів.',
+    loaded: '{label}: доступно варіантів — {count}.',
+    required: 'Оберіть значення на кожному рівні.',
+    removed: '{label}: збереженого варіанта вже немає. Оберіть інший.',
+  } satisfies Partial<CascadingSelectLabels>,
+  passwordField: {
+    show: 'Показати пароль',
+    hide: 'Сховати пароль',
+    shownStatus: 'Пароль видно.',
+    hiddenStatus: 'Пароль сховано.',
+    rulesHeading: 'Вимоги до пароля',
+    ruleMet: 'Виконано',
+    ruleUnmet: 'Не виконано',
+    required: 'Введіть пароль.',
+    rulesIncomplete: 'Пароль відповідає не всім вимогам.',
+    tooShort: 'Найменша кількість символів: {min}.',
+    tooLong: 'Найбільша кількість символів: {max}.',
+  } satisfies Partial<PasswordFieldLabels>,
+  choiceCards: {
+    required: 'Оберіть хоча б один варіант.',
+    selected: 'Обрано: {title}.',
+    deselected: 'Вибір знято: {title}.',
+  } satisfies Partial<ChoiceCardsLabels>,
+  surveyGrid: {
+    questionColumn: 'Запитання',
+    required: 'Дайте відповідь на кожне запитання. Залишилися: {questions}.',
+    answered: '{question}: {choice}.',
+  } satisfies Partial<SurveyGridLabels>,
+  rating: {
+    item: '{value} з {max}',
+    itemSingular: '1 з {max}',
+    clear: 'Скасувати оцінку',
+    required: 'Поставте оцінку.',
+    selected: 'Оцінка: {value} з {max}.',
+    cleared: 'Оцінку скасовано.',
+  } satisfies Partial<RatingLabels>,
+  unitField: {
+    unit: 'Одиниця',
+    required: 'Введіть значення.',
+    invalid: 'Введіть число.',
+    negative: 'Число не може бути від’ємним.',
+    min: 'Найменше значення: {min}.',
+    max: 'Найбільше значення: {max}.',
+    step: 'Число має ділитися на {step}.',
+  } satisfies Partial<UnitFieldLabels>,
+  ukrainianNameField: {
+    surname: 'Прізвище',
+    firstName: 'Ім’я',
+    patronymic: 'По батькові',
+    patronymicHint: 'Необов’язково',
+    required: 'Введіть прізвище та ім’я.',
+    pastedFullName: 'Повне ім’я розділено на частини. Перевірте кожну.',
+    undoPaste: 'Повернути як було',
+    pasteUndone: 'Текст знову в одному полі.',
+  } satisfies Partial<UkrainianNameFieldLabels>,
+  addressField: {
+    region: 'Область',
+    city: 'Місто або село',
+    street: 'Вулиця',
+    building: 'Будинок, квартира',
+    postcode: 'Поштовий індекс',
+    required: 'Заповніть усі обов’язкові поля адреси.',
+    invalidPostcode: 'Введіть індекс із 5 цифр.',
+    otherPostcode: 'Перевірте поштовий індекс.',
+  } satisfies Partial<AddressFieldLabels>,
+  consentField: {
+    versionPrefix: 'Версія',
+    required: 'Щоб продовжити, потрібна ваша згода.',
+    textUpdated: 'Текст згоди змінився. Прочитайте його та погодьтеся ще раз.',
+  } satisfies Partial<ConsentFieldLabels>,
+  slugField: {
+    followTitle: 'Брати з назви',
+    followingStatus: 'Вебадреса знову змінюється разом із назвою.',
+    required: 'Введіть вебадресу.',
+    invalid: 'Лише малі латинські літери, цифри та дефіси.',
+    tooLong: 'Найбільша кількість символів: {max}.',
+    titleUnusable: 'З цієї назви не можна скласти адресу. Введіть її латинськими літерами.',
+  } satisfies Partial<SlugFieldLabels>,
+}
 
 export function formBasicsTexts() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
+  const labels: Partial<typeof ukLabels> = uk ? ukLabels : {}
   return {
     uk,
+    labels,
     submit: uk ? 'Надіслати' : 'Submit',
     reset: uk ? 'Скинути' : 'Reset',
     submitted: uk ? 'Надіслано' : 'Submitted',
@@ -37,14 +175,15 @@ export function formBasicsTexts() {
       { name: 'name', label: 'Name', placeholder: 'Olena Koval', required: true },
       { name: 'role', label: 'Role', type: 'select', defaultValue: 'member', options: [{ value: 'lead', label: 'Lead' }, { value: 'member', label: 'Member' }] },
     ]) as RepeatableField[],
+    rowsDefault: [{ name: uk ? 'Олена Коваль' : 'Olena Koval', role: 'lead' }],
 
     cascadeLabel: uk ? 'Навчальний підрозділ' : 'Academic unit',
-    cascadeDesc: uk ? 'Оберіть факультет, кафедру та групу. Пізні відповіді попереднього вибору ігноруються.' : 'Choose faculty, department, and group. Late responses from earlier picks are ignored.',
+    cascadeDesc: uk ? 'Оберіть факультет, кафедру та групу. Запізнілі відповіді для попереднього вибору не враховуються.' : 'Choose faculty, department, and group. Late responses from earlier picks are ignored.',
 
     passwordLabel: uk ? 'Новий пароль' : 'New password',
     passwordDesc: uk ? 'Вставка з менеджера паролів завжди дозволена.' : 'Pasting from a password manager is always allowed.',
     passwordRules: uk ? [
-      { id: 'min-length', label: 'Щонайменше 12 символів', test: (v: string) => [...v].length >= 12 },
+      { id: 'min-length', label: 'Щонайменше 12 символів', test: (v: string) => [...v.normalize('NFC')].length >= 12 },
       { id: 'edge-spaces', label: 'Без пробілів на початку або в кінці', test: (v: string) => v.length > 0 && v === v.trim() },
     ] : createPasswordRules({ minLength: 12, disallowEdgeSpaces: true }),
 
@@ -82,35 +221,20 @@ export function formBasicsTexts() {
     ratingLabel: uk ? 'Оцінка лекції' : 'Lecture rating',
     ratingNumberLabel: uk ? 'Шкала від 1 до 10' : 'Scale from 1 to 10',
 
-    unitLabel: uk ? 'Об’єм або вага посилки' : 'Package measurement',
+    unitLabel: uk ? 'Вага або об’єм посилки' : 'Package weight or volume',
     unitFixedLabel: uk ? 'Площа аудиторії' : 'Room area',
     units: (uk ? [
       { value: 'kg', symbol: 'кг', label: 'кілограмів' },
-      { value: 'm2', symbol: 'м²', label: 'квадратних метрів' },
       { value: 'l', symbol: 'л', label: 'літрів' },
     ] : [
       { value: 'kg', symbol: 'kg', label: 'kilograms' },
-      { value: 'm2', symbol: 'm²', label: 'square metres' },
       { value: 'l', symbol: 'L', label: 'litres' },
     ]) as UnitOption[],
 
     ukNameLabel: uk ? 'ПІБ студента' : 'Student full name',
     ukNameDesc: uk ? 'Вставте повне ПІБ в одне поле — воно розділиться на частини. По батькові необов’язкове.' : 'Paste a full name into any input to split it into parts. Patronymic is optional.',
-    ukNameLabels: uk ? {
-      surname: 'Прізвище',
-      firstName: 'Ім’я',
-      patronymic: 'По батькові',
-      patronymicHint: 'Необов’язково',
-    } : undefined,
 
     addressLabel: uk ? 'Поштова адреса' : 'Postal address',
-    addressLabels: uk ? {
-      region: 'Область',
-      city: 'Місто / населений пункт',
-      street: 'Вулиця',
-      building: 'Будинок / квартира',
-      postcode: 'Поштовий індекс',
-    } : undefined,
 
     consentText: uk
       ? 'Я погоджуюся на обробку персональних даних для зарахування на курс.'

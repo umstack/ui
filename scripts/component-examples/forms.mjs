@@ -221,7 +221,7 @@ export const examples = [
   },
   {
     components: ['repeatable-rows'],
-    notes: 'Define row fields once and set minRows and maxRows for group bounds. Row actions manage focus and announce changes, while field names stay indexed in visual order (e.g. team[0].name).',
+    notes: 'Define row fields once and set minRows and maxRows for group bounds. Row actions manage focus and announce changes, while field names stay indexed in visual order (e.g. team[0].name). For your own controls, use renderRow in React, Remix, Solid, and Web, the row slot in Vue, the renderRow snippet in Svelte, or <ng-template #row let-row> in Angular, and spread repeatableControl(row, name) from @umstack/core on each input, select, or textarea. Copying, moving, and reset then keep its value.',
     markup: `<RepeatableRows label="Team members" name="team" minRows={1} maxRows={4}
   fields={[{ name: 'name', label: 'Name', required: true }]}></RepeatableRows>`,
     variants: {
@@ -231,7 +231,7 @@ export const examples = [
   },
   {
     components: ['cascading-select'],
-    notes: 'Provide ordered levels (such as faculty, department, group) with static children or async loadOptions. Earlier requests are aborted and late answers are ignored whenever an upper level changes.',
+    notes: 'Provide ordered levels (such as faculty, department, group) with static children or async loadOptions. Earlier requests are aborted and late answers are ignored whenever an upper level changes. A saved child that the parent no longer offers is cleared with a message instead of being submitted.',
     markup: `<CascadingSelect label="Academic unit"
   levels={[{ id: 'faculty', label: 'Faculty', options: [{ value: 'science', label: 'Science' }] }, { id: 'department', label: 'Department' }]} required></CascadingSelect>`,
     variants: {
@@ -241,7 +241,7 @@ export const examples = [
   },
   {
     components: ['password-field'],
-    notes: 'Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels.',
+    notes: 'Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels. Length counts Unicode characters after NFC, so ї and a simple emoji count once. In Web Components, set the value property, never an attribute; um-value-change carries no password, so read value from the element.',
     markup: '<PasswordField label="New password" name="password" purpose="new-password" minLength={12} required></PasswordField>',
   },
   {
@@ -273,27 +273,27 @@ export const examples = [
   },
   {
     components: ['unit-field'],
-    notes: 'Use a fixed unitSymbol/unitLabel or a selectable units list (kg, m², litres). The spoken unit name is linked via aria-describedby so screen readers read it with the value.',
+    notes: 'Use a fixed unitSymbol/unitLabel or a selectable units list (kg, m², litres). The spoken unit name is linked via aria-describedby so screen readers read it with the value. The number is submitted as an exact decimal string with a dot. Changing the unit keeps the number and does not convert it. Set locale when the page language differs from the browser language: it decides whether 1,234 is a decimal or a grouped number.',
     markup: '<UnitField label="Room area" name="area" unitName="areaUnit" unit="m2" unitSymbol="m²" unitLabel="square metres" required></UnitField>',
   },
   {
     components: ['ukrainian-name-field'],
-    notes: 'Uses standard family-name, given-name, and additional-name autocomplete tokens. Patronymic is optional by default, and pasting a full name splits it into parts automatically.',
+    notes: 'Uses standard family-name, given-name, and additional-name autocomplete tokens. The patronymic is always optional, because some people have none. Pasting a full name into an empty group splits it, says so, and offers undo; other fields that already have text are never overwritten.',
     markup: '<UkrainianNameField label="Student full name" name="student" required></UkrainianNameField>',
   },
   {
     components: ['address-field'],
-    notes: 'Uses address-level1, address-level2, address-line1, address-line2, and postal-code autocomplete tokens, with configurable postcode validation.',
+    notes: 'Uses address-level1, address-level2, address-line1, address-line2, and postal-code autocomplete tokens. It needs no map service. The postcode must have five digits unless you pass postcodePattern for other countries; the pattern is matched against the whole postcode of up to 12 characters.',
     markup: '<AddressField label="Postal address" name="address" required></AddressField>',
   },
   {
     components: ['consent-field'],
-    notes: 'Never ticked in advance. Submits the consent version and SHA-256 hash of the displayed text only when agreed, and automatically unticks if the text or version changes.',
+    notes: 'Never ticked in advance. Submits the consent version and SHA-256 hash of the displayed text only when agreed, and automatically unticks if the text or version changes. The hash covers the text prop exactly, encoded as UTF-8; store the text on the server under its version, and compare the hash there, because a browser can send any value.',
     markup: '<ConsentField name="consent" version="2026-09-v1" text="I agree to the data processing policy."></ConsentField>',
   },
   {
     components: ['slug-field'],
-    notes: 'Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again.',
+    notes: 'Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again. A saved address passed as value or defaultValue never changes by itself.',
     markup: '<SlugField label="Course address" name="slug" prefix="https://courses.edu.ua/" source="Вступ до алгебри" required></SlugField>',
   },
 ]

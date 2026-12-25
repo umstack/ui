@@ -23,7 +23,7 @@ export function SolidFormBasicsDemo(props: { kind: FormBasicsSlug }) {
 
   return (
     <form
-      style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem"
+      class="fb-demo-stack"
       onSubmit={event => {
         event.preventDefault()
         const summary = [...new FormData(event.currentTarget).entries()]
@@ -38,58 +38,57 @@ export function SolidFormBasicsDemo(props: { kind: FormBasicsSlug }) {
     >
       <Switch>
         <Match when={props.kind === 'tag-input'}>
-          <TagInput name="emails" type="email" label={`Solid: ${t.tagLabel}`} description={t.tagDesc} placeholder={t.tagPlaceholder} defaultValue={['anna@edu.ua']} required />
+          <TagInput labels={t.labels.tagInput} name="emails" type="email" label={`Solid: ${t.tagLabel}`} description={t.tagDesc} placeholder={t.tagPlaceholder} defaultValue={['anna@edu.ua']} required />
         </Match>
         <Match when={props.kind === 'repeatable-rows'}>
-          <RepeatableRows name="team" label={`Solid: ${t.rowsLabel}`} description={t.rowsDesc} fields={t.rowsFields} minRows={1} maxRows={4} defaultValue={[{ name: 'Олена Коваль', role: 'lead' }]} required />
+          <RepeatableRows labels={t.labels.repeatableRows} name="team" label={`Solid: ${t.rowsLabel}`} description={t.rowsDesc} fields={t.rowsFields} minRows={1} maxRows={4} defaultValue={t.rowsDefault} required />
         </Match>
         <Match when={props.kind === 'cascading-select'}>
-          <CascadingSelect label={`Solid: ${t.cascadeLabel}`} description={t.cascadeDesc} levels={levels} required />
+          <CascadingSelect labels={t.labels.cascadingSelect} label={`Solid: ${t.cascadeLabel}`} description={t.cascadeDesc} levels={levels} required />
         </Match>
         <Match when={props.kind === 'password-field'}>
-          <PasswordField name="password" label={`Solid: ${t.passwordLabel}`} description={t.passwordDesc} purpose="new-password" rules={t.passwordRules} required />
+          <PasswordField labels={t.labels.passwordField} name="password" label={`Solid: ${t.passwordLabel}`} description={t.passwordDesc} purpose="new-password" rules={t.passwordRules} required />
         </Match>
         <Match when={props.kind === 'choice-cards'}>
-          <ChoiceCards name="format" label={`Solid: ${t.choiceLabel}`} options={t.choiceOptions} defaultValue={['online']} required />
+          <ChoiceCards labels={t.labels.choiceCards} name="format" label={`Solid: ${t.choiceLabel}`} options={t.choiceOptions} defaultValue={['online']} required />
         </Match>
         <Match when={props.kind === 'survey-grid'}>
-          <SurveyGrid name="survey" label={`Solid: ${t.surveyLabel}`} questions={t.surveyQuestions} scale={t.surveyScale} required />
+          <SurveyGrid labels={t.labels.surveyGrid} name="survey" label={`Solid: ${t.surveyLabel}`} questions={t.surveyQuestions} scale={t.surveyScale} required />
         </Match>
         <Match when={props.kind === 'rating'}>
-          <Rating name="score" label={`Solid: ${t.ratingLabel}`} max={5} allowClear defaultValue={4} required />
+          <Rating labels={t.labels.rating} name="score" label={`Solid: ${t.ratingLabel}`} max={5} allowClear defaultValue={4} required />
         </Match>
         <Match when={props.kind === 'unit-field'}>
-          <UnitField name="qty" unitName="unit" label={`Solid: ${t.unitLabel}`} units={t.units} defaultValue="12.5" defaultUnit="kg" required />
+          <UnitField labels={t.labels.unitField} name="qty" unitName="unit" label={`Solid: ${t.unitLabel}`} units={t.units} defaultValue="12.5" defaultUnit="kg" required />
         </Match>
         <Match when={props.kind === 'ukrainian-name-field'}>
-          <UkrainianNameField name="student" label={`Solid: ${t.ukNameLabel}`} description={t.ukNameDesc} labels={t.ukNameLabels} required />
+          <UkrainianNameField labels={t.labels.ukrainianNameField} name="student" label={`Solid: ${t.ukNameLabel}`} description={t.ukNameDesc} required />
         </Match>
         <Match when={props.kind === 'address-field'}>
-          <AddressField name="address" label={`Solid: ${t.addressLabel}`} labels={t.addressLabels} required />
+          <AddressField labels={t.labels.addressField} name="address" label={`Solid: ${t.addressLabel}`} required />
         </Match>
         <Match when={props.kind === 'consent-field'}>
-          <ConsentField name="consent" text={t.consentText} version={t.consentVersion} />
+          <ConsentField labels={t.labels.consentField} name="consent" text={t.consentText} version={t.consentVersion} />
         </Match>
         <Match when={props.kind === 'slug-field'}>
-          <div style="display:grid;gap:0.5rem">
-            <label style="display:grid;gap:0.25rem;font-size:0.875rem">
+          <div class="fb-demo-stack">
+            <label class="fb-demo-title">
               <span>{t.slugTitleLabel}</span>
               <input
                 type="text"
                 value={slugTitle()}
                 onInput={e => setSlugTitle(e.currentTarget.value)}
-                style="padding:0.5rem;border-radius:0.5rem;border:1px solid var(--um-default-300)"
               />
             </label>
-            <SlugField name="slug" label={`Solid: ${t.slugLabel}`} prefix="https://courses.edu.ua/" source={slugTitle()} required />
+            <SlugField labels={t.labels.slugField} name="slug" label={`Solid: ${t.slugLabel}`} prefix="https://courses.edu.ua/" source={slugTitle()} required />
           </div>
         </Match>
       </Switch>
-      <div style="display:flex;gap:0.5rem">
+      <div class="fb-demo-actions">
         <button type="submit">{t.submit}</button>
         <button type="reset">{t.reset}</button>
       </div>
-      <p role="status" style="margin:0">{status()}</p>
+      <p class="fb-demo-note" role="status">{status()}</p>
     </form>
   )
 }

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Define row fields once and set minRows and maxRows for group bounds. Row actions manage focus and announce changes, while field names stay indexed in visual order (e.g. team[0].name).
+Define row fields once and set minRows and maxRows for group bounds. Row actions manage focus and announce changes, while field names stay indexed in visual order (e.g. team[0].name). For your own controls, use renderRow in React, Remix, Solid, and Web, the row slot in Vue, the renderRow snippet in Svelte, or <ng-template #row let-row> in Angular, and spread repeatableControl(row, name) from @umstack/core on each input, select, or textarea. Copying, moving, and reset then keep its value.
 
 ## Web Components
 

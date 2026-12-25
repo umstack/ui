@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Never ticked in advance. Submits the consent version and SHA-256 hash of the displayed text only when agreed, and automatically unticks if the text or version changes.
+Never ticked in advance. Submits the consent version and SHA-256 hash of the displayed text only when agreed, and automatically unticks if the text or version changes. The hash covers the text prop exactly, encoded as UTF-8; store the text on the server under its version, and compare the hash there, because a browser can send any value.
 
 ## Web Components
 

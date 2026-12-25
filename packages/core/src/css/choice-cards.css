@@ -51,7 +51,7 @@
     background-color: var(--um-content1);
     color: var(--um-foreground);
     cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    transition: border-color var(--um-motion-fast) ease, background-color var(--um-motion-fast) ease, box-shadow var(--um-motion-fast) ease;
 
     &:hover:not([data-disabled="true"]) {
       border-color: var(--um-default-400);

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again.
+Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again. A saved address passed as value or defaultValue never changes by itself.
 
 ## Web Components
 

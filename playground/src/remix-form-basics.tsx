@@ -29,7 +29,7 @@ function RemixFormBasicsDemo(handle: Handle<{ kind: FormBasicsSlug }>) {
     const { kind } = handle.props
     return (
       <form
-        style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '34rem' }}
+        class="fb-demo-stack"
         mix={[
           on('submit', event => {
             event.preventDefault()
@@ -47,57 +47,56 @@ function RemixFormBasicsDemo(handle: Handle<{ kind: FormBasicsSlug }>) {
         ]}
       >
         {kind === 'tag-input' && (
-          <TagInput name="emails" type="email" label={`Remix: ${texts.tagLabel}`} description={texts.tagDesc} placeholder={texts.tagPlaceholder} defaultValue={['anna@edu.ua']} required />
+          <TagInput labels={texts.labels.tagInput} name="emails" type="email" label={`Remix: ${texts.tagLabel}`} description={texts.tagDesc} placeholder={texts.tagPlaceholder} defaultValue={['anna@edu.ua']} required />
         )}
         {kind === 'repeatable-rows' && (
-          <RepeatableRows name="team" label={`Remix: ${texts.rowsLabel}`} description={texts.rowsDesc} fields={texts.rowsFields} minRows={1} maxRows={4} defaultValue={[{ name: 'Олена Коваль', role: 'lead' }]} required />
+          <RepeatableRows labels={texts.labels.repeatableRows} name="team" label={`Remix: ${texts.rowsLabel}`} description={texts.rowsDesc} fields={texts.rowsFields} minRows={1} maxRows={4} defaultValue={texts.rowsDefault} required />
         )}
         {kind === 'cascading-select' && (
-          <CascadingSelect label={`Remix: ${texts.cascadeLabel}`} description={texts.cascadeDesc} levels={levels} required />
+          <CascadingSelect labels={texts.labels.cascadingSelect} label={`Remix: ${texts.cascadeLabel}`} description={texts.cascadeDesc} levels={levels} required />
         )}
         {kind === 'password-field' && (
-          <PasswordField name="password" label={`Remix: ${texts.passwordLabel}`} description={texts.passwordDesc} purpose="new-password" rules={texts.passwordRules} required />
+          <PasswordField labels={texts.labels.passwordField} name="password" label={`Remix: ${texts.passwordLabel}`} description={texts.passwordDesc} purpose="new-password" rules={texts.passwordRules} required />
         )}
         {kind === 'choice-cards' && (
-          <ChoiceCards name="format" label={`Remix: ${texts.choiceLabel}`} options={texts.choiceOptions} defaultValue={['online']} required />
+          <ChoiceCards labels={texts.labels.choiceCards} name="format" label={`Remix: ${texts.choiceLabel}`} options={texts.choiceOptions} defaultValue={['online']} required />
         )}
         {kind === 'survey-grid' && (
-          <SurveyGrid name="survey" label={`Remix: ${texts.surveyLabel}`} questions={texts.surveyQuestions} scale={texts.surveyScale} required />
+          <SurveyGrid labels={texts.labels.surveyGrid} name="survey" label={`Remix: ${texts.surveyLabel}`} questions={texts.surveyQuestions} scale={texts.surveyScale} required />
         )}
         {kind === 'rating' && (
-          <Rating name="score" label={`Remix: ${texts.ratingLabel}`} max={5} allowClear defaultValue={4} required />
+          <Rating labels={texts.labels.rating} name="score" label={`Remix: ${texts.ratingLabel}`} max={5} allowClear defaultValue={4} required />
         )}
         {kind === 'unit-field' && (
-          <UnitField name="qty" unitName="unit" label={`Remix: ${texts.unitLabel}`} units={texts.units} defaultValue="12.5" defaultUnit="kg" required />
+          <UnitField labels={texts.labels.unitField} name="qty" unitName="unit" label={`Remix: ${texts.unitLabel}`} units={texts.units} defaultValue="12.5" defaultUnit="kg" required />
         )}
         {kind === 'ukrainian-name-field' && (
-          <UkrainianNameField name="student" label={`Remix: ${texts.ukNameLabel}`} description={texts.ukNameDesc} labels={texts.ukNameLabels} required />
+          <UkrainianNameField labels={texts.labels.ukrainianNameField} name="student" label={`Remix: ${texts.ukNameLabel}`} description={texts.ukNameDesc} required />
         )}
         {kind === 'address-field' && (
-          <AddressField name="address" label={`Remix: ${texts.addressLabel}`} labels={texts.addressLabels} required />
+          <AddressField labels={texts.labels.addressField} name="address" label={`Remix: ${texts.addressLabel}`} required />
         )}
         {kind === 'consent-field' && (
-          <ConsentField name="consent" text={texts.consentText} version={texts.consentVersion} />
+          <ConsentField labels={texts.labels.consentField} name="consent" text={texts.consentText} version={texts.consentVersion} />
         )}
         {kind === 'slug-field' && (
-          <div style={{ display: 'grid', gap: '0.5rem' }}>
-            <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.875rem' }}>
+          <div class="fb-demo-stack">
+            <label class="fb-demo-title">
               <span>{texts.slugTitleLabel}</span>
               <input
                 type="text"
                 value={slugTitle}
                 mix={[on('input', e => { slugTitle = (e.currentTarget as HTMLInputElement).value; void handle.update() })]}
-                style={{ padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid var(--um-default-300)' }}
               />
             </label>
-            <SlugField name="slug" label={`Remix: ${texts.slugLabel}`} prefix="https://courses.edu.ua/" source={slugTitle} required />
+            <SlugField labels={texts.labels.slugField} name="slug" label={`Remix: ${texts.slugLabel}`} prefix="https://courses.edu.ua/" source={slugTitle} required />
           </div>
         )}
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div class="fb-demo-actions">
           <button type="submit">{texts.submit}</button>
           <button type="reset">{texts.reset}</button>
         </div>
-        <p role="status" style="margin:0">{status}</p>
+        <p class="fb-demo-note" role="status">{status}</p>
       </form>
     )
   }

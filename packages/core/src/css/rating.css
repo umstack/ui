@@ -51,7 +51,7 @@
     border-radius: var(--um-radius-small);
     color: var(--um-default-400);
     cursor: pointer;
-    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+    transition: color var(--um-motion-fast) ease, background-color var(--um-motion-fast) ease, border-color var(--um-motion-fast) ease;
 
     &:has(.rating-input:focus-visible) {
       outline: 2px solid var(--um-focus);

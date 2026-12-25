@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels.
+Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels. Length counts Unicode characters after NFC, so ї and a simple emoji count once. In Web Components, set the value property, never an attribute; um-value-change carries no password, so read value from the element.
 
 ## Web Components
 

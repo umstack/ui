@@ -29,45 +29,44 @@ export const VueFormBasicsDemo = defineComponent({
       const renderField = () => {
         switch (props.kind) {
           case 'tag-input':
-            return h(TagInput, { name: 'emails', type: 'email', label: `Vue: ${t.tagLabel}`, description: t.tagDesc, placeholder: t.tagPlaceholder, defaultValue: ['anna@edu.ua'], required: true })
+            return h(TagInput, { labels: t.labels.tagInput, name: 'emails', type: 'email', label: `Vue: ${t.tagLabel}`, description: t.tagDesc, placeholder: t.tagPlaceholder, defaultValue: ['anna@edu.ua'], required: true })
           case 'repeatable-rows':
-            return h(RepeatableRows, { name: 'team', label: `Vue: ${t.rowsLabel}`, description: t.rowsDesc, fields: t.rowsFields, minRows: 1, maxRows: 4, defaultValue: [{ name: 'Олена Коваль', role: 'lead' }], required: true })
+            return h(RepeatableRows, { labels: t.labels.repeatableRows, name: 'team', label: `Vue: ${t.rowsLabel}`, description: t.rowsDesc, fields: t.rowsFields, minRows: 1, maxRows: 4, defaultValue: t.rowsDefault, required: true })
           case 'cascading-select':
-            return h(CascadingSelect, { label: `Vue: ${t.cascadeLabel}`, description: t.cascadeDesc, levels, required: true })
+            return h(CascadingSelect, { labels: t.labels.cascadingSelect, label: `Vue: ${t.cascadeLabel}`, description: t.cascadeDesc, levels, required: true })
           case 'password-field':
-            return h(PasswordField, { name: 'password', label: `Vue: ${t.passwordLabel}`, description: t.passwordDesc, purpose: 'new-password', rules: t.passwordRules, required: true })
+            return h(PasswordField, { labels: t.labels.passwordField, name: 'password', label: `Vue: ${t.passwordLabel}`, description: t.passwordDesc, purpose: 'new-password', rules: t.passwordRules, required: true })
           case 'choice-cards':
-            return h(ChoiceCards, { name: 'format', label: `Vue: ${t.choiceLabel}`, options: t.choiceOptions, defaultValue: ['online'], required: true })
+            return h(ChoiceCards, { labels: t.labels.choiceCards, name: 'format', label: `Vue: ${t.choiceLabel}`, options: t.choiceOptions, defaultValue: ['online'], required: true })
           case 'survey-grid':
-            return h(SurveyGrid, { name: 'survey', label: `Vue: ${t.surveyLabel}`, questions: t.surveyQuestions, scale: t.surveyScale, required: true })
+            return h(SurveyGrid, { labels: t.labels.surveyGrid, name: 'survey', label: `Vue: ${t.surveyLabel}`, questions: t.surveyQuestions, scale: t.surveyScale, required: true })
           case 'rating':
-            return h(Rating, { name: 'score', label: `Vue: ${t.ratingLabel}`, max: 5, allowClear: true, defaultValue: 4, required: true })
+            return h(Rating, { labels: t.labels.rating, name: 'score', label: `Vue: ${t.ratingLabel}`, max: 5, allowClear: true, defaultValue: 4, required: true })
           case 'unit-field':
-            return h(UnitField, { name: 'qty', unitName: 'unit', label: `Vue: ${t.unitLabel}`, units: t.units, defaultValue: '12.5', defaultUnit: 'kg', required: true })
+            return h(UnitField, { labels: t.labels.unitField, name: 'qty', unitName: 'unit', label: `Vue: ${t.unitLabel}`, units: t.units, defaultValue: '12.5', defaultUnit: 'kg', required: true })
           case 'ukrainian-name-field':
-            return h(UkrainianNameField, { name: 'student', label: `Vue: ${t.ukNameLabel}`, description: t.ukNameDesc, labels: t.ukNameLabels, required: true })
+            return h(UkrainianNameField, { labels: t.labels.ukrainianNameField, name: 'student', label: `Vue: ${t.ukNameLabel}`, description: t.ukNameDesc, required: true })
           case 'address-field':
-            return h(AddressField, { name: 'address', label: `Vue: ${t.addressLabel}`, labels: t.addressLabels, required: true })
+            return h(AddressField, { labels: t.labels.addressField, name: 'address', label: `Vue: ${t.addressLabel}`, required: true })
           case 'consent-field':
-            return h(ConsentField, { name: 'consent', text: t.consentText, version: t.consentVersion })
+            return h(ConsentField, { labels: t.labels.consentField, name: 'consent', text: t.consentText, version: t.consentVersion })
           case 'slug-field':
-            return h('div', { style: 'display:grid;gap:0.5rem' }, [
-              h('label', { style: 'display:grid;gap:0.25rem;font-size:0.875rem' }, [
+            return h('div', { class: 'fb-demo-stack' }, [
+              h('label', { class: 'fb-demo-title' }, [
                 h('span', t.slugTitleLabel),
                 h('input', {
                   type: 'text',
                   value: slugTitle.value,
                   onInput: (e: Event) => { slugTitle.value = (e.target as HTMLInputElement).value },
-                  style: 'padding:0.5rem;border-radius:0.5rem;border:1px solid var(--um-default-300)',
                 }),
               ]),
-              h(SlugField, { name: 'slug', label: `Vue: ${t.slugLabel}`, prefix: 'https://courses.edu.ua/', source: slugTitle.value, required: true }),
+              h(SlugField, { labels: t.labels.slugField, name: 'slug', label: `Vue: ${t.slugLabel}`, prefix: 'https://courses.edu.ua/', source: slugTitle.value, required: true }),
             ])
         }
       }
 
       return h('form', {
-        style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem',
+        class: 'fb-demo-stack',
         onSubmit: (event: SubmitEvent) => {
           event.preventDefault()
           const summary = [...new FormData(event.currentTarget as HTMLFormElement).entries()]
@@ -81,11 +80,11 @@ export const VueFormBasicsDemo = defineComponent({
         },
       }, [
         renderField(),
-        h('div', { style: 'display:flex;gap:0.5rem' }, [
+        h('div', { class: 'fb-demo-actions' }, [
           h('button', { type: 'submit' }, t.submit),
           h('button', { type: 'reset' }, t.reset),
         ]),
-        h('p', { role: 'status', style: 'margin:0' }, status.value),
+        h('p', { class: 'fb-demo-note', role: 'status' }, status.value),
       ])
     }
   },

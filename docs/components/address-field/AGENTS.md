@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Uses address-level1, address-level2, address-line1, address-line2, and postal-code autocomplete tokens, with configurable postcode validation.
+Uses address-level1, address-level2, address-line1, address-line2, and postal-code autocomplete tokens. It needs no map service. The postcode must have five digits unless you pass postcodePattern for other countries; the pattern is matched against the whole postcode of up to 12 characters.
 
 ## Web Components
 

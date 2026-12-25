@@ -19,7 +19,6 @@ function makeHost(kind: FormBasicsSlug, fieldTemplate: string, imports: Type<unk
     readonly t = formBasicsTexts()
     readonly levels = createAcademicLevels(this.t.uk)
     readonly defaultEmails = ['anna@edu.ua']
-    readonly defaultRows = [{ name: 'Олена Коваль', role: 'lead' }]
     readonly defaultChoice = ['online']
     readonly status = signal(this.t.notSubmitted)
     readonly slugTitle = signal(this.t.slugDefaultTitle)
@@ -46,13 +45,13 @@ function makeHost(kind: FormBasicsSlug, fieldTemplate: string, imports: Type<unk
     standalone: true,
     imports,
     template: `
-      <form style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:34rem" (submit)="onSubmit($event)" (reset)="onReset()">
+      <form class="fb-demo-stack" (submit)="onSubmit($event)" (reset)="onReset()">
         ${fieldTemplate}
-        <div style="display:flex;gap:0.5rem">
+        <div class="fb-demo-actions">
           <button type="submit">{{ t.submit }}</button>
           <button type="reset">{{ t.reset }}</button>
         </div>
-        <p role="status" style="margin:0">{{ status() }}</p>
+        <p class="fb-demo-note" role="status">{{ status() }}</p>
       </form>
     `,
   })(FormBasicsHost)
@@ -62,67 +61,67 @@ function makeHost(kind: FormBasicsSlug, fieldTemplate: string, imports: Type<unk
 export const angularFormBasicsHosts: Record<FormBasicsSlug, Type<unknown>> = {
   'tag-input': makeHost(
     'tag-input',
-    '<um-tag-input name="emails" type="email" [label]="\'Angular: \' + t.tagLabel" [description]="t.tagDesc" [placeholder]="t.tagPlaceholder" [defaultValue]="defaultEmails" [required]="true" />',
+    '<um-tag-input [labels]="t.labels.tagInput" name="emails" type="email" [label]="\'Angular: \' + t.tagLabel" [description]="t.tagDesc" [placeholder]="t.tagPlaceholder" [defaultValue]="defaultEmails" [required]="true" />',
     [UmTagInput],
   ),
   'repeatable-rows': makeHost(
     'repeatable-rows',
-    '<um-repeatable-rows name="team" [label]="\'Angular: \' + t.rowsLabel" [description]="t.rowsDesc" [fields]="t.rowsFields" [minRows]="1" [maxRows]="4" [defaultValue]="defaultRows" [required]="true" />',
+    '<um-repeatable-rows [labels]="t.labels.repeatableRows" name="team" [label]="\'Angular: \' + t.rowsLabel" [description]="t.rowsDesc" [fields]="t.rowsFields" [minRows]="1" [maxRows]="4" [defaultValue]="t.rowsDefault" [required]="true" />',
     [UmRepeatableRows],
   ),
   'cascading-select': makeHost(
     'cascading-select',
-    '<um-cascading-select [label]="\'Angular: \' + t.cascadeLabel" [description]="t.cascadeDesc" [levels]="levels" [required]="true" />',
+    '<um-cascading-select [labels]="t.labels.cascadingSelect" [label]="\'Angular: \' + t.cascadeLabel" [description]="t.cascadeDesc" [levels]="levels" [required]="true" />',
     [UmCascadingSelect],
   ),
   'password-field': makeHost(
     'password-field',
-    '<um-password-field name="password" purpose="new-password" [label]="\'Angular: \' + t.passwordLabel" [description]="t.passwordDesc" [rules]="t.passwordRules" [required]="true" />',
+    '<um-password-field [labels]="t.labels.passwordField" name="password" purpose="new-password" [label]="\'Angular: \' + t.passwordLabel" [description]="t.passwordDesc" [rules]="t.passwordRules" [required]="true" />',
     [UmPasswordField],
   ),
   'choice-cards': makeHost(
     'choice-cards',
-    '<um-choice-cards name="format" [label]="\'Angular: \' + t.choiceLabel" [options]="t.choiceOptions" [defaultValue]="defaultChoice" [required]="true" />',
+    '<um-choice-cards [labels]="t.labels.choiceCards" name="format" [label]="\'Angular: \' + t.choiceLabel" [options]="t.choiceOptions" [defaultValue]="defaultChoice" [required]="true" />',
     [UmChoiceCards],
   ),
   'survey-grid': makeHost(
     'survey-grid',
-    '<um-survey-grid name="survey" [label]="\'Angular: \' + t.surveyLabel" [questions]="t.surveyQuestions" [scale]="t.surveyScale" [required]="true" />',
+    '<um-survey-grid [labels]="t.labels.surveyGrid" name="survey" [label]="\'Angular: \' + t.surveyLabel" [questions]="t.surveyQuestions" [scale]="t.surveyScale" [required]="true" />',
     [UmSurveyGrid],
   ),
   rating: makeHost(
     'rating',
-    '<um-rating name="score" [label]="\'Angular: \' + t.ratingLabel" [max]="5" [allowClear]="true" [defaultValue]="4" [required]="true" />',
+    '<um-rating [labels]="t.labels.rating" name="score" [label]="\'Angular: \' + t.ratingLabel" [max]="5" [allowClear]="true" [defaultValue]="4" [required]="true" />',
     [UmRating],
   ),
   'unit-field': makeHost(
     'unit-field',
-    '<um-unit-field name="qty" unitName="unit" [label]="\'Angular: \' + t.unitLabel" [units]="t.units" defaultValue="12.5" defaultUnit="kg" [required]="true" />',
+    '<um-unit-field [labels]="t.labels.unitField" name="qty" unitName="unit" [label]="\'Angular: \' + t.unitLabel" [units]="t.units" defaultValue="12.5" defaultUnit="kg" [required]="true" />',
     [UmUnitField],
   ),
   'ukrainian-name-field': makeHost(
     'ukrainian-name-field',
-    '<um-ukrainian-name-field name="student" [label]="\'Angular: \' + t.ukNameLabel" [description]="t.ukNameDesc" [labels]="t.ukNameLabels" [required]="true" />',
+    '<um-ukrainian-name-field [labels]="t.labels.ukrainianNameField" name="student" [label]="\'Angular: \' + t.ukNameLabel" [description]="t.ukNameDesc" [required]="true" />',
     [UmUkrainianNameField],
   ),
   'address-field': makeHost(
     'address-field',
-    '<um-address-field name="address" [label]="\'Angular: \' + t.addressLabel" [labels]="t.addressLabels" [required]="true" />',
+    '<um-address-field [labels]="t.labels.addressField" name="address" [label]="\'Angular: \' + t.addressLabel" [required]="true" />',
     [UmAddressField],
   ),
   'consent-field': makeHost(
     'consent-field',
-    '<um-consent-field name="consent" [text]="t.consentText" [version]="t.consentVersion" />',
+    '<um-consent-field [labels]="t.labels.consentField" name="consent" [text]="t.consentText" [version]="t.consentVersion" />',
     [UmConsentField],
   ),
   'slug-field': makeHost(
     'slug-field',
-    `<div style="display:grid;gap:0.5rem">
-      <label style="display:grid;gap:0.25rem;font-size:0.875rem">
+    `<div class="fb-demo-stack">
+      <label class="fb-demo-title">
         <span>{{ t.slugTitleLabel }}</span>
-        <input type="text" [value]="slugTitle()" (input)="onTitleInput($event)" style="padding:0.5rem;border-radius:0.5rem;border:1px solid var(--um-default-300)" />
+        <input type="text" [value]="slugTitle()" (input)="onTitleInput($event)" />
       </label>
-      <um-slug-field name="slug" [label]="'Angular: ' + t.slugLabel" prefix="https://courses.edu.ua/" [source]="slugTitle()" [required]="true" />
+      <um-slug-field [labels]="t.labels.slugField" name="slug" [label]="'Angular: ' + t.slugLabel" prefix="https://courses.edu.ua/" [source]="slugTitle()" [required]="true" />
     </div>`,
     [UmSlugField],
   ),

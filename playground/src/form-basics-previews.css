@@ -1,0 +1,32 @@
+.fb-demo-stack {
+  display: grid;
+  gap: 0.75rem;
+  inline-size: 100%;
+  max-inline-size: 34rem;
+}
+
+.fb-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fb-demo-note {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fb-demo-title {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.fb-demo-title input {
+  padding: 0.5rem;
+  border: 1px solid var(--um-default-300);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+}

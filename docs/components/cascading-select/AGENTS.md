@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Provide ordered levels (such as faculty, department, group) with static children or async loadOptions. Earlier requests are aborted and late answers are ignored whenever an upper level changes.
+Provide ordered levels (such as faculty, department, group) with static children or async loadOptions. Earlier requests are aborted and late answers are ignored whenever an upper level changes. A saved child that the parent no longer offers is cleared with a message instead of being submitted.
 
 ## Web Components
 

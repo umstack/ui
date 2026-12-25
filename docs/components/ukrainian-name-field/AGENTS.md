@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Uses standard family-name, given-name, and additional-name autocomplete tokens. Patronymic is optional by default, and pasting a full name splits it into parts automatically.
+Uses standard family-name, given-name, and additional-name autocomplete tokens. The patronymic is always optional, because some people have none. Pasting a full name into an empty group splits it, says so, and offers undo; other fields that already have text are never overwritten.
 
 ## Web Components
 

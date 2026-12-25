@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use a fixed unitSymbol/unitLabel or a selectable units list (kg, m², litres). The spoken unit name is linked via aria-describedby so screen readers read it with the value.
+Use a fixed unitSymbol/unitLabel or a selectable units list (kg, m², litres). The spoken unit name is linked via aria-describedby so screen readers read it with the value. The number is submitted as an exact decimal string with a dot. Changing the unit keeps the number and does not convert it. Set locale when the page language differs from the browser language: it decides whether 1,234 is a decimal or a grouped number.
 
 ## Web Components
 
