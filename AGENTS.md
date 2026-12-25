@@ -9,6 +9,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | Directory | Responsibility and local guidance |
 | --- | --- |
 | `packages/core/` | [Shared types, CSS, and behavior helpers](packages/core/AGENTS.md) |
+| `packages/icons/` | [Tree-shakeable icon set for all seven frameworks](packages/icons/AGENTS.md) |
 | `packages/web/` | [Custom Elements for vanilla HTML/JS](packages/web/AGENTS.md) |
 | `packages/remix/` | [Remix component adapter](packages/remix/AGENTS.md) |
 | `packages/react/` | [React adapter](packages/react/AGENTS.md) |

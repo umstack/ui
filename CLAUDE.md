@@ -7,6 +7,7 @@ Read [AGENTS.md](AGENTS.md) and the relevant package's `AGENTS.md` first. This f
 pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.md) for current peer baselines):
 
 - `packages/core/` — `@umstack/core`: shared types, CSS, theme tokens, and framework-independent state/controllers (`@internationalized/date` runtime dep; zero framework deps)
+- `packages/icons/` — `@umstack/icons`: tree-shakeable 24x24 icon set usable across all seven frameworks ([packages/icons/AGENTS.md](packages/icons/AGENTS.md))
 - `packages/web/` — `@umstack/web`: light-DOM Web Components (`um-*` custom elements)
 - `packages/react/` — `@umstack/react`: React 19 adapter (native HTML)
 - `packages/vue/` — `@umstack/vue`: Vue 3.5+ adapter (native HTML SFCs, `<script setup>`)
