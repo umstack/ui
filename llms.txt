@@ -56,5 +56,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 
 - [Verification checkpoints](docs/verification.md): Dated historical verification runs (not current proof).
 - [Package publishing](docs/publishing.md): Registries, release workflows, owner setup, and the local rehearsal.
+- [Changelog](CHANGELOG.md): What changed in each version of the public packages.
+- [Release notes](.changeset/README.md): When and how to add a note for the next version.
 - [Nightly builds](docs/nightly-builds.md): Scheduled nightly release workflow and artifact contract.
 - [Architectural decisions](docs/decisions/): Chronological decision records (`YYYY-MM-DD-<slug>.md`).

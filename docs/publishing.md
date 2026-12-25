@@ -3,7 +3,9 @@
 All ten public workspace packages (`@umstack/core`, `@umstack/web`, `@umstack/remix`,
 `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, `@umstack/solid`,
 `@umstack/angular`, `@umstack/cli`, and `@umstack/mcp`) are versioned in lockstep and
-published through GitHub Actions.
+published through GitHub Actions. [Changesets](https://github.com/changesets/changesets) keeps the
+notes and calculates the next version. It does not publish: do not use `changeset publish`,
+`changeset pack`, or `changeset git-tag` here.
 
 ## Registries
 
@@ -17,6 +19,7 @@ published through GitHub Actions.
 
 - **CI (`.github/workflows/ci.yml`):** Runs Node 24/26 verification plus the
   `rehearse-publish` job (`pnpm rehearse:publish`) on pull requests and pushes to `main`.
+  Pull requests also get a reminder when a public package changed without a release note.
 - **Tagged Releases (`.github/workflows/publish.yml`):** Triggered by `v*` tags (stable
   `vMAJOR.MINOR.PATCH` -> `latest`, prerelease `vMAJOR.MINOR.PATCH-rc.1` -> `next`) or
   manual `workflow_dispatch` (defaults to `dry_run: true`). On npm these versions are only
@@ -62,6 +65,34 @@ version`. The job summary shows each tarball's SHA-1 so the approver can confirm
 copy is the one this run verified. The summary is written even when the job fails, because it
 is where the stage ids are listed.
 
+## Cut a release
+
+Each change brings its own note; [.changeset/README.md](../.changeset/README.md) says when and how.
+A release then needs these steps, on an up-to-date `main`:
+
+1. Preview the result: `pnpm changeset status --verbose`. The strongest note decides the version:
+   from `0.1.0`, `patch` gives `0.1.1`, `minor` gives `0.2.0`, and `major` gives `1.0.0`.
+2. Run `pnpm version:packages`. It sets the same version in every public package, adds a section to
+   [CHANGELOG.md](../CHANGELOG.md), updates the versions in `README.md`,
+   `packages/mcp/README.md` and the playground header, and deletes the used notes. It does not
+   commit, tag or publish.
+3. Read the diff and improve the changelog text if needed. Commit it, for example as
+   `chore(release): version 0.2.0`.
+4. Push the commit, then tag it with the same version (`v0.2.0`) and push the tag. The workflow
+   verifies the packages and stages them on npm.
+5. [Approve the release](#approve-a-release). Until then nobody can install it.
+
+`scripts/check-release.mjs` stops a tagged release when a package version differs from the tag, when
+notes are still waiting in `.changeset/`, or when `CHANGELOG.md` has no section for the version. A
+manual dry run only warns about the last two.
+
+The first public release needs the [owner setup](#first-release), then follows the same steps, so it
+gets the version its notes produce. `0.1.0` is the unpublished starting point; do not tag it.
+
+For a release candidate, run `pnpm changeset pre enter rc` before step 2. Versions become
+`0.2.0-rc.0`, `0.2.0-rc.1` and so on, and publish under `next`. Run `pnpm changeset pre exit` before
+step 2 for the final `0.2.0`; its changelog section repeats the notes of all its candidates.
+
 ## Approve a release
 
 Do this after every tagged release. Until then `npm install` keeps giving users the previous
@@ -79,7 +110,7 @@ version.
 
    ```sh
    for name in core web remix react vue svelte solid angular cli mcp; do
-     npm view "@umstack/$name@0.1.0" name version
+     npm view "@umstack/$name@<version>" name version
    done
    ```
 
@@ -155,8 +186,9 @@ Do steps 4 to 7 within two days: a trusted publisher expires if it has not compl
    Never give `publish.yml` permission to publish directly: that would remove the approval step.
    If npm refuses the second entry, add it on npmjs.com under the package's **Settings** ->
    **Trusted publishing**. The website supports up to ten per package.
-5. **Release.** Push the tag `v0.1.0`. Start with a stable version, not a release candidate:
-   until one is approved, a plain `npm install @umstack/core` may get the empty placeholder.
+5. **Release.** Follow [Cut a release](#cut-a-release). Its notes decide the version; do not tag
+   `v0.1.0`. Start with a stable version, not a release candidate: until one is approved, a plain
+   `npm install @umstack/core` may get the empty placeholder.
 6. **Approve it** as described in [Approve a release](#approve-a-release). Then reject the ten
    `0.0.0-setup.0` versions from step 3; `pnpm stage list` shows their ids. Never approve them.
 7. **Start nightlies.** Enable **Nightly builds** if you disabled it, and run it once by hand. This
@@ -167,12 +199,6 @@ Do steps 4 to 7 within two days: a trusted publisher expires if it has not compl
 
 A new public package added later needs steps 3, 4, 6, 7 and 8 for that package before the next tag
 or nightly. Otherwise the publish job stops and names it.
-
-### Later releases
-
-Align `"version"` across all public `packages/*/package.json` manifests (for example `0.2.0` or
-`0.2.0-rc.1`), commit, push the matching tag (`v0.2.0` or `v0.2.0-rc.1`), then
-[approve the release](#approve-a-release).
 
 ### Repository owner
 

@@ -56,3 +56,36 @@ jobs:
 
       - name: Rehearse publishing and consumer installation
         run: pnpm rehearse:publish
+
+  release-note:
+    name: release note reminder
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_REF: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The base branch is needed to see what this pull request adds.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      # Fails only when a note in this pull request is broken, such as an unknown package name.
+      - name: Validate added release notes
+        run: pnpm changeset status --since "$BASE_REF" --allow-no-changes
+
+      # Never fails: a missing note is a warning, not a blocker.
+      - name: Remind about a missing release note
+        run: |
+          if ! pnpm changeset status --since "$BASE_REF"; then
+            message='A public package changed without a release note. Run "pnpm changeset", or "pnpm changeset --empty" when no release is needed. A release commit made with "pnpm version:packages" needs neither.'
+            echo "::warning title=Release note missing::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi

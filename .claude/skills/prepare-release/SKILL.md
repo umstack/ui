@@ -12,7 +12,7 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/pub
 1. **Check workspace cleanliness and version alignment**
    - Inspect `git status` and ensure no unrelated or generated artifacts are staged.
    - Verify every public manifest in `packages/*/package.json` shares the intended lockstep version (excluding private `playground/package.json`).
-   - If bumping versions, check version snippets in `packages/mcp/README.md` so install commands match the release.
+   - If a version bump was requested, run `pnpm version:packages` instead of editing versions by hand, then review `CHANGELOG.md` and the version snippets it updates. See [Cut a release](../../../docs/publishing.md#cut-a-release).
 
 2. **Verify peers, scripts, and generated guides**
    ```sh
@@ -35,7 +35,7 @@ Check [docs/framework-support.md](../../../docs/framework-support.md), [docs/pub
    node scripts/check-release.mjs --dry-run
    pnpm rehearse:publish
    ```
-   - The dry run warns when a public package lacks `repository`, `homepage`, or `bugs`; a real release fails on them.
+   - The dry run warns when a public package lacks `repository`, `homepage`, or `bugs`, and while notes wait in `.changeset/`; a real release fails on both.
    - The rehearsal rebuilds first (right after `pnpm build`, use `node scripts/rehearse-publish.mjs --skip-build`) and only talks to a localhost registry for `@umstack/*`.
 
 5. **Check decision records and handoff**

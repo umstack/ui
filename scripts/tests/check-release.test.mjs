@@ -122,7 +122,8 @@ test('CLI validates release, handles dry-run owner setup warnings, and leaves ou
   await writeFile(join(pkgDir, 'LICENSE'), 'MIT\n')
   await writeFile(join(pkgDir, 'README.md'), '# @umstack/core\n')
   await writeFile(join(pkgDir, 'package.json'), JSON.stringify(validManifest('@umstack/core', '1.2.3')))
-  for (const file of ['check-release.mjs', 'workspace-packages.mjs']) {
+  await writeFile(join(root, 'CHANGELOG.md'), '# Changelog\n\n## 1.2.3\n')
+  for (const file of ['check-release.mjs', 'release-notes.mjs', 'workspace-packages.mjs']) {
     await copyFile(new URL(`../${file}`, import.meta.url), join(root, 'scripts', file))
   }
   const run = (tag, extraArgs = []) => spawnSync(process.execPath, [join(root, 'scripts', 'check-release.mjs'), ...extraArgs], {
@@ -138,6 +139,21 @@ test('CLI validates release, handles dry-run owner setup warnings, and leaves ou
   assert.notEqual(failure.status, 0)
   assert.match(failure.stderr, /does not match package versions/)
   assert.equal(await readFile(output, 'utf8'), content)
+
+  // A note that is not in a version yet stops a real release, but only warns in --dry-run.
+  const note = join(root, '.changeset', 'late-fix.md')
+  await mkdir(join(root, '.changeset'))
+  await writeFile(note, '---\n"@umstack/core": patch\n---\n\nLate fix.\n')
+  const pendingNote = run('v1.2.3')
+  assert.notEqual(pendingNote.status, 0)
+  assert.match(pendingNote.stderr, /late-fix\.md/)
+  assert.equal(await readFile(output, 'utf8'), content)
+  const pendingDryRun = run('', ['--dry-run'])
+  assert.equal(pendingDryRun.status, 0, pendingDryRun.stderr)
+  assert.match(pendingDryRun.stderr, /DRY RUN WARNING.*Release notes/)
+  assert.equal(run('', ['--metadata-only']).stderr, '')
+  await rm(note)
+  await writeFile(output, content)
 
   // Missing repository/homepage/bugs fails closed in real release mode, but warns in --dry-run.
   const withoutRepo = validManifest('@umstack/core', '1.2.3')

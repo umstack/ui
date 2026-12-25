@@ -16,7 +16,7 @@ Date: 2026-12-24
 - **The first release can be staged.** The article behind this idea says it cannot. That was true
   in May 2026; npm [changed it on 2 October 2026](https://github.blog/changelog/2026-10-02-npm-staged-publishing-now-supports-creating-new-packages/)
   and now publishes a `0.0.0-stage` placeholder. Trusted publishing still needs an existing package,
-  so the owner creates each name once by staging an empty version. The real `0.1.0` then comes from
+  so the owner creates each name once by staging an empty version. The first real version then comes from
   CI with provenance instead of from a laptop.
 - **`next` is staged too.** npm grants permissions per workflow file, not per tag. Letting
   `publish.yml` publish release candidates directly would let it publish stable versions directly.

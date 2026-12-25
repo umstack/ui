@@ -1,4 +1,5 @@
 import { appendFile, stat } from 'node:fs/promises'
+import { findReleaseNoteIssues } from './release-notes.mjs'
 import { workspacePackages } from './workspace-packages.mjs'
 
 const number = '(?:0|[1-9]\\d*)'
@@ -180,6 +181,13 @@ if (import.meta.main) {
 
   if (hardErrors.length) {
     throw new Error(`Package release metadata validation failed:\n${hardErrors.join('\n')}`)
+  }
+
+  const noteIssues = release ? await findReleaseNoteIssues(release.version) : []
+  if (noteIssues.length) {
+    const message = `Release notes are not ready:\n${noteIssues.join('\n')}`
+    if (!dryRun) throw new Error(message)
+    console.warn(`[DRY RUN WARNING] ${message}`)
   }
 
   if (ownerSetupIssues.length) {
