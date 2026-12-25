@@ -1,5 +1,6 @@
 import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/input-otp'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmInputOtp extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes, 'color', 'size', 'length', 'value', 'disabled', 'readonly']
@@ -9,16 +10,24 @@ export class UmInputOtp extends HTMLElement {
   private _digits: string[] | undefined
   private _lastCompleted: string | null = null
   private _cellsController: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     this._digits ??= this._fromValue(this.getAttribute('value') || '')
     const joined = this._digits.join('')
     this._lastCompleted = joined.length === this._length ? joined : null
     this._buildDom()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      if (this._wrapper) this._patch()
+      syncAriaAttributes(this, this.querySelector('[role="group"]'))
+    })
     syncAriaAttributes(this, this.querySelector('[role="group"]'))
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._cellsController?.abort()
     this._cellsController = undefined
   }
@@ -54,7 +63,7 @@ export class UmInputOtp extends HTMLElement {
     const wrapper = document.createElement('div')
     wrapper.className = 'input-otp'
     wrapper.setAttribute('role', 'group')
-    wrapper.setAttribute('aria-label', 'One-time password')
+    wrapper.setAttribute('aria-label', getElementI18n(this).t('inputOtp.label', 'One-time password'))
     this._wrapper = wrapper
 
     this._createCells()
@@ -84,7 +93,7 @@ export class UmInputOtp extends HTMLElement {
       input.maxLength = i === 0 ? length : 1
       input.pattern = '[0-9]'
       input.autocomplete = i === 0 ? 'one-time-code' : 'off'
-      input.setAttribute('aria-label', `Digit ${i + 1} of ${length}`)
+      input.setAttribute('aria-label', getElementI18n(this).t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length }))
       input.value = this._digits[i] ?? ''
 
       input.addEventListener('input', () => this._onInput(i), { signal })
@@ -196,9 +205,15 @@ export class UmInputOtp extends HTMLElement {
     }
 
     this._syncCells()
-    for (const input of this._inputs) {
+    const i18n = getElementI18n(this)
+    if (!this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
+      wrapper.setAttribute('aria-label', i18n.t('inputOtp.label', 'One-time password'))
+    }
+    const length = this._inputs.length
+    this._inputs.forEach((input, i) => {
       input.disabled = isDisabled
       input.readOnly = isReadonly
-    }
+      input.setAttribute('aria-label', i18n.t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length }))
+    })
   }
 }

@@ -1,4 +1,5 @@
 import '@umstack/core/css/timeline'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SemanticColor, TimelineItemOptions } from '@umstack/core'
 
@@ -19,6 +20,7 @@ export class UmTimeline extends HTMLElement {
 
   private list: HTMLOListElement | undefined
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
   private syncing = false
 
   connectedCallback() {
@@ -33,10 +35,14 @@ export class UmTimeline extends HTMLElement {
     this.observer?.disconnect()
     this.observer = new MutationObserver(() => this.sync())
     this.observer.observe(this, { childList: true })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.sync())
     this.sync()
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
   }
 
@@ -58,7 +64,7 @@ export class UmTimeline extends HTMLElement {
       if (labelledBy !== null) list.setAttribute('aria-labelledby', labelledBy)
       else list.removeAttribute('aria-labelledby')
       if (explicitLabel !== null) list.setAttribute('aria-label', explicitLabel)
-      else if (labelledBy === null) list.setAttribute('aria-label', 'Timeline')
+      else if (labelledBy === null) list.setAttribute('aria-label', getElementI18n(this).t('timeline.label', 'Timeline'))
       else list.removeAttribute('aria-label')
 
       const items = [...this.children].filter((child): child is UmTimelineItem => child instanceof UmTimelineItem)

@@ -1,6 +1,7 @@
 import '@umstack/core/css/avatar'
 import { AvatarGroupController } from '@umstack/core'
 import { AvatarView } from './avatar.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmAvatar extends HTMLElement {
   static observedAttributes = ['src', 'alt', 'name', 'color', 'size', 'radius', 'bordered', 'disabled', 'focusable', 'decorative', 'disable-animation', 'fallback']
@@ -15,7 +16,8 @@ export class UmAvatar extends HTMLElement {
     this.view.connect(this.events.signal)
     const observer = new MutationObserver(() => this.patch())
     observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['slot'] })
-    this.events.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+    const stopI18n = observeElementI18n(this, () => this.patch())
+    this.events.signal.addEventListener('abort', () => { observer.disconnect(); stopI18n() }, { once: true })
     this.patch()
   }
   disconnectedCallback() { this.events?.abort() }
@@ -39,6 +41,7 @@ export class UmAvatar extends HTMLElement {
       bordered: this.hasAttribute('bordered'), disabled: this.hasAttribute('disabled'), focusable: this.hasAttribute('focusable'),
       decorative: this.hasAttribute('decorative'), disableAnimation: this.hasAttribute('disable-animation'),
       fallback: this.slots.get('fallback') ?? this.getAttribute('fallback') ?? undefined, icon: this.slots.get('icon'),
+      i18n: getElementI18n(this),
       onLoad: () => this.dispatchEvent(new CustomEvent('um-load', { bubbles: true, composed: true })),
       onError: () => this.dispatchEvent(new CustomEvent('um-error', { bubbles: true, composed: true })),
     })
@@ -73,14 +76,16 @@ export class UmAvatarGroup extends HTMLElement {
     }
     const observer = new MutationObserver(adopt)
     observer.observe(this, { childList: true })
-    this.events.signal.addEventListener('abort', () => observer.disconnect(), { once: true })
+    const stopI18n = observeElementI18n(this, () => this.patch())
+    this.events.signal.addEventListener('abort', () => { observer.disconnect(); stopI18n() }, { once: true })
     adopt()
   }
   disconnectedCallback() { this.events?.abort() }
   attributeChangedCallback() { if (this.isConnected && this.root) this.patch() }
   private patch() {
-    this.root!.setAttribute('aria-label', this.getAttribute('label') ?? 'Avatars')
+    const i18n = getElementI18n(this)
+    this.root!.setAttribute('aria-label', this.getAttribute('label') ?? i18n.t('avatar.group', 'Avatars'))
     this.root!.toggleAttribute('data-grid', this.hasAttribute('grid'))
-    this.controller!.update({ max: this.hasAttribute('max') ? Number(this.getAttribute('max')) : undefined, total: this.hasAttribute('total') ? Number(this.getAttribute('total')) : undefined })
+    this.controller!.update({ max: this.hasAttribute('max') ? Number(this.getAttribute('max')) : undefined, total: this.hasAttribute('total') ? Number(this.getAttribute('total')) : undefined, i18n })
   }
 }

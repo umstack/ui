@@ -2,6 +2,7 @@ import '@umstack/core/css/date-input'
 import { DateFieldState, dateSegmentKey, parseDateValue, isRtl } from '@umstack/core'
 import type { DateFieldOptions, DateSegmentType, CalendarIdentifier, DateGranularity, ValidationBehavior } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let dateInputId = 0
 export class UmDateInput extends HTMLElement {
@@ -18,6 +19,7 @@ export class UmDateInput extends HTMLElement {
   private _error: HTMLParagraphElement | undefined
   private _clear: HTMLButtonElement | undefined
   private _events: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _initialValue = ''
   private _showValidation = false
   private _editing: HTMLInputElement | undefined
@@ -40,9 +42,15 @@ export class UmDateInput extends HTMLElement {
       this._showValidation = false
       this._patch()
     }, 0), { signal })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
   }
-  disconnectedCallback() { this._events?.abort() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._events?.abort()
+  }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (!this._state || old === value) return
     if (name === 'value') { this._editing = undefined; this._state.setValue(value ?? '') }
@@ -65,16 +73,18 @@ export class UmDateInput extends HTMLElement {
       const value = JSON.parse(this.getAttribute('unavailable-dates') || '[]')
       if (Array.isArray(value)) unavailableDates = value.filter(item => typeof item === 'string')
     } catch { /* Invalid JSON does not add unavailable dates. */ }
+    const i18n = getElementI18n(this)
     return {
       defaultValue: this.getAttribute('default-value') ?? this._initialValue,
       placeholderValue: this.getAttribute('placeholder-value') ?? undefined,
       min: this.getAttribute('min') ?? undefined, max: this.getAttribute('max') ?? undefined,
-      locale: this.getAttribute('locale') ?? undefined, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
       granularity: this.getAttribute('granularity') as DateGranularity | undefined,
       hourCycle: this.hasAttribute('hour-cycle') ? Number(this.getAttribute('hour-cycle')) as 12 | 24 : undefined,
       timeZone: this.getAttribute('time-zone') ?? undefined, hideTimeZone: this.hasAttribute('hide-time-zone'),
       required: this.hasAttribute('required'), disabled: this.hasAttribute('disabled'), readOnly: this.hasAttribute('readonly'),
       unavailableDates, isDateUnavailable: this._predicate,
+      i18n,
     }
   }
   protected _changed(value: string) {
@@ -164,8 +174,10 @@ export class UmDateInput extends HTMLElement {
     const inside = root.dataset.labelPlacement === 'inside'
     if (inside && this._label!.parentElement !== this._field) this._field!.prepend(this._label!)
     else if (!inside && this._label!.parentElement !== root) root.prepend(this._label!)
-    const name = this.getAttribute('aria-label') || label || 'Date'
+    const i18n = options.i18n ?? getElementI18n(this)
+    const name = this.getAttribute('aria-label') || label || i18n.t('date.field', 'Date')
     this._segments!.setAttribute('aria-label', name)
+    this._clear!.setAttribute('aria-label', i18n.t('date.clear', 'Clear date'))
     const direction = this._state.segmentDirection
     if (direction) this._segments!.dir = direction
     else this._segments!.removeAttribute('dir')
@@ -256,7 +268,7 @@ export class UmDateInput extends HTMLElement {
       input.setAttribute('aria-valuemax', String(segment.max))
       if (segment.value === undefined) input.removeAttribute('aria-valuenow')
       else input.setAttribute('aria-valuenow', String(segment.value))
-      input.setAttribute('aria-valuetext', segment.valueText || 'Empty')
+      input.setAttribute('aria-valuetext', segment.valueText || i18n.t('date.empty', 'Empty'))
       if (described) input.setAttribute('aria-describedby', described)
       else input.removeAttribute('aria-describedby')
     })

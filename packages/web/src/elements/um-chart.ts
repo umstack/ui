@@ -17,6 +17,7 @@ import type {
 } from '@umstack/core'
 import { setAttr } from './dom.js'
 import '@umstack/core/css/chart'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 let nextChartId = 0
@@ -114,6 +115,7 @@ abstract class UmChartBase extends HTMLElement {
   private root: HTMLElement | undefined
   private customLabels: Partial<ChartLabels> | undefined
   private customFormat: ((value: number) => string) | undefined
+  private stopI18n: (() => void) | undefined
   private queued = false
 
   private readonly caption = html('figcaption', { class: 'chart-caption' })
@@ -144,6 +146,8 @@ abstract class UmChartBase extends HTMLElement {
       this.root = html('figure', { class: 'chart' }, this.caption, this.plot)
       this.append(this.root)
     }
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.draw())
     this.draw()
     this.controller = new ChartController(this.root, () => this.view!, state => {
       const resized = state.width !== this.state.width
@@ -154,6 +158,8 @@ abstract class UmChartBase extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.dispose()
     this.controller = undefined
     // A reconnected chart starts with a new controller and measurement.
@@ -173,12 +179,14 @@ abstract class UmChartBase extends HTMLElement {
   }
 
   protected baseOptions(): ChartOptions {
+    const i18n = getElementI18n(this)
     return {
       label: this.getAttribute('label') ?? '',
       description: this.getAttribute('description') ?? undefined,
       hideLabel: this.hasAttribute('hide-label'),
-      locale: this.getAttribute('locale') ?? undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale,
       labels: this.customLabels,
+      i18n,
       formatValue: this.customFormat,
     }
   }
@@ -381,6 +389,7 @@ export class UmSparkline extends HTMLElement {
   private categoryList: readonly string[] | undefined
   private customLabels: Partial<ChartLabels> | undefined
   private customFormat: ((value: number) => string) | undefined
+  private stopI18n: (() => void) | undefined
   private queued = false
   private readonly image = svg('svg', { class: 'sparkline-image', role: 'img', preserveAspectRatio: 'none' })
   private readonly empty = html('span', { class: 'sparkline-empty', 'aria-hidden': 'true' })
@@ -399,7 +408,14 @@ export class UmSparkline extends HTMLElement {
 
   connectedCallback() {
     if (this.root.parentNode !== this) this.append(this.root)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.draw())
     this.draw()
+  }
+
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
   }
 
   attributeChangedCallback() { this.invalidate() }
@@ -415,6 +431,7 @@ export class UmSparkline extends HTMLElement {
   }
 
   private draw() {
+    const i18n = getElementI18n(this)
     const view = sparklineView({
       label: this.getAttribute('label') ?? '',
       values: this.values,
@@ -424,8 +441,9 @@ export class UmSparkline extends HTMLElement {
       min: numberFrom(this, 'min'),
       max: numberFrom(this, 'max'),
       dataTable: this.hasAttribute('data-table'),
-      locale: this.getAttribute('locale') ?? undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale,
       labels: this.customLabels,
+      i18n,
       formatValue: this.customFormat,
     })
     setAttr(this.image, 'aria-label', view.imageLabel)

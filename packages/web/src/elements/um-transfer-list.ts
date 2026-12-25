@@ -13,6 +13,7 @@ import type {
 } from '@umstack/core'
 import { readStringArrayAttribute } from './attributes.js'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { TransferListItem, TransferListLabels }
 
@@ -185,6 +186,7 @@ export class UmTransferList extends HTMLElement {
   private readonly _baseId = `um-transfer-list-${++UmTransferList._counter}`
   private _state: TransferListState | undefined
   private _controller: TransferListController | undefined
+  private _stopI18n: (() => void) | undefined
   private _initialValue: readonly string[] = []
   private _assignedValue: readonly string[] | undefined
   private _itemList: readonly TransferListItem[] | undefined
@@ -206,6 +208,8 @@ export class UmTransferList extends HTMLElement {
     }
     this._controller?.dispose()
     this._controller = undefined
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._controller = new TransferListController(this._root, this._state, {
       name: () => this.getAttribute('name') ?? undefined,
@@ -217,6 +221,8 @@ export class UmTransferList extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.dispose()
     this._controller = undefined
   }
@@ -264,6 +270,7 @@ export class UmTransferList extends HTMLElement {
       reorderable: this.hasAttribute('reorderable'),
       searchable: this.getAttribute('searchable') !== 'false',
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

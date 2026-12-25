@@ -1,7 +1,8 @@
 import '@umstack/core/css/upload'
-import { UploadController, accessibilityAttributes, formatFileSize, syncAriaAttributes } from '@umstack/core'
+import { UploadController, accessibilityAttributes, formatLocalizedFileSize, syncAriaAttributes } from '@umstack/core'
 import type { UploadOptions } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let uploadId = 0
 
@@ -30,14 +31,25 @@ export class UmUpload extends HTMLElement {
   private _sizeHint: HTMLParagraphElement | undefined
   private _list: HTMLDivElement | undefined
   private _fileRows: UploadFileRow[] = []
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this._wrapper) this._build()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      if (!this._wrapper) return
+      this._patch()
+      this._syncFileRowTexts()
+    })
     this._patch()
     this._controller!.connect(this._dropzone!)
     syncAriaAttributes(this, this.querySelector('input[type="file"]'))
   }
-  disconnectedCallback() { this._controller?.disconnect() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._controller?.disconnect()
+  }
   attributeChangedCallback() {
     if (this._wrapper) this._patch()
     syncAriaAttributes(this, this.querySelector('input[type="file"]'))
@@ -89,6 +101,7 @@ export class UmUpload extends HTMLElement {
     this.replaceChildren(wrapper)
     this._controller = new UploadController(input, {
       getOptions: () => this._options(),
+      getI18n: () => getElementI18n(this),
       onUpdate: () => {
         this._patch()
         syncAriaAttributes(this, this._input ?? null)
@@ -101,24 +114,27 @@ export class UmUpload extends HTMLElement {
   private _patch() {
     const input = this._input!
     const options = this._options()
+    const i18n = getElementI18n(this)
     input.name = this.getAttribute('name') ?? ''
     input.accept = options.accept ?? ''
     input.multiple = !!options.multiple
     input.disabled = this.hasAttribute('disabled')
     input.required = this.hasAttribute('required')
     const label = this.getAttribute('label') ?? ''
-    const ariaLabel = this.getAttribute('aria-label') || (!label ? 'Upload files' : '')
+    const ariaLabel = this.getAttribute('aria-label') || (!label ? i18n.t('upload.label', 'Upload files') : '')
     if (ariaLabel) input.setAttribute('aria-label', ariaLabel)
     else input.removeAttribute('aria-label')
     const setText = (el: HTMLElement, text: string) => { el.textContent = text; el.hidden = !text }
     setText(this._label!, label)
-    setText(this._text!, this.getAttribute('placeholder') || 'Drop files here or click to browse')
+    setText(this._text!, this.getAttribute('placeholder') || i18n.t('upload.placeholder', 'Drop files here or click to browse'))
     setText(this._hint!, this.getAttribute('hint') || options.accept || '')
-    setText(this._sizeHint!, options.maxSize !== undefined && Number.isFinite(options.maxSize) ? `Max size: ${formatFileSize(options.maxSize)}` : '')
+    setText(this._sizeHint!, options.maxSize !== undefined && Number.isFinite(options.maxSize)
+      ? i18n.t('upload.maxSize', 'Max size: {size}', { size: formatLocalizedFileSize(options.maxSize, i18n.locale) })
+      : '')
     setText(this._description!, this.getAttribute('description') ?? '')
     let error = this.getAttribute('error-message') || this._controller!.errorMessage
     input.setCustomValidity(error)
-    if (!error && this._controller!.invalid && input.validity.valueMissing) error = 'Please select a file.'
+    if (!error && this._controller!.invalid && input.validity.valueMissing) error = i18n.t('upload.required', 'Please select a file.')
     setText(this._error!, error)
     const described = [this._description!, this._hint!, this._sizeHint!, this._error!].filter(el => !el.hidden).map(el => el.id).join(' ')
     if (described) input.setAttribute('aria-describedby', described)
@@ -179,16 +195,17 @@ export class UmUpload extends HTMLElement {
     const name = document.createElement('span')
     name.className = 'upload-file-name'
     name.textContent = file.name
+    const i18n = getElementI18n(this)
     const size = document.createElement('span')
     size.className = 'upload-file-size'
-    size.textContent = formatFileSize(file.size)
+    size.textContent = formatLocalizedFileSize(file.size, i18n.locale)
     details.append(name, size)
     info.append(details)
     const remove = document.createElement('button')
     remove.type = 'button'
     remove.className = 'upload-file-remove'
     remove.disabled = this._input!.disabled
-    remove.setAttribute('aria-label', `Remove ${file.name}`)
+    remove.setAttribute('aria-label', i18n.t('upload.removeFile', 'Remove {name}', { name: file.name }))
     const icon = createXIcon()
     icon.setAttribute('aria-hidden', 'true')
     remove.append(icon)
@@ -201,5 +218,13 @@ export class UmUpload extends HTMLElement {
     }
     item.append(info, remove)
     return row
+  }
+  private _syncFileRowTexts() {
+    const i18n = getElementI18n(this)
+    for (const row of this._fileRows) {
+      row.remove.setAttribute('aria-label', i18n.t('upload.removeFile', 'Remove {name}', { name: row.file.name }))
+      const sizeEl = row.element.querySelector('.upload-file-size')
+      if (sizeEl) sizeEl.textContent = formatLocalizedFileSize(row.file.size, i18n.locale)
+    }
   }
 }

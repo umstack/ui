@@ -90,6 +90,7 @@ export class UmLocale extends HTMLElement {
   private _subscribers = new Set<() => void>()
   private _parentUnsub: (() => void) | undefined
   private _writingDir = false
+  private _autoDir: TextDirection | undefined
 
   get locale(): string {
     return this._context.locale
@@ -141,7 +142,11 @@ export class UmLocale extends HTMLElement {
   }
 
   attributeChangedCallback(name: string) {
-    if (name === 'dir' && this._writingDir) return
+    if (name === 'dir') {
+      if (this._writingDir) return
+      // An external change to `dir` supersedes any previously auto-reflected value.
+      this._autoDir = undefined
+    }
     this._recompute()
   }
 
@@ -159,7 +164,8 @@ export class UmLocale extends HTMLElement {
     const attrLocale = this.getAttribute('locale')?.trim() || this.getAttribute('lang')?.trim() || undefined
     const attrDir = this.getAttribute('dir')?.toLowerCase()
     // rtl: checking explicit HTML dir attribute value on <um-locale>.
-    const explicitDir: TextDirection | undefined = attrDir === 'rtl' || attrDir === 'ltr' ? attrDir : undefined
+    const hasExplicitDir = (attrDir === 'rtl' || attrDir === 'ltr') && attrDir !== this._autoDir
+    const explicitDir: TextDirection | undefined = hasExplicitDir ? attrDir : undefined
     const next = createI18nContext({
       locale: attrLocale,
       direction: explicitDir,
@@ -171,10 +177,13 @@ export class UmLocale extends HTMLElement {
       || next.locales !== this._context.locales
       || next.messages !== this._context.messages
     this._context = next
-    if (!explicitDir && this.getAttribute('dir') !== next.direction) {
-      this._writingDir = true
-      this.setAttribute('dir', next.direction)
-      this._writingDir = false
+    if (!explicitDir) {
+      this._autoDir = next.direction
+      if (this.getAttribute('dir') !== next.direction) {
+        this._writingDir = true
+        this.setAttribute('dir', next.direction)
+        this._writingDir = false
+      }
     }
     if (changed) {
       for (const listener of [...this._subscribers]) listener()
@@ -203,11 +212,13 @@ export function getElementLocale(element?: Element | null): LocaleInfo {
 export function observeElementI18n(
   element: Element,
   onChange: (context: I18nContextValue) => void,
+  options?: { providerOnly?: boolean },
 ): () => void {
   const provider = findParentLocale(element, true)
   if (provider) {
     return provider.subscribe(() => onChange(provider.context))
   }
+  if (options?.providerOnly) return () => {}
   return observeDocumentLocale(info => {
     onChange(defaultI18nContext(info.locale, info.direction))
   }, element)

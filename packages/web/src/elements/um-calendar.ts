@@ -1,6 +1,7 @@
 import '@umstack/core/css/calendar'
 import { CalendarState, isRtl } from '@umstack/core'
 import type { CalendarMonth, CalendarOptions, CalendarIdentifier, DayOfWeek } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let calendarId = 0
 
@@ -26,11 +27,18 @@ export class UmCalendar extends HTMLElement {
   private _predicate: CalendarOptions['isDateUnavailable']
   private _monthOptionsKey = ''
   private _grids: MonthGridDom[] = []
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this._state) this._state = new CalendarState({ ...this._options(), defaultValue: this.getAttribute('value') ?? this.getAttribute('default-value') ?? '', defaultFocusedValue: this.getAttribute('focused-value') ?? undefined })
     if (!this._root) this._build()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
+  }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
   }
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (!this._state || old === value) return
@@ -61,8 +69,9 @@ export class UmCalendar extends HTMLElement {
         if (Array.isArray(value)) unavailableDates = value.filter(item => typeof item === 'string')
       } catch { /* An invalid attribute contributes no unavailable dates. */ }
     }
+    const i18n = getElementI18n(this)
     return {
-      locale: this.getAttribute('locale') ?? undefined, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
+      locale: this.getAttribute('locale') ?? i18n.locale, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
       firstDayOfWeek: this.getAttribute('first-day-of-week') as DayOfWeek | undefined,
       visibleMonths: Number(this.getAttribute('visible-months') ?? 1), fixedWeeks: this.hasAttribute('fixed-weeks'),
       min: this.getAttribute('min') ?? undefined, max: this.getAttribute('max') ?? undefined,
@@ -213,10 +222,15 @@ export class UmCalendar extends HTMLElement {
   private _notifyFocus() { this.dispatchEvent(new CustomEvent('um-focus-change', { detail: { value: this.focusedValue }, bubbles: true, composed: true })) }
   private _patch() {
     if (!this._root || !this._state) return
+    const i18n = getElementI18n(this)
     this._state.sync(this._options())
     const root = this._root
-    const label = this.getAttribute('aria-label') || this.getAttribute('label') || 'Calendar'
+    const label = this.getAttribute('aria-label') || this.getAttribute('label') || i18n.t('calendar.label', 'Calendar')
     if (root.getAttribute('aria-label') !== label) root.setAttribute('aria-label', label)
+    this._previous!.setAttribute('aria-label', i18n.t('calendar.previousMonth', 'Previous month'))
+    this._next!.setAttribute('aria-label', i18n.t('calendar.nextMonth', 'Next month'))
+    this._month!.setAttribute('aria-label', i18n.t('calendar.month', 'Month'))
+    this._year!.setAttribute('aria-label', i18n.t('calendar.year', 'Year'))
     const disabledStr = String(this.hasAttribute('disabled'))
     if (root.getAttribute('aria-disabled') !== disabledStr) root.setAttribute('aria-disabled', disabledStr)
     const color = this.getAttribute('color') || 'primary'

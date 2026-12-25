@@ -2,6 +2,7 @@ import '@umstack/core/css/signature-pad'
 import { accessibilityAttributes, connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
 import type { SignaturePadLabels, SignaturePadOptions, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export { parseSignature, signatureToPng } from '@umstack/core'
 export type { Signature, SignaturePadLabels, SignaturePngOptions } from '@umstack/core'
@@ -36,6 +37,7 @@ export class UmSignaturePad extends HTMLElement {
   private _state: SignaturePadState | undefined
   private _initialValue = ''
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _labelOverrides: Partial<SignaturePadLabels> | undefined
 
   private readonly _root = element('div', 'signature-pad')
@@ -63,6 +65,8 @@ export class UmSignaturePad extends HTMLElement {
       this._build()
     }
     this._disconnect?.()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = connectSignaturePad(this._root, this._state, {
       onValueChange: value => {
@@ -73,6 +77,8 @@ export class UmSignaturePad extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -110,6 +116,7 @@ export class UmSignaturePad extends HTMLElement {
     return {
       defaultValue: text('default-value') ?? this._initialValue,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
       readOnly: this.hasAttribute('readonly'),

@@ -1,12 +1,13 @@
 import { accessibilityAttributes, stepNumberValue, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/number-input'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmNumberInput extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
     'variant', 'color', 'size', 'radius', 'label-placement',
     'name', 'value', 'min', 'max', 'step', 'placeholder',
-    'label', 'description', 'error-message',
+    'label', 'description', 'error-message', 'locale',
     'disabled', 'readonly', 'required',
     'hide-stepper', 'full-width',
   ]
@@ -25,17 +26,22 @@ export class UmNumberInput extends HTMLElement {
   private _helperTextEl: HTMLSpanElement | null = null
   private readonly _baseId = `um-number-input-${UmNumberInput._counter++}`
   private _controller: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _initialValue: string | undefined
 
   connectedCallback() {
     this._initialValue ??= this.getAttribute('value') ?? ''
     if (!this._wrapper) this._buildDom()
     this._bindEvents()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
     syncAriaAttributes(this, this._input)
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.abort()
     this._controller = undefined
   }
@@ -129,10 +135,11 @@ export class UmNumberInput extends HTMLElement {
 
   private _ensureStepper() {
     if (this._stepperWrapper) return
+    const i18n = getElementI18n(this)
     const stepperWrapper = document.createElement('div')
     stepperWrapper.className = 'number-input-stepper-wrapper'
-    const incBtn = this._createStepperButton('up', 'Increase value')
-    const decBtn = this._createStepperButton('down', 'Decrease value')
+    const incBtn = this._createStepperButton('up', i18n.t('numberInput.increase', 'Increase value'))
+    const decBtn = this._createStepperButton('down', i18n.t('numberInput.decrease', 'Decrease value'))
     stepperWrapper.append(incBtn, decBtn)
     this._stepperWrapper = stepperWrapper
     this._incBtn = incBtn
@@ -215,6 +222,9 @@ export class UmNumberInput extends HTMLElement {
 
     if (!hideStepper && !isReadonly) {
       this._ensureStepper()
+      const i18n = getElementI18n(this)
+      this._incBtn!.setAttribute('aria-label', i18n.t('numberInput.increase', 'Increase value'))
+      this._decBtn!.setAttribute('aria-label', i18n.t('numberInput.decrease', 'Decrease value'))
       if (this._incBtn!.disabled !== isDisabled) this._incBtn!.disabled = isDisabled
       if (this._decBtn!.disabled !== isDisabled) this._decBtn!.disabled = isDisabled
       if (this._stepperWrapper!.parentNode !== innerWrapper) innerWrapper.appendChild(this._stepperWrapper!)
@@ -273,6 +283,7 @@ export class UmNumberInput extends HTMLElement {
     }
     input.value = stepNumberValue(input.value, direction === 'up' ? 1 : -1, {
       step: attribute('step'), min: attribute('min'), max: attribute('max'),
+      locale: this.getAttribute('locale') ?? getElementI18n(this).locale,
     })
     input.focus()
     input.dispatchEvent(new Event('input', { bubbles: true }))

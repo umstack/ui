@@ -1,5 +1,6 @@
 import '@umstack/core/css/chip'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmChip extends HTMLElement {
   static observedAttributes = [
@@ -10,9 +11,18 @@ export class UmChip extends HTMLElement {
   private _contentEl: HTMLElement | null = null
   private _closeBtn: HTMLButtonElement | null = null
   private _dotEl: HTMLElement | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
-    this._buildDom()
+    if (!this._el) this._buildDom()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
+    this._patch()
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback() {
@@ -101,6 +111,7 @@ export class UmChip extends HTMLElement {
     }
 
     // Close button
+    closeBtn.setAttribute('aria-label', getElementI18n(this).t('chip.close', 'Close'))
     if (isCloseable) {
       if (!closeBtn.parentElement) {
         el.appendChild(closeBtn)

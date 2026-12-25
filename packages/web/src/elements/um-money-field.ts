@@ -3,6 +3,7 @@ import '@umstack/core/css/money-field'
 import { accessibilityAttributes, connectMoneyField, MoneyFieldState, syncMoneyField } from '@umstack/core'
 import type { MoneyFieldLabels, MoneyFieldOptions, MoneyFieldView, ValidationBehavior } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { MoneyFieldLabels }
 
@@ -33,6 +34,7 @@ export class UmMoneyField extends HTMLElement {
   private _initialValue = ''
   private _initialCurrency: string | undefined
   private _disconnect: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _labelOverrides: Partial<MoneyFieldLabels> | undefined
 
   private readonly _root = element('div', 'number-input-wrapper money-field')
@@ -61,6 +63,8 @@ export class UmMoneyField extends HTMLElement {
       this._build()
     }
     this._disconnect?.()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
     this._render()
     this._disconnect = connectMoneyField(this._root, this._state, {
       onValueChange: value => this._emit('um-value-change', { value }),
@@ -70,6 +74,8 @@ export class UmMoneyField extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -118,11 +124,13 @@ export class UmMoneyField extends HTMLElement {
 
   private _options(): MoneyFieldOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
+    const i18n = getElementI18n(this)
     return {
       defaultValue: text('default-value') ?? this._initialValue,
       defaultCurrency: text('default-currency') ?? this._initialCurrency,
       currencies: text('currencies')?.split(/[\s,]+/).filter(Boolean),
-      locale: text('locale') || undefined,
+      locale: text('locale') || i18n.locale,
+      i18n,
       min: text('min'),
       max: text('max'),
       step: text('step'),

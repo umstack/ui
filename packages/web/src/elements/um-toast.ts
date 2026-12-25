@@ -13,6 +13,7 @@ import type {
   ToastVariant,
 } from '@umstack/core'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type {
   ToastQueue,
@@ -48,17 +49,24 @@ export class UmToastRegion extends HTMLElement {
   static observedAttributes = ['placement', 'label']
   private _wrapper: HTMLDivElement | undefined
   private _observer: MutationObserver | undefined
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     this._ensureWrapper()
     this._adoptContent()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
     if (!this._wrapper!.matches(':popover-open')) this._wrapper!.showPopover()
     this._observer?.disconnect()
     this._observer = new MutationObserver(() => this._adoptContent())
     this._observer.observe(this, { childList: true })
   }
-  disconnectedCallback() { this._observer?.disconnect() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._observer?.disconnect()
+  }
   attributeChangedCallback() { this._patch() }
 
   addToast(options: UmToastOptions): UmToast {
@@ -89,8 +97,11 @@ export class UmToastRegion extends HTMLElement {
   }
   private _patch() {
     if (!this._wrapper) return
+    const i18n = getElementI18n(this)
     this._wrapper.dataset.placement = (this.getAttribute('placement') ?? 'bottom-right') as ToastPlacement
-    this._wrapper.setAttribute('aria-label', this.getAttribute('label') || 'Notifications')
+    this._wrapper.setAttribute('aria-label', this.getAttribute('label') || i18n.t('toast.notifications', 'Notifications'))
+    if (i18n.hasProvider) this._wrapper.dir = i18n.direction
+    else this._wrapper.removeAttribute('dir')
   }
 }
 
@@ -104,15 +115,23 @@ export class UmToast extends HTMLElement {
   private _description: HTMLDivElement | undefined
   private _close: HTMLButtonElement | undefined
   private _previousFocus: HTMLElement | undefined
+  private _stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._build()
     this._cleanup?.()
     this._cleanup = bindToastTimer(this._el!, this._timer)
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => { if (this._el) this._patch() })
     this._patch()
     this._resetProgress()
   }
-  disconnectedCallback() { this._cleanup?.(); this._cleanup = undefined }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._cleanup?.()
+    this._cleanup = undefined
+  }
   attributeChangedCallback() { if (this._el) this._patch() }
 
   /** Dispatch a cancelable request; an uncanceled request removes this toast. */
@@ -164,7 +183,6 @@ export class UmToast extends HTMLElement {
         this._close = document.createElement('button')
         this._close.type = 'button'
         this._close.className = 'toast-close'
-        this._close.setAttribute('aria-label', 'Dismiss')
         const icon = createXIcon()
         icon.setAttribute('width', '1em')
         icon.setAttribute('height', '1em')
@@ -172,6 +190,7 @@ export class UmToast extends HTMLElement {
         this._close.append(icon)
         this._close.addEventListener('click', () => this.dismiss())
       }
+      this._close.setAttribute('aria-label', getElementI18n(this).t('toast.dismiss', 'Dismiss'))
       if (this._close.parentNode !== el) el.append(this._close)
     } else this._close?.remove()
     const value = Number(this.getAttribute('duration') ?? 5000)
@@ -233,6 +252,7 @@ export class UmToaster extends HTMLElement {
   private _queue: ToastQueue<UmToastContent> | undefined
   private _wrapper: HTMLDivElement | undefined
   private _unsubscribe: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _focusController: AbortController | undefined
   private _entries = new Map<string, ToasterEntry>()
   private _previousFocus: HTMLElement | null = null
@@ -261,6 +281,11 @@ export class UmToaster extends HTMLElement {
 
   connectedCallback() {
     this._ensureWrapper()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => {
+      this._patchRegion()
+      this._sync()
+    })
     this._patchRegion()
     if (typeof this._wrapper!.showPopover === 'function' && !this._wrapper!.matches(':popover-open')) {
       this._wrapper!.showPopover()
@@ -271,6 +296,8 @@ export class UmToaster extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._unsubscribe?.()
     this._unsubscribe = undefined
     this._focusController?.abort()
@@ -301,8 +328,11 @@ export class UmToaster extends HTMLElement {
 
   private _patchRegion() {
     if (!this._wrapper) return
+    const i18n = getElementI18n(this)
     this._wrapper.dataset.placement = (this.getAttribute('placement') || 'bottom-right') as ToastPlacement
-    this._wrapper.setAttribute('aria-label', this.getAttribute('label') || 'Notifications')
+    this._wrapper.setAttribute('aria-label', this.getAttribute('label') || i18n.t('toast.notifications', 'Notifications'))
+    if (i18n.hasProvider) this._wrapper.dir = i18n.direction
+    else this._wrapper.removeAttribute('dir')
   }
 
   private _bindFocus() {
@@ -432,7 +462,6 @@ export class UmToaster extends HTMLElement {
         const close = document.createElement('button')
         close.type = 'button'
         close.className = 'toast-close'
-        close.setAttribute('aria-label', 'Dismiss')
         const icon = createXIcon()
         icon.setAttribute('width', '1em')
         icon.setAttribute('height', '1em')
@@ -441,6 +470,7 @@ export class UmToaster extends HTMLElement {
         close.addEventListener('click', () => this._dismiss(entry.id))
         entry.close = close
       }
+      entry.close.setAttribute('aria-label', getElementI18n(this).t('toast.dismiss', 'Dismiss'))
       if (entry.close.parentNode !== el) {
         el.insertBefore(entry.close, el.querySelector('.toast-progress'))
       }

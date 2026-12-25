@@ -2,6 +2,7 @@ import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/textarea'
 import { createXIcon } from '../icons.js'
 import { setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmTextarea extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -22,6 +23,7 @@ export class UmTextarea extends HTMLElement {
   private _helperTextEl: HTMLSpanElement | null = null
   private _clearBtn: HTMLButtonElement | null = null
   private _controller: AbortController | undefined
+  private _stopI18n: (() => void) | undefined
   private _initialValue: string | undefined
   private readonly _baseId = `um-textarea-${UmTextarea._counter++}`
 
@@ -29,11 +31,15 @@ export class UmTextarea extends HTMLElement {
     this._initialValue ??= this.getAttribute('value') ?? ''
     if (!this._wrapper) this._buildDom()
     this._bindEvents()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
     syncAriaAttributes(this, this._textarea)
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._controller?.abort()
     this._controller = undefined
   }
@@ -199,12 +205,12 @@ export class UmTextarea extends HTMLElement {
         const clearBtn = document.createElement('button')
         clearBtn.type = 'button'
         clearBtn.className = 'clear-button'
-        clearBtn.setAttribute('aria-label', 'Clear textarea')
         clearBtn.tabIndex = -1
         clearBtn.appendChild(createXIcon())
         this._clearBtn = clearBtn
         if (this._controller) this._bindClearButton(clearBtn, this._controller.signal)
       }
+      this._clearBtn.setAttribute('aria-label', getElementI18n(this).t('textarea.clear', 'Clear textarea'))
       if (this._clearBtn.parentNode !== innerWrapper) innerWrapper.appendChild(this._clearBtn)
     } else if (this._clearBtn?.parentNode) {
       this._clearBtn.remove()

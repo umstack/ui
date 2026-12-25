@@ -161,4 +161,43 @@ describe('um-locale specifics', () => {
     a.remove()
     b.remove()
   })
+
+  it('localizes connected components and updates live on lang change', async () => {
+    const { uk } = await import('@umstack/core/locales/uk')
+    const provider = document.createElement('um-locale') as UmLocale
+    provider.setAttribute('lang', 'uk')
+    provider.locales = [uk]
+
+    const alert = document.createElement('um-alert')
+    alert.setAttribute('dismissible', '')
+    const pagination = document.createElement('um-pagination')
+    pagination.setAttribute('total', '5')
+    pagination.setAttribute('page', '2')
+    pagination.setAttribute('show-controls', '')
+    const dialog = document.createElement('um-modal')
+    const numberInput = document.createElement('um-number-input')
+    numberInput.setAttribute('value', '1,5')
+    numberInput.setAttribute('step', '0.5')
+
+    provider.append(alert, pagination, dialog, numberInput)
+    document.body.append(provider)
+
+    expect(alert.querySelector('button')?.getAttribute('aria-label')).toBe(uk.messages['alert.dismiss'])
+    expect(pagination.querySelector('nav')?.getAttribute('aria-label')).toBe(uk.messages['pagination.label'])
+    expect(dialog.querySelector('dialog')?.getAttribute('dir')).toBe('ltr')
+    expect(dialog.querySelector('.modal-close-btn')?.getAttribute('aria-label')).toBe(uk.messages['dialog.close'])
+    expect(numberInput.querySelector('.number-input-stepper')?.getAttribute('aria-label')).toBe(uk.messages['numberInput.increase'])
+
+    // Step localized comma decimal under uk locale
+    const incBtn = numberInput.querySelector<HTMLButtonElement>('.number-input-stepper')!
+    incBtn.click()
+    expect(numberInput.querySelector<HTMLInputElement>('input')?.value).toBe('2')
+
+    // Switch live to Arabic RTL and check overlay dir propagation
+    provider.setAttribute('lang', 'ar')
+    await Promise.resolve()
+    expect(dialog.querySelector('dialog')?.getAttribute('dir')).toBe('rtl')
+
+    provider.remove()
+  })
 })

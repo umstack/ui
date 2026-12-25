@@ -1,5 +1,6 @@
 import '@umstack/core/css/spinner'
 import { setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmSpinner extends HTMLElement {
   static observedAttributes = ['variant', 'color', 'size', 'label', 'disable-animation']
@@ -8,10 +9,18 @@ export class UmSpinner extends HTMLElement {
   private _items: HTMLSpanElement[] = []
   private _itemsVariant: string | null = null
   private _labelEl: HTMLSpanElement | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._buildDom()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
     this._patch()
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -39,7 +48,7 @@ export class UmSpinner extends HTMLElement {
     setData(el, 'size', size)
     setData(el, 'disableAnimation', this.hasAttribute('disable-animation') ? '' : null)
 
-    const ariaLabel = label || 'Loading'
+    const ariaLabel = label || getElementI18n(this).t('spinner.label', 'Loading')
     if (el.getAttribute('aria-label') !== ariaLabel) el.setAttribute('aria-label', ariaLabel)
 
     const itemKind = variant === 'wave' || variant === 'dots' ? variant : null

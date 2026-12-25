@@ -3,6 +3,7 @@ import type { CheckboxGroupOptions, ValidationBehavior, ValidationState } from '
 import type { UmCheckbox } from './um-checkbox.js'
 import '@umstack/core/css/checkbox-group'
 import { readStringArrayAttribute } from './attributes.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextId = 0
 
@@ -18,6 +19,7 @@ export class UmCheckboxGroup extends HTMLElement {
   private _helper: HTMLDivElement | null = null
   private _observer: MutationObserver | null = null
   private _lifecycle: AbortController | null = null
+  private _stopI18n: (() => void) | undefined
   private _validate: CheckboxGroupOptions['validate']
   private _pendingValue: readonly string[] | undefined
   private _id = `um-checkbox-group-${++nextId}`
@@ -87,10 +89,17 @@ export class UmCheckboxGroup extends HTMLElement {
     })
     this._observer.observe(this, { childList: true, subtree: true })
     if (form) this._observer.observe(form, { attributes: true, attributeFilter: ['novalidate'] })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._patch())
     this._patch()
   }
 
-  disconnectedCallback() { this._observer?.disconnect(); this._lifecycle?.abort() }
+  disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
+    this._observer?.disconnect()
+    this._lifecycle?.abort()
+  }
 
   attributeChangedCallback(name: string) {
     if (name === 'value') {
@@ -120,6 +129,7 @@ export class UmCheckboxGroup extends HTMLElement {
       validationState: this.getAttribute('validation-state') as ValidationState | undefined,
       errorMessage: this.getAttribute('error-message') ?? undefined,
       validate: this._validate,
+      i18n: getElementI18n(this),
     })
   }
 

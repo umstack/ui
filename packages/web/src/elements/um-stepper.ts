@@ -1,5 +1,6 @@
 import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/stepper'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let nextStepperItemId = 0
 
@@ -11,6 +12,7 @@ export class UmStepper extends HTMLElement {
   private initialized = false
   private observer: MutationObserver | undefined
   private listeners: AbortController | undefined
+  private stopI18n: (() => void) | undefined
   private syncing = false
 
   get activeStep(): string | undefined { return this.getAttribute('active-step') ?? this.internalActiveStep }
@@ -38,10 +40,17 @@ export class UmStepper extends HTMLElement {
     })
     this.observer.observe(this, { subtree: true, childList: true, characterData: true, attributes: true,
       attributeFilter: ['value', 'disabled', 'error', 'completed', 'title', 'description', 'error-message', 'panel-id', 'slot'] })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.sync())
     this.sync()
   }
 
-  disconnectedCallback() { this.observer?.disconnect(); this.listeners?.abort() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.observer?.disconnect()
+    this.listeners?.abort()
+  }
   attributeChangedCallback() { if (this.isConnected && this.nav) this.sync() }
   refresh() { if (this.isConnected) this.sync() }
 
@@ -72,7 +81,7 @@ export class UmStepper extends HTMLElement {
         this.hasAttribute('disabled') || item.hasAttribute('disabled'),
         item.hasAttribute('error') || this.hasAttribute('error') && index === activeIndex,
         item === focusable))
-      this.nav.setAttribute('aria-label', this.getAttribute('label') ?? 'Progress')
+      this.nav.setAttribute('aria-label', this.getAttribute('label') ?? getElementI18n(this).t('stepper.label', 'Progress'))
       this.nav.dataset.orientation = this.getAttribute('orientation') ?? 'horizontal'
       this.nav.dataset.disabled = String(this.hasAttribute('disabled'))
       if (this.hasAttribute('disable-animation')) this.nav.dataset.disableAnimation = ''
@@ -159,9 +168,15 @@ export class UmStepperItem extends HTMLElement {
     if (current) this.button.setAttribute('aria-current', 'step')
     else this.button.removeAttribute('aria-current')
     this.button.tabIndex = focusable ? 0 : -1
-    this.button.setAttribute('aria-label', this.getAttribute('aria-label') ?? `Step ${index + 1}: ${this.titleContent.textContent?.trim() ?? ''}`)
+    const i18n = getElementI18n(this)
+    const stepText = i18n.t('stepper.step', 'Step {step}', { step: index + 1 })
+    const title = this.titleContent.textContent?.trim() ?? ''
+    const defaultLabel = title
+      ? i18n.t('stepper.stepWithTitle', 'Step {step}: {title}', { step: index + 1, title })
+      : `${stepText}: `
+    this.button.setAttribute('aria-label', this.getAttribute('aria-label') ?? defaultLabel)
     if (this.number.textContent !== String(index + 1)) this.number.textContent = String(index + 1)
-    if (this.caption.textContent !== `Step ${index + 1}`) this.caption.textContent = `Step ${index + 1}`
+    if (this.caption.textContent !== stepText) this.caption.textContent = stepText
     const hasIcon = this.icon.childNodes.length > 0
     this.number.hidden = completed || error || hasIcon
     this.icon.hidden = !hasIcon || completed || error

@@ -1,5 +1,5 @@
 import { AvatarImageController, avatarInitials } from '@umstack/core'
-import type { AvatarImageOptions } from '@umstack/core'
+import type { AvatarImageOptions, I18nContextValue } from '@umstack/core'
 
 export interface AvatarViewOptions extends AvatarImageOptions {
   name?: string
@@ -14,6 +14,7 @@ export interface AvatarViewOptions extends AvatarImageOptions {
   disableAnimation?: boolean
   fallback?: Node | string
   icon?: Node
+  i18n?: I18nContextValue
 }
 
 /** DOM view used by both Avatar and User, including standalone entry-point imports. */
@@ -58,7 +59,7 @@ export class AvatarView {
     } else {
       this.root.removeAttribute('aria-hidden')
       this.root.setAttribute('role', 'img')
-      this.root.setAttribute('aria-label', options.alt ?? (options.name?.trim() || 'Avatar'))
+      this.root.setAttribute('aria-label', options.alt ?? (options.name?.trim() || (options.i18n ? options.i18n.t('avatar.default', 'Avatar') : 'Avatar')))
     }
     this.controller.update({ ...options, onStatusChange: () => this.paintFallback() })
     this.paintFallback()

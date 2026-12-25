@@ -1,4 +1,5 @@
 import '@umstack/core/css/snippet'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmSnippet extends HTMLElement {
   static observedAttributes = [
@@ -10,10 +11,13 @@ export class UmSnippet extends HTMLElement {
   private _contentEl: HTMLSpanElement | null = null
   private _copyBtn: HTMLButtonElement | null = null
   private _resetTimer: ReturnType<typeof setTimeout> | undefined
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     // A moved element keeps its rendered snippet; rebuilding would treat that
     // snippet as generated markup and drop the authored content.
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
     if (this._el && this._el.parentNode === this) {
       this._patch()
       return
@@ -22,6 +26,8 @@ export class UmSnippet extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
     clearTimeout(this._resetTimer)
     this._resetTimer = undefined
     if (this._copyBtn) delete this._copyBtn.dataset.copied
@@ -121,6 +127,7 @@ export class UmSnippet extends HTMLElement {
     }
 
     // Copy button
+    copyBtn.setAttribute('aria-label', getElementI18n(this).t('snippet.copy', 'Copy to clipboard'))
     if (hideCopyButton) {
       copyBtn.remove()
     } else if (!copyBtn.parentElement) {

@@ -1,5 +1,6 @@
 import { describeTooltipTrigger, tooltipPlacementSide } from '@umstack/core'
 import '@umstack/core/css/tooltip'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 let tooltipCounter = 0
 
@@ -22,6 +23,7 @@ export class UmTooltip extends HTMLElement {
   private _focusFrame: number | undefined
   private _escape: AbortController | null = null
   private _describe: (() => void) | undefined
+  private _stopI18n: (() => void) | undefined
   private _hovered = false
   private _id: string
   private _anchorName: string
@@ -35,10 +37,14 @@ export class UmTooltip extends HTMLElement {
 
   connectedCallback() {
     if (!this._tooltipEl) this._build()
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => { if (this._tooltipEl) this._patch() }, { providerOnly: true })
     this._patch()
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._describe?.()
     this._describe = undefined
     this._hovered = false
@@ -180,6 +186,9 @@ export class UmTooltip extends HTMLElement {
     tooltip.toggleAttribute('data-disabled', disabled)
     tooltip.style.setProperty('position-anchor', this._anchorName)
     tooltip.style.setProperty('--tooltip-offset', `${showArrow ? 7 : 3}px`)
+    const i18n = getElementI18n(this)
+    if (i18n.hasProvider) tooltip.dir = i18n.direction
+    else tooltip.removeAttribute('dir')
     if (disabled) {
       tooltip.removeAttribute('role')
       tooltip.setAttribute('aria-hidden', 'true')

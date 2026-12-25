@@ -9,6 +9,7 @@ import type {
   ChatMessageStatus,
 } from '@umstack/core'
 import '@umstack/core/css/chat-message'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ChatMessageLabels, ChatMessageListLabels, ChatMessageListOptions, ChatMessageOptions, ChatMessageSource, ChatMessageStatus } from '@umstack/core'
 
@@ -67,6 +68,7 @@ export class UmChatMessage extends HTMLElement {
   private readonly statusLine = create('span', 'chat-message-status')
   private readonly actions = create('div', 'chat-message-actions', { role: 'group' })
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
   private listed: readonly ChatMessageSource[] | undefined
   private localized: Partial<ChatMessageLabels> | undefined
 
@@ -87,11 +89,21 @@ export class UmChatMessage extends HTMLElement {
     this.observer?.disconnect()
     this.observer = new MutationObserver(() => this.adopt())
     this.observer.observe(this, { childList: true })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => {
+      this.patch()
+      this.patchSources()
+    })
     this.adopt()
     this.patch()
+    this.patchSources()
   }
 
-  disconnectedCallback() { this.observer?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.observer?.disconnect()
+  }
 
   attributeChangedCallback() { this.patch() }
 
@@ -135,6 +147,7 @@ export class UmChatMessage extends HTMLElement {
       statusText: this.getAttribute('status-text') ?? undefined,
       sources: this.listed,
       labels: this.localized,
+      i18n: getElementI18n(this),
     }
   }
 
@@ -188,6 +201,7 @@ export class UmChatMessageList extends HTMLElement {
   private readonly items = create('div', 'chat-message-list-items')
   private controller: ChatMessageListController | undefined
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
   private localized: Partial<ChatMessageListLabels> | undefined
 
   get labels(): Partial<ChatMessageListLabels> | undefined { return this.localized }
@@ -201,12 +215,16 @@ export class UmChatMessageList extends HTMLElement {
     this.observer?.disconnect()
     this.observer = new MutationObserver(() => this.adopt())
     this.observer.observe(this, { childList: true })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.adopt()
     this.patch()
     this.controller!.connect()
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
     this.controller?.disconnect()
   }
@@ -239,6 +257,7 @@ export class UmChatMessageList extends HTMLElement {
       followOwn: this.hasAttribute('follow-own'),
       disableAnimation: this.hasAttribute('disable-animation'),
       labels: this.localized,
+      i18n: getElementI18n(this),
       onLoadOlder: () => { this.dispatchEvent(new CustomEvent('um-load-older', { bubbles: true, composed: true })) },
     }
   }
@@ -251,7 +270,7 @@ export class UmChatMessageList extends HTMLElement {
       else this.root.setAttribute(target, value)
     }
     const { hasOlder, loadingOlder } = this.options()
-    const labels = chatMessageListLabels(this.localized)
+    const labels = chatMessageListLabels(this.localized, getElementI18n(this))
     this.viewport.setAttribute('aria-label', labels.messages)
     this.older.textContent = loadingOlder ? labels.loadingOlder : labels.loadOlder
     this.older.hidden = !hasOlder

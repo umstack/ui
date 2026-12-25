@@ -1,5 +1,6 @@
 import '@umstack/core/css/alert'
 import { createXIcon } from '../icons.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmAlert extends HTMLElement {
   static observedAttributes = [
@@ -9,9 +10,18 @@ export class UmAlert extends HTMLElement {
   private _el: HTMLElement | null = null
   private _closeBtn: HTMLButtonElement | null = null
   private _titleEl: HTMLElement | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
-    this._buildDom()
+    if (!this._el) this._buildDom()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
+    this._patch()
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback() {
@@ -104,6 +114,7 @@ export class UmAlert extends HTMLElement {
     }
 
     // Close button
+    closeBtn.setAttribute('aria-label', getElementI18n(this).t('alert.dismiss', 'Dismiss'))
     if (isDismissible) {
       if (!closeBtn.parentElement) {
         el.appendChild(closeBtn)

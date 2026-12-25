@@ -1,4 +1,5 @@
 import '@umstack/core/css/sidebar-nav'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { SidebarNavGroupOptions, SidebarNavOptions } from '@umstack/core'
 
@@ -7,6 +8,7 @@ export class UmSidebarNav extends HTMLElement {
 
   private nav: HTMLElement | undefined
   private observer: MutationObserver | undefined
+  private stopI18n: (() => void) | undefined
 
   connectedCallback() {
     if (!this.nav) {
@@ -19,11 +21,15 @@ export class UmSidebarNav extends HTMLElement {
     this.observer?.disconnect()
     this.observer = new MutationObserver(() => this.adopt())
     this.observer.observe(this, { childList: true })
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
     this.adopt()
     this.patch()
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.observer?.disconnect()
   }
 
@@ -46,7 +52,7 @@ export class UmSidebarNav extends HTMLElement {
     if (labelledBy !== null) nav.setAttribute('aria-labelledby', labelledBy)
     else nav.removeAttribute('aria-labelledby')
     if (explicitLabel !== null) nav.setAttribute('aria-label', explicitLabel)
-    else if (labelledBy === null) nav.setAttribute('aria-label', 'Navigation')
+    else if (labelledBy === null) nav.setAttribute('aria-label', getElementI18n(this).t('sidebarNav.label', 'Navigation'))
     else nav.removeAttribute('aria-label')
   }
 }

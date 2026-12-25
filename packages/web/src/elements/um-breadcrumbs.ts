@@ -1,5 +1,6 @@
 import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
 import '@umstack/core/css/breadcrumbs'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export class UmBreadcrumbs extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
@@ -8,11 +9,19 @@ export class UmBreadcrumbs extends HTMLElement {
 
   private _nav: HTMLElement | null = null
   private _el: HTMLElement | null = null
+  private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
     if (!this._el) this._buildDom()
     else this._patch()
+    this._i18nUnsub?.()
+    this._i18nUnsub = observeElementI18n(this, () => this._patch())
     syncAriaAttributes(this, this._nav)
+  }
+
+  disconnectedCallback() {
+    this._i18nUnsub?.()
+    this._i18nUnsub = undefined
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -39,6 +48,9 @@ export class UmBreadcrumbs extends HTMLElement {
 
   private _patch() {
     const ol = this._el!
+    if (this._nav && !this.hasAttribute('aria-label') && !this.hasAttribute('aria-labelledby')) {
+      this._nav.setAttribute('aria-label', getElementI18n(this).t('breadcrumbs.label', 'Breadcrumb'))
+    }
 
     const size = this.getAttribute('size')
     const radius = this.getAttribute('radius')
