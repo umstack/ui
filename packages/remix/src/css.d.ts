@@ -81,3 +81,12 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/overflow-list' {}
+declare module '@umstack/core/css/container-visibility' {}
+declare module '@umstack/core/css/sticky-section' {}
+declare module '@umstack/core/css/masonry' {}
+declare module '@umstack/core/css/split-tabs' {}
+declare module '@umstack/core/css/snap-row' {}
+declare module '@umstack/core/css/auto-hide-header' {}
+declare module '@umstack/core/css/typography' {}
+declare module '@umstack/core/css/visually-hidden' {}
