@@ -1,4 +1,5 @@
 import { mergeAriaIds } from './a11y.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { foldSearchText } from './search-text.js'
 import { TreeController, TreeState } from './tree.js'
 import type { TreeItem, TreeNode, TreeOptions, TreeRow } from './tree.js'
@@ -48,6 +49,8 @@ export interface TreeSelectOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  locale?: string
+  i18n?: I18nContextValue
 }
 
 /** Everything an adapter renders. `TreeSelectController.paint` fills the native select. */
@@ -256,7 +259,23 @@ export class TreeSelectState {
   get locked() { return Boolean(this.options.disabled || this.options.readOnly) }
   get multiple() { return this.options.selectionMode === 'multiple' }
   get selectedKeys(): string[] { return [...this.tree.value] }
-  private get labels(): TreeSelectLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): TreeSelectLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      field: labels?.field ?? i18n.t('treeSelect.field', defaultLabels.field),
+      placeholder: labels?.placeholder ?? i18n.t('treeSelect.placeholder', defaultLabels.placeholder),
+      search: labels?.search ?? i18n.t('treeSelect.search', defaultLabels.search),
+      clear: labels?.clear ?? i18n.t('treeSelect.clear', defaultLabels.clear),
+      matches: labels?.matches ?? (count => i18n.t('treeSelect.matches', { one: '1 match', other: '{count} matches' }, { count })),
+      noMatches: labels?.noMatches ?? i18n.t('treeSelect.noMatches', defaultLabels.noMatches),
+      empty: labels?.empty ?? i18n.t('treeSelect.empty', defaultLabels.empty),
+      loading: labels?.loading ?? i18n.t('treeSelect.loading', defaultLabels.loading),
+      loaded: labels?.loaded ?? i18n.t('treeSelect.loaded', defaultLabels.loaded),
+      loadError: labels?.loadError ?? i18n.t('treeSelect.loadError', defaultLabels.loadError),
+      required: labels?.required ?? i18n.t('treeSelect.required', defaultLabels.required),
+    }
+  }
 
   /** Accept the owner's current options. Starts no work, so it is safe while rendering. */
   sync(options: TreeSelectOptions): void {
@@ -294,10 +313,11 @@ export class TreeSelectState {
 
   search(query: string): void {
     this.query = query.trim()
-    const words = foldSearchText(this.query).split(/\s+/).filter(Boolean)
+    const locale = this.options.locale ?? this.options.i18n?.locale
+    const words = foldSearchText(this.query, locale).split(/\s+/).filter(Boolean)
     this.sync(this.options)
     this.tree.setFilter(words.length ? ({ label, textValue }) => {
-      const text = foldSearchText(`${label} ${textValue ?? ''}`)
+      const text = foldSearchText(`${label} ${textValue ?? ''}`, locale)
       return words.every(word => text.includes(word))
     } : undefined)
     // The tree itself announces that nothing is left.

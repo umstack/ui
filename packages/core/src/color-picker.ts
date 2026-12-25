@@ -1,6 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { formatColor, parseColor } from './color.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import type { I18nContextValue } from './i18n/context.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface ColorSwatch {
@@ -39,6 +40,7 @@ export interface ColorPickerOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  i18n?: I18nContextValue
 }
 
 export interface ColorPickerSwatchView {
@@ -116,7 +118,20 @@ export class ColorPickerState {
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
   /** Canonical accepted value, or `undefined` when the owner supplied something unreadable. */
   private get accepted() { return this.normalize(this.rawValue) }
-  private get labels(): ColorPickerLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): ColorPickerLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    return {
+      field: labels?.field ?? i18n.t('colorPicker.field', defaultLabels.field),
+      picker: labels?.picker ?? i18n.t('colorPicker.picker', defaultLabels.picker),
+      opacity: labels?.opacity ?? i18n.t('colorPicker.opacity', defaultLabels.opacity),
+      swatches: labels?.swatches ?? i18n.t('colorPicker.swatches', defaultLabels.swatches),
+      empty: labels?.empty ?? i18n.t('colorPicker.empty', defaultLabels.empty),
+      invalid: labels?.invalid ?? i18n.t('colorPicker.invalid', defaultLabels.invalid),
+      opaque: labels?.opaque ?? i18n.t('colorPicker.opaque', defaultLabels.opaque),
+      required: labels?.required ?? i18n.t('colorPicker.required', defaultLabels.required),
+    }
+  }
   private get text() { return this.draft ?? this.accepted ?? this.rawValue }
 
   get value(): string {

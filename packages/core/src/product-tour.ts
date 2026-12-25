@@ -1,5 +1,6 @@
 import { Announcer } from './announcer.js'
 import { isRtl } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 import type { PopoverPlacement } from './types.js'
 
@@ -42,6 +43,7 @@ export interface ProductTourOptions extends GuideOptions {
   skipLabel?: string
   formatProgress?: (current: number, total: number) => string
   disableAnimation?: boolean
+  i18n?: I18nContextValue
   /** Runs for every step shown, including the first. */
   onStepChange?: (index: number, step: TourStep) => void
 }
@@ -53,6 +55,7 @@ export interface FeatureHintOptions extends GuideOptions {
   placement?: PopoverPlacement
   closeLabel?: string
   disableAnimation?: boolean
+  i18n?: I18nContextValue
 }
 
 export interface ProductTourView {
@@ -89,26 +92,37 @@ export function productTourView(state: ProductTourState, options: ProductTourOpt
   const titleId = `${state.id}-title`
   const progressId = `${state.id}-progress`
   const contentId = `${state.id}-content`
+  const { i18n } = options
   return {
     open: Boolean(options.open && step),
     first: position <= 0,
     last,
     title: step?.title ?? '',
     content: step?.content ?? '',
-    progress: step ? options.formatProgress?.(position + 1, total) ?? `Step ${position + 1} of ${total}` : '',
+    progress: step
+      ? options.formatProgress?.(position + 1, total)
+        ?? (i18n?.t('productTour.progress', 'Step {current} of {total}', { current: position + 1, total }) ?? `Step ${position + 1} of ${total}`)
+      : '',
     titleId, progressId, contentId,
     labelledBy: titleId,
     describedBy: step?.content ? `${progressId} ${contentId}` : progressId,
-    previousLabel: options.previousLabel || 'Back',
-    nextLabel: last ? options.doneLabel || 'Done' : options.nextLabel || 'Next',
-    skipLabel: options.skipLabel || 'Skip tour',
+    previousLabel: options.previousLabel || (i18n?.t('productTour.previous', 'Back') ?? 'Back'),
+    nextLabel: last
+      ? options.doneLabel || (i18n?.t('productTour.done', 'Done') ?? 'Done')
+      : options.nextLabel || (i18n?.t('productTour.next', 'Next') ?? 'Next'),
+    skipLabel: options.skipLabel || (i18n?.t('productTour.skip', 'Skip tour') ?? 'Skip tour'),
   }
 }
 
 /** A hint is a tour with one step that never moves focus or scrolls the page. */
 export function featureHintTour(options: FeatureHintOptions): ProductTourOptions {
-  const { target, title = '', content, placement, closeLabel, ...rest } = options
-  return { ...rest, steps: target ? [{ target, title, content, placement }] : [], doneLabel: closeLabel || 'Got it' }
+  const { target, title = '', content, placement, closeLabel, i18n, ...rest } = options
+  return {
+    ...rest,
+    i18n,
+    steps: target ? [{ target, title, content, placement }] : [],
+    doneLabel: closeLabel || (i18n?.t('productTour.gotIt', 'Got it') ?? 'Got it'),
+  }
 }
 
 export function featureHintView(state: ProductTourState, options: FeatureHintOptions): ProductTourView {

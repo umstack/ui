@@ -1,4 +1,5 @@
 import { inlineArrowStep } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
 import type { Orientation } from './types.js'
 export interface StepperOptions {
   activeStep?: string
@@ -9,6 +10,7 @@ export interface StepperOptions {
   error?: boolean
   orientation?: Orientation
   disableAnimation?: boolean
+  i18n?: I18nContextValue
 }
 
 /** Binds native stepper markup; each framework owns the elements and content. */
@@ -66,17 +68,23 @@ export function bindStepper(
       if (active) button.setAttribute('aria-current', 'step')
       else button.removeAttribute('aria-current')
       button.tabIndex = item === focusable ? 0 : -1
-      if (!button.dataset.label)
-        button.setAttribute(
-          'aria-label',
-          `Step ${index + 1}: ${item.querySelector('.stepper-title')?.textContent?.trim() ?? ''}`,
-        )
+      const i18n = options().i18n
+      if (!button.dataset.label) {
+        const title = item.querySelector('.stepper-title')?.textContent?.trim() ?? ''
+        const ariaLabel = i18n
+          ? i18n.t('stepper.stepWithTitle', 'Step {step}: {title}', { step: index + 1, title })
+          : `Step ${index + 1}: ${title}`
+        button.setAttribute('aria-label', ariaLabel)
+      }
       const number = item.querySelector<HTMLElement>('.stepper-number')!
       if (number.textContent !== String(index + 1))
         number.textContent = String(index + 1)
       const caption = item.querySelector<HTMLElement>('.stepper-caption')!
-      if (caption.textContent !== `Step ${index + 1}`)
-        caption.textContent = `Step ${index + 1}`
+      const captionText = i18n
+        ? i18n.t('stepper.step', 'Step {step}', { step: index + 1 })
+        : `Step ${index + 1}`
+      if (caption.textContent !== captionText)
+        caption.textContent = captionText
       item.querySelector<HTMLElement>('.stepper-check')!.hidden = !completed
       item.querySelector<HTMLElement>('.stepper-error-icon')!.hidden = !error
       item.querySelector<HTMLElement>('.stepper-number')!.hidden =

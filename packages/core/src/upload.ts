@@ -1,3 +1,6 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { getNumberFormatter } from './i18n/formatters.js'
+
 export interface UploadOptions {
   accept?: string
   multiple?: boolean
@@ -25,21 +28,31 @@ export function selectUploadFiles(current: readonly File[], incoming: readonly F
 }
 
 export function formatFileSize(bytes: number): string {
+  return formatLocalizedFileSize(bytes)
+}
+
+export function formatLocalizedFileSize(bytes: number, locale?: string): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
   const units = ['B', 'KB', 'MB', 'GB', 'TB']
   let index = Math.max(0, Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024))))
   let size = Number((bytes / 1024 ** index).toFixed(2))
   // Rounding can reach the next unit (1048575 B is 1023.999 KB): show 1 MB, not 1024 KB.
   if (size >= 1024 && index < units.length - 1) size = Number((bytes / 1024 ** ++index).toFixed(2))
-  return `${size} ${units[index]}`
+  const formatted = locale ? getNumberFormatter(locale, { maximumFractionDigits: 2 }).format(size) : String(size)
+  return `${formatted} ${units[index]}`
 }
 
-export function uploadRejectionMessage(rejected: readonly RejectedFile[]): string {
+export function uploadRejectionMessage(rejected: readonly RejectedFile[], i18n?: I18nContextValue): string {
   const first = rejected[0]
   if (!first) return ''
-  if (first.reason === 'type') return `${first.file.name}: file type is not allowed.`
-  if (first.reason === 'size') return `${first.file.name}: file is too large.`
-  return `${first.file.name}: too many files.`
+  const name = first.file.name
+  if (first.reason === 'type') {
+    return i18n?.t('upload.rejectedType', '{name}: file type is not allowed.', { name }) ?? `${name}: file type is not allowed.`
+  }
+  if (first.reason === 'size') {
+    return i18n?.t('upload.rejectedSize', '{name}: file is too large.', { name }) ?? `${name}: file is too large.`
+  }
+  return i18n?.t('upload.rejectedCount', '{name}: too many files.', { name }) ?? `${name}: too many files.`
 }
 
 export function syncUploadInput(input: HTMLInputElement, files: readonly File[]) {
@@ -51,6 +64,7 @@ export function syncUploadInput(input: HTMLInputElement, files: readonly File[])
 
 export interface UploadControllerOptions {
   getOptions: () => UploadOptions
+  getI18n?: () => I18nContextValue | undefined
   onUpdate: () => void
   onChange?: (files: File[]) => void
   onReject?: (rejected: RejectedFile[]) => void
@@ -70,7 +84,7 @@ export class UploadController {
   get files() { return [...this.selected] }
   get errorMessage() {
     const current = selectUploadFiles([], this.selected, this.options.getOptions()).rejected
-    return uploadRejectionMessage(current.length ? current : this.rejected)
+    return uploadRejectionMessage(current.length ? current : this.rejected, this.options.getI18n?.())
   }
   connect(dropzone: HTMLElement) {
     this.disconnect()

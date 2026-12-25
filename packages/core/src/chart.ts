@@ -1,3 +1,4 @@
+import type { I18nContextValue } from './i18n/context.js'
 import { decimalPlaces } from './number-input.js'
 
 /** Palette slot (`--um-chart-1` to `--um-chart-8`). Set it to keep a series' color when others are filtered out. */
@@ -50,6 +51,7 @@ export interface ChartOptions {
   /** Replaces the default number format for values and axis ticks. */
   formatValue?: (value: number) => string
   labels?: Partial<ChartLabels>
+  i18n?: I18nContextValue
 }
 
 export interface ChartSeries {
@@ -262,7 +264,7 @@ export function chartTicks(min: number, max: number, target: number): { values: 
 
 export function numberFormats(options: ChartOptions) {
   if (options.formatValue) return { value: options.formatValue, tick: () => options.formatValue! }
-  const locale = options.locale || 'en-US'
+  const locale = options.locale || options.i18n?.locale || 'en-US'
   const value = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15 })
   return {
     value: (number: number) => value.format(number),
@@ -395,7 +397,59 @@ export function frame(options: ChartOptions, id: string, labels: ChartLabels, su
 }
 
 export const resolveLabels = (options: ChartOptions): ChartLabels => {
-  const labels = { ...defaultLabels }
+  const { i18n } = options
+  const labels: ChartLabels = !i18n
+    ? { ...defaultLabels }
+    : {
+        dataTable: i18n.t('chart.dataTable', defaultLabels.dataTable),
+        empty: i18n.t('chart.empty', defaultLabels.empty),
+        missing: i18n.t('chart.missing', defaultLabels.missing),
+        category: i18n.t('chart.category', defaultLabels.category),
+        value: i18n.t('chart.value', defaultLabels.value),
+        share: i18n.t('chart.share', defaultLabels.share),
+        total: i18n.t('chart.total', defaultLabels.total),
+        explore: i18n.t('chart.explore', defaultLabels.explore),
+        date: i18n.t('chart.date', defaultLabels.date),
+        range: defaultLabels.range,
+        summary: ({ type, series, points, min, max, total, missing, first, last }) => {
+          const values = min === undefined ? '' : i18n.t('chart.valuesRange', ', values from {min} to {max}', { min, max: max ?? '' })
+          const gaps = (countText: string) => (missing ? i18n.t('chart.withoutData', ', {count} without data', { count: countText }) : '')
+          if (type === 'sparkline') {
+            const pts = i18n.t('chart.unitValue', { one: '{count} value', other: '{count} values' }, { count: points })
+            const gapStr = gaps(i18n.t('chart.unitValue', { one: '{count} value', other: '{count} values' }, { count: missing ?? 0 }))
+            return min === undefined
+              ? i18n.t('chart.summarySparkline', 'Trend of {points}{gaps}', { points: pts, gaps: gapStr })
+              : i18n.t('chart.summarySparklineRange', 'Trend of {points} from {min} to {max}, first {first}, last {last}{gaps}', {
+                  points: pts, min, max: max ?? '', first: first ?? '', last: last ?? '', gaps: gapStr,
+                })
+          }
+          if (type === 'heatmap') {
+            return i18n.t('chart.summaryHeatmap', 'Heatmap with {rows} and {columns}{values}{gaps}', {
+              rows: i18n.t('chart.unitRow', { one: '{count} row', other: '{count} rows' }, { count: series }),
+              columns: i18n.t('chart.unitColumn', { one: '{count} column', other: '{count} columns' }, { count: points }),
+              values,
+              gaps: gaps(i18n.t('chart.unitCell', { one: '{count} cell', other: '{count} cells' }, { count: missing ?? 0 })),
+            })
+          }
+          if (type === 'calendar') {
+            const gapStr = gaps(i18n.t('chart.unitDay', { one: '{count} day', other: '{count} days' }, { count: missing ?? 0 }))
+            return first === undefined
+              ? i18n.t('chart.summaryCalendar', 'Calendar heatmap{values}{gaps}', { values, gaps: gapStr })
+              : i18n.t('chart.summaryCalendarRange', 'Calendar heatmap from {first} to {last}{values}{gaps}', { first, last: last ?? '', values, gaps: gapStr })
+          }
+          if (type === 'donut') {
+            const items = i18n.t('chart.unitItem', { one: '{count} item', other: '{count} items' }, { count: points })
+            return total === undefined
+              ? i18n.t('chart.summaryDonut', 'Donut chart with {items}', { items })
+              : i18n.t('chart.summaryDonutTotal', 'Donut chart with {items}, total {total}', { items, total })
+          }
+          const seriesText = i18n.t('chart.unitSeries', { one: '{count} series', other: '{count} series' }, { count: series })
+          const categoriesText = i18n.t('chart.unitCategory', { one: '{count} category', other: '{count} categories' }, { count: points })
+          return type === 'line'
+            ? i18n.t('chart.summaryLine', 'Line chart with {series} and {categories}{values}', { series: seriesText, categories: categoriesText, values })
+            : i18n.t('chart.summaryBar', 'Bar chart with {series} and {categories}{values}', { series: seriesText, categories: categoriesText, values })
+        },
+      }
   for (const [key, value] of Object.entries(options.labels ?? {})) {
     if (value !== undefined) Object.assign(labels, { [key]: value })
   }
@@ -668,7 +722,7 @@ function ringPath(center: number, outer: number, inner: number, start: number, e
 export function donutChartView(options: DonutChartOptions, id: string): ChartView {
   const labels = resolveLabels(options)
   const formats = numberFormats(options)
-  const percent = new Intl.NumberFormat(options.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
+  const percent = new Intl.NumberFormat(options.locale || options.i18n?.locale || 'en-US', { style: 'percent', maximumFractionDigits: 1 })
   const size = dimension(options.size, 240, 120)
   const center = size / 2
   const outer = center - 8

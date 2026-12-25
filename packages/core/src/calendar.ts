@@ -2,6 +2,7 @@ import { DateFormatter, endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, sta
 import type { CalendarDate, DayOfWeek, CalendarIdentifier } from '@internationalized/date'
 import { calendarDate, currentDate, dateCalendar, dateLocale } from './date.js'
 import type { DateConstraints } from './date.js'
+import type { I18nContextValue } from './i18n/context.js'
 
 interface CalendarFormatters {
   key: string
@@ -23,6 +24,7 @@ export interface CalendarOptions extends DateConstraints {
   firstDayOfWeek?: DayOfWeek
   visibleMonths?: number
   fixedWeeks?: boolean
+  i18n?: I18nContextValue
 }
 export interface CalendarCell {
   value: string
@@ -54,12 +56,12 @@ export class CalendarState {
     this.options = options
     this.internalValue = options.defaultValue ?? ''
     this.lastValue = this.value
-    this.focusDate = this.clamp(this.parse(options.focusedValue ?? options.defaultFocusedValue ?? this.value) ?? currentDate(options.locale, options.calendar))
+    this.focusDate = this.clamp(this.parse(options.focusedValue ?? options.defaultFocusedValue ?? this.value) ?? currentDate(options.locale ?? options.i18n?.locale, options.calendar))
     this.view = startOfMonth(this.focusDate)
     this.sync(options)
   }
   get value() { return this.options.value ?? this.internalValue }
-  get locale() { return dateLocale(this.options.locale) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   get focusedValue() { return this.focusDate.toString() }
   get month() { return this.view.month }
   get year() { return this.view.year }

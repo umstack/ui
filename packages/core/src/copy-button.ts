@@ -1,9 +1,12 @@
+import type { I18nContextValue } from './i18n/context.js'
+
 export type CopyState = 'idle' | 'pending' | 'copied' | 'error'
 
 export interface CopyControllerOptions {
   text: () => string
   disabled: () => boolean
   resetDelay?: () => number
+  i18n?: () => I18nContextValue | undefined
   onStateChange: (state: CopyState) => void
   onCopy?: (text: string) => void
   onCopyError?: (error: unknown, text: string) => void
@@ -49,7 +52,8 @@ export class CopyController {
     this._setState('pending')
     try {
       if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-        throw new Error('Clipboard access is unavailable')
+        const message = this.options.i18n?.()?.t('copyButton.clipboardUnavailable', 'Clipboard access is unavailable') ?? 'Clipboard access is unavailable'
+        throw new Error(message)
       }
       const result = navigator.clipboard.writeText(attempt.text)
       void result.then(

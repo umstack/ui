@@ -45,25 +45,23 @@ function isSameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
-function getFirstDayOfWeek(): number {
-  try {
-    const weekInfo = (new Intl.Locale('en') as Intl.Locale & { weekInfo?: { firstDay?: number } }).weekInfo
-    const first = weekInfo?.firstDay ?? 1
-    return first === 7 ? 0 : first
-  } catch {
-    return 1
-  }
+import { getDateFormatter, getFirstDayOfWeek as resolveFirstDayOfWeek, getNumberFormatter } from './i18n/formatters.js'
+
+const dayIndex: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }
+
+function getFirstDayIndex(locale = 'en'): number {
+  return dayIndex[resolveFirstDayOfWeek(locale)] ?? 1
 }
 
-export function getDatePickerWeekdayLabels(): string[] {
-  const formatter = new Intl.DateTimeFormat('en', { weekday: 'short' })
-  const first = getFirstDayOfWeek()
+export function getDatePickerWeekdayLabels(locale = 'en'): string[] {
+  const formatter = getDateFormatter(locale, { weekday: 'short' })
+  const first = getFirstDayIndex(locale)
   const base = new Date(2024, 0, 7)
   return Array.from({ length: 7 }, (_, i) => formatter.format(addDatePickerDays(base, (first + i) % 7)))
 }
 
-export function getDatePickerMonthTitle(date: Date): string {
-  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(date)
+export function getDatePickerMonthTitle(date: Date, locale = 'en'): string {
+  return getDateFormatter(locale, { month: 'long', year: 'numeric' }).format(date)
 }
 
 export function getDatePickerDays(
@@ -71,8 +69,10 @@ export function getDatePickerDays(
   selected: Date | undefined,
   minDate: Date | undefined,
   maxDate: Date | undefined,
+  locale = 'en',
 ): DatePickerDay[] {
-  const first = getFirstDayOfWeek()
+  const first = getFirstDayIndex(locale)
+  const numFmt = getNumberFormatter(locale, { useGrouping: false })
   const monthStart = getMonthStart(month)
   const offset = (monthStart.getDay() - first + 7) % 7
   const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
@@ -84,7 +84,7 @@ export function getDatePickerDays(
     return {
       date,
       key: formatDatePickerValue(date),
-      label: String(date.getDate()),
+      label: numFmt.format(date.getDate()),
       selected: selected ? isSameDay(date, selected) : false,
       today: isSameDay(date, today),
       outside: date.getMonth() !== month.getMonth(),

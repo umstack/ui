@@ -1,6 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
 
@@ -62,6 +63,8 @@ export interface TransferListOptions {
   description?: string
   errorMessage?: string
   validationBehavior?: ValidationBehavior
+  locale?: string
+  i18n?: I18nContextValue
 }
 
 export interface TransferListRow {
@@ -195,7 +198,35 @@ export class TransferListState {
   get value(): string[] { return this.options.value === undefined ? [...this.internalValue] : [...new Set(this.options.value)] }
 
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): TransferListLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): TransferListLabels {
+    const { i18n, labels } = this.options
+    if (!i18n) return { ...defaultLabels, ...labels }
+    const itemsText = (count: number) => i18n.t('transferList.items', { one: '{count} item', other: '{count} items' }, { count })
+    return {
+      field: labels?.field ?? i18n.t('transferList.field', defaultLabels.field),
+      available: labels?.available ?? i18n.t('transferList.available', defaultLabels.available),
+      chosen: labels?.chosen ?? i18n.t('transferList.chosen', defaultLabels.chosen),
+      search: labels?.search ?? i18n.t('transferList.search', defaultLabels.search),
+      selectAll: labels?.selectAll ?? i18n.t('transferList.selectAll', defaultLabels.selectAll),
+      selectShown: labels?.selectShown ?? i18n.t('transferList.selectShown', defaultLabels.selectShown),
+      moveUp: labels?.moveUp ?? i18n.t('transferList.moveUp', defaultLabels.moveUp),
+      moveDown: labels?.moveDown ?? i18n.t('transferList.moveDown', defaultLabels.moveDown),
+      empty: labels?.empty ?? i18n.t('transferList.empty', defaultLabels.empty),
+      noResults: labels?.noResults ?? i18n.t('transferList.noResults', defaultLabels.noResults),
+      required: labels?.required ?? i18n.t('transferList.required', defaultLabels.required),
+      move: labels?.move ?? (destination => i18n.t('transferList.move', 'Move selected to {destination}', { destination })),
+      count: labels?.count ?? ((selected, total, hidden) => (
+        selected
+          ? hidden
+            ? i18n.t('transferList.selectedCountHidden', '{selected} of {total} selected, {hidden} not shown', { selected, total, hidden })
+            : i18n.t('transferList.selectedCount', '{selected} of {total} selected', { selected, total })
+          : itemsText(total)
+      )),
+      results: labels?.results ?? (count => i18n.t('transferList.results', { one: '1 match', other: '{count} matches' }, { count })),
+      moved: labels?.moved ?? ((count, destination, item) => i18n.t('transferList.moved', '{item} moved to {destination}.', { item: item ?? itemsText(count), destination })),
+      reordered: labels?.reordered ?? ((count, position, total, item) => i18n.t('transferList.reordered', '{item} moved to position {position} of {total}.', { item: item ?? itemsText(count), position, total })),
+    }
+  }
 
   sync(options: TransferListOptions): void {
     this.options = options
@@ -433,8 +464,9 @@ export class TransferListState {
   }
 
   private shown(side: TransferListSide, items = this.onSide(side)): TransferListItem[] {
-    const query = this.options.searchable === false ? '' : foldSearchText(this.queries[side].trim())
-    return query ? items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`).includes(query)) : items
+    const locale = this.options.locale ?? this.options.i18n?.locale
+    const query = this.options.searchable === false ? '' : foldSearchText(this.queries[side].trim(), locale)
+    return query ? items.filter(item => foldSearchText(`${item.label}\n${item.description ?? ''}`, locale).includes(query)) : items
   }
 
   private selectable(value: string) {

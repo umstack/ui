@@ -87,7 +87,7 @@ export {
   serializeStoredPreference,
 } from './stored-preference.js'
 export type { StoredPreferenceOptions, StoredPreferenceStore } from './stored-preference.js'
-export { selectUploadFiles, formatFileSize, uploadRejectionMessage, syncUploadInput, UploadController } from './upload.js'
+export { selectUploadFiles, formatFileSize, formatLocalizedFileSize, uploadRejectionMessage, syncUploadInput, UploadController } from './upload.js'
 export type { UploadOptions, RejectedFile, UploadControllerOptions } from './upload.js'
 export { CollectionState, CollectionTypeahead, CollectionController } from './collection.js'
 export type { CollectionItem, CollectionOptions } from './collection.js'

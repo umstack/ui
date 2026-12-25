@@ -1,5 +1,6 @@
 import { CollectionState, CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
+import type { I18nContextValue } from './i18n/context.js'
 import type { SelectionMode } from './types.js'
 
 export interface TreeItem {
@@ -31,6 +32,7 @@ export interface TreeOptions {
   loadedContent?: string
   errorContent?: string
   emptyContent?: string
+  i18n?: I18nContextValue
   onExpandedChange?: (keys: string[]) => void
   onSelectionChange?: (keys: string[]) => void
   onAction?: (key: string) => void
@@ -134,7 +136,7 @@ export class TreeState {
   get expandedKeys(): string[] { return [...this.options.expandedKeys ?? this.expanded] }
   /** Includes selected keys whose items are collapsed or not loaded yet. */
   get selectedKeys(): string[] { return this.collection.selectedKeys }
-  get emptyText() { return this.options.emptyContent ?? 'No items' }
+  get emptyText() { return this.options.emptyContent ?? this.options.i18n?.t('tree.empty', 'No items') ?? 'No items' }
   setExpandedKeys(keys: Iterable<string>) { this.expanded = new Set(keys); this.index() }
   setSelectedKeys(keys: Iterable<string>) { this.selected = [...keys]; this.index() }
 
@@ -278,7 +280,9 @@ export class TreeState {
       const key = `${kind}:${value}`
       rows.push({
         key, kind, item, level: level + 1, expandable: false, expanded: false, selected: false, disabled: false, tabIndex: -1,
-        text: failed ? this.options.errorContent ?? 'Could not load items. Try again' : this.options.loadingContent ?? 'Loading…',
+        text: failed
+          ? this.options.errorContent ?? this.options.i18n?.t('tree.loadError', 'Could not load items. Try again') ?? 'Could not load items. Try again'
+          : this.options.loadingContent ?? this.options.i18n?.t('tree.loading', 'Loading…') ?? 'Loading…',
         // The status region announces loading. Only the retry row is a real, focusable tree item.
         attributes: failed
           ? { role: 'treeitem', 'aria-level': String(level + 1), 'aria-posinset': '1', 'aria-setsize': '1', 'data-kind': kind, 'data-tree-key': key }
@@ -366,7 +370,7 @@ export class TreeState {
     this.announcement = this.unread.join(' ')
   }
   private announceChildren(item: TreeItem, count: number) {
-    this.announce(count ? this.options.loadedContent ?? 'Loaded' : this.emptyText, item)
+    this.announce(count ? this.options.loadedContent ?? this.options.i18n?.t('tree.loaded', 'Loaded') ?? 'Loaded' : this.emptyText, item)
   }
 
   /**
@@ -392,7 +396,7 @@ export class TreeState {
       const { value } = item
       const status = this.branches.get(value)?.status
       if (status === 'loading' || status === 'waiting' && !loadChildren) continue
-      if (!status) this.announce(this.options.loadingContent ?? 'Loading…', item)
+      if (!status) this.announce(this.options.loadingContent ?? this.options.i18n?.t('tree.loading', 'Loading…') ?? 'Loading…', item)
       if (!loadChildren) {
         this.branches.set(value, { status: 'waiting' })
         continue
@@ -403,7 +407,7 @@ export class TreeState {
         if (abort.signal.aborted) return
         this.branches.set(value, branch)
         if (branch.status === 'loaded') this.announceChildren(item, branch.children.length)
-        else this.announce(this.options.errorContent ?? 'Could not load items. Try again', item)
+        else this.announce(this.options.errorContent ?? this.options.i18n?.t('tree.loadError', 'Could not load items. Try again') ?? 'Could not load items. Try again', item)
         this.index()
         changed()
       }

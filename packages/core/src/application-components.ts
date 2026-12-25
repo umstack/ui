@@ -1,5 +1,7 @@
+import type { I18nContextValue } from './i18n/context.js'
 import type {
   ButtonVariant,
+  KbdKey,
   Radius,
   SemanticColor,
   Shadow,
@@ -25,6 +27,37 @@ export const statDirectionLabels: Record<StatDirection, string> = {
   up: 'Increasing: ',
   down: 'Decreasing: ',
   neutral: 'Unchanged: ',
+}
+export function statDirectionLabel(direction: StatDirection, i18n?: I18nContextValue): string {
+  if (!i18n) return statDirectionLabels[direction]
+  if (direction === 'up') return i18n.t('stat.increasing', statDirectionLabels.up)
+  if (direction === 'down') return i18n.t('stat.decreasing', statDirectionLabels.down)
+  return i18n.t('stat.unchanged', statDirectionLabels.neutral)
+}
+const defaultKbdLabels: Record<KbdKey, string> = {
+  command: 'Command',
+  shift: 'Shift',
+  ctrl: 'Control',
+  option: 'Option',
+  enter: 'Enter',
+  delete: 'Delete',
+  escape: 'Escape',
+  tab: 'Tab',
+  capslock: 'Caps Lock',
+  up: 'Up',
+  right: 'Right',
+  down: 'Down',
+  left: 'Left',
+  pageup: 'Page Up',
+  pagedown: 'Page Down',
+  home: 'Home',
+  end: 'End',
+  help: 'Help',
+  space: 'Space',
+}
+export function kbdKeyLabel(key: KbdKey, i18n?: I18nContextValue): string {
+  const fallback = defaultKbdLabels[key]
+  return i18n ? i18n.t(`kbd.${key}`, fallback) : fallback
 }
 export const statDirectionSymbols: Record<StatDirection, string> = {
   up: '↑',

@@ -1,3 +1,4 @@
+import type { I18nContextValue } from './i18n/context.js'
 import type { Orientation, Radius, SemanticColor, Size, ValidationBehavior, ValidationState } from './types.js'
 
 export interface CheckboxGroupOptions {
@@ -10,6 +11,7 @@ export interface CheckboxGroupOptions {
   validationState?: ValidationState
   errorMessage?: string
   validate?: (value: readonly string[]) => string | undefined | null
+  i18n?: I18nContextValue
 }
 
 export interface CheckboxGroupConfiguration extends CheckboxGroupOptions {
@@ -81,9 +83,14 @@ export class CheckboxGroupState {
 
   get error(): string {
     if (this.options.disabled) return ''
-    if (this.options.validationState === 'invalid') return this.options.errorMessage || 'Invalid selection.'
+    const { i18n } = this.options
+    if (this.options.validationState === 'invalid') {
+      return this.options.errorMessage || (i18n?.t('checkboxGroup.invalid', 'Invalid selection.') ?? 'Invalid selection.')
+    }
     const error = this.options.validate?.(this.value)
-      || (this.options.required && this.value.length === 0 ? 'Select at least one option.' : '')
+      || (this.options.required && this.value.length === 0
+        ? (i18n?.t('checkboxGroup.required', 'Select at least one option.') ?? 'Select at least one option.')
+        : '')
     return error ? this.options.errorMessage || error : ''
   }
 

@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CalendarState } from '../calendar.js'
+import { CommandPaletteState } from '../command-palette.js'
 import { DateFieldState } from '../date-field.js'
+import { getDatePickerMonthTitle, getDatePickerWeekdayLabels } from '../date-picker-grid.js'
+import { diffViewerLabels } from '../diff-viewer.js'
+import { KanbanState } from '../kanban.js'
+import { MoneyFieldState } from '../money-field.js'
+import { stepNumberValue } from '../number-input.js'
+import { paginationControls } from '../pagination.js'
+import { ProductTourState, productTourView } from '../product-tour.js'
+import { TransferListState } from '../transfer-list.js'
+import { uploadRejectionMessage } from '../upload.js'
 import {
   createFilter,
   createI18nContext,
@@ -309,5 +320,71 @@ describe('built-in language packs completeness', () => {
         }
       }
     }
+  })
+})
+
+describe('core controllers connected to i18n', () => {
+  it('localizes DateFieldState, CalendarState, date-picker-grid, stepNumberValue, and MoneyFieldState', () => {
+    const ukCtx = createI18nContext({ locale: 'uk-UA', locales: [uk] })
+    const deCtx = createI18nContext({ locale: 'de-DE', locales: [de] })
+
+    const df = new DateFieldState({ required: true, i18n: ukCtx })
+    expect(df.locale).toBe('uk-UA')
+    expect(df.validationMessage).toBe('Виберіть дату.')
+    expect(df.segments.filter(s => s.editable).map(s => s.type)).toEqual(['day', 'month', 'year'])
+
+    const cal = new CalendarState({ i18n: ukCtx })
+    expect(cal.locale).toBe('uk-UA')
+    expect(getDatePickerWeekdayLabels('uk-UA')[0]).toBe(getDatePickerWeekdayLabels('uk-UA')[0])
+    expect(getDatePickerMonthTitle(new Date(2026, 8, 15), 'de-DE')).toContain('2026')
+
+    expect(stepNumberValue('1 234,5', 1, { step: 0.5, locale: 'uk-UA' })).toBe('1235')
+    expect(stepNumberValue('1.234,5', 1, { step: 0.5, locale: 'de-DE' })).toBe('1235')
+    expect(stepNumberValue('١٢٫٥', 1, { step: 0.5, locale: 'ar-EG' })).toBe('13')
+
+    const mf = new MoneyFieldState('m1', { currency: 'EUR', required: true, i18n: deCtx })
+    mf.showValidation()
+    expect(mf.view.error).toBe('Geben Sie einen Betrag ein.')
+    expect(mf.view.increaseLabel).toBe('Betrag erhöhen')
+  })
+
+  it('localizes Pagination, DiffViewer, Kanban, CommandPalette, ProductTour, TransferList, and Upload', () => {
+    const ukCtx = createI18nContext({ locale: 'uk', locales: [uk] })
+
+    const controls = paginationControls({ total: 10, page: 5, showControls: true, i18n: ukCtx })
+    expect(controls[0]!.label).toBe('Попередня сторінка')
+    expect(controls.at(-1)!.label).toBe('Наступна сторінка')
+
+    const dl = diffViewerLabels(undefined, ukCtx)
+    expect(dl.previous).toBe('Попередня зміна')
+    expect(dl.showUnchanged(3)).toBe('Показати 3 незмінені рядки')
+
+    const kb = new KanbanState({ columns: [{ value: 'todo', label: 'Todo', cards: [] }], i18n: ukCtx })
+    expect(kb.labels.count(5, undefined)).toBe('5 карток')
+    expect(kb.labels.count(2, undefined)).toBe('2 картки')
+
+    const cp = new CommandPaletteState('cp1', true)
+    cp.started = true
+    const cpView = cp.view({ items: [], i18n: ukCtx })
+    expect(cpView.placeholder).toBe('Пошук команд…')
+    expect(cpView.status).toBe('Команд не знайдено')
+
+    const tour = new ProductTourState('t1')
+    tour.index = 0
+    tour.available = [0, 1]
+    const tv = productTourView(tour, {
+      open: true,
+      steps: [{ target: '#a', title: 'A' }, { target: '#b', title: 'B' }],
+      i18n: ukCtx,
+    })
+    expect(tv.progress).toBe('Крок 1 із 2')
+    expect(tv.nextLabel).toBe('Далі')
+
+    const tl = new TransferListState('tl1', { items: [{ value: '1', label: 'Один' }], i18n: ukCtx })
+    expect(tl.view.available.title).toBe('Доступні')
+    expect(tl.view.chosen.title).toBe('Вибрані')
+
+    const file = new File(['x'], 'doc.pdf')
+    expect(uploadRejectionMessage([{ file, reason: 'size' }], ukCtx)).toBe('doc.pdf: файл завеликий.')
   })
 })

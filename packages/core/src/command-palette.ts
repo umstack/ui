@@ -1,5 +1,6 @@
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
+import type { I18nContextValue } from './i18n/context.js'
 import { foldSearchText } from './search-text.js'
 
 export interface CommandItem {
@@ -30,6 +31,7 @@ export interface CommandPaletteOptions {
   filter?: false | ((item: CommandItem, query: string) => boolean)
   /** Locale for letter case. Defaults to the browser's. */
   locale?: string
+  i18n?: I18nContextValue
   loading?: boolean
   /** Close before running a command. Defaults to true. */
   closeOnSelect?: boolean
@@ -123,7 +125,8 @@ export function commandMatches(item: CommandItem, query: string, locale?: string
 
 function filterCommands(options: CommandPaletteOptions, query: string): CommandItem[] {
   const items = [...new Map(options.items?.map(item => [item.value, item])).values()]
-  const { filter, locale } = options
+  const { filter } = options
+  const locale = options.locale ?? options.i18n?.locale
   if (filter === false || !query.trim()) return items
   if (filter) return items.filter(item => filter(item, query))
   const words = queryWords(query, locale)
@@ -186,20 +189,23 @@ export class CommandPaletteState {
     const active = enabled.find(entry => entry.item.value === this.activeValue) ?? (stale ? undefined : enabled[0])
     if (active) active.active = true
     const total = entries.length
+    const { i18n } = options
     return {
       open: options.open ?? this.opened,
       listId: `${this.id}-list`,
-      label: options.label || 'Command palette',
-      placeholder: options.placeholder ?? 'Search commands…',
-      closeLabel: options.closeLabel || 'Close',
+      label: options.label || (i18n?.t('commandPalette.label', 'Command palette') ?? 'Command palette'),
+      placeholder: options.placeholder ?? (i18n?.t('commandPalette.placeholder', 'Search commands…') ?? 'Search commands…'),
+      closeLabel: options.closeLabel || (i18n?.t('commandPalette.close', 'Close') ?? 'Close'),
       loading: Boolean(options.loading),
       groups: [...groups].map(([section, group]) => ({ section, entries: group })),
       total,
       active,
       status: !this.started ? ''
-        : options.loading ? options.loadingContent || 'Loading commands…'
-        : !total ? options.emptyContent || 'No commands found'
-        : options.formatResults?.(total) ?? `${total} command${total === 1 ? '' : 's'} available.`,
+        : options.loading ? options.loadingContent || (i18n?.t('commandPalette.loading', 'Loading commands…') ?? 'Loading commands…')
+        : !total ? options.emptyContent || (i18n?.t('commandPalette.empty', 'No commands found') ?? 'No commands found')
+        : options.formatResults?.(total) ?? (i18n
+            ? i18n.t('commandPalette.results', { one: '{count} command available.', other: '{count} commands available.' }, { count: total })
+            : `${total} command${total === 1 ? '' : 's'} available.`),
     }
   }
 }
