@@ -69,6 +69,12 @@ the Web Components and framework adapters.
 - `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
 - `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
   children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+- `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
+  `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
+  algorithms and DOM controllers shared by all seven adapters. The two players extend
+  `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
+  has a `*View()` function that adapters render on the server; the controller takes over
+  those elements by class name, so change both together.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

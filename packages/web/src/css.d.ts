@@ -101,3 +101,8 @@ declare module '@umstack/core/css/snap-row' {}
 declare module '@umstack/core/css/auto-hide-header' {}
 declare module '@umstack/core/css/typography' {}
 declare module '@umstack/core/css/visually-hidden' {}
+declare module '@umstack/core/css/qr-code' {}
+declare module '@umstack/core/css/image-gallery' {}
+declare module '@umstack/core/css/image-compare' {}
+declare module '@umstack/core/css/audio-player' {}
+declare module '@umstack/core/css/video-player' {}

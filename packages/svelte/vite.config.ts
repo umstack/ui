@@ -47,6 +47,11 @@ export default defineConfig({
         'result-page': resolve(import.meta.dirname, 'src/result-page.ts'),
         'settings-list': resolve(import.meta.dirname, 'src/settings-list.ts'),
         watermark: resolve(import.meta.dirname, 'src/watermark.ts'),
+        'qr-code': resolve(import.meta.dirname, 'src/qr-code.ts'),
+        'image-gallery': resolve(import.meta.dirname, 'src/image-gallery.ts'),
+        'image-compare': resolve(import.meta.dirname, 'src/image-compare.ts'),
+        'audio-player': resolve(import.meta.dirname, 'src/audio-player.ts'),
+        'video-player': resolve(import.meta.dirname, 'src/video-player.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

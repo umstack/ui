@@ -34,6 +34,11 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import { QrCode } from '@umstack/react/qr-code'
+import { ImageGallery } from '@umstack/react/image-gallery'
+import { ImageCompare } from '@umstack/react/image-compare'
+import { AudioPlayer } from '@umstack/react/audio-player'
+import { VideoPlayer } from '@umstack/react/video-player'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -115,6 +120,7 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -407,6 +413,75 @@ function FileViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
       <output>Showing file {index + 1}</output>
+    </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <QrCode value={qrSampleUrl} label="React course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <ImageGallery label="React campus photos" items={campusGalleryItems} index={index} open={open} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index + 1} ({open ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = useState(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <ImageCompare {...compareDemo} label="React room comparison" position={position} onPositionChange={setPosition} />
+      <output>Split position: {position}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = useState(1)
+  const [marker, setMarker] = useState('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="React: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate}× · Section: {marker}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = useState('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="React: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions}</output>
     </div>
   )
 }
@@ -1262,6 +1337,11 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'text': return <TextDemo />
     case 'heading': return <HeadingDemo />
     case 'visually-hidden': return <VisuallyHiddenDemo />
+    case 'qr-code': return <QrCodeDemo />
+    case 'image-gallery': return <ImageGalleryDemo />
+    case 'image-compare': return <ImageCompareDemo />
+    case 'audio-player': return <AudioPlayerDemo />
+    case 'video-player': return <VideoPlayerDemo />
   }
 }
 

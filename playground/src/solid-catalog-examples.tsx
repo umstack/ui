@@ -36,6 +36,11 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import { QrCode } from '@umstack/solid/qr-code'
+import { ImageGallery } from '@umstack/solid/image-gallery'
+import { ImageCompare } from '@umstack/solid/image-compare'
+import { AudioPlayer } from '@umstack/solid/audio-player'
+import { VideoPlayer } from '@umstack/solid/video-player'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -114,6 +119,7 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -403,6 +409,75 @@ function FileViewerDemo() {
     <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
       <FileViewer label="Solid course attachments" files={files} index={index()} onIndexChange={next => setIndex(next)} />
       <output>Showing file {index() + 1}</output>
+    </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'justify-items': 'start' }}>
+      <QrCode value={qrSampleUrl} label="Solid course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads()}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = createSignal(0)
+  const [open, setOpen] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
+      <ImageGallery label="Solid campus photos" items={campusGalleryItems} index={index()} open={open()} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index() + 1} ({open() ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = createSignal(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '36rem' }}>
+      <ImageCompare {...compareDemo} label="Solid room comparison" position={position()} onPositionChange={setPosition} />
+      <output>Split position: {position()}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = createSignal(1)
+  const [marker, setMarker] = createSignal('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="Solid: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate()}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate()}× · Section: {marker()}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = createSignal('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="Solid: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions()}</output>
     </div>
   )
 }
@@ -1237,6 +1312,11 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'text'}><TextDemo /></Match>
       <Match when={props.kind === 'heading'}><HeadingDemo /></Match>
       <Match when={props.kind === 'visually-hidden'}><VisuallyHiddenDemo /></Match>
+      <Match when={props.kind === 'qr-code'}><QrCodeDemo /></Match>
+      <Match when={props.kind === 'image-gallery'}><ImageGalleryDemo /></Match>
+      <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
+      <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
+      <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
     </Switch>
   )
 }

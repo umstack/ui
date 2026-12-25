@@ -532,6 +532,31 @@
       "types": "./dist/visually-hidden.d.ts",
       "svelte": "./dist/visually-hidden.js",
       "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.d.ts",
+      "svelte": "./dist/qr-code.js",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.d.ts",
+      "svelte": "./dist/image-gallery.js",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.d.ts",
+      "svelte": "./dist/image-compare.js",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.d.ts",
+      "svelte": "./dist/audio-player.js",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.d.ts",
+      "svelte": "./dist/video-player.js",
+      "import": "./dist/video-player.js"
     }
   },
   "files": [

@@ -26,6 +26,8 @@
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "unpkg": "./dist/umstack.cdn.js",
+  "jsdelivr": "./dist/umstack.cdn.js",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -434,6 +436,26 @@
     "./visually-hidden": {
       "types": "./dist/elements/um-visually-hidden.d.ts",
       "import": "./dist/elements/um-visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/elements/um-qr-code.d.ts",
+      "import": "./dist/elements/um-qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/elements/um-image-gallery.d.ts",
+      "import": "./dist/elements/um-image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/elements/um-image-compare.d.ts",
+      "import": "./dist/elements/um-image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/elements/um-audio-player.d.ts",
+      "import": "./dist/elements/um-audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/elements/um-video-player.d.ts",
+      "import": "./dist/elements/um-video-player.js"
     }
   },
   "sideEffects": [
@@ -444,7 +466,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "vite build && vite build --config vite.cdn.config.ts && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build:cdn": "vite build --config vite.cdn.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

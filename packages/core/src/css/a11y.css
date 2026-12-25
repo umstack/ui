@@ -14,6 +14,7 @@
     .tooltip, .tooltip-trigger, .transfer-list, .tree-select, .tree-view, .upload-wrapper, .user,
     .relative-time, .countdown, .count-up, .meter, .status-dot, .reaction-bar, .result-page, .settings-list, .watermark,
     .overflow-list, .sticky-section, .masonry, .split-tabs, .snap-row, .auto-hide-header, .visually-hidden
+    .qr-code, .image-gallery, .image-compare, .audio-player, .video-player
   ) {
     &:focus-visible,
     & :focus-visible {

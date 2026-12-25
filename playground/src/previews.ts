@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -105,6 +112,18 @@ import {
   textPreview,
   visuallyHiddenPreview,
 } from './layout-group-previews'
+import {
+  angularNgAddPreview,
+  angularSignalFormsRecipePreview,
+  aspnetRazorGuidePreview,
+  astroGuidePreview,
+  cdnStandalonePreview,
+  htmlFormParticipationPreview,
+  nextjsGuidePreview,
+  nuxtModulePreview,
+  sveltekitGuidePreview,
+  tanstackFormRecipePreview,
+} from './frameworks-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -237,6 +256,21 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   text: withCatalogPreview(textPreview, 'text'),
   heading: withCatalogPreview(headingPreview, 'heading'),
   'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
+  'nextjs-guide': nextjsGuidePreview,
+  'nuxt-module': nuxtModulePreview,
+  'sveltekit-guide': sveltekitGuidePreview,
+  'angular-ng-add': angularNgAddPreview,
+  'aspnet-razor-guide': aspnetRazorGuidePreview,
+  'astro-guide': astroGuidePreview,
+  'cdn-standalone': cdnStandalonePreview,
+  'tanstack-form-recipe': tanstackFormRecipePreview,
+  'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
+  'html-form-participation': htmlFormParticipationPreview,
 }
 
 let activeCleanup: (() => void) | undefined

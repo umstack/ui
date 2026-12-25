@@ -34,6 +34,11 @@ import {
   sampleReactions,
   sampleSettingsItems,
 } from './small-display-example-data'
+import { QrCode } from '@umstack/vue/qr-code'
+import { ImageGallery } from '@umstack/vue/image-gallery'
+import { ImageCompare } from '@umstack/vue/image-compare'
+import { AudioPlayer } from '@umstack/vue/audio-player'
+import { VideoPlayer } from '@umstack/vue/video-player'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -112,6 +117,7 @@ import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -292,6 +298,13 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const countUpTarget = ref(12840)
   const meterUsage = ref(78)
   const settingsStatus = ref('Default settings active')
+  const qrDownloads = ref(0)
+  const galleryIndex = ref(0)
+  const galleryOpen = ref(false)
+  const comparePos = ref(50)
+  const audioRate = ref(1)
+  const audioMarker = ref('Introduction')
+  const videoCaption = ref('English')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -653,6 +666,78 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('div', { style: 'padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)' }, [
             h('p', { style: 'margin:0' }, 'Internal exam draft. The watermark is a reminder, not copy protection.'),
           ]))
+      }
+
+      if (kind === 'qr-code') {
+        return h('div', { style: 'display:grid;gap:0.75rem;justify-items:start' }, [
+          h(QrCode, {
+            value: qrSampleUrl,
+            label: 'Vue course QR',
+            caption: 'Course invite link',
+            showDownload: true,
+            onDownload: () => { qrDownloads.value++ },
+          }),
+          h('output', `Downloads triggered: ${qrDownloads.value}`),
+        ])
+      }
+
+      if (kind === 'image-gallery') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(ImageGallery, {
+            label: 'Vue campus photos',
+            items: campusGalleryItems,
+            index: galleryIndex.value,
+            open: galleryOpen.value,
+            'onUpdate:index': (next: number) => { galleryIndex.value = next },
+            'onUpdate:open': (next: boolean) => { galleryOpen.value = next },
+          }),
+          h('output', `Active image: ${galleryIndex.value + 1} (${galleryOpen.value ? 'open' : 'closed'})`),
+        ])
+      }
+
+      if (kind === 'image-compare') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
+          h(ImageCompare, {
+            ...compareDemo,
+            label: 'Vue room comparison',
+            position: comparePos.value,
+            'onUpdate:position': (next: number) => { comparePos.value = next },
+          }),
+          h('output', `Split position: ${comparePos.value}%`),
+        ])
+      }
+
+      if (kind === 'audio-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem' }, [
+          h(AudioPlayer, {
+            src: '/media/demo-lecture.wav',
+            title: 'Vue: Linear Algebra — Audio Notes',
+            subtitle: 'Prof. Olena Koval',
+            duration: 9,
+            playbackRate: audioRate.value,
+            markers: lectureMarkers,
+            'onUpdate:playbackRate': (next: number) => { audioRate.value = next },
+            onMarkerSelect: (marker: { label: string }) => { audioMarker.value = marker.label },
+          }),
+          h('output', `Speed: ${audioRate.value}× · Section: ${audioMarker.value}`),
+        ])
+      }
+
+      if (kind === 'video-player') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem' }, [
+          h(VideoPlayer, {
+            src: '/media/demo-video.mp4',
+            poster: '/media/video-poster.svg',
+            title: 'Vue: Linear Algebra — Week 1',
+            duration: 9,
+            tracks: videoCaptionTracks,
+            showTranscript: true,
+            onCaptionsChange: (enabled: boolean, track: { label: string } | null) => {
+              videoCaption.value = enabled && track ? track.label : 'Off'
+            },
+          }),
+          h('output', `Captions: ${videoCaption.value}`),
+        ])
       }
 
       if (kind === 'floating-action') {

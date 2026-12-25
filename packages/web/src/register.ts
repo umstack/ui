@@ -206,6 +206,11 @@ import { UmResultPage, UmErrorPage } from './elements/um-result-page.js'
 import { UmSettingsList } from './elements/um-settings-list.js'
 import { UmWatermark } from './elements/um-watermark.js'
 import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+import { UmQrCode } from './elements/um-qr-code.js'
+import { UmImageGallery } from './elements/um-image-gallery.js'
+import { UmImageCompare } from './elements/um-image-compare.js'
+import { UmAudioPlayer } from './elements/um-audio-player.js'
+import { UmVideoPlayer } from './elements/um-video-player.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -269,3 +274,8 @@ customElements.define('um-auto-hide-header', UmAutoHideHeader)
 customElements.define('um-text', UmText)
 customElements.define('um-heading', UmHeading)
 customElements.define('um-visually-hidden', UmVisuallyHidden)
+customElements.define('um-qr-code', UmQrCode)
+customElements.define('um-image-gallery', UmImageGallery)
+customElements.define('um-image-compare', UmImageCompare)
+customElements.define('um-audio-player', UmAudioPlayer)
+customElements.define('um-video-player', UmVideoPlayer)

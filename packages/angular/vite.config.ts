@@ -2,10 +2,10 @@ import { basename, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import manifest from './package.json' with { type: 'json' }
 
-const entries = Object.fromEntries(Object.values(manifest.exports).map(({ import: runtime, types }) => [
-  basename(runtime, '.js'),
-  resolve(import.meta.dirname, '.angular-build', `${basename(types, '.d.ts')}.js`),
-]))
+const entries = Object.fromEntries(Object.values(manifest.exports).flatMap(target => typeof target === 'string' ? [] : [[
+  basename(target.import, '.js'),
+  resolve(import.meta.dirname, '.angular-build', `${basename(target.types, '.d.ts')}.js`),
+]]))
 
 export default defineConfig({
   build: {
