@@ -10,7 +10,6 @@ import {
 } from './phone.js'
 import type { PhoneNumber } from './phone.js'
 import { alternateSearchText, foldSearchText } from './search-text.js'
-import { createUkrainianCollator } from './ukrainian-sort.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the component adds. Replace them to translate the control. */
@@ -130,15 +129,13 @@ function countryNames(locale: string): Map<string, CountryName> {
   if (names) return names
   const local = new Intl.DisplayNames([locale, defaultLocale], { type: 'region' })
   const english = new Intl.DisplayNames([defaultLocale], { type: 'region' })
-  const compare = locale.toLowerCase().startsWith('uk')
-    ? createUkrainianCollator()
-    : new Intl.Collator([locale, defaultLocale]).compare
+  const collator = new Intl.Collator([locale, defaultLocale])
   names = new Map(phoneCountryCodes()
     .map((code): [string, CountryName] => {
       const name = local.of(code) ?? code
       return [code, { name, search: [foldSearchText(name, locale), foldSearchText(english.of(code) ?? code)] }]
     })
-    .sort(([, a], [, b]) => compare(a.name, b.name)))
+    .sort(([, a], [, b]) => collator.compare(a.name, b.name)))
   namesByLocale.set(locale, names)
   return names
 }

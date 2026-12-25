@@ -88,3 +88,13 @@ describe('ukrainian-sort', () => {
     expect(numeric('Файл 2', 'Файл 10')).toBeLessThan(0)
   })
 })
+
+it('places Latin, digits and foreign Cyrillic consistently and keeps the order of equal names', () => {
+  const words = ['ґ', 'ы', 'д', 'Я', 'z', '10', '2', 'а', 'ё', 'Zoe']
+  const expected = sortUkrainian(words)
+  for (let shift = 1; shift < words.length; shift++) {
+    expect(sortUkrainian([...words.slice(shift), ...words.slice(0, shift)])).toEqual(expected)
+  }
+  const same = [{ id: 1, name: 'Дем’ян' }, { id: 2, name: "Дем'ян" }, { id: 3, name: 'Демʼян' }]
+  expect(sortUkrainian(same, item => item.name).map(item => item.id)).toEqual([1, 2, 3])
+})

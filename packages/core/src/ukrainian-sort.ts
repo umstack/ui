@@ -9,30 +9,7 @@ export interface CompareUkrainianOptions {
   ignoreApostrophes?: boolean
 }
 
-/** Official 33-letter Ukrainian alphabet order (lowercase), used if ICU lacks Ukrainian tailoring. */
-const ukrainianAlphabet = 'абвгґдеєжзиіїйклмнопрстуфхцчшщьюя'
-const ukrainianRank = new Map<string, number>([...ukrainianAlphabet].map((letter, index) => [letter, index]))
-
 const collatorCache = new Map<string, Intl.Collator>()
-let hasNativeUkrainianOrder: boolean | undefined
-
-function supportsNativeUkrainianOrder(): boolean {
-  if (hasNativeUkrainianOrder !== undefined) return hasNativeUkrainianOrder
-  try {
-    const collator = new Intl.Collator('uk', { sensitivity: 'variant' })
-    hasNativeUkrainianOrder =
-      collator.compare('г', 'ґ') < 0 &&
-      collator.compare('ґ', 'д') < 0 &&
-      collator.compare('е', 'є') < 0 &&
-      collator.compare('є', 'ж') < 0 &&
-      collator.compare('и', 'і') < 0 &&
-      collator.compare('і', 'ї') < 0 &&
-      collator.compare('ї', 'й') < 0
-  } catch {
-    hasNativeUkrainianOrder = false
-  }
-  return hasNativeUkrainianOrder
-}
 
 function getUkrainianCollator(sensitivity: NonNullable<CompareUkrainianOptions['sensitivity']>, numeric: boolean): Intl.Collator {
   const key = `${sensitivity}|${numeric ? 1 : 0}`
@@ -45,58 +22,21 @@ function getUkrainianCollator(sensitivity: NonNullable<CompareUkrainianOptions['
 }
 
 function prepare(value: string, ignoreApostrophes: boolean): string {
-  const composed = value.normalize('NFC')
-  return ignoreApostrophes ? normalizeApostrophes(composed, '') : normalizeApostrophes(composed, "'")
-}
-
-/** Fallback comparator when a JS runtime lacks ICU `uk` collation data. */
-function compareUkrainianFallback(a: string, b: string, sensitivity: NonNullable<CompareUkrainianOptions['sensitivity']>): number {
-  const left = [...a]
-  const right = [...b]
-  const limit = Math.min(left.length, right.length)
-  for (let index = 0; index < limit; index++) {
-    const lc = left[index]!
-    const rc = right[index]!
-    const ll = lc.toLocaleLowerCase('uk')
-    const rl = rc.toLocaleLowerCase('uk')
-    const lr = ukrainianRank.get(ll)
-    const rr = ukrainianRank.get(rl)
-    if (lr !== undefined && rr !== undefined) {
-      if (lr !== rr) return lr - rr
-    } else if (ll !== rl) {
-      return ll < rl ? -1 : 1
-    }
-  }
-  if (left.length !== right.length) return left.length - right.length
-  if (sensitivity === 'case' || sensitivity === 'variant') {
-    for (let index = 0; index < limit; index++) {
-      const lc = left[index]!
-      const rc = right[index]!
-      if (lc !== rc) {
-        const lLower = lc === lc.toLocaleLowerCase('uk')
-        const rLower = rc === rc.toLocaleLowerCase('uk')
-        if (lLower !== rLower) return lLower ? -1 : 1
-        return lc < rc ? -1 : 1
-      }
-    }
-  }
-  return 0
+  return normalizeApostrophes(value, ignoreApostrophes ? '' : "'")
 }
 
 /**
  * Creates a reusable comparator that orders strings in official Ukrainian alphabetical order
  * (`А Б В Г Ґ Д Е Є Ж З И І Ї Й К Л М Н О П Р С Т У Ф Х Ц Ч Ш Щ Ь Ю Я`),
- * treating apostrophe variants (`'`, `’`, `ʼ`) consistently and handling decomposed Unicode.
+ * and does not count apostrophes (`'`, `’`, `ʼ`), as in a dictionary. `Intl.Collator` knows the alphabet;
+ * it would sort the apostrophe before every letter, and its variants apart.
  */
 export function createUkrainianCollator(options: CompareUkrainianOptions = {}): (a: string, b: string) => number {
   const sensitivity = options.sensitivity ?? 'variant'
   const numeric = options.numeric ?? true
   const ignoreApostrophes = options.ignoreApostrophes ?? true
-  if (supportsNativeUkrainianOrder()) {
-    const collator = getUkrainianCollator(sensitivity, numeric)
-    return (a: string, b: string) => collator.compare(prepare(a, ignoreApostrophes), prepare(b, ignoreApostrophes))
-  }
-  return (a: string, b: string) => compareUkrainianFallback(prepare(a, ignoreApostrophes), prepare(b, ignoreApostrophes), sensitivity)
+  const collator = getUkrainianCollator(sensitivity, numeric)
+  return (a, b) => collator.compare(prepare(a, ignoreApostrophes), prepare(b, ignoreApostrophes))
 }
 
 /** Compares two strings in official Ukrainian alphabetical order (`Ґ`, `Є`, `І`, `Ї`). */
