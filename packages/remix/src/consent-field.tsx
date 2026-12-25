@@ -50,7 +50,6 @@ export function ConsentField(handle: Handle<ConsentFieldProps>) {
         data-invalid={view.error ? 'true' : undefined}
         mix={[bind, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}
       >
-        {/* oxlint-disable-next-line jsx-a11y/label-has-associated-control -- wraps checkbox and visible text spans */}
         <label for={`${id}-input`} class="consent-field-row">
           <input
             id={`${id}-input`}
