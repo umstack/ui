@@ -48,8 +48,11 @@ function canAncestorScroll(target: EventTarget | null, boundary: HTMLElement, dx
       const style = getComputedStyle(node)
       const scrollableX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1
       if (scrollableX) {
-        if (dx < 0 && node.scrollLeft + node.clientWidth < node.scrollWidth - 1) return true
-        if (dx > 0 && node.scrollLeft > 1) return true
+        // rtl: dx is a physical horizontal pointer delta; check remaining scroll room in that physical direction.
+        const pos = Math.abs(node.scrollLeft) // rtl: abs handles negative RTL scrollLeft
+        const max = node.scrollWidth - node.clientWidth
+        if (dx < 0 && pos < max - 1) return true
+        if (dx > 0 && pos > 1) return true
       }
     } else {
       const style = getComputedStyle(node)

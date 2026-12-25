@@ -69,7 +69,7 @@ function InteractionDemo(handle: Handle) {
     const presenceState = presence.state()
     return (
       <div>
-        <button type="button" data-ihook="row-all" mix={on('click', () => selection.toggleAll())}>All</button>
+        <button type="button" data-ihook="row-all" mix={on('click', () => { selection.toggleAll() })}>All</button>
         <button
           type="button"
           data-ihook="row-shrink"
@@ -85,7 +85,7 @@ function InteractionDemo(handle: Handle) {
             key={key}
             type="button"
             data-ihook={`row-${key}`}
-            mix={on('click', event => selection.toggle(key, { shiftKey: (event as MouseEvent).shiftKey }))}
+            mix={on('click', event => { selection.toggle(key, { shiftKey: (event as MouseEvent).shiftKey }) })}
           >
             {key}
           </button>

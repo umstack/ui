@@ -2,9 +2,9 @@ export interface VisualViewportState {
   width: number
   height: number
   offsetTop: number
-  offsetLeft: number
+  offsetLeft: number // rtl: W3C VisualViewport physical coordinate
   pageTop: number
-  pageLeft: number
+  pageLeft: number // rtl: W3C VisualViewport physical coordinate
   scale: number
   /** Pixels occluded at the bottom by a virtual keyboard (0 while pinch-zoomed). */
   keyboardInset: number
@@ -21,9 +21,9 @@ export const SERVER_VISUAL_VIEWPORT: VisualViewportState = Object.freeze({
   width: 0,
   height: 0,
   offsetTop: 0,
-  offsetLeft: 0,
+  offsetLeft: 0, // rtl: W3C VisualViewport physical coordinate
   pageTop: 0,
-  pageLeft: 0,
+  pageLeft: 0, // rtl: W3C VisualViewport physical coordinate
   scale: 1,
   keyboardInset: 0,
   keyboardOpen: false,
@@ -34,9 +34,9 @@ function sameState(a: VisualViewportState, b: VisualViewportState): boolean {
     a.width === b.width
     && a.height === b.height
     && a.offsetTop === b.offsetTop
-    && a.offsetLeft === b.offsetLeft
+    && a.offsetLeft === b.offsetLeft // rtl: W3C VisualViewport physical coordinate
     && a.pageTop === b.pageTop
-    && a.pageLeft === b.pageLeft
+    && a.pageLeft === b.pageLeft // rtl: W3C VisualViewport physical coordinate
     && a.scale === b.scale
     && a.keyboardInset === b.keyboardInset
     && a.keyboardOpen === b.keyboardOpen
@@ -54,9 +54,9 @@ export function getVisualViewportState(options: VisualViewportOptions = {}): Vis
       width: window.innerWidth,
       height: window.innerHeight,
       offsetTop: 0,
-      offsetLeft: 0,
+      offsetLeft: 0, // rtl: W3C VisualViewport physical coordinate
       pageTop: window.scrollY ?? 0,
-      pageLeft: window.scrollX ?? 0,
+      pageLeft: window.scrollX ?? 0, // rtl: W3C VisualViewport physical coordinate
       scale: 1,
       keyboardInset: 0,
       keyboardOpen: false,
@@ -72,9 +72,9 @@ export function getVisualViewportState(options: VisualViewportOptions = {}): Vis
     width: vv.width,
     height: vv.height,
     offsetTop: vv.offsetTop,
-    offsetLeft: vv.offsetLeft,
+    offsetLeft: vv.offsetLeft, // rtl: W3C VisualViewport physical coordinate
     pageTop: vv.pageTop,
-    pageLeft: vv.pageLeft,
+    pageLeft: vv.pageLeft, // rtl: W3C VisualViewport physical coordinate
     scale,
     keyboardInset: rawInset,
     keyboardOpen: rawInset >= threshold,
