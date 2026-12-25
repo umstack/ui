@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { DateFormatter } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
 import { dateLocale } from './date.js'
@@ -118,38 +120,40 @@ export interface ResourcePlannerOptions {
   /** Update `allocations` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
   onAllocationMove?: (move: ResourceAllocationMoveEvent) => unknown
   labels?: Partial<ResourcePlannerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-export const defaultResourcePlannerLabels: ResourcePlannerLabels = {
-  resourceColumn: 'Resource',
-  previous: 'Previous period',
-  next: 'Next period',
-  today: 'Today',
-  viewGroup: 'Planner view',
-  day: 'Day',
-  week: 'Week',
-  groupFilter: 'Filter by group',
-  allGroups: 'All groups',
-  empty: 'No resources configured.',
-  conflict: 'Double-booked',
-  unavailable: 'Unavailable',
-  allDay: 'All day',
-  repeatedHour: time => `${time} (again)`,
-  capacity: count => `Capacity ${count}`,
-  moveHandle: title => `Move ${title}`,
-  moveMenu: title => `Reassign ${title}`,
-  shiftEarlier: 'Shift earlier',
-  shiftLater: 'Shift later',
-  moveToResource: name => `Assign to ${name}`,
-  place: (resource, time) => `${resource}, ${time}`,
-  lifted: (title, place) => `Picked up ${title}: ${place}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  target: place => `New place: ${place}`,
-  moving: (title, place) => `Moving ${title} to ${place}…`,
-  movedTo: (title, place) => `${title} moved to ${place}.`,
-  returned: (title, place) => `${title} was not moved. It is back at ${place}.`,
-  cancelled: title => `Move cancelled for ${title}.`,
-  keyboardInstructions: 'Press Space or Enter to pick up, Up/Down to change resource, Left/Right to shift time, Space or Enter to drop, Escape to cancel.',
-}
+const resourcePlannerLabels = /* @__PURE__ */ labelTable<ResourcePlannerLabels>(({ t }) => ({
+  resourceColumn: t('resourcePlanner.resourceColumn', 'Resource'),
+  previous: t('resourcePlanner.previous', 'Previous period'),
+  next: t('resourcePlanner.next', 'Next period'),
+  today: t('resourcePlanner.today', 'Today'),
+  viewGroup: t('resourcePlanner.viewGroup', 'Planner view'),
+  day: t('resourcePlanner.day', 'Day'),
+  week: t('resourcePlanner.week', 'Week'),
+  groupFilter: t('resourcePlanner.groupFilter', 'Filter by group'),
+  allGroups: t('resourcePlanner.allGroups', 'All groups'),
+  empty: t('resourcePlanner.empty', 'No resources configured.'),
+  conflict: t('resourcePlanner.conflict', 'Double-booked'),
+  unavailable: t('resourcePlanner.unavailable', 'Unavailable'),
+  allDay: t('resourcePlanner.allDay', 'All day'),
+  repeatedHour: time => t('resourcePlanner.repeatedHour', '{time} (again)', { time }),
+  capacity: count => t('resourcePlanner.capacity', 'Capacity {count}', { count }),
+  moveHandle: title => t('resourcePlanner.moveHandle', 'Move {title}', { title }),
+  moveMenu: title => t('resourcePlanner.moveMenu', 'Reassign {title}', { title }),
+  shiftEarlier: t('resourcePlanner.shiftEarlier', 'Shift earlier'),
+  shiftLater: t('resourcePlanner.shiftLater', 'Shift later'),
+  moveToResource: name => t('resourcePlanner.moveToResource', 'Assign to {name}', { name }),
+  place: (resource, time) => t('resourcePlanner.place', '{resource}, {time}', { resource, time }),
+  lifted: (title, place) => t('resourcePlanner.lifted', 'Picked up {title}: {place}. Use arrow keys, Enter to drop, Escape to cancel.', { title, place }),
+  target: place => t('resourcePlanner.target', 'New place: {place}', { place }),
+  moving: (title, place) => t('resourcePlanner.moving', 'Moving {title} to {place}…', { title, place }),
+  movedTo: (title, place) => t('resourcePlanner.movedTo', '{title} moved to {place}.', { title, place }),
+  returned: (title, place) => t('resourcePlanner.returned', '{title} was not moved. It is back at {place}.', { title, place }),
+  cancelled: title => t('resourcePlanner.cancelled', 'Move cancelled for {title}.', { title }),
+  keyboardInstructions: t('resourcePlanner.keyboardInstructions', 'Press Space or Enter to pick up, Up/Down to change resource, Left/Right to shift time, Space or Enter to drop, Escape to cancel.'),
+}))
 
 /** Pure helper for controlled owners applying a resource allocation move. */
 export function moveResourceAllocation(
@@ -211,7 +215,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
     this.byId = new Map(this.normalized.map(item => [item.id, item]))
   }
 
-  private get labels(): ResourcePlannerLabels { return { ...defaultResourcePlannerLabels, ...this.options.labels } }
+  private get labels(): ResourcePlannerLabels { return resourcePlannerLabels(this.options.labels, this.options.i18n) }
   private get today() { return this.options.today ?? todayIsoDate(this.options.timeZone) }
   private get stepMinutes() { return Math.max(5, this.options.stepMinutes ?? 30) }
   private get groups() { return [...new Set((this.options.resources ?? []).flatMap(({ group }) => group ? [group] : []))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) }
@@ -242,7 +246,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
   }
   private resourceName(id: string | undefined) { return this.options.resources?.find(resource => resource.id === id)?.name ?? id ?? '' }
   private times(item: NormalizedScheduleEvent, target?: ScheduleTimes): string {
-    const { locale, timeZone } = this.options
+    const { i18n, locale = i18n?.locale, timeZone } = this.options
     const shown = target ? normalizeScheduleEvents([{ ...item.event, start: target.start, end: target.end }], { timeZone })[0] ?? item : item
     return describeNormalizedTimes(shown, { locale, allDayLabel: this.labels.allDay })
   }
@@ -338,7 +342,7 @@ export class ResourcePlannerController extends ScheduleController<ResourcePlanne
 
   protected view(): ViewNode[] {
     const { labels, options, internalView: view, today } = this
-    const locale = dateLocale(options.locale)
+    const locale = dateLocale(options.locale ?? options.i18n?.locale)
     const week = view === 'week'
     const anchor = parseCalendarDateSafe(this.internalDate)?.toString() ?? today
     const days = this.days = week ? buildWeekDays(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek }) : [anchor]

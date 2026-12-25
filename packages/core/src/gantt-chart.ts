@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { DateFormatter, startOfWeek } from '@internationalized/date'
 import type { CalendarDate, DayOfWeek } from '@internationalized/date'
 import { dateLocale } from './date.js'
@@ -94,36 +96,38 @@ export interface GanttChartOptions {
   /** Update `tasks` to accept the change, or leave them as they are to refuse it. Return a promise to answer later. */
   onTaskChange?: (change: GanttTaskChangeEvent) => unknown
   labels?: Partial<GanttChartLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-export const defaultGanttChartLabels: GanttChartLabels = {
-  taskColumn: 'Task',
-  scaleGroup: 'Timeline scale',
-  day: 'Day',
-  week: 'Week',
-  month: 'Month',
-  empty: 'No tasks planned.',
-  milestone: 'Milestone',
-  today: date => `Today: ${date}`,
-  noEnd: start => `${start}, no end date`,
-  dependsOn: names => `Depends on ${names}`,
-  dependencyConflict: 'Dependency overlap',
-  dependencyCycle: 'Circular dependency',
-  dependencyMissing: ids => `Missing task: ${ids}`,
-  progress: percent => `${percent}% complete`,
-  moveHandle: title => `Move or resize ${title}`,
-  moveMenu: title => `Adjust dates for ${title}`,
-  shiftEarlier: 'Shift earlier (−1 day)',
-  shiftLater: 'Shift later (+1 day)',
-  extendTask: 'Extend end (+1 day)',
-  shortenTask: 'Shorten end (−1 day)',
-  lifted: (title, dates) => `Picked up ${title}: ${dates}. Arrow keys shift, Shift+Arrow resizes, Enter confirms, Escape cancels.`,
-  moving: (title, dates) => `Changing ${title} to ${dates}…`,
-  movedTo: (title, dates) => `${title} is now ${dates}.`,
-  returned: (title, dates) => `${title} was not changed. It is still ${dates}.`,
-  cancelled: title => `Date change cancelled for ${title}.`,
-  keyboardInstructions: 'Press Space or Enter to pick up, Left/Right arrows to shift days, Shift+Left/Right to resize, Space or Enter to confirm, Escape to cancel.',
-}
+const ganttChartLabels = /* @__PURE__ */ labelTable<GanttChartLabels>(({ t }) => ({
+  taskColumn: t('ganttChart.taskColumn', 'Task'),
+  scaleGroup: t('ganttChart.scaleGroup', 'Timeline scale'),
+  day: t('ganttChart.day', 'Day'),
+  week: t('ganttChart.week', 'Week'),
+  month: t('ganttChart.month', 'Month'),
+  empty: t('ganttChart.empty', 'No tasks planned.'),
+  milestone: t('ganttChart.milestone', 'Milestone'),
+  today: date => t('ganttChart.today', 'Today: {date}', { date }),
+  noEnd: start => t('ganttChart.noEnd', '{start}, no end date', { start }),
+  dependsOn: names => t('ganttChart.dependsOn', 'Depends on {names}', { names }),
+  dependencyConflict: t('ganttChart.dependencyConflict', 'Dependency overlap'),
+  dependencyCycle: t('ganttChart.dependencyCycle', 'Circular dependency'),
+  dependencyMissing: ids => t('ganttChart.dependencyMissing', 'Missing task: {ids}', { ids }),
+  progress: percent => t('ganttChart.progress', '{percent}% complete', { percent }),
+  moveHandle: title => t('ganttChart.moveHandle', 'Move or resize {title}', { title }),
+  moveMenu: title => t('ganttChart.moveMenu', 'Adjust dates for {title}', { title }),
+  shiftEarlier: t('ganttChart.shiftEarlier', 'Shift earlier (−1 day)'),
+  shiftLater: t('ganttChart.shiftLater', 'Shift later (+1 day)'),
+  extendTask: t('ganttChart.extendTask', 'Extend end (+1 day)'),
+  shortenTask: t('ganttChart.shortenTask', 'Shorten end (−1 day)'),
+  lifted: (title, dates) => t('ganttChart.lifted', 'Picked up {title}: {dates}. Arrow keys shift, Shift+Arrow resizes, Enter confirms, Escape cancels.', { title, dates }),
+  moving: (title, dates) => t('ganttChart.moving', 'Changing {title} to {dates}…', { title, dates }),
+  movedTo: (title, dates) => t('ganttChart.movedTo', '{title} is now {dates}.', { title, dates }),
+  returned: (title, dates) => t('ganttChart.returned', '{title} was not changed. It is still {dates}.', { title, dates }),
+  cancelled: title => t('ganttChart.cancelled', 'Date change cancelled for {title}.', { title }),
+  keyboardInstructions: t('ganttChart.keyboardInstructions', 'Press Space or Enter to pick up, Left/Right arrows to shift days, Shift+Left/Right to resize, Space or Enter to confirm, Escape to cancel.'),
+}))
 
 /** Pure helper for controlled owners applying a Gantt date change. */
 export function updateGanttTask(
@@ -228,7 +232,7 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
     this.tasks = [...this.byId.values()]
   }
 
-  private get labels(): GanttChartLabels { return { ...defaultGanttChartLabels, ...this.options.labels } }
+  private get labels(): GanttChartLabels { return ganttChartLabels(this.options.labels, this.options.i18n) }
 
   protected itemTitle(id: string) { return this.byId.get(id)?.task.title }
   protected isLocked(id: string) { return Boolean(this.byId.get(id)?.task.locked) }
@@ -246,7 +250,7 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
     return item ? this.dates(item) : ''
   }
   private dates({ start, end, openEnd }: NormalizedTask): string {
-    const format = new DateFormatter(dateLocale(this.options.locale), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    const format = new DateFormatter(dateLocale(this.options.locale ?? this.options.i18n?.locale), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
     const at = (day: string) => parseCalendarDateSafe(day)!.toDate('UTC')
     if (openEnd) return this.labels.noEnd(format.format(at(start)))
     return start === end ? format.format(at(start)) : format.formatRange(at(start), at(end))
@@ -395,7 +399,7 @@ export class GanttChartController extends ScheduleController<GanttChartOptions, 
 
   protected view(): ViewNode[] {
     const { labels, options, internalScale: scale, today } = this
-    const locale = dateLocale(options.locale)
+    const locale = dateLocale(options.locale ?? options.i18n?.locale)
     const todayDate = parseCalendarDateSafe(today)
     const toolbar = h('div', { key: 'toolbar', class: 'gantt-toolbar' },
       todayDate && h('span', { class: 'gantt-today-text' }, labels.today(new DateFormatter(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(todayDate.toDate('UTC')))),

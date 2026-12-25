@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { Announcer } from './announcer.js'
 import { inlineArrowStep } from './direction.js'
 
@@ -39,6 +41,8 @@ export interface DragOptions {
   announce?: boolean
   /** Override announcement strings for localization. */
   labels?: Partial<DragLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   /** Optional handle selector or element inside the draggable element. */
   handle?: string | HTMLElement | (() => HTMLElement | null | undefined)
   onStart?: (state: DragState, event: PointerEvent | KeyboardEvent) => void
@@ -48,12 +52,12 @@ export interface DragOptions {
   onStateChange?: (state: DragState) => void
 }
 
-const defaultDragLabels: DragLabels = {
-  lifted: item => `Picked up ${item}. Use arrow keys to move, Space or Enter to drop, Escape to cancel.`,
-  moved: (item, delta) => `${item} moved to ${delta.x}, ${delta.y}.`,
-  dropped: item => `Dropped ${item}.`,
-  cancelled: item => `Drag cancelled. ${item} returned.`,
-}
+const dragLabels = /* @__PURE__ */ labelTable<DragLabels>(({ t }) => ({
+  lifted: item => t('drag.lifted', 'Picked up {item}. Use arrow keys to move, Space or Enter to drop, Escape to cancel.', { item }),
+  moved: (item, { x, y }) => t('drag.moved', '{item} moved to {x}, {y}.', { item, x, y }),
+  dropped: item => t('drag.dropped', 'Dropped {item}.', { item }),
+  cancelled: item => t('drag.cancelled', 'Drag cancelled. {item} returned.', { item }),
+}))
 
 const embeddedControls = 'button, input, select, textarea, label, summary, a[href], audio, video, [contenteditable]:not([contenteditable="false"])'
 
@@ -81,9 +85,9 @@ function resolveHandle(element: HTMLElement, handle: DragOptions['handle']): HTM
   return handle
 }
 
-function resolveLabel(element: HTMLElement, explicit?: string): string {
-  if (explicit) return explicit
-  return element.getAttribute('aria-label') || element.textContent?.trim() || 'Item'
+function resolveLabel(element: HTMLElement, { label, i18n }: DragOptions): string {
+  if (label) return label
+  return element.getAttribute('aria-label') || element.textContent?.trim() || (i18n?.t('drag.unnamed', 'Item') ?? 'Item')
 }
 
 /**
@@ -116,7 +120,7 @@ export function observeDrag(
     end: AbortController
   } | undefined
 
-  const getLabels = (opts: DragOptions): DragLabels => ({ ...defaultDragLabels, ...opts.labels })
+  const getLabels = (opts: DragOptions): DragLabels => dragLabels(opts.labels, opts.i18n)
 
   const say = (opts: DragOptions, message: string) => {
     if (opts.announce === false) return
@@ -151,7 +155,7 @@ export function observeDrag(
     }
     setState(cancelledState, opts)
     opts.onCancel?.(cancelledState, event)
-    if (announce) say(opts, getLabels(opts).cancelled(resolveLabel(element, opts.label)))
+    if (announce) say(opts, getLabels(opts).cancelled(resolveLabel(element, opts)))
   }
 
   const matchesHandle = (target: EventTarget | null, opts: DragOptions): boolean => {
@@ -233,7 +237,7 @@ export function observeDrag(
         }
         setState(startedState, currentOpts)
         currentOpts.onStart?.(startedState, moveEvent)
-        say(currentOpts, getLabels(currentOpts).lifted(resolveLabel(element, currentOpts.label)))
+        say(currentOpts, getLabels(currentOpts).lifted(resolveLabel(element, currentOpts)))
         return
       }
 
@@ -267,7 +271,7 @@ export function observeDrag(
       }
       setState(endedState, currentOpts)
       currentOpts.onEnd?.(endedState, upEvent)
-      say(currentOpts, getLabels(currentOpts).dropped(resolveLabel(element, currentOpts.label), delta))
+      say(currentOpts, getLabels(currentOpts).dropped(resolveLabel(element, currentOpts), delta))
     }
 
     const onPointerCancel = (cancelEvent: PointerEvent) => {
@@ -319,7 +323,7 @@ export function observeDrag(
         }
         setState(droppedState, opts)
         opts.onEnd?.(droppedState, event)
-        say(opts, getLabels(opts).dropped(resolveLabel(element, opts.label), droppedState.delta))
+        say(opts, getLabels(opts).dropped(resolveLabel(element, opts), droppedState.delta))
       } else if (!state.dragging) {
         const liftedState: DragState = {
           dragging: true,
@@ -330,7 +334,7 @@ export function observeDrag(
         }
         setState(liftedState, opts)
         opts.onStart?.(liftedState, event)
-        say(opts, getLabels(opts).lifted(resolveLabel(element, opts.label)))
+        say(opts, getLabels(opts).lifted(resolveLabel(element, opts)))
       }
       return
     }
@@ -371,7 +375,7 @@ export function observeDrag(
     }
     setState(movedState, opts)
     opts.onMove?.(movedState, event)
-    say(opts, getLabels(opts).moved(resolveLabel(element, opts.label), nextDelta))
+    say(opts, getLabels(opts).moved(resolveLabel(element, opts), nextDelta))
   }, { signal })
 
   element.addEventListener('focusout', event => {

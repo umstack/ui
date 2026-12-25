@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
 import { view } from './element-view.js'
@@ -83,6 +85,8 @@ export interface SeatMapOptions {
   showLegend?: boolean
   showZoom?: boolean
   labels?: Partial<SeatMapLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   /** Also called when a chosen place stops being available, with the choice that is left. */
   onSelectionChange?: (ids: string[], items: SeatMapItem[]) => void
   onItemAction?: (item: SeatMapItem) => void
@@ -98,38 +102,43 @@ export interface SeatMapIndex {
   counts: Record<SeatStatus, number>
 }
 
-const defaultLabels: SeatMapLabels = {
-  map: 'Seat map',
-  empty: 'No seats or spaces defined',
-  stage: 'Stage',
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  zoomReset: 'Reset zoom',
-  clearSelection: 'Clear selection',
-  available: 'Available',
-  selected: 'Selected',
-  occupied: 'Occupied',
-  reserved: 'Reserved',
-  disabled: 'Unavailable',
-  accessible: 'Wheelchair accessible',
-  selectionCount: (count, max) => (max !== undefined ? `${count} of ${max} selected` : `${count} selected`),
-  itemAriaLabel: (item, statusText, accessibleText) => [
-    item.section,
-    item.row ? `Row ${item.row}` : undefined,
-    item.label,
-    item.category,
-    item.price,
-    accessibleText || undefined,
-    item.description,
-    statusText,
-  ].filter(Boolean).join(', '),
-  selectedAnnouncement: (label, count, max) => `${label} selected. ${max !== undefined ? `${count} of ${max} selected.` : `${count} selected.`}`,
-  deselectedAnnouncement: (label, count) => `${label} deselected. ${count} selected.`,
-  limitReachedAnnouncement: max => `Maximum of ${max} selections reached.`,
-  zoomAnnouncement: percent => `Zoom ${percent}%`,
-  removedAnnouncement: (label, count) => `${label} is no longer available and was removed. ${count} selected.`,
-  required: 'Choose at least one place.',
-}
+const seatMapLabels = /* @__PURE__ */ labelTable<SeatMapLabels>(({ t }) => {
+  const summary = (count: number, max?: number) => (max === undefined
+    ? t('seatMap.selectedCount', '{count} selected', { count })
+    : t('seatMap.selectedCountOfMax', '{count} of {max} selected', { count, max }))
+  return {
+    map: t('seatMap.map', 'Seat map'),
+    empty: t('seatMap.empty', 'No seats or spaces defined'),
+    stage: t('seatMap.stage', 'Stage'),
+    zoomIn: t('seatMap.zoomIn', 'Zoom in'),
+    zoomOut: t('seatMap.zoomOut', 'Zoom out'),
+    zoomReset: t('seatMap.zoomReset', 'Reset zoom'),
+    clearSelection: t('seatMap.clearSelection', 'Clear selection'),
+    available: t('seatMap.available', 'Available'),
+    selected: t('seatMap.selected', 'Selected'),
+    occupied: t('seatMap.occupied', 'Occupied'),
+    reserved: t('seatMap.reserved', 'Reserved'),
+    disabled: t('seatMap.disabled', 'Unavailable'),
+    accessible: t('seatMap.accessible', 'Wheelchair accessible'),
+    selectionCount: summary,
+    itemAriaLabel: (item, statusText, accessibleText) => [
+      item.section,
+      item.row ? t('seatMap.row', 'Row {row}', { row: item.row }) : undefined,
+      item.label,
+      item.category,
+      item.price,
+      accessibleText || undefined,
+      item.description,
+      statusText,
+    ].filter(Boolean).join(', '),
+    selectedAnnouncement: (label, count, max) => t('seatMap.selectedItem', '{label} selected. {summary}.', { label, summary: summary(count, max) }),
+    deselectedAnnouncement: (label, count) => t('seatMap.deselectedItem', '{label} deselected. {summary}.', { label, summary: summary(count) }),
+    limitReachedAnnouncement: max => t('seatMap.limitReachedAnnouncement', 'Maximum of {max} selections reached.', { max }),
+    zoomAnnouncement: percent => t('seatMap.zoomAnnouncement', 'Zoom {percent}%', { percent }),
+    removedAnnouncement: (label, count) => t('seatMap.removedItem', '{label} is no longer available and was removed. {summary}.', { label, summary: summary(count) }),
+    required: t('seatMap.required', 'Choose at least one place.'),
+  }
+})
 
 /** A state this version does not know must not be sold, so it counts as unavailable. */
 const statusOf = ({ status = 'available' }: SeatMapItem): SeatStatus => status in STATUS_MARK ? status : 'disabled'
@@ -250,7 +259,7 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
   private limitReached = false
   private missing = false
 
-  private get labels(): SeatMapLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): SeatMapLabels { return seatMapLabels(this.options.labels, this.options.i18n) }
   private get mode(): SeatMapSelectionMode { return this.options.selectionMode ?? 'multiple' }
   private get interactive(): boolean { return !this.options.disabled && !this.options.readOnly }
 

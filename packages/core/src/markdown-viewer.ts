@@ -1,3 +1,6 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { getNumberFormatter } from './i18n/formatters.js'
+import { labelTable } from './i18n/labels.js'
 import { highlightedLineView } from './code-block.js'
 import { highlightCode, normalizeCodeLanguage } from './highlight.js'
 import { parseMarkdown } from './markdown.js'
@@ -36,22 +39,20 @@ export interface MarkdownViewerOptions {
   /** Maximum characters to parse. Defaults to 500,000. */
   maxLength?: number
   labels?: Partial<MarkdownViewerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultLabels: MarkdownViewerLabels = {
-  copyCode: 'Copy code',
-  copied: 'Copied',
-  copyFailed: 'Copy failed',
-  newTab: 'opens in a new tab',
-  tableRegion: 'Table',
-  tooLong: limit => `This document exceeds the ${limit.toLocaleString('en-US')} character limit.`,
-  taskCompleted: 'Completed',
-  taskIncomplete: 'Not completed',
-}
-
-export function markdownViewerLabels(labels?: Partial<MarkdownViewerLabels>): MarkdownViewerLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const markdownViewerLabels = /* @__PURE__ */ labelTable<MarkdownViewerLabels>(({ t, locale }) => ({
+  copyCode: t('markdownViewer.copyCode', 'Copy code'),
+  copied: t('markdownViewer.copied', 'Copied'),
+  copyFailed: t('markdownViewer.copyFailed', 'Copy failed'),
+  newTab: t('markdownViewer.newTab', 'opens in a new tab'),
+  tableRegion: t('markdownViewer.tableRegion', 'Table'),
+  tooLong: limit => t('markdownViewer.tooLong', 'This document exceeds the {limit} character limit.', { limit: getNumberFormatter(locale).format(limit) }),
+  taskCompleted: t('markdownViewer.taskCompleted', 'Completed'),
+  taskIncomplete: t('markdownViewer.taskIncomplete', 'Not completed'),
+}))
 
 type RenderOptions = Pick<MarkdownViewerOptions, 'openLinksInNewTab'> & { headingOffset: number; labels: MarkdownViewerLabels }
 
@@ -166,7 +167,7 @@ function createMarkdownView(): (options: MarkdownViewerOptions, state?: Markdown
     return h('div', { class: 'markdown-viewer-body' }, document.blocks.map(block => blockView(block, render)))
   })
   return (options, state = {}) => {
-    const labels = markdownViewerLabels(options.labels)
+    const labels = markdownViewerLabels(options.labels, options.i18n)
     const { headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength } = options
     let body = bodyOf(options.content ?? '', { headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength }, labels)
     if (state.copiedCode !== undefined && state.copyState !== 'idle') {
@@ -224,7 +225,7 @@ export class MarkdownViewerController extends ViewController<MarkdownViewerOptio
     this.copiedCode = [...this.root.querySelectorAll(`.${COPY_BUTTON}`)].indexOf(button)
     this.copy(
       button.closest('.markdown-viewer-code')?.querySelector('pre')?.textContent ?? '',
-      () => markdownViewerLabels(this.readOptions().labels),
+      () => markdownViewerLabels(this.readOptions().labels, this.readOptions().i18n),
     )
   }
 

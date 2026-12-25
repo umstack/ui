@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { view } from './element-view.js'
 import type { ViewContent, ViewElement } from './element-view.js'
 import { eventElement, ViewController } from './element-view-controller.js'
@@ -69,6 +71,8 @@ export interface PivotTableOptions {
   selectableCells?: boolean
   label?: string
   labels?: Partial<PivotTableLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   onAggregatorChange?: (aggregator: PivotAggregatorName) => void
   onSortChange?: (sort: PivotSort | null) => void
   onExpandedChange?: (keys: string[]) => void
@@ -114,29 +118,31 @@ const SINGLE_VALUE_COL = '__value__'
 const PATH_SEP = '\u001f'
 const NO_VALUE = '—'
 
-const defaultLabels: PivotTableLabels = {
-  table: 'Pivot table',
-  rowsHeader: 'Group',
-  valueHeader: 'Value',
-  total: 'Total',
-  grandTotal: 'Grand total',
-  empty: 'No data to summarize',
-  aggregatorLabel: 'Aggregation',
+const pivotTableLabels = /* @__PURE__ */ labelTable<PivotTableLabels>(({ t }) => ({
+  table: t('pivotTable.table', 'Pivot table'),
+  rowsHeader: t('pivotTable.rowsHeader', 'Group'),
+  valueHeader: t('pivotTable.valueHeader', 'Value'),
+  total: t('pivotTable.total', 'Total'),
+  grandTotal: t('pivotTable.grandTotal', 'Grand total'),
+  empty: t('pivotTable.empty', 'No data to summarize'),
+  aggregatorLabel: t('pivotTable.aggregatorLabel', 'Aggregation'),
   aggregators: {
-    sum: 'Sum',
-    count: 'Count',
-    avg: 'Average',
-    min: 'Min',
-    max: 'Max',
+    sum: t('pivotTable.aggregatorSum', 'Sum'),
+    count: t('pivotTable.aggregatorCount', 'Count'),
+    avg: t('pivotTable.aggregatorAvg', 'Average'),
+    min: t('pivotTable.aggregatorMin', 'Min'),
+    max: t('pivotTable.aggregatorMax', 'Max'),
   },
-  expandRow: label => `Expand ${label}`,
-  collapseRow: label => `Collapse ${label}`,
-  sortedAnnouncement: (column, direction) => `Sorted by ${column}, ${direction === 'asc' ? 'ascending' : 'descending'}`,
-  aggregatorAnnouncement: aggregator => `Aggregation changed to ${aggregator}`,
-  noValue: 'No value',
-  cell: (row, column, value) => `${row}, ${column}: ${value}`,
-  summary: (rows, records) => `${rows} ${rows === 1 ? 'group' : 'groups'} from ${records} ${records === 1 ? 'record' : 'records'}`,
-}
+  expandRow: label => t('pivotTable.expandRow', 'Expand {label}', { label }),
+  collapseRow: label => t('pivotTable.collapseRow', 'Collapse {label}', { label }),
+  sortedAnnouncement: (column, direction) => (direction === 'asc'
+    ? t('pivotTable.sortedAscending', 'Sorted by {column}, ascending', { column })
+    : t('pivotTable.sortedDescending', 'Sorted by {column}, descending', { column })),
+  aggregatorAnnouncement: aggregator => t('pivotTable.aggregatorAnnouncement', 'Aggregation changed to {aggregator}', { aggregator }),
+  noValue: t('pivotTable.noValue', 'No value'),
+  cell: (row, column, value) => t('pivotTable.cell', '{row}, {column}: {value}', { row, column, value }),
+  summary: (rows, count) => t('pivotTable.fromRecords', { one: '{groups} from {count} record', other: '{groups} from {count} records' }, { groups: t('pivotTable.groups', { one: '{count} group', other: '{count} groups' }, { count: rows }), count }),
+}))
 
 interface Bucket {
   sum: number
@@ -414,9 +420,11 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
   private computed: readonly unknown[] | undefined
 
   private get labels(): PivotTableLabels {
-    const { labels } = this.options
-    return { ...defaultLabels, ...labels, aggregators: { ...defaultLabels.aggregators, ...labels?.aggregators } }
+    const { labels, i18n } = this.options
+    const base = pivotTableLabels(undefined, i18n)
+    return { ...base, ...labels, aggregators: { ...base.aggregators, ...labels?.aggregators } }
   }
+  private get locale() { return this.options.locale ?? this.options.i18n?.locale }
   private get aggregator(): PivotAggregatorName { return this.options.aggregator ?? this.ownAggregator ?? 'sum' }
   private get sort(): PivotSort | null {
     const { sort } = this.options
@@ -460,7 +468,8 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
     if (this.ownSort === undefined) this.ownSort = options.defaultSort === undefined ? { key: ROW_SORT_KEY, direction: 'asc' } : options.defaultSort
     this.ownExpanded ??= new Set(options.defaultExpandedKeys)
     const { aggregator, sort } = this
-    const { data = [], rows = [], columns = [], valueField, customAggregator, locale } = options
+    const { data = [], rows = [], columns = [], valueField, customAggregator } = options
+    const { locale } = this
     const inputs = [data, rows.join(PATH_SEP), columns.join(PATH_SEP), valueField, aggregator, customAggregator, sort?.key, sort?.direction, locale]
     if (!this.computed || inputs.some((input, index) => input !== this.computed![index])) {
       this.computed = inputs
@@ -548,7 +557,7 @@ export class PivotTableController extends ViewController<PivotTableOptions> {
     const { options, labels, model, visible, sort, expanded, aggregator } = this
     const { showRowTotals = true, showColumnTotals = true } = options
     const rowHeight = Math.max(24, options.rowHeight ?? 36)
-    const numbers = new Intl.NumberFormat(options.locale ?? 'en-US', { maximumFractionDigits: 2 })
+    const numbers = new Intl.NumberFormat(this.locale ?? 'en-US', { maximumFractionDigits: 2 })
     const format = (value: number) => options.formatValue ? options.formatValue(value, aggregator)
       // Rounded first, so that a tiny loss is not shown as "-0".
       : numbers.format(Math.round(value * 100) / 100 || 0)

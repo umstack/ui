@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { mergeAriaIds } from './a11y.js'
 import { isRtl } from './direction.js'
 import { formatDurationText, formatIsoDuration, normalizeDurationInput, parseDurationText, splitDurationMinutes } from './duration.js'
@@ -51,6 +53,8 @@ export interface DurationFieldOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<DurationFieldLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 export interface DurationFieldChange {
@@ -90,23 +94,23 @@ export interface DurationFieldBinding {
   render(): void
 }
 
-const defaultLabels: DurationFieldLabels = {
-  field: 'Duration',
-  hours: 'Hours',
-  minutes: 'Minutes',
-  hoursUnit: 'h',
-  minutesUnit: 'm',
-  increase: 'Increase duration',
-  decrease: 'Decrease duration',
-  clear: 'Clear duration',
-  cleared: 'Duration cleared.',
-  required: 'Enter a duration.',
-  invalid: 'Enter a valid duration.',
-  unreadable: 'The value {value} is not a duration in whole minutes. Enter the duration again.',
-  zero: 'Duration must be greater than zero.',
-  min: 'Duration must be at least {min}.',
-  max: 'Duration must be at most {max}.',
-}
+const durationFieldLabels = /* @__PURE__ */ labelTable<DurationFieldLabels>(({ t }) => ({
+  field: t('durationField.field', 'Duration'),
+  hours: t('durationField.hours', 'Hours'),
+  minutes: t('durationField.minutes', 'Minutes'),
+  hoursUnit: t('durationField.hoursUnit', 'h'),
+  minutesUnit: t('durationField.minutesUnit', 'm'),
+  increase: t('durationField.increase', 'Increase duration'),
+  decrease: t('durationField.decrease', 'Decrease duration'),
+  clear: t('durationField.clear', 'Clear duration'),
+  cleared: t('durationField.cleared', 'Duration cleared.'),
+  required: t('durationField.required', 'Enter a duration.'),
+  invalid: t('durationField.invalid', 'Enter a valid duration.'),
+  unreadable: t('durationField.unreadable', 'The value {value} is not a duration in whole minutes. Enter the duration again.'),
+  zero: t('durationField.zero', 'Duration must be greater than zero.'),
+  min: t('durationField.min', 'Duration must be at least {min}.'),
+  max: t('durationField.max', 'Duration must be at most {max}.'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (token, name: string) => values[name] ?? token)
@@ -143,7 +147,7 @@ export class DurationFieldState {
 
   private get controlled() { return this.options.value !== undefined || this.options.minutes !== undefined }
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): DurationFieldLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): DurationFieldLabels { return durationFieldLabels(this.options.labels, this.options.i18n) }
   private get stepSize(): number {
     const step = this.options.step
     return step && Number.isInteger(step) && step > 0 ? step : 1

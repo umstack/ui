@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { CalendarDate, DateFormatter, endOfMonth, endOfWeek, getWeeksInMonth, isSameMonth, startOfMonth, startOfWeek } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
@@ -58,6 +60,8 @@ export interface WeekPickerOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<WeekPickerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
 export interface WeekPickerDayCell {
@@ -112,22 +116,22 @@ export interface WeekPickerBinding {
   render(): void
 }
 
-const defaultLabels: WeekPickerLabels = {
-  field: 'Week',
-  previousMonth: 'Previous month',
-  nextMonth: 'Next month',
-  weekHeader: 'Wk',
-  weekShort: 'W{week}',
-  weekLabel: 'Week {week}, {year} ({range})',
-  clear: 'Clear week',
-  required: 'Please select a week.',
-  invalid: 'Enter a valid ISO week.',
-  min: 'Week must be on or after {min}.',
-  max: 'Week must be on or before {max}.',
-  unavailable: 'This week is unavailable.',
-  selected: 'Selected {summary}',
-  cleared: 'Selection cleared',
-}
+const weekPickerLabels = /* @__PURE__ */ labelTable<WeekPickerLabels>(({ t }) => ({
+  field: t('weekPicker.field', 'Week'),
+  previousMonth: t('weekPicker.previousMonth', 'Previous month'),
+  nextMonth: t('weekPicker.nextMonth', 'Next month'),
+  weekHeader: t('weekPicker.weekHeader', 'Wk'),
+  weekShort: t('weekPicker.weekShort', 'W{week}'),
+  weekLabel: t('weekPicker.weekLabel', 'Week {week}, {year} ({range})'),
+  clear: t('weekPicker.clear', 'Clear week'),
+  required: t('weekPicker.required', 'Please select a week.'),
+  invalid: t('weekPicker.invalid', 'Enter a valid ISO week.'),
+  min: t('weekPicker.min', 'Week must be on or after {min}.'),
+  max: t('weekPicker.max', 'Week must be on or before {max}.'),
+  unavailable: t('weekPicker.unavailable', 'This week is unavailable.'),
+  selected: t('weekPicker.selected', 'Selected {summary}'),
+  cleared: t('weekPicker.cleared', 'Selection cleared'),
+}))
 
 function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (token, name: string) => values[name] ?? token)
@@ -166,7 +170,7 @@ export class WeekPickerState {
     this.internalValue = this.normalizeWeek(options.defaultValue)
     this.lastValue = this.rawValue
     const initial = this.parseFocus(options.focusedValue ?? options.defaultFocusedValue ?? this.rawValue)
-      ?? calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale, 'gregory')
+      ?? calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale ?? options.i18n?.locale, 'gregory')
     this.focusDate = this.clampDate(initial)
     this.viewMonth = startOfMonth(this.focusDate)
     this.sync(options)
@@ -174,8 +178,8 @@ export class WeekPickerState {
 
   private get rawValue() { return this.options.value !== undefined ? this.normalizeWeek(this.options.value) : this.internalValue }
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
-  private get labels(): WeekPickerLabels { return { ...defaultLabels, ...this.options.labels } }
-  get locale() { return dateLocale(this.options.locale) }
+  private get labels(): WeekPickerLabels { return weekPickerLabels(this.options.labels, this.options.i18n) }
+  get locale() { return dateLocale(this.options.locale ?? this.options.i18n?.locale) }
   private get firstDay(): DayOfWeek { return this.options.firstDayOfWeek ?? 'mon' }
   get value() { return this.rawValue }
   get focusedValue() { return this.focusDate.toString() }

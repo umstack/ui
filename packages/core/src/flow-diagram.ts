@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { inlineArrowStep } from './direction.js'
 import { view } from './element-view.js'
 import type { ViewContent, ViewElement } from './element-view.js'
@@ -65,6 +67,8 @@ export interface FlowDiagramOptions {
   showDetails?: boolean
   disabled?: boolean
   labels?: Partial<FlowDiagramLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   /** Called with `null` when the selected step is pressed again. */
   onSelect?: (nodeId: string | null, node: FlowNode | null) => void
   onNodeAction?: (node: FlowNode) => void
@@ -93,25 +97,25 @@ export interface FlowLayout {
   hasCycle: boolean
 }
 
-const defaultLabels: FlowDiagramLabels = {
-  diagram: 'Approval flow diagram',
-  empty: 'No workflow steps',
-  stage: index => `Stage ${index}`,
+const flowDiagramLabels = /* @__PURE__ */ labelTable<FlowDiagramLabels>(({ t }) => ({
+  diagram: t('flowDiagram.diagram', 'Approval flow diagram'),
+  empty: t('flowDiagram.empty', 'No workflow steps'),
+  stage: index => t('flowDiagram.stage', 'Stage {index}', { index }),
   statuses: {
-    pending: 'Pending',
-    active: 'In progress',
-    approved: 'Approved',
-    rejected: 'Rejected',
-    skipped: 'Skipped',
+    pending: t('flowDiagram.statusPending', 'Pending'),
+    active: t('flowDiagram.statusActive', 'In progress'),
+    approved: t('flowDiagram.statusApproved', 'Approved'),
+    rejected: t('flowDiagram.statusRejected', 'Rejected'),
+    skipped: t('flowDiagram.statusSkipped', 'Skipped'),
   },
-  incoming: 'From',
-  outgoing: 'Next',
-  returnsTo: 'Returns to',
-  details: 'Step details',
-  cycleWarning: 'This route can return to an earlier step.',
-  summary: counts => `${counts.approved} of ${counts.total} approved, ${counts.active} in progress`,
-  selected: (label, status) => `${label}, ${status}`,
-}
+  incoming: t('flowDiagram.incoming', 'From'),
+  outgoing: t('flowDiagram.outgoing', 'Next'),
+  returnsTo: t('flowDiagram.returnsTo', 'Returns to'),
+  details: t('flowDiagram.details', 'Step details'),
+  cycleWarning: t('flowDiagram.cycleWarning', 'This route can return to an earlier step.'),
+  summary: ({ approved, total, active }) => t('flowDiagram.summary', '{approved} of {total} approved, {active} in progress', { approved, total, active }),
+  selected: (label, status) => t('flowDiagram.selected', '{label}, {status}', { label, status }),
+}))
 
 const STATUS_SYMBOL: Record<FlowNodeStatus, string> = {
   approved: '✓',
@@ -214,8 +218,9 @@ export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
   private active: string | undefined
 
   private get labels(): FlowDiagramLabels {
-    const { labels } = this.options
-    return { ...defaultLabels, ...labels, statuses: { ...defaultLabels.statuses, ...labels?.statuses } }
+    const { labels, i18n } = this.options
+    const base = flowDiagramLabels(undefined, i18n)
+    return { ...base, ...labels, statuses: { ...base.statuses, ...labels?.statuses } }
   }
   private get selected(): string | null {
     const { selectedNodeId } = this.options

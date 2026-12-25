@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { parseFormula } from './formula.js'
 import type { FormulaParseResult, MathNode, MathVariant } from './formula.js'
 import { h, lastResult } from './view.js'
@@ -35,22 +37,20 @@ export interface FormulaViewerOptions {
   maxLength?: number
   onCopy?: (formula: string) => void
   labels?: Partial<FormulaViewerLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-const defaultLabels: FormulaViewerLabels = {
-  copy: 'Copy TeX',
-  copied: 'Copied',
-  copyFailed: 'Copy failed',
-  showSource: 'Show TeX',
-  hideSource: 'Hide TeX',
-  invalidFormula: 'Invalid formula',
-  unsupportedCommand: command => `Invalid formula: ${command} is not supported`,
-  empty: 'Empty formula',
-}
-
-export function formulaViewerLabels(labels?: Partial<FormulaViewerLabels>): FormulaViewerLabels {
-  return { ...defaultLabels, ...labels }
-}
+export const formulaViewerLabels = /* @__PURE__ */ labelTable<FormulaViewerLabels>(({ t }) => ({
+  copy: t('formulaViewer.copy', 'Copy TeX'),
+  copied: t('formulaViewer.copied', 'Copied'),
+  copyFailed: t('formulaViewer.copyFailed', 'Copy failed'),
+  showSource: t('formulaViewer.showSource', 'Show TeX'),
+  hideSource: t('formulaViewer.hideSource', 'Hide TeX'),
+  invalidFormula: t('formulaViewer.invalidFormula', 'Invalid formula'),
+  unsupportedCommand: command => t('formulaViewer.unsupportedCommand', 'Invalid formula: {command} is not supported', { command }),
+  empty: t('formulaViewer.empty', 'Empty formula'),
+}))
 
 /** Letters that Unicode had before it got the whole alphabet. */
 const EARLIER_LETTERS: Partial<Record<MathVariant, Readonly<Record<string, string>>>> = {
@@ -107,7 +107,7 @@ function createFormulaView(): (options: FormulaViewerOptions, state?: FormulaSta
   const parse = lastResult((formula: string, maxLength: number | undefined) => parseFormula(formula, { maxLength }))
   const mathOf = lastResult((result: FormulaParseResult & { ok: true }) => mathView(result.root))
   return (options, state = {}) => {
-    const labels = formulaViewerLabels(options.labels)
+    const labels = formulaViewerLabels(options.labels, options.i18n)
     const formula = options.formula ?? ''
     const display: FormulaDisplay = options.display === 'inline' ? 'inline' : 'block'
     const parsed = parse(formula, options.maxLength)
@@ -167,7 +167,7 @@ export class FormulaViewerController extends ViewController<FormulaViewerOptions
       } else if (target.closest('.formula-viewer-copy')) {
         this.copy(
           this.readOptions().formula ?? '',
-          () => formulaViewerLabels(this.readOptions().labels),
+          () => formulaViewerLabels(this.readOptions().labels, this.readOptions().i18n),
           formula => this.readOptions().onCopy?.(formula),
         )
       }

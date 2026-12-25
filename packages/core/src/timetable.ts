@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { observeElementSize } from './element-size.js'
 import { elementAt, ScheduleController } from './schedule-controller.js'
 import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
@@ -113,36 +115,38 @@ export interface TimetableOptions {
   /** Update `entries` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
   onEntryMove?: (move: TimetableMoveEvent) => unknown
   labels?: Partial<TimetableLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-export const defaultTimetableLabels: TimetableLabels = {
-  periodColumn: 'Lesson',
-  roomFilter: 'Filter by room',
-  allRooms: 'All rooms',
-  weekFilter: 'Filter by week',
-  bothWeeks: 'Both weeks',
-  oddWeek: 'Odd weeks',
-  evenWeek: 'Even weeks',
-  today: 'Today',
-  emptyCell: 'Free slot',
-  emptyDay: 'No lessons on this day.',
-  continued: title => `${title} (continued)`,
-  conflict: 'Room conflict',
-  moveHandle: title => `Move ${title}`,
-  moveMenu: title => `Move ${title} to…`,
-  previousPeriod: 'Move to previous lesson',
-  nextPeriod: 'Move to next lesson',
-  previousDay: 'Move to previous day',
-  nextDay: 'Move to next day',
-  place: (day, period) => `${day}, lesson ${period}`,
-  lifted: (title, place) => `Picked up ${title}: ${place}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  target: place => `New place: ${place}`,
-  moving: (title, place) => `Moving ${title} to ${place}…`,
-  movedTo: (title, place) => `${title} moved to ${place}.`,
-  returned: (title, place) => `${title} was not moved. It is back at ${place}.`,
-  cancelled: title => `Move cancelled for ${title}.`,
-  keyboardInstructions: 'Press Space or Enter to pick up, arrow keys to choose a day and lesson, Space or Enter to drop, Escape to cancel.',
-}
+const timetableLabels = /* @__PURE__ */ labelTable<TimetableLabels>(({ t }) => ({
+  periodColumn: t('timetable.periodColumn', 'Lesson'),
+  roomFilter: t('timetable.roomFilter', 'Filter by room'),
+  allRooms: t('timetable.allRooms', 'All rooms'),
+  weekFilter: t('timetable.weekFilter', 'Filter by week'),
+  bothWeeks: t('timetable.bothWeeks', 'Both weeks'),
+  oddWeek: t('timetable.oddWeek', 'Odd weeks'),
+  evenWeek: t('timetable.evenWeek', 'Even weeks'),
+  today: t('timetable.today', 'Today'),
+  emptyCell: t('timetable.emptyCell', 'Free slot'),
+  emptyDay: t('timetable.emptyDay', 'No lessons on this day.'),
+  continued: title => t('timetable.continued', '{title} (continued)', { title }),
+  conflict: t('timetable.conflict', 'Room conflict'),
+  moveHandle: title => t('timetable.moveHandle', 'Move {title}', { title }),
+  moveMenu: title => t('timetable.moveMenu', 'Move {title} to…', { title }),
+  previousPeriod: t('timetable.previousPeriod', 'Move to previous lesson'),
+  nextPeriod: t('timetable.nextPeriod', 'Move to next lesson'),
+  previousDay: t('timetable.previousDay', 'Move to previous day'),
+  nextDay: t('timetable.nextDay', 'Move to next day'),
+  place: (day, period) => t('timetable.place', '{day}, lesson {period}', { day, period }),
+  lifted: (title, place) => t('timetable.lifted', 'Picked up {title}: {place}. Use arrow keys, Enter to drop, Escape to cancel.', { title, place }),
+  target: place => t('timetable.target', 'New place: {place}', { place }),
+  moving: (title, place) => t('timetable.moving', 'Moving {title} to {place}…', { title, place }),
+  movedTo: (title, place) => t('timetable.movedTo', '{title} moved to {place}.', { title, place }),
+  returned: (title, place) => t('timetable.returned', '{title} was not moved. It is back at {place}.', { title, place }),
+  cancelled: title => t('timetable.cancelled', 'Move cancelled for {title}.', { title }),
+  keyboardInstructions: t('timetable.keyboardInstructions', 'Press Space or Enter to pick up, arrow keys to choose a day and lesson, Space or Enter to drop, Escape to cancel.'),
+}))
 
 /** Pure helper for controlled owners accepting a timetable move. */
 export function moveTimetableEntry(
@@ -218,7 +222,7 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
     this.byId = new Map(this.entries.map(entry => [entry.id, entry]))
   }
 
-  private get labels(): TimetableLabels { return { ...defaultTimetableLabels, ...this.options.labels } }
+  private get labels(): TimetableLabels { return timetableLabels(this.options.labels, this.options.i18n) }
   private get days() { return this.options.days ?? [] }
   private get periods() { return this.options.periods ?? [] }
   private entry(id: string) { return this.byId.get(id) }

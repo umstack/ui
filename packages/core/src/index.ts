@@ -964,14 +964,14 @@ export type {
   ScheduleLayoutOptions,
 } from './event-layout.js'
 export type { ScheduleMoveAnswer } from './schedule-controller.js'
-export { EventCalendarController, defaultEventCalendarLabels } from './event-calendar.js'
+export { EventCalendarController } from './event-calendar.js'
 export type {
   EventCalendarLabels,
   EventCalendarMoveEvent,
   EventCalendarOptions,
   EventCalendarView,
 } from './event-calendar.js'
-export { TimetableController, defaultTimetableLabels, moveTimetableEntry } from './timetable.js'
+export { TimetableController, moveTimetableEntry } from './timetable.js'
 export type {
   TimetableDay,
   TimetableEntry,
@@ -981,13 +981,13 @@ export type {
   TimetablePeriod,
   TimetableWeek,
 } from './timetable.js'
-export { AgendaListController, defaultAgendaListLabels } from './agenda-list.js'
+export { AgendaListController } from './agenda-list.js'
 export type {
   AgendaListLabels,
   AgendaListMoveEvent,
   AgendaListOptions,
 } from './agenda-list.js'
-export { GanttChartController, defaultGanttChartLabels, updateGanttTask } from './gantt-chart.js'
+export { GanttChartController, updateGanttTask } from './gantt-chart.js'
 export type {
   GanttChartLabels,
   GanttChartOptions,
@@ -996,7 +996,7 @@ export type {
   GanttTask,
   GanttTaskChangeEvent,
 } from './gantt-chart.js'
-export { ResourcePlannerController, defaultResourcePlannerLabels, moveResourceAllocation } from './resource-planner.js'
+export { ResourcePlannerController, moveResourceAllocation } from './resource-planner.js'
 export type {
   PlannerResource,
   ResourceAllocation,

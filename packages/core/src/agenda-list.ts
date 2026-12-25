@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { dateLocale } from './date.js'
 import {
   describeScheduleTimes,
@@ -58,22 +60,24 @@ export interface AgendaListOptions {
   /** Update `events` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
   onEventMove?: (move: AgendaListMoveEvent) => unknown
   labels?: Partial<AgendaListLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
 }
 
-export const defaultAgendaListLabels: AgendaListLabels = {
-  allDay: 'All day',
-  today: 'Today',
-  empty: 'No upcoming events.',
-  emptyDay: 'No events on this day.',
-  continuesBefore: 'Continues from previous day',
-  continuesAfter: 'Continues next day',
-  movePreviousDay: title => `Move ${title} to previous day`,
-  moveNextDay: title => `Move ${title} to next day`,
-  moving: (title, target) => `Moving ${title} to ${target}…`,
-  movedTo: (title, target) => `${title} moved to ${target}.`,
-  returned: (title, target) => `${title} was not moved. It is back at ${target}.`,
-  eventCount: count => `${count} ${count === 1 ? 'event' : 'events'}`,
-}
+const agendaListLabels = /* @__PURE__ */ labelTable<AgendaListLabels>(({ t }) => ({
+  allDay: t('agendaList.allDay', 'All day'),
+  today: t('agendaList.today', 'Today'),
+  empty: t('agendaList.empty', 'No upcoming events.'),
+  emptyDay: t('agendaList.emptyDay', 'No events on this day.'),
+  continuesBefore: t('agendaList.continuesBefore', 'Continues from previous day'),
+  continuesAfter: t('agendaList.continuesAfter', 'Continues next day'),
+  movePreviousDay: title => t('agendaList.movePreviousDay', 'Move {title} to previous day', { title }),
+  moveNextDay: title => t('agendaList.moveNextDay', 'Move {title} to next day', { title }),
+  moving: (title, target) => t('agendaList.moving', 'Moving {title} to {target}…', { title, target }),
+  movedTo: (title, target) => t('agendaList.movedTo', '{title} moved to {target}.', { title, target }),
+  returned: (title, target) => t('agendaList.returned', '{title} was not moved. It is back at {target}.', { title, target }),
+  eventCount: count => t('agendaList.eventCount', { one: '{count} event', other: '{count} events' }, { count }),
+}))
 
 type AgendaMove = Omit<AgendaListMoveEvent, 'waitUntil'>
 
@@ -95,7 +99,7 @@ export class AgendaListController extends ScheduleController<AgendaListOptions, 
     this.byId = new Map(normalizeScheduleEvents(this.events, { timeZone: options.timeZone }).map(item => [item.id, item]))
   }
 
-  private get labels(): AgendaListLabels { return { ...defaultAgendaListLabels, ...this.options.labels } }
+  private get labels(): AgendaListLabels { return agendaListLabels(this.options.labels, this.options.i18n) }
 
   protected itemTitle(id: string) { return this.byId.get(id)?.event.title }
   protected isLocked(id: string) { return Boolean(this.byId.get(id)?.event.locked) }
@@ -110,7 +114,7 @@ export class AgendaListController extends ScheduleController<AgendaListOptions, 
   protected describe(id: string, target?: ScheduleTimes): string {
     const item = target ? this.byId.get(id) : this.owned(id)
     if (!item) return ''
-    const { locale, timeZone } = this.options
+    const { i18n, locale = i18n?.locale, timeZone } = this.options
     return describeScheduleTimes({ start: item.event.start, end: item.event.end, ...target, allDay: item.allDay }, { locale, timeZone })
   }
   protected messages() {
@@ -139,7 +143,7 @@ export class AgendaListController extends ScheduleController<AgendaListOptions, 
   protected view(): ViewNode[] {
     const { options, labels } = this
     const { timeZone } = options
-    const locale = dateLocale(options.locale)
+    const locale = dateLocale(options.locale ?? options.i18n?.locale)
     const level = Math.max(2, Math.min(6, Math.round(options.headingLevel ?? 3)))
     const groups = groupEventsByDay(this.events, { ...options, timeZone, locale })
     if (groups.length === 0) return [h('p', { key: 'empty', class: 'agenda-list-empty' }, labels.empty)]

@@ -1,3 +1,5 @@
+import type { I18nContextValue } from './i18n/context.js'
+import { labelTable } from './i18n/labels.js'
 import { shortInitials } from './avatar.js'
 import { CollectionTypeahead } from './collection.js'
 import { inlineArrowStep } from './direction.js'
@@ -59,6 +61,8 @@ export interface OrgChartOptions {
   hideToolbar?: boolean
   disabled?: boolean
   labels?: Partial<OrgChartLabels>
+  /** Language of the texts. Adapters pass the one from the nearest provider. */
+  i18n?: I18nContextValue
   onSelectionChange?: (keys: string[]) => void
   onExpandedChange?: (keys: string[]) => void
   onAction?: (node: OrgChartNode) => void
@@ -81,23 +85,28 @@ export interface OrgChartIndex {
   branchKeys: string[]
 }
 
-const defaultLabels: OrgChartLabels = {
-  chart: 'Organization chart',
-  empty: 'No organization members',
-  expand: (label, count) => `Expand ${label} (${count} ${count === 1 ? 'report' : 'reports'})`,
-  collapse: (label, count) => `Collapse ${label} (${count} ${count === 1 ? 'report' : 'reports'})`,
-  expandAll: 'Expand all',
-  collapseAll: 'Collapse all',
-  searchLabel: 'Search organization',
-  searchPlaceholder: 'Search people or roles…',
-  clearSearch: 'Clear search',
-  directReports: count => (count === 1 ? '1 report' : `${count} reports`),
-  searchResults: count => (count === 0 ? 'No matching members' : count === 1 ? '1 match found' : `${count} matches found`),
-  expanded: label => `${label} expanded`,
-  collapsed: label => `${label} collapsed`,
-  selected: label => `${label} selected`,
-  deselected: label => `${label} deselected`,
-}
+const orgChartLabels = /* @__PURE__ */ labelTable<OrgChartLabels>(({ t }) => {
+  const reports = (count: number) => t('orgChart.directReports', { one: '{count} report', other: '{count} reports' }, { count })
+  return {
+    chart: t('orgChart.chart', 'Organization chart'),
+    empty: t('orgChart.empty', 'No organization members'),
+    expand: (label, count) => t('orgChart.expandNode', 'Expand {label} ({reports})', { label, reports: reports(count) }),
+    collapse: (label, count) => t('orgChart.collapseNode', 'Collapse {label} ({reports})', { label, reports: reports(count) }),
+    expandAll: t('orgChart.expandAll', 'Expand all'),
+    collapseAll: t('orgChart.collapseAll', 'Collapse all'),
+    searchLabel: t('orgChart.searchLabel', 'Search organization'),
+    searchPlaceholder: t('orgChart.searchPlaceholder', 'Search people or roles…'),
+    clearSearch: t('orgChart.clearSearch', 'Clear search'),
+    directReports: reports,
+    searchResults: count => (count === 0
+      ? t('orgChart.noResults', 'No matching members')
+      : t('orgChart.searchFound', { one: '{count} match found', other: '{count} matches found' }, { count })),
+    expanded: label => t('orgChart.expanded', '{label} expanded', { label }),
+    collapsed: label => t('orgChart.collapsed', '{label} collapsed', { label }),
+    selected: label => t('orgChart.selected', '{label} selected', { label }),
+    deselected: label => t('orgChart.deselected', '{label} deselected', { label }),
+  }
+})
 
 /** Build an O(N) lookup index for an org tree. Duplicate values are ignored safely. */
 export function indexOrgChart(items: readonly OrgChartNode[]): OrgChartIndex {
@@ -239,7 +248,7 @@ export class OrgChartController extends ViewController<OrgChartOptions> {
   private readonly brokenImages = new Set<string>()
   private readonly typeahead = new CollectionTypeahead()
 
-  private get labels(): OrgChartLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get labels(): OrgChartLabels { return orgChartLabels(this.options.labels, this.options.i18n) }
   private get mode(): OrgChartSelectionMode { return this.options.selectionMode ?? 'single' }
 
   private get expandedKeys(): ReadonlySet<string> {
