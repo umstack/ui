@@ -1051,20 +1051,32 @@ The returned object implements Svelte's writable store contract (`$collapsed`, `
 
 Every hook below is safe to call during server rendering and releases listeners, timers, observers, and object URLs on unmount. Each framework adapter exports the matching `use*` hook (Remix takes `handle` as its first argument; Svelte returns readable stores; Vue returns computed refs; Solid returns accessors) and `@umstack/angular` exports the matching `inject*` function returning Angular signals.
 
+- **First render:** the server and the first browser render use the same neutral values (online, tab visible, no draft, table defaults). Real browser values arrive right after the first render, so hydration never disagrees with the server's HTML.
+- **Bundle size:** the hooks are independent. An application that imports only one of them does not ship the others.
+- **Changing options:** React follows a changed draft `key`, `scope`, or `version`. In the other adapters options are read once, so recreate the component (for example with a `key`) when the signed-in user or the edited record changes.
+
 ### Unsaved changes guard (`useUnsavedChanges` / `injectUnsavedChanges`)
 
-Wraps `UnsavedChangesController` (`createUnsavedChanges`). Attaches a `beforeunload` listener only while `dirty` is `true` and provides `confirmLeave(message?)`, `guardNavigation(navigate, message?)`, and optional `interceptLinks: true` for in-app navigation.
+Wraps `UnsavedChangesController` (`createUnsavedChanges`). Asks before the page closes only while `dirty` is `true`, and provides `confirmLeave(message?)`, `guardNavigation(navigate, message?)`, and optional `interceptLinks: true` for navigation inside the application.
 
-- **Browser notes:** Modern browsers ignore custom strings on `beforeunload` and display their own generic dialog; `message` is used by in-app confirmation (`confirm` callback or `window.confirm`).
+- **Links:** `interceptLinks` asks before a plain click on a same-origin link. After the person agrees, the same click is repeated, so a client-side router still handles it. Links to `mailto:`, `tel:`, another site, a new tab, a download, or a place on the same page are left alone.
+- **Navigation from code:** `router.push()` is not a link click. Wrap it in `guardNavigation()`, or call `confirmLeave()` in the router's own "before leave" hook. That hook is also the only place to catch the browser's Back button inside a single-page application.
+- **After saving:** call `markClean()` **before** you navigate away. Otherwise the person is asked about text that is already saved.
+- **Browser notes:** browsers show their own text when the page closes. `message` is used only by `confirm` or `window.confirm`.
 
 ```ts
 // Vanilla / Web Components
 import { createUnsavedChanges } from '@umstack/core'
 
-const guard = createUnsavedChanges({ message: 'Leave without saving?' })
+const guard = createUnsavedChanges({ message: 'Leave without saving?', interceptLinks: true })
 form.addEventListener('input', () => guard.markDirty())
-await guard.guardNavigation(() => router.push('/courses'))
-guard.dispose()
+
+async function onSaved() {
+  guard.markClean()
+  await router.push('/courses')
+}
+cancelButton.addEventListener('click', () => guard.guardNavigation(() => router.push('/courses')))
+// Later: guard.dispose()
 ```
 
 ```tsx
@@ -1076,31 +1088,39 @@ const unsaved = useUnsavedChanges({ message: 'You have unsaved edits.' })
 
 ### Versioned form drafts (`useFormDraft` / `injectFormDraft`)
 
-Wraps `FormDraftController` (`createFormDraft`) and `extractSafeFormValues` / `sanitizeFormDraft`. Saves versioned drafts with an optional `maxAgeMs` expiration and offers valid stored drafts via `hasDraft` / `restore()` / `discard()` / `clear()`.
+Wraps `FormDraftController` (`createFormDraft`) and `extractSafeFormValues` / `sanitizeFormDraft`. Keeps a form that was not sent and offers it later through `hasDraft`, `restore()`, `discard()`, and `clear()`.
 
-- **Security & storage resilience:** Never stores `<input type="password">`, `<input type="file">`, sensitive `autocomplete` fields (`current-password`, `new-password`, `one-time-code`, `cc-csc`), `[data-draft-ignore]`, or `File`/`FileList`/`Blob` values. Handles full (`storageStatus: 'full'`) and blocked (`storageStatus: 'blocked'`) storage without throwing.
+- **Never stored:** password and file inputs, `File`/`FileList`/`Blob` values, every `cc-*` autocomplete field, one-time codes, `[data-draft-ignore]` elements, hidden inputs, and fields whose name looks secret (`csrfToken`, `card_number`, `pin`). `excludeFields` and `excludePatterns` add to this list. `includeFields` allows a field that the list would skip by its name or because it is hidden; password inputs, files, and `cc-*` fields stay out.
+- **Whose draft:** drafts stay in this browser and are readable by anyone who uses it. Pass `scope` with the user and the record (`` scope: `${userId}:${courseId}` ``), so another person or another form never gets this draft. Call `clear()` when the person signs out.
+- **How long:** a draft expires after `maxAgeMs`, 7 days by default. `Infinity` keeps it. A draft with another `version` is removed.
+- **When it is written:** `save()` waits for `debounceMs`. The waiting text is written when the page is hidden or the component goes away. After a successful submit call `clear()`: it also drops the waiting text.
+- **An offered draft is safe:** until the person chooses `restore()` or `discard()`, new typing does not replace it.
+- **Storage problems:** full storage gives `storageStatus: 'full'`, blocked storage gives `'blocked'`. Neither throws.
 
 ```ts
 // Vanilla / Web Components
 import { createFormDraft } from '@umstack/core'
 
-const draft = createFormDraft({ key: 'course-draft', version: 2, maxAgeMs: 86_400_000 })
+const draft = createFormDraft({ key: 'course-form', scope: `${userId}:${courseId}`, version: 2 })
 if (draft.getSnapshot().hasDraft) {
   const restored = draft.restore()
 }
-draft.saveForm(formElement)
-draft.dispose()
+form.addEventListener('input', () => draft.saveForm(form))
+// After the server accepted the form: draft.clear()
+// Later: draft.dispose()
 ```
 
 ### Single-flight async action (`useAsyncAction` / `injectAsyncAction`)
 
 Wraps `AsyncActionController` (`createAsyncAction`). Runs an async function once at a time with `{ status, busy, data, error, runCount }`, ignoring overlapping double clicks while `busy` and ignoring late answers after `cancel()`, `reset()`, or unmount.
 
+`signal()` returns an `AbortSignal` that is aborted by `cancel()`, `reset()`, and unmount. Read it at the start of the action and pass it to `fetch`. Without it a late answer is still ignored, but the request itself goes on. The server may already have done the work, so cancelling is not an undo.
+
 ```tsx
 import { useAsyncAction } from '@umstack/react'
 
-const publish = useAsyncAction(async (id: string) => saveCourse(id))
-// Clicking twice while busy invokes saveCourse once; unmount ignores late settlement.
+const publish = useAsyncAction(async (id: string) =>
+  fetch(`/api/courses/${id}/publish`, { method: 'POST', signal: publish.signal() }))
 ```
 
 ### Delayed minimum-duration loading (`useDelayedLoading` / `injectDelayedLoading`)
@@ -1119,7 +1139,13 @@ Wraps `UndoRedoController` (`createUndoRedo`). Bounded history stack (`limit`, d
 
 ### Table state in the URL (`useTableUrlState` / `injectTableUrlState`)
 
-Wraps `TableUrlStateController` (`createTableUrlState`, `parseTableUrlState`, `serializeTableUrlState`). Synchronizes `sort`, `filters`, `page`, and `pageSize` with `window.location.search` and `popstate`, preserving unrelated query parameters and ignoring malformed, out-of-range, or disallowed URL values.
+Wraps `TableUrlStateController` (`createTableUrlState`, `parseTableUrlState`, `serializeTableUrlState`). Keeps `sort`, `filters`, `page`, and `pageSize` in `window.location.search`, follows the Back button, keeps other query parameters, and ignores malformed, out-of-range, or disallowed values.
+
+- **History:** `historyMode: 'replace'` (default) adds no Back steps. `'push'` adds one for each change.
+- **Defaults:** default values are left out of the address. When the person turns off a default sort or filter, the address keeps an empty parameter (`?sort=`), so a reload or a shared link does not bring it back.
+- **With a router:** a router that changes the address itself sends no `popstate` event. Call `syncFromLocation()` after its navigation.
+- **Two tables on one page** need different `paramNames`.
+- **Values from the address are input from a stranger.** List `sortableColumns` and `filterKeys`, and check them on the server too.
 
 ---
 
@@ -1129,17 +1155,19 @@ Wraps `TableUrlStateController` (`createTableUrlState`, `parseTableUrlState`, `s
 
 Wraps `NetworkStatusController` (`createNetworkStatus`). Tracks `navigator.onLine` (`online`/`offline` events) and `navigator.connection` where available.
 
-- **Browser notes:** Safari and Firefox do not expose `navigator.connection` (Network Information API). In those browsers, `connectionSupported` is `false` and `quality` is honestly reported as `'unknown'` while online (never fabricated as `'good'` or `'slow'`).
+- **Browser notes:** Safari and Firefox do not expose `navigator.connection` (Network Information API). There `connectionSupported` is `false` and `quality` is `'unknown'` while online.
+- `saveData` tells that the person wants to spend less traffic. It does not make `quality` slow.
+- `online: true` means only that the device has a network, not that your server answers.
 
 ### Element in viewport (`useInViewport` / `injectInViewport`)
 
-Wraps `InViewportController` (`observeInViewport`) using `IntersectionObserver`, with optional `root`, `rootMargin`, `threshold`, `once`, and `fallback`.
+Wraps `InViewportController` (`observeInViewport`) using `IntersectionObserver`, with optional `root`, `rootMargin`, `threshold`, `once`, and `fallback`. With `once: true` the answer stays `true` after the element was seen, even when the framework replaces the element.
 
 - **Browser notes:** During SSR or when `IntersectionObserver` is absent, reports `{ inView: fallback, supported: false }` without throwing.
 
 ### Scroll position and direction (`useScrollPosition` / `injectScrollPosition`)
 
-Wraps `ScrollPositionController` (`observeScrollPosition`) with a passive `scroll` listener, optional `threshold` and `throttleMs`, tracking `{ x, y, directionX, directionY, atTop, atBottom }` on `window` or a scrollable element.
+Wraps `ScrollPositionController` (`observeScrollPosition`) with a passive `scroll` listener, optional `threshold` and `throttleMs`, tracking `{ x, y, directionX, directionY, atTop, atBottom }` on `window` or a scrollable element. Without a target it follows the page. When you pass a target and it is missing, nothing is measured: the page is not used in its place.
 
 ### Full-screen mode (`useFullscreen` / `injectFullscreen`)
 
@@ -1161,7 +1189,9 @@ Wraps `CountdownController` (`createCountdown`). Computes `remainingMs` from `ta
 
 ### Cross-tab synchronized state (`useCrossTabState` / `injectCrossTabState`)
 
-Wraps `CrossTabStateController` (`createCrossTabState`). Uses `BroadcastChannel` (including `sync-request`/`sync-response` for newly opened tabs), falls back to `localStorage` `storage` events when `BroadcastChannel` is unavailable, and syncs same-tab instances via an in-memory bus.
+Wraps `CrossTabStateController` (`createCrossTabState`). Uses `BroadcastChannel` (including `sync-request`/`sync-response` for newly opened tabs), falls back to `localStorage` `storage` events when `BroadcastChannel` is unavailable, and syncs same-tab instances via an in-memory bus. With blocked storage and no `BroadcastChannel` the value still works inside the page (`transport: 'memory'`).
+
+The latest write wins in every tab, and a received value is never sent on again. Any script of the same site can read these values, so keep secrets out and use `parse` to reject values of a wrong shape.
 
 ### Throttled callback (`useThrottledCallback` / `injectThrottledCallback`)
 
@@ -1181,7 +1211,7 @@ Wraps `ShareController` (`createShare`). Invokes `navigator.share(payload)` when
 
 ### Print one section (`usePrintSection` / `injectPrintSection`)
 
-Wraps `PrintSectionController` (`printElement`). Hides non-ancestor siblings via scoped `@media print` CSS so live inputs, canvases, and custom properties stay intact, invokes `window.print()`, and restores all attributes and `document.title` afterward.
+Wraps `PrintSectionController` (`printElement`). Hides the rest of the page with a scoped `@media print` rule, so live inputs, canvases, and custom properties stay intact, and calls `window.print()`. The page and `document.title` are restored on `afterprint`, or on the next click or key press in browsers that do not send that event.
 
 ### Speak text aloud (`useSpeechSynthesis` / `injectSpeechSynthesis`)
 
@@ -1193,4 +1223,8 @@ Wraps `SpeechSynthesisController` (`createSpeechSynthesis`, `matchVoicesForLangu
 
 Wraps `DictationController` (`createDictation`). Uses `SpeechRecognition` / `webkitSpeechRecognition` where supported and exposes `onDevice` and `processingLocation` (`'on-device' | 'cloud' | 'unknown'`).
 
-- **Privacy guarantee & browser notes:** Firefox does not ship `SpeechRecognition` (`supported: false`), and most Chromium/WebKit builds send audio to the browser vendor's cloud speech service (`onDevice: false`, `processingLocation: 'cloud'`). Calling `start()` when `onDevice` is `false` refuses to capture audio (`status: 'consent-required'`) until the application shows a disclosure notice and calls `acknowledgeDisclosure()` (or `start({ disclosureAcknowledged: true })`). Pass `onDeviceOnly: true` to refuse cloud recognition completely.
+- **Where the sound goes:** most browsers send the sound to a server of the browser's maker (`processingLocation: 'cloud'`). Firefox has no dictation (`supported: false`). During a recording these fields describe that recording.
+- **Consent:** while `requiresDisclosure` is `true`, `start()` does not open the microphone and gives `status: 'consent-required'`. Tell the person where the sound goes, let them agree, then call `acknowledgeDisclosure()`. `revokeDisclosure()` stops a recording that uses a server.
+- **On the device only:** `onDeviceOnly: true` refuses recognition on a server completely.
+- **Only after an action:** `start()` works from a click, a tap, or a key press. Otherwise it gives the error `'user-action-required'`.
+- `stop()` keeps the last words. Unmount closes the microphone.
