@@ -20,6 +20,10 @@
     "en": ["keep 16:9 proportions of a video or map", "fixed width to height ratio"],
     "uk": ["зберегти пропорції відео або карти", "співвідношення сторін"]
   },
+  "audio-player": {
+    "en": ["listen to a lecture recording", "podcast", "play a voice message"],
+    "uk": ["прослухати запис лекції", "подкаст", "відтворити голосове повідомлення"]
+  },
   "auto-hide-header": {
     "en": ["hide the top bar while scrolling down", "header that comes back when scrolling up", "more room for reading on a phone"],
     "uk": ["сховати шапку під час прокручування вниз", "меню зникає під час гортання", "більше місця для читання на телефоні"]
@@ -192,6 +196,14 @@
     "en": ["picture with a fallback", "photo that may fail to load", "lazy loaded picture", "cover or logo"],
     "uk": ["зображення із запасним варіантом", "картинка", "фото, яке може не завантажитися", "обкладинка або логотип"]
   },
+  "image-compare": {
+    "en": ["before and after photos", "drag to see what changed in a picture"],
+    "uk": ["фото до і після", "порівняти два зображення повзунком"]
+  },
+  "image-gallery": {
+    "en": ["photo album", "open a photo full screen", "thumbnails of pictures"],
+    "uk": ["фотоальбом", "відкрити фото на весь екран", "мініатюри зображень"]
+  },
   "input": {
     "en": ["text field", "email or name", "password", "single line of text", "login", "surname, title or subject", "one-line answer", "web address"],
     "uk": ["текстове поле", "ввести ім’я або пошту", "пароль", "один рядок тексту", "прізвище, назва або тема", "коротка відповідь в один рядок", "адреса сайту"]
@@ -299,6 +311,10 @@
   "progress-circle": {
     "en": ["percentage in a ring", "round progress", "goal completion gauge", "score or readiness as a circle"],
     "uk": ["відсоток у колі", "круговий прогрес", "виконання плану", "готовність у вигляді кільця"]
+  },
+  "qr-code": {
+    "en": ["code to scan with a phone", "open a link by scanning"],
+    "uk": ["код для сканування телефоном", "відкрити посилання камерою"]
   },
   "radio-group": {
     "en": ["choose exactly one of a few visible options", "yes or no question", "payment method", "single answer in a quiz", "full-time, part-time or remote", "pickup or delivery", "gender", "rate from one to five"],
@@ -444,6 +460,10 @@
   "user": {
     "en": ["person with photo, name and role", "author of a comment", "teacher in a list", "who is responsible", "employee in a directory"],
     "uk": ["людина з фото, ім’ям і посадою", "автор коментаря", "викладач у списку", "хто відповідальний", "працівник у довіднику"]
+  },
+  "video-player": {
+    "en": ["watch a lesson recording", "film with subtitles"],
+    "uk": ["переглянути запис уроку", "фільм із субтитрами"]
   },
   "visually-hidden": {
     "en": ["text only for screen readers", "skip to content link", "hidden label"],
