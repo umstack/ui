@@ -1,3 +1,4 @@
+import { inlineArrowStep } from '@umstack/core'
 import '@umstack/core/css/tabs'
 
 let nextTabsId = 0
@@ -205,11 +206,12 @@ export class UmTabs extends HTMLElement {
     if (!visible || !selectedTab) return
 
     // Batch all layout reads before style writes to avoid forced reflows.
+    // rtl: offsetLeft is physical, so the cursor's `left` is right in both directions.
     const left = selectedTab.offsetLeft
     const top = selectedTab.offsetTop
     const width = selectedTab.offsetWidth
     const height = selectedTab.offsetHeight
-    cursor.style.left = `${left}px`
+    cursor.style.left = `${left}px` // rtl: physical, as measured above
     cursor.style.top = `${top}px`
     cursor.style.width = `${width}px`
     cursor.style.height = `${height}px`
@@ -254,12 +256,12 @@ export class UmTabs extends HTMLElement {
     if (currentIndex < 0) return
 
     const vertical = list?.getAttribute('aria-orientation') === 'vertical'
-    const rtl = !vertical && list && getComputedStyle(list).direction === 'rtl'
+    const step = vertical
+      ? e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : undefined
+      : inlineArrowStep(e.key, tab)
     let newIndex: number | undefined
-    if (e.key === (vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight')) {
-      newIndex = (currentIndex + 1) % tabs.length
-    } else if (e.key === (vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft')) {
-      newIndex = (currentIndex - 1 + tabs.length) % tabs.length
+    if (step) {
+      newIndex = (currentIndex + step + tabs.length) % tabs.length
     } else if (e.key === 'Home') {
       newIndex = 0
     } else if (e.key === 'End') {

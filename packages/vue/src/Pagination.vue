@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUpdate, onUpdated, ref, useAttrs } from 'vue'
-import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget } from '@umstack/core'
+import { clampPage, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl } from '@umstack/core'
 import type { PaginationProps } from './pagination-types.js'
 import '@umstack/core/css/pagination'
@@ -46,7 +46,7 @@ function onKeydown(event: KeyboardEvent) {
   if (typeof listeners === 'function') listeners(event)
   else if (Array.isArray(listeners)) for (const listener of listeners) listener(event)
   if (props.disabled || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
-  const next = paginationKeyTarget(event.key, page.value, total.value, getComputedStyle(nav.value!).direction === 'rtl')
+  const next = paginationKeyTarget(event.key, page.value, total.value, isRtl(nav.value!))
   if (next === undefined) return
   event.preventDefault()
   void select(next, true)

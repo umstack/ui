@@ -132,7 +132,7 @@
 	@keyframes alert-dismiss {
 		to {
 			opacity: 0;
-			transform: translateX(100%);
+			transform: translateX(calc(var(--um-inline-sign) * 100%));
 		}
 	}
 }

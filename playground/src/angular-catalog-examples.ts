@@ -13,6 +13,7 @@ import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
+import { UmBarChart, UmDonutChart, UmLineChart } from '@umstack/angular/chart'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -55,6 +56,9 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
 } from './catalog-example-data'
 
 const frameStyle =
@@ -812,7 +816,13 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'command-palette': CommandPaletteHost,
   hooks: HooksHost,
   carousel: CarouselHost,
+  'line-chart': UmLineChart,
+  'bar-chart': UmBarChart,
+  'donut-chart': UmDonutChart,
 }
+
+// Mounted on a `div` below: the catalog also registers the Web elements, which would draw in the same tags again.
+const chartInputs: Partial<Record<CatalogKind, object>> = { 'line-chart': enrollment, 'bar-chart': revenue, 'donut-chart': workload }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {
   const app = await createApplication({
@@ -826,6 +836,7 @@ export async function mount(container: HTMLElement, kind: CatalogKind): Promise<
       environmentInjector: app.injector,
       hostElement: host,
     })
+    for (const [name, value] of Object.entries(chartInputs[kind] ?? {})) ref.setInput(name, value)
     app.attachView(ref.hostView)
     app.tick()
   } catch (error) {

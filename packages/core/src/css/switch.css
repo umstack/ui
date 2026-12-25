@@ -167,7 +167,7 @@
 
 		.switch-input:checked + .switch-wrapper & {
 			opacity: 0;
-			translate: 0.5rem -50%;
+			translate: calc(var(--um-inline-sign) * 0.5rem) -50%;
 		}
 	}
 
@@ -192,7 +192,7 @@
 		pointer-events: none;
 
 		.switch-input:checked + .switch-wrapper & {
-			translate: var(--switch-translate-x) -50%;
+			translate: calc(var(--um-inline-sign) * var(--switch-translate-x)) -50%;
 		}
 
 		.switch:not([data-disabled="true"]):not([data-readonly="true"]):active .switch-wrapper & {
@@ -203,7 +203,7 @@
 			.switch-input:checked
 			+ .switch-wrapper
 			& {
-			translate: var(--switch-translate-x-pressed) -50%;
+			translate: calc(var(--um-inline-sign) * var(--switch-translate-x-pressed)) -50%;
 		}
 	}
 

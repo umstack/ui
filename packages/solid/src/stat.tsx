@@ -62,7 +62,7 @@ export function Stat(p: StatProps) {
                 </span>
               </>
             )}
-            {p.trend}
+            {typeof p.trend === 'string' || typeof p.trend === 'number' ? <bdi>{p.trend}</bdi> : p.trend}
           </p>
         )}
         {p.children != null && <div class="stat-extra">{p.children}</div>}

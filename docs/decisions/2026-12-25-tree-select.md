@@ -25,4 +25,8 @@ Not included: chips, a limit to leaf items, server search, custom item content, 
 
 One shared contract (`packages/core/test-support/tree-select-contract.ts`) runs against the real renderer of each adapter in jsdom with a small popover stand-in. Web skips the controlled-owner case because it has no controlled mode.
 
+The popup side and arrow keys follow the nearest `dir`, as `2026-12-24-right-to-left.md` requires; `pnpm check:direction` guards this.
+
+The visual regression scenes `tree-select` and `tree-select--open` exist, but their images do not: `pnpm test:visual --update -g tree-select` creates them and needs the owner's request. Until then the `visual regression` CI job fails for this component.
+
 No browser was run. Popup position and size, light dismiss, native validation messages, forced colors, right-to-left layout, touch, and screen-reader output are unverified.

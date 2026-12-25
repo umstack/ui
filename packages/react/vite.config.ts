@@ -80,6 +80,7 @@ export default defineConfig({
         'tree-select': resolve(import.meta.dirname, 'src/tree-select.tsx'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
+        chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },
       formats: ['es'],

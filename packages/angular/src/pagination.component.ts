@@ -18,6 +18,7 @@ import {
   paginationControls,
   paginationKeyTarget,
   paginationTarget,
+  isRtl,
 } from '@umstack/core'
 import type {
   PaginationControl,
@@ -193,7 +194,7 @@ export class UmPagination implements OnInit {
     if (this.disabled() || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return
     const nav = this.navEl()?.nativeElement
     if (!nav) return
-    const rtl = typeof getComputedStyle !== 'undefined' && getComputedStyle(nav).direction === 'rtl'
+    const rtl = isRtl(nav)
     const next = paginationKeyTarget(event.key, this.currentPage(), this.resolvedTotal(), rtl)
     if (next === undefined) return
     event.preventDefault()

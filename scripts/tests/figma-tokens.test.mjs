@@ -27,6 +27,11 @@ test('the reader rejects declarations it cannot assign to a mode', () => {
   assert.throws(() => readThemeTokens(':root { .card { --um-a: 1px } }'), /--um-a/)
 })
 
+test('the reader leaves out the reading direction', () => {
+  const { light, dark } = readThemeTokens(':root { --um-a: 1px } :where(:root, [dir="ltr"]) { --um-sign: 1 } [dir="rtl"] { --um-sign: -1 }')
+  assert.deepEqual([[...light], [...dark]], [[['--um-a', '1px']], [['--um-a', '1px']]])
+})
+
 test('values use the units and scales Figma imports', () => {
   const { light, dark, skipped } = build(
     `--um-primary: hsl(212.02 100% 46.67%); --um-divider: hsl(0 0% 6.67% / 0.15); --um-white: #fff; --um-tint: rgb(243 18 96);
@@ -84,7 +89,8 @@ test('every theme value is exported in both modes or reported', () => {
   const { light, dark, skipped } = buildFigmaTokens(readThemeTokens(css))
   const list = tokens => Object.entries(tokens).flatMap(([group, entries]) =>
     Object.entries(entries).map(([name, token]) => ({ path: `${group}.${name}`, name: `--um-${name}`, ...token })))
-  const declared = new Set([...css.matchAll(/^\s*(--um-[\w-]+):/gm)].map(match => match[1]))
+  const theme = css.replace(/:where\([^{}]*\[dir=[^{}]*\{[^{}]*\}/g, '')
+  const declared = new Set([...theme.matchAll(/^\s*(--um-[\w-]+):/gm)].map(match => match[1]))
   const modes = [list(light), list(dark)]
 
   for (const tokens of modes) {

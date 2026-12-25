@@ -146,7 +146,7 @@
 		& > :is(.avatar, um-avatar) {
 			transition: translate 200ms;
 			&:hover {
-				translate: -0.75rem 0;
+				translate: calc(var(--um-inline-sign) * -0.75rem) 0;
 			}
 		}
 	}

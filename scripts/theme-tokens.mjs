@@ -25,14 +25,15 @@ function* styleRules(css) {
 /**
  * Reads `--um-*` declarations as `Map<name, value>` per mode, in stylesheet order.
  * Dark starts from the `:root` values, as it does in the browser. A rule this
- * reader cannot place in a mode is an error rather than a missing token.
+ * reader cannot place in a mode is an error rather than a missing token. Rules for a
+ * `dir` are left out: they hold the reading direction, which is not part of the theme.
  */
 export function readThemeTokens(css) {
   const light = new Map()
   const dark = new Map()
   for (const { selector, atRules, body } of styleRules(css)) {
     const tokens = [...body.matchAll(declaration)]
-    if (tokens.length === 0) continue
+    if (tokens.length === 0 || selector.includes('[dir=')) continue
     const isRoot = selector.includes(':root')
     const isDark = selector.includes('.dark')
     if (!(isRoot || isDark) || atRules.some(rule => !rule.startsWith('@layer'))) {

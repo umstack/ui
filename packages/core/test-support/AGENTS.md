@@ -5,7 +5,7 @@ Read [core package instructions](../AGENTS.md) first. This directory holds frame
 ## Contract suites and pattern to copy
 
 - Copy `pagination-contract.ts` or `snippet-contract.ts` for the standard harness shape: export a `<feature>Contract(adapter, mount)` function where `mount(props)` returns `{ container, update, flush, destroy }`.
-- Existing contracts: `pagination-contract.ts`, `checkbox-group-contract.ts`, `color-picker-contract.ts`, `date-collection-contract.ts`, `application-components-contract.ts`, `layout-components-contract.ts`, `hooks-contract.ts`, `media-query-contract.ts`, `snippet-contract.ts`, `command-palette-contract.ts`, `tree-view-contract.ts`, `tree-select-contract.ts`, `carousel-contract.ts`, and `accordion-disabled.ts`.
+- Existing contracts: `pagination-contract.ts`, `checkbox-group-contract.ts`, `color-picker-contract.ts`, `date-collection-contract.ts`, `application-components-contract.ts`, `layout-components-contract.ts`, `hooks-contract.ts`, `media-query-contract.ts`, `snippet-contract.ts`, `command-palette-contract.ts`, `tree-view-contract.ts`, `tree-select-contract.ts`, `carousel-contract.ts`, `chart-contract.ts`, `direction-contract.ts` (right-to-left keys and scrolling), and `accordion-disabled.ts`.
 
 ## Rules and traps
 
