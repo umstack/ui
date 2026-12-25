@@ -1,0 +1,629 @@
+{
+  "$comment": "Legacy inline style bindings tracked by scripts/check-csp.mjs (item 691). Unsafe HTML / Trusted Types sinks are never permitted here. Reduce counts in the second pass.",
+  "inlineStyleAttributes": {
+    "packages/angular/src/accordion.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/alert.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/autocomplete.component.ts": {
+      "max": 3,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/angular/src/avatar.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/badge.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/banner.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/breadcrumbs.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/button.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/calendar.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/card.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/carousel.component.ts": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/chart-frame.ts": {
+      "max": 4,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/angular/src/chart.component.ts": {
+      "max": 6,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/chat-message.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/checkbox-group.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/checkbox.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/chip.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/code.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/color-picker.component.ts": {
+      "max": 4,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/command-palette.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/copy-button.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/date-input.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/date-picker.component.ts": {
+      "max": 3,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/angular/src/diff-viewer.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/divider.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/dropdown.component.ts": {
+      "max": 3,
+      "reason": "Angular host/trigger display: contents inline style; second pass: move to stylesheet rule"
+    },
+    "packages/angular/src/empty-state.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/file-viewer.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/floating-action.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/image.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/input-otp.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/input.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/kanban.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/kbd.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/layout.component.ts": {
+      "max": 9,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/link.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/listbox.component.ts": {
+      "max": 3,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/masked-input.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/menu.component.ts": {
+      "max": 4,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/money-field.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/multi-autocomplete.component.ts": {
+      "max": 5,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/angular/src/nav-link.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/navbar.component.ts": {
+      "max": 6,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/number-input.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/pagination.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/phone-field.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/popover.component.ts": {
+      "max": 2,
+      "reason": "Angular host/trigger display: contents inline style; second pass: move to stylesheet rule"
+    },
+    "packages/angular/src/product-tour.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/progress-circle.component.ts": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/progress.component.ts": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/radio-group.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/radio.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/scroll-shadow.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/search-input.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/select.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/sidebar-nav.component.ts": {
+      "max": 2,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/signature-pad.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/skeleton.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/slider.component.ts": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/snippet.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/spacer.component.ts": {
+      "max": 3,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/spinner.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/stat.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/stepper-item.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/stepper.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/switch.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/table.component.ts": {
+      "max": 8,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/tabs.component.ts": {
+      "max": 4,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/textarea.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/toast.component.ts": {
+      "max": 4,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/toggle-button.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/tooltip.component.ts": {
+      "max": 4,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/angular/src/transfer-list.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/tree-select.component.ts": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/tree-view.component.ts": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/angular/src/upload.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/angular/src/user.component.ts": {
+      "max": 1,
+      "reason": "Angular component host uses host:{style:\"display: contents\"} wrapper metadata; second pass: move to :host { display: contents } stylesheet rule"
+    },
+    "packages/core/src/autocomplete-controller.ts": {
+      "max": 1,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/react/src/autocomplete.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/react/src/carousel.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/chart.tsx": {
+      "max": 1,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/react/src/color-picker.tsx": {
+      "max": 3,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/date-picker.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/react/src/layout.tsx": {
+      "max": 3,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/multi-autocomplete.tsx": {
+      "max": 3,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/react/src/progress.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/slider.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/spacer.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/table.tsx": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/toast.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/tooltip.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/react/src/tree-select.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/react/src/tree-view.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/autocomplete.tsx": {
+      "max": 3,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/remix/src/carousel.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/chart.tsx": {
+      "max": 1,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/remix/src/color-picker.tsx": {
+      "max": 3,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/date-picker.tsx": {
+      "max": 1,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/remix/src/layout.tsx": {
+      "max": 4,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/progress.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/scroll-shadow.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/slider.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/spacer.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/table.tsx": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/toast.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/tooltip.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/remix/src/tree-select.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/remix/src/tree-view.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/autocomplete.tsx": {
+      "max": 3,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/solid/src/carousel.tsx": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/chart.tsx": {
+      "max": 1,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/solid/src/color-picker.tsx": {
+      "max": 3,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/date-picker.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/solid/src/layout.tsx": {
+      "max": 6,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/progress.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/slider.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/spacer.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/table.tsx": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/toast.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/tooltip.tsx": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/solid/src/tree-select.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/solid/src/tree-view.tsx": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/svelte/src/AspectRatio.svelte": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/svelte/src/Autocomplete.svelte": {
+      "max": 2,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Carousel.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/ChartFrame.svelte": {
+      "max": 2,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/svelte/src/ColorPicker.svelte": {
+      "max": 3,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/date-picker.svelte": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/svelte/src/Grid.svelte": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/svelte/src/MultiAutocomplete.svelte": {
+      "max": 3,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Progress.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Slider.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Spacer.svelte": {
+      "max": 2,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Stack.svelte": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/svelte/src/TableColumn.svelte": {
+      "max": 1,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/svelte/src/Toast.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/Tooltip.svelte": {
+      "max": 2,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/TreeSelect.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/svelte/src/TreeView.svelte": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/AspectRatio.vue": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/vue/src/Autocomplete.vue": {
+      "max": 2,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Carousel.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/ChartFrame.vue": {
+      "max": 1,
+      "reason": "Computed floating chart tooltip coordinates; second pass: migrate to CSSOM setProperty or anchor positioning"
+    },
+    "packages/vue/src/ColorPicker.vue": {
+      "max": 3,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/date-picker.vue": {
+      "max": 2,
+      "reason": "Dynamic CSS anchor-name/position-anchor, virtualized padding, or offset custom property bound per instance; second pass: move to CSSOM/adopted stylesheet or CSS attr()"
+    },
+    "packages/vue/src/Grid.vue": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/vue/src/MultiAutocomplete.vue": {
+      "max": 3,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Progress.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Slider.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Spacer.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Stack.vue": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/vue/src/TableColumn.vue": {
+      "max": 2,
+      "reason": "Dynamic per-instance CSS custom property or dimension bound from component props; second pass: migrate to CSSOM setProperty or typed CSS attr()"
+    },
+    "packages/vue/src/Toast.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/Tooltip.vue": {
+      "max": 2,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/TreeSelect.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    },
+    "packages/vue/src/TreeView.vue": {
+      "max": 1,
+      "reason": "Legacy inline style binding; second pass: replace with CSS class or CSSOM"
+    }
+  }
+}
