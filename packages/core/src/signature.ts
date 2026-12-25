@@ -16,7 +16,8 @@ const inkEnd = `" fill="none" stroke="currentColor" stroke-width="${inkWidth}" s
 const nameEnd = '</text></svg>'
 const pathData = /^M[MLQ\d. -]+$/
 const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
-const characters = new Map(Object.entries(entities).map(([character, entity]) => [entity, character]))
+// Not a table: bundlers keep one that is built at load, even in applications without signatures.
+const characterOf = (entity: string) => Object.keys(entities).find(character => entities[character] === entity)!
 
 /** Drops characters XML forbids. A name has no use for line breaks either. */
 const cleanName = (name: string) => name.replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]+/gu, ' ')
@@ -50,7 +51,7 @@ export function parseSignature(value: string): Signature | undefined {
   }
   if (!value.startsWith(`${open}<text `) || !value.endsWith(nameEnd)) return
   const escaped = value.slice(value.indexOf('>', open.length) + 1, -nameEnd.length)
-  const signature: Signature = { kind: 'typed', name: escaped.replace(/&(?:amp|lt|gt|quot);/g, entity => characters.get(entity)!) }
+  const signature: Signature = { kind: 'typed', name: escaped.replace(/&(?:amp|lt|gt|quot);/g, characterOf) }
   return formatSignature(signature) === value ? signature : undefined
 }
 
