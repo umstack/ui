@@ -331,3 +331,13 @@ export type {
   TableUrlState,
   TableUrlStateOptions,
 } from './table-url-state.js'
+export { createUndoRedo, UndoRedoController } from './undo-redo.js'
+export type { UndoRedoOptions, UndoRedoSetOptions, UndoRedoSnapshot } from './undo-redo.js'
+export { CountdownController, createCountdown } from './countdown.js'
+export type { CountdownOptions, CountdownSnapshot } from './countdown.js'
+export { createCrossTabState, CrossTabStateController } from './cross-tab-state.js'
+export type { CrossTabStateOptions, CrossTabStateSnapshot, CrossTabTransport } from './cross-tab-state.js'
+export { createThrottle, Throttler } from './throttle.js'
+export type { ThrottleOptions } from './throttle.js'
+export { createObjectUrl, ObjectUrlController, ObjectUrlPool } from './object-url.js'
+export type { ObjectUrlSnapshot, ObjectUrlSource } from './object-url.js'
