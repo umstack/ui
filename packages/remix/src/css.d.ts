@@ -99,3 +99,15 @@ declare module '@umstack/core/css/snap-row' {}
 declare module '@umstack/core/css/auto-hide-header' {}
 declare module '@umstack/core/css/typography' {}
 declare module '@umstack/core/css/visually-hidden' {}
+declare module '@umstack/core/css/qr-code' {}
+declare module '@umstack/core/css/image-gallery' {}
+declare module '@umstack/core/css/image-compare' {}
+declare module '@umstack/core/css/audio-player' {}
+declare module '@umstack/core/css/video-player' {}
+declare module '@umstack/core/css/org-chart' {}
+declare module '@umstack/core/css/flow-diagram' {}
+declare module '@umstack/core/css/comparison-table' {}
+declare module '@umstack/core/css/pivot-table' {}
+declare module '@umstack/core/css/comment-thread' {}
+declare module '@umstack/core/css/activity-feed' {}
+declare module '@umstack/core/css/seat-map' {}

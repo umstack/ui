@@ -337,6 +337,17 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
+  useRowSelection,
+  useScrollLock,
+  useVisualViewport,
+  useLongPress,
+  useSwipe,
+  usePageDrop,
+  usePasteImage,
 } from './hooks.js'
 export type {
   UseDisclosureOptions,
@@ -349,6 +360,31 @@ export type {
   ElementSizeResult,
   AnnouncerResult,
   StoredPreferenceOptions,
+  ElementOrRef,
+  UseFocusTrapOptions,
+  UsePresenceOptions,
+  PresenceResult,
+  RowSelectionResult,
+  LongPressResult,
+  SwipeResult,
+  PageDropResult,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from './hooks.js'
 export type {
   LayoutAlign,
@@ -417,3 +453,27 @@ export type {
 } from './typography.js'
 export { VisuallyHidden } from './visually-hidden.js'
 export type { VisuallyHiddenProps, VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'
+export { QrCode } from './qr-code.js'
+export type { QrCodeProps, QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResult } from './qr-code.js'
+export { ImageGallery } from './image-gallery.js'
+export type { ImageGalleryProps, ImageGalleryItem, ImageGalleryLabels } from './image-gallery.js'
+export { ImageCompare } from './image-compare.js'
+export type { ImageCompareProps, ImageCompareLabels, ImageCompareOrientation } from './image-compare.js'
+export { AudioPlayer } from './audio-player.js'
+export type { AudioPlayerProps, AudioMarker, AudioPlayerLabels } from './audio-player.js'
+export { VideoPlayer } from './video-player.js'
+export type { VideoPlayerProps, VideoCaptionTrack, VideoPlayerLabels } from './video-player.js'
+export { OrgChart } from './org-chart.js'
+export type { OrgChartProps, OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from './org-chart.js'
+export { FlowDiagram } from './flow-diagram.js'
+export type { FlowDiagramProps, FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from './flow-diagram.js'
+export { ComparisonTable } from './comparison-table.js'
+export type { ComparisonTableProps, ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from './comparison-table.js'
+export { PivotTable } from './pivot-table.js'
+export type { PivotTableProps, PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from './pivot-table.js'
+export { CommentThread } from './comment-thread.js'
+export type { CommentThreadProps, CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from './comment-thread.js'
+export { ActivityFeed } from './activity-feed.js'
+export type { ActivityFeedProps, ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from './activity-feed.js'
+export { SeatMap } from './seat-map.js'
+export type { SeatMapProps, SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from './seat-map.js'

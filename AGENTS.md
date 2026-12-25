@@ -72,6 +72,7 @@ pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (whe
 pnpm tokens:native --check    # Verifies docs/native/ (Swift, Kotlin) against the --um-* CSS
 pnpm css:scales --check       # Verifies density.css and text-size.css (when a component stylesheet changes)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 

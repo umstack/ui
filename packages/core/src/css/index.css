@@ -103,3 +103,15 @@
 @import './auto-hide-header.css';
 @import './typography.css';
 @import './visually-hidden.css';
+@import './qr-code.css';
+@import './image-gallery.css';
+@import './image-compare.css';
+@import './audio-player.css';
+@import './video-player.css';
+@import './org-chart.css';
+@import './flow-diagram.css';
+@import './comparison-table.css';
+@import './pivot-table.css';
+@import './comment-thread.css';
+@import './activity-feed.css';
+@import './seat-map.css';

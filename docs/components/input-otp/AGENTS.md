@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use the length specified by the verification flow. Cell 0 accepts the full code length so one-time-code autofill distributes across cells while remaining cells keep maxlength 1. Preserve paste, per-digit labels, and completion callbacks/events (onComplete in Remix/React/Svelte, @complete in Vue, um-complete in Web).
+Use the length specified by the verification flow. Cell 0 accepts the full code length so one-time-code autofill distributes across cells while remaining cells keep maxlength 1. Preserve paste, per-digit labels, and completion callbacks/events (onComplete in Remix/React/Svelte, @complete in Vue, um-complete in Web). Set name to submit the whole code as one form value; reset restores the starting code. There is no required attribute, so check the length on the server.
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Use the length specified by the verification flow. Cell 0 accepts the full code 
   import '@umstack/web'
 </script>
 
-<um-input-otp length="6"></um-input-otp>
+<um-input-otp length="6" name="code"></um-input-otp>
 ```
 
 ## Remix
@@ -30,7 +30,7 @@ import { InputOTP } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <InputOTP length={6}></InputOTP>
+      <InputOTP length={6} name="code"></InputOTP>
     </>
   )
 }
@@ -47,7 +47,7 @@ import { InputOTP } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <InputOTP length={6}></InputOTP>
+      <InputOTP length={6} name="code"></InputOTP>
     </>
   )
 }
@@ -64,7 +64,7 @@ import { InputOTP } from '@umstack/vue'
 </script>
 
 <template>
-  <InputOTP :length="6"></InputOTP>
+  <InputOTP :length="6" name="code"></InputOTP>
 </template>
 ```
 
@@ -78,7 +78,7 @@ import '@umstack/core/css'
 import { InputOTP } from '@umstack/svelte'
 </script>
 
-<InputOTP length={6}></InputOTP>
+<InputOTP length={6} name="code"></InputOTP>
 ```
 
 ## Solid
@@ -92,7 +92,7 @@ import { InputOTP } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <InputOTP length={6}></InputOTP>
+      <InputOTP length={6} name="code"></InputOTP>
     </>
   )
 }
@@ -112,7 +112,7 @@ import { UmInputOtp } from '@umstack/angular'
   standalone: true,
   imports: [UmInputOtp],
   template: `
-    <um-input-otp [length]="6"></um-input-otp>
+    <um-input-otp [length]="6" name="code"></um-input-otp>
   `,
 })
 export class ExampleComponent {}
