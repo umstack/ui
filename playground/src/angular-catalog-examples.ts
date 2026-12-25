@@ -830,7 +830,7 @@ class ExpandableTextHost { readonly text = sampleLongTextEn }
 Component({ standalone: true, imports: [UmExpandableText], template: `<um-expandable-text label="Angular syllabus" [text]="text" [maxChars]="140" />` })(ExpandableTextHost)
 
 class EventCalendarHost {
-  readonly locale = getLocale()
+  readonly locale = getContentLocale()
   readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
   readonly labels = eventCalendarLocaleLabels(this.locale)
   readonly anchor = scheduleAnchorDate
@@ -860,7 +860,7 @@ Component({
 })(EventCalendarHost)
 
 class TimetableHost {
-  readonly data = sampleTimetableData(getLocale())
+  readonly data = sampleTimetableData(getContentLocale())
   readonly entries = signal(this.data.entries)
   onMove(move: TimetableMoveEvent): void {
     this.entries.update(prev => moveTimetableEntry(prev, move))
@@ -882,7 +882,7 @@ Component({
 })(TimetableHost)
 
 class AgendaListHost {
-  readonly locale = getLocale()
+  readonly locale = getContentLocale()
   readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
   readonly labels = agendaLocaleLabels(this.locale)
   readonly anchor = scheduleAnchorDate
@@ -909,7 +909,7 @@ Component({
 })(AgendaListHost)
 
 class GanttChartHost {
-  readonly locale = getLocale()
+  readonly locale = getContentLocale()
   readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
   readonly data = sampleGanttData(this.locale)
   readonly tasks = signal(this.data.tasks)
@@ -933,7 +933,7 @@ Component({
 })(GanttChartHost)
 
 class ResourcePlannerHost {
-  readonly locale = getLocale()
+  readonly locale = getContentLocale()
   readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
   readonly data = samplePlannerData(this.locale)
   readonly anchor = scheduleAnchorDate

@@ -545,7 +545,7 @@ function VideoPlayerDemo() {
 }
 
 function EventCalendarDemo() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
   return (
     <EventCalendar
@@ -565,7 +565,7 @@ function EventCalendarDemo() {
 }
 
 function TimetableDemo() {
-  const data = sampleTimetableData(getLocale())
+  const data = sampleTimetableData(getContentLocale())
   const [entries, setEntries] = useState(data.entries)
   return (
     <Timetable
@@ -580,7 +580,7 @@ function TimetableDemo() {
 }
 
 function AgendaListDemo() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
   return (
     <AgendaList
@@ -596,7 +596,7 @@ function AgendaListDemo() {
 }
 
 function GanttChartDemo() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const data = sampleGanttData(locale)
   const [tasks, setTasks] = useState(data.tasks)
   return (
@@ -612,7 +612,7 @@ function GanttChartDemo() {
 }
 
 function ResourcePlannerDemo() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const data = samplePlannerData(locale)
   const [allocations, setAllocations] = useState(data.allocations)
   return (
