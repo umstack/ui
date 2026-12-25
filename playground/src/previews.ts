@@ -25,6 +25,7 @@ import {
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
+import { interactionHooksPreview } from './interaction-hooks-previews'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { chatMessagePreview } from './chat-message-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
@@ -163,7 +164,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'calendar-heatmap': withCatalogPreview(calendarHeatmapPreview, 'calendar-heatmap'),
   tag: tagPreview,
   counter: counterPreview,
-  hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  hooks: withCatalogPreview((c) => {
+    const stopBase = hooksPreview(c)
+    const extra = document.createElement('div')
+    c.append(extra)
+    const stopInteraction = interactionHooksPreview(extra)
+    return () => {
+      stopInteraction()
+      stopBase()
+    }
+  }, 'hooks'),
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),

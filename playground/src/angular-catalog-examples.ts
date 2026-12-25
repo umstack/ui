@@ -34,11 +34,22 @@ import {
   injectCopy,
   injectDebouncedValue,
   injectDisclosure,
+  injectDrag,
   injectElementSize,
+  injectFocusTrap,
   injectHotkey,
   injectInteractOutside,
+  injectLongPress,
   injectMediaQuery,
+  injectPageDrop,
+  injectPasteImage,
+  injectPresence,
   injectReducedMotion,
+  injectRovingFocus,
+  injectRowSelection,
+  injectScrollLock,
+  injectSwipe,
+  injectVisualViewport,
 } from '@umstack/angular/hooks'
 import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
@@ -1112,6 +1123,11 @@ class HooksHost implements AfterViewInit {
   readonly toggleEl = signal<HTMLElement | null>(null)
   readonly panelEl = signal<HTMLElement | null>(null)
   readonly measuredEl = signal<HTMLElement | null>(null)
+  readonly rovingEl = signal<HTMLElement | null>(null)
+  readonly trapEl = signal<HTMLElement | null>(null)
+  readonly longPressEl = signal<HTMLElement | null>(null)
+  readonly swipeEl = signal<HTMLElement | null>(null)
+  readonly dragEl = signal<HTMLElement | null>(null)
 
   readonly disclosure = injectDisclosure()
   readonly code = signal(inviteCode)
@@ -1125,6 +1141,39 @@ class HooksHost implements AfterViewInit {
   readonly announcer = injectAnnouncer()
   readonly isWide = injectMediaQuery('(min-width: 48rem)')
   readonly reducedMotion = injectReducedMotion()
+
+  readonly rowKeys = ['Algebra', 'Biology', 'Chemistry']
+  readonly trapActive = signal(false)
+  readonly scrollLocked = signal(false)
+  readonly noticeOpen = signal(false)
+  readonly selection = injectRowSelection({ keys: this.rowKeys, disabledKeys: ['Biology'] })
+  readonly viewport = injectVisualViewport()
+  readonly longPress = injectLongPress(this.longPressEl, {
+    delay: 400,
+    onLongPress: () => this.status.set('Angular long press fired.'),
+  })
+  readonly swipe = injectSwipe(this.swipeEl, {
+    axis: 'horizontal',
+    onSwipe: (d) => this.status.set(`Angular swiped ${d.direction}.`),
+  })
+  readonly drag = injectDrag(this.dragEl, { keyboardStep: 12, label: 'Angular card' })
+  readonly pageDrop = injectPageDrop({
+    accept: 'image/*,.pdf',
+    onDrop: (files) => this.status.set(`Angular dropped ${files.length} file(s).`),
+  })
+  readonly presence = injectPresence(
+    this.noticeOpen,
+    () => this.hostRef.nativeElement.querySelector<HTMLElement>('[data-hook="presence"]'),
+  )
+  readonly rovingBinding = injectRovingFocus(this.rovingEl)
+  readonly trapBinding = injectFocusTrap(this.trapEl, {
+    active: this.trapActive,
+    onEscape: () => this.trapActive.set(false),
+  })
+  readonly scrollLockBinding = injectScrollLock(this.scrollLocked)
+  readonly pasteBinding = injectPasteImage({
+    onPaste: (files) => this.status.set(`Angular pasted ${files.length} image(s).`),
+  })
 
   readonly status = signal('Panel closed.')
   readonly boxWidth = signal('180px')
@@ -1154,6 +1203,27 @@ class HooksHost implements AfterViewInit {
     this.toggleEl.set(root.querySelector<HTMLElement>('[data-hook="toggle"]'))
     this.panelEl.set(root.querySelector<HTMLElement>('[data-hook="panel"]'))
     this.measuredEl.set(root.querySelector<HTMLElement>('[data-hook="measured"]'))
+    this.rovingEl.set(root.querySelector<HTMLElement>('[data-hook="roving"]'))
+    this.trapEl.set(root.querySelector<HTMLElement>('[data-hook="trap"]'))
+    this.longPressEl.set(root.querySelector<HTMLElement>('[data-hook="longpress"]'))
+    this.swipeEl.set(root.querySelector<HTMLElement>('[data-hook="swipe"]'))
+    this.dragEl.set(root.querySelector<HTMLElement>('[data-hook="drag"]'))
+  }
+
+  toggleRow(key: string, event: MouseEvent): void {
+    this.selection.toggle(key, { shiftKey: event.shiftKey })
+  }
+
+  toggleTrap(): void {
+    this.trapActive.update(v => !v)
+  }
+
+  toggleLock(): void {
+    this.scrollLocked.update(v => !v)
+  }
+
+  toggleNotice(): void {
+    this.noticeOpen.update(v => !v)
   }
 
   togglePanel(): void {
@@ -1206,6 +1276,43 @@ Component({
         Debounced: <strong>{{ debounced() || '—' }}</strong> ·
         Viewport ≥ 48rem: <strong>{{ isWide() ? 'wide' : 'narrow' }}</strong> ·
         Reduced motion: <strong>{{ reducedMotion() ? 'reduced' : 'standard' }}</strong>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.5rem;border-top:1px solid var(--um-default-200,#e4e4e7);padding-top:0.75rem">
+        <div style="display:flex;gap:0.375rem;flex-wrap:wrap">
+          <button type="button" (click)="selection.toggleAll()">Select all ({{ selection.selectAllState() }})</button>
+          @for (key of rowKeys; track key) {
+            <button
+              type="button"
+              [disabled]="selection.isDisabled(key)"
+              [attr.aria-pressed]="selection.isSelected(key)"
+              (click)="toggleRow(key, $event)"
+            >{{ selection.isSelected(key) ? '✓ ' : '' }}{{ key }}</button>
+          }
+        </div>
+        <div data-hook="roving" role="toolbar" aria-label="Angular roving toolbar" style="display:flex;gap:0.375rem">
+          <button type="button">Bold</button>
+          <button type="button" disabled>Italic</button>
+          <button type="button">Code</button>
+        </div>
+        <div data-hook="trap" [style]="panelStyle + ';display:flex;gap:0.5rem;flex-wrap:wrap'">
+          <button type="button" (click)="toggleTrap()">{{ trapActive() ? 'Release trap (Esc)' : 'Trap focus' }}</button>
+          <button type="button" (click)="toggleLock()">{{ scrollLocked() ? 'Unlock scroll' : 'Lock scroll' }}</button>
+          <button data-hook="longpress" type="button">{{ longPress.pressing() ? 'Holding…' : 'Hold 400ms' }}</button>
+          <button data-hook="drag" type="button" [style]="'translate:' + drag().delta.x + 'px ' + drag().delta.y + 'px;touch-action:none'">
+            Drag ({{ drag().delta.x }},{{ drag().delta.y }})
+          </button>
+        </div>
+        <div data-hook="swipe" [style]="panelStyle + ';touch-action:pan-y'">
+          Swipe horizontally (last: {{ swipe.direction() ?? 'none' }}) · Viewport: {{ round(viewport().width) }}×{{ round(viewport().height) }} · Drop: {{ pageDrop.dragging() ? 'yes' : 'no' }}
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+          <button type="button" (click)="toggleNotice()">Toggle presence ({{ presence.state() }})</button>
+          @if (presence.present()) {
+            <div data-hook="presence" [attr.data-state]="presence.state()" [style]="panelStyle">
+              Presence notice ({{ presence.state() }})
+            </div>
+          }
+        </div>
       </div>
       <output aria-live="polite">{{ status() }}</output>
     </div>

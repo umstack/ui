@@ -37,11 +37,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -981,6 +992,26 @@ function HooksDemo() {
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
 
+  const rovingRef = useRef<HTMLDivElement>(null)
+  const trapRef = useRef<HTMLDivElement>(null)
+  const longPressRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<HTMLButtonElement>(null)
+  const [trapActive, setTrapActive] = useState(false)
+  const [scrollLocked, setScrollLocked] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const selection = useRowSelection({ keys: ['Algebra', 'Biology', 'Chemistry'], disabledKeys: ['Biology'] })
+  useRovingFocus(rovingRef)
+  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressRef, { delay: 400, onLongPress: () => setLastEvent('React long press fired') })
+  const swipe = useSwipe(swipeRef, { axis: 'horizontal', onSwipe: d => setLastEvent(`React swiped ${d.direction}`) })
+  const drag = useDrag(dragRef, { keyboardStep: 12, label: 'React card' })
+  const pageDrop = usePageDrop({ accept: 'image/*,.pdf', onDrop: files => setLastEvent(`React dropped ${files.length} file(s)`) })
+  usePasteImage({ onPaste: files => setLastEvent(`React pasted ${files.length} image(s)`) })
+  const presence = usePresence<HTMLDivElement>(noticeOpen)
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '30rem' }}>
       <p style={{ margin: 0, fontWeight: 600 }}>React hooks panel</p>
@@ -1046,6 +1077,47 @@ function HooksDemo() {
 
       <div style={{ fontSize: '0.875rem' }}>
         Debounced: {debouncedQuery || '—'} | Wide (&ge;48rem): {isWide ? 'yes' : 'no'} | Reduced motion: {reducedMotion ? 'yes' : 'no'}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--um-default-200,#e4e4e7)', paddingTop: '0.75rem' }}>
+        <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" onClick={selection.toggleAll}>Select all ({selection.selectAllState})</button>
+          {(['Algebra', 'Biology', 'Chemistry'] as const).map(key => (
+            <button
+              key={key}
+              type="button"
+              disabled={selection.isDisabled(key)}
+              aria-pressed={selection.isSelected(key)}
+              onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+            >
+              {selection.isSelected(key) ? '✓ ' : ''}{key}
+            </button>
+          ))}
+        </div>
+        <div ref={rovingRef} role="toolbar" aria-label="React roving toolbar" style={{ display: 'flex', gap: '0.375rem' }}>
+          <button type="button">Bold</button>
+          <button type="button" disabled>Italic</button>
+          <button type="button">Code</button>
+        </div>
+        <div ref={trapRef} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button type="button" onClick={() => setTrapActive(v => !v)}>{trapActive ? 'Release trap (Esc)' : 'Trap focus'}</button>
+          <button type="button" onClick={() => setScrollLocked(v => !v)}>{scrollLocked ? 'Unlock scroll' : 'Lock scroll'}</button>
+          <button ref={longPressRef} type="button">{longPress.pressing ? 'Holding…' : 'Hold 400ms'}</button>
+          <button ref={dragRef} type="button" style={{ translate: `${drag.delta.x}px ${drag.delta.y}px`, touchAction: 'none' }}>
+            Drag ({drag.delta.x},{drag.delta.y})
+          </button>
+        </div>
+        <div ref={swipeRef} style={{ ...frameStyle, touchAction: 'pan-y' }}>
+          Swipe horizontally (last: {swipe.direction ?? 'none'}) · Viewport: {Math.round(viewport.width)}×{Math.round(viewport.height)} · Drop active: {pageDrop.dragging ? 'yes' : 'no'}
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" onClick={() => setNoticeOpen(v => !v)}>Toggle presence ({presence.state})</button>
+          {presence.present && (
+            <div ref={presence.ref} data-state={presence.state} style={{ ...tileStyle, animation: presence.state === 'closing' ? 'var(--um-animation-appearance-out)' : 'var(--um-animation-appearance-in)' }}>
+              Presence notice ({presence.state})
+            </div>
+          )}
+        </div>
       </div>
 
       <output aria-live="polite">{lastEvent}</output>

@@ -35,11 +35,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -116,6 +127,27 @@ const VueHooksDemo = defineComponent({
     const { announce } = useAnnouncer()
     const isWide = useMediaQuery('(min-width: 48rem)')
     const reducedMotion = useReducedMotion()
+
+    const rovingRef = ref<HTMLDivElement | null>(null)
+    const trapRef = ref<HTMLDivElement | null>(null)
+    const longPressRef = ref<HTMLButtonElement | null>(null)
+    const swipeRef = ref<HTMLDivElement | null>(null)
+    const dragRef = ref<HTMLButtonElement | null>(null)
+    const presenceRef = ref<HTMLDivElement | null>(null)
+    const trapActive = ref(false)
+    const scrollLocked = ref(false)
+    const noticeOpen = ref(false)
+    const selection = useRowSelection({ keys: ['Algebra', 'Biology', 'Chemistry'], disabledKeys: ['Biology'] })
+    useRovingFocus(rovingRef)
+    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useScrollLock(scrollLocked)
+    const viewport = useVisualViewport()
+    const longPress = useLongPress(longPressRef, { delay: 400, onLongPress: () => { status.value = 'Vue long press fired' } })
+    const swipe = useSwipe(swipeRef, { axis: 'horizontal', onSwipe: d => { status.value = `Vue swiped ${d.direction}` } })
+    const drag = useDrag(dragRef, { keyboardStep: 12, label: 'Vue card' })
+    const pageDrop = usePageDrop({ accept: 'image/*,.pdf', onDrop: files => { status.value = `Vue dropped ${files.length} file(s)` } })
+    usePasteImage({ onPaste: files => { status.value = `Vue pasted ${files.length} image(s)` } })
+    const presence = usePresence(noticeOpen, presenceRef)
 
     return () =>
       h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:32rem' }, [
@@ -195,6 +227,47 @@ const VueHooksDemo = defineComponent({
           { style: 'font-size:0.875rem' },
           `Viewport >= 48rem: ${isWide.value ? 'yes' : 'no'} · Motion: ${reducedMotion.value ? 'reduced' : 'standard'}`,
         ),
+        h('div', { style: 'display:grid;gap:0.5rem;border-top:1px solid var(--um-default-200,#e4e4e7);padding-top:0.75rem' }, [
+          h('div', { style: 'display:flex;gap:0.375rem;flex-wrap:wrap' }, [
+            h('button', { type: 'button', onClick: selection.toggleAll }, `Select all (${selection.selectAllState.value})`),
+            ...(['Algebra', 'Biology', 'Chemistry'] as const).map(key =>
+              h('button', {
+                key,
+                type: 'button',
+                disabled: selection.isDisabled(key),
+                'aria-pressed': selection.isSelected(key),
+                onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
+              }, `${selection.isSelected(key) ? '✓ ' : ''}${key}`),
+            ),
+          ]),
+          h('div', { ref: rovingRef, role: 'toolbar', 'aria-label': 'Vue roving toolbar', style: 'display:flex;gap:0.375rem' }, [
+            h('button', { type: 'button' }, 'Bold'),
+            h('button', { type: 'button', disabled: true }, 'Italic'),
+            h('button', { type: 'button' }, 'Code'),
+          ]),
+          h('div', { ref: trapRef, style: `${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap` }, [
+            h('button', { type: 'button', onClick: () => { trapActive.value = !trapActive.value } }, trapActive.value ? 'Release trap (Esc)' : 'Trap focus'),
+            h('button', { type: 'button', onClick: () => { scrollLocked.value = !scrollLocked.value } }, scrollLocked.value ? 'Unlock scroll' : 'Lock scroll'),
+            h('button', { ref: longPressRef, type: 'button' }, longPress.pressing.value ? 'Holding…' : 'Hold 400ms'),
+            h('button', {
+              ref: dragRef,
+              type: 'button',
+              style: `translate:${drag.value.delta.x}px ${drag.value.delta.y}px;touch-action:none`,
+            }, `Drag (${drag.value.delta.x},${drag.value.delta.y})`),
+          ]),
+          h('div', { ref: swipeRef, style: `${frameStyle};touch-action:pan-y` },
+            `Swipe horizontally (last: ${swipe.direction.value ?? 'none'}) · Viewport: ${Math.round(viewport.value.width)}×${Math.round(viewport.value.height)} · Drop: ${pageDrop.dragging.value ? 'yes' : 'no'}`),
+          h('div', { style: 'display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap' }, [
+            h('button', { type: 'button', onClick: () => { noticeOpen.value = !noticeOpen.value } }, `Toggle presence (${presence.state.value})`),
+            presence.present.value
+              ? h('div', {
+                  ref: presenceRef,
+                  'data-state': presence.state.value,
+                  style: `${tileStyle};animation:${presence.state.value === 'closing' ? 'var(--um-animation-appearance-out)' : 'var(--um-animation-appearance-in)'}`,
+                }, `Presence notice (${presence.state.value})`)
+              : null,
+          ]),
+        ]),
         h('output', { 'aria-live': 'polite' }, status.value),
       ])
   },
