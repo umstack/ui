@@ -64,7 +64,7 @@ It reads a part of LaTeX math and shows native MathML. A formula with a mistake 
 | Letters | Greek letters, `\ell`, `\hbar`, `\mathrm`, `\operatorname`, `\mathbf`, `\mathit`, `\mathbb`, `\mathcal` |
 | Accents | `\hat`, `\bar`, `\vec`, `\tilde`, `\dot`, `\ddot`, `\overline`, `\widehat`, `\underline` |
 | Functions | `\sin`, `\cos`, `\tan`, `\cot`, `\sec`, `\csc`, their `arc` forms for sin, cos, and tan, `\sinh`, `\cosh`, `\tanh`, `\log`, `\ln`, `\exp`, `\det`, `\dim`, `\gcd`, `\max`, `\min`, `\sup`, `\inf`, `\arg`, `\mod`, `\Pr` |
-| Relations, sets, logic, arrows, dots | The common ones, listed in `packages/core/src/formula.ts` |
+| Relations, sets, logic, arrows, dots | The common ones, such as `\le`, `\ne`, `\approx`, `\in`, `\notin`, `\subset`, `\cup`, `\forall`, `\exists`, `\neg`, `\to`, `\Rightarrow`, `\cdots`, `\ldots` |
 | Spaces | `\,` `\:` `\;` `\!` `~` `\quad` `\qquad` |
 
 Not supported: `align`, `aligned`, `array`, `\newcommand` and other macros, `\color`, `\href`, `\label`, chemistry, and units.
