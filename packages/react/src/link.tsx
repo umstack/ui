@@ -60,7 +60,7 @@ export function Link({
       {children}
       {external && showAnchorIcon !== false && (
         <span className="link-icon" aria-hidden="true">
-          <svg
+          <svg className="um-mirror-rtl"
             width="1em"
             height="1em"
             viewBox="0 0 24 24"

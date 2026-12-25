@@ -278,6 +278,19 @@ export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 export { TransferList } from './transfer-list.js'
 export type { TransferListProps, TransferListItem, TransferListLabels } from './transfer-list.js'
+export { LineChart, BarChart, DonutChart } from './chart.js'
+export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
+export type {
+  BarChartOptions,
+  ChartColor,
+  ChartLabels,
+  ChartSeries,
+  ChartSummary,
+  ChartValue,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from '@umstack/core'
 
 export {
   useMediaQuery,

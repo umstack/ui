@@ -201,12 +201,12 @@
 
 	.table-column-header[data-pinned="left"],
 	.table-cell[data-pinned="left"] {
-		left: var(--pin-offset, 0);
+		inset-inline-start: var(--pin-offset, 0);
 	}
 
 	.table-column-header[data-pinned="right"],
 	.table-cell[data-pinned="right"] {
-		right: var(--pin-offset, 0);
+		inset-inline-end: var(--pin-offset, 0);
 	}
 
 	.table-footer {

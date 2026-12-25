@@ -5,6 +5,8 @@
 		--input-otp-gap: 0.5rem;
 		--input-otp-font-size: var(--um-font-size-medium);
 
+		/* A code reads left to right on every page. */
+		direction: ltr;
 		display: inline-flex;
 		align-items: center;
 		gap: var(--input-otp-gap);

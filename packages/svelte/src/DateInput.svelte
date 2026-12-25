@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte'
-  import { cls, DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon } from '@umstack/core'
+  import { cls, DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
   import type { DateFieldOptions, DateSegmentType } from '@umstack/core'
   import type { DateInputProps } from './date-input.js'
   import '@umstack/core/css/date-input'
@@ -79,6 +79,7 @@
     fieldState.sync(fieldOptions())
     return {
       segments: fieldState.segments,
+      segmentDirection: fieldState.segmentDirection,
       empty: fieldState.empty,
       serializedValue: fieldState.serializedValue,
       validationMessage: fieldState.validationMessage,
@@ -189,7 +190,7 @@
       fieldState,
       segmentType,
       event.key,
-      getComputedStyle(input).direction === 'rtl',
+      isRtl(input),
     )
     if (!result.handled) return
     event.preventDefault()
@@ -243,7 +244,7 @@
     {/if}
     <div class="date-picker-field">
       <span class="date-input-start">{#if startContent}{@render startContent()}{/if}</span>
-      <div class="date-input-segments" role="group" aria-label={accessibleName}>
+      <div class="date-input-segments" role="group" dir={snapshot.segmentDirection} aria-label={accessibleName}>
         {#each snapshot.segments as segment, index (segment.editable ? segment.type : `${segment.type}-${index}`)}
           {#if segment.editable}
             <input

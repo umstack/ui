@@ -2,7 +2,7 @@
 @layer components {
   :is(
     .accordion, .alert, .alert-dialog, .autocomplete-wrapper, .avatar, .avatar-group,
-    .badge, .banner, .breadcrumbs, .btn, .btn-group, .calendar, .card, .carousel, .checkbox,
+    .badge, .banner, .breadcrumbs, .btn, .btn-group, .calendar, .card, .carousel, .chart, .checkbox,
     .checkbox-group, .chip, .code, .color-picker, .copy-button, .date-input, .date-picker,
     .date-picker-wrapper, .drawer, .dropdown, .empty-state, .floating-action, .form, .img,
     .input-otp, .input-wrapper, .kbd, .link, .listbox, .menu, .modal, .navbar,
@@ -20,7 +20,7 @@
     }
   }
 
-  :is(.switch, .upload-dropzone, .input-field-wrapper, .textarea-field-wrapper,
+  :is(.chart-plot, .switch, .upload-dropzone, .input-field-wrapper, .textarea-field-wrapper,
     .number-input-field-wrapper, .select-field-wrapper):has(:focus-visible) {
     outline: 2px solid var(--um-focus, Highlight);
     outline-offset: 2px;

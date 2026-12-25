@@ -1,5 +1,5 @@
 import '@umstack/core/css/calendar'
-import { CalendarState } from '@umstack/core'
+import { CalendarState, isRtl } from '@umstack/core'
 import type { CalendarMonth, CalendarOptions, CalendarIdentifier, DayOfWeek } from '@umstack/core'
 
 let calendarId = 0
@@ -123,7 +123,7 @@ export class UmCalendar extends HTMLElement {
       const key = event.key
       if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown'
         && key !== 'Home' && key !== 'End' && key !== 'PageUp' && key !== 'PageDown') return
-      const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && getComputedStyle(root).direction === 'rtl'
+      const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && isRtl(root)
       if (this._state!.key(key, event.shiftKey, rtl)) {
         event.preventDefault()
         this._patch()

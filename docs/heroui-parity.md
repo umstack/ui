@@ -88,6 +88,7 @@ Names present only in Umstack relative to that local reference:
 - `transfer-list`
 - `tree-view`
 - `upload`
+- `line-chart`, `bar-chart`, `donut-chart` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
 
 The original missing component-family checkpoint (Calendar, DateInput, MultiAutocomplete) now has exports in every adapter. The local HeroUI checkout has no standalone MultiAutocomplete package; current HeroUI documents multiple selection within Autocomplete, which informs our shared implementation.
 

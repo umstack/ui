@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/scroll-shadow'
+import { scrollShadowState } from '@umstack/core'
 import type { Orientation, Size } from '@umstack/core/types'
 import { ref, onMounted } from 'vue'
 
@@ -17,28 +18,7 @@ const containerRef = ref<HTMLDivElement | null>(null)
 function updateScroll() {
   const el = containerRef.value
   if (!el) return
-
-  const isVertical = props.orientation === 'vertical'
-  let atStart: boolean
-  let atEnd: boolean
-
-  if (isVertical) {
-    atStart = el.scrollTop <= 1
-    atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-  } else {
-    atStart = el.scrollLeft <= 1
-    atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-  }
-
-  if (atStart && atEnd) {
-    scrollState.value = undefined
-  } else if (atStart) {
-    scrollState.value = 'end'
-  } else if (atEnd) {
-    scrollState.value = 'start'
-  } else {
-    scrollState.value = 'both'
-  }
+  scrollState.value = scrollShadowState(el, props.orientation)
 }
 
 onMounted(() => {

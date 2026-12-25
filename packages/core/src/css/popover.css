@@ -27,10 +27,10 @@
 			position-area: block-end;
 		}
 		&[data-placement="left"] {
-			position-area: inline-start;
+			position-area: var(--um-side-start);
 		}
 		&[data-placement="right"] {
-			position-area: inline-end;
+			position-area: var(--um-side-end);
 		}
 
 		&:popover-open {

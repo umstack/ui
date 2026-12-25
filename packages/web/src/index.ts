@@ -121,6 +121,18 @@ export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-vie
 export { UmTransferList } from './elements/um-transfer-list.js'
 export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+export type {
+  BarChartOptions,
+  ChartColor,
+  ChartLabels,
+  ChartSeries,
+  ChartSummary,
+  ChartValue,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from '@umstack/core'
 export type {
   LayoutAlign,
   LayoutJustify,

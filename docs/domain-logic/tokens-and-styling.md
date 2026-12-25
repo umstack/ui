@@ -113,8 +113,8 @@ Key UMSystem deviations guarded by
   `data-size="full"` override radius. Drawer resets `inset: auto; margin: 0` so browser defaults
   never pin right drawers left; AlertDialog centers with `margin: auto` when placement is
   omitted.
-- **Anchored Popover (`packages/core/src/css/popover.css:20-34`):** Uses single-axis logical
-  `position-area` (`block-start`/`block-end`/`inline-start`/`inline-end`) with
+- **Anchored Popover (`packages/core/src/css/popover.css:20-34`):** Uses single-axis
+  `position-area` (`block-start`/`block-end`, and `--um-side-start`/`--um-side-end`) with
   `position-try-fallbacks: flip-block, flip-inline` so centered popovers never collapse to
   trigger width or cover their trigger
   ([2026-11-21-cross-adapter-dialogs.md](../decisions/2026-11-21-cross-adapter-dialogs.md)).
@@ -134,6 +134,19 @@ Key UMSystem deviations guarded by
   ([mobile.md](../components/mobile.md)); Vite/esbuild consumers should keep
   `build.cssTarget: 'esnext'` (`playground/vite.config.ts:17`) so `:dir()` RTL selectors are not
   lowered.
+
+## Reading Direction
+
+- **Direction tokens (`packages/core/src/css/theme.css`):** The nearest `dir` sets
+  `--um-inline-sign` (`1`/`-1`), `--um-side-start`, `--um-side-end`, `--um-span-start`, and
+  `--um-span-end`. Component styles use them for transforms, gradients, and `position-area`,
+  which have no logical form. Everything else uses logical properties.
+- **Placement names mirror:** `left` and `right` in Drawer, Toast, Badge, Tooltip, Popover, and
+  pinned table columns mean the start and end side, so they swap in right-to-left content.
+- **Always left to right:** InputOTP, Code, Snippet, Kbd, Menu shortcuts, NumberInput values, and numeric dates.
+- **Script side:** `isRtl()` and `inlineArrowStep()` in `packages/core/src/direction.ts` read the
+  nearest computed direction. `pnpm check:direction` rejects new physical rules without a reason
+  ([2026-12-24-right-to-left.md](../decisions/2026-12-24-right-to-left.md)).
 
 ## Key Decision Records
 

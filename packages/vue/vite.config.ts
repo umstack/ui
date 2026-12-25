@@ -31,6 +31,7 @@ export default defineConfig({
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.ts'),
         'transfer-list': resolve(import.meta.dirname, 'src/transfer-list.ts'),
         carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
+        chart: resolve(import.meta.dirname, 'src/chart.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
