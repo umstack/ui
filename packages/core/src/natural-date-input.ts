@@ -2,6 +2,7 @@ import { mergeAriaIds } from './a11y.js'
 import { dateLocale, dateValidation, parseDateValue } from './date.js'
 import type { DateConstraints } from './date.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { LiveStatus } from './live-status.js'
 import { formatNaturalDate, parseNaturalDate } from './natural-date.js'
 import type { NaturalDateMatch } from './natural-date.js'
 import type { ValidationBehavior } from './types.js'
@@ -102,7 +103,7 @@ const defaultLabels: NaturalDateInputLabels = {
   invalid: 'Could not understand this date. Try "tomorrow", "15 Jan", or "2026-01-15".',
   beforeMin: min => `Date must be on or after ${min}.`,
   afterMax: max => `Date must be on or before ${max}.`,
-  unavailable: 'This date is unavailable.',
+  unavailable: 'This date is unavailable. Choose another date.',
   unaccepted: 'Press Enter or Accept to confirm the interpreted date.',
 }
 
@@ -120,12 +121,15 @@ function normalizeIso(value: string | undefined): string {
 export class NaturalDateInputState {
   /** True while the owning form has `novalidate`. */
   noValidate = false
+  /** The interpretation changes with every letter, so it is spoken at most once a second. */
+  readonly live = new LiveStatus()
   private options: NaturalDateInputOptions
   private internalValue: string
   private lastRawValue: string
   private draft: string | undefined
   private requested: string | undefined
   private touched = false
+  /** The result of the last action. It is spoken at once, before any interpretation. */
   private status = ''
 
   constructor(readonly id: string, options: NaturalDateInputOptions = {}) {
@@ -286,6 +290,25 @@ export class NaturalDateInputState {
     return {}
   }
 
+  private get pending(): NaturalDatePendingView | undefined {
+    const text = this.locked ? '' : this.draft?.trim()
+    const parsed = text ? this.parse(text) : undefined
+    if (!parsed) return undefined
+    const problem = this.constraintProblem(parsed.iso)
+    const label = this.labels.interpreted(parsed.formatted, parsed.iso)
+    return { iso: parsed.iso, formatted: parsed.formatted, label, problem, canAccept: !problem }
+  }
+
+  private announcement(pending: NaturalDatePendingView | undefined): string {
+    return this.status || (pending ? `${pending.label}. ${pending.problem || this.labels.hint}` : '')
+  }
+
+  /** Gives the newest text to the live region. Call before a render. */
+  speak(): void {
+    if (this.status && this.status !== this.live.current) this.live.clear()
+    this.live.say(this.announcement(this.pending))
+  }
+
   get view(): NaturalDateInputView {
     const { label, ariaLabel, ariaLabelledby, ariaDescribedby, description, errorMessage, required, clearable } = this.options
     const labels = this.labels
@@ -295,7 +318,7 @@ export class NaturalDateInputState {
     const hasDraft = this.draft !== undefined
     const trimmedDraft = hasDraft ? this.draft!.trim() : ''
 
-    let pending: NaturalDatePendingView | undefined
+    const { pending } = this
     let problem = ''
 
     if (!this.locked) {
@@ -303,20 +326,7 @@ export class NaturalDateInputState {
         if (!trimmedDraft) {
           if (required) problem = labels.required
         } else {
-          const parsed = this.parse(trimmedDraft)
-          if (parsed) {
-            const constraint = this.constraintProblem(parsed.iso)
-            pending = {
-              iso: parsed.iso,
-              formatted: parsed.formatted,
-              label: labels.interpreted(parsed.formatted, parsed.iso),
-              problem: constraint,
-              canAccept: !constraint,
-            }
-            problem = constraint || labels.unaccepted
-          } else {
-            problem = labels.invalid
-          }
+          problem = pending ? pending.problem || labels.unaccepted : labels.invalid
         }
       } else if (!acceptedIso) {
         if (required) problem = labels.required
@@ -347,7 +357,7 @@ export class NaturalDateInputState {
       customValidity: behavior === 'native' ? problem : '',
       behavior,
       locked: this.locked,
-      status: this.status || (pending ? `${pending.label}. ${pending.problem || labels.hint}` : ''),
+      status: this.live.text(this.announcement(pending)),
     }
   }
 }
@@ -379,7 +389,9 @@ export function connectNaturalDateInput(
   const events = new AbortController()
   const { signal } = events
 
+  state.live.release = binding.render
   const update = (nextValue?: string) => {
+    state.speak()
     syncNaturalDateInput(root, state.view)
     if (nextValue !== undefined) binding.onValueChange(nextValue)
     binding.render()
@@ -446,5 +458,8 @@ export function connectNaturalDateInput(
     },
   })
 
-  return () => events.abort()
+  return () => {
+    events.abort()
+    state.live.clear()
+  }
 }

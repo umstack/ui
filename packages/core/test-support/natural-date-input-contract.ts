@@ -186,6 +186,21 @@ export function naturalDateInputContract(
       expect(acceptButton()!.closest('[role="status"], [aria-live]')).toBeNull()
     })
 
+    it('speaks the newest interpretation once a second while typing, and an accepted date at once', async () => {
+      await start({ ...base, labels: { interpreted: (_, iso) => iso, hint: 'Enter', accepted: (_, iso) => `Accepted ${iso}` } })
+      await typeText('26.12.2026')
+      expect(statusEl().textContent).toBe('2026-12-26. Enter')
+      await typeText('27.12.2026')
+      await typeText('28.12.2026')
+      expect([statusEl().textContent, preview()!.textContent]).toEqual(['2026-12-26. Enter', expect.stringContaining('2026-12-28')])
+      await vi.advanceTimersByTimeAsync(1000)
+      await settle()
+      expect(statusEl().textContent).toBe('2026-12-28. Enter')
+      await typeText('29.12.2026')
+      await press('Enter')
+      expect(statusEl().textContent).toBe('Accepted 2026-12-29')
+    })
+
     it('stops Enter from submitting text it does not understand, and Escape brings the date back', async () => {
       await start({ ...base, defaultValue: '2026-12-25', validationBehavior: 'aria' })
       const shown = input().value
