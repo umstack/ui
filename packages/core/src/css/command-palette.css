@@ -136,7 +136,7 @@
     white-space: nowrap;
   }
 
-  /* ── Nested pages bar (602) & favourites (603) ── */
+  /* ── Pages and favourites ── */
 
   .command-palette-pages {
     display: flex;
@@ -189,7 +189,7 @@
     cursor: pointer;
 
     &:hover { background-color: var(--um-default-200); color: var(--um-foreground); }
-    &[aria-pressed="true"] { color: var(--um-warning); }
+    &[data-favorite] { color: var(--um-warning); }
     &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
     & > svg { inline-size: 1rem; block-size: 1rem; }
   }
@@ -206,6 +206,7 @@
     .command-palette-item { min-block-size: 2.75rem; }
     .command-palette-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
     .command-palette-back,
+    .command-palette-crumb,
     .command-palette-favorite { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   }
 

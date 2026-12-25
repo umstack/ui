@@ -1,6 +1,7 @@
 import { DialogController } from './dialog.js'
 import { bindHotkey, describeHotkey } from './hotkey.js'
 import { alternateSearchWords, foldSearchText } from './search-text.js'
+import { createStoredPreference, parseStoredPreference } from './stored-preference.js'
 
 export interface CommandItem {
   /** Unique key, passed to `onAction`. */
@@ -16,7 +17,7 @@ export interface CommandItem {
   /** SVG path data for a 24×24 outline icon. Adapters also accept a custom icon renderer. */
   icon?: string
   disabled?: boolean
-  /** Nested commands opened as a child page when this command is chosen (item 602). */
+  /** Choosing the command opens a page with these commands instead of running it. */
   children?: readonly CommandItem[]
   /** Title shown in the nested page bar. Defaults to `label`. */
   pageTitle?: string
@@ -51,14 +52,16 @@ export interface CommandPaletteOptions {
   closeLabel?: string
   /** Label for the back button shown on nested pages. Defaults to "Back". */
   backLabel?: string
-  /** Track and display recently executed commands when the search query is empty (item 603). */
+  /** `localStorage` key that keeps recent and favourite commands between visits. */
+  storageKey?: string
+  /** Show the commands that ran last while the search is empty. */
   showRecent?: boolean
   /** Maximum number of recent commands kept. Defaults to 5. */
   maxRecent?: number
   recentValues?: readonly string[]
   defaultRecentValues?: readonly string[]
   onRecentChange?: (values: string[]) => void
-  /** Show favourite pin controls and a Favourites section when query is empty (item 603). */
+  /** Let people mark favourites with the star or Shift+Enter, and list them first while the search is empty. */
   allowFavorites?: boolean
   favoriteValues?: readonly string[]
   defaultFavoriteValues?: readonly string[]
@@ -67,6 +70,8 @@ export interface CommandPaletteOptions {
   favoriteSectionLabel?: string
   favoriteAddLabel?: (item: CommandItem) => string
   favoriteRemoveLabel?: (item: CommandItem) => string
+  /** Spoken after a favourite was added or removed. */
+  formatFavorite?: (item: CommandItem, favorite: boolean) => string
   /** Result count spoken by screen readers. */
   formatResults?: (count: number) => string
   onOpenChange?: (open: boolean) => void
@@ -103,6 +108,8 @@ export interface CommandPaletteView {
   backLabel: string
   pages: readonly CommandPalettePage[]
   allowFavorites: boolean
+  /** `aria-keyshortcuts` of the search field: the key that marks the highlighted command as a favourite. */
+  favoriteShortcut: string | undefined
   loading: boolean
   groups: CommandPaletteGroup[]
   total: number
@@ -189,6 +196,21 @@ function filterCommands(sourceItems: readonly CommandItem[] | undefined, options
   return alternate ? ranked(alternate) : direct
 }
 
+const tracksFavorites = (options: CommandPaletteOptions) => Boolean(options.allowFavorites || options.favoriteValues
+  || options.defaultFavoriteValues || options.onFavoriteChange)
+const tracksRecent = (options: CommandPaletteOptions) => Boolean(options.showRecent || options.recentValues
+  || options.defaultRecentValues || options.onRecentChange)
+
+const stringList = (value: unknown) => Array.isArray(value) ? value.filter(item => typeof item === 'string') : []
+
+/** Anything may be stored under the key, by an older version or by hand. */
+function parseHistory(raw: string): { recent: string[]; favorites: string[] } | undefined {
+  const stored: unknown = JSON.parse(raw)
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return undefined
+  const { recent, favorites } = stored as Record<string, unknown>
+  return { recent: stringList(recent), favorites: stringList(favorites) }
+}
+
 interface CachedView {
   options: CommandPaletteOptions
   key: string
@@ -204,12 +226,14 @@ export class CommandPaletteState {
   opened: boolean
   /** Results are rendered from the first opening on, and stay in place during the closing animation. */
   started = false
-  /** Active nested page stack (item 602). */
+  /** Open pages, the visible one last. */
   pages: CommandPalettePage[] = []
-  /** Uncontrolled recent command values, most recent first (item 603). */
+  /** Recent commands when the owner does not control them, the last one first. */
   recent: string[] = []
-  /** Uncontrolled favourite command values (item 603). */
+  /** Favourite commands when the owner does not control them. */
   favorites: string[] = []
+  /** Spoken once instead of the number of results. */
+  announcement: string | undefined
   private defaultsInitialized = false
 
   constructor(readonly id: string, defaultOpen = false) { this.opened = defaultOpen }
@@ -219,6 +243,17 @@ export class CommandPaletteState {
     this.defaultsInitialized = true
     if (options.defaultRecentValues?.length) this.recent = [...new Set(options.defaultRecentValues)]
     if (options.defaultFavoriteValues?.length) this.favorites = [...new Set(options.defaultFavoriteValues)]
+  }
+
+  /** The open pages with their current commands. A page whose command is gone keeps what it had. */
+  currentPages(options: CommandPaletteOptions): CommandPalettePage[] {
+    let level = options.items
+    return this.pages.map(page => {
+      const item = level?.find(candidate => candidate.value === page.value)
+      const current = item?.children?.length ? { value: page.value, title: item.pageTitle || item.label, items: item.children } : page
+      level = current.items
+      return current
+    })
   }
 
   resolvedRecent(options: CommandPaletteOptions): readonly string[] {
@@ -242,6 +277,7 @@ export class CommandPaletteState {
       this.pages.map(p => p.value),
       this.recent,
       this.favorites,
+      this.announcement,
     ])
     if (this.cached?.options !== options || this.cached.key !== key) this.cached = { options, key, view: this.compute(options) }
     return this.cached.view
@@ -250,22 +286,13 @@ export class CommandPaletteState {
   private compute(options: CommandPaletteOptions): CommandPaletteView {
     const groups = new Map<string, CommandPaletteEntry[]>()
     const entries: CommandPaletteEntry[] = []
-    const allowFavorites = Boolean(
-      options.allowFavorites
-      || options.favoriteValues !== undefined
-      || options.defaultFavoriteValues !== undefined
-      || options.onFavoriteChange !== undefined,
-    )
-    const showRecent = Boolean(
-      options.showRecent
-      || options.recentValues !== undefined
-      || options.defaultRecentValues !== undefined
-      || options.onRecentChange !== undefined,
-    )
+    const allowFavorites = tracksFavorites(options)
+    const showRecent = tracksRecent(options)
     const favoriteList = this.resolvedFavorites(options)
     const favoriteSet = new Set(favoriteList)
     const recentList = this.resolvedRecent(options)
-    const currentPage = this.pages.at(-1)
+    const pages = this.currentPages(options)
+    const currentPage = pages.at(-1)
     const currentItems = currentPage ? currentPage.items : options.items
 
     const toEntry = (item: CommandItem): CommandPaletteEntry => {
@@ -344,6 +371,8 @@ export class CommandPaletteState {
     const active = enabled.find(entry => entry.item.value === this.activeValue) ?? (stale ? undefined : enabled[0])
     if (active) active.active = true
     const total = entries.length
+    const results = !total ? options.emptyContent || 'No commands found'
+      : options.formatResults?.(total) ?? `${total} command${total === 1 ? '' : 's'} available.`
     return {
       open: options.open ?? this.opened,
       listId: `${this.id}-list`,
@@ -351,16 +380,16 @@ export class CommandPaletteState {
       placeholder: options.placeholder ?? 'Search commands…',
       closeLabel: options.closeLabel || 'Close',
       backLabel: options.backLabel || 'Back',
-      pages: this.pages.slice(),
+      pages,
       allowFavorites,
+      favoriteShortcut: allowFavorites ? 'Shift+Enter' : undefined,
       loading: Boolean(options.loading),
       groups: [...groups].map(([section, group]) => ({ section, entries: group })),
       total,
       active,
       status: !this.started ? ''
         : options.loading ? options.loadingContent || 'Loading commands…'
-        : !total ? options.emptyContent || 'No commands found'
-        : options.formatResults?.(total) ?? `${total} command${total === 1 ? '' : 's'} available.`,
+        : (total ? this.announcement : undefined) ?? (currentPage && total && !this.query ? `${currentPage.title}. ${results}` : results),
     }
   }
 }
@@ -391,6 +420,7 @@ export class CommandPaletteController {
     input.addEventListener('input', () => {
       this.state.query = input.value
       this.state.activeValue = undefined
+      this.state.announcement = undefined
       list.scrollTop = 0
       this.options.onQueryChange?.(input.value)
       this.render()
@@ -495,30 +525,50 @@ export class CommandPaletteController {
     const current = this.state.resolvedFavorites(this.options)
     const exists = current.includes(value)
     const next = exists ? current.filter(v => v !== value) : [...current, value]
-    if (this.options.favoriteValues === undefined) this.state.favorites = next
+    if (this.options.favoriteValues === undefined) {
+      this.state.favorites = next
+      this.store()
+    }
+    const item = collectAllItems(this.options.items).get(value)
+    if (item) {
+      this.state.announcement = this.options.formatFavorite?.(item, !exists)
+        ?? (exists ? `${item.label} removed from favourites` : `${item.label} added to favourites`)
+    }
     this.options.onFavoriteChange?.(next)
     this.render()
   }
 
   private recordRecent(value: string) {
-    const showRecent = Boolean(
-      this.options.showRecent
-      || this.options.recentValues !== undefined
-      || this.options.defaultRecentValues !== undefined
-      || this.options.onRecentChange !== undefined,
-    )
-    if (!showRecent) return
-    const maxRecent = Math.max(1, this.options.maxRecent ?? 5)
-    const current = this.state.resolvedRecent(this.options)
-    const next = [value, ...current.filter(v => v !== value)].slice(0, maxRecent)
-    if (this.options.recentValues === undefined) this.state.recent = next
-    this.options.onRecentChange?.(next)
+    const { options, state } = this
+    if (!tracksRecent(options)) return
+    // Commands that are gone would push out the ones people can still run.
+    const known = options.filter === false ? undefined : collectAllItems(options.items)
+    const next = [value, ...state.resolvedRecent(options).filter(recent => recent !== value && (known?.has(recent) ?? true))]
+      .slice(0, Math.max(1, options.maxRecent ?? 5))
+    if (options.recentValues === undefined) {
+      state.recent = next
+      this.store()
+    }
+    options.onRecentChange?.(next)
+  }
+
+  private store() {
+    const { storageKey } = this.options
+    if (storageKey) createStoredPreference(storageKey).set(JSON.stringify({ recent: this.state.recent, favorites: this.state.favorites }))
+  }
+
+  /** Read at each opening, so the palette also shows what another tab stored. */
+  private restore() {
+    const { storageKey } = this.options
+    const stored = storageKey && parseStoredPreference(createStoredPreference(storageKey).getSnapshot(), undefined, parseHistory)
+    if (stored) Object.assign(this.state, stored)
   }
 
   private resetQueryForPageChange() {
     const changed = this.state.query !== ''
     this.state.query = ''
     this.state.activeValue = undefined
+    this.state.announcement = undefined
     this.elements.input.value = ''
     this.elements.list.scrollTop = 0
     if (changed) this.options.onQueryChange?.('')
@@ -549,7 +599,11 @@ export class CommandPaletteController {
     const query = options.defaultQuery ?? ''
     const changed = query !== state.query
     const hadPages = state.pages.length > 0
+    // The first view sets the defaults, which stored values replace.
+    state.view(options)
+    this.restore()
     state.started = true
+    state.announcement = undefined
     state.pages = []
     state.query = query
     state.activeValue = undefined
@@ -569,14 +623,29 @@ export class CommandPaletteController {
   private highlight(entry: CommandPaletteEntry | undefined) {
     if (!entry) return
     this.state.activeValue = entry.item.value
+    this.state.announcement = undefined
     this.render()
   }
 
   private key(event: KeyboardEvent) {
     // Safari reports the Enter that commits an IME composition only through keyCode 229.
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229
-      || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-    if (event.key === 'Backspace' && this.elements.input.value === '' && this.state.pages.length > 0) {
+      || event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.shiftKey) {
+      const { active, favoriteShortcut } = this.view
+      if (event.key !== 'Enter' || !favoriteShortcut || !active?.favoriteLabel) return
+      event.preventDefault()
+      if (!event.repeat) this.toggleFavorite(active.item.value)
+      return
+    }
+    if (event.key === 'Escape' && this.state.pages.length > 0) {
+      // A browser closes the dialog by force when its close request is refused twice in a row.
+      event.preventDefault()
+      this.popPage()
+      return
+    }
+    // Holding the key to clear the search must not also leave the page.
+    if (event.key === 'Backspace' && !event.repeat && this.elements.input.value === '' && this.state.pages.length > 0) {
       event.preventDefault()
       this.popPage()
       return

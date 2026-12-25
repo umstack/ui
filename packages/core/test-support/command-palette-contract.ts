@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CommandItem, CommandPaletteOptions } from '../src/command-palette.js'
+import { createStoredPreference } from '../src/stored-preference.js'
 
 export interface CommandPaletteContractProps extends CommandPaletteOptions {
   defaultOpen?: boolean
@@ -333,6 +334,89 @@ export function commandPaletteContract(
       await app!.flush()
       expect(onRecentChange).toHaveBeenCalledWith(['profile'])
       expect(groupLabels().slice(0, 2)).toEqual(['Favourites', 'Recent'])
+    })
+
+    const pages: CommandItem[] = [
+      { value: 'theme-menu', label: 'Change theme', pageTitle: 'Theme', children: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] },
+      { value: 'help', label: 'Help' },
+    ]
+
+    it('goes back one page with Escape itself, so the browser gets no reason to close the dialog', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      expect(status()).toBe('Theme. 2 commands available.')
+      expect((await press({ key: 'Escape' })).defaultPrevented).toBe(true)
+      expect(names()).toEqual(['Change theme', 'Help'])
+      expect(document.activeElement).toBe(input())
+      expect((await press({ key: 'Escape' })).defaultPrevented).toBe(false)
+    })
+
+    it('stays on the page while Backspace is held down to clear the search', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      await press({ key: 'Backspace', repeat: true })
+      expect(names()).toEqual(['Light', 'Dark'])
+      await press({ key: 'Backspace' })
+      expect(names()).toEqual(['Change theme', 'Help'])
+    })
+
+    it('shows changes of the commands on an open page', async () => {
+      await start({ defaultOpen: true, items: pages })
+      await press({ key: 'Enter' })
+      await app!.update({ defaultOpen: true, items: [{ ...pages[0]!, children: [{ value: 'light', label: 'Світла' }] }, pages[1]!] })
+      await app!.flush()
+      expect(names()).toEqual(['Світла'])
+    })
+
+    it('marks a favourite from the keyboard and says so, with no second control inside the result', async () => {
+      const onAction = vi.fn()
+      const onFavoriteChange = vi.fn()
+      await start({ defaultOpen: true, allowFavorites: true, onAction, onFavoriteChange, formatFavorite: (item, favorite) => `${item.label}: ${favorite ? 'так' : 'ні'}` })
+      const star = host.querySelector<HTMLElement>('[data-command-favorite="new"]')!
+      expect(star.tabIndex).toBe(-1)
+      expect(star.getAttribute('aria-hidden')).toBe('true')
+      expect(input().getAttribute('aria-keyshortcuts')).toBe('Shift+Enter')
+      await press({ key: 'Enter', shiftKey: true })
+      expect(onFavoriteChange).toHaveBeenLastCalledWith(['new'])
+      expect(status()).toBe('Новий документ: так')
+      await press({ key: 'Enter', shiftKey: true })
+      expect(onFavoriteChange).toHaveBeenLastCalledWith([])
+      expect(status()).toBe('Новий документ: ні')
+      expect(onAction).not.toHaveBeenCalled()
+    })
+
+    describe('with a storage key', () => {
+      const sections = () => [...host.querySelectorAll('.command-palette-group')].map(group => group.getAttribute('aria-label'))
+      const props = { defaultOpen: true, storageKey: 'palette', showRecent: true, allowFavorites: true, closeOnSelect: false }
+      afterEach(() => {
+        vi.restoreAllMocks()
+        createStoredPreference('palette').remove()
+        localStorage.clear()
+      })
+
+      it('remembers recent and favourite commands, and skips those that no longer exist', async () => {
+        localStorage.setItem('palette', JSON.stringify({ recent: ['gone', 'profile'], favorites: ['gone', 'theme'] }))
+        await start({ ...props, maxRecent: 2 })
+        expect(sections().slice(0, 2)).toEqual(['Favourites', 'Recent'])
+        expect(names().slice(0, 2)).toEqual(['Dark theme', 'Мій профіль'])
+        options().find(option => accessibleName(option) === 'Новий документ')!.click()
+        await app!.flush()
+        expect(names().slice(0, 3)).toEqual(['Dark theme', 'Новий документ', 'Мій профіль'])
+        expect(JSON.parse(localStorage.getItem('palette')!)).toEqual({ recent: ['new', 'profile'], favorites: ['gone', 'theme'] })
+      })
+
+      it.each(['{broken', '[]', '{"recent":"new","favorites":[1,null]}'])('starts empty when the stored value is %s', async stored => {
+        localStorage.setItem('palette', stored)
+        await start(props)
+        expect(sections()).toEqual(['Документи', 'Налаштування'])
+      })
+
+      it('works when the browser blocks storage', async () => {
+        vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => { throw new DOMException('blocked', 'SecurityError') })
+        await start(props)
+        await press({ key: 'Enter' })
+        expect(sections()[0]).toBe('Recent')
+      })
     })
   })
 }

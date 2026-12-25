@@ -64,6 +64,7 @@ let nextCommandPaletteId = 0
           [attr.aria-controls]="view().listId"
           [attr.aria-expanded]="view().total > 0"
           [attr.aria-activedescendant]="view().active?.id ?? null"
+          [attr.aria-keyshortcuts]="view().favoriteShortcut ?? null"
           [attr.placeholder]="view().placeholder"
         />
         @if (view().loading) {
@@ -140,9 +141,11 @@ let nextCommandPaletteId = 0
                   <button
                     type="button"
                     class="command-palette-favorite"
+                    tabindex="-1"
+                    aria-hidden="true"
                     [attr.data-command-favorite]="entry.item.value"
-                    [attr.aria-pressed]="entry.favorite"
-                    [attr.aria-label]="entry.favoriteLabel"
+                    [attr.data-favorite]="entry.favorite ? 'true' : null"
+                    [attr.title]="entry.favoriteLabel"
                   >
                     <svg aria-hidden="true" viewBox="0 0 24 24" [attr.fill]="entry.favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
@@ -192,6 +195,10 @@ export class UmCommandPalette {
   readonly defaultFavoriteValues = input<readonly string[] | undefined>(undefined)
   readonly recentSectionLabel = input<string | undefined>(undefined)
   readonly favoriteSectionLabel = input<string | undefined>(undefined)
+  readonly favoriteAddLabel = input<CommandPaletteOptions['favoriteAddLabel']>(undefined)
+  readonly favoriteRemoveLabel = input<CommandPaletteOptions['favoriteRemoveLabel']>(undefined)
+  readonly formatFavorite = input<CommandPaletteOptions['formatFavorite']>(undefined)
+  readonly storageKey = input<string | undefined>(undefined)
   readonly formatResults = input<CommandPaletteOptions['formatResults']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(false)
 
@@ -241,6 +248,10 @@ export class UmCommandPalette {
       defaultFavoriteValues: this.defaultFavoriteValues(),
       recentSectionLabel: this.recentSectionLabel(),
       favoriteSectionLabel: this.favoriteSectionLabel(),
+      favoriteAddLabel: this.favoriteAddLabel(),
+      favoriteRemoveLabel: this.favoriteRemoveLabel(),
+      formatFavorite: this.formatFavorite(),
+      storageKey: this.storageKey(),
       formatResults: this.formatResults(),
       onOpenChange: open => this.openChange.emit(open),
       onQueryChange: query => this.queryChange.emit(query),

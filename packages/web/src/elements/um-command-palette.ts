@@ -4,7 +4,7 @@ import '@umstack/core/css/kbd'
 import '@umstack/core/css/command-palette'
 import { CommandPaletteController, CommandPaletteState } from '@umstack/core'
 import type { CommandItem, CommandPaletteEntry, CommandPaletteOptions } from '@umstack/core'
-import { createXIcon } from '../icons.js'
+import { createStrokeIcon, createXIcon } from '../icons.js'
 
 export type CommandIconRenderer = (item: CommandItem) => Node | string | undefined
 
@@ -25,27 +25,13 @@ function create<K extends keyof HTMLElementTagNameMap>(tag: K, className: string
   return node
 }
 
-function createIcon(...paths: string[]) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  for (const [name, value] of Object.entries({
-    'aria-hidden': 'true', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-    'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-  })) svg.setAttribute(name, value)
-  for (const d of paths) {
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    path.setAttribute('d', d)
-    svg.append(path)
-  }
-  return svg
-}
-
 function setOptional(node: Element, name: string, value: string | undefined) {
   if (value === undefined) node.removeAttribute(name)
   else node.setAttribute(name, value)
 }
 
 export class UmCommandPalette extends HTMLElement {
-  static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'back-label', 'show-recent', 'max-recent', 'allow-favorites', 'recent-section-label', 'favorite-section-label', 'disable-animation']
+  static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'back-label', 'show-recent', 'max-recent', 'allow-favorites', 'recent-section-label', 'favorite-section-label', 'storage-key', 'disable-animation']
 
   private paletteId = `um-command-palette-${++nextId}`
   private state = new CommandPaletteState(this.paletteId)
@@ -54,6 +40,9 @@ export class UmCommandPalette extends HTMLElement {
   private itemData: readonly CommandItem[] = []
   private customFilter: CommandPaletteOptions['filter']
   private resultsFormatter: CommandPaletteOptions['formatResults']
+  private favoriteAddText: CommandPaletteOptions['favoriteAddLabel']
+  private favoriteRemoveText: CommandPaletteOptions['favoriteRemoveLabel']
+  private favoriteFormatter: CommandPaletteOptions['formatFavorite']
   private iconRenderer: CommandIconRenderer | undefined
   private recentList: readonly string[] | undefined
   private defaultRecentList: readonly string[] | undefined
@@ -61,6 +50,7 @@ export class UmCommandPalette extends HTMLElement {
   private defaultFavoriteList: readonly string[] | undefined
   private rows: { signature: string; node: HTMLElement; entry: CommandPaletteEntry }[] = []
   private pagesBar!: HTMLElement
+  private pagesSignature = ''
   private spinner!: HTMLElement
   private closeButton!: HTMLButtonElement
   private empty!: HTMLElement
@@ -76,6 +66,12 @@ export class UmCommandPalette extends HTMLElement {
   set filter(value: CommandPaletteOptions['filter']) { this.customFilter = value; this.patch() }
   get formatResults() { return this.resultsFormatter }
   set formatResults(value: CommandPaletteOptions['formatResults']) { this.resultsFormatter = value; this.patch() }
+  get favoriteAddLabel() { return this.favoriteAddText }
+  set favoriteAddLabel(value: CommandPaletteOptions['favoriteAddLabel']) { this.favoriteAddText = value; this.patch() }
+  get favoriteRemoveLabel() { return this.favoriteRemoveText }
+  set favoriteRemoveLabel(value: CommandPaletteOptions['favoriteRemoveLabel']) { this.favoriteRemoveText = value; this.patch() }
+  get formatFavorite() { return this.favoriteFormatter }
+  set formatFavorite(value: CommandPaletteOptions['formatFavorite']) { this.favoriteFormatter = value; this.patch() }
   get renderIcon() { return this.iconRenderer }
   set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows = []; this.patch() }
   get recentValues() { return this.recentList }
@@ -130,6 +126,10 @@ export class UmCommandPalette extends HTMLElement {
       defaultFavoriteValues: this.defaultFavoriteList,
       recentSectionLabel: text('recent-section-label'),
       favoriteSectionLabel: text('favorite-section-label'),
+      storageKey: text('storage-key'),
+      favoriteAddLabel: this.favoriteAddText,
+      favoriteRemoveLabel: this.favoriteRemoveText,
+      formatFavorite: this.favoriteFormatter,
       formatResults: this.resultsFormatter,
       onOpenChange: open => { if (this.emit('um-open-change', { open }, true)) this.open = open },
       onQueryChange: query => { this.emit('um-query-change', { query }) },
@@ -147,7 +147,7 @@ export class UmCommandPalette extends HTMLElement {
     const dialog = create('dialog', 'modal command-palette')
     Object.assign(dialog.dataset, { size: 'xl', radius: 'lg', placement: 'top', shadow: 'lg', backdrop: 'opaque', scrollBehavior: 'inside' })
     const header = create('div', 'command-palette-header')
-    const searchIcon = createIcon('M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Z', 'm16 16 5 5')
+    const searchIcon = createStrokeIcon('M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15Z', 'm16 16 5 5')
     searchIcon.classList.add('command-palette-search-icon')
     const input = create('input', 'command-palette-input')
     input.type = 'text'
@@ -188,7 +188,9 @@ export class UmCommandPalette extends HTMLElement {
     input.setAttribute('aria-expanded', String(view.total > 0))
     this.spinner.hidden = !view.loading
     this.closeButton.setAttribute('aria-label', view.closeLabel)
-    if (view.pages.length > 0) {
+    // Rebuilt only when it changed: focus may be on one of its buttons.
+    const pagesSignature = JSON.stringify([view.backLabel, view.pages.map(page => [page.value, page.title])])
+    if (view.pages.length > 0 && pagesSignature !== this.pagesSignature) {
       const backBtn = create('button', 'command-palette-back')
       backBtn.type = 'button'
       backBtn.setAttribute('data-command-back', '')
@@ -211,9 +213,11 @@ export class UmCommandPalette extends HTMLElement {
           nodes.push(current)
         }
       })
+      this.pagesSignature = pagesSignature
       this.pagesBar.replaceChildren(...nodes)
       if (!this.pagesBar.isConnected) dialog.insertBefore(this.pagesBar, list)
-    } else if (this.pagesBar.isConnected) {
+    } else if (!view.pages.length && this.pagesBar.isConnected) {
+      this.pagesSignature = ''
       this.pagesBar.replaceChildren()
       this.pagesBar.remove()
     }
@@ -263,6 +267,7 @@ export class UmCommandPalette extends HTMLElement {
       }))
     }
     setOptional(input, 'aria-activedescendant', view.active?.id)
+    setOptional(input, 'aria-keyshortcuts', view.favoriteShortcut)
     this.controller.commit(options)
   }
 
@@ -275,7 +280,7 @@ export class UmCommandPalette extends HTMLElement {
     setOptional(node, 'aria-keyshortcuts', entry.ariaKeyShortcuts)
     node.setAttribute('aria-disabled', String(entry.disabled))
     if (entry.disabled) node.dataset.disabled = 'true'
-    const icon = this.iconRenderer?.(item) ?? (item.icon ? createIcon(item.icon) : undefined)
+    const icon = this.iconRenderer?.(item) ?? (item.icon ? createStrokeIcon(item.icon) : undefined)
     if (icon) {
       const slot = create('span', 'command-palette-icon')
       slot.setAttribute('aria-hidden', 'true')
@@ -309,9 +314,11 @@ export class UmCommandPalette extends HTMLElement {
       const fav = create('button', 'command-palette-favorite')
       fav.type = 'button'
       fav.dataset.commandFavorite = item.value
-      fav.setAttribute('aria-pressed', String(entry.favorite))
-      fav.setAttribute('aria-label', entry.favoriteLabel)
-      const star = createIcon('M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z')
+      fav.tabIndex = -1
+      fav.setAttribute('aria-hidden', 'true')
+      if (entry.favorite) fav.dataset.favorite = 'true'
+      fav.title = entry.favoriteLabel
+      const star = createStrokeIcon('M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z')
       if (entry.favorite) star.setAttribute('fill', 'currentColor')
       fav.append(star)
       node.append(fav)
@@ -319,7 +326,7 @@ export class UmCommandPalette extends HTMLElement {
     if (entry.hasChildren) {
       const chevron = create('span', 'command-palette-chevron')
       chevron.setAttribute('aria-hidden', 'true')
-      const icon = createIcon('m9 18 6-6-6-6')
+      const icon = createStrokeIcon('m9 18 6-6-6-6')
       icon.classList.add('um-mirror-rtl')
       chevron.append(icon)
       node.append(chevron)

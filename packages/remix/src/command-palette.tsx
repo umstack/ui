@@ -48,7 +48,7 @@ export function CommandPalette(handle: Handle<CommandPaletteProps>) {
           </svg>
           <input class="command-palette-input" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go"
             role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-label={view.label} aria-controls={view.listId}
-            aria-expanded={view.total > 0} aria-activedescendant={view.active?.id} placeholder={view.placeholder} />
+            aria-expanded={view.total > 0} aria-activedescendant={view.active?.id} aria-keyshortcuts={view.favoriteShortcut} placeholder={view.placeholder} />
           {view.loading && <span class="spinner" data-size="sm" aria-hidden="true" />}
           <button type="button" class="command-palette-close" aria-label={view.closeLabel} data-dialog-close="">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={xIcon} /></svg>
@@ -88,7 +88,7 @@ export function CommandPalette(handle: Handle<CommandPaletteProps>) {
                       {shortcutKeys.map(key => <kbd key={key} class="kbd" data-size="sm">{key}</kbd>)}
                     </span>}
                     {favoriteLabel && (
-                      <button type="button" class="command-palette-favorite" data-command-favorite={item.value} aria-pressed={favorite} aria-label={favoriteLabel}>
+                      <button type="button" class="command-palette-favorite" tabIndex={-1} aria-hidden="true" data-command-favorite={item.value} data-favorite={favorite || undefined} title={favoriteLabel}>
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill={favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
                         </svg>
