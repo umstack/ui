@@ -1,19 +1,28 @@
 /**
- * Documented exceptions for the plain HTML `<form>` participation suite.
- *
- * The suite discovers every registered `um-*` element whose `observedAttributes`
- * includes `name`. Elements listed here either use `name` for display/metadata
- * rather than form submission, or have a known limitation recorded explicitly.
+ * Exceptions of the plain HTML `<form>` test. It finds the elements by itself and fails when an entry here is
+ * missing, or when it is no longer true.
  */
 
-export const NON_FORM_FIELD_NAMED_TAGS: Readonly<Record<string, string>> = {
-  'um-accordion': 'Uses `name` for native exclusive `<details name="...">` disclosure grouping, not form submission.',
-  'um-avatar': 'Uses `name` for display initials and accessible fallback text, not form submission.',
-  'um-button': 'Tested separately as a plain HTML form submitter (`type="submit"` with `name`/`value`) and reset trigger (`type="reset"`).',
-  'um-file-viewer': 'Uses `name` for the displayed file name, not form submission.',
-  'um-user': 'Uses `name` for the displayed person name, not form submission.',
+/** Elements whose `name` attribute has nothing to do with sending a value. */
+export const NOT_FORM_FIELDS: Readonly<Record<string, string>> = {
+  'um-avatar': 'The name of a person, shown as initials.',
+  'um-button': 'Sends its value only as the submitter, which has a test of its own.',
+  'um-file-viewer': 'The name of the shown file.',
+  'um-user': 'The name of the shown person.',
 }
 
-export const FORM_PARTICIPATION_EXCEPTIONS: Readonly<Record<string, string>> = {
-  'um-input-otp': 'Renders per-digit inputs without a `name` attribute or hidden aggregate input yet; tracked for a follow-up.',
+/** Fields without an `error-message` attribute. Show the server's error next to them, for example in `um-alert`. */
+export const FIELDS_WITHOUT_ERROR_TEXT: Readonly<Record<string, string>> = {
+  'um-checkbox': 'Has no helper text in any adapter. `um-checkbox-group` shows one for the whole group.',
+  'um-input-otp': 'Has no helper text in any adapter.',
+  'um-radio': 'One option of `um-radio-group`.',
+  'um-radio-group': 'Has no helper text in any adapter.',
+  'um-slider': 'Always holds a number inside its range, so it has no invalid state.',
+  'um-switch': 'Has no helper text in any adapter.',
+}
+
+/** Fields without a `required` attribute. */
+export const FIELDS_WITHOUT_REQUIRED: Readonly<Record<string, string>> = {
+  'um-input-otp': 'No adapter has `required` here. The server has to check the length of the code.',
+  'um-slider': 'Always has a value. HTML ignores `required` on a range input too.',
 }

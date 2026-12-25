@@ -710,6 +710,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
   "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Submits the whole code as one value of the surrounding form. Reset restores the starting code.": "Надсилає весь код одним значенням форми. Скидання форми повертає початковий код.",
   "Next.js 16 App Router integration pairing zero-JS Server Components with @umstack/react Client Component boundaries.": "Інтеграція з Next.js 16 App Router: серверні компоненти без клієнтського JS у парі з клієнтськими межами @umstack/react.",
   "Transpile workspace or linked umstack packages in Next.js 16.": "Транспіляція локальних або підключених пакетів umstack у Next.js 16.",
   "Load shared cascade layers and theme tokens once in the root Server Component layout.": "Одноразове підключення спільних каскадних шарів і токенів теми в кореневому серверному макеті.",

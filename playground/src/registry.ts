@@ -458,6 +458,7 @@ form.addEventListener('submit', event => {
       { name: 'value / defaultValue', type: 'string', description: 'Remix controlled digits or the initial uncontrolled digits.' },
       { name: 'onValueChange', type: '(value: string) => void', description: 'Remix digit changes from typing, paste, or deletion. Controlled owners accept changes by updating value.' },
       { name: 'length', type: 'number', default: '6', description: 'Number of digit cells.' },
+      { name: 'name', type: 'string', description: 'Submits the whole code as one value of the surrounding form. Reset restores the starting code.' },
       { name: 'disabled / readOnly', type: 'boolean', default: 'false', description: 'Prevent typing, pasting, and deleting digits.' },
     ],
     example: `import '@umstack/web'
