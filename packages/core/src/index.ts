@@ -9,6 +9,16 @@ export type {
   ColorPickerView,
   ColorSwatch,
 } from './color-picker.js'
+export { formatSignature, parseSignature, signatureHeight, SignatureStroke, signatureToPng, signatureWidth } from './signature.js'
+export type { Signature, SignaturePngOptions } from './signature.js'
+export { connectSignaturePad, SignaturePadState, syncSignaturePad } from './signature-pad.js'
+export type {
+  SignaturePadBinding,
+  SignaturePadLabels,
+  SignaturePadOptions,
+  SignaturePadVariant,
+  SignaturePadView,
+} from './signature-pad.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

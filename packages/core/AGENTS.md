@@ -24,6 +24,9 @@ the Web Components and framework adapters.
   `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
   the text direction. Use them for every horizontal arrow key.
+- `src/signature.ts` and `src/signature-pad.ts`: the signature value (reading,
+  writing, smoothing, PNG), and the SignaturePad state, render model, and DOM
+  wiring that every adapter binds.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

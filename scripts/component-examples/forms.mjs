@@ -101,6 +101,11 @@ export const examples = [
     },
   },
   {
+    components: ['signature-pad'],
+    notes: 'Give the field a visible label and a form name. The form submits one SVG document for a drawn or a typed signature. Keep the text field: it is the equal way to sign for people who cannot draw. The result is a picture, not a qualified electronic signature, so do not use it where the law asks for one.',
+    markup: '<SignaturePad label="Parent signature" name="signature" description="Draw or type your name." required></SignaturePad>',
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

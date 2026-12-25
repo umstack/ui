@@ -18,6 +18,7 @@ import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
+import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -57,6 +58,7 @@ import {
   revenue,
   workload,
 } from './catalog-example-data'
+import { signaturePadTexts } from './signature-pad-texts'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -452,6 +454,46 @@ Component({
   `,
 })(ColorPickerHost)
 
+class SignaturePadHost {
+  readonly texts = signaturePadTexts()
+  readonly value = signal('')
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.texts.describe(new FormData(event.target as HTMLFormElement).get('signature')))
+  }
+
+  onReset(): void {
+    this.value.set('')
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmSignaturePad],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:30rem">
+      <form style="display:grid;gap:0.75rem" (submit)="onSubmit($event)" (reset)="onReset()">
+        <um-signature-pad
+          name="signature"
+          [label]="texts.label + ' (Angular)'"
+          [description]="texts.description"
+          [labels]="texts.labels"
+          [required]="true"
+          [value]="value()"
+          (valueChange)="value.set($event)"
+        />
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+          <button type="submit">{{ texts.submit }}</button>
+          <button type="reset">{{ texts.reset }}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{{ submitted() || texts.describe(value()) }}</output>
+    </div>
+  `,
+})(SignaturePadHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -761,6 +803,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'sidebar-nav': SidebarNavHost,
   calendar: CalendarHost,
   'color-picker': ColorPickerHost,
+  'signature-pad': SignaturePadHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-view': TreeViewHost,

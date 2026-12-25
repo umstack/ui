@@ -12,6 +12,7 @@ import { TreeView } from '@umstack/react/tree-view'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
+import { SignaturePad } from '@umstack/react/signature-pad'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -47,6 +48,7 @@ import {
   workload,
   type CatalogKind,
 } from './catalog-example-data'
+import { signaturePadTexts } from './signature-pad-texts'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -405,6 +407,43 @@ function ColorPickerDemo() {
   )
 }
 
+function SignaturePadDemo() {
+  const texts = signaturePadTexts()
+  const [value, setValue] = useState('')
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(texts.describe(new FormData(event.currentTarget).get('signature')))
+        }}
+        onReset={() => {
+          setValue('')
+          setSubmitted('')
+        }}
+      >
+        <SignaturePad
+          name="signature"
+          label={`${texts.label} (React)`}
+          description={texts.description}
+          labels={texts.labels}
+          required
+          value={value}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted || texts.describe(value)}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = useState(calendarRange.defaultValue)
   const [submitted, setSubmitted] = useState('Not submitted yet')
@@ -674,6 +713,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'sidebar-nav': return <SidebarNavDemo />
     case 'calendar': return <CalendarDemo />
     case 'color-picker': return <ColorPickerDemo />
+    case 'signature-pad': return <SignaturePadDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />
