@@ -51,6 +51,13 @@ describe('motion tokens (item 682)', () => {
     expect(rawMatchingDurations).toEqual([])
   })
 
+  it('keeps the browser ease-out curve where a component already used it', () => {
+    // --um-motion-ease-enter is a different curve, so these three would not look the same with it.
+    expect(readCss('alert.css')).toMatch(/animation: alert-dismiss [^;]+ ease-out forwards;/)
+    expect(readCss('ripple.css')).toMatch(/animation: ripple-expand [^;]+ ease-out forwards;/)
+    expect(readCss('empty-state.css')).toMatch(/animation: um-empty-state-enter [^;]+ ease-out;/)
+  })
+
   it('builds valid CSS transition shorthand strings from named tokens', () => {
     expect(motionTransition('opacity')).toBe('opacity var(--um-motion-normal) var(--um-motion-ease-standard)')
     expect(motionTransition(['opacity', 'transform'], 'slow', 'enter')).toBe(

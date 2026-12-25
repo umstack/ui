@@ -13,7 +13,7 @@
     background: var(--um-default-50);
     border: 1px dashed var(--um-default-300);
     border-radius: var(--um-radius-large);
-    animation: um-empty-state-enter var(--um-motion-slow) var(--um-motion-ease-enter);
+    animation: um-empty-state-enter var(--um-motion-slow) ease-out;
   }
 
   .empty-state[data-size="compact"] {
