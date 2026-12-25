@@ -81,6 +81,8 @@ export function comparisonTableContract(adapter: string, mount: (props: Comparis
       const column = view!.container.querySelector<HTMLTableCellElement>('th[data-column-key="team"]')!
       expect([column.scope, column.abbr]).toEqual(['col', 'Team'])
       expect(view!.container.querySelector<HTMLTableCellElement>('tr[data-row-key="logs"] th')?.scope).toBe('row')
+      const group = view!.container.querySelector('tr[data-row-key="logs"]')!.closest('tbody')!.querySelector('th')!
+      expect([group.scope, group.textContent]).toEqual(['rowgroup', 'Security'])
       const [starter, team] = view!.container.querySelectorAll('tr[data-row-key="logs"] td')
       expect(starter!.querySelector('[aria-hidden="true"]')?.textContent).toBe('—')
       expect(starter!.textContent).toContain('Not specified')
