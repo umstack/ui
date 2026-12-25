@@ -41,7 +41,13 @@ import {
   useHotkey,
   useInteractOutside,
   useMediaQuery,
+  useNetworkStatus,
+  usePageVisibility,
   useReducedMotion,
+  useUndoRedo,
+  useAsyncAction,
+  useDelayedLoading,
+  useCrossTabState,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -980,6 +986,15 @@ function HooksDemo() {
 
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
+  const undo = useUndoRedo('Algebra notes', { limit: 10, groupWindowMs: 400 })
+  const saveAction = useAsyncAction(async () => {
+    await new Promise(resolve => { setTimeout(resolve, 450) })
+    return `Saved "${undo.value}"`
+  })
+  const showSpinner = useDelayedLoading(saveAction.busy, { delayMs: 150, minDurationMs: 350 })
+  const net = useNetworkStatus()
+  const visibility = usePageVisibility()
+  const crossTab = useCrossTabState('umstack:react:hooks-demo', { defaultValue: 0 })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '30rem' }}>
@@ -1046,6 +1061,29 @@ function HooksDemo() {
 
       <div style={{ fontSize: '0.875rem' }}>
         Debounced: {debouncedQuery || '—'} | Wide (&ge;48rem): {isWide ? 'yes' : 'no'} | Reduced motion: {reducedMotion ? 'yes' : 'no'}
+      </div>
+
+      <div style={{ ...frameStyle, display: 'grid', gap: '0.5rem' }}>
+        <strong>React state hooks</strong>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            aria-label="React undoable note"
+            value={undo.value}
+            onChange={event => undo.set(event.currentTarget.value)}
+          />
+          <button type="button" disabled={!undo.canUndo} onClick={() => undo.undo()}>Undo ({undo.pastCount})</button>
+          <button type="button" disabled={!undo.canRedo} onClick={() => undo.redo()}>Redo ({undo.futureCount})</button>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center', fontSize: '0.875rem' }}>
+          <button type="button" onClick={() => { void saveAction.run() }}>
+            {showSpinner ? 'Saving…' : 'Save once'} ({saveAction.status})
+          </button>
+          <button type="button" onClick={() => crossTab.set(prev => prev + 1)}>
+            Tab sync: {crossTab.value}
+          </button>
+          <span>Net: {net.quality} · Tab: {visibility.state}</span>
+        </div>
       </div>
 
       <output aria-live="polite">{lastEvent}</output>

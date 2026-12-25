@@ -17,6 +17,26 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 | Screen-reader announcements | `Announcer` | `useAnnouncer` / `injectAnnouncer` |
 | Media queries & reduced motion | `createMediaQuery` | `useMediaQuery`, `useReducedMotion` / `injectMediaQuery`, `injectReducedMotion` |
 | Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Remix, Vue, Svelte, Solid) / `injectStoredPreference` (Angular) |
+| Unsaved form leave guard | `UnsavedChangesController` / `createUnsavedChanges` | `useUnsavedChanges` / `injectUnsavedChanges` |
+| Versioned form drafts | `FormDraftController` / `createFormDraft` | `useFormDraft` / `injectFormDraft` |
+| Single-flight async action | `AsyncActionController` / `createAsyncAction` | `useAsyncAction` / `injectAsyncAction` |
+| Delayed minimum-duration spinner | `DelayedLoadingController` / `createDelayedLoading` | `useDelayedLoading` / `injectDelayedLoading` |
+| Undo and redo history | `UndoRedoController` / `createUndoRedo` | `useUndoRedo` / `injectUndoRedo` |
+| Table sort/filter/page in URL | `TableUrlStateController` / `createTableUrlState` | `useTableUrlState` / `injectTableUrlState` |
+| Connection speed & offline status | `NetworkStatusController` / `createNetworkStatus` | `useNetworkStatus` / `injectNetworkStatus` |
+| Element visibility on screen | `InViewportController` / `observeInViewport` | `useInViewport` / `injectInViewport` |
+| Scroll position and direction | `ScrollPositionController` / `observeScrollPosition` | `useScrollPosition` / `injectScrollPosition` |
+| Full-screen mode | `FullscreenController` / `createFullscreen` | `useFullscreen` / `injectFullscreen` |
+| Tab hidden or visible | `PageVisibilityController` / `observePageVisibility` | `usePageVisibility` / `injectPageVisibility` |
+| User idle detection | `IdleController` / `createIdle` | `useIdle` / `injectIdle` |
+| Sleep-resilient wall-clock countdown | `CountdownController` / `createCountdown` | `useCountdown` / `injectCountdown` |
+| Shared state across browser tabs | `CrossTabStateController` / `createCrossTabState` | `useCrossTabState` / `injectCrossTabState` |
+| System share menu with copy fallback | `ShareController` / `createShare` | `useShare` / `injectShare` |
+| Print one section of a page | `PrintSectionController` / `printElement` | `usePrintSection` / `injectPrintSection` |
+| Throttled callback (leading/trailing) | `Throttler` / `createThrottle` | `useThrottledCallback` / `injectThrottledCallback` |
+| Auto-revoked object URL previews | `ObjectUrlController` / `ObjectUrlPool` | `useObjectUrl` / `injectObjectUrl` |
+| Speak text aloud with language voices | `SpeechSynthesisController` / `createSpeechSynthesis` | `useSpeechSynthesis` / `injectSpeechSynthesis` |
+| Privacy-gated speech dictation | `DictationController` / `createDictation` | `useDictation` / `injectDictation` |
 
 ---
 
@@ -1024,3 +1044,153 @@ const { value: collapsed, setValue: setCollapsed } = useStoredPreference('sideba
 ```
 
 The returned object implements Svelte's writable store contract (`$collapsed`, `set`, `update`, `remove`) and exposes a reactive `.value` property backed by `$state.raw` so parsed objects preserve identity until the stored text changes.
+
+---
+
+## Form workflows and async state
+
+Every hook below is safe to call during server rendering and releases listeners, timers, observers, and object URLs on unmount. Each framework adapter exports the matching `use*` hook (Remix takes `handle` as its first argument; Svelte returns readable stores; Vue returns computed refs; Solid returns accessors) and `@umstack/angular` exports the matching `inject*` function returning Angular signals.
+
+### Unsaved changes guard (`useUnsavedChanges` / `injectUnsavedChanges`)
+
+Wraps `UnsavedChangesController` (`createUnsavedChanges`). Attaches a `beforeunload` listener only while `dirty` is `true` and provides `confirmLeave(message?)`, `guardNavigation(navigate, message?)`, and optional `interceptLinks: true` for in-app navigation.
+
+- **Browser notes:** Modern browsers ignore custom strings on `beforeunload` and display their own generic dialog; `message` is used by in-app confirmation (`confirm` callback or `window.confirm`).
+
+```ts
+// Vanilla / Web Components
+import { createUnsavedChanges } from '@umstack/core'
+
+const guard = createUnsavedChanges({ message: 'Leave without saving?' })
+form.addEventListener('input', () => guard.markDirty())
+await guard.guardNavigation(() => router.push('/courses'))
+guard.dispose()
+```
+
+```tsx
+// React (Remix: useUnsavedChanges(handle, opts); Angular: injectUnsavedChanges(opts))
+import { useUnsavedChanges } from '@umstack/react'
+
+const unsaved = useUnsavedChanges({ message: 'You have unsaved edits.' })
+```
+
+### Versioned form drafts (`useFormDraft` / `injectFormDraft`)
+
+Wraps `FormDraftController` (`createFormDraft`) and `extractSafeFormValues` / `sanitizeFormDraft`. Saves versioned drafts with an optional `maxAgeMs` expiration and offers valid stored drafts via `hasDraft` / `restore()` / `discard()` / `clear()`.
+
+- **Security & storage resilience:** Never stores `<input type="password">`, `<input type="file">`, sensitive `autocomplete` fields (`current-password`, `new-password`, `one-time-code`, `cc-csc`), `[data-draft-ignore]`, or `File`/`FileList`/`Blob` values. Handles full (`storageStatus: 'full'`) and blocked (`storageStatus: 'blocked'`) storage without throwing.
+
+```ts
+// Vanilla / Web Components
+import { createFormDraft } from '@umstack/core'
+
+const draft = createFormDraft({ key: 'course-draft', version: 2, maxAgeMs: 86_400_000 })
+if (draft.getSnapshot().hasDraft) {
+  const restored = draft.restore()
+}
+draft.saveForm(formElement)
+draft.dispose()
+```
+
+### Single-flight async action (`useAsyncAction` / `injectAsyncAction`)
+
+Wraps `AsyncActionController` (`createAsyncAction`). Runs an async function once at a time with `{ status, busy, data, error, runCount }`, ignoring overlapping double clicks while `busy` and ignoring late answers after `cancel()`, `reset()`, or unmount.
+
+```tsx
+import { useAsyncAction } from '@umstack/react'
+
+const publish = useAsyncAction(async (id: string) => saveCourse(id))
+// Clicking twice while busy invokes saveCourse once; unmount ignores late settlement.
+```
+
+### Delayed minimum-duration loading (`useDelayedLoading` / `injectDelayedLoading`)
+
+Wraps `DelayedLoadingController` (`createDelayedLoading`). Waits `delayMs` (default `200` ms) before returning `true`, and once visible keeps returning `true` for at least `minDurationMs` (default `400` ms) so spinners never blink on fast requests.
+
+```tsx
+import { useDelayedLoading } from '@umstack/react'
+
+const showSpinner = useDelayedLoading(action.busy, { delayMs: 200, minDurationMs: 400 })
+```
+
+### Undo and redo (`useUndoRedo` / `injectUndoRedo`)
+
+Wraps `UndoRedoController` (`createUndoRedo`). Bounded history stack (`limit`, default `100`) that groups consecutive changes within `groupWindowMs` (default `500` ms) and supports `commitGroup()`, `undo()`, `redo()`, `reset()`, and `clearHistory()`.
+
+### Table state in the URL (`useTableUrlState` / `injectTableUrlState`)
+
+Wraps `TableUrlStateController` (`createTableUrlState`, `parseTableUrlState`, `serializeTableUrlState`). Synchronizes `sort`, `filters`, `page`, and `pageSize` with `window.location.search` and `popstate`, preserving unrelated query parameters and ignoring malformed, out-of-range, or disallowed URL values.
+
+---
+
+## Browser environment, timing, and tabs
+
+### Network status (`useNetworkStatus` / `injectNetworkStatus`)
+
+Wraps `NetworkStatusController` (`createNetworkStatus`). Tracks `navigator.onLine` (`online`/`offline` events) and `navigator.connection` where available.
+
+- **Browser notes:** Safari and Firefox do not expose `navigator.connection` (Network Information API). In those browsers, `connectionSupported` is `false` and `quality` is honestly reported as `'unknown'` while online (never fabricated as `'good'` or `'slow'`).
+
+### Element in viewport (`useInViewport` / `injectInViewport`)
+
+Wraps `InViewportController` (`observeInViewport`) using `IntersectionObserver`, with optional `root`, `rootMargin`, `threshold`, `once`, and `fallback`.
+
+- **Browser notes:** During SSR or when `IntersectionObserver` is absent, reports `{ inView: fallback, supported: false }` without throwing.
+
+### Scroll position and direction (`useScrollPosition` / `injectScrollPosition`)
+
+Wraps `ScrollPositionController` (`observeScrollPosition`) with a passive `scroll` listener, optional `threshold` and `throttleMs`, tracking `{ x, y, directionX, directionY, atTop, atBottom }` on `window` or a scrollable element.
+
+### Full-screen mode (`useFullscreen` / `injectFullscreen`)
+
+Wraps `FullscreenController` (`createFullscreen`) with `enter()`, `exit()`, `toggle()`, and `{ isFullscreen, supported, error }`.
+
+- **Browser notes:** iOS Safari does not support `Element.prototype.requestFullscreen` on arbitrary elements (`supported` is `false`). Entering fullscreen must be triggered from a user gesture.
+
+### Page visibility (`usePageVisibility` / `injectPageVisibility`)
+
+Wraps `PageVisibilityController` (`observePageVisibility`), reporting `{ visible, hidden, state }` and defaulting to visible during SSR.
+
+### User idle detection (`useIdle` / `injectIdle`)
+
+Wraps `IdleController` (`createIdle`). Listens passively for pointer, keyboard, wheel, touch, and scroll events and checks elapsed wall-clock time on `visibilitychange`.
+
+### Sleep-resilient countdown (`useCountdown` / `injectCountdown`)
+
+Wraps `CountdownController` (`createCountdown`). Computes `remainingMs` from `targetTime - Date.now()` and re-syncs on `visibilitychange`, staying accurate after computer sleep or throttled background tabs.
+
+### Cross-tab synchronized state (`useCrossTabState` / `injectCrossTabState`)
+
+Wraps `CrossTabStateController` (`createCrossTabState`). Uses `BroadcastChannel` (including `sync-request`/`sync-response` for newly opened tabs), falls back to `localStorage` `storage` events when `BroadcastChannel` is unavailable, and syncs same-tab instances via an in-memory bus.
+
+### Throttled callback (`useThrottledCallback` / `injectThrottledCallback`)
+
+Wraps `Throttler` (`createThrottle`) with configurable `intervalMs`, `leading` (default `true`), and `trailing` (default `true`), plus `flush()`, `cancel()`, and `pending()`.
+
+### Auto-revoked object URLs (`useObjectUrl` / `injectObjectUrl`)
+
+Wraps `ObjectUrlController` (`createObjectUrl`; `ObjectUrlPool` for collections). Creates an object URL for a `Blob`/`File`/`MediaSource`, revokes the previous URL on replacement, and frees memory automatically on unmount. Returns `null` during SSR.
+
+---
+
+## Device actions and speech
+
+### System share menu with copy fallback (`useShare` / `injectShare`)
+
+Wraps `ShareController` (`createShare`). Invokes `navigator.share(payload)` when supported (mapping `AbortError` to `status: 'cancelled'`), and falls back to clipboard copy (`status: 'copied'`) where Web Share is unavailable (for example desktop Firefox and Linux browsers).
+
+### Print one section (`usePrintSection` / `injectPrintSection`)
+
+Wraps `PrintSectionController` (`printElement`). Hides non-ancestor siblings via scoped `@media print` CSS so live inputs, canvases, and custom properties stay intact, invokes `window.print()`, and restores all attributes and `document.title` afterward.
+
+### Speak text aloud (`useSpeechSynthesis` / `injectSpeechSynthesis`)
+
+Wraps `SpeechSynthesisController` (`createSpeechSynthesis`, `matchVoicesForLanguage`, `selectVoiceForLanguage`). Tracks `voiceschanged`, matches voices to the requested BCP 47 `lang` (exact tag then primary subtag, returning `selectedVoice: null` instead of reading in an unrelated language), and exposes `available: false` / `status: 'unavailable'` when Web Speech Synthesis is missing.
+
+- **Browser notes:** Voice availability depends on the operating system and installed language packs; headless environments and some Linux setups have no voices or no `window.speechSynthesis`.
+
+### Privacy-gated dictation (`useDictation` / `injectDictation`)
+
+Wraps `DictationController` (`createDictation`). Uses `SpeechRecognition` / `webkitSpeechRecognition` where supported and exposes `onDevice` and `processingLocation` (`'on-device' | 'cloud' | 'unknown'`).
+
+- **Privacy guarantee & browser notes:** Firefox does not ship `SpeechRecognition` (`supported: false`), and most Chromium/WebKit builds send audio to the browser vendor's cloud speech service (`onDevice: false`, `processingLocation: 'cloud'`). Calling `start()` when `onDevice` is `false` refuses to capture audio (`status: 'consent-required'`) until the application shows a disclosure notice and calls `acknowledgeDisclosure()` (or `start({ disclosureAcknowledged: true })`). Pass `onDeviceOnly: true` to refuse cloud recognition completely.

@@ -9,6 +9,7 @@ import {
   reducedMotionQuery,
 } from '@umstack/core'
 import { section, showcase } from './showcase'
+import { mountStateHooksPreview } from './state-hooks-previews'
 
 export function hooksPreview(c: HTMLElement): () => void {
   c.innerHTML = showcase(
@@ -202,6 +203,11 @@ export function hooksPreview(c: HTMLElement): () => void {
   bindQuery(reducedMotionQuery, true, '#hooks-mq-motion')
   bindQuery('(min-width: 48rem)', false, '#hooks-mq-wide')
   bindQuery('(pointer: coarse)', false, '#hooks-mq-coarse')
+
+  const stateHooksHost = document.createElement('div')
+  stateHooksHost.style.marginBlockStart = '1.5rem'
+  c.append(stateHooksHost)
+  cleanups.push(mountStateHooksPreview(stateHooksHost))
 
   return () => {
     for (const cleanup of cleanups) cleanup()
