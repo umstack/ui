@@ -145,7 +145,7 @@ flowchart TD
     `@angular/compiler-cli@22.3.4` and `@sveltejs/package@3.0.3` require TS 6
     ([2026-12-23-dependency-refresh.md](../decisions/2026-12-23-dependency-refresh.md)).
 11. **Manifest-to-disk export parity & lockstep release gating:**
-    `scripts/check-package-exports.mjs:6-24` verifies all 1274 entry targets (`exports`, `main`,
+    `scripts/check-package-exports.mjs:6-24` verifies all 1354 entry targets (`exports`, `main`,
     `module`, `types`, `svelte`, `bin`) are files on disk after `pnpm build`.
     `scripts/check-release.mjs:14-26` fails closed unless all 11 public packages match the `v*`
     tag (`latest` vs `next`), and `scripts/prepare-nightly.mjs:11-64` rewrites internal
