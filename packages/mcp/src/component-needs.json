@@ -20,6 +20,10 @@
     "en": ["keep 16:9 proportions of a video or map", "fixed width to height ratio"],
     "uk": ["зберегти пропорції відео або карти", "співвідношення сторін"]
   },
+  "auto-hide-header": {
+    "en": ["hide the top bar while scrolling down", "header that comes back when scrolling up", "more room for reading on a phone"],
+    "uk": ["сховати шапку під час прокручування вниз", "меню зникає під час гортання", "більше місця для читання на телефоні"]
+  },
   "autocomplete": {
     "en": ["combobox", "typeahead", "find and choose one option in a long list", "suggestions while typing", "pick a city or country", "load options from the server", "look up a person by surname", "assign one of hundreds", "address or street lookup", "choose a book or product by name"],
     "uk": ["вибрати один варіант із довгого списку з пошуком", "підказки під час введення", "вибрати місто або країну", "знайти і вибрати викладача", "знайти людину за прізвищем", "один із сотень", "вулиця або адреса", "вибрати книгу чи товар за назвою"],
@@ -114,6 +118,10 @@
     "en": ["limit page width", "center the page content", "maximum content width"],
     "uk": ["обмежити ширину сторінки", "вирівняти вміст по центру"]
   },
+  "container-visibility": {
+    "en": ["show a block only when there is enough space", "hide a column in a narrow panel", "different content for narrow and wide places"],
+    "uk": ["показати блок лише коли достатньо місця", "сховати частину у вузькій панелі", "різний вміст для вузького й широкого місця"]
+  },
   "copy-button": {
     "en": ["copy to clipboard", "copy a link or token", "copied feedback", "api key or account number to paste elsewhere"],
     "uk": ["скопіювати в буфер обміну", "копіювання посилання", "скопійовано", "ключ або номер рахунку, щоб вставити деінде"]
@@ -172,6 +180,10 @@
     "en": ["responsive columns", "place cards in several columns", "page layout with columns"],
     "uk": ["адаптивні колонки", "розмістити картки в кілька колонок", "сітка макета"]
   },
+  "heading": {
+    "en": ["section title", "page title", "h2 that looks smaller"],
+    "uk": ["заголовок розділу", "заголовок сторінки", "заголовок другого рівня"]
+  },
   "heatmap": {
     "en": ["matrix colored by value", "room load by day and hour", "timetable density", "correlation table", "which hours are busiest", "colour grid of rooms and lessons"],
     "uk": ["матриця з кольором за значенням", "завантаженість аудиторій за днями й годинами", "теплова карта", "які години найбільш завантажені", "сітка аудиторій і пар із кольором"]
@@ -217,6 +229,10 @@
     "uk": ["єдрпоу", "рнокпп", "ібан", "номер картки", "код за шаблоном", "номерний знак", "серія і номер паспорта", "код платника податків", "поштовий індекс", "номер автомобіля", "ідентифікаційний код"],
     "note": "Use PhoneField for phones, MoneyField for money and Input for free text."
   },
+  "masonry": {
+    "en": ["wall of cards with different heights", "photo gallery like Pinterest"],
+    "uk": ["стіна карток різної висоти", "галерея фотографій як у Pinterest"]
+  },
   "menu": {
     "en": ["list of actions in the page", "context menu", "menu with checkable items"],
     "uk": ["список дій на сторінці", "контекстне меню", "меню з позначками"]
@@ -253,6 +269,10 @@
     "en": ["quantity", "age", "number of seats", "count with plus and minus", "grade or score", "how many copies or tickets", "credits or hours", "weight or height"],
     "uk": ["кількість", "вік", "число місць", "ввести число з кнопками плюс і мінус", "оцінка або бал", "скільки примірників або квитків", "кредити або години", "вага або зріст"],
     "note": "Use MoneyField for money."
+  },
+  "overflow-list": {
+    "en": ["buttons that do not fit go into a more menu", "toolbar on a narrow screen", "tags with plus three more"],
+    "uk": ["кнопки, що не вміщуються, сховати в меню «ще»", "панель кнопок на вузькому екрані", "показати кілька міток і скільки ще лишилося"]
   },
   "pagination": {
     "en": ["split results into pages", "next and previous page", "page numbers under a table", "go to page", "archive of thousands of records page by page"],
@@ -320,6 +340,10 @@
     "en": ["many small charts side by side", "the same chart for every department"],
     "uk": ["багато маленьких графіків поруч", "однаковий графік для кожного підрозділу"]
   },
+  "snap-row": {
+    "en": ["row of cards to swipe", "scroll sideways and stop at each card"],
+    "uk": ["гортати картки вбік", "ряд карток, який зупиняється на кожній"]
+  },
   "snippet": {
     "en": ["terminal command to copy", "install command", "code block"],
     "uk": ["команда термінала для копіювання", "команда встановлення", "блок коду"]
@@ -336,6 +360,10 @@
     "en": ["waiting indicator", "loading for a short time", "busy", "please wait"],
     "uk": ["індикатор очікування", "коротке завантаження", "триває обробка", "зачекайте"]
   },
+  "split-tabs": {
+    "en": ["two panels next to each other that become tabs on a phone", "list and details on a small screen"],
+    "uk": ["дві панелі поруч, які на телефоні стають вкладками", "список і подробиці на малому екрані"]
+  },
   "stack": {
     "en": ["place items in a row or column with equal gaps", "vertical spacing of fields"],
     "uk": ["розмістити елементи в ряд або стовпчик з відступами", "однакові відступи між полями"]
@@ -348,6 +376,10 @@
     "en": ["wizard with several steps", "multi-step form", "which step of the process is current", "application stage", "checkout steps", "admission in four steps", "where the parcel or request is now"],
     "uk": ["майстер із кількох кроків", "багатокрокова форма", "на якому етапі процес", "стадія розгляду заявки", "поточний крок", "вступ за чотири кроки", "де зараз заявка", "що вже пройдено і що далі"]
   },
+  "sticky-section": {
+    "en": ["keep the save button visible at the bottom of a long form", "keep the section title in view while its content scrolls"],
+    "uk": ["кнопка збереження завжди видима внизу довгої форми", "шапка розділу лишається на місці під час прокручування"]
+  },
   "switch": {
     "en": ["turn a setting on or off", "enable notifications", "dark mode", "toggle immediately", "allow access", "publish or hide", "automatic renewal"],
     "uk": ["увімкнути або вимкнути налаштування", "вмикати сповіщення", "темна тема", "перемикач", "дозволити доступ", "опублікувати або приховати", "автоматичне продовження", "активувати"]
@@ -359,6 +391,10 @@
   "tabs": {
     "en": ["switch between views on one page", "sections under tabs", "profile, settings and history side by side", "general, contacts and documents of one record"],
     "uk": ["вкладки", "перемикатися між розділами на одній сторінці", "кілька видів в одному місці", "загальне, контакти і документи одного запису", "закладки"]
+  },
+  "text": {
+    "en": ["paragraph", "small grey caption", "cut long text after two lines"],
+    "uk": ["абзац", "дрібний сірий підпис", "обрізати довгий текст після двох рядків"]
   },
   "textarea": {
     "en": ["long text", "comment or feedback", "description of several lines", "write a message", "essay", "remarks or review in free form", "reason for refusal", "notes", "letter"],
@@ -408,5 +444,9 @@
   "user": {
     "en": ["person with photo, name and role", "author of a comment", "teacher in a list", "who is responsible", "employee in a directory"],
     "uk": ["людина з фото, ім’ям і посадою", "автор коментаря", "викладач у списку", "хто відповідальний", "працівник у довіднику"]
+  },
+  "visually-hidden": {
+    "en": ["text only for screen readers", "skip to content link", "hidden label"],
+    "uk": ["текст лише для читачів екрана", "текст для незрячих користувачів", "посилання для переходу до вмісту"]
   }
 }
