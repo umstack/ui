@@ -118,6 +118,40 @@ export const examples = [
     markup: '<SignaturePad label="Parent signature" name="signature" description="Draw or type your name." required></SignaturePad>',
   },
   {
+    components: ['image-cropper'],
+    notes: 'Give the field a visible label and a form name. The form submits canonical crop JSON (coordinates, rotation, zoom, and flip) and works with keyboard arrow keys as well as pointer dragging. Call cropImageToBlob in the browser when uploading a cropped bitmap.',
+    markup: '<ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspectRatio={1} required></ImageCropper>',
+    variants: {
+      web: '<ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspect-ratio="1" required></ImageCropper>',
+    },
+  },
+  {
+    components: ['camera-capture'],
+    notes: 'Camera access is requested only after the user activates the Open camera button, never on mount. Always keep the Upload photo fallback enabled so people without a camera or on restricted pages can still complete the form. Active tracks are stopped on close, capture, reset, and unmount.',
+    markup: '<CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>',
+    variants: {
+      web: '<CameraCapture label="Student ID photo" name="photo" facing-mode="environment" required></CameraCapture>',
+    },
+  },
+  {
+    components: ['voice-recorder'],
+    notes: 'Microphone access is requested only after clicking Record. Set maxDuration in seconds to cap recording length automatically. Always keep Upload audio available for users without a microphone. Active tracks are stopped on stop, cancel, reset, and unmount.',
+    markup: '<VoiceRecorder label="Voice note" name="voice" maxDuration={120} required></VoiceRecorder>',
+    variants: {
+      web: '<VoiceRecorder label="Voice note" name="voice" max-duration="120" required></VoiceRecorder>',
+    },
+  },
+  {
+    components: ['barcode-scanner'],
+    notes: 'Camera scanning starts only after user action and stops automatically after a detection unless continuous is set. The native text input is always usable for typing, pasting, or hardware USB/Bluetooth scanners. Supply a custom detect callback when browsers without BarcodeDetector must scan.',
+    markup: '<BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>',
+  },
+  {
+    components: ['image-annotator'],
+    notes: 'Give the field a visible label and a form name. The form submits canonical JSON annotations layered over the picture. Always keep the keyboard text note input and annotation list so people who do not draw with a pointer can still add and remove annotations.',
+    markup: '<ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>',
+  },
+  {
     components: ['transfer-list'],
     notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
     markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required

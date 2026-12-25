@@ -10,6 +10,12 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { ImageCropper } from '@umstack/solid/image-cropper'
+import { CameraCapture } from '@umstack/solid/camera-capture'
+import { VoiceRecorder } from '@umstack/solid/voice-recorder'
+import { BarcodeScanner } from '@umstack/solid/barcode-scanner'
+import { ImageAnnotator } from '@umstack/solid/image-annotator'
+import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -1042,6 +1048,51 @@ function HooksDemo() {
   )
 }
 
+function MediaFieldDemo(props: { kind: 'image-cropper' | 'camera-capture' | 'voice-recorder' | 'barcode-scanner' | 'image-annotator' }) {
+  const texts = mediaFieldsTexts()
+  const [submitted, setSubmitted] = createSignal('')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%', 'max-inline-size': '36rem' }}>
+      <form
+        style={{ display: 'grid', gap: '0.75rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          if (props.kind === 'image-cropper') setSubmitted(texts.imageCropper.describe(data.get('avatar')))
+          else if (props.kind === 'camera-capture') setSubmitted(texts.cameraCapture.describe(data.get('photo')))
+          else if (props.kind === 'voice-recorder') setSubmitted(texts.voiceRecorder.describe(data.get('voice')))
+          else if (props.kind === 'barcode-scanner') setSubmitted(texts.barcodeScanner.describe(data.get('code')))
+          else setSubmitted(texts.imageAnnotator.describe(data.get('markup')))
+        }}
+        onReset={() => setSubmitted('')}
+      >
+        <Switch>
+          <Match when={props.kind === 'image-cropper'}>
+            <ImageCropper name="avatar" label={`${texts.imageCropper.label} (Solid)`} description={texts.imageCropper.description} src={samplePhotoUrl} aspectRatio={1} labels={texts.imageCropper.labels} required />
+          </Match>
+          <Match when={props.kind === 'camera-capture'}>
+            <CameraCapture name="photo" label={`${texts.cameraCapture.label} (Solid)`} description={texts.cameraCapture.description} labels={texts.cameraCapture.labels} required />
+          </Match>
+          <Match when={props.kind === 'voice-recorder'}>
+            <VoiceRecorder name="voice" label={`${texts.voiceRecorder.label} (Solid)`} description={texts.voiceRecorder.description} maxDuration={120} labels={texts.voiceRecorder.labels} required />
+          </Match>
+          <Match when={props.kind === 'barcode-scanner'}>
+            <BarcodeScanner name="code" label={`${texts.barcodeScanner.label} (Solid)`} description={texts.barcodeScanner.description} placeholder={texts.barcodeScanner.placeholder} defaultValue="UA-2026-0042" labels={texts.barcodeScanner.labels} required />
+          </Match>
+          <Match when={props.kind === 'image-annotator'}>
+            <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (Solid)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotationsJson} labels={texts.imageAnnotator.labels} required />
+          </Match>
+        </Switch>
+        <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
+          <button type="submit">{texts.submit}</button>
+          <button type="reset">{texts.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{submitted() || texts.notSubmitted}</output>
+    </div>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1082,6 +1133,11 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'image-cropper'}><MediaFieldDemo kind="image-cropper" /></Match>
+      <Match when={props.kind === 'camera-capture'}><MediaFieldDemo kind="camera-capture" /></Match>
+      <Match when={props.kind === 'voice-recorder'}><MediaFieldDemo kind="voice-recorder" /></Match>
+      <Match when={props.kind === 'barcode-scanner'}><MediaFieldDemo kind="barcode-scanner" /></Match>
+      <Match when={props.kind === 'image-annotator'}><MediaFieldDemo kind="image-annotator" /></Match>
     </Switch>
   )
 }

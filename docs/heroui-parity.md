@@ -92,6 +92,11 @@ Names present only in Umstack relative to that local reference:
 - `file-viewer` (exported by all seven adapters; [contract](components/file-viewer.md)); HeroUI has no counterpart
 - `progress-circle`
 - `signature-pad`
+- `image-cropper` (exported by all seven adapters)
+- `camera-capture` (exported by all seven adapters)
+- `voice-recorder` (exported by all seven adapters)
+- `barcode-scanner` (exported by all seven adapters)
+- `image-annotator` (exported by all seven adapters)
 - `textarea`
 - `toggle-button`
 - `transfer-list`

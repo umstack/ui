@@ -70,6 +70,13 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  barcodeScannerPreview,
+  cameraCapturePreview,
+  imageAnnotatorPreview,
+  imageCropperPreview,
+  voiceRecorderPreview,
+} from './media-fields-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -87,6 +94,11 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
   'masked-input': withCatalogPreview(maskedInputPreview, 'masked-input'),
   'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
+  'image-cropper': withCatalogPreview(imageCropperPreview, 'image-cropper'),
+  'camera-capture': withCatalogPreview(cameraCapturePreview, 'camera-capture'),
+  'voice-recorder': withCatalogPreview(voiceRecorderPreview, 'voice-recorder'),
+  'barcode-scanner': withCatalogPreview(barcodeScannerPreview, 'barcode-scanner'),
+  'image-annotator': withCatalogPreview(imageAnnotatorPreview, 'image-annotator'),
   'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
   'phone-field': withCatalogPreview(phoneFieldPreview, 'phone-field'),
   'money-field': withCatalogPreview(moneyFieldPreview, 'money-field'),

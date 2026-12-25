@@ -6,6 +6,12 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { ImageCropper } from '@umstack/svelte/image-cropper'
+  import { CameraCapture } from '@umstack/svelte/camera-capture'
+  import { VoiceRecorder } from '@umstack/svelte/voice-recorder'
+  import { BarcodeScanner } from '@umstack/svelte/barcode-scanner'
+  import { ImageAnnotator } from '@umstack/svelte/image-annotator'
+  import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -103,6 +109,7 @@
   let ibanShown = $state('')
   let signature = $state('')
   const signatureTexts = signaturePadTexts()
+  const mediaTexts = mediaFieldsTexts()
   const transferList = transferListExample()
   let enrolled = $state(transferList.enrolled)
   let phone = $state('')
@@ -832,5 +839,38 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'image-cropper' || kind === 'camera-capture' || kind === 'voice-recorder' || kind === 'barcode-scanner' || kind === 'image-annotator'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={event => {
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        if (kind === 'image-cropper') result = mediaTexts.imageCropper.describe(data.get('avatar'))
+        else if (kind === 'camera-capture') result = mediaTexts.cameraCapture.describe(data.get('photo'))
+        else if (kind === 'voice-recorder') result = mediaTexts.voiceRecorder.describe(data.get('voice'))
+        else if (kind === 'barcode-scanner') result = mediaTexts.barcodeScanner.describe(data.get('code'))
+        else result = mediaTexts.imageAnnotator.describe(data.get('markup'))
+      }}
+      onreset={() => { result = '' }}
+    >
+      {#if kind === 'image-cropper'}
+        <ImageCropper name="avatar" label={`${mediaTexts.imageCropper.label} (Svelte)`} description={mediaTexts.imageCropper.description} src={samplePhotoUrl} aspectRatio={1} labels={mediaTexts.imageCropper.labels} required />
+      {:else if kind === 'camera-capture'}
+        <CameraCapture name="photo" label={`${mediaTexts.cameraCapture.label} (Svelte)`} description={mediaTexts.cameraCapture.description} labels={mediaTexts.cameraCapture.labels} required />
+      {:else if kind === 'voice-recorder'}
+        <VoiceRecorder name="voice" label={`${mediaTexts.voiceRecorder.label} (Svelte)`} description={mediaTexts.voiceRecorder.description} maxDuration={120} labels={mediaTexts.voiceRecorder.labels} required />
+      {:else if kind === 'barcode-scanner'}
+        <BarcodeScanner name="code" label={`${mediaTexts.barcodeScanner.label} (Svelte)`} description={mediaTexts.barcodeScanner.description} placeholder={mediaTexts.barcodeScanner.placeholder} defaultValue="UA-2026-0042" labels={mediaTexts.barcodeScanner.labels} required />
+      {:else}
+        <ImageAnnotator name="markup" label={`${mediaTexts.imageAnnotator.label} (Svelte)`} description={mediaTexts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotationsJson} labels={mediaTexts.imageAnnotator.labels} required />
+      {/if}
+      <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+        <button type="submit">{mediaTexts.submit}</button>
+        <button type="reset">{mediaTexts.reset}</button>
+      </div>
+    </form>
+    <output aria-live="polite">{result || mediaTexts.notSubmitted}</output>
   </div>
 {/if}
