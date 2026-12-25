@@ -22,6 +22,7 @@ import {
   cls,
 } from '@umstack/core'
 import type { CarouselLabels, CarouselOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CarouselLabels }
 
@@ -87,6 +88,7 @@ export class UmCarousel {
   protected readonly nextIcon = carouselNextIcon
   protected readonly styles = computed(() => carouselStyle({ slidesPerView: this.slidesPerView() }))
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<CarouselOptions>(() => ({
     label: this.label(),
     index: this.index(),
@@ -101,6 +103,7 @@ export class UmCarousel {
     hideControls: this.hideControls(),
     hideIndicators: this.hideIndicators(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onIndexChange: index => this.indexChange.emit(index),
   }))
   private controller: CarouselController | undefined

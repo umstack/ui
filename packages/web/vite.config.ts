@@ -32,6 +32,7 @@ export default defineConfig({
         'elements/um-kanban': resolve(import.meta.dirname, 'src/elements/um-kanban.ts'),
         'elements/um-chat-message': resolve(import.meta.dirname, 'src/elements/um-chat-message.ts'),
         'elements/um-file-viewer': resolve(import.meta.dirname, 'src/elements/um-file-viewer.ts'),
+        'elements/um-locale': resolve(import.meta.dirname, 'src/elements/um-locale.ts'),
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),
         'elements/um-color-picker': resolve(import.meta.dirname, 'src/elements/um-color-picker.ts'),

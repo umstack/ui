@@ -10,6 +10,7 @@ import {
   cls,
 } from '@umstack/core'
 import type { CarouselOptions, CarouselSlideOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/carousel'
 
 export type { CarouselLabels } from '@umstack/core'
@@ -21,11 +22,14 @@ export interface CarouselProps extends CarouselOptions {
 }
 
 export function Carousel(handle: Handle<CarouselProps>) {
+  let rootNode: HTMLElement | undefined
   let controller: CarouselController | undefined
+  const contextI18n = useI18n(handle, () => rootNode)
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new CarouselController(node, () => handle.props)
+    rootNode = node
+    const current = controller = new CarouselController(node, () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() }))
     current.connect()
-    signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
+    signal.addEventListener('abort', () => { current.disconnect(); controller = undefined; rootNode = undefined }, { once: true })
   })
 
   return () => {

@@ -6,7 +6,8 @@ import {
   carouselPreviousIcon,
   carouselStyle,
 } from '@umstack/core'
-import type { CarouselLabels, CarouselOptions } from '@umstack/core'
+import type { CarouselLabels, CarouselOptions, I18nContextValue } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/carousel'
 
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from '@umstack/core'
@@ -47,6 +48,8 @@ export class UmCarousel extends HTMLElement {
   private readonly status = createPart('div', 'status', { 'aria-live': 'polite', 'aria-atomic': 'true' })
   private controller: CarouselController | undefined
   private observer: MutationObserver | undefined
+  private i18nUnsub: (() => void) | undefined
+  private i18n: I18nContextValue | undefined
   private localized: Partial<CarouselLabels> | undefined
 
   /** The controlled first visible slide. Undefined leaves the position to the element. */
@@ -67,12 +70,20 @@ export class UmCarousel extends HTMLElement {
     this.observer = new MutationObserver(() => { this.adopt(); this.controller!.sync() })
     this.observer.observe(this, { childList: true })
     this.adopt()
+    this.i18n = getElementI18n(this)
+    this.i18nUnsub?.()
+    this.i18nUnsub = observeElementI18n(this, next => {
+      this.i18n = next
+      this.controller?.sync()
+    })
     this.patch()
     this.controller!.connect()
   }
 
   disconnectedCallback() {
     this.observer?.disconnect()
+    this.i18nUnsub?.()
+    this.i18nUnsub = undefined
     this.controller?.disconnect()
   }
 
@@ -121,6 +132,7 @@ export class UmCarousel extends HTMLElement {
       autoplay: this.hasAttribute('autoplay'),
       autoplayInterval: this.number('autoplay-interval'),
       labels: this.localized,
+      i18n: this.i18n,
       onIndexChange: index => {
         this.dispatchEvent(new CustomEvent('um-change', { detail: { index }, bubbles: true, composed: true }))
       },

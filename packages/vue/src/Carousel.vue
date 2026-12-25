@@ -9,17 +9,20 @@ import {
   carouselStyle,
 } from '@umstack/core'
 import type { CarouselProps } from './carousel-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/carousel'
 
 const props = defineProps<CarouselProps>()
 const emit = defineEmits<{ 'update:index': [index: number]; indexChange: [index: number] }>()
 defineSlots<{ default?: () => unknown }>()
 const root = ref<HTMLElement>()
+const i18n = useI18n()
 let controller: CarouselController | undefined
 
 onMounted(() => {
   controller = new CarouselController(root.value!, () => ({
     ...props,
+    i18n: props.i18n ?? i18n.value,
     onIndexChange(index) {
       emit('update:index', index)
       emit('indexChange', index)
@@ -28,7 +31,7 @@ onMounted(() => {
   controller.connect()
 })
 // Props the template does not read, such as index, do not trigger an update.
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, i18n: i18n.value }), () => controller?.sync(), { flush: 'post' })
 onUpdated(() => controller?.sync())
 onBeforeUnmount(() => controller?.disconnect())
 </script>

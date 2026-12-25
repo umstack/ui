@@ -358,6 +358,10 @@
     "./file-viewer": {
       "types": "./dist/elements/um-file-viewer.d.ts",
       "import": "./dist/elements/um-file-viewer.js"
+    },
+    "./i18n": {
+      "types": "./dist/elements/um-locale.d.ts",
+      "import": "./dist/elements/um-locale.js"
     }
   },
   "sideEffects": [

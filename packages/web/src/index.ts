@@ -186,3 +186,4 @@ export type {
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'
+export { UmLocale, getElementI18n, getElementLocale, observeElementI18n } from './elements/um-locale.js'

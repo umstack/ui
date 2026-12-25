@@ -358,3 +358,15 @@ export { DiffViewer } from './diff-viewer.js'
 export type { DiffViewerProps, DiffViewerLabels, DiffViewerResult, DiffViewerView } from './diff-viewer.js'
 export { FileViewer } from './file-viewer.js'
 export type { FileViewerProps, FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './file-viewer.js'
+export {
+  I18nProvider,
+  useI18n,
+  useLocale,
+  useDateFormatter,
+  useNumberFormatter,
+  useListFormatter,
+  useRelativeTimeFormatter,
+  useCollator,
+  useFilter,
+} from './i18n.js'
+export type { I18nProviderProps, I18nConfig, I18nContextValue, LocaleInfo, LocaleFilter, TextDirection } from './i18n.js'

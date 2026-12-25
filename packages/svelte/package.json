@@ -437,6 +437,11 @@
       "types": "./dist/date-picker.d.ts",
       "svelte": "./dist/date-picker.js",
       "import": "./dist/date-picker.js"
+    },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "svelte": "./dist/i18n.js",
+      "import": "./dist/i18n.js"
     }
   },
   "files": [
