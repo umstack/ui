@@ -614,7 +614,3 @@ export function getComponentKeyboardSpec(slug: string): ComponentKeyboardSpec {
     bindings: [],
   }
 }
-
-export function getDocumentedKeyboardSlugs(): string[] {
-  return Object.keys(keyboardSpecs)
-}
