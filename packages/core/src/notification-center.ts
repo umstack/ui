@@ -133,6 +133,7 @@ export class NotificationCenterController {
     this.unreadTab.addEventListener('click', () => switchFilter('unread'), { signal })
 
     const onTabKey = (event: KeyboardEvent) => {
+      // rtl: two-tab filter list toggles between the only two tabs identically in both directions
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault()
         const next = this.filter === 'all' ? 'unread' : 'all'

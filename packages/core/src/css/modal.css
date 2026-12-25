@@ -273,6 +273,7 @@
   /* ── Movable and non-modal windows (597, 596) ── */
 
   .modal[data-movable] {
+    /* rtl: drag and arrow offsets are in physical screen pixels */
     translate: var(--dialog-x, 0px) var(--dialog-y, 0px);
 
     &[data-dragging="true"] {

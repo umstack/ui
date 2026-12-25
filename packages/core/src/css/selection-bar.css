@@ -4,7 +4,8 @@
   .selection-bar {
     position: fixed;
     inset-block-end: max(1rem, env(safe-area-inset-bottom));
-    inset-inline-start: 50%;
+    /* rtl: centered horizontally; translate -50% shifts identically in both directions */
+    left: 50%;
     translate: -50% 0;
     z-index: 45;
     display: flex;
@@ -29,7 +30,8 @@
     &[data-placement="inline"] {
       position: sticky;
       inset-block-end: 0.75rem;
-      inset-inline-start: auto;
+      /* rtl: reset physical left centering for inline sticky bar */
+      left: auto;
       translate: none;
       max-inline-size: 100%;
     }

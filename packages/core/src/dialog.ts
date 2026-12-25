@@ -113,6 +113,7 @@ export class DialogController {
 
       if (this.options.movable && this.dragHandle && event.target === this.dragHandle && !event.defaultPrevented) {
         const step = event.shiftKey ? 48 : 16
+        // rtl: ArrowLeft/ArrowRight move a floating window physically left/right on screen
         if (event.key === 'ArrowLeft') { event.preventDefault(); this.setOffset(this.offsetX - step, this.offsetY); return }
         if (event.key === 'ArrowRight') { event.preventDefault(); this.setOffset(this.offsetX + step, this.offsetY); return }
         if (event.key === 'ArrowUp') { event.preventDefault(); this.setOffset(this.offsetX, this.offsetY - step); return }

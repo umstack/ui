@@ -1,5 +1,5 @@
 import { ConnectionBarController } from '@umstack/core'
-import type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
+import type { ConnectionBarOptions } from '@umstack/core'
 import '@umstack/core/css/connection-bar'
 
 export type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
