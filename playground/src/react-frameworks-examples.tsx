@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useState, type FormEvent } from 'react'
+import { revalidateLogic, useForm } from '@tanstack/react-form'
 import { createRoot } from 'react-dom/client'
 import type { SelectOption } from '@umstack/core'
 import { Alert } from '@umstack/react/alert'
@@ -8,6 +9,7 @@ import { Card, CardBody, CardFooter, CardHeader } from '@umstack/react/card'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Input } from '@umstack/react/input'
 import { Select } from '@umstack/react/select'
+import { z } from 'zod'
 import { getLocale } from './i18n'
 
 const coursesEn: SelectOption[] = [
@@ -53,23 +55,23 @@ function NextjsDemo() {
 
   return (
     <div style={{ display: 'grid', gap: '1rem' }}>
-      <section className="card" data-radius="lg">
-        <div className="card-header">
-          <strong>{uk ? 'Серверний компонент (0 КБ клієнтського JS)' : 'Server Component (0 kB client JS)'}</strong>
-        </div>
-        <div className="card-body">
+      <Card>
+        <CardHeader>
+          <strong>{uk ? 'Серверний компонент у Next.js' : 'A Server Component in Next.js'}</strong>
+        </CardHeader>
+        <CardBody>
           <p style={{ margin: 0 }}>
             {uk
-              ? 'Осінь 2026 · 24 вільних місця — стилізовано класами @umstack/core без хуків.'
-              : 'Autumn 2026 · 24 open seats — styled with @umstack/core classes and zero client hooks.'}
+              ? 'Осінь 2026, 24 вільні місця. Next.js малює Card на сервері, і браузер не завантажує для неї код.'
+              : 'Autumn 2026, 24 open seats. Next.js draws this Card on the server, and the browser downloads no code for it.'}
           </p>
-        </div>
-      </section>
+        </CardBody>
+      </Card>
 
       <form onSubmit={handleSubmit} noValidate>
         <Card>
           <CardHeader>
-            <strong>{uk ? 'Клієнтський острів (\'use client\') · @umstack/react' : 'Client Island (\'use client\') · @umstack/react'}</strong>
+            <strong>{uk ? 'Клієнтський компонент (\'use client\')' : 'A Client Component (\'use client\')'}</strong>
           </CardHeader>
           <CardBody>
             <div style={{ display: 'grid', gap: '0.875rem' }}>
@@ -159,122 +161,91 @@ function AstroIslandDemo() {
 
 function TanStackFormDemo() {
   const uk = getLocale() === 'uk'
-  const roles: SelectOption[] = uk
-    ? [
-        { value: 'student', label: 'Студент' },
-        { value: 'lecturer', label: 'Викладач' },
-        { value: 'admin', label: 'Адміністратор' },
-      ]
-    : [
-        { value: 'student', label: 'Student' },
-        { value: 'lecturer', label: 'Lecturer' },
-        { value: 'admin', label: 'Administrator' },
-      ]
-
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [role, setRole] = useState('student')
-  const [accepted, setAccepted] = useState(false)
-  const [submittedOnce, setSubmittedOnce] = useState(false)
-  const [touched, setTouched] = useState({ fullName: false, email: false, accepted: false })
+  const [schema] = useState(() => z.object({
+    fullName: z.string().trim().min(2, uk ? 'Введіть щонайменше 2 символи.' : 'Enter at least 2 characters.'),
+    email: z.email(uk ? 'Введіть правильну адресу.' : 'Enter a valid email address.'),
+    role: z.string(),
+    accepted: z.boolean().refine(accepted => accepted, uk ? 'Погодьтеся з умовами, щоб продовжити.' : 'Accept the terms to continue.'),
+  }))
+  const roles: SelectOption[] = [
+    { value: 'student', label: uk ? 'Студент' : 'Student' },
+    { value: 'lecturer', label: uk ? 'Викладач' : 'Lecturer' },
+    { value: 'admin', label: uk ? 'Адміністратор' : 'Administrator' },
+  ]
   const [saved, setSaved] = useState('')
 
-  const errors = {
-    fullName: fullName.trim().length < 2
-      ? (uk ? 'Введіть щонайменше 2 символи.' : 'Enter at least 2 characters.')
-      : undefined,
-    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
-      ? (uk ? 'Введіть коректний email.' : 'Enter a valid email address.')
-      : undefined,
-    accepted: !accepted
-      ? (uk ? 'Прийміть умови, щоб продовжити.' : 'Accept the terms to continue.')
-      : undefined,
-  }
-
-  const showNameError = (submittedOnce || touched.fullName) ? errors.fullName : undefined
-  const showEmailError = (submittedOnce || touched.email) ? errors.email : undefined
-  const showTermsError = (submittedOnce || touched.accepted) ? errors.accepted : undefined
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setSubmittedOnce(true)
-    setTouched({ fullName: true, email: true, accepted: true })
-    if (errors.fullName || errors.email || errors.accepted) {
-      setSaved('')
-      return
-    }
-    setSaved(
-      uk
-        ? `Збережено: ${fullName.trim()} (${email.trim()}, ${role})`
-        : `Saved: ${fullName.trim()} (${email.trim()}, ${role})`,
-    )
-  }
-
-  function handleReset() {
-    setFullName('')
-    setEmail('')
-    setRole('student')
-    setAccepted(false)
-    setSubmittedOnce(false)
-    setTouched({ fullName: false, email: false, accepted: false })
-    setSaved('')
-  }
+  const form = useForm({
+    defaultValues: { fullName: '', email: '', role: 'student', accepted: false },
+    validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
+    validators: { onDynamic: schema },
+    onSubmit: ({ value }) => setSaved(`${uk ? 'Збережено' : 'Saved'}: ${value.fullName} (${value.email}, ${value.role})`),
+  })
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault()
+        setSaved('')
+        void form.handleSubmit()
+      }}
+    >
       <Card>
         <CardHeader>
-          <strong>
-            {uk
-              ? 'Життєвий цикл TanStack Form v1 (revalidateLogic: submit -> change)'
-              : 'TanStack Form v1 Lifecycle (revalidateLogic: submit -> change)'}
-          </strong>
+          <strong>TanStack Form + Zod</strong>
         </CardHeader>
         <CardBody>
           <div style={{ display: 'grid', gap: '0.875rem' }}>
-            <Input
-              name="tsFullName"
-              label={uk ? 'Повне імʼя' : 'Full name'}
-              placeholder={uk ? 'Олена Коваль' : 'Olena Koval'}
-              value={fullName}
-              onBlur={() => setTouched((prev) => ({ ...prev, fullName: true }))}
-              onValueChange={setFullName}
-              validationState={showNameError ? 'invalid' : undefined}
-              errorMessage={showNameError}
-              required
-            />
-            <Input
-              name="tsEmail"
-              type="email"
-              label="Email"
-              placeholder="olena@example.ua"
-              value={email}
-              onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-              onValueChange={setEmail}
-              validationState={showEmailError ? 'invalid' : undefined}
-              errorMessage={showEmailError}
-              required
-            />
-            <Select
-              name="tsRole"
-              label={uk ? 'Роль' : 'Role'}
-              options={roles}
-              value={role}
-              onSelectionChange={(value) => setRole(value)}
-              required
-            />
-            <Checkbox
-              name="tsAccepted"
-              checked={accepted}
-              onValueChange={(next) => {
-                setAccepted(next)
-                setTouched((prev) => ({ ...prev, accepted: true }))
-              }}
-              required
-            >
-              {uk ? 'Погоджуюсь з умовами облікового запису' : 'I accept the account terms'}
-            </Checkbox>
-            {showTermsError ? <Alert color="danger" title={showTermsError} /> : null}
+            <form.Field name="fullName">
+              {field => (
+                <Input
+                  name={field.name}
+                  label={uk ? 'Повне імʼя' : 'Full name'}
+                  placeholder={uk ? 'Олена Коваль' : 'Olena Koval'}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onValueChange={field.handleChange}
+                  errorMessage={field.state.meta.errors[0]?.message}
+                  required
+                />
+              )}
+            </form.Field>
+            <form.Field name="email">
+              {field => (
+                <Input
+                  name={field.name}
+                  type="email"
+                  label={uk ? 'Електронна пошта' : 'Email'}
+                  placeholder="olena@example.ua"
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onValueChange={field.handleChange}
+                  errorMessage={field.state.meta.errors[0]?.message}
+                  required
+                />
+              )}
+            </form.Field>
+            <form.Field name="role">
+              {field => (
+                <Select
+                  name={field.name}
+                  label={uk ? 'Роль' : 'Role'}
+                  options={roles}
+                  value={field.state.value}
+                  onSelectionChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            <form.Field name="accepted">
+              {field => (
+                <>
+                  <Checkbox name={field.name} checked={field.state.value} onValueChange={field.handleChange} required>
+                    {uk ? 'Погоджуюся з умовами' : 'I accept the account terms'}
+                  </Checkbox>
+                  {field.state.meta.errors[0] ? <Alert color="danger" title={field.state.meta.errors[0].message} /> : null}
+                </>
+              )}
+            </form.Field>
             {saved ? <Alert color="success" title={saved} /> : null}
           </div>
         </CardBody>
@@ -283,7 +254,14 @@ function TanStackFormDemo() {
             <Button type="submit" color="primary">
               {uk ? 'Зберегти' : 'Save account'}
             </Button>
-            <Button type="button" variant="bordered" onClick={handleReset}>
+            <Button
+              type="button"
+              variant="bordered"
+              onClick={() => {
+                form.reset()
+                setSaved('')
+              }}
+            >
               {uk ? 'Скинути' : 'Reset'}
             </Button>
           </div>

@@ -1,5 +1,6 @@
 import '@angular/compiler'
-import { createComponent, provideZonelessChangeDetection, signal } from '@angular/core'
+import { createComponent, effect, provideZonelessChangeDetection, runInInjectionContext, signal } from '@angular/core'
+import { email, form as createForm, minLength, required, submit } from '@angular/forms/signals'
 import { createApplication } from '@angular/platform-browser'
 import type { SelectOption } from '@umstack/core'
 import { UmAlert } from '@umstack/angular/alert'
@@ -40,11 +41,21 @@ export async function mountAngularSignalFormsDemo(container: HTMLElement): Promi
     return { ref, host }
   }
 
-  const fullName = signal('')
-  const email = signal('')
-  const department = signal('cs')
-  const accepted = signal(false)
-  const touched = signal(false)
+  // The first slot of a button is its spinner, and of a checkbox its icon. The text is the second.
+  const label = (text: string): Node[][] => [[], [document.createTextNode(text)]]
+
+  const empty = { fullName: '', email: '', department: 'cs', accepted: false }
+  const model = signal(empty)
+  const saved = signal('')
+  const registration = runInInjectionContext(app.injector, () => createForm(model, (path) => {
+    required(path.fullName, { message: uk ? 'Введіть повне імʼя.' : 'Enter your full name.' })
+    minLength(path.fullName, 2, { message: uk ? 'Введіть щонайменше 2 символи.' : 'Enter at least 2 characters.' })
+    required(path.email, { message: uk ? 'Введіть електронну адресу.' : 'Enter your email address.' })
+    email(path.email, { message: uk ? 'Введіть правильну адресу.' : 'Enter a valid email address.' })
+    required(path.accepted, { message: uk ? 'Погодьтеся з правилами, щоб продовжити.' : 'Accept the policy to continue.' })
+  }))
+  const errorOf = (field: typeof registration.fullName | typeof registration.email | typeof registration.accepted) =>
+    field().touched() ? field().errors()[0]?.message : undefined
 
   const departments: SelectOption[] = uk
     ? [
@@ -62,78 +73,50 @@ export async function mountAngularSignalFormsDemo(container: HTMLElement): Promi
     name: 'ngSignalName',
     label: uk ? 'Повне імʼя' : 'Full name',
     placeholder: uk ? 'Олена Коваль' : 'Olena Koval',
-    value: fullName(),
+    value: empty.fullName,
     required: true,
   })
   const emailField = mount(UmInput, {
     name: 'ngSignalEmail',
     type: 'email',
-    label: 'Email',
+    label: uk ? 'Електронна пошта' : 'Email',
     placeholder: 'olena@example.ua',
-    value: email(),
+    value: empty.email,
     required: true,
   })
   const deptField = mount(UmSelect, {
     name: 'ngSignalDept',
     label: uk ? 'Кафедра' : 'Department',
     options: departments,
-    value: department(),
+    value: empty.department,
   })
   const termsField = mount(
     UmCheckbox,
-    { name: 'ngSignalTerms', checked: accepted(), required: true },
-    [[document.createTextNode(uk ? 'Погоджуюсь із політикою реєстрації' : 'I accept the registration policy')]],
+    { name: 'ngSignalTerms', checked: empty.accepted, required: true },
+    label(uk ? 'Погоджуюсь із політикою реєстрації' : 'I accept the registration policy'),
   )
 
-  const statusHost = document.createElement('div')
-  let activeAlert: { destroy(): void } | undefined
+  const termsError = mount(UmAlert, { color: 'danger' })
+  const savedAlert = mount(UmAlert, { color: 'success' })
 
-  const syncErrors = () => {
-    const isTouched = touched()
-    const nameErr = isTouched && fullName().trim().length < 2
-      ? (uk ? 'Введіть щонайменше 2 символи.' : 'Enter at least 2 characters.')
-      : undefined
-    const emailErr = isTouched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email().trim())
-      ? (uk ? 'Введіть коректний email.' : 'Enter a valid email address.')
-      : undefined
-    nameField.ref.setInput('value', fullName())
-    nameField.ref.setInput('errorMessage', nameErr)
-    emailField.ref.setInput('value', email())
-    emailField.ref.setInput('errorMessage', emailErr)
-    deptField.ref.setInput('value', department())
-    termsField.ref.setInput('checked', accepted())
-    return {
-      nameErr,
-      emailErr,
-      termsErr: isTouched && !accepted()
-        ? (uk ? 'Прийміть політику реєстрації.' : 'Accept the registration policy to continue.')
-        : undefined,
-    }
-  }
+  effect(() => {
+    nameField.ref.setInput('value', registration.fullName().value())
+    nameField.ref.setInput('errorMessage', errorOf(registration.fullName))
+    emailField.ref.setInput('value', registration.email().value())
+    emailField.ref.setInput('errorMessage', errorOf(registration.email))
+    deptField.ref.setInput('value', registration.department().value())
+    termsField.ref.setInput('checked', registration.accepted().value())
+    const terms = errorOf(registration.accepted)
+    termsError.host.hidden = !terms
+    termsError.ref.setInput('title', terms)
+    savedAlert.host.hidden = !saved()
+    savedAlert.ref.setInput('title', saved())
+  }, { injector: app.injector })
 
-  const showAlert = (color: 'success' | 'danger', title: string) => {
-    activeAlert?.destroy()
-    statusHost.replaceChildren()
-    const alert = mount(UmAlert, { color, title })
-    activeAlert = alert.ref
-    statusHost.append(alert.host)
-  }
-
-  nameField.ref.instance.valueChange.subscribe((value: string) => {
-    fullName.set(value)
-    if (touched()) syncErrors()
-  })
-  emailField.ref.instance.valueChange.subscribe((value: string) => {
-    email.set(value)
-    if (touched()) syncErrors()
-  })
-  deptField.ref.instance.selectionChange.subscribe((detail: { value: string }) => {
-    department.set(detail.value)
-  })
-  termsField.ref.instance.checkedChange.subscribe((value: boolean) => {
-    accepted.set(value)
-    if (touched()) syncErrors()
-  })
+  nameField.ref.instance.valueChange.subscribe(value => registration.fullName().value.set(value))
+  emailField.ref.instance.valueChange.subscribe(value => registration.email().value.set(value))
+  deptField.ref.instance.selectionChange.subscribe(({ value }) => registration.department().value.set(value))
+  termsField.ref.instance.checkedChange.subscribe(value => registration.accepted().value.set(value))
 
   const actions = document.createElement('div')
   actions.style.display = 'flex'
@@ -141,43 +124,29 @@ export async function mountAngularSignalFormsDemo(container: HTMLElement): Promi
   const submitBtn = mount(
     UmButton,
     { type: 'submit', color: 'primary' },
-    [[document.createTextNode(uk ? 'Надіслати (Angular 22)' : 'Submit (Angular 22)')]],
+    label(uk ? 'Надіслати' : 'Submit'),
   )
   const resetBtn = mount(
     UmButton,
     { type: 'button', variant: 'bordered' },
-    [[document.createTextNode(uk ? 'Скинути' : 'Reset')]],
+    label(uk ? 'Скинути' : 'Reset'),
   )
   resetBtn.host.addEventListener('click', () => {
-    fullName.set('')
-    email.set('')
-    department.set('cs')
-    accepted.set(false)
-    touched.set(false)
-    activeAlert?.destroy()
-    activeAlert = undefined
-    statusHost.replaceChildren()
-    syncErrors()
+    registration().reset(empty)
+    saved.set('')
   })
   actions.append(submitBtn.host, resetBtn.host)
 
   form.addEventListener('submit', (event) => {
     event.preventDefault()
-    touched.set(true)
-    const { nameErr, emailErr, termsErr } = syncErrors()
-    if (nameErr || emailErr || termsErr) {
-      showAlert('danger', termsErr ?? nameErr ?? emailErr ?? '')
-      return
-    }
-    showAlert(
-      'success',
-      uk
-        ? `Збережено через Angular 22 signals: ${fullName().trim()} (${email().trim()}, ${department()})`
-        : `Saved via Angular 22 signals: ${fullName().trim()} (${email().trim()}, ${department()})`,
-    )
+    saved.set('')
+    void submit(registration, async (field) => {
+      const { fullName, email, department } = field().value()
+      saved.set(`${uk ? 'Збережено' : 'Saved'}: ${fullName} (${email}, ${department})`)
+    })
   })
 
-  form.append(nameField.host, emailField.host, deptField.host, termsField.host, statusHost, actions)
+  form.append(nameField.host, emailField.host, deptField.host, termsField.host, termsError.host, savedAlert.host, actions)
   container.append(form)
 
   return () => {

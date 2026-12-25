@@ -11,6 +11,8 @@
       "entry": [
         ".claude/hooks/*.mjs",
         "scripts/*.mjs",
+        // scripts/tests/server-components.test.mjs starts it in a process of its own.
+        "scripts/tests/support/render-server-components.mjs",
         "scripts/bench/*.{mjs,bench.tsx}",
         "scripts/bench/vitest.config.ts",
         // An entry, not a Playwright config: it refuses to load outside its container.

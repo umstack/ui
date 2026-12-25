@@ -280,8 +280,8 @@ export function astroGuidePreview(container: HTMLElement): () => void {
     el('div', { className: 'card-header' }, el('strong', null, uk ? 'Astro 7 статичний HTML + <um-alert>' : 'Astro 7 Static HTML + <um-alert>')),
     el('div', { className: 'card-body', style: 'display: grid; gap: 0.75rem;' },
       el('p', { style: 'margin: 0;' }, uk
-        ? 'Верхня секція не завантажує фреймворк, а нижній React-острів гідратується через client:visible.'
-        : 'This static shell ships zero framework JS; the React island below hydrates on demand with client:visible.'),
+        ? 'Ця картка не потребує коду фреймворку. В Astro форма React нижче завантажується, коли потрапляє в поле зору.'
+        : 'This card needs no framework code. In Astro, the React form below loads when it scrolls into view.'),
       el('um-alert', {
         color: 'primary',
         title: uk ? 'Вебкомпонент um-alert працює напряму в розмітці .astro' : 'Zero-framework um-alert rendered directly in .astro markup',
@@ -321,8 +321,9 @@ export function cdnStandalonePreview(container: HTMLElement): () => void {
   const updateSnippet = () => {
     const nonce = withNonce ? ' nonce="your-csp-nonce"' : ''
     snippetCode.textContent =
-      `<!-- Local build: packages/web/dist/umstack.cdn.js (publish requires owner approval) -->\n` +
-      `<script defer${nonce} src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"></script>`
+      `<script defer${nonce}\n` +
+      `  src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"\n` +
+      `  integrity="sha384-…" crossorigin="anonymous"></script>`
   }
   nonceToggle.addEventListener('um-value-change', (event) => {
     withNonce = Boolean((event as CustomEvent<{ checked: boolean }>).detail.checked)
