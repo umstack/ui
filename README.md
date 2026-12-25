@@ -134,6 +134,9 @@ supported. Customize the `--um-*` properties consumed by your components. See
 CSS imports, cascade layers, and token overrides, and
 [style provenance](docs/umsystem-style-provenance.md) for attribution.
 
+Designers can import the default theme as Figma variables with light and dark
+modes. See the [Figma import guide](docs/figma/README.md).
+
 ## CLI templates
 
 The CLI copies two Remix starter templates, `counter` and `toggle`. It is not an

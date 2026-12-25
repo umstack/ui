@@ -7,6 +7,7 @@ Read [repository instructions](../AGENTS.md) first. Files under `docs/` fall int
 - `components/<slug>/AGENTS.md`: **generated** by `scripts/generate-component-guides.mjs`. Never edit directly; update `scripts/component-examples/` and run `pnpm docs:components`.
 - `components/<topic>.md` (`native-html.md`, `accessibility.md`, `dialogs.md`, `checkbox-group.md`, `pagination.md`, `collections.md`, etc.): hand-authored interaction contracts bundled into `@umstack/mcp` as guides.
 - `decisions/YYYY-MM-DD-<slug>.md`: append-only architectural decision records. Copy a recent record (e.g., `decisions/2026-12-02-verify-package-entry-files.md`) using `Decision`, `Reasoning and boundaries`, and `Verification` sections.
+- `figma/`: `light.tokens.json`, `dark.tokens.json` and `not-exported.md` are **generated** from the core CSS by `pnpm tokens:figma`; `README.md` is the hand-authored import guide.
 - `domain-logic/`: cross-subsystem reference atlas (`domain-logic/README.md` indexes all domain sheets and invariants).
 - Top-level reference docs:
   - `onboarding.md`: fresh-checkout walkthrough.

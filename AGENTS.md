@@ -60,6 +60,7 @@ pnpm build                    # Recursive package builds, then scripts/check-pac
 pnpm typecheck                # Builds core first, then runs package typecheck scripts
 pnpm test                     # Runs test scripts across all workspace packages
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
+pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 
