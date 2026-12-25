@@ -32,7 +32,6 @@ export class UmBreadcrumbs extends HTMLElement {
 
   private _buildDom() {
     const nav = document.createElement('nav')
-    nav.setAttribute('aria-label', 'Breadcrumb')
 
     const ol = document.createElement('ol')
     ol.className = 'breadcrumbs'

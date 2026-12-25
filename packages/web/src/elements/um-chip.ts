@@ -56,7 +56,6 @@ export class UmChip extends HTMLElement {
     const closeBtn = document.createElement('button')
     closeBtn.type = 'button'
     closeBtn.className = 'chip-close'
-    closeBtn.setAttribute('aria-label', 'Close')
     closeBtn.appendChild(createXIcon())
 
     closeBtn.addEventListener('click', () => {

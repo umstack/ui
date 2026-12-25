@@ -66,7 +66,6 @@ export class UmAlert extends HTMLElement {
     const closeBtn = document.createElement('button')
     closeBtn.type = 'button'
     closeBtn.className = 'alert-close'
-    closeBtn.setAttribute('aria-label', 'Dismiss')
     closeBtn.appendChild(createXIcon())
 
     closeBtn.addEventListener('click', () => {
