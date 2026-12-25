@@ -115,6 +115,7 @@
       "name": "Accordion",
       "category": "Navigation",
       "description": "Native expandable sections with progressive open/close motion, reduced-motion support, and an animation opt-out.",
+      "descriptionUk": "Нативні розгортні розділи з плавним відкриттям і закриттям у сумісних браузерах, підтримкою зменшеного руху та можливістю вимкнути анімацію.",
       "frameworks": {
         "web": {
           "exportName": "UmAccordion",
@@ -339,6 +340,7 @@
       "name": "Alert",
       "category": "Feedback",
       "description": "Contextual message for success, warning, error, or info.",
+      "descriptionUk": "Контекстне повідомлення про успіх, попередження, помилку або інформацію.",
       "frameworks": {
         "web": {
           "exportName": "UmAlert",
@@ -457,6 +459,7 @@
       "name": "AlertDialog",
       "category": "Overlay",
       "description": "A modal confirmation with explicit actions and configurable dismissal.",
+      "descriptionUk": "Модальне підтвердження з явними діями й налаштуванням закриття.",
       "frameworks": {
         "web": {
           "exportName": "UmAlertDialog",
@@ -986,6 +989,7 @@
       "name": "AspectRatio",
       "category": "Layout",
       "description": "Constrains children to a specific aspect ratio.",
+      "descriptionUk": "Обмежує дочірні елементи заданим співвідношенням сторін.",
       "frameworks": {
         "web": {
           "exportName": "UmAspectRatio",
@@ -1066,6 +1070,7 @@
       "name": "Autocomplete",
       "category": "Forms",
       "description": "Searchable single selection with sections, async results, and virtualized suggestions.",
+      "descriptionUk": "Одиничний вибір із пошуком, розділами, асинхронними результатами й віртуалізованими підказками.",
       "frameworks": {
         "web": {
           "exportName": "UmAutocomplete",
@@ -1356,6 +1361,7 @@
       "name": "Avatar",
       "category": "Data Display",
       "description": "User avatar with image recovery, Unicode initials, and custom fallback content.",
+      "descriptionUk": "Аватар користувача з відновленням зображення, ініціалами Unicode та власним резервним вмістом.",
       "frameworks": {
         "web": {
           "exportName": "UmAvatar",
@@ -1581,6 +1587,7 @@
       "name": "Badge",
       "category": "Data Display",
       "description": "Small status indicator for counts or labels.",
+      "descriptionUk": "Малий індикатор стану для лічильників або міток.",
       "frameworks": {
         "web": {
           "exportName": "UmBadge",
@@ -1720,6 +1727,7 @@
       "name": "Banner",
       "category": "Feedback",
       "description": "Full-width static announcement or status bar with optional actions and dismissal.",
+      "descriptionUk": "Статична панель оголошень або статусу на всю ширину з необов’язковими діями та приховуванням.",
       "frameworks": {
         "web": {
           "exportName": "UmBanner",
@@ -1838,6 +1846,7 @@
       "name": "BarChart",
       "category": "Data Display",
       "description": "Grouped columns that compare series per category, including negative values.",
+      "descriptionUk": "Згруповані стовпці для порівняння рядів за категоріями, зокрема з від’ємними значеннями.",
       "frameworks": {
         "web": {
           "exportName": "UmBarChart",
@@ -2173,6 +2182,7 @@
       "name": "Button",
       "category": "Actions",
       "description": "Primary action trigger with multiple variants, colors, sizes, and wrapping labels for narrow containers.",
+      "descriptionUk": "Кнопка основної дії з варіантами оформлення, кольорами, розмірами й перенесенням тексту у вузьких контейнерах.",
       "frameworks": {
         "web": {
           "exportName": "UmButton",
@@ -2410,6 +2420,7 @@
       "name": "ButtonGroup",
       "category": "Actions",
       "description": "Groups related buttons with shared styling and spacing.",
+      "descriptionUk": "Групує пов’язані кнопки зі спільним оформленням та відступами.",
       "frameworks": {
         "web": {
           "exportName": "UmButtonGroup",
@@ -2534,6 +2545,7 @@
       "name": "Calendar",
       "category": "Forms",
       "description": "Locale-aware date grid with keyboard navigation, multiple months, and unavailable dates.",
+      "descriptionUk": "Локалізована сітка дат із клавіатурною навігацією, кількома місяцями та недоступними датами.",
       "frameworks": {
         "web": {
           "exportName": "UmCalendar",
@@ -2769,6 +2781,7 @@
       "name": "CalendarHeatmap",
       "category": "Data Display",
       "description": "Days of a calendar year or another period colored by value, read by day, week, or month from the keyboard.",
+      "descriptionUk": "Дні календарного року чи іншого періоду, зафарбовані за значенням, із читанням по днях, тижнях або місяцях із клавіатури.",
       "frameworks": {
         "web": {
           "exportName": "UmCalendarHeatmap",
@@ -2939,6 +2952,7 @@
       "name": "Card",
       "category": "Data Display",
       "description": "Versatile content container with header, body, and footer sections.",
+      "descriptionUk": "Універсальний контейнер вмісту з розділами заголовка, основи й підвалу.",
       "frameworks": {
         "web": {
           "exportName": "UmCard",
@@ -3263,6 +3277,7 @@
       "name": "Carousel",
       "category": "Data Display",
       "description": "Accessible slides on native scroll snapping, with buttons, indicators, several slides per view, and optional rotation.",
+      "descriptionUk": "Доступні слайди на нативному прокручуванні з прив’язкою: кнопки, індикатори, кілька слайдів одночасно та необов’язкове автоматичне прокручування.",
       "frameworks": {
         "web": {
           "exportName": "UmCarousel",
@@ -3532,6 +3547,7 @@
       "name": "ChatMessage",
       "category": "Data Display",
       "description": "Chat messages with status, actions, and sources, in a list that follows new text, keeps the reader's place, and announces a streamed answer once.",
+      "descriptionUk": "Повідомлення чату зі станом, діями та джерелами у списку, який стежить за новим текстом, зберігає місце читача й один раз оголошує потокову відповідь.",
       "frameworks": {
         "web": {
           "exportName": "UmChatMessage",
@@ -3808,6 +3824,7 @@
       "name": "Checkbox",
       "category": "Forms",
       "description": "Boolean checkbox with indeterminate state support.",
+      "descriptionUk": "Булевий прапорець із підтримкою невизначеного стану.",
       "frameworks": {
         "web": {
           "exportName": "UmCheckbox",
@@ -3996,6 +4013,7 @@
       "name": "CheckboxGroup",
       "category": "Forms",
       "description": "Multiple checkbox selection with shared labels, validation, and native form support.",
+      "descriptionUk": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
       "frameworks": {
         "web": {
           "exportName": "UmCheckboxGroup",
@@ -4213,6 +4231,7 @@
       "name": "Chip",
       "category": "Data Display",
       "description": "Compact element for tags, labels, and status indicators.",
+      "descriptionUk": "Компактний елемент для тегів, міток та індикаторів стану.",
       "frameworks": {
         "web": {
           "exportName": "UmChip",
@@ -4341,6 +4360,7 @@
       "name": "Code",
       "category": "Data Display",
       "description": "Inline code display with semantic color coding.",
+      "descriptionUk": "Вбудоване відображення коду із семантичними кольорами.",
       "frameworks": {
         "web": {
           "exportName": "UmCode",
@@ -4432,6 +4452,7 @@
       "name": "ColorPicker",
       "category": "Forms",
       "description": "Color field with the native browser picker, typed values, swatches, and optional opacity.",
+      "descriptionUk": "Поле кольору з вбудованим засобом вибору браузера, введенням значень, зразками й необов’язковою непрозорістю.",
       "frameworks": {
         "web": {
           "exportName": "UmColorPicker",
@@ -4651,6 +4672,7 @@
       "name": "CommandPalette",
       "category": "Overlay",
       "description": "Searchable list of application commands in a dialog, with sections, shortcut hints, and async results.",
+      "descriptionUk": "Список команд застосунку з пошуком у діалозі: розділи, підказки комбінацій клавіш і асинхронні результати.",
       "frameworks": {
         "web": {
           "exportName": "UmCommandPalette",
@@ -4854,6 +4876,7 @@
       "name": "Container",
       "category": "Layout",
       "description": "Centered content container with max-width constraints.",
+      "descriptionUk": "Центрований контейнер вмісту з обмеженням максимальної ширини.",
       "frameworks": {
         "web": {
           "exportName": "UmContainer",
@@ -4941,6 +4964,7 @@
       "name": "CopyButton",
       "category": "Actions",
       "description": "Copies text with pending, success, and error feedback using the UMSystem button styles. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Копіює текст зі станами очікування, успіху й помилки в оформленні кнопок UMSystem. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmCopyButton",
@@ -5121,6 +5145,7 @@
       "name": "DateInput",
       "category": "Forms",
       "description": "Segmented date and time entry with native form validation and localized fields.",
+      "descriptionUk": "Сегментоване введення дати й часу з нативною перевіркою форми та локалізованими полями.",
       "frameworks": {
         "web": {
           "exportName": "UmDateInput",
@@ -5421,6 +5446,7 @@
       "name": "DatePicker",
       "category": "Forms",
       "description": "Editable date and time input with a keyboard-accessible calendar popup.",
+      "descriptionUk": "Редаговане поле дати й часу зі спливним календарем, доступним із клавіатури.",
       "frameworks": {
         "web": {
           "exportName": "UmDatePicker",
@@ -5670,6 +5696,7 @@
       "name": "DiffViewer",
       "category": "Data Display",
       "description": "Compares two texts side by side or in one column, marks changed words, folds unchanged lines, and moves between changes.",
+      "descriptionUk": "Порівнює два тексти поруч або в одній колонці, позначає змінені слова, згортає незмінені рядки та переходить між змінами.",
       "frameworks": {
         "web": {
           "exportName": "UmDiffViewer",
@@ -5826,6 +5853,7 @@
       "name": "Divider",
       "category": "Layout",
       "description": "Horizontal or vertical divider line.",
+      "descriptionUk": "Горизонтальна або вертикальна лінія-роздільник.",
       "frameworks": {
         "web": {
           "exportName": "UmDivider",
@@ -5904,6 +5932,7 @@
       "name": "DonutChart",
       "category": "Data Display",
       "description": "Shares of a total with a value legend and a data table.",
+      "descriptionUk": "Частки від загальної суми з легендою значень і таблицею даних.",
       "frameworks": {
         "web": {
           "exportName": "UmDonutChart",
@@ -6032,6 +6061,7 @@
       "name": "Drawer",
       "category": "Overlay",
       "description": "Modal panel that slides in from a screen edge.",
+      "descriptionUk": "Модальна панель, що висувається від краю екрана.",
       "frameworks": {
         "web": {
           "exportName": "UmDrawer",
@@ -6415,6 +6445,7 @@
       "name": "Dropdown",
       "category": "Overlay",
       "description": "Dropdown menu triggered by a button click.",
+      "descriptionUk": "Розкривне меню, яке відкривається кнопкою.",
       "frameworks": {
         "web": {
           "exportName": "UmDropdown",
@@ -6627,6 +6658,7 @@
       "name": "EmptyState",
       "category": "Feedback",
       "description": "UMSystem empty collection message with framed and unframed layouts and optional actions. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Повідомлення UMSystem про порожню колекцію з рамкою або без неї та необов’язковими діями. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmEmptyState",
@@ -6756,6 +6788,7 @@
       "name": "FeatureHint",
       "category": "Overlay",
       "description": "One small hint about a page element. It never moves focus or scrolls the page.",
+      "descriptionUk": "Одна невелика підказка про елемент сторінки. Вона не переміщує фокус і не прокручує сторінку.",
       "frameworks": {
         "web": {
           "exportName": "UmFeatureHint",
@@ -6890,6 +6923,7 @@
       "name": "FileViewer",
       "category": "Data Display",
       "description": "Shows a PDF, an image, or plain text from a URL or a File, with zoom, rotation, download, and moving between files.",
+      "descriptionUk": "Показує PDF, зображення або звичайний текст з URL чи File, з масштабуванням, повертанням, завантаженням і переходом між файлами.",
       "frameworks": {
         "web": {
           "exportName": "UmFileViewer",
@@ -7040,6 +7074,7 @@
       "name": "FloatingAction",
       "category": "Actions",
       "description": "Fixed-position action button for primary app actions.",
+      "descriptionUk": "Кнопка з фіксованим розташуванням для основних дій застосунку.",
       "frameworks": {
         "web": {
           "exportName": "UmFloatingAction",
@@ -7165,6 +7200,7 @@
       "name": "Form",
       "category": "Forms",
       "description": "Native form submission, reset, and constraint validation. Remix also supports frame navigation.",
+      "descriptionUk": "Нативне надсилання форми, скидання та перевірка обмежень. Remix також підтримує навігацію фреймами.",
       "frameworks": {
         "web": {
           "exportName": "UmForm",
@@ -7300,6 +7336,7 @@
       "name": "Grid",
       "category": "Layout",
       "description": "CSS grid layout with responsive column control.",
+      "descriptionUk": "CSS-сітка з адаптивним керуванням колонками.",
       "frameworks": {
         "web": {
           "exportName": "UmGrid",
@@ -7394,6 +7431,7 @@
       "name": "Heatmap",
       "category": "Data Display",
       "description": "Rows by columns colored by value, such as timetable load, with a legend and arrow keys to read cells.",
+      "descriptionUk": "Рядки та стовпці, зафарбовані за значенням, наприклад завантаженість розкладу, з легендою та читанням клітинок стрілками.",
       "frameworks": {
         "web": {
           "exportName": "UmHeatmap",
@@ -7550,6 +7588,7 @@
       "name": "Image",
       "category": "Data Display",
       "description": "Image display with loading states and fallback support.",
+      "descriptionUk": "Відображення зображення зі станами завантаження та резервним вмістом.",
       "frameworks": {
         "web": {
           "exportName": "UmImage",
@@ -7670,6 +7709,7 @@
       "name": "Input",
       "category": "Forms",
       "description": "Single-line text input with label, validation, clearable, and error states.",
+      "descriptionUk": "Однорядкове текстове поле з назвою, перевіркою, очищенням та станами помилки.",
       "frameworks": {
         "web": {
           "exportName": "UmInput",
@@ -7946,6 +7986,7 @@
       "name": "InputOtp",
       "category": "Forms",
       "description": "One-time password input with individual digit cells.",
+      "descriptionUk": "Поле одноразового пароля з окремими комірками цифр.",
       "frameworks": {
         "web": {
           "exportName": "UmInputOtp",
@@ -8080,6 +8121,7 @@
       "name": "Kanban",
       "category": "Data Display",
       "description": "Board of columns and cards that move by pointer, touch, keyboard, or menu, with limits and spoken updates.",
+      "descriptionUk": "Дошка з колонок і карток, які переміщуються вказівником, дотиком, клавіатурою або через меню, з лімітами та озвученими повідомленнями.",
       "frameworks": {
         "web": {
           "exportName": "UmKanban",
@@ -8214,6 +8256,7 @@
       "name": "Kbd",
       "category": "Data Display",
       "description": "Keyboard key display for shortcuts and key combinations.",
+      "descriptionUk": "Відображення клавіш для скорочень і комбінацій.",
       "frameworks": {
         "web": {
           "exportName": "UmKbd",
@@ -8298,6 +8341,7 @@
       "name": "KeyValue",
       "category": "Data Display",
       "description": "Key-value pair display for metadata and details.",
+      "descriptionUk": "Відображення пар ключ–значення для метаданих і деталей.",
       "frameworks": {
         "web": {
           "exportName": "UmKeyValue",
@@ -8463,6 +8507,7 @@
       "name": "LineChart",
       "category": "Data Display",
       "description": "Lines that show change over ordered categories, with keyboard access to values and a data table.",
+      "descriptionUk": "Лінії, що показують зміни за впорядкованими категоріями, з доступом до значень із клавіатури та таблицею даних.",
       "frameworks": {
         "web": {
           "exportName": "UmLineChart",
@@ -8598,6 +8643,7 @@
       "name": "Link",
       "category": "Navigation",
       "description": "Styled anchor link with color, underline, and external support.",
+      "descriptionUk": "Оформлене посилання з кольором, підкресленням і підтримкою зовнішніх адрес.",
       "frameworks": {
         "web": {
           "exportName": "UmLink",
@@ -9140,6 +9186,7 @@
       "name": "MaskedInput",
       "category": "Forms",
       "description": "Input mask for codes, tax numbers (ЄДРПОУ, РНОКПП), IBAN, and dates, with the shown and the raw value.",
+      "descriptionUk": "Маска введення для кодів, податкових номерів (ЄДРПОУ, РНОКПП), IBAN і дат, що дає показане й сире значення.",
       "frameworks": {
         "web": {
           "exportName": "UmMaskedInput",
@@ -9379,6 +9426,7 @@
       "name": "Menu",
       "category": "Navigation",
       "description": "Keyboard-accessible actions, radio choices, and checkbox choices with named sections.",
+      "descriptionUk": "Доступні з клавіатури дії, радіоваріанти та прапорці з іменованими розділами.",
       "frameworks": {
         "web": {
           "exportName": "UmMenu",
@@ -9827,6 +9875,7 @@
       "name": "Modal",
       "category": "Overlay",
       "description": "Native modal dialog with controlled state, accessible labels, dismissal policies, and focus restoration.",
+      "descriptionUk": "Нативний модальний діалог із керованим станом, доступними назвами, політиками закриття й відновленням фокуса.",
       "frameworks": {
         "web": {
           "exportName": "UmModal",
@@ -10236,6 +10285,7 @@
       "name": "MoneyField",
       "category": "Forms",
       "description": "Exact amount with a fixed or selectable currency, written the way the reader's language writes it.",
+      "descriptionUk": "Точна сума з фіксованою валютою або валютою на вибір, записана за правилами мови читача.",
       "frameworks": {
         "web": {
           "exportName": "UmMoneyField",
@@ -10529,6 +10579,7 @@
       "name": "MultiAutocomplete",
       "category": "Forms",
       "description": "Search and select multiple values with removable tags and native form validation.",
+      "descriptionUk": "Пошук і вибір кількох значень із видалюваними тегами та нативною перевіркою форми.",
       "frameworks": {
         "web": {
           "exportName": "UmMultiAutocomplete",
@@ -10885,6 +10936,7 @@
       "name": "NavLink",
       "category": "Navigation",
       "description": "UMSystem sidebar link with an explicit active state, primary indicator, and hover animations. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Бічне посилання UMSystem із явним активним станом, основним індикатором і анімацією наведення. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmNavLink",
@@ -11037,6 +11089,7 @@
       "name": "Navbar",
       "category": "Navigation",
       "description": "Top navigation bar with brand, content, and responsive menu.",
+      "descriptionUk": "Верхня панель навігації з брендом, вмістом та адаптивним меню.",
       "frameworks": {
         "web": {
           "exportName": "UmNavbar",
@@ -11512,6 +11565,7 @@
       "name": "NumberInput",
       "category": "Forms",
       "description": "Numeric input with stepper buttons, min/max, and step control.",
+      "descriptionUk": "Числове поле з кнопками кроку, мінімумом, максимумом і налаштуванням кроку.",
       "frameworks": {
         "web": {
           "exportName": "UmNumberInput",
@@ -11754,6 +11808,7 @@
       "name": "Pagination",
       "category": "Navigation",
       "description": "Page navigation with keyboard controls, ellipsis jumps, and compact mode.",
+      "descriptionUk": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
       "frameworks": {
         "web": {
           "exportName": "UmPagination",
@@ -11954,6 +12009,7 @@
       "name": "PhoneField",
       "category": "Forms",
       "description": "Phone number with a searchable country list, formatting while typing, and one international value.",
+      "descriptionUk": "Номер телефону зі списком країн із пошуком, форматуванням під час введення та одним міжнародним значенням.",
       "frameworks": {
         "web": {
           "exportName": "UmPhoneField",
@@ -12198,6 +12254,7 @@
       "name": "Popover",
       "category": "Overlay",
       "description": "Floating content panel anchored to a trigger.",
+      "descriptionUk": "Плаваюча панель вмісту, прив’язана до тригера.",
       "frameworks": {
         "web": {
           "exportName": "UmPopover",
@@ -12342,6 +12399,7 @@
       "name": "ProductTour",
       "category": "Overlay",
       "description": "Guided tour with steps attached to page elements. The page behind stays usable.",
+      "descriptionUk": "Екскурсія сторінкою з кроками, прив’язаними до її елементів. Сторінка залишається доступною.",
       "frameworks": {
         "web": {
           "exportName": "UmProductTour",
@@ -12487,6 +12545,7 @@
       "name": "Progress",
       "category": "Feedback",
       "description": "Determinate or indeterminate progress indicator.",
+      "descriptionUk": "Індикатор визначеного або невизначеного поступу.",
       "frameworks": {
         "web": {
           "exportName": "UmProgress",
@@ -12635,6 +12694,7 @@
       "name": "ProgressCircle",
       "category": "Feedback",
       "description": "Circular progress indicator with customizable value and color.",
+      "descriptionUk": "Круговий індикатор поступу з налаштуванням значення й кольору.",
       "frameworks": {
         "web": {
           "exportName": "UmProgressCircle",
@@ -12768,6 +12828,7 @@
       "name": "Radio",
       "category": "Forms",
       "description": "Radio button group for single-option selection.",
+      "descriptionUk": "Група радіокнопок для вибору одного варіанта.",
       "frameworks": {
         "web": {
           "exportName": "UmRadio",
@@ -13141,6 +13202,7 @@
       "name": "SearchInput",
       "category": "Forms",
       "description": "UMSystem search field with immediate edits, debounced search, and a clear button. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Пошукове поле UMSystem із негайними змінами, відкладеним пошуком та кнопкою очищення. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmSearchInput",
@@ -13410,6 +13472,7 @@
       "name": "Select",
       "category": "Forms",
       "description": "Native single-choice select with platform keyboard, touch, validation, and form behavior.",
+      "descriptionUk": "Нативний список одиничного вибору з платформною клавіатурою, дотиками, перевіркою та поведінкою форми.",
       "frameworks": {
         "web": {
           "exportName": "UmSelect",
@@ -13617,6 +13680,7 @@
       "name": "SidebarNav",
       "category": "Navigation",
       "description": "Vertical sidebar navigation with nested groups.",
+      "descriptionUk": "Вертикальна бічна навігація з вкладеними групами.",
       "frameworks": {
         "web": {
           "exportName": "UmSidebarNav",
@@ -13791,6 +13855,7 @@
       "name": "SignaturePad",
       "category": "Forms",
       "description": "Signature field to draw with a mouse, finger, or pen, or to type a name. It produces a picture, not a qualified electronic signature.",
+      "descriptionUk": "Поле підпису: намалюйте мишею, пальцем чи пером або введіть ім’я. Результат — зображення, а не кваліфікований електронний підпис.",
       "frameworks": {
         "web": {
           "exportName": "UmSignaturePad",
@@ -13975,6 +14040,7 @@
       "name": "Skeleton",
       "category": "Feedback",
       "description": "Content placeholder with shimmer animation.",
+      "descriptionUk": "Заповнювач вмісту з анімацією мерехтіння.",
       "frameworks": {
         "web": {
           "exportName": "UmSkeleton",
@@ -14066,6 +14132,7 @@
       "name": "Slider",
       "category": "Forms",
       "description": "Range input with customizable track and thumb.",
+      "descriptionUk": "Поле діапазону з налаштовуваними доріжкою та повзунком.",
       "frameworks": {
         "web": {
           "exportName": "UmSlider",
@@ -14235,6 +14302,7 @@
       "name": "Snippet",
       "category": "Data Display",
       "description": "Code snippet with copy-to-clipboard functionality.",
+      "descriptionUk": "Фрагмент коду з копіюванням у буфер обміну.",
       "frameworks": {
         "web": {
           "exportName": "UmSnippet",
@@ -14353,6 +14421,7 @@
       "name": "Spacer",
       "category": "Layout",
       "description": "Flexible space filler for flex layouts.",
+      "descriptionUk": "Гнучкий заповнювач простору у flex-компонуванні.",
       "frameworks": {
         "web": {
           "exportName": "UmSpacer",
@@ -14438,6 +14507,7 @@
       "name": "Sparkline",
       "category": "Data Display",
       "description": "Word-sized line or bar trend for a table cell or stat card, with a spoken summary.",
+      "descriptionUk": "Мініатюрна лінія або стовпці з динамікою для клітинки таблиці чи картки показника, з озвучуваним підсумком.",
       "frameworks": {
         "web": {
           "exportName": "UmSparkline",
@@ -14581,6 +14651,7 @@
       "name": "Spinner",
       "category": "Feedback",
       "description": "Loading spinner with size and color options.",
+      "descriptionUk": "Індикатор завантаження з налаштуванням розміру й кольору.",
       "frameworks": {
         "web": {
           "exportName": "UmSpinner",
@@ -14680,6 +14751,7 @@
       "name": "Stack",
       "category": "Layout",
       "description": "Vertical or horizontal flex layout with gap control.",
+      "descriptionUk": "Вертикальне або горизонтальне flex-компонування з налаштуванням проміжків.",
       "frameworks": {
         "web": {
           "exportName": "UmStack",
@@ -14788,6 +14860,7 @@
       "name": "Stat",
       "category": "Data Display",
       "description": "UMSystem metric tile with semantic tones, rich content, and optional trend text. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Плитка показника UMSystem із семантичними кольорами, довільним вмістом і необов’язковим текстом тенденції. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmStat",
@@ -14927,6 +15000,7 @@
       "name": "Stepper",
       "category": "Navigation",
       "description": "UMSystem wizard navigation with current, completed, and error states and progress animations. Available in all seven adapters; use the framework selector below.",
+      "descriptionUk": "Покрокова навігація UMSystem зі станами поточного кроку, завершення, помилки й анімацією поступу. Доступний у всіх семи адаптерах; скористайтеся перемикачем фреймворку нижче.",
       "frameworks": {
         "web": {
           "exportName": "UmStepper",
@@ -15198,6 +15272,7 @@
       "name": "Switch",
       "category": "Forms",
       "description": "Toggle switch for binary settings.",
+      "descriptionUk": "Перемикач для двійкових налаштувань.",
       "frameworks": {
         "web": {
           "exportName": "UmSwitch",
@@ -15628,6 +15703,7 @@
       "name": "Table",
       "category": "Data Display",
       "description": "Data table with sorting, selection, and pagination.",
+      "descriptionUk": "Таблиця даних із сортуванням, вибором і пагінацією.",
       "frameworks": {
         "web": {
           "exportName": "UmTable",
@@ -16230,6 +16306,7 @@
       "name": "Tabs",
       "category": "Navigation",
       "description": "Tabbed navigation with content panels.",
+      "descriptionUk": "Навігація вкладками з панелями вмісту.",
       "frameworks": {
         "web": {
           "exportName": "UmTabs",
@@ -16357,6 +16434,7 @@
       "name": "Textarea",
       "category": "Forms",
       "description": "Multi-line text input with auto-resize support.",
+      "descriptionUk": "Багаторядкове текстове поле з автоматичною зміною висоти.",
       "frameworks": {
         "web": {
           "exportName": "UmTextarea",
@@ -16589,6 +16667,7 @@
       "name": "Timeline",
       "category": "Data Display",
       "description": "Vertical timeline of sequential events.",
+      "descriptionUk": "Вертикальна шкала послідовних подій.",
       "frameworks": {
         "web": {
           "exportName": "UmTimeline",
@@ -16779,6 +16858,7 @@
       "name": "Toast",
       "category": "Feedback",
       "description": "Temporary notification popup with auto-dismiss.",
+      "descriptionUk": "Тимчасове спливне сповіщення з автоматичним закриттям.",
       "frameworks": {
         "web": {
           "exportName": "UmToast",
@@ -17106,6 +17186,7 @@
       "name": "ToggleButton",
       "category": "Forms",
       "description": "Toggle button with selected/unselected state and group support.",
+      "descriptionUk": "Кнопка-перемикач зі станом вибору та підтримкою груп.",
       "frameworks": {
         "web": {
           "exportName": "UmToggleButton",
@@ -17332,6 +17413,7 @@
       "name": "Tooltip",
       "category": "Overlay",
       "description": "Contextual text popup on hover or focus.",
+      "descriptionUk": "Контекстна текстова підказка під час наведення або фокуса.",
       "frameworks": {
         "web": {
           "exportName": "UmTooltip",
@@ -17465,6 +17547,7 @@
       "name": "TransferList",
       "category": "Forms",
       "description": "Two lists for choosing many items, with search, counts, moving by button or keyboard, and optional ordering.",
+      "descriptionUk": "Два списки для вибору багатьох елементів із пошуком, лічильниками, переміщенням кнопками або з клавіатури й необов’язковим порядком.",
       "frameworks": {
         "web": {
           "exportName": "UmTransferList",
@@ -17656,6 +17739,7 @@
       "name": "TreeSelect",
       "category": "Forms",
       "description": "Field that opens a tree to choose one or several items, with search and branches loaded on demand.",
+      "descriptionUk": "Поле, що відкриває дерево для вибору одного або кількох елементів, із пошуком і завантаженням гілок за потреби.",
       "frameworks": {
         "web": {
           "exportName": "UmTreeSelect",
@@ -17926,6 +18010,7 @@
       "name": "TreeView",
       "category": "Data Display",
       "description": "Hierarchical list with keyboard navigation, single or multiple selection, and children loaded on demand.",
+      "descriptionUk": "Ієрархічний список із клавіатурною навігацією, одиничним або множинним вибором і завантаженням дочірніх елементів за потреби.",
       "frameworks": {
         "web": {
           "exportName": "UmTreeView",
@@ -18313,6 +18398,7 @@
       "name": "User",
       "category": "Data Display",
       "description": "User identity with a shared avatar and rich name or description content.",
+      "descriptionUk": "Ідентифікація користувача зі спільним аватаром та довільним вмістом імені або опису.",
       "frameworks": {
         "web": {
           "exportName": "UmUser",

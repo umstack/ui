@@ -37,6 +37,8 @@ export interface ComponentPropsEntry {
   name: string
   category: string
   description: string
+  /** The Ukrainian description from the playground catalog; `find_component` searches it. */
+  descriptionUk?: string
   frameworks: Partial<Record<FrameworkId, FrameworkPropsInfo>>
 }
 

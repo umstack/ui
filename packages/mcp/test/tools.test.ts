@@ -166,34 +166,66 @@ test('findComponent ranks components accurately by need in English and Ukrainian
   assert.deepEqual(findComponent({ need: '   ' }, { propsManifest: manifest }), [])
 })
 
-test('findComponent automatically discovers synthetic new components from a props manifest', () => {
-  const synthetic: PropsManifest = {
-    schemaVersion: 1,
-    version: '0.1.0',
-    stats: { componentCount: 1, frameworkCount: 1, propCount: 3, sharedTypeCount: 0 },
-    frameworks: { react: { packageName: '@umstack/react', version: '0.1.0' } },
-    types: {},
-    components: [{
-      slug: 'working-hours',
-      name: 'WorkingHours',
-      category: 'Forms',
-      description: 'Edit weekly opening schedule with breaks.',
-      frameworks: {
-        react: {
-          exportName: 'WorkingHours',
-          importPath: '@umstack/react/working-hours',
-          sourceFile: 'packages/react/src/working-hours.tsx',
-          props: [
-            { name: 'value', type: 'WeeklySchedule', required: false },
-            { name: 'onValueChange', type: '(value: WeeklySchedule) => void', required: false },
-            { name: 'locale', type: 'string', required: false },
-          ],
-        },
+test('findComponent finds a new component by its texts and props, without an entry in component-needs.json', () => {
+  const workingHours: PropsManifest['components'][number] = {
+    slug: 'working-hours',
+    name: 'WorkingHours',
+    category: 'Forms',
+    description: 'Edit weekly opening schedule with breaks.',
+    descriptionUk: 'Тижневий графік роботи закладу з перервами.',
+    frameworks: {
+      react: {
+        exportName: 'WorkingHours',
+        importPath: '@umstack/react/working-hours',
+        sourceFile: 'packages/react/src/working-hours.tsx',
+        props: [
+          { name: 'className', type: 'string', required: false },
+          { name: 'locale', type: 'string', required: false },
+          { name: 'timeZone', type: 'string', required: true },
+        ],
       },
-    }],
+    },
   }
+  const extended: PropsManifest = { ...manifest, components: [...manifest.components, workingHours] }
+  for (const need of ['opening schedule of a shop for the week', 'графік роботи закладу з перервою', 'WorkingHours', 'working hours']) {
+    const [first] = findComponent({ need, framework: 'react' }, { propsManifest: extended })
+    assert.equal(first?.slug, 'working-hours', need)
+    assert.deepEqual(first?.keyProps, ['timeZone', 'locale'])
+  }
+  assert.ok(findComponent({ need: 'working hours', framework: 'vue' }, { propsManifest: extended }).every(match => match.slug !== 'working-hours'))
+})
 
-  const matches = findComponent({ need: 'weekly opening schedule with breaks' }, { propsManifest: synthetic })
-  assert.equal(matches.length, 1)
-  assert.equal(matches[0]!.slug, 'working-hours')
+test('findComponent finds every documented component by its own description in both languages', () => {
+  const missed: string[] = []
+  for (const { slug, category, description, descriptionUk } of manifest.components) {
+    if (category === 'Related components') continue
+    for (const need of [description, descriptionUk]) {
+      assert.ok(need, `${slug} has no Ukrainian description`)
+      if (!findComponent({ need, limit: 3 }, { propsManifest: manifest }).some(match => match.slug === slug)) missed.push(`${slug}: ${need}`)
+    }
+  }
+  assert.deepEqual(missed, [])
+})
+
+test('findComponent knows only components that exist', async () => {
+  const needs = JSON.parse(await readFile(new URL('../src/component-needs.json', import.meta.url), 'utf8'))
+  const slugs = new Set(manifest.components.map(component => component.slug))
+  assert.deepEqual(Object.keys(needs).filter(slug => !slugs.has(slug)), [])
+})
+
+test('findComponent is not led by filler words, and names of parts lead to the part', () => {
+  const first = (need: string) => findComponent({ need }, { propsManifest: manifest })[0]?.slug
+  assert.notEqual(first('the user should be able to see it when they log out'), 'user')
+  assert.equal(first('ModalFooter'), 'modal-footer')
+  assert.equal(first('user'), 'user')
+})
+
+test('findComponent weighs how many values are chosen and from how many', () => {
+  const first = (need: string) => findComponent({ need }, { propsManifest: manifest })[0]?.slug
+  assert.equal(first('choose one of 3 plans'), 'radio-group')
+  assert.equal(first('choose one of 900 plans'), 'autocomplete')
+  assert.equal(first('choose several of 5 plans'), 'checkbox-group')
+  assert.equal(first('choose several of 900 plans'), 'multi-autocomplete')
+  assert.equal(first('обрати одну з 900 спеціальностей'), 'autocomplete')
+  assert.equal(first('обрати декілька з 5 спеціальностей'), 'checkbox-group')
 })

@@ -1,0 +1,396 @@
+{
+  "accordion": {
+    "en": ["faq", "questions and answers", "collapse and expand sections", "show or hide details", "foldable long page", "disclosure", "advanced settings hidden until expanded", "rules or help topics that open one by one"],
+    "uk": ["часті питання та відповіді", "згорнути і розгорнути розділи", "сховати або показати подробиці", "розкривний список розділів", "додаткові параметри, приховані до розгортання", "довідка з темами, що відкриваються"]
+  },
+  "alert": {
+    "en": ["error message above a form", "inline warning", "success notice inside the page", "info box", "something failed to load", "validation summary", "payment was declined", "connection lost"],
+    "uk": ["повідомлення про помилку над формою", "попередження на сторінці", "блок з важливою інформацією", "повідомити, що щось не вдалося", "список помилок після перевірки", "оплату відхилено", "немає з’єднання", "увага"]
+  },
+  "alert-dialog": {
+    "en": ["confirm delete", "are you sure", "destructive action that cannot be undone", "irreversible step", "warn before losing unsaved changes", "ask before removing", "cancel an order or subscription", "sign out of all devices", "last chance to stop"],
+    "uk": ["підтвердити видалення", "ви впевнені", "незворотна дія", "попередити перед втратою незбережених змін", "запитати перед скасуванням", "скасувати замовлення або підписку", "вийти на всіх пристроях", "остаточне рішення"],
+    "note": "Prefer AlertDialog over Modal for destructive confirmations."
+  },
+  "aspect-ratio": {
+    "en": ["keep 16:9 proportions of a video or map", "fixed width to height ratio"],
+    "uk": ["зберегти пропорції відео або карти", "співвідношення сторін"]
+  },
+  "autocomplete": {
+    "en": ["combobox", "typeahead", "find and choose one option in a long list", "suggestions while typing", "pick a city or country", "load options from the server", "look up a person by surname", "assign one of hundreds", "address or street lookup", "choose a book or product by name"],
+    "uk": ["вибрати один варіант із довгого списку з пошуком", "підказки під час введення", "вибрати місто або країну", "знайти і вибрати викладача", "знайти людину за прізвищем", "один із сотень", "вулиця або адреса", "вибрати книгу чи товар за назвою"],
+    "choice": { "count": "one", "size": "large" },
+    "note": "Use Autocomplete for one choice from a long list, or MultiAutocomplete for several choices."
+  },
+  "avatar": {
+    "en": ["profile picture", "person photo or initials", "round user photo", "picture of a lecturer or employee", "face in the header"],
+    "uk": ["фото профілю", "світлина людини або ініціали", "кругле фото користувача", "портрет викладача або працівника", "обличчя у шапці"]
+  },
+  "avatar-group": {
+    "en": ["stack of participant photos", "overlapping faces of team members", "who is in the team"],
+    "uk": ["фото кількох учасників поруч", "обличчя членів команди"]
+  },
+  "badge": {
+    "en": ["unread count on an icon", "number of new messages", "small counter", "dot indicator", "notification count", "how many items wait", "bell with unread letters", "cart item count"],
+    "uk": ["кількість непрочитаних на іконці", "лічильник нових повідомлень", "маленька позначка з числом", "крапка-індикатор", "скільки нових листів", "дзвіночок із кількістю", "товари в кошику"]
+  },
+  "banner": {
+    "en": ["announcement across the whole page", "maintenance notice at the top of the site", "cookie notice bar", "site-wide status", "tell every visitor about planned works", "trial ends soon", "new version available"],
+    "uk": ["оголошення на всю ширину сторінки", "повідомлення про технічні роботи вгорі сайту", "смуга зі статусом системи", "повідомити всіх відвідувачів про планові роботи", "пробний період завершується", "доступна нова версія"]
+  },
+  "bar-chart": {
+    "en": ["compare values between categories", "column chart", "bars per month or faculty", "bar graph", "rank or compare departments visually", "sales by region"],
+    "uk": ["порівняти значення між категоріями", "стовпчикова діаграма", "графік зі стовпчиками за факультетами", "наочно порівняти підрозділи", "продажі за регіонами", "рейтинг"]
+  },
+  "breadcrumbs": {
+    "en": ["path to the current page", "where am I in the site", "trail of parent pages"],
+    "uk": ["шлях до поточної сторінки", "хлібні крихти", "ланцюжок батьківських сторінок"]
+  },
+  "button": {
+    "en": ["submit a form", "main action", "save or cancel", "call to action", "clickable action"],
+    "uk": ["кнопка", "надіслати форму", "основна дія", "зберегти або скасувати"]
+  },
+  "button-group": {
+    "en": ["several related actions joined together", "segmented actions", "split button"],
+    "uk": ["кілька пов’язаних кнопок разом", "об’єднані кнопки дій"]
+  },
+  "calendar": {
+    "en": ["month grid always visible", "choose a day on an inline calendar", "date range such as a vacation", "unavailable days", "which days are free or booked", "month overview"],
+    "uk": ["сітка місяця на сторінці", "вибрати день у календарі", "період або відпустка", "недоступні дні", "вільні та зайняті дні", "огляд місяця"],
+    "note": "Use DatePicker for an input with a calendar popup, DateInput for keyboard-first entry, or Calendar for a month grid that stays on the page."
+  },
+  "calendar-heatmap": {
+    "en": ["activity for every day of the year", "contributions graph", "attendance by day", "busy days of the year"],
+    "uk": ["активність за кожен день року", "відвідуваність по днях", "теплова карта календаря", "навантаження за датами"]
+  },
+  "card": {
+    "en": ["box that groups content", "tile with a title and actions", "panel with header and footer", "course preview block", "product or course in a catalog", "news preview"],
+    "uk": ["картка", "блок із заголовком і діями", "плитка з коротким описом", "згрупувати вміст у рамці", "товар або курс у каталозі", "анонс новини"]
+  },
+  "carousel": {
+    "en": ["photo gallery with slides", "swipe between images", "rotating promo slides", "testimonials one after another", "product pictures to flip through"],
+    "uk": ["карусель", "галерея зі слайдами", "гортати зображення", "перемикати слайди свайпом", "відгуки по черзі", "фотографії товару"]
+  },
+  "chat-message": {
+    "en": ["chat conversation", "ai assistant answer", "message bubble", "streamed reply", "messenger", "support conversation", "talk with a bot or tutor", "thread of replies"],
+    "uk": ["чат", "листування", "відповідь асистента", "репліка в розмові", "переписка з підтримкою", "розмова з ботом або викладачем", "стрічка повідомлень"]
+  },
+  "checkbox": {
+    "en": ["agree to the terms", "tick a single option", "remember me", "consent", "accept the privacy policy", "subscribe to the newsletter"],
+    "uk": ["погодитися з умовами", "поставити галочку", "запам’ятати мене", "згода на обробку даних", "прийняти політику конфіденційності", "підписатися на розсилку"],
+    "note": "Use Switch for a setting that applies at once, or CheckboxGroup for several related options."
+  },
+  "checkbox-group": {
+    "en": ["choose several of a few options", "tick days of the week", "mark all that apply", "multiple answers", "list of permissions", "interests, languages or services", "allergies in a questionnaire"],
+    "uk": ["вибрати кілька з небагатьох варіантів", "позначити дні тижня", "позначити все, що підходить", "кілька відповідей", "перелік прав доступу", "інтереси, мови або послуги", "кілька пунктів анкети"],
+    "choice": { "count": "many", "size": "few" },
+    "note": "Use MultiAutocomplete, TreeSelect or TransferList when there are more than about 20 options."
+  },
+  "chip": {
+    "en": ["status label such as approved or rejected", "tag", "colored label in a table row", "removable filter", "category label", "keyword", "paid, overdue or draft", "priority of a task", "active filters above results", "skills"],
+    "uk": ["мітка статусу: схвалено, відхилено", "тег", "кольорова позначка в рядку таблиці", "активний фільтр, який можна прибрати", "стан заявки", "сплачено, прострочено або чернетка", "пріоритет завдання", "навички", "вибрані фільтри над результатами"]
+  },
+  "code": {
+    "en": ["short code inside a sentence", "inline variable or command name"],
+    "uk": ["код усередині речення", "назва змінної або команди в тексті"]
+  },
+  "color-picker": {
+    "en": ["choose a color", "brand colour", "hex value", "swatches", "theme palette"],
+    "uk": ["вибрати колір", "фірмовий колір", "палітра", "значення hex"]
+  },
+  "command-palette": {
+    "en": ["cmd+k", "ctrl+k", "quick search over commands", "jump to any page from the keyboard", "spotlight search", "global shortcut"],
+    "uk": ["палітра команд", "швидкий перехід до сторінки з клавіатури", "глобальний пошук команд"]
+  },
+  "container": {
+    "en": ["limit page width", "center the page content", "maximum content width"],
+    "uk": ["обмежити ширину сторінки", "вирівняти вміст по центру"]
+  },
+  "copy-button": {
+    "en": ["copy to clipboard", "copy a link or token", "copied feedback", "api key or account number to paste elsewhere"],
+    "uk": ["скопіювати в буфер обміну", "копіювання посилання", "скопійовано", "ключ або номер рахунку, щоб вставити деінде"]
+  },
+  "date-input": {
+    "en": ["type a date", "date of birth", "birthday", "enter time by hand", "at what time a lesson starts", "hours and minutes", "expiry month"],
+    "uk": ["ввести дату з клавіатури", "дата народження", "вписати час", "о котрій годині починається", "години й хвилини", "строк дії"]
+  },
+  "date-picker": {
+    "en": ["choose a date", "deadline", "start and end date", "date range", "day and time of a meeting", "schedule an appointment", "when the exam takes place", "book a visit", "reminder day", "due date"],
+    "uk": ["вибрати дату", "кінцевий термін", "дата початку і завершення", "період", "дата і час зустрічі", "призначити день", "коли відбудеться іспит", "записатися на прийом", "нагадати у певний день", "строк здачі"],
+    "note": "Use DatePicker for an input with a calendar popup, DateInput for keyboard-first entry, or Calendar for a month grid that stays on the page."
+  },
+  "diff-viewer": {
+    "en": ["compare two versions of a text", "what changed in a document", "highlight changes", "before and after", "revision history of a file", "what a colleague edited or corrected", "review contract amendments", "old and new wording"],
+    "uk": ["порівняти дві версії тексту", "що змінилося в документі", "підсвітити зміни", "різниця між редакціями", "що колега виправив", "правки в договорі", "стара і нова редакція", "внесені зміни"]
+  },
+  "divider": {
+    "en": ["line between sections", "separate groups of content", "horizontal rule"],
+    "uk": ["лінія між розділами", "розділити блоки", "роздільник"]
+  },
+  "donut-chart": {
+    "en": ["share of each part in a total", "pie chart", "percentage breakdown", "distribution", "how a budget is split", "proportion of answers"],
+    "uk": ["частка кожної частини", "кругова діаграма", "розподіл у відсотках", "як розподілено бюджет", "пропорція відповідей", "структура витрат"]
+  },
+  "drawer": {
+    "en": ["side panel", "slide over", "off-canvas filters", "settings that slide in from the edge", "bottom sheet", "details without leaving the list", "shopping cart on the side", "quick view of a record", "mobile filters"],
+    "uk": ["бокова панель", "панель, що виїжджає збоку", "висувні фільтри", "налаштування збоку", "подробиці без переходу зі списку", "кошик збоку", "швидкий перегляд запису", "фільтри на телефоні"]
+  },
+  "dropdown": {
+    "en": ["more actions behind three dots", "menu that opens from a button", "row actions", "account menu", "edit, duplicate or archive a record", "export as"],
+    "uk": ["додаткові дії за трьома крапками", "випадаюче меню з кнопки", "дії для рядка", "меню облікового запису", "редагувати, дублювати чи архівувати запис", "експортувати як", "кнопка з трьома крапками"],
+    "note": "Use Dropdown for actions and Select for choosing a form value."
+  },
+  "empty-state": {
+    "en": ["no results", "nothing here yet", "list is empty", "first use of a page", "nothing matches the filter", "no messages or orders so far", "invite to create the first item"],
+    "uk": ["нічого не знайдено", "порожній список", "ще немає записів", "за фільтром немає результатів", "поки що немає повідомлень чи замовлень", "запросити створити перший запис", "порожньо"]
+  },
+  "feature-hint": {
+    "en": ["point at a new feature", "one-time hint near a button", "coachmark", "highlight what is new", "tell existing users about an added button"],
+    "uk": ["підказати про нову функцію", "одноразова підказка біля кнопки", "показати, що нового", "звернути увагу на щойно додане"]
+  },
+  "file-viewer": {
+    "en": ["preview a pdf", "open a document in the page", "view an attached scan", "zoom and rotate a file", "read a diploma or certificate without downloading"],
+    "uk": ["переглянути pdf", "відкрити документ на сторінці", "перегляд прикріпленого файлу", "збільшити і повернути скан", "прочитати диплом або довідку без завантаження", "відскановане"]
+  },
+  "floating-action": {
+    "en": ["round button fixed in the corner", "always visible create button", "fab", "compose or add from any scroll position"],
+    "uk": ["кругла кнопка в куті екрана", "завжди видима кнопка створення", "плаваюча кнопка", "додати з будь-якого місця сторінки"]
+  },
+  "form": {
+    "en": ["group fields and send them together", "validate and submit fields", "login or registration form"],
+    "uk": ["форма", "зібрати поля і надіслати разом", "перевірити і надіслати дані", "форма входу або реєстрації"]
+  },
+  "grid": {
+    "en": ["responsive columns", "place cards in several columns", "page layout with columns"],
+    "uk": ["адаптивні колонки", "розмістити картки в кілька колонок", "сітка макета"]
+  },
+  "heatmap": {
+    "en": ["matrix colored by value", "room load by day and hour", "timetable density", "correlation table", "which hours are busiest", "colour grid of rooms and lessons"],
+    "uk": ["матриця з кольором за значенням", "завантаженість аудиторій за днями й годинами", "теплова карта", "які години найбільш завантажені", "сітка аудиторій і пар із кольором"]
+  },
+  "image": {
+    "en": ["picture with a fallback", "photo that may fail to load", "lazy loaded picture", "cover or logo"],
+    "uk": ["зображення із запасним варіантом", "картинка", "фото, яке може не завантажитися", "обкладинка або логотип"]
+  },
+  "input": {
+    "en": ["text field", "email or name", "password", "single line of text", "login", "surname, title or subject", "one-line answer", "web address"],
+    "uk": ["текстове поле", "ввести ім’я або пошту", "пароль", "один рядок тексту", "прізвище, назва або тема", "коротка відповідь в один рядок", "адреса сайту"]
+  },
+  "input-otp": {
+    "en": ["verification code from sms", "two-factor code", "2fa", "one-time password", "six digit pin", "confirm sign-in with a code from a message"],
+    "uk": ["код підтвердження з смс", "двофакторний код", "одноразовий пароль", "шість цифр", "пін-код", "підтвердити вхід кодом із повідомлення"]
+  },
+  "kanban": {
+    "en": ["task board", "drag tasks between columns", "todo, doing, done", "move cards through a workflow", "sales pipeline", "orders or requests moving through statuses", "recruitment stages", "what is new, cooking and served"],
+    "uk": ["дошка завдань", "перетягувати завдання між колонками", "зробити, в роботі, готово", "етапи роботи на дошці", "замовлення або заявки за статусами", "перетягнути картку на інший етап", "хто над чим працює"]
+  },
+  "kbd": {
+    "en": ["show a keyboard shortcut", "hotkey hint"],
+    "uk": ["показати сполучення клавіш", "гаряча клавіша"]
+  },
+  "key-value": {
+    "en": ["read-only record details", "label and value pairs", "order summary", "properties of an object", "metadata", "personal data overview", "contract number, date and parties", "order details", "technical characteristics"],
+    "uk": ["дані запису лише для читання", "пари назва і значення", "підсумок замовлення", "властивості об’єкта", "метадані", "реквізити", "номер договору, дата і сторони", "деталі замовлення", "технічні характеристики"]
+  },
+  "line-chart": {
+    "en": ["change over time", "trend by month", "growth graph", "time series", "temperature, rate or visits per day", "is the average going up or down"],
+    "uk": ["зміна з часом", "динаміка за місяцями", "графік зростання", "лінійний графік", "температура, курс або відвідування за днями", "середній бал зростає чи падає", "як змінювалося"]
+  },
+  "link": {
+    "en": ["go to another page", "open an external site", "text that navigates"],
+    "uk": ["посилання", "перейти на іншу сторінку", "відкрити зовнішній сайт"]
+  },
+  "listbox": {
+    "en": ["options always visible in a list", "selectable list without a popup"],
+    "uk": ["список варіантів, який завжди видно", "вибір у відкритому списку"]
+  },
+  "masked-input": {
+    "en": ["iban", "tax id", "card number", "fixed format code", "license plate", "passport number", "document number with a pattern", "taxpayer code of eight or ten digits", "postal code", "car number"],
+    "uk": ["єдрпоу", "рнокпп", "ібан", "номер картки", "код за шаблоном", "номерний знак", "серія і номер паспорта", "код платника податків", "поштовий індекс", "номер автомобіля", "ідентифікаційний код"],
+    "note": "Use PhoneField for phones, MoneyField for money and Input for free text."
+  },
+  "menu": {
+    "en": ["list of actions in the page", "context menu", "menu with checkable items"],
+    "uk": ["список дій на сторінці", "контекстне меню", "меню з позначками"]
+  },
+  "modal": {
+    "en": ["dialog window with a form", "popup over the page", "edit in an overlay", "lightbox", "edit a record without leaving the page", "view a photo enlarged"],
+    "uk": ["модальне вікно з формою", "діалог поверх сторінки", "редагувати у вікні", "редагувати запис, не залишаючи сторінку", "відкрити фото у збільшеному вікні", "вікно"],
+    "note": "Use AlertDialog to confirm a destructive action and Drawer for a side panel."
+  },
+  "money-field": {
+    "en": ["price", "sum of money", "payment amount", "salary", "invoice total", "currency such as uah, hryvnia, usd or eur", "refund", "donation", "budget", "tuition fee", "limit in euros", "tariff", "how much to pay"],
+    "uk": ["ціна", "сума грошей", "розмір оплати", "зарплата", "валюта: гривні, долари, євро", "повернення коштів", "вартість", "бюджет", "плата за навчання", "тариф", "скільки заплатити", "внесок", "стипендія"],
+    "note": "Prefer MoneyField over Input or NumberInput for money; convert with toMinorUnits() rather than parseFloat()."
+  },
+  "multi-autocomplete": {
+    "en": ["choose several people or items from a long searchable list", "add tags", "recipients of a message", "assign many members", "select many with removable chips", "authors of an article", "invite guests by name", "add dozens of students to an order"],
+    "uk": ["вибрати кількох людей із довгого списку", "додати теги", "отримувачі повідомлення", "призначити багатьох учасників", "множинний вибір із пошуком", "автори статті", "запросити гостей за іменем", "додати десятки студентів до наказу", "ключові слова"],
+    "choice": { "count": "many", "size": "large" },
+    "note": "Prefer MultiAutocomplete over Select or CheckboxGroup for many options; use TreeSelect for a hierarchy or TransferList to compare two lists."
+  },
+  "nav-link": {
+    "en": ["one item of a sidebar", "active page link"],
+    "uk": ["пункт бокового меню", "посилання на активну сторінку"]
+  },
+  "navbar": {
+    "en": ["site header", "top menu with a logo", "mobile menu", "main navigation", "logo, links and sign-in at the top"],
+    "uk": ["шапка сайту", "верхнє меню з логотипом", "мобільне меню", "головна навігація", "логотип, посилання і вхід угорі"]
+  },
+  "number-input": {
+    "en": ["quantity", "age", "number of seats", "count with plus and minus", "grade or score", "how many copies or tickets", "credits or hours", "weight or height"],
+    "uk": ["кількість", "вік", "число місць", "ввести число з кнопками плюс і мінус", "оцінка або бал", "скільки примірників або квитків", "кредити або години", "вага або зріст"],
+    "note": "Use MoneyField for money."
+  },
+  "pagination": {
+    "en": ["split results into pages", "next and previous page", "page numbers under a table", "go to page", "archive of thousands of records page by page"],
+    "uk": ["розбити результати на сторінки", "наступна і попередня сторінка", "номери сторінок під таблицею", "архів із тисяч записів посторінково"]
+  },
+  "phone-field": {
+    "en": ["phone number", "mobile", "country code", "call or sms contact", "how to reach the client by phone", "contact number of parents"],
+    "uk": ["номер телефону", "мобільний номер", "код країни", "контактний телефон", "як зв’язатися з клієнтом", "телефон батьків", "зателефонувати"],
+    "note": "Prefer PhoneField over MaskedInput for phone numbers."
+  },
+  "popover": {
+    "en": ["small panel next to a button", "extra controls on click", "floating form or info", "pick a reaction or a quick filter", "card on click"],
+    "uk": ["невелика панель біля кнопки", "додаткові налаштування після натискання", "спливна панель", "швидкий фільтр біля кнопки", "картка після натискання"],
+    "note": "Use Tooltip for a short text without controls."
+  },
+  "product-tour": {
+    "en": ["guide a new user through the interface", "walkthrough", "onboarding steps on the page", "introduce the app step by step"],
+    "uk": ["провести нового користувача інтерфейсом", "ознайомчий тур", "знайомство із застосунком крок за кроком"]
+  },
+  "progress": {
+    "en": ["how much is done", "percent complete", "upload progress", "storage or quota used", "progress bar", "how many lessons of a course are finished", "free space left", "import is running"],
+    "uk": ["скільки виконано", "відсоток завершення", "хід завантаження", "використано місця або ліміту", "смуга прогресу", "скільки уроків пройдено", "скільки місця залишилося", "триває імпорт"]
+  },
+  "progress-circle": {
+    "en": ["percentage in a ring", "round progress", "goal completion gauge", "score or readiness as a circle"],
+    "uk": ["відсоток у колі", "круговий прогрес", "виконання плану", "готовність у вигляді кільця"]
+  },
+  "radio-group": {
+    "en": ["choose exactly one of a few visible options", "yes or no question", "payment method", "single answer in a quiz", "full-time, part-time or remote", "pickup or delivery", "gender", "rate from one to five"],
+    "uk": ["вибрати один із кількох видимих варіантів", "так або ні", "спосіб оплати", "одна відповідь у тесті", "денна, вечірня або заочна форма", "самовивіз або доставка", "стать", "один варіант із трьох"],
+    "choice": { "count": "one", "size": "few" },
+    "note": "Use RadioGroup for 2-5 visible choices, Select for about 6-20, or Autocomplete for a long searchable list."
+  },
+  "scroll-shadow": {
+    "en": ["show that content continues when scrolling", "fade at the edge of a scroll area"],
+    "uk": ["показати, що вміст прокручується далі", "тінь біля краю прокрутки"]
+  },
+  "search-input": {
+    "en": ["search box", "filter a list while typing", "find by name", "look for a record by keyword", "find a book in the catalogue"],
+    "uk": ["поле пошуку", "фільтрувати список під час введення", "шукати за назвою", "знайти запис за словом", "пошук у каталозі", "пошукова фраза"]
+  },
+  "select": {
+    "en": ["choose one option from a short dropdown list", "language or role", "sort order", "semester, year or department", "unit of measure", "items per page"],
+    "uk": ["вибрати один варіант зі спадного списку", "мова або роль", "порядок сортування", "семестр, рік або відділ", "одиниця виміру", "кількість на сторінці"],
+    "choice": { "count": "one", "size": "few" },
+    "note": "Use RadioGroup when every option should be visible, or Autocomplete for a long list."
+  },
+  "sidebar-nav": {
+    "en": ["left menu of an admin app", "nested menu sections", "vertical navigation", "modules of the system on the left", "sections with subsections"],
+    "uk": ["ліве меню кабінету", "вкладені розділи меню", "вертикальна навігація", "бічне меню", "модулі системи ліворуч", "розділи з підрозділами"]
+  },
+  "signature-pad": {
+    "en": ["sign a contract by hand", "draw a signature", "handwritten sign-off", "approve an order with a finger or stylus", "client signs on a tablet"],
+    "uk": ["підписати договір від руки", "намалювати підпис", "власноручний підпис", "розпис", "підписати наказ пальцем або стилусом", "клієнт ставить підпис на планшеті"]
+  },
+  "skeleton": {
+    "en": ["placeholder while content loads", "gray blocks before data arrives", "avoid layout shift on loading", "page is still loading"],
+    "uk": ["заглушка, поки вантажиться вміст", "сірі блоки до появи даних", "скелет сторінки", "сторінка ще вантажиться", "поки немає даних"]
+  },
+  "slider": {
+    "en": ["volume or brightness", "drag to set a value", "price range", "choose a value between minimum and maximum", "zoom level", "radius or distance", "opacity"],
+    "uk": ["повзунок", "гучність або яскравість", "перетягнути, щоб задати значення", "діапазон від і до", "масштаб", "радіус або відстань", "прозорість"]
+  },
+  "snippet": {
+    "en": ["terminal command to copy", "install command", "code block"],
+    "uk": ["команда термінала для копіювання", "команда встановлення", "блок коду"]
+  },
+  "spacer": {
+    "en": ["push items apart", "empty space between elements"],
+    "uk": ["розсунути елементи", "порожній проміжок між елементами"]
+  },
+  "sparkline": {
+    "en": ["tiny trend inside a table cell", "mini chart next to a number"],
+    "uk": ["маленький графік у клітинці таблиці", "міні-графік біля числа"]
+  },
+  "spinner": {
+    "en": ["waiting indicator", "loading for a short time", "busy", "please wait"],
+    "uk": ["індикатор очікування", "коротке завантаження", "триває обробка", "зачекайте"]
+  },
+  "stack": {
+    "en": ["place items in a row or column with equal gaps", "vertical spacing of fields"],
+    "uk": ["розмістити елементи в ряд або стовпчик з відступами", "однакові відступи між полями"]
+  },
+  "stat": {
+    "en": ["one big number with a trend", "kpi", "dashboard metric", "total students this month", "account balance in large digits", "revenue today", "average grade tile"],
+    "uk": ["велике число з динамікою", "ключовий показник", "метрика на панелі", "усього студентів за місяць", "баланс рахунку великими цифрами", "виручка за сьогодні", "середній бал", "підсумкове число"]
+  },
+  "stepper": {
+    "en": ["wizard with several steps", "multi-step form", "which step of the process is current", "application stage", "checkout steps", "admission in four steps", "where the parcel or request is now"],
+    "uk": ["майстер із кількох кроків", "багатокрокова форма", "на якому етапі процес", "стадія розгляду заявки", "поточний крок", "вступ за чотири кроки", "де зараз заявка", "що вже пройдено і що далі"]
+  },
+  "switch": {
+    "en": ["turn a setting on or off", "enable notifications", "dark mode", "toggle immediately", "allow access", "publish or hide", "automatic renewal"],
+    "uk": ["увімкнути або вимкнути налаштування", "вмикати сповіщення", "темна тема", "перемикач", "дозволити доступ", "опублікувати або приховати", "автоматичне продовження", "активувати"]
+  },
+  "table": {
+    "en": ["rows and columns", "sort by column", "list of records with several fields", "data grid", "select rows", "gradebook", "students with groups and marks", "price list", "report with totals"],
+    "uk": ["рядки і стовпці", "сортувати за стовпцем", "перелік записів із кількома полями", "вибрати рядки", "журнал або відомість", "список студентів з групами й оцінками", "прайс", "звіт із підсумками", "реєстр"]
+  },
+  "tabs": {
+    "en": ["switch between views on one page", "sections under tabs", "profile, settings and history side by side", "general, contacts and documents of one record"],
+    "uk": ["вкладки", "перемикатися між розділами на одній сторінці", "кілька видів в одному місці", "загальне, контакти і документи одного запису", "закладки"]
+  },
+  "textarea": {
+    "en": ["long text", "comment or feedback", "description of several lines", "write a message", "essay", "remarks or review in free form", "reason for refusal", "notes", "letter"],
+    "uk": ["довгий текст", "коментар або відгук", "опис на кілька рядків", "написати повідомлення", "багаторядкове поле", "зауваження у вільній формі", "причина відмови", "примітки", "лист", "рецензія"]
+  },
+  "timeline": {
+    "en": ["history of events", "activity log", "what happened and when", "order tracking history", "audit events", "who changed the record and when", "career path", "stages of a parcel in order"],
+    "uk": ["історія подій", "журнал дій", "що і коли сталося", "хронологія", "історія змін статусу", "хто і коли змінював запис", "біографія за роками", "події у порядку часу"]
+  },
+  "toast": {
+    "en": ["short message that disappears", "saved successfully", "undo after an action", "snackbar", "temporary notification", "link copied", "sent", "quick confirmation without interrupting"],
+    "uk": ["коротке повідомлення, що зникає", "успішно збережено", "скасувати після дії", "тимчасове сповіщення", "спливне сповіщення", "надіслано", "зміни збережено", "ненав’язливе підтвердження"]
+  },
+  "toggle-button": {
+    "en": ["pressed or not pressed", "favorite or bookmark", "bold in an editor", "like", "follow or mute", "pin a note"],
+    "uk": ["натиснуто або ні", "додати в обране", "жирний шрифт у редакторі", "вподобати", "стежити або вимкнути звук", "закріпити нотатку"]
+  },
+  "toggle-button-group": {
+    "en": ["list or grid view", "segmented control", "text alignment", "switch the chart period: day, week, month", "switch a schedule between week and month", "units: kg or lb"],
+    "uk": ["вигляд списком або сіткою", "сегментований перемикач", "вирівнювання тексту", "період: день, тиждень, місяць", "перемкнути розклад: тиждень або місяць", "карта чи список"]
+  },
+  "tooltip": {
+    "en": ["explain an icon on hover", "short hint on focus", "help text for a control", "meaning of an abbreviation", "full text of a cut title"],
+    "uk": ["пояснити іконку при наведенні", "коротка підказка", "текст підказки під час наведення курсора", "значення скорочення", "повний текст обрізаного заголовка", "навести курсор"],
+    "note": "A Tooltip describes a control but does not name it; icon buttons still need aria-label. Use Popover for content with controls."
+  },
+  "transfer-list": {
+    "en": ["move items between two lists", "available and assigned", "enrol students into a group", "dual list", "choose table columns and their order", "who is in the group and who is not", "give roles to an employee"],
+    "uk": ["перенести між двома списками", "доступні та призначені", "зарахувати студентів до групи", "вибрати колонки таблиці та їх порядок", "хто в групі, а хто ні", "надати ролі працівнику"],
+    "choice": { "count": "many", "size": "large" }
+  },
+  "tree-select": {
+    "en": ["choose a department in a hierarchy", "form field with nested categories", "faculty, year and group", "category with subcategories"],
+    "uk": ["вибрати підрозділ з ієрархії", "поле з вкладеними категоріями", "факультет, курс і група", "структура університету", "категорія з підкатегоріями", "кафедра в межах факультету"],
+    "choice": { "count": "many", "size": "large" },
+    "note": "Use TreeSelect as a form field, or TreeView to browse a hierarchy on the page."
+  },
+  "tree-view": {
+    "en": ["browse folders and files", "expand nested nodes", "organization structure", "table of contents", "departments and laboratories of an institute", "company structure", "comments with nested levels"],
+    "uk": ["переглядати папки і файли", "розгорнути вкладені елементи", "дерево структури організації", "ієрархія", "зміст документа", "кафедри й лабораторії інституту", "структура підприємства", "рівні вкладеності"],
+    "note": "Use TreeSelect as a form field, or TreeView to browse a hierarchy on the page."
+  },
+  "upload": {
+    "en": ["attach a file", "drag and drop files", "send a scan or photo", "dropzone", "choose a file from the computer", "homework or certificate from a phone", "import a spreadsheet", "change the profile photo"],
+    "uk": ["прикріпити файл", "перетягнути файли", "завантажити скан або фото на сервер", "додати документ до заявки", "вибрати файл на комп’ютері", "здати роботу файлом", "довідка з телефону", "імпортувати таблицю", "змінити фото профілю"]
+  },
+  "user": {
+    "en": ["person with photo, name and role", "author of a comment", "teacher in a list", "who is responsible", "employee in a directory"],
+    "uk": ["людина з фото, ім’ям і посадою", "автор коментаря", "викладач у списку", "хто відповідальний", "працівник у довіднику"]
+  }
+}

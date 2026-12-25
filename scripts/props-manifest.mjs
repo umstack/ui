@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { catalogUk } from '../playground/src/catalog-uk.ts'
 import { registry } from '../playground/src/registry.ts'
 import { componentSlug, readComponentExports, resolveComponentModule } from './component-exports.ts'
 import { extractAngular, extractFunctionComponent, extractRemix, extractSvelte, extractVue, extractWeb } from './props-extractors.mjs'
@@ -130,6 +131,7 @@ export async function buildPropsManifest(root = DEFAULT_ROOT) {
         name,
         category: metadata.get(slug)?.category ?? 'Related components',
         description: metadata.get(slug)?.description ?? `${name} public component export.`,
+        ...(catalogUk[metadata.get(slug)?.description] ? { descriptionUk: catalogUk[metadata.get(slug).description] } : {}),
         frameworks: {},
       }
       if (entry.frameworks[id]) throw new Error(`${id} exports two components with the slug "${slug}".`)
