@@ -1,4 +1,5 @@
 import { enrollment, revenue, workload } from './catalog-example-data'
+import { extendedBarSections, extendedLineSections } from './charts-bars-previews'
 import { section, showcase } from './showcase'
 
 const json = (value: unknown) => JSON.stringify(value).replaceAll('&', '&amp;').replaceAll("'", '&#39;')
@@ -14,12 +15,14 @@ export function lineChartPreview(container: HTMLElement) {
     section('One point and no data', `
       ${frame(`<um-line-chart label="First week" height="180" categories='["Week 1"]' series='[{"name":"Visits","values":[42]}]'></um-line-chart>`)}
       ${frame('<um-line-chart label="Next semester" height="180"></um-line-chart>')}`),
+    ...extendedLineSections(),
   )
 }
 
 export function barChartPreview(container: HTMLElement) {
   container.innerHTML = showcase(
     section('Grouped series with negative values', cartesian('um-bar-chart', revenue)),
+    ...extendedBarSections(),
     section('Long category names', frame(`<um-bar-chart label="Students by faculty"
       categories='["Faculty of Computer Science and Cybernetics","Faculty of Economics","Institute of International Relations","Educational and Scientific Institute of Law"]'
       series='[{"name":"Students","values":[1840,1320,960,1475]}]'></um-bar-chart>`)),

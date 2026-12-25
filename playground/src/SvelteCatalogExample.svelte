@@ -26,7 +26,7 @@
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
-  import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
+  import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/svelte/chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -57,6 +57,9 @@
     milestones,
     phoneExamples,
     enrollment,
+    ordersCombo,
+    regionalMultiples,
+    trafficArea,
     revenue,
     workload,
     applications,
@@ -267,6 +270,12 @@
   <LineChart {...enrollment} />
 {:else if kind === 'bar-chart'}
   <BarChart {...revenue} />
+{:else if kind === 'area-chart'}
+  <AreaChart {...trafficArea} />
+{:else if kind === 'combo-chart'}
+  <ComboChart {...ordersCombo} />
+{:else if kind === 'small-multiples'}
+  <SmallMultiples {...regionalMultiples} />
 {:else if kind === 'donut-chart'}
   <DonutChart {...workload} />
 {:else if kind === 'sparkline'}

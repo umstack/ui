@@ -30,7 +30,7 @@ import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -60,6 +60,9 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
   workload,
   applications,
@@ -1084,6 +1087,9 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return <LineChart {...enrollment} />
     case 'bar-chart': return <BarChart {...revenue} />
+    case 'area-chart': return <AreaChart {...trafficArea} />
+    case 'combo-chart': return <ComboChart {...ordersCombo} />
+    case 'small-multiples': return <SmallMultiples {...regionalMultiples} />
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />

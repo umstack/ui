@@ -28,7 +28,7 @@ import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/vue/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/vue/chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
@@ -58,6 +58,9 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
   workload,
   applications,
@@ -395,6 +398,9 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
 
       if (kind === 'line-chart') return h(LineChart, enrollment)
       if (kind === 'bar-chart') return h(BarChart, revenue)
+      if (kind === 'area-chart') return h(AreaChart, trafficArea)
+      if (kind === 'combo-chart') return h(ComboChart, ordersCombo)
+      if (kind === 'small-multiples') return h(SmallMultiples, regionalMultiples)
       if (kind === 'donut-chart') return h(DonutChart, workload)
       if (kind === 'sparkline') return h(Sparkline, { ...applications, dataTable: true })
       if (kind === 'heatmap') return h(Heatmap, roomLoad)

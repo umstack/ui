@@ -13,7 +13,7 @@ import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
-import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
+import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmCheckbox } from '@umstack/angular/checkbox'
@@ -71,6 +71,9 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
   workload,
   exportHint,
@@ -1242,6 +1245,9 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'diff-viewer': DiffViewerHost,
   'line-chart': UmLineChart,
   'bar-chart': UmBarChart,
+  'area-chart': UmAreaChart,
+  'combo-chart': UmComboChart,
+  'small-multiples': UmSmallMultiples,
   'donut-chart': UmDonutChart,
   'product-tour': ProductTourHost,
   'feature-hint': FeatureHintHost,
@@ -1257,6 +1263,9 @@ export const angularKinds = Object.keys(hosts) as CatalogKind[]
 const chartInputs: Partial<Record<CatalogKind, object>> = {
   'line-chart': enrollment,
   'bar-chart': revenue,
+  'area-chart': trafficArea,
+  'combo-chart': ordersCombo,
+  'small-multiples': regionalMultiples,
   'donut-chart': workload,
   sparkline: { ...applications, dataTable: true },
   heatmap: roomLoad,

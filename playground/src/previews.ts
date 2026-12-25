@@ -23,6 +23,7 @@ import {
   timelinePreview,
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
+import { areaChartPreview, comboChartPreview, smallMultiplesPreview } from './charts-bars-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
@@ -157,6 +158,9 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'floating-action': withCatalogPreview(floatingActionPreview, 'floating-action'),
   'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
   'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
+  'area-chart': withCatalogPreview(areaChartPreview, 'area-chart'),
+  'combo-chart': withCatalogPreview(comboChartPreview, 'combo-chart'),
+  'small-multiples': withCatalogPreview(smallMultiplesPreview, 'small-multiples'),
   'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
   sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
   heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
