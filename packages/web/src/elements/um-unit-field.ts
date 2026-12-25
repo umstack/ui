@@ -24,7 +24,7 @@ function parseJson<T>(raw: string | null): T | undefined {
 export class UmUnitField extends HTMLElement {
   static observedAttributes = [
     ...accessibilityAttributes, 'value', 'default-value', 'unit', 'default-unit', 'unit-symbol', 'unit-label',
-    'units', 'min', 'max', 'step', 'allow-negative', 'name', 'unit-name', 'placeholder', 'label',
+    'units', 'min', 'max', 'step', 'allow-negative', 'locale', 'name', 'unit-name', 'placeholder', 'label',
     'description', 'error-message', 'required', 'disabled', 'readonly', 'variant', 'validation-behavior',
   ]
   private static _counter = 0
@@ -55,6 +55,8 @@ export class UmUnitField extends HTMLElement {
       this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
       this._initialUnit = this.getAttribute('unit') ?? this.getAttribute('default-unit') ?? undefined
       this._state = new UnitFieldState(this._baseId, this._options())
+      if (this.hasAttribute('value')) this._state.setValue(this._initialValue)
+      if (this.hasAttribute('unit')) this._state.setUnit(this._initialUnit ?? '')
       this._build()
     }
     this._disconnect?.()
@@ -112,11 +114,6 @@ export class UmUnitField extends HTMLElement {
 
   private _options(): UnitFieldOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
-    const num = (name: string) => {
-      const raw = text(name)
-      const parsed = raw !== undefined && raw !== '' ? Number(raw) : undefined
-      return parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined
-    }
     return {
       defaultValue: text('default-value') ?? this._initialValue,
       defaultUnit: text('default-unit') ?? this._initialUnit,
@@ -124,10 +121,11 @@ export class UmUnitField extends HTMLElement {
       unitSymbol: text('unit-symbol'),
       unitLabel: text('unit-label'),
       units: this.units,
-      min: num('min'),
-      max: num('max'),
-      step: num('step'),
+      min: text('min'),
+      max: text('max'),
+      step: text('step'),
       allowNegative: this.hasAttribute('allow-negative'),
+      locale: text('locale'),
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),

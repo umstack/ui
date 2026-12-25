@@ -36,6 +36,8 @@ export class UmCascadingSelect extends HTMLElement {
   private readonly _baseId = `um-cascading-select-${++UmCascadingSelect._counter}`
   private _state: CascadingSelectState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: readonly string[] | undefined
   private _levelsProp: readonly CascadingSelectLevel[] | undefined
   private _defaultProp: readonly string[] | undefined
   private _loadLevelFn: CascadingSelectOptions['loadLevel']
@@ -50,7 +52,9 @@ export class UmCascadingSelect extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<string[]>(this.getAttribute('value'))
       this._state = new CascadingSelectState(this._baseId, this._options())
+      if (this._initial) this._state.setValues(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -81,10 +85,11 @@ export class UmCascadingSelect extends HTMLElement {
   }
 
   get value(): string[] {
-    return this._state?.values ?? parseJson<string[]>(this.getAttribute('value')) ?? []
+    return this._state?.values ?? [...this._initial ?? parseJson<string[]>(this.getAttribute('value')) ?? []]
   }
   set value(values: readonly string[]) {
-    this._state?.setValues(values)
+    if (this._state) this._state.setValues(values)
+    else this._initial = values
     this._render()
   }
 
@@ -116,7 +121,7 @@ export class UmCascadingSelect extends HTMLElement {
     const text = (name: string) => this.getAttribute(name) ?? undefined
     return {
       levels: this.levels,
-      defaultValue: this.defaultValue ?? parseJson<string[]>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       loadLevel: this._loadLevelFn,
       labels: this._labelOverrides,
@@ -201,7 +206,7 @@ export class UmCascadingSelect extends HTMLElement {
       lbl.htmlFor = select.id = level.selectId
       lbl.textContent = level.label
       select.dataset.levelIndex = String(level.index)
-      setAttr(select, 'name', readOnly ? null : level.name ?? null)
+      setAttr(select, 'name', level.hiddenValue === undefined ? level.name ?? null : null)
       select.disabled = level.selectDisabled
       select.required = behavior === 'native' && level.required
       setAttr(select, 'aria-required', behavior === 'aria' && level.required ? 'true' : null)
@@ -240,9 +245,19 @@ export class UmCascadingSelect extends HTMLElement {
         errBox.remove()
       }
 
-      hidden.disabled = !readOnly || disabled
-      setAttr(hidden, 'name', readOnly && !disabled ? level.name ?? null : null)
-      hidden.value = level.value
+      let empty = wrap.querySelector<HTMLElement>('.cascading-select-empty')
+      if (!level.emptyText) empty?.remove()
+      else {
+        if (!empty) {
+          empty = el('span', 'cascading-select-empty')
+          wrap.insertBefore(empty, hidden)
+        }
+        empty.textContent = level.emptyText
+      }
+
+      hidden.disabled = level.hiddenValue === undefined
+      setAttr(hidden, 'name', level.hiddenValue === undefined ? null : level.name ?? null)
+      hidden.value = level.hiddenValue ?? ''
     })
   }
 }

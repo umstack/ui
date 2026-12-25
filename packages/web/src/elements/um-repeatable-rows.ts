@@ -10,7 +10,14 @@ import type {
 } from '@umstack/core'
 import { setAttr, setData } from './dom.js'
 
-export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues }
+export type { RepeatableField, RepeatableRowsLabels, RepeatableRowValues, RepeatableRowView }
+
+/**
+ * Fills `content` with a row's own controls. It runs after every change and gets the same element for the same row:
+ * build the controls while `content` is empty, and update them afterwards. Put the attributes of
+ * `repeatableControl(row, name)` on each control.
+ */
+export type RepeatableRowRenderer = (row: RepeatableRowView, content: HTMLElement) => void
 
 function el<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string) {
   const node = document.createElement(name)
@@ -38,14 +45,18 @@ export class UmRepeatableRows extends HTMLElement {
   private readonly _baseId = `um-repeatable-rows-${++UmRepeatableRows._counter}`
   private _state: RepeatableRowsState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: readonly RepeatableRowValues[] | undefined
   private _fieldsProp: readonly RepeatableField[] | undefined
   private _defaultProp: readonly RepeatableRowValues[] | undefined
   private _labelOverrides: Partial<RepeatableRowsLabels> | undefined
+  private _renderRowFn: RepeatableRowRenderer | undefined
 
   private readonly _root = el('fieldset', 'repeatable-rows')
   private readonly _legend = el('legend', 'repeatable-rows-label')
   private readonly _desc = el('p', 'repeatable-rows-description')
   private readonly _list = el('div', 'repeatable-rows-list')
+  private readonly _limit = el('p', 'repeatable-rows-limit')
   private readonly _addBtn = el('button', 'repeatable-rows-add')
   private readonly _error = el('p', 'repeatable-rows-error')
   private readonly _status = el('p', 'repeatable-rows-status')
@@ -53,7 +64,9 @@ export class UmRepeatableRows extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<RepeatableRowValues[]>(this.getAttribute('value'))
       this._state = new RepeatableRowsState(this._baseId, this._options())
+      if (this._initial) this._state.setValues(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -84,10 +97,11 @@ export class UmRepeatableRows extends HTMLElement {
   }
 
   get value(): RepeatableRowValues[] {
-    return this._state?.values ?? parseJson<RepeatableRowValues[]>(this.getAttribute('value')) ?? []
+    return this._state?.values ?? [...this._initial ?? parseJson<RepeatableRowValues[]>(this.getAttribute('value')) ?? []]
   }
   set value(rows: readonly RepeatableRowValues[]) {
-    this._state?.setValues(rows)
+    if (this._state) this._state.setValues(rows)
+    else this._initial = rows
     this._render()
   }
 
@@ -105,6 +119,17 @@ export class UmRepeatableRows extends HTMLElement {
     this._render()
   }
 
+  get renderRow(): RepeatableRowRenderer | undefined { return this._renderRowFn }
+  set renderRow(render: RepeatableRowRenderer | undefined) {
+    if (render === this._renderRowFn) return
+    this._renderRowFn = render
+    for (const content of this._list.querySelectorAll<HTMLElement>('.repeatable-row-fields')) {
+      delete content.dataset.fields
+      content.replaceChildren()
+    }
+    this._render()
+  }
+
   private _emit(name: string, detail: object) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))
   }
@@ -118,7 +143,7 @@ export class UmRepeatableRows extends HTMLElement {
     }
     return {
       fields: this.fields,
-      defaultValue: this.defaultValue ?? parseJson<RepeatableRowValues[]>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       minRows: num('min-rows'),
       maxRows: num('max-rows'),
@@ -149,7 +174,7 @@ export class UmRepeatableRows extends HTMLElement {
     this._sentinel.type = 'text'
     this._sentinel.tabIndex = -1
     this._sentinel.setAttribute('aria-hidden', 'true')
-    this._root.append(this._legend, this._desc, this._list, this._addBtn, this._error, this._status, this._sentinel)
+    this._root.append(this._legend, this._desc, this._list, this._limit, this._addBtn, this._error, this._status, this._sentinel)
     this.replaceChildren(this._root)
   }
 
@@ -176,6 +201,8 @@ export class UmRepeatableRows extends HTMLElement {
 
     this._renderRows(view.rows, disabled, readOnly, options.allowDuplicate !== false, options.allowReorder !== false, view.emptyText)
 
+    this._limit.textContent = view.limitText
+    this._limit.hidden = !view.limitText
     this._addBtn.textContent = view.addLabel
     this._addBtn.disabled = !view.canAdd
     this._addBtn.hidden = readOnly
@@ -231,37 +258,18 @@ export class UmRepeatableRows extends HTMLElement {
     rowEl.dataset.rowKey = row.key
     const header = el('div', 'repeatable-row-header')
     const title = el('span', 'repeatable-row-title')
+    title.id = row.labelId
+    rowEl.setAttribute('role', 'group')
+    rowEl.setAttribute('aria-labelledby', row.labelId)
     const actions = el('div', 'repeatable-row-actions')
     for (const action of ['up', 'down', 'duplicate', 'remove'] as const) {
       const btn = el('button', 'repeatable-row-btn')
       btn.type = 'button'
       btn.dataset.repeatableAction = action
-      btn.textContent = action === 'up' ? '↑' : action === 'down' ? '↓' : action === 'duplicate' ? 'Copy' : 'Remove'
       actions.append(btn)
     }
     header.append(title, actions)
     const fieldsWrap = el('div', 'repeatable-row-fields')
-    for (const field of row.fields) {
-      const wrap = el('div', 'repeatable-field')
-      const lbl = el('label', 'repeatable-field-label')
-      lbl.htmlFor = field.id
-      lbl.textContent = field.label
-      const control = field.type === 'select' ? el('select', 'repeatable-field-control') : el('input', 'repeatable-field-control')
-      control.id = field.id
-      control.dataset.fieldName = field.fieldName
-      if (control instanceof HTMLInputElement) {
-        control.type = field.type
-        if (field.placeholder) control.placeholder = field.placeholder
-        if (field.autocomplete) control.setAttribute('autocomplete', field.autocomplete)
-        if (field.min !== undefined) control.min = field.min
-        if (field.max !== undefined) control.max = field.max
-        if (field.step !== undefined) control.step = field.step
-      } else {
-        for (const opt of field.options) control.append(new Option(opt.label, opt.value))
-      }
-      wrap.append(lbl, control)
-      fieldsWrap.append(wrap)
-    }
     rowEl.append(header, fieldsWrap)
     return rowEl
   }
@@ -280,30 +288,75 @@ export class UmRepeatableRows extends HTMLElement {
     const actions = rowEl.querySelector<HTMLElement>('.repeatable-row-actions')!
     actions.hidden = readOnly
 
-    const setBtn = (action: string, enabled: boolean, ariaLabel: string, visible = true) => {
+    const setBtn = (action: string, text: string, enabled: boolean, ariaLabel: string, visible: boolean) => {
       const btn = rowEl.querySelector<HTMLButtonElement>(`[data-repeatable-action="${action}"]`)!
       btn.dataset.rowIndex = String(row.index)
+      if (btn.textContent !== text) btn.textContent = text
       btn.disabled = !enabled
       btn.setAttribute('aria-label', ariaLabel)
       btn.hidden = !visible
     }
-    setBtn('up', row.canMoveUp, row.moveUpLabel, allowReorder)
-    setBtn('down', row.canMoveDown, row.moveDownLabel, allowReorder)
-    setBtn('duplicate', row.canDuplicate, row.duplicateLabel, allowDuplicate)
-    setBtn('remove', row.canRemove, row.removeLabel, true)
+    setBtn('up', '↑', row.canMoveUp, row.moveUpLabel, allowReorder)
+    setBtn('down', '↓', row.canMoveDown, row.moveDownLabel, allowReorder)
+    setBtn('duplicate', row.duplicateText, row.canDuplicate, row.duplicateLabel, allowDuplicate)
+    setBtn('remove', row.removeText, row.canRemove, row.removeLabel, true)
 
-    for (const field of row.fields) {
-      const control = rowEl.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-field-name="${field.fieldName}"]`)
-      if (!control) continue
+    const content = rowEl.querySelector<HTMLElement>('.repeatable-row-fields')!
+    if (this._renderRowFn) this._renderRowFn(row, content)
+    else this._renderFields(content, row, disabled, readOnly)
+  }
+
+  private _renderFields(content: HTMLElement, row: RepeatableRowView, disabled: boolean, readOnly: boolean) {
+    const shape = JSON.stringify(row.fields.map(field => [field.fieldName, field.type === 'select']))
+    if (content.dataset.fields !== shape) {
+      content.dataset.fields = shape
+      content.replaceChildren(...row.fields.map(field => {
+        const wrap = el('div', 'repeatable-field')
+        const label = el('label', 'repeatable-field-label')
+        const control = el(field.type === 'select' ? 'select' : 'input', 'repeatable-field-control')
+        label.htmlFor = control.id = field.id
+        control.dataset.fieldName = field.fieldName
+        const hidden = el('input', 'repeatable-field-hidden')
+        hidden.type = 'hidden'
+        const error = el('span', 'repeatable-field-error')
+        error.id = `${field.id}-error`
+        wrap.append(label, control, hidden, error)
+        return wrap
+      }))
+    }
+
+    row.fields.forEach((field, index) => {
+      const wrap = content.children[index]!
+      const label = wrap.querySelector('.repeatable-field-label')!
+      const control = wrap.querySelector<HTMLInputElement | HTMLSelectElement>('.repeatable-field-control')!
+      const hidden = wrap.querySelector<HTMLInputElement>('.repeatable-field-hidden')!
+      const error = wrap.querySelector<HTMLElement>('.repeatable-field-error')!
+      if (label.textContent !== field.label) label.textContent = field.label
       control.dataset.rowIndex = String(row.index)
       control.name = field.name
-      control.required = field.required && !disabled
+      control.required = field.required
+      setAttr(control, 'aria-required', field.ariaRequired ? 'true' : null)
+      setAttr(control, 'aria-invalid', field.error ? 'true' : null)
+      setAttr(control, 'aria-describedby', field.describedBy ?? null)
+      error.textContent = field.error
+      error.hidden = !field.error
       if (control instanceof HTMLInputElement) {
+        if (control.type !== field.type) control.type = field.type
+        for (const name of ['placeholder', 'autocomplete', 'min', 'max', 'step'] as const) setAttr(control, name, field[name] ?? null)
         control.disabled = disabled
         control.readOnly = readOnly
       } else {
+        const options = [...control.options]
+        const same = options.length === field.options.length
+          && field.options.every((option, position) => options[position]!.value === option.value && options[position]!.text === option.label)
+        if (!same) control.replaceChildren(...field.options.map(option => new Option(option.label, option.value)))
         control.disabled = disabled || readOnly
       }
-    }
+      // A disabled select is left out of the form, and a native select has no read-only state.
+      const submitted = field.type === 'select' && readOnly && !disabled
+      hidden.disabled = !submitted
+      setAttr(hidden, 'name', submitted ? field.name : null)
+      hidden.value = submitted ? field.value : ''
+    })
   }
 }

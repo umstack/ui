@@ -36,6 +36,8 @@ export class UmSurveyGrid extends HTMLElement {
   private readonly _baseId = `um-survey-grid-${++UmSurveyGrid._counter}`
   private _state: SurveyGridState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: Readonly<Record<string, string>> | undefined
   private _questionsProp: readonly SurveyQuestion[] | undefined
   private _scaleProp: readonly SurveyScaleOption[] | undefined
   private _defaultProp: Readonly<Record<string, string>> | undefined
@@ -52,7 +54,9 @@ export class UmSurveyGrid extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<Record<string, string>>(this.getAttribute('value'))
       this._state = new SurveyGridState(this._baseId, this._options())
+      if (this._initial) this._state.setValues(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -91,10 +95,11 @@ export class UmSurveyGrid extends HTMLElement {
   }
 
   get value(): Record<string, string> {
-    return this._state?.values ?? parseJson<Record<string, string>>(this.getAttribute('value')) ?? {}
+    return this._state?.values ?? { ...this._initial ?? parseJson<Record<string, string>>(this.getAttribute('value')) }
   }
   set value(values: Readonly<Record<string, string>>) {
-    this._state?.setValues(values)
+    if (this._state) this._state.setValues(values)
+    else this._initial = values
     this._render()
   }
 
@@ -121,7 +126,7 @@ export class UmSurveyGrid extends HTMLElement {
     return {
       questions: this.questions,
       scale: this.scale,
-      defaultValue: this.defaultValue ?? parseJson<Record<string, string>>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
@@ -167,67 +172,67 @@ export class UmSurveyGrid extends HTMLElement {
     this._desc.textContent = options.description ?? ''
     this._desc.hidden = !options.description
 
-    const headerRow = document.createElement('tr')
-    const qCol = document.createElement('th')
-    qCol.scope = 'col'
-    qCol.textContent = view.questionColumnLabel
-    headerRow.append(qCol)
-    for (const opt of view.scale) {
-      const th = document.createElement('th')
-      th.scope = 'col'
-      th.textContent = opt.label
-      headerRow.append(th)
+    const columns = [view.questionColumnLabel, ...view.scale.map(option => option.label)]
+    const headers = [...this._thead.querySelectorAll('th')]
+    if (headers.length !== columns.length || columns.some((label, index) => headers[index]!.textContent !== label)) {
+      const header = document.createElement('tr')
+      header.append(...columns.map(label => {
+        const th = document.createElement('th')
+        th.scope = 'col'
+        th.textContent = label
+        return th
+      }))
+      this._thead.replaceChildren(header)
     }
-    this._thead.replaceChildren(headerRow)
 
+    const radiosOf = (row: Element | undefined) => [...row?.querySelectorAll<HTMLInputElement>('.survey-grid-radio') ?? []]
     const existingRows = [...this._tbody.children] as HTMLTableRowElement[]
-    const sameShape = existingRows.length === view.rows.length
-      && view.rows.every((row, idx) => existingRows[idx]?.dataset.questionRow === row.id
-        && existingRows[idx]?.querySelectorAll('.survey-grid-radio').length === row.cells.length)
+    const sameShape = existingRows.length === view.rows.length && view.rows.every((row, index) => {
+      const radios = radiosOf(existingRows[index])
+      return existingRows[index]!.dataset.questionRow === row.id && radios.length === row.cells.length
+        && row.cells.every((cell, position) => radios[position]!.value === cell.value)
+    })
     if (!sameShape) {
-      const fragment = document.createDocumentFragment()
-      for (const row of view.rows) {
+      this._tbody.replaceChildren(...view.rows.map(row => {
         const tr = el('tr', 'survey-grid-row')
         tr.dataset.questionRow = row.id
         const th = el('th', 'survey-grid-question')
         th.scope = 'row'
-        th.textContent = row.label
-        if (row.description) {
-          const desc = el('span', 'survey-grid-question-desc')
-          desc.textContent = row.description
-          th.append(desc)
-        }
-        tr.append(th)
-        for (const cell of row.cells) {
+        th.append(document.createElement('span'), el('span', 'survey-grid-question-desc'))
+        tr.append(th, ...row.cells.map(cell => {
           const td = el('td', 'survey-grid-cell')
-          const lbl = el('label', 'survey-grid-choice')
-          lbl.htmlFor = cell.id
+          const label = el('label', 'survey-grid-choice')
           const radio = el('input', 'survey-grid-radio')
           radio.type = 'radio'
-          radio.id = cell.id
           radio.value = cell.value
           radio.dataset.questionId = cell.questionId
-          const mobile = el('span', 'survey-grid-mobile-label')
-          mobile.textContent = cell.scaleLabel
-          lbl.append(radio, mobile)
-          td.append(lbl)
-          tr.append(td)
-        }
-        fragment.append(tr)
-      }
-      this._tbody.replaceChildren(fragment)
+          label.append(radio, el('span', 'survey-grid-mobile-label'))
+          td.append(label)
+          return td
+        }))
+        return tr
+      }))
     }
 
-    for (const row of view.rows) {
-      for (const cell of row.cells) {
-        const radio = this._tbody.querySelector<HTMLInputElement>(`#${CSS.escape(cell.id)}`)
-        if (!radio) continue
+    view.rows.forEach((row, index) => {
+      const tr = this._tbody.children[index]!
+      const [question, description] = tr.querySelector('.survey-grid-question')!.children as unknown as [HTMLElement, HTMLElement]
+      if (question.textContent !== row.label) question.textContent = row.label
+      if (description.textContent !== (row.description ?? '')) description.textContent = row.description ?? ''
+      description.hidden = !row.description
+      const radios = radiosOf(tr)
+      row.cells.forEach((cell, position) => {
+        const radio = radios[position]!
+        const label = radio.parentElement as HTMLLabelElement
+        const text = label.querySelector('.survey-grid-mobile-label')!
+        label.htmlFor = radio.id = cell.id
+        if (text.textContent !== cell.scaleLabel) text.textContent = cell.scaleLabel
         radio.name = cell.inputName
         radio.disabled = cell.disabled
         radio.required = view.behavior === 'native' && cell.required
         radio.setAttribute('aria-label', cell.ariaLabel)
-      }
-    }
+      })
+    })
 
     this._error.textContent = view.error
     this._error.hidden = !view.error

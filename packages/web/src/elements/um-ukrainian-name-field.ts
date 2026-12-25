@@ -28,13 +28,15 @@ function parseJson<T>(raw: string | null): T | undefined {
 /** Structured Ukrainian full name field (surname, first name, optional patronymic) with paste splitting. */
 export class UmUkrainianNameField extends HTMLElement {
   static observedAttributes = [
-    ...accessibilityAttributes, 'value', 'default-value', 'name', 'patronymic-required',
+    ...accessibilityAttributes, 'value', 'default-value', 'name',
     'label', 'description', 'error-message', 'required', 'disabled', 'readonly', 'validation-behavior',
   ]
   private static _counter = 0
   private readonly _baseId = `um-uk-name-${++UmUkrainianNameField._counter}`
   private _state: UkrainianNameFieldState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: Readonly<Partial<UkrainianNameValue>> | undefined
   private _defaultProp: Partial<UkrainianNameValue> | undefined
   private _labelOverrides: Partial<UkrainianNameFieldLabels> | undefined
 
@@ -43,11 +45,15 @@ export class UmUkrainianNameField extends HTMLElement {
   private readonly _desc = el('p', 'uk-name-description')
   private readonly _parts = el('div', 'uk-name-parts')
   private readonly _error = el('p', 'uk-name-error')
+  private readonly _notice = el('div', 'uk-name-notice')
   private readonly _status = el('p', 'uk-name-status')
+  private readonly _undo = el('button', 'uk-name-undo')
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<Partial<UkrainianNameValue>>(this.getAttribute('value'))
       this._state = new UkrainianNameFieldState(this._baseId, this._options())
+      if (this._initial) this._state.setValue(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -70,10 +76,11 @@ export class UmUkrainianNameField extends HTMLElement {
   }
 
   get value(): UkrainianNameValue {
-    return this._state?.value ?? { surname: '', firstName: '', patronymic: '' }
+    return this._state?.value ?? { surname: '', firstName: '', patronymic: '', ...this._initial ?? parseJson<Partial<UkrainianNameValue>>(this.getAttribute('value')) }
   }
   set value(val: Partial<UkrainianNameValue>) {
-    this._state?.setValue(val)
+    if (this._state) this._state.setValue(val)
+    else this._initial = val
     this._render()
   }
 
@@ -98,9 +105,8 @@ export class UmUkrainianNameField extends HTMLElement {
   private _options(): UkrainianNameFieldOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
     return {
-      defaultValue: this.defaultValue ?? parseJson<Partial<UkrainianNameValue>>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
-      patronymicRequired: this.hasAttribute('patronymic-required'),
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
@@ -133,7 +139,9 @@ export class UmUkrainianNameField extends HTMLElement {
       wrap.append(lbl, inp)
       this._parts.append(wrap)
     }
-    this._root.append(this._legend, this._desc, this._parts, this._error, this._status)
+    this._undo.type = 'button'
+    this._notice.append(this._status)
+    this._root.append(this._legend, this._desc, this._parts, this._error, this._notice)
     this.replaceChildren(this._root)
   }
 
@@ -173,11 +181,16 @@ export class UmUkrainianNameField extends HTMLElement {
       inp.readOnly = !!options.readOnly
       inp.required = view.behavior === 'native' && part.required
       setAttr(inp, 'aria-required', view.behavior === 'aria' && part.required ? 'true' : null)
+      setAttr(inp, 'aria-invalid', part.invalid ? 'true' : null)
+      setAttr(inp, 'aria-describedby', part.describedBy ?? null)
     })
 
     this._error.textContent = view.error
     this._error.hidden = !view.error
     if (this._status.textContent !== view.status) this._status.textContent = view.status
+    this._undo.textContent = view.undoLabel
+    if (!view.canUndo) this._undo.remove()
+    else if (!this._undo.isConnected) this._notice.append(this._undo)
     syncUkrainianNameField(this._root, view)
   }
 }

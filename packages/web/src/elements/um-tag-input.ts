@@ -63,6 +63,7 @@ export class UmTagInput extends HTMLElement {
     if (!this._state) {
       this._initialValues = parseList(this.getAttribute('value') ?? this.getAttribute('default-value')) ?? []
       this._state = new TagInputState(this._baseId, this._options())
+      if (this.hasAttribute('value')) this._state.setValues(this._initialValues)
       this._build()
     }
     this._disconnect?.()

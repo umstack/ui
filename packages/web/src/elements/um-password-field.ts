@@ -27,7 +27,8 @@ export class UmPasswordField extends HTMLElement {
   private static _counter = 0
   private readonly _baseId = `um-password-field-${++UmPasswordField._counter}`
   private _state: PasswordFieldState | undefined
-  private _initialValue = ''
+  private _initialValue: string | undefined
+  private _defaultProp: string | undefined
   private _disconnect: (() => void) | undefined
   private _rulesProp: readonly PasswordRule[] | undefined
   private _labelOverrides: Partial<PasswordFieldLabels> | undefined
@@ -45,14 +46,16 @@ export class UmPasswordField extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
-      this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
+      this._initialValue ??= this.getAttribute('value') ?? undefined
       this._state = new PasswordFieldState(this._baseId, this._options())
+      if (this._initialValue !== undefined) this._state.setValue(this._initialValue)
       this._build()
     }
     this._disconnect?.()
     this._render()
     this._disconnect = connectPasswordField(this._root, this._state, {
-      onValueChange: value => this._emit('um-value-change', { value }),
+      // The event crosses the whole page, so it only says that something changed. Read `value` from the element.
+      onValueChange: () => this._emit('um-value-change', {}),
       render: () => this._render(),
     })
   }
@@ -68,10 +71,18 @@ export class UmPasswordField extends HTMLElement {
     this._render()
   }
 
-  get value(): string { return this._state?.value ?? this.getAttribute('value') ?? '' }
+  get value(): string { return this._state?.value ?? this._initialValue ?? this.getAttribute('value') ?? '' }
+  /** Never written to the `value` attribute: a password must not be readable in the page source. */
   set value(val: string) {
-    this._state?.setValue(val)
-    this.setAttribute('value', val)
+    if (this._state) this._state.setValue(val)
+    else this._initialValue = val
+    this._render()
+  }
+
+  get defaultValue(): string | undefined { return this._defaultProp ?? this.getAttribute('default-value') ?? undefined }
+  /** Like `value`, never written to an attribute. */
+  set defaultValue(val: string | undefined) {
+    this._defaultProp = val
     this._render()
   }
 
@@ -103,7 +114,7 @@ export class UmPasswordField extends HTMLElement {
       return parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined
     }
     return {
-      defaultValue: text('default-value') ?? this._initialValue,
+      defaultValue: this.defaultValue ?? this._initialValue,
       purpose: text('purpose') as PasswordPurpose | undefined,
       autocomplete: text('autocomplete'),
       rules: this._rulesProp,
@@ -125,6 +136,8 @@ export class UmPasswordField extends HTMLElement {
 
   private _build() {
     this._label.htmlFor = this._input.id = `${this._baseId}-input`
+    this._input.setAttribute('autocapitalize', 'none')
+    this._input.setAttribute('spellcheck', 'false')
     this._toggle.type = 'button'
     this._toggle.setAttribute('aria-controls', this._input.id)
     this._rulesList.id = `${this._baseId}-rules`
@@ -167,7 +180,6 @@ export class UmPasswordField extends HTMLElement {
     setAttr(this._input, 'aria-invalid', view.error ? 'true' : null)
 
     this._toggle.disabled = disabled
-    this._toggle.setAttribute('aria-pressed', view.revealed ? 'true' : 'false')
     this._toggle.setAttribute('aria-label', view.toggleLabel)
     this._toggle.textContent = view.toggleLabel
 

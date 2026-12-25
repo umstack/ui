@@ -40,6 +40,7 @@ export class UmSlugField extends HTMLElement {
     if (!this._state) {
       this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? undefined
       this._state = new SlugFieldState(this._baseId, this._options())
+      if (this.hasAttribute('value')) this._state.setValue(this._initialValue ?? '')
       this._build()
     }
     this._disconnect?.()

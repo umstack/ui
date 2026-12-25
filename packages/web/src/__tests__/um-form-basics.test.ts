@@ -49,13 +49,15 @@ function syncAttrs(el: HTMLElement, next: Record<string, unknown>, prev: Record<
 passwordFieldContract('Web', (host, initial) => {
   let current = initial
   const el = document.createElement('um-password-field') as UmPasswordField
-  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: string }>).detail.value))
+  el.addEventListener('um-value-change', () => current.onValueChange?.(el.value))
   const apply = (next: typeof initial, prev: Partial<typeof initial> = {}) => {
     el.rules = next.rules
+    el.defaultValue = next.defaultValue
+    if (next.value !== undefined) el.value = next.value
     el.labels = next.labels
     syncAttrs(el, next as Record<string, unknown>, prev as Record<string, unknown>, {
-      defaultValue: 'default-value', readOnly: 'readonly', errorMessage: 'error-message', validationBehavior: 'validation-behavior',
-    }, new Set(['rules', 'labels', 'onValueChange']))
+      readOnly: 'readonly', errorMessage: 'error-message', validationBehavior: 'validation-behavior',
+    }, new Set(['rules', 'value', 'defaultValue', 'labels', 'onValueChange']))
   }
   apply(initial)
   const form = document.createElement('form')
@@ -151,7 +153,7 @@ ukrainianNameFieldContract('Web', (host, initial) => {
     if (next.value !== undefined) el.value = next.value
     el.labels = next.labels
     syncAttrs(el, next as Record<string, unknown>, prev as Record<string, unknown>, {
-      patronymicRequired: 'patronymic-required', readOnly: 'readonly', errorMessage: 'error-message', validationBehavior: 'validation-behavior',
+      readOnly: 'readonly', errorMessage: 'error-message', validationBehavior: 'validation-behavior',
     }, new Set(['value', 'defaultValue', 'labels', 'onValueChange']))
   }
   apply(initial)
@@ -212,4 +214,4 @@ slugFieldContract('Web', (host, initial) => {
   form.append(el)
   host.append(form)
   return { update: next => { apply(next, current); current = next }, flush: () => Promise.resolve(), destroy: () => host.replaceChildren() }
-})
+}, { controlled: false })

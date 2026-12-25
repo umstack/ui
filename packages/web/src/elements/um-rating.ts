@@ -22,6 +22,7 @@ export class UmRating extends HTMLElement {
   private static _counter = 0
   private readonly _baseId = `um-rating-${++UmRating._counter}`
   private _state: RatingState | undefined
+  private _initialValue: number | null = null
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<RatingLabels> | undefined
 
@@ -36,7 +37,9 @@ export class UmRating extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initialValue = this._number('value') ?? null
       this._state = new RatingState(this._baseId, this._options())
+      if (this._initialValue !== null) this._state.setValue(this._initialValue)
       this._build()
     }
     this._disconnect?.()
@@ -61,7 +64,7 @@ export class UmRating extends HTMLElement {
     this._render()
   }
 
-  get value(): number | null { return this._state?.value ?? null }
+  get value(): number | null { return this._state ? this._state.value : this._number('value') ?? null }
   set value(val: number | null) {
     this._state?.setValue(val)
     if (val === null) this.removeAttribute('value')
@@ -79,16 +82,17 @@ export class UmRating extends HTMLElement {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))
   }
 
+  private _number(name: string): number | undefined {
+    const raw = this.getAttribute(name)
+    const parsed = raw ? Number(raw) : undefined
+    return parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined
+  }
+
   private _options(): RatingOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
-    const num = (name: string) => {
-      const raw = text(name)
-      const parsed = raw !== undefined && raw !== '' ? Number(raw) : undefined
-      return parsed !== undefined && Number.isFinite(parsed) ? parsed : undefined
-    }
     return {
-      defaultValue: num('default-value') ?? num('value') ?? null,
-      max: num('max'),
+      defaultValue: this._number('default-value') ?? this._initialValue,
+      max: this._number('max'),
       variant: (text('variant') as RatingVariant | undefined) ?? 'star',
       allowClear: this.hasAttribute('allow-clear'),
       name: text('name'),
@@ -181,7 +185,7 @@ export class UmRating extends HTMLElement {
       setData(lbl, 'filled', item.filled ? 'true' : null)
       radio.name = view.inputName
       radio.disabled = disabled
-      radio.required = view.behavior === 'native' && !!options.required && !disabled
+      radio.required = view.required
       radio.setAttribute('aria-label', item.label)
       const path = lbl.querySelector('path')
       if (path) path.setAttribute('fill', item.filled ? 'currentColor' : 'none')

@@ -11,7 +11,6 @@ afterEach(() => document.body.replaceChildren())
 const attributes: Partial<Record<keyof TagInputContractProps, string>> = {
   caseSensitive: 'case-sensitive',
   maxTags: 'max-tags',
-  addOnBlur: 'add-on-blur',
   readOnly: 'readonly',
   errorMessage: 'error-message',
   validationBehavior: 'validation-behavior',
@@ -19,7 +18,7 @@ const attributes: Partial<Record<keyof TagInputContractProps, string>> = {
 
 function apply(
   field: UmTagInput,
-  { value, defaultValue, separators, labels, validate, normalize, onValueChange: _, onReject: __, ...props }: TagInputContractProps,
+  { value, defaultValue, separators, addOnBlur, labels, validate, normalize, onValueChange: _, onReject: __, ...props }: TagInputContractProps,
   previous: TagInputContractProps = {},
 ) {
   if (defaultValue !== undefined) field.setAttribute('default-value', JSON.stringify(defaultValue))
@@ -27,12 +26,14 @@ function apply(
   if (value !== undefined) field.value = value
   if (separators !== undefined) field.setAttribute('separators', separators.join(' '))
   else field.removeAttribute('separators')
+  field.removeAttribute('add-on-blur')
+  if (addOnBlur === false) field.setAttribute('add-on-blur', 'false')
   field.labels = labels
   field.validate = validate
   field.normalizeTag = normalize
 
   for (const key of new Set([...Object.keys(previous), ...Object.keys(props)]) as Set<keyof typeof props>) {
-    if (key in { value, defaultValue, separators, labels, validate, normalize, onValueChange: _, onReject: __ }) continue
+    if (key in { value, defaultValue, separators, addOnBlur, labels, validate, normalize, onValueChange: _, onReject: __ }) continue
     const val = props[key]
     const attrName = attributes[key] ?? key
     if (val === undefined || val === false) field.removeAttribute(attrName)

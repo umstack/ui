@@ -36,6 +36,8 @@ export class UmChoiceCards extends HTMLElement {
   private readonly _baseId = `um-choice-cards-${++UmChoiceCards._counter}`
   private _state: ChoiceCardsState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: readonly string[] | undefined
   private _optionsProp: readonly ChoiceCardOption[] | undefined
   private _defaultProp: readonly string[] | undefined
   private _labelOverrides: Partial<ChoiceCardsLabels> | undefined
@@ -49,7 +51,9 @@ export class UmChoiceCards extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<string[]>(this.getAttribute('value'))
       this._state = new ChoiceCardsState(this._baseId, this._options())
+      if (this._initial) this._state.setValues(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -79,9 +83,10 @@ export class UmChoiceCards extends HTMLElement {
     this._render()
   }
 
-  get value(): string[] { return this._state?.values ?? parseJson<string[]>(this.getAttribute('value')) ?? [] }
+  get value(): string[] { return this._state?.values ?? [...this._initial ?? parseJson<string[]>(this.getAttribute('value')) ?? []] }
   set value(values: readonly string[]) {
-    this._state?.setValues(values)
+    if (this._state) this._state.setValues(values)
+    else this._initial = values
     this._render()
   }
 
@@ -108,7 +113,7 @@ export class UmChoiceCards extends HTMLElement {
     return {
       options: this.options,
       selectionMode: (text('selection-mode') as ChoiceCardsMode | undefined) ?? 'single',
-      defaultValue: this.defaultValue ?? parseJson<string[]>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
@@ -160,53 +165,49 @@ export class UmChoiceCards extends HTMLElement {
         return inp?.value === item.value && inp?.type === item.inputType
       })
     if (!sameShape) {
-      const fragment = document.createDocumentFragment()
-      for (const item of view.items) {
+      this._grid.replaceChildren(...view.items.map(item => {
         const card = el('label', 'choice-card')
-        card.htmlFor = item.id
-        const top = el('div', 'choice-card-top')
         const input = el('input', 'choice-card-input')
-        input.id = item.id
         input.type = item.inputType
         input.value = item.value
         const heading = el('div', 'choice-card-heading')
-        const title = el('span', 'choice-card-title')
-        title.textContent = item.title
-        heading.append(title)
-        if (item.badge) {
-          const badge = el('span', 'choice-card-badge')
-          badge.textContent = item.badge
-          heading.append(badge)
-        }
+        heading.append(el('span', 'choice-card-title'))
+        const top = el('div', 'choice-card-top')
         top.append(heading, input)
-        if (item.imageSrc) {
-          const img = el('img', 'choice-card-media')
-          img.src = item.imageSrc
-          img.alt = item.imageAlt
-          card.append(img)
-        }
         const body = el('div', 'choice-card-body')
         body.append(top)
-        if (item.description) {
-          const desc = el('span', 'choice-card-description')
-          desc.textContent = item.description
-          body.append(desc)
-        }
         card.append(body)
-        fragment.append(card)
-      }
-      this._grid.replaceChildren(fragment)
+        return card
+      }))
     }
 
     view.items.forEach((item, idx) => {
       const card = this._grid.children[idx] as HTMLLabelElement | undefined
       const input = card?.querySelector<HTMLInputElement>('.choice-card-input')
       if (!card || !input) return
+      card.htmlFor = input.id = item.id
+      const text = (name: string, parent: string, value: string | undefined) => {
+        let node = card.querySelector(`.choice-card-${name}`)
+        if (!value) return node?.remove()
+        if (!node) card.querySelector(`.choice-card-${parent}`)!.append(node = el('span', `choice-card-${name}`))
+        if (node.textContent !== value) node.textContent = value
+      }
+      text('title', 'heading', item.title)
+      text('badge', 'heading', item.badge)
+      text('description', 'body', item.description)
+      let image = card.querySelector<HTMLImageElement>('.choice-card-media')
+      if (!item.imageSrc) {
+        image?.remove()
+      } else {
+        if (!image) card.prepend(image = el('img', 'choice-card-media'))
+        setAttr(image, 'src', item.imageSrc)
+        image.alt = item.imageAlt
+      }
       setData(card, 'checked', item.checked ? 'true' : null)
       setData(card, 'disabled', item.disabled ? 'true' : null)
       input.name = item.inputName
       input.disabled = item.disabled
-      input.required = view.behavior === 'native' && view.mode === 'single' && !!options.required && !item.disabled
+      input.required = view.required && !item.disabled
     })
 
     this._error.textContent = view.error

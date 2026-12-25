@@ -97,6 +97,7 @@ export class UmConsentField extends HTMLElement {
   private _build() {
     this._input.type = 'checkbox'
     this._row.htmlFor = this._input.id = `${this._baseId}-input`
+    this._text.id = `${this._baseId}-text`
     this._meta.id = `${this._baseId}-meta`
     this._desc.id = `${this._baseId}-description`
     this._error.id = `${this._baseId}-error`
@@ -123,8 +124,10 @@ export class UmConsentField extends HTMLElement {
     this._input.name = view.checkboxName
     this._input.value = view.checkboxValue
     this._input.disabled = disabled
-    this._input.required = view.behavior === 'native' && options.required !== false && !disabled
-    setAttr(this._input, 'aria-required', view.behavior === 'aria' && options.required !== false ? 'true' : null)
+    this._input.required = view.behavior === 'native' && view.required
+    setAttr(this._input, 'aria-required', view.behavior === 'aria' && view.required ? 'true' : null)
+    setAttr(this._input, 'aria-label', view.inputLabel ?? null)
+    setAttr(this._input, 'aria-labelledby', view.labelledBy)
     setAttr(this._input, 'aria-describedby', view.describedBy ?? null)
     setAttr(this._input, 'aria-invalid', view.error ? 'true' : null)
 

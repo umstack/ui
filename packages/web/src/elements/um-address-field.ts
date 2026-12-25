@@ -30,6 +30,8 @@ export class UmAddressField extends HTMLElement {
   private readonly _baseId = `um-address-field-${++UmAddressField._counter}`
   private _state: AddressFieldState | undefined
   private _disconnect: (() => void) | undefined
+  /** The value from before the element entered the page. A reset returns to it unless there is a default. */
+  private _initial: Readonly<Partial<AddressValue>> | undefined
   private _defaultProp: Partial<AddressValue> | undefined
   private _labelOverrides: Partial<AddressFieldLabels> | undefined
 
@@ -41,7 +43,9 @@ export class UmAddressField extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
+      this._initial ??= parseJson<Partial<AddressValue>>(this.getAttribute('value'))
       this._state = new AddressFieldState(this._baseId, this._options())
+      if (this._initial) this._state.setValue(this._initial)
       this._build()
     }
     this._disconnect?.()
@@ -64,10 +68,11 @@ export class UmAddressField extends HTMLElement {
   }
 
   get value(): AddressValue {
-    return this._state?.value ?? { region: '', city: '', street: '', building: '', postcode: '' }
+    return this._state?.value ?? { region: '', city: '', street: '', building: '', postcode: '', ...this._initial ?? parseJson<Partial<AddressValue>>(this.getAttribute('value')) }
   }
   set value(val: Partial<AddressValue>) {
-    this._state?.setValue(val)
+    if (this._state) this._state.setValue(val)
+    else this._initial = val
     this._render()
   }
 
@@ -92,7 +97,7 @@ export class UmAddressField extends HTMLElement {
   private _options(): AddressFieldOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
     return {
-      defaultValue: this.defaultValue ?? parseJson<Partial<AddressValue>>(this.getAttribute('value')),
+      defaultValue: this.defaultValue ?? this._initial,
       name: text('name'),
       autocompleteSection: text('autocomplete-section'),
       postcodePattern: text('postcode-pattern'),
@@ -161,6 +166,8 @@ export class UmAddressField extends HTMLElement {
       inp.readOnly = !!options.readOnly
       inp.required = view.behavior === 'native' && part.required
       setAttr(inp, 'aria-required', view.behavior === 'aria' && part.required ? 'true' : null)
+      setAttr(inp, 'aria-invalid', part.invalid ? 'true' : null)
+      setAttr(inp, 'aria-describedby', part.describedBy ?? null)
     })
 
     this._error.textContent = view.error
