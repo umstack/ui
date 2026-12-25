@@ -54,7 +54,7 @@ export function renderPropsManifest(container: HTMLElement): () => void {
   }) as HTMLInputElement
 
   const countStatus = el('p', { className: 'props-manifest__status', role: 'status' })
-  const listEl = el('div', { className: 'props-manifest__list', role: 'listbox', 'aria-label': t('statComponents') })
+  const listEl = el('div', { className: 'props-manifest__list', role: 'group', 'aria-label': t('statComponents') })
   const detailEl = el('div', { className: 'props-manifest__detail' })
 
   const copyAllBtn = el('button', {
@@ -115,6 +115,10 @@ export function renderPropsManifest(container: HTMLElement): () => void {
       el('div', null, el('dt', null, t('sourceFile')), el('dd', null, el('code', null, info.sourceFile))),
       info.tagName ? el('div', null, el('dt', null, t('selector')), el('dd', null, el('code', null, info.tagName))) : null,
       info.events?.length ? el('div', null, el('dt', null, t('events')), el('dd', null, el('code', null, info.events.join(', ')))) : null,
+      info.native ? el('div', null, el('dt', null, t('htmlAttributes')), el('dd', null,
+        el('code', null, info.native.from.join(', ')),
+        info.native.without ? ` ${t('htmlWithout', { names: info.native.without.join(', ') })}` : null,
+      )) : null,
       info.slots?.length ? el('div', null, el('dt', null, t('slots')), el('dd', null, el('code', null, info.slots.join(', ')))) : null,
     )
 
@@ -134,6 +138,8 @@ export function renderPropsManifest(container: HTMLElement): () => void {
               if (prop.required) flags.push('required')
               if (prop.bindable) flags.push('bindable')
               if (prop.stage) flags.push(`stage:${prop.stage}`)
+              if (prop.native) flags.push('html')
+              if (prop.property) flags.push('js-property')
               return el('tr', null,
                 el('th', { scope: 'row' }, el('code', null, prop.name)),
                 el('td', null, el('code', { className: 'props-manifest__type' }, prop.type)),
@@ -200,14 +206,19 @@ export function renderPropsManifest(container: HTMLElement): () => void {
       for (const comp of filtered) {
         const info = comp.frameworks[fw]!
         const active = comp.slug === selectedSlug
-        const item = el('button', {
+        const item: HTMLElement = el('button', {
           type: 'button',
-          role: 'option',
           className: `props-manifest__item${active ? ' is-active' : ''}`,
-          'aria-selected': String(active),
+          'aria-pressed': String(active),
           onClick() {
+            // Keep the list as it is: building it again would drop keyboard focus.
             selectedSlug = comp.slug
-            update()
+            for (const other of listEl.querySelectorAll('button')) {
+              const pressed = other === item
+              other.classList.toggle('is-active', pressed)
+              other.setAttribute('aria-pressed', String(pressed))
+            }
+            renderDetail(comp, fw, query, unionsOnly)
           },
         },
           el('span', { className: 'props-manifest__item-name' }, comp.name),

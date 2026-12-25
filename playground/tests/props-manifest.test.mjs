@@ -49,6 +49,17 @@ test('props manifest page renders stats, filters components/props, and switches 
   assert.equal(main.querySelector('.props-manifest__detail h2').textContent, 'MoneyField')
 })
 
+test('choosing a component keeps keyboard focus on its button and names inherited HTML attributes', () => {
+  dispose = renderPropsManifest(main)
+  const item = [...main.querySelectorAll('.props-manifest__item')].find(el => el.textContent.startsWith('Pagination'))
+  item.focus()
+  item.click()
+  assert.equal(document.activeElement, item)
+  assert.deepEqual([...main.querySelectorAll('.props-manifest__item[aria-pressed="true"]')], [item])
+  assert.equal(main.querySelector('.props-manifest__detail h2').textContent, 'Pagination')
+  assert.match(main.querySelector('.props-manifest__meta').textContent, /HTMLAttributes.*without children, onChange/)
+})
+
 test('props manifest page renders shared core union types and Ukrainian localization', () => {
   setLocale('uk')
   dispose = renderPropsManifest(main)

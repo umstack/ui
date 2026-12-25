@@ -5,9 +5,7 @@ import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
 import { renderThemeBuilder } from './views/theme-builder'
 import { themeBuilderLabel } from './views/theme-builder-messages'
-import { renderAgentTools } from './views/agent-tools'
 import { agentToolsLabel } from './views/agent-tools-messages'
-import { renderPropsManifest } from './views/props-manifest'
 import { propsManifestLabel } from './views/props-manifest-messages'
 import { renderNotFound } from './views/not-found'
 import { createSearchPalette } from './views/search-palette'
@@ -209,6 +207,22 @@ function announceRoute(label: string) {
   routeAnnouncer.textContent = t('nav.routeChanged', { title: label })
 }
 
+/** The pages for agents contain the full props list (about 1 MB), so their code loads only when one is opened. */
+function renderWhenLoaded(load: () => Promise<(container: HTMLElement) => () => void>, scrollTop: number): () => void {
+  let left = false
+  let dispose: (() => void) | undefined
+  mainEl.replaceChildren()
+  void load().then((render) => {
+    if (left) return
+    dispose = render(mainEl)
+    mainEl.scrollTo({ top: scrollTop, left: 0, behavior: 'instant' })
+  })
+  return () => {
+    left = true
+    dispose?.()
+  }
+}
+
 function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSidebar?: boolean } = {}) {
   const { announce = false, preserveScroll = false, scrollSidebar = true } = options
   const preservedTop = mainEl.scrollTop
@@ -261,11 +275,11 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
     } else if (parsed.kind === 'agent-tools') {
       announcedTitle = agentToolsLabel()
       sidebar.setActive(null)
-      disposeView = renderAgentTools(mainEl)
+      disposeView = renderWhenLoaded(async () => (await import('./views/agent-tools')).renderAgentTools, targetScrollTop)
     } else if (parsed.kind === 'props-manifest') {
       announcedTitle = propsManifestLabel()
       sidebar.setActive(null)
-      disposeView = renderPropsManifest(mainEl)
+      disposeView = renderWhenLoaded(async () => (await import('./views/props-manifest')).renderPropsManifest, targetScrollTop)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
       sidebar.setActive(entry.slug, { scroll: scrollSidebar })
