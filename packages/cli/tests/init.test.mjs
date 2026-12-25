@@ -102,7 +102,7 @@ test('stops without changes when it could damage work', (t) => {
     [{ ...app, 'src/main.tsx': Buffer.from([0x2f, 0x2f, 0xff]) }, [], /src\/main\.tsx cannot be read: it is not UTF-8/],
     [{ ...app, 'package.json': '{ "name": ' }, [], /package\.json cannot be read/],
     [{ 'src/main.tsx': '' }, [], /There is no package\.json/],
-    [app, ['--entry', '../outside.ts'], /Entry file not found|must be in/],
+    [app, ['--entry', '../outside.ts'], /Entry file not found/],
     [app, ['--theme-file', '../theme.css'], /The theme file must be in/],
     [app, ['--theme-file', 'src/theme.ts'], /must end with \.css/],
     [app, ['--entry', 'src/missing.ts'], /Entry file not found/],
@@ -129,6 +129,19 @@ test('does not follow a link out of the project', (t) => {
   assert.equal(result.status, 1)
   assert.match(result.stderr, /must be in/)
   assert.deepEqual(snapshot(outside), { 'main.tsx': 'export {}\n' })
+
+  // The theme lies inside, and only the detected entry leads out.
+  const linkedEntry = createProject(t, { 'package.json': reactApp, 'src/app.ts': '' })
+  symlinkSync(join(outside, 'main.tsx'), join(linkedEntry, 'src/main.tsx'))
+  const entryResult = run(commit(linkedEntry), 'init', '--write', '--allow-dirty')
+  assert.equal(entryResult.status, 1)
+  assert.match(entryResult.stderr, /src\/main\.tsx leads out of/)
+  assert.deepEqual(snapshot(outside), { 'main.tsx': 'export {}\n' })
+})
+
+test('reads a stylesheet with many comments quickly', (t) => {
+  const css = `${'/**/ '.repeat(5000)}body {}\n`
+  assert.equal(initEntry(t, 'src/styles.css', css, vueApp), `${cssImports}${css}`)
 })
 
 test('needs a committed entry file, but not a clean project', (t) => {

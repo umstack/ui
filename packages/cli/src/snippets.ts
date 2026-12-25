@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { vsCodeSnippetsJson } from './catalog'
-import { readTextFile } from './files'
+import { isInside, readTextFile } from './files'
 
 const USAGE = 'Usage: library snippets [directory] [--write] [--output <path>]'
 const DEFAULT_OUTPUT = '.vscode/umstack.code-snippets'
@@ -65,6 +65,10 @@ export function snippets(args: string[]): number {
 
   const target = resolve(root, options.output)
   const shown = relative(root, target).split(sep).join('/')
+  if (!isInside(root, target)) {
+    console.error(`${shown} leads out of ${options.directory}. No file was written.`)
+    return 1
+  }
   const content = withHeader(vsCodeSnippetsJson)
   const count = `${Object.keys(JSON.parse(vsCodeSnippetsJson) as Record<string, unknown>).length} snippets`
 
@@ -88,7 +92,7 @@ export function snippets(args: string[]): number {
     return 0
   }
   mkdirSync(dirname(target), { recursive: true })
-  writeFileSync(target, content)
+  writeFileSync(target, content, { flag: exists ? 'w' : 'wx' })
   console.log(`${exists ? 'Updated' : 'Created'} ${shown} (${count}).`)
   return 0
 }

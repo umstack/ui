@@ -82,13 +82,29 @@ function findScriptPlace(path: string, source: string): EntryPlace | { error: st
   return { ...style, start: { offset, newLineBefore: false } }
 }
 
+/** The offset after white space and comments. */
+function skipCssComments(source: string, from: number): number {
+  let at = from
+  while (true) {
+    while (/\s/.test(source.charAt(at))) at++
+    if (!source.startsWith('/*', at)) return at
+    const end = source.indexOf('*/', at + 2)
+    if (end === -1) return source.length
+    at = end + 2
+  }
+}
+
 function findCssPlace(source: string): EntryPlace {
-  const statement = /\s*(?:\/\*[\s\S]*?\*\/\s*)*(@charset|@layer|@import)((?:"[^"]*"|'[^']*'|\([^)]*\)|[^;{"'(])*);/y
-  statement.lastIndex = source.startsWith('\uFEFF') ? 1 : 0
+  const statement = /(@charset|@layer|@import)((?:"[^"]*"|'[^']*'|\([^)]*\)|[^;{"'(])*);/y
+  const next = (from: number): RegExpExecArray | null => {
+    statement.lastIndex = skipCssComments(source, from)
+    return statement.exec(source)
+  }
+  const first = source.startsWith('\uFEFF') ? 1 : 0
   let end: number | undefined
   let afterStyles: Place | undefined
   let quote = "'"
-  for (let match = statement.exec(source); match; match = statement.exec(source)) {
+  for (let match = next(first); match; match = next(end)) {
     end = statement.lastIndex
     if (match[1] !== '@import') continue
     const target = /(['"])([^'"]*)\1/.exec(match[2]!)
@@ -97,7 +113,7 @@ function findCssPlace(source: string): EntryPlace {
     if (loadsStyles(target[2]!)) afterStyles = { offset: end, newLineBefore: true }
   }
   const start: Place = end === undefined
-    ? { offset: source.startsWith('\uFEFF') ? 1 : 0, newLineBefore: false }
+    ? { offset: first, newLineBefore: false }
     : { offset: end, newLineBefore: true }
   return { start, afterStyles, quote, semicolon: true }
 }

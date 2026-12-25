@@ -114,7 +114,6 @@ function plan(root: string, options: InitOptions): Plan | { error: string } {
   if (options.entry !== undefined) {
     const target = resolve(root, options.entry)
     if (!statSync(target, { throwIfNoEntry: false })?.isFile()) return { error: `Entry file not found: ${options.entry}` }
-    if (!isInside(root, target)) return { error: `The entry file must be in ${options.directory}: ${options.entry}` }
     if (!EDITABLE_ENTRY.test(target)) return { error: `init can change scripts and .css files, not ${options.entry}. Leave out --entry to see which lines to add.` }
     entryPath = inProject(target)
   }
@@ -136,6 +135,7 @@ function plan(root: string, options: InitOptions): Plan | { error: string } {
   if (entryPath === undefined) {
     return { ...result, byHand: [...styles ? [styles] : [], ...needsTheme ? [theme.path] : []] }
   }
+  if (!isInside(root, join(root, entryPath))) return { error: `${entryPath} leads out of ${options.directory}. The entry file must be in the project.` }
   const file = readTextFile(join(root, entryPath))
   if (file.kind !== 'text') return { error: `${entryPath} cannot be read: ${file.kind === 'binary' ? 'it is not UTF-8 text' : file.reason}` }
   // Stylesheets cannot load the custom elements, only their styles.

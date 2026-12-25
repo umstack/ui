@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { symlinkSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { createProject, read, run, snapshot, write } from './support/project.mjs'
 
@@ -45,4 +47,16 @@ test('never replaces a file that a person wrote or changed', (t) => {
     assert.equal(read(root, path), text)
   }
   assert.equal(run(root, 'snippets', '--write', '--output', '.vscode/other.code-snippets').status, 0)
+})
+
+test('does not write outside the project', (t) => {
+  const outside = createProject(t, {})
+  const root = createProject(t, {})
+  symlinkSync(outside, join(root, '.vscode'))
+  for (const options of [[], ['--output', '../other.code-snippets']]) {
+    const result = run(root, 'snippets', '--write', ...options)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /leads out of/)
+  }
+  assert.deepEqual(snapshot(outside), {})
 })
