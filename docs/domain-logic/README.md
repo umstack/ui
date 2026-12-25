@@ -7,7 +7,7 @@
 > (`@layer base` / `@layer components`), Vite 8, Vitest 5, pnpm `12.30.1` workspace
 > (`Node >=24.15.0`, CI matrix on Node `24` and `26`).
 > **Verified at HEAD:** `d2494ac` (`2026-12-22`, full read) — 11 workspace
-> packages (10 public at `0.1.0`, 1 private `playground`), 1053 manifest entry targets,
+> packages (10 public at `0.1.0`, 1 private `playground`; `@umstack/oxlint-plugin` was added on `2026-12-24`), 1053 manifest entry targets,
 > 69 core CSS files, 44 decision records under `docs/decisions/`, 180 Markdown docs under `docs/`,
 > and 13 chat-mined owner rulings in [chat-logic.md](chat-logic.md).
 > **Cross-Repo Neighbors:** See [Cross-Project Connections](#cross-project-connections) below for
@@ -21,7 +21,7 @@
 | **Tokens, CSS Layers & Theme** | `packages/core/src/css/theme.css:29-305`, `packages/core/src/css/index.css:1-67`, `packages/core/src/css/a11y.css:1-72`, `packages/core/src/css/animations.css:29-411`, `packages/core/src/css/preflight.css:12-275`, `packages/core/src/css/select.css:439-470`, `packages/core/src/css/accordion.css:165-188` | `@umstack/core/css` (67 aggregated files), `./css/preflight` (opt-in), `./css/a11y`, 64 component `./css/*` subpaths; `--um-*` full HSL colors; `data-theme`/`.light`/`.dark`; NextUI v2 + UMSystem recipes | [tokens-and-styling.md](tokens-and-styling.md) · [modern-css](../decisions/2026-11-13-modern-css.md), [mobile](../decisions/2026-11-13-mobile-components.md), [select-touch](../decisions/2026-11-27-select-touch-sizing.md), [solid2-nextui](../decisions/2026-11-21-solid2-nextui-visuals.md) | All 7 UI adapters, `playground`, `umsystem-ui` visual parity |
 | **Core Controllers, State & A11y** | `packages/core/src/dialog.ts:46-185`, `packages/core/src/collection.ts:25-315`, `packages/core/src/autocomplete.ts:56-278`, `packages/core/src/checkbox-group.ts:46-98`, `packages/core/src/native-select.ts:15-91`, `packages/core/src/date-field.ts:40-274`, `packages/core/src/calendar.ts:35-180`, `packages/core/src/search-input.ts:44-177`, `packages/core/src/copy-button.ts:13-95`, `packages/core/src/toast-timer.ts:2-54`, `packages/core/src/upload.ts:9-147`, `packages/core/src/a11y.ts:9-59`, `packages/core/src/media-query.ts:1-26` | Zero-framework state/controllers (`@internationalized/date` sole runtime dep); sync DOM & form state before callbacks; `AbortSignal`/cleanup teardown; `mergeAriaIds`, `syncAriaAttributes`, `describeTooltipTrigger`, `createMediaQuery`; hook primitives `Debouncer`, `bindHotkey`, `observeInteractOutside`, `observeElementSize`, `Announcer` | [core-controllers-and-a11y.md](core-controllers-and-a11y.md) · [native-html](../decisions/2026-11-13-native-html.md), [a11y](../decisions/2026-11-13-component-accessibility.md), [dialogs](../decisions/2026-11-21-cross-adapter-dialogs.md), [parity-fixes](../decisions/2026-12-02-adapter-parity-fixes.md), [media-query](../decisions/2026-11-22-media-query-hooks.md) | `@umstack/{web,remix,react,vue,svelte,solid,angular}` |
 | **Multi-Framework Adapter Matrix** | `packages/web/src/register.ts:60-187`, `packages/remix/src/dialog.ts:26-65`, `packages/react/src/button.tsx`, `packages/react/src/merge-refs.ts:11-27`, `packages/solid/src/button.tsx`, `packages/angular/src/input.component.ts`, `packages/vue/src/dialog-binding.ts:9-76`, `packages/svelte/src/dialog.svelte.ts:16-35` | 7 UI adapters: `web` (112 `um-*`), `svelte`/`angular` (112 each), `remix` (100, `@remix-run/component`), `vue`/`solid` (97 each), `react` (95); every framework adapter renders native HTML; framework media-query hooks (`use*` / Angular `inject*`) | [framework-adapters.md](framework-adapters.md) · [framework-support](../decisions/2026-11-13-framework-support.md), [remix-1.2](../decisions/2026-11-13-remix-1.2.md), [app-adapters](../decisions/2026-11-13-shared-application-adapters.md), [react-ref](../decisions/2026-11-20-react-ref-cleanup.md), [angular-meta](../decisions/2026-11-27-angular-package-metadata.md) | Apps on Web, Remix 3, React 19, Vue 3.5, Svelte 5, Solid 2, Angular 22 |
-| **Build, Exports, CI & Distribution** | `scripts/check-package-exports.mjs:6-24`, `scripts/check-release.mjs:9-26`, `scripts/prepare-nightly.mjs:11-87`, `scripts/generate-component-guides.mjs:19-120`, `packages/mcp/src/server.ts:16-159`, `packages/mcp/scripts/generate-catalog.ts:19-112`, `packages/cli/src/index.ts:31-103`, `.github/actions/verify/action.yml:1-40` | 1053 entry-file checks; lockstep `v*` SemVer & daily `@nightly` publishing; `ngc` partial Angular builds; `svelte-package`; `vue-tsc`; read-only MCP stdio catalog (`stderrLogger`) + `skills/`; Remix-only `@umstack/cli` (`counter`, `toggle`) | [build-exports-and-distribution.md](build-exports-and-distribution.md) · [ci-release](../decisions/2026-11-13-shared-ci-and-release-validation.md), [nightly](../decisions/2026-11-13-nightly-builds.md), [mcp-skills](../decisions/2026-11-13-distributable-mcp-and-skills.md), [entry-files](../decisions/2026-12-02-verify-package-entry-files.md), [deps-refresh](../decisions/2026-12-13-dependency-refresh.md) | npm (`latest`/`next`/`nightly`), coding agents via `@umstack/mcp` + `skills/` |
+| **Build, Exports, CI & Distribution** | `scripts/check-package-exports.mjs:6-24`, `scripts/check-release.mjs:9-26`, `scripts/prepare-nightly.mjs:11-87`, `scripts/generate-component-guides.mjs:19-120`, `packages/mcp/src/server.ts:16-159`, `packages/mcp/scripts/generate-catalog.ts:19-112`, `packages/cli/src/index.ts:31-103`, `.github/actions/verify/action.yml:1-40` | 1098 entry-file checks; lockstep `v*` SemVer & daily `@nightly` publishing; `ngc` partial Angular builds; `svelte-package`; `vue-tsc`; read-only MCP stdio catalog (`stderrLogger`) + `skills/`; Remix-only `@umstack/cli` (`counter`, `toggle`) | [build-exports-and-distribution.md](build-exports-and-distribution.md) · [ci-release](../decisions/2026-11-13-shared-ci-and-release-validation.md), [nightly](../decisions/2026-11-13-nightly-builds.md), [mcp-skills](../decisions/2026-11-13-distributable-mcp-and-skills.md), [entry-files](../decisions/2026-12-02-verify-package-entry-files.md), [deps-refresh](../decisions/2026-12-13-dependency-refresh.md) | npm (`latest`/`next`/`nightly`), coding agents via `@umstack/mcp` + `skills/` |
 | **Chat-Mined Owner Rulings** | `packages/core/src/css/theme.css:1-305`, `packages/angular/tsconfig.build.json:8-11`, `packages/core/src/media-query.ts:1-26`, `scripts/check-release.mjs:9-26` | 13 durable rulings (`CHAT-01`..`CHAT-13`) from 1-year T3 + Claude/Codex + 24h delta chats: NextUI v2 styles vs v3 scope, native HTML first, shared app components priority, Solid 2 / Remix 3 baselines, Angular partial metadata, idiomatic hooks, distributable MCP, Rust/Leptos gap | [chat-logic.md](chat-logic.md) · [framework-support](../decisions/2026-11-13-framework-support.md), [solid2-nextui](../decisions/2026-11-21-solid2-nextui-visuals.md), [angular-meta](../decisions/2026-11-27-angular-package-metadata.md) | All maintainers & coding agents working across `library` and UMStack consumers |
 
 ## Workspace Package Inventory
@@ -38,6 +38,7 @@
 | `@umstack/angular` | `packages/angular/` | `@angular/core ^22.3.3`, `@angular/common ^22.3.3` | 67 exports (137 targets, 112 comps) | `vitest run` (`dist/`) |
 | `@umstack/cli` | `packages/cli/` | Node ESM (`bin: library`) | 0 subpath exports (1 bin target) | `node --test` |
 | `@umstack/mcp` | `packages/mcp/` | `@modelcontextprotocol/server@2.6.0`, `zod@4.6.7` | 1 export + `bin` + `dist/skills/` (3 targets) | `node --test` + `tsc` |
+| `@umstack/oxlint-plugin` | `packages/oxlint-plugin/` | `oxlint ^1.98.0` | 1 export (4 targets), 7 rules for React, Remix and Solid JSX | `node --test` (`dist/`) |
 | `playground` | `playground/` | Private Vite 8 demo site (port `3000`) | Private (not published) | `node --test` |
 
 ## System Logic Graph
@@ -52,6 +53,7 @@ flowchart TD
   moreNativeAdapters["Native Adapters (@umstack/react, @umstack/solid, @umstack/angular)"]
   playground["playground (Multi-Framework Vite Demos & Registry)"]
   cli["@umstack/cli (Remix counter/toggle Templates)"]
+  oxlintPlugin["@umstack/oxlint-plugin (Consumer Lint Rules)"]
   exportsCheck["Export & Guide Gates (check-package-exports, generate-component-guides)"]
   mcp["@umstack/mcp + skills/ (Static Text Snapshot + Stdio Server)"]
   verifyGate["CI & Release Gate (verify action: peers, build, typecheck, test, E2E)"]
@@ -81,6 +83,7 @@ flowchart TD
   moreNativeAdapters --> exportsCheck
   cli --> exportsCheck
   mcp --> exportsCheck
+  oxlintPlugin --> exportsCheck
   exportsCheck --> verifyGate
   verifyGate --> publish
 ```
@@ -142,9 +145,9 @@ flowchart TD
     `@angular/compiler-cli@22.3.4` and `@sveltejs/package@3.0.3` require TS 6
     ([2026-12-23-dependency-refresh.md](../decisions/2026-12-23-dependency-refresh.md)).
 11. **Manifest-to-disk export parity & lockstep release gating:**
-    `scripts/check-package-exports.mjs:6-24` verifies all 1053 entry targets (`exports`, `main`,
+    `scripts/check-package-exports.mjs:6-24` verifies all 1098 entry targets (`exports`, `main`,
     `module`, `types`, `svelte`, `bin`) are files on disk after `pnpm build`.
-    `scripts/check-release.mjs:14-26` fails closed unless all 10 public packages match the `v*`
+    `scripts/check-release.mjs:14-26` fails closed unless all 11 public packages match the `v*`
     tag (`latest` vs `next`), and `scripts/prepare-nightly.mjs:11-64` rewrites internal
     workspace specs to exact nightly versions.
 12. **Read-only MCP stdio isolation & static catalog generation:**
@@ -156,9 +159,9 @@ flowchart TD
 ## Verification & Shared-Checkout Runbook
 
 - **Workspace gates:** `pnpm peers check`, `node --test scripts/tests/*.test.mjs`,
-  `pnpm docs:components --check`, `pnpm build` (builds all 11 packages + export check),
+  `pnpm docs:components --check`, `pnpm build` (builds all 12 packages + export check),
   `pnpm typecheck` (builds `@umstack/core` first, then checks all packages), `pnpm test` (runs
-  all 11 packages).
+  all 12 packages).
 - **Build-order traps:** Build `@umstack/core` before targeted adapter typechecks/builds; build
   `@umstack/angular` before running its tests (`dist/` is tested). Avoid concurrent
   `@umstack/core` builds in a shared checkout (`packages/core/dist/` collisions).
