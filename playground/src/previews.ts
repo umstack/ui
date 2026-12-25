@@ -70,6 +70,18 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  angularNgAddPreview,
+  angularSignalFormsRecipePreview,
+  aspnetRazorGuidePreview,
+  astroGuidePreview,
+  cdnStandalonePreview,
+  htmlFormParticipationPreview,
+  nextjsGuidePreview,
+  nuxtModulePreview,
+  sveltekitGuidePreview,
+  tanstackFormRecipePreview,
+} from './frameworks-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +182,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'nextjs-guide': nextjsGuidePreview,
+  'nuxt-module': nuxtModulePreview,
+  'sveltekit-guide': sveltekitGuidePreview,
+  'angular-ng-add': angularNgAddPreview,
+  'aspnet-razor-guide': aspnetRazorGuidePreview,
+  'astro-guide': astroGuidePreview,
+  'cdn-standalone': cdnStandalonePreview,
+  'tanstack-form-recipe': tanstackFormRecipePreview,
+  'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
+  'html-form-participation': htmlFormParticipationPreview,
 }
 
 let activeCleanup: (() => void) | undefined
