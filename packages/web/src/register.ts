@@ -193,6 +193,9 @@ import { UmPageHeader } from './elements/um-page-header.js'
 import { UmTabBar } from './elements/um-tab-bar.js'
 import { UmTableOfContents } from './elements/um-table-of-contents.js'
 import { UmNavigationProgress } from './elements/um-navigation-progress.js'
+import { UmAccountSwitcher } from './elements/um-account-switcher.js'
+import { UmMegaMenu } from './elements/um-mega-menu.js'
+import { UmHelpPanel } from './elements/um-help-panel.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -238,3 +241,6 @@ customElements.define('um-page-header', UmPageHeader)
 customElements.define('um-tab-bar', UmTabBar)
 customElements.define('um-table-of-contents', UmTableOfContents)
 customElements.define('um-navigation-progress', UmNavigationProgress)
+customElements.define('um-account-switcher', UmAccountSwitcher)
+customElements.define('um-mega-menu', UmMegaMenu)
+customElements.define('um-help-panel', UmHelpPanel)

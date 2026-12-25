@@ -166,6 +166,12 @@ export { UmTableOfContents } from './elements/um-table-of-contents.js'
 export type { FlatTocItem, TableOfContentsOptions, TocItem } from './elements/um-table-of-contents.js'
 export { UmNavigationProgress } from './elements/um-navigation-progress.js'
 export type { NavigationApiLike, NavigationProgressOptions, NavigationProgressPosition, NavigationProgressSnapshot } from './elements/um-navigation-progress.js'
+export { UmAccountSwitcher } from './elements/um-account-switcher.js'
+export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions } from './elements/um-account-switcher.js'
+export { UmMegaMenu } from './elements/um-mega-menu.js'
+export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions } from './elements/um-mega-menu.js'
+export { UmHelpPanel } from './elements/um-help-panel.js'
+export type { HelpPanelArticle, HelpPanelContext, HelpPanelLabels, HelpPanelLink, HelpPanelMode, HelpPanelOptions, HelpPanelShortcut } from './elements/um-help-panel.js'
 export type {
   LayoutAlign,
   LayoutJustify,

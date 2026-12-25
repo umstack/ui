@@ -128,7 +128,10 @@
     "./css/page-header": "./dist/page-header.css",
     "./css/tab-bar": "./dist/tab-bar.css",
     "./css/table-of-contents": "./dist/table-of-contents.css",
-    "./css/navigation-progress": "./dist/navigation-progress.css"
+    "./css/navigation-progress": "./dist/navigation-progress.css",
+    "./css/account-switcher": "./dist/account-switcher.css",
+    "./css/mega-menu": "./dist/mega-menu.css",
+    "./css/help-panel": "./dist/help-panel.css"
   },
   "sideEffects": [
     "*.css"

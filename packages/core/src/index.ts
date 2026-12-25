@@ -374,3 +374,44 @@ export type {
   NavigationProgressPosition,
   NavigationProgressSnapshot,
 } from './navigation-progress.js'
+export {
+  accountInitials,
+  AccountSwitcherController,
+  buildAccountSwitcherView,
+  defaultAccountSwitcherLabels,
+  resolveAccountSwitcherLabels,
+  resolveAccountSwitcherValue,
+} from './account-switcher.js'
+export type {
+  AccountSwitcherAction,
+  AccountSwitcherGroup,
+  AccountSwitcherItem,
+  AccountSwitcherLabels,
+  AccountSwitcherOptions,
+  AccountSwitcherView,
+} from './account-switcher.js'
+export { MegaMenuController, megaMenuHasPanel, resolveMegaMenuHref } from './mega-menu.js'
+export type {
+  MegaMenuColumn,
+  MegaMenuFeatured,
+  MegaMenuItem,
+  MegaMenuLink,
+  MegaMenuOptions,
+} from './mega-menu.js'
+export {
+  buildHelpPanelView,
+  defaultHelpPanelLabels,
+  HelpPanelController,
+  resolveHelpContext,
+  resolveHelpPanelLabels,
+} from './help-panel.js'
+export type {
+  HelpPanelArticle,
+  HelpPanelContext,
+  HelpPanelLabels,
+  HelpPanelLink,
+  HelpPanelMode,
+  HelpPanelOptions,
+  HelpPanelShortcut,
+  HelpPanelView,
+} from './help-panel.js'

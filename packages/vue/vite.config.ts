@@ -48,6 +48,9 @@ export default defineConfig({
         'tab-bar': resolve(import.meta.dirname, 'src/tab-bar.ts'),
         'table-of-contents': resolve(import.meta.dirname, 'src/table-of-contents.ts'),
         'navigation-progress': resolve(import.meta.dirname, 'src/navigation-progress.ts'),
+        'account-switcher': resolve(import.meta.dirname, 'src/account-switcher.ts'),
+        'mega-menu': resolve(import.meta.dirname, 'src/mega-menu.ts'),
+        'help-panel': resolve(import.meta.dirname, 'src/help-panel.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

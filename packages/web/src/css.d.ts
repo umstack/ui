@@ -88,3 +88,6 @@ declare module '@umstack/core/css/page-header' {}
 declare module '@umstack/core/css/tab-bar' {}
 declare module '@umstack/core/css/table-of-contents' {}
 declare module '@umstack/core/css/navigation-progress' {}
+declare module '@umstack/core/css/account-switcher' {}
+declare module '@umstack/core/css/mega-menu' {}
+declare module '@umstack/core/css/help-panel' {}

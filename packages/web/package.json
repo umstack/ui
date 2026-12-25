@@ -382,6 +382,18 @@
     "./navigation-progress": {
       "types": "./dist/elements/um-navigation-progress.d.ts",
       "import": "./dist/elements/um-navigation-progress.js"
+    },
+    "./account-switcher": {
+      "types": "./dist/elements/um-account-switcher.d.ts",
+      "import": "./dist/elements/um-account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/elements/um-mega-menu.d.ts",
+      "import": "./dist/elements/um-mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/elements/um-help-panel.d.ts",
+      "import": "./dist/elements/um-help-panel.js"
     }
   },
   "sideEffects": [

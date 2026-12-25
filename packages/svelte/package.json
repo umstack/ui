@@ -453,6 +453,21 @@
       "svelte": "./dist/navigation-progress.js",
       "import": "./dist/navigation-progress.js"
     },
+    "./account-switcher": {
+      "types": "./dist/account-switcher.d.ts",
+      "svelte": "./dist/account-switcher.js",
+      "import": "./dist/account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/mega-menu.d.ts",
+      "svelte": "./dist/mega-menu.js",
+      "import": "./dist/mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/help-panel.d.ts",
+      "svelte": "./dist/help-panel.js",
+      "import": "./dist/help-panel.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

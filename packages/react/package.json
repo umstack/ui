@@ -367,6 +367,18 @@
       "types": "./dist/navigation-progress.d.ts",
       "import": "./dist/navigation-progress.js"
     },
+    "./account-switcher": {
+      "types": "./dist/account-switcher.d.ts",
+      "import": "./dist/account-switcher.js"
+    },
+    "./mega-menu": {
+      "types": "./dist/mega-menu.d.ts",
+      "import": "./dist/mega-menu.js"
+    },
+    "./help-panel": {
+      "types": "./dist/help-panel.d.ts",
+      "import": "./dist/help-panel.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
