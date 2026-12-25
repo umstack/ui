@@ -12,7 +12,7 @@ import type {
   TimetableLabels,
   TimetablePeriod,
 } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export const scheduleAnchorDate = '2026-09-15'
 
@@ -30,7 +30,7 @@ const ukMove = {
   cancelled: (title: string) => `Перенесення «${title}» скасовано.`,
 }
 
-export function sampleScheduleEvents(locale = getLocale()): ScheduleEvent[] {
+export function sampleScheduleEvents(locale = getContentLocale()): ScheduleEvent[] {
   if (locale === 'uk') {
     return [
       { id: 'conf', title: 'Осіння конференція факультету', start: '2026-09-14', end: '2026-09-16', allDay: true, color: 'secondary', location: 'Головний корпус' },
@@ -49,7 +49,7 @@ export function sampleScheduleEvents(locale = getLocale()): ScheduleEvent[] {
   ]
 }
 
-export function eventCalendarLocaleLabels(locale = getLocale()): Partial<EventCalendarLabels> | undefined {
+export function eventCalendarLocaleLabels(locale = getContentLocale()): Partial<EventCalendarLabels> | undefined {
   if (locale !== 'uk') return undefined
   return {
     previous: 'Попередній період',
@@ -82,7 +82,7 @@ export function eventCalendarLocaleLabels(locale = getLocale()): Partial<EventCa
   }
 }
 
-export function sampleTimetableData(locale = getLocale()): {
+export function sampleTimetableData(locale = getContentLocale()): {
   days: TimetableDay[]
   periods: TimetablePeriod[]
   entries: TimetableEntry[]
@@ -158,7 +158,7 @@ export function sampleTimetableData(locale = getLocale()): {
   }
 }
 
-export function agendaLocaleLabels(locale = getLocale()): Partial<AgendaListLabels> | undefined {
+export function agendaLocaleLabels(locale = getContentLocale()): Partial<AgendaListLabels> | undefined {
   if (locale !== 'uk') return undefined
   return {
     allDay: 'Весь день',
@@ -176,7 +176,7 @@ export function agendaLocaleLabels(locale = getLocale()): Partial<AgendaListLabe
   }
 }
 
-export function sampleGanttData(locale = getLocale()): {
+export function sampleGanttData(locale = getContentLocale()): {
   tasks: GanttTask[]
   labels?: Partial<GanttChartLabels>
 } {
@@ -228,7 +228,7 @@ export function sampleGanttData(locale = getLocale()): {
   }
 }
 
-export function samplePlannerData(locale = getLocale()): {
+export function samplePlannerData(locale = getContentLocale()): {
   resources: PlannerResource[]
   allocations: ResourceAllocation[]
   labels?: Partial<ResourcePlannerLabels>
