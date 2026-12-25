@@ -41,6 +41,7 @@ export function useDialogBinding(
       describedBy: props.ariaDescribedby,
       initialFocus: props.initialFocus,
       restoreFocus: props.restoreFocus,
+      onRequestOpen: () => { open.value = true },
       onRequestClose,
     }
     if (!pendingNativeClose) controller?.update(options)

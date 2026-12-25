@@ -24,6 +24,7 @@ import { bindDialog } from './dialog-binding.js'
   template: `
     <dialog
       #dialogEl
+      [attr.id]="dialogId() ?? null"
       class="modal"
       [attr.data-size]="size() ?? 'md'"
       [attr.data-radius]="radius() ?? 'lg'"
@@ -48,6 +49,8 @@ export class UmModal {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
   readonly ariaLabelledby = input<string | undefined>(undefined, { alias: 'aria-labelledby' })
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' })
+  /** Id of the `<dialog>`, for buttons with `commandfor`. */
+  readonly dialogId = input<string>()
   readonly open = model(false)
   readonly openChange: OutputRef<boolean> = this.open
   size = input<ModalSize>()

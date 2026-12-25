@@ -11,6 +11,7 @@ export class UmDialogBase extends HTMLElement {
   private closeButton: HTMLButtonElement | undefined
   private controller: DialogController | undefined
   private events: AbortController | undefined
+  /** Id of the inner `<dialog>`, the target of `commandfor` buttons. Set it with `dialog-id`. */
   get dialogElementId() { return this.getAttribute('dialog-id') || this.dialogId }
   get headingId() { return `${this.dialogId}-heading` }
   get headerId() { return this.headingId }
@@ -51,8 +52,6 @@ export class UmDialogBase extends HTMLElement {
       this.closeButton.className = this.kind === 'drawer' ? 'drawer-close' : 'modal-close-btn'
       this.closeButton.setAttribute('aria-label', 'Close')
       this.closeButton.setAttribute('data-dialog-close', '')
-      this.closeButton.setAttribute('commandfor', this.dialog.id)
-      this.closeButton.setAttribute('command', 'request-close')
       this.closeButton.append(createXIcon())
       this.dialog.append(this.closeButton)
     }
@@ -67,9 +66,6 @@ export class UmDialogBase extends HTMLElement {
     const dialog = this.dialog!
     const targetId = this.dialogElementId
     if (dialog.id !== targetId) dialog.id = targetId
-    if (this.closeButton && this.closeButton.getAttribute('commandfor') !== targetId) {
-      this.closeButton.setAttribute('commandfor', targetId)
-    }
     const alert = this.kind === 'alert-dialog'
     const dismissable = !this.hasAttribute('no-dismiss') && (alert ? this.hasAttribute('dismissable') : true)
     const keyboardDismissDisabled = this.hasAttribute('no-keyboard-dismiss') || (alert ? !this.hasAttribute('keyboard-dismiss') : this.kind === 'drawer' && !dismissable)
