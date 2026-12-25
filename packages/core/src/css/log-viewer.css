@@ -177,6 +177,7 @@
     color: var(--um-default-500);
     font-variant-numeric: tabular-nums;
     text-align: end;
+    -webkit-user-select: none;
     user-select: none;
   }
 
