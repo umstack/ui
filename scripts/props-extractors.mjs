@@ -382,7 +382,7 @@ function slotNames(context, code) {
   const slots = []
   const isSlot = node => {
     if (ts.isPropertyAccessExpression(node)) return node.name.text === 'slot'
-    if (ts.isCallExpression(node)) return /\.getAttribute$/.test(node.expression.getText()) && node.arguments[0]?.text === 'slot'
+    if (ts.isCallExpression(node)) return node.expression.getText().endsWith('.getAttribute') && node.arguments[0]?.text === 'slot'
     if (!ts.isIdentifier(node)) return false
     const value = resolveValue(context, node)
     if (!value || !ts.isVariableDeclaration(value) || !value.initializer) return false

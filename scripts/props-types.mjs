@@ -54,7 +54,7 @@ export function typeText({ ts, checker }, type, node) {
 
 /** One manifest prop. Throws when the compiler could not resolve its type. */
 export function describeProp(context, { name, type, node, required, ...extra }) {
-  const { ts, checker } = context
+  const { ts } = context
   if (type.flags & ts.TypeFlags.Any && node?.kind !== ts.SyntaxKind.AnyKeyword) {
     throw new Error(`The type of prop "${name}" did not resolve${node ? ` (${flat(node.getText())})` : ''}.`)
   }
