@@ -5,9 +5,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // One worker per vCPU: the suite needs about 0.7 of a core for each worker, dev server included.
+  // One worker per vCPU. See docs/decisions/2026-12-25-ci-browser-test-speed.md.
   workers: process.env.CI ? '100%' : undefined,
-  reporter: 'html',
+  // The github reporter lists flaky tests on the run page; a retry that passes keeps the job green.
+  reporter: process.env.CI ? [['github'], ['html']] : 'html',
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
