@@ -309,3 +309,5 @@ export type {
   DateGranularity,
   DateSegmentType,
 } from '@umstack/core'
+export { Carousel, CarouselSlide } from './carousel.js'
+export type { CarouselProps, CarouselSlideProps } from './carousel.js'

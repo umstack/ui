@@ -310,3 +310,5 @@ export type {
   CopyState,
   ElementSize,
 } from '@umstack/core'
+export { Carousel, CarouselSlide } from './carousel.js'
+export type { CarouselProps, CarouselSlideProps } from './carousel.js'

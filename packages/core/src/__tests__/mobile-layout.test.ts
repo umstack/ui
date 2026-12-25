@@ -93,4 +93,12 @@ describe('mobile layout contracts', () => {
       expect(block(css(name), '@media (pointer: coarse)'), name).toMatch(/min-(?:block-size|height): 2\.75rem;/)
     }
   })
+
+  it('scrolls carousel slides natively and drops smooth scrolling for reduced motion', () => {
+    const source = css('carousel')
+    const viewport = block(source, '.carousel-viewport {')
+    expect(viewport).toContain('overflow-x: auto;')
+    expect(viewport).toContain('scroll-snap-type: x mandatory;')
+    expect(block(source, '@media (prefers-reduced-motion: reduce)')).toContain('.carousel > .carousel-viewport { scroll-behavior: auto; }')
+  })
 })

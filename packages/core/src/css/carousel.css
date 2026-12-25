@@ -1,0 +1,203 @@
+@layer components {
+  .carousel {
+    --carousel-gap: 1rem;
+    /* Consumers may set these on their own class, including inside media queries. */
+    --carousel-slides-per-view: 1;
+    --carousel-block-size: 20rem;
+    --carousel-thumbnail-size: 4rem;
+    position: relative;
+    display: grid;
+    grid-template: "previous viewport next" auto "rotation indicators ." auto / auto minmax(0, 1fr) auto;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+
+    & > [hidden] { display: none; }
+  }
+
+  .carousel-viewport {
+    grid-area: viewport;
+    display: flex;
+    gap: var(--carousel-gap);
+    min-inline-size: 0;
+    /* Room for focus rings, but never enough to show the next slide's edge. */
+    padding: 0.25rem min(0.25rem, var(--carousel-gap));
+    scroll-padding-inline: min(0.25rem, var(--carousel-gap));
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    border-radius: var(--um-radius-small);
+  }
+  /* The buttons and indicators replace the scrollbar; without them it stays. */
+  .carousel:has(> :is(.carousel-next, .carousel-indicators):not([hidden])) > .carousel-viewport { scrollbar-width: none; }
+
+  .carousel-slide {
+    display: block;
+    flex: 0 0 calc((100% - var(--carousel-gap) * (var(--carousel-slides-per-view) - 1)) / var(--carousel-slides-per-view));
+    box-sizing: border-box;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    scroll-snap-align: start;
+
+    &[data-snap="none"] { scroll-snap-align: none; }
+    & > :is(img, video) { display: block; inline-size: 100%; }
+  }
+
+  .carousel[data-orientation="vertical"] {
+    grid-template: "viewport rotation" auto "viewport previous" auto "viewport indicators" minmax(0, 1fr) "viewport next" auto / minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    justify-items: center;
+
+    & > .carousel-viewport {
+      flex-direction: column;
+      inline-size: 100%;
+      box-sizing: border-box;
+      block-size: var(--carousel-block-size);
+      padding: min(0.25rem, var(--carousel-gap)) 0;
+      scroll-padding: min(0.25rem, var(--carousel-gap)) 0;
+      /* Scrolling past an end goes on to the page. */
+      overflow: hidden auto;
+      scroll-snap-type: y mandatory;
+      /* The controller already keeps the visible slide in place. */
+      overflow-anchor: none;
+    }
+    /* A slide has a fixed height here, so longer content scrolls inside it. The padding keeps focus rings from being cut off. */
+    & > .carousel-viewport > .carousel-slide { min-block-size: 0; padding: 0.25rem; overflow-y: auto; }
+    & > .carousel-viewport > .carousel-slide:focus-visible { outline-offset: -2px; }
+    & > .carousel-viewport > .carousel-slide > :is(img, video) { block-size: 100%; object-fit: cover; }
+    & > .carousel-indicators { flex-direction: column; flex-wrap: nowrap; align-items: center; margin-block: 0.5rem; }
+    & > :is(.carousel-previous, .carousel-next, .carousel-rotation) { margin: 0; }
+    & > .carousel-rotation { margin-block-end: 0.5rem; }
+    & > :is(.carousel-previous, .carousel-next) svg { transform: rotate(90deg); }
+  }
+
+  @media (pointer: fine) {
+    .carousel[data-mouse-drag]:not([data-static]) > .carousel-viewport { cursor: grab; }
+  }
+  /* Snapping returns once the slide has arrived; earlier it would jump there. */
+  .carousel:is([data-dragging], [data-gliding]) > .carousel-viewport { scroll-snap-type: none; }
+  .carousel[data-dragging] > .carousel-viewport {
+    &, & * { cursor: grabbing; user-select: none; }
+  }
+
+  .carousel-previous, .carousel-next, .carousel-rotation {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--um-radius-full);
+    background: var(--um-default-100);
+    color: inherit;
+    cursor: pointer;
+    transition: background-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-200); }
+    &[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+    & svg { inline-size: 1.25rem; block-size: 1.25rem; }
+  }
+  .carousel-previous { grid-area: previous; margin-inline-end: 0.5rem; }
+  .carousel-next { grid-area: next; margin-inline-start: 0.5rem; }
+  :is(.carousel-previous, .carousel-next):dir(rtl) svg { transform: scaleX(-1); }
+  .carousel-rotation {
+    grid-area: rotation;
+    margin-block-start: 0.5rem;
+    margin-inline-end: 0.5rem;
+
+    &[data-playing] .carousel-play, &:not([data-playing]) .carousel-pause { display: none; }
+  }
+
+  .carousel-indicators {
+    grid-area: indicators;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-block-start: 0.5rem;
+  }
+  .carousel-indicator {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: var(--um-radius-full);
+    background: transparent;
+    cursor: pointer;
+
+    &::before {
+      content: "";
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      border-radius: var(--um-radius-full);
+      background: var(--um-default-500);
+      transition: inline-size var(--um-transition-duration) var(--um-transition-easing), background-color var(--um-transition-duration) var(--um-transition-easing);
+    }
+    &:hover::before { background: var(--um-default-700); }
+    &[aria-current="true"] { cursor: default; }
+    &[aria-current="true"]::before { inline-size: 1.25rem; background: var(--um-primary); }
+  }
+
+  .carousel[data-thumbnails] > .carousel-indicators { gap: 0.5rem; }
+  .carousel-indicator:has(> img:not([hidden])) {
+    inline-size: var(--carousel-thumbnail-size);
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    padding: 0.125rem;
+    border: 2px solid transparent;
+    border-radius: var(--um-radius-small);
+
+    &::before { content: none; }
+    & > img { display: block; inline-size: 100%; block-size: 100%; border-radius: inherit; object-fit: cover; }
+    &:hover { border-color: var(--um-default-500); }
+    &[aria-current="true"] { border-color: var(--um-primary); }
+  }
+
+  .carousel-indicator > img[hidden] { display: none; }
+
+  .carousel-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Side buttons would leave too little room for the slides on a phone. */
+  @media (max-width: 639px) {
+    .carousel { grid-template: "viewport viewport viewport viewport" auto "rotation previous indicators next" auto / auto auto minmax(0, 1fr) auto; }
+    .carousel-previous, .carousel-next { margin-block-start: 0.5rem; }
+    /* Thumbnails need the full width. */
+    .carousel[data-thumbnails]:not([data-orientation="vertical"]) {
+      grid-template: "viewport viewport viewport" auto "indicators indicators indicators" auto "rotation previous next" auto / minmax(0, 1fr) auto auto;
+      & > .carousel-rotation { justify-self: start; }
+    }
+  }
+  @media (pointer: coarse) {
+    .carousel-previous, .carousel-next, .carousel-rotation { inline-size: 2.75rem; block-size: 2.75rem; }
+    .carousel-indicator { min-inline-size: 2rem; block-size: 2.75rem; }
+  }
+  @media (forced-colors: active) {
+    .carousel-previous, .carousel-next, .carousel-rotation { border: 1px solid ButtonText; }
+    .carousel-indicator:is(*, :hover)::before { background: ButtonText; forced-color-adjust: none; }
+    .carousel-indicator[aria-current="true"]:is(*, :hover)::before { background: Highlight; }
+    .carousel-indicator[aria-current="true"]:has(> img:not([hidden])) { border-color: Highlight; }
+  }
+
+  .carousel[data-disable-animation] {
+    & > .carousel-viewport { scroll-behavior: auto; }
+    & > button, & .carousel-indicator::before { transition: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carousel > .carousel-viewport { scroll-behavior: auto; }
+    .carousel > button, .carousel-indicator::before { transition: none; }
+  }
+}

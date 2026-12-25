@@ -295,6 +295,10 @@
       "types": "./dist/tree-view.component.d.ts",
       "import": "./dist/tree-view.js"
     },
+    "./carousel": {
+      "types": "./dist/carousel.component.d.ts",
+      "import": "./dist/carousel.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

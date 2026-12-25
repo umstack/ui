@@ -7,7 +7,8 @@ import { test } from 'node:test'
 // introducing a second bundler or a DOM runtime just for preference tests.
 function moduleUrl(file) {
   const source = readFileSync(new URL(file, import.meta.url), 'utf8')
-  return `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(source))}`
+  // The URL goes into a single-quoted import, and encodeURIComponent keeps apostrophes.
+  return `data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(source)).replaceAll("'", '%27')}`
 }
 
 const catalogUrl = moduleUrl('../src/catalog-uk.ts')

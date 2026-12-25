@@ -118,6 +118,7 @@ export type { CommandIconRenderer } from './elements/um-command-palette.js'
 export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
+export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export type {
   LayoutAlign,
   LayoutJustify,
@@ -134,4 +135,7 @@ export type {
   FloatingActionOptions,
   SidebarNavOptions,
   SidebarNavGroupOptions,
+  CarouselLabels,
+  CarouselOptions,
+  CarouselSlideOptions,
 } from '@umstack/core'

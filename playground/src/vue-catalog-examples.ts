@@ -3,6 +3,7 @@ import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
+import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
@@ -170,6 +171,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const bannerDismissed = ref(false)
   const bannerKey = ref(0)
   const fabCount = ref(0)
+  const slideIndex = ref(0)
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -349,6 +351,24 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               )
             : null,
           h('output', { 'aria-live': 'polite' }, result.value || 'Banner visible'),
+        ])
+      }
+
+      if (kind === 'carousel') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(
+            Carousel,
+            {
+              label: 'Vue courses',
+              slidesPerView: 2,
+              index: slideIndex.value,
+              'onUpdate:index': (next: number) => { slideIndex.value = next },
+            },
+            () => courses.map((course) =>
+              h(CarouselSlide, { key: course, label: course }, () => h('div', { style: tileStyle }, course)),
+            ),
+          ),
+          h('output', `First visible course: ${courses[slideIndex.value]}`),
         ])
       }
 

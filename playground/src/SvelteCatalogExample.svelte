@@ -3,6 +3,7 @@
   import { Timeline, TimelineItem } from '@umstack/svelte/timeline'
   import { KeyValue, KeyValueItem } from '@umstack/svelte/key-value'
   import { Banner } from '@umstack/svelte/banner'
+  import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeView } from '@umstack/svelte/tree-view'
@@ -57,6 +58,7 @@
   let bannerDismissed = $state(false)
   let bannerKey = $state(0)
   let fabCount = $state(0)
+  let slideIndex = $state(0)
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
@@ -246,6 +248,15 @@
       >Restore banner</button>
     {/if}
     <output aria-live="polite">{result || 'Banner visible'}</output>
+  </div>
+{:else if kind === 'carousel'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <Carousel label="Svelte courses" slidesPerView={2} index={slideIndex} onIndexChange={(next) => { slideIndex = next }}>
+      {#each courses as course (course)}
+        <CarouselSlide label={course}><div style={tileStyle}>{course}</div></CarouselSlide>
+      {/each}
+    </Carousel>
+    <output>First visible course: {courses[slideIndex]}</output>
   </div>
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">

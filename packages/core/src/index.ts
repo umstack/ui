@@ -155,3 +155,14 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness } from './announcer.js'
+
+export {
+  CarouselController,
+  carouselLabels,
+  carouselStyle,
+  carouselPreviousIcon,
+  carouselNextIcon,
+  carouselPlayIcon,
+  carouselPauseIcon,
+} from './carousel.js'
+export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'

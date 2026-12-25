@@ -29,6 +29,7 @@ export default defineConfig({
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.ts'),
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.ts'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.ts'),
+        carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

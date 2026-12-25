@@ -81,6 +81,7 @@ Shared surface already present in Umstack and HeroUI:
 Names present only in Umstack relative to that local reference:
 - `alert-dialog`
 - `command-palette`
+- `carousel` (exported by all seven adapters; [contract](components/carousel.md))
 - `progress-circle`
 - `textarea`
 - `toggle-button`

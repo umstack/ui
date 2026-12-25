@@ -564,3 +564,63 @@ export function scrollAreaPreview(c: HTMLElement) {
     ),
   )
 }
+
+const carouselCard = (title: string, text: string, thumbnail = '') => `
+  <um-carousel-slide label="${title}"${thumbnail && ` thumbnail="${thumbnail}"`}>
+    <div style="display:grid;gap:0.5rem;block-size:100%;box-sizing:border-box;padding:1.25rem;border-radius:var(--um-radius-large);background:var(--um-default-100)">
+      <strong>${title}</strong><span>${text}</span><a href="#carousel">Read more<span style="position:absolute;clip-path:inset(50%)"> about ${title}</span></a>
+    </div>
+  </um-carousel-slide>`
+
+const carouselThumbnail = (hue: number) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><path fill="hsl(${hue} 60% 55%)" d="M0 0h4v3H0z"/><circle cx="2" cy="1.5" r="0.8" fill="white"/></svg>`)}`
+
+export function carouselPreview(c: HTMLElement) {
+  const news = [
+    carouselCard('Open day', 'Meet teachers and tour the campus on 12 September.'),
+    carouselCard('New library hours', 'The reading room stays open until 22:00.'),
+    carouselCard('Exchange programmes', 'Applications for spring close on 1 October.'),
+    carouselCard('Sports week', 'Teams from six faculties compete.'),
+    carouselCard('Career fair', 'Forty employers visit in November.'),
+  ].join('')
+  c.innerHTML = showcase(
+    section('One slide at a time', `
+      <div style="inline-size:100%;display:grid;gap:0.75rem">
+        <um-carousel id="carousel-news" label="Campus news">${news}</um-carousel>
+        <output id="carousel-status">Showing slide 1.</output>
+      </div>
+    `),
+    section('Three slides per view', `<um-carousel label="More campus news" slides-per-view="3" style="inline-size:100%">${news}</um-carousel>`),
+    section('Automatic rotation with a pause button', `<um-carousel label="Highlights" autoplay autoplay-interval="5000" style="inline-size:100%">${news}</um-carousel>`),
+    section('Endless loop with mouse dragging', `<um-carousel label="Endless campus news" loop mouse-drag style="inline-size:100%">${news}</um-carousel>`),
+    section('Thumbnails', `
+      <um-carousel label="Campus tour" style="inline-size:100%">
+        ${['Library', 'Main hall', 'Garden', 'Laboratory'].map((title, index) => carouselCard(title, 'One stop of the campus tour.', carouselThumbnail(index * 90))).join('')}
+      </um-carousel>
+    `),
+    section('Vertical', `<um-carousel label="Vertical campus news" orientation="vertical" style="inline-size:100%;--carousel-block-size:12rem">${news}</um-carousel>`),
+    section('RTL and looping', `<div dir="rtl" style="inline-size:100%"><um-carousel label="Looping campus news" loop>${news}</um-carousel></div>`),
+    section('Add and remove slides', `
+      <div style="inline-size:100%;display:grid;gap:0.75rem">
+        <um-carousel id="carousel-dynamic" label="Editable list"></um-carousel>
+        <div style="display:flex;gap:0.5rem">
+          <um-button size="sm" variant="flat" id="carousel-add">Add slide</um-button>
+          <um-button size="sm" variant="flat" id="carousel-remove">Remove last slide</um-button>
+        </div>
+      </div>
+    `),
+  )
+
+  const status = c.querySelector<HTMLOutputElement>('#carousel-status')!
+  c.querySelector('#carousel-news')!.addEventListener('um-change', event => {
+    status.textContent = `Showing slide ${(event as CustomEvent<{ index: number }>).detail.index + 1}.`
+  })
+  const dynamic = c.querySelector<HTMLElement>('#carousel-dynamic')!
+  c.querySelector('#carousel-add')!.addEventListener('click', () => {
+    const count = dynamic.querySelectorAll('um-carousel-slide').length + 1
+    dynamic.insertAdjacentHTML('beforeend', carouselCard(`Item ${count}`, 'Added while the carousel was on the page.'))
+  })
+  c.querySelector('#carousel-remove')!.addEventListener('click', () => {
+    dynamic.querySelector('um-carousel-slide:last-of-type')?.remove()
+  })
+}

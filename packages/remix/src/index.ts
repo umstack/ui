@@ -311,3 +311,5 @@ export type {
   StoredPreferenceOptions,
   StoredPreferenceResult,
 } from './hooks.js'
+export { Carousel, CarouselSlide } from './carousel.js'
+export type { CarouselProps, CarouselSlideProps } from './carousel.js'
