@@ -5,12 +5,21 @@ import { chartBarsContract } from '../../core/test-support/chart-bars-contract.j
 import type { ChartBarsTestProps } from '../../core/test-support/chart-bars-contract.js'
 import { UmAreaChart, UmBarChart, UmComboChart, UmLineChart, UmSmallMultiples } from '../dist/chart.js'
 
+const common = ['label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'categories', 'height', 'min', 'max', 'targets', 'ranges']
+const cartesian = [...common, 'series', 'comparison', 'hideLegend']
 const inputs = {
-  bar: ['label', 'description', 'hideLabel', 'labels', 'categories', 'series', 'layout', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend'],
-  line: ['label', 'description', 'hideLabel', 'labels', 'categories', 'series', 'zeroBaseline', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend'],
-  area: ['label', 'description', 'hideLabel', 'labels', 'categories', 'series', 'stacked', 'zeroBaseline', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend'],
-  combo: ['label', 'description', 'hideLabel', 'labels', 'categories', 'series', 'barLayout', 'primaryAxisLabel', 'secondaryAxisLabel', 'formatSecondaryValue', 'targets', 'ranges', 'comparison', 'hideLegend'],
-  multiples: ['label', 'description', 'hideLabel', 'labels', 'type', 'categories', 'panels', 'layout', 'stacked', 'targets', 'ranges', 'min', 'max'],
+  bar: [...cartesian, 'layout'],
+  line: [...cartesian, 'zeroBaseline'],
+  area: [...cartesian, 'stacked', 'zeroBaseline'],
+  combo: [
+    ...cartesian, 'barLayout', 'zeroBaseline', 'secondaryZeroBaseline', 'primaryAxisLabel', 'secondaryAxisLabel',
+    'formatSecondaryValue', 'secondaryMin', 'secondaryMax',
+  ],
+  multiples: [...common, 'type', 'panels', 'layout', 'stacked', 'zeroBaseline', 'minPanelWidth'],
+}
+/** Inputs with a default value; the others are `undefined` when left out. */
+const defaults: Record<string, unknown> = {
+  hideLabel: false, hideLegend: false, stacked: false, zeroBaseline: true, secondaryZeroBaseline: true, type: 'line',
 }
 
 const components = {
@@ -27,14 +36,7 @@ chartBarsContract('Angular', async (initial, container) => {
   const app = await start()
   const ref = createComponent(components[initial.kind] as typeof UmLineChart, { environmentInjector: app.injector, hostElement: container })
   const update = (props: ChartBarsTestProps) => {
-    for (const name of inputs[props.kind]) {
-      const value: unknown = Reflect.get(props, name)
-      if (value !== undefined) ref.setInput(name, value)
-      else if (name === 'hideLabel' || name === 'hideLegend' || name === 'stacked') ref.setInput(name, false)
-      else if (name === 'zeroBaseline') ref.setInput(name, true)
-      else if (name === 'type') ref.setInput(name, 'line')
-      else ref.setInput(name, undefined)
-    }
+    for (const name of inputs[props.kind]) ref.setInput(name, Reflect.get(props, name) ?? defaults[name])
     app.tick()
   }
   update(initial)

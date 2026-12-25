@@ -43,7 +43,7 @@ export const percentBarsProps: ChartBarsTestProps = {
   ],
 }
 
-export const areaChartProps: ChartBarsTestProps = {
+export const areaChartProps: Extract<ChartBarsTestProps, { kind: 'area' }> = {
   kind: 'area',
   label: 'Active users',
   stacked: true,
@@ -54,7 +54,7 @@ export const areaChartProps: ChartBarsTestProps = {
   ],
 }
 
-export const comboChartProps: ChartBarsTestProps = {
+export const comboChartProps: Extract<ChartBarsTestProps, { kind: 'combo' }> = {
   kind: 'combo',
   label: 'Orders and conversion',
   categories: ['Jan', 'Feb', 'Mar'],
@@ -81,7 +81,7 @@ export const annotatedLineProps: ChartBarsTestProps = {
   },
 }
 
-export const smallMultiplesProps: ChartBarsTestProps = {
+export const smallMultiplesProps: Extract<ChartBarsTestProps, { kind: 'multiples' }> = {
   kind: 'multiples',
   label: 'Regional revenue',
   type: 'bar',
@@ -159,7 +159,7 @@ export function chartBarsContract(
     })
 
     it('569: renders stacked area chart with fills, textures, lines, markers, and keyboard readout', async () => {
-      const { find, all, cursor, focus, move } = await setup(areaChartProps)
+      const { view, find, all, cursor, focus, move } = await setup(areaChartProps)
       expect(find('figure.chart')!.getAttribute('data-type')).toBe('area')
       expect(all('.chart-image .chart-mark[data-kind="area"]')).toHaveLength(2)
       expect(all('.chart-image .chart-mark[data-kind="line"]')).toHaveLength(2)
@@ -168,6 +168,12 @@ export function chartBarsContract(
       await move(2)
       expect(cursor().getAttribute('aria-valuetext')).toBe('Wed: Web 160, Mobile 90, Total 250')
       expect(all('.chart-table tbody tr')).toHaveLength(3)
+
+      const { stacked: _, ...single } = areaChartProps
+      await view.update(single)
+      await view.flush()
+      expect(find('.chart-axis[text-anchor="end"]')!.textContent!.trim()).toBe('0')
+      expect(cursor().getAttribute('aria-valuetext')).toBe('Wed: Web 160, Mobile 90')
     })
 
     it('570: renders combo chart with clearly labelled dual axes and separate formatters', async () => {
@@ -178,7 +184,8 @@ export function chartBarsContract(
       const titles = all('.chart-axis[data-role="title"]').map(el => el.textContent!.trim())
       expect(titles).toEqual(['Orders', 'Conversion'])
       const rightTickTexts = all('.chart-axis[text-anchor="start"]:not([data-role="title"])').map(el => el.textContent!.trim())
-      expect(rightTickTexts.some(text => text.endsWith('%'))).toBe(true)
+      // An axis starts at zero unless told otherwise, also in frameworks that read an absent boolean as false.
+      expect(rightTickTexts[0]).toBe('0%')
       await focus()
       await move(1)
       expect(cursor().getAttribute('aria-valuetext')).toContain('260')
@@ -238,6 +245,132 @@ export function chartBarsContract(
       views.splice(0)
       await view.destroy()
       expect(observers.size).toBe(0)
+    })
+
+    it('577: keeps focus, the open table, and the elements of a panel while its data changes', async () => {
+      const { view, all, focus, move, cursor } = await setup(smallMultiplesProps)
+      const withValues = (...values: (number | null)[][]): ChartBarsTestProps => ({
+        ...smallMultiplesProps,
+        panels: smallMultiplesProps.panels.slice(0, values.length).map((panel, index) => ({
+          ...panel, series: panel.series.map(series => ({ ...series, values: values[index]! })),
+        })),
+      })
+      const second = all('figure.chart')[1]!
+      const input = cursor(second)
+      await focus(second)
+      await move(1, second)
+      second.querySelector('details')!.open = true
+
+      await view.update(withValues([10, 20], [30, 40]))
+      await view.flush()
+      expect(all('figure.chart')[1]).toBe(second)
+      expect(cursor(second)).toBe(input)
+      expect(document.activeElement).toBe(input)
+      expect(input.getAttribute('aria-valuetext')).toBe('Q2: Online 40, Store 40')
+      expect(second.querySelector('details')!.open).toBe(true)
+
+      // Reloading: no values for a moment, and the reader keeps their place.
+      await view.update(withValues([null, null], [null, null]))
+      await view.flush()
+      expect(document.activeElement).toBe(input)
+      expect(second.querySelector('.chart-empty')!.textContent).toBe('No data to display')
+
+      await view.update(withValues([10, 20]))
+      await view.flush()
+      expect(all('figure.chart')).toHaveLength(1)
+      expect(observers.size).toBe(1)
+    })
+
+    it('570: shows an empty combo chart with its legend and fills it when the values arrive', async () => {
+      const { view, find, all, cursor } = await setup({
+        ...comboChartProps, series: comboChartProps.series.map(series => ({ ...series, values: [] })),
+      })
+      expect(find('.chart-empty')!.textContent).toBe('No data to display')
+      expect(all('.chart-legend-item .chart-key').map(key => key.querySelector('.chart-mark')!.getAttribute('data-kind'))).toEqual(['bar', 'line'])
+      await view.update(comboChartProps)
+      await view.flush()
+      expect(find('.chart-empty')).toBeNull()
+      expect(cursor().getAttribute('aria-valuetext')).toContain('200')
+    })
+
+    describe('options', () => {
+      const labels = (view: { all: (selector: string) => HTMLElement[] }, side: 'start' | 'end') =>
+        view.all(`.chart-axis[text-anchor="${side}"]:not([data-role])`).map(label => label.textContent!.trim())
+      /** Options are not attributes: a leaked one would end up as `[object Object]` in the page. */
+      const expectNoLeak = (element: Element) => {
+        for (const name of element.getAttributeNames()) {
+          expect(['class', 'id', 'data-type', 'aria-labelledby', 'aria-describedby']).toContain(name)
+        }
+      }
+      const shared = {
+        description: 'Thousands', locale: 'de', height: 200, hideLegend: true, categories: ['A', 'B'],
+        targets: [{ label: 'Goal', value: 1500 }], ranges: [{ label: 'Usual', from: 1400, to: 1600 }],
+        comparison: { label: 'Before', series: [{ name: 'One', values: [1100, 1500] }] },
+      }
+      const series = [{ name: 'One', values: [1200, 1800] }, { name: 'Two', values: [1300, 1700] }]
+
+      it.each<ChartBarsTestProps>([
+        { kind: 'line', label: 'Line', ...shared, series, zeroBaseline: false, min: 1000, max: 3000 },
+        { kind: 'area', label: 'Area', ...shared, series, zeroBaseline: false, min: 1000, max: 3000 },
+        { kind: 'bar', label: 'Bar', ...shared, series, layout: 'grouped', min: -2000, max: 4000 },
+      ])('reach a $kind chart', async props => {
+        const view = await setup(props)
+        expect([labels(view, 'end')[0], labels(view, 'end').at(-1)]).toEqual(props.kind === 'bar' ? ['-2.000', '4.000'] : ['1.000', '3.000'])
+        expect(view.find('.chart-image')!.getAttribute('height')).toBe('200')
+        expect(view.find('.chart-description')!.textContent).toBe('Thousands')
+        expect(view.all('.chart-legend')).toEqual([])
+        expect(view.all('.chart-image .chart-mark[data-kind="target"], .chart-image .chart-mark[data-kind="range"]')).toHaveLength(2)
+        expectNoLeak(view.find('figure.chart')!)
+      })
+
+      it('reach a combo chart', async () => {
+        const view = await setup({
+          kind: 'combo', label: 'Combo', ...shared, barLayout: 'stacked', min: -2000, max: 4000,
+          secondaryMin: 10, secondaryMax: 30, secondaryZeroBaseline: false, primaryAxisLabel: 'Orders', secondaryAxisLabel: 'Rate',
+          formatValue: value => `${value} pcs`, formatSecondaryValue: value => `${value}%`,
+          series: [...series, { name: 'Rate', type: 'line', axis: 'secondary', values: [15, 20] }],
+        })
+        expect([labels(view, 'end')[0], labels(view, 'end').at(-1)]).toEqual(['-2000 pcs', '4000 pcs'])
+        expect([labels(view, 'start')[0], labels(view, 'start').at(-1)]).toEqual(['10%', '30%'])
+        // Stacked: the second series continues where the first one ends.
+        const [first, second] = view.all('.chart-image .chart-mark[data-kind="bar"]').map(bar => bar.getAttribute('d')!)
+        expect(second!.split('V')[0]).toBe(`M${first!.slice(1).split(' ')[0]} ${first!.match(/V([\d.]+)H/)![1]}`)
+        expect(view.all('.chart-legend')).toEqual([])
+        expectNoLeak(view.find('figure.chart')!)
+      })
+
+      it('reach every panel of small multiples', async () => {
+        const { hideLegend: _, comparison: __, ...group } = shared
+        const panels = [{ label: 'North', series }, { label: 'South', series }]
+        const view = await setup({
+          kind: 'multiples', label: 'Group', ...group, type: 'area', stacked: false, zeroBaseline: false,
+          min: 1000, max: 3000, minPanelWidth: 320, hideLabel: true, panels,
+        })
+        expect(view.all('.chart-image').map(image => image.getAttribute('height'))).toEqual(['200', '200'])
+        expect(labels(view, 'end').filter(text => text === '1.000' || text === '3.000')).toHaveLength(4)
+        expect(view.find('.chart-multiples-grid')!.style.getPropertyValue('--chart-panel-min')).toBe('320px')
+        expect(view.find('.chart-multiples > .chart-caption')!.hasAttribute('data-hidden')).toBe(true)
+        expect(view.find('.chart-multiples > .chart-caption .chart-description')!.textContent).toBe('Thousands')
+        expect(view.all('.chart-legend-item').map(item => item.textContent!.replace(/\s+/g, ' ').trim())).toEqual([
+          'One', 'Two', 'Usual 1.400–1.600', 'Goal 1.500',
+        ])
+        expectNoLeak(view.find('.chart-multiples')!)
+
+        await view.view.update({ kind: 'multiples', label: 'Group', type: 'bar', layout: 'percent', categories: ['A', 'B'], panels })
+        await view.view.flush()
+        expect(view.all('figure.chart').map(figure => figure.dataset.type)).toEqual(['bar', 'bar'])
+        expect(labels(view, 'end')).toContain('100%')
+
+        await view.view.update({ kind: 'multiples', label: 'Group', categories: ['A', 'B'], panels })
+        await view.view.flush()
+        expect(view.all('figure.chart').map(figure => figure.dataset.type)).toEqual(['line', 'line'])
+        expect(labels(view, 'end').filter(text => text === '0')).toHaveLength(2)
+
+        await view.view.update({ kind: 'multiples', label: 'Group', categories: ['A', 'B'], panels: [] })
+        await view.view.flush()
+        expect(view.find('.chart-multiples-empty')!.textContent).toBe('No data to display')
+        expect(view.all('figure.chart')).toEqual([])
+      })
     })
   })
 }

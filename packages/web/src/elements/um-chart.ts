@@ -95,9 +95,11 @@ const parseItems = (raw: string | null): DonutChartItem[] => parseRecords(raw).m
   value: typeof item.value === 'number' ? item.value : null,
   color: color(item.color),
 }))
+/** `Number(null)` is 0, which would draw a line that nobody asked for. */
+const toNumber = (value: unknown) => (typeof value === 'number' ? value : NaN)
 const toTargets = (items: Record<string, unknown>[]): ChartTargetLine[] => items.map(item => ({
   label: String(item.label ?? ''),
-  value: Number(item.value),
+  value: toNumber(item.value),
   axis: item.axis === 'secondary' ? 'secondary' : 'primary' as ChartAxis,
   color: color(item.color),
 }))
@@ -107,8 +109,8 @@ const parseTargets = (raw: string | null): ChartTargetLine[] | undefined => {
 }
 const toRanges = (items: Record<string, unknown>[]): ChartMarkedRange[] => items.map(item => ({
   label: String(item.label ?? ''),
-  from: Number(item.from),
-  to: Number(item.to),
+  from: toNumber(item.from),
+  to: toNumber(item.to),
   axis: item.axis === 'secondary' ? 'secondary' : 'primary' as ChartAxis,
   color: color(item.color),
 }))
@@ -229,9 +231,11 @@ class ChartFigure {
     this.state = initialChartState
   }
 
+  /** Show another view. A figure that left the page starts anew here, as it does in a new element. */
   update(create: (id: string, width?: number) => ChartView) {
     this.createFn = create
     if (this.controller) this.draw()
+    else this.connect()
   }
 
   draw() {
@@ -603,17 +607,14 @@ export class UmSmallMultiples extends HTMLElement {
       }
     }
 
+    // Moving a chart in the page drops its focus, so only a panel in another place is inserted again.
+    let place = this.grid.firstElementChild
     for (const panel of view.panels) {
-      const existing = this.mounted.get(panel.key)
-      if (existing) {
-        existing.update(panel.create)
-        this.grid.append(existing.root)
-      } else {
-        const figure = new ChartFigure(panel.create)
-        this.mounted.set(panel.key, figure)
-        this.grid.append(figure.root)
-        figure.connect()
-      }
+      const figure = this.mounted.get(panel.key) ?? new ChartFigure(panel.create)
+      this.mounted.set(panel.key, figure)
+      if (figure.root === place) place = place.nextElementSibling
+      else this.grid.insertBefore(figure.root, place)
+      figure.update(panel.create)
     }
   }
 }

@@ -138,8 +138,9 @@ export function SmallMultiples(props: SmallMultiplesProps) {
         fallback={<p class="chart-multiples-empty">{view().empty}</p>}
       >
         <div class="chart-multiples-grid" style={{ '--chart-panel-min': `${view().minPanelWidth}px` }}>
-          <For each={view().panels}>
-            {panel => <ChartFrame create={panel.create} rest={{ label: '' }} />}
+          {/* Every change makes new panel objects; the key keeps the chart, with its focus and open table. */}
+          <For each={view().panels} keyed={panel => panel.key}>
+            {panel => <ChartFrame create={(panelId, width) => panel().create(panelId, width)} rest={{ label: '' }} />}
           </For>
         </div>
       </Show>

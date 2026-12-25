@@ -27,6 +27,8 @@ function apply(element: Element, { kind: _, ...options }: ChartBarsTestProps) {
     ['max', 'max'],
     ['secondaryMin', 'secondary-min'],
     ['secondaryMax', 'secondary-max'],
+    ['zeroBaseline', 'zero-baseline'],
+    ['secondaryZeroBaseline', 'secondary-zero-baseline'],
   ] as const) {
     const value = Reflect.get(options, prop)
     if (value === undefined) element.removeAttribute(attr)
@@ -70,4 +72,25 @@ it('reads JSON attributes for targets, ranges, comparison, combo series, and pan
   expect([...combo.querySelectorAll('.chart-axis[data-role="title"]')].map(el => el.textContent)).toEqual(['Orders', 'Rate'])
   const multiples = document.querySelector('um-small-multiples')!
   expect(multiples.querySelectorAll('figure.chart')).toHaveLength(2)
+})
+
+it('explores small multiples again after the element moved in the page', async () => {
+  document.body.innerHTML = `<main></main><um-small-multiples label="Regions" categories='["Q1","Q2"]'
+    panels='[{"label":"North","series":[{"name":"A","values":[10,20]}]}]'></um-small-multiples>`
+  const element = document.querySelector('um-small-multiples')!
+  document.querySelector('main')!.append(element)
+  const cursor = element.querySelector<HTMLInputElement>('.chart-cursor')!
+  cursor.value = '1'
+  cursor.dispatchEvent(new Event('input', { bubbles: true }))
+  expect(cursor.getAttribute('aria-valuetext')).toBe('Q2: 20')
+
+  element.setAttribute('panels', '[{"label":"North","series":[{"name":"A","values":[10,99]}]}]')
+  await Promise.resolve()
+  expect(cursor.getAttribute('aria-valuetext')).toBe('Q2: 99')
+})
+
+it('draws no target line or range at zero for a JSON value that is not a number', () => {
+  document.body.innerHTML = `<um-line-chart label="Orders" categories='["Jan"]' series='[{"name":"Orders","values":[5]}]'
+    targets='[{"label":"Goal","value":null}]' ranges='[{"label":"Usual","from":null,"to":4}]'></um-line-chart>`
+  expect(document.querySelectorAll('[data-kind="target"], [data-kind="range"]')).toHaveLength(0)
 })

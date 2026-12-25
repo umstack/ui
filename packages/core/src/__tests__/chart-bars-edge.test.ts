@@ -91,6 +91,24 @@ describe('combo chart', () => {
     expect(onlyPrimary.legend.at(-1)).toMatchObject({ label: 'Goal', value: '300' })
   })
 
+  it('draws every series, target, and range on the scale of its own axis', () => {
+    const view = comboChartView({
+      label: 'Orders and rate', categories,
+      series: [{ name: 'Orders', values: [400, 200] }, { name: 'Rate', type: 'line', axis: 'secondary', values: [5, 2.5] }],
+      targets: [{ label: 'Orders goal', value: 900 }, { label: 'Rate goal', value: 9, axis: 'secondary' }],
+      ranges: [{ label: 'Rate range', from: 2.5, to: 5, axis: 'secondary' }],
+    }, 'combo-scales')
+    /** Where a tick is drawn; its text stands 4px below its line. */
+    const tick = (axis: string, text: string) => view.axis.find(label => label.key.startsWith(`${axis}-`) && label.text === text)!.y - 4
+    const line = heights(marks(view, 'line')[0]!)
+    expect(line).toEqual([tick('secondary', '5'), tick('secondary', '2.5')])
+    expect(heights(marks(view, 'range')[0]!)[0]).toBe(tick('secondary', '5'))
+    const [orders, rate] = marks(view, 'target').map(mark => heights(mark)[0])
+    expect(orders).toBeGreaterThanOrEqual(28)
+    expect(orders).toBeLessThan(tick('primary', '750'))
+    expect(rate).toBeLessThan(tick('secondary', '7.5'))
+  })
+
   it('leaves out an annotation whose axis has no values to compare with', () => {
     const view = comboChartView({
       label: 'Orders and rate', categories,
@@ -115,8 +133,30 @@ describe('annotations of 100%-stacked bars', () => {
   })
 })
 
+it('widens the value axis to a target and a range outside the data', () => {
+  const view = lineChartView({
+    label: 'Orders', categories: ['A'], series: [{ name: 'Orders', values: [10] }],
+    targets: [{ label: 'Goal', value: 900 }], ranges: [{ label: 'Loss', from: -300, to: -200 }],
+  }, 'outside')
+  expect(inPlot(view, marks(view, 'target')[0]!)).toBe(true)
+  expect(inPlot(view, marks(view, 'range')[0]!)).toBe(true)
+})
+
 describe('small multiples', () => {
   const series = (values: (number | null)[]) => [{ name: 'Sales', values }]
+
+  it('gives a series the same color in every panel, wherever it stands', () => {
+    const view = smallMultiplesView({
+      label: 'Regions', categories: ['A'],
+      panels: [
+        { label: 'North', series: [{ name: 'Online', values: [1] }, { name: 'Store', values: [2] }] },
+        { label: 'South', series: [{ name: 'Store', values: [3] }] },
+        { label: 'West', series: [{ name: 'Fair', values: [4], color: 1 }, { name: 'Online', values: [5] }] },
+      ],
+    }, 'colors')
+    const colors = view.panels.map((panel, index) => marks(panel.create(`p${index}`), 'line').map(({ color }) => color))
+    expect(colors).toEqual([['2', '3'], ['3'], ['1', '2']])
+  })
 
   it('names a shared target in the shared legend when the first panel has no values', () => {
     const view = smallMultiplesView({
