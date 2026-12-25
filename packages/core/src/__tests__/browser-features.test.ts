@@ -121,7 +121,8 @@ describe('685 (@scope), 686 (style queries), 689 (:open), and 693 (base-select) 
   it('never lets a scope limit match its own root, which would leave the scope empty (685)', () => {
     const limits = readdirSync(cssDirectory).filter(name => name.endsWith('.css')).flatMap(name =>
       [...readCss(name).matchAll(/@scope\s*\([^)]*\)\s*to\s*\(([^{]*)\)\s*\{/g)].map(match => ({ name, limit: match[1]! })))
-    expect(new Set(limits.map(item => item.name))).toEqual(new Set(['accordion.css', 'card.css']))
+    // density.css and text-size.css repeat the scopes of the component stylesheets.
+    expect(limits.map(item => item.name)).toEqual(expect.arrayContaining(['accordion.css', 'card.css']))
     for (const { name, limit } of limits) {
       for (const part of limit.split(',')) expect(part.trim(), name).toMatch(/^:scope\s+\S/)
     }
