@@ -5,18 +5,48 @@ import {
   CopyController,
   createStoredPreference,
   Debouncer,
+  initialDragState,
+  lockScroll,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
+  observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
+  PresenceController,
+  RowSelection,
   serializeStoredPreference,
+  SERVER_VISUAL_VIEWPORT,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnounceOptions,
   AnnouncementPoliteness,
   AnnouncerOptions,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
@@ -25,8 +55,25 @@ export type {
   AnnouncementPoliteness,
   AnnouncerOptions,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
   StoredPreferenceOptions,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export type MaybeAccessor<T> = T | (() => T)
@@ -246,4 +293,300 @@ export function useStoredPreference<T>(
   }
 
   return [value, setValue] as const
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<RovingFocusOptions | undefined>,
+): void {
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      if (!element) return
+      return observeRovingFocus(element, () => untrack(() => read(options)) ?? {})
+    },
+  )
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeAccessor<boolean | undefined>
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<UseFocusTrapOptions | undefined>,
+): void {
+  // One plain value, so another option that changes does not restart the trap and move focus.
+  const element = createMemo(() => (read(read(options)?.active) ?? true) ? read(target) ?? null : undefined)
+  createEffect(element, trapped => {
+    const node = trapped === null ? untrack(() => read(target)) : trapped
+    if (!node) return
+    return trapFocus(node, () => untrack(() => read(options)) ?? {})
+  })
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<DragOptions | undefined>,
+): () => DragState {
+  const [state, setState] = createSignal<DragState>(initialDragState())
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      if (!element) return
+      return observeDrag(element, () => {
+        const opts = untrack(() => read(options)) ?? {}
+        return {
+          ...opts,
+          onStateChange: next => {
+            setState(next)
+            opts.onStateChange?.(next)
+          },
+        }
+      })
+    },
+  )
+  return state
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceHandle {
+  present: () => boolean
+  state: () => PresenceState
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  open: () => boolean,
+  target: () => Element | null | undefined,
+  options?: UsePresenceOptions,
+): PresenceHandle {
+  const initialOpen = Boolean(untrack(open))
+  const [snapshot, setSnapshot] = createSignal<PresenceSnapshot>({
+    present: initialOpen,
+    state: initialOpen ? 'open' : 'closed',
+  })
+  const controller = new PresenceController({
+    open: initialOpen,
+    onChange: setSnapshot,
+    onExitComplete: () => options?.onExitComplete?.(),
+  })
+  onCleanup(() => controller.dispose())
+
+  createEffect(target, element => {
+    controller.setElement(element ?? untrack(target) ?? null)
+  })
+
+  createEffect(open, nextOpen => {
+    controller.setElement(untrack(target) ?? null)
+    controller.setOpen(Boolean(nextOpen))
+  })
+
+  return {
+    present: () => open() || snapshot().present,
+    state: () => (open() ? 'open' : snapshot().state),
+  }
+}
+
+export interface RowSelectionHandle<K extends string | number = string> {
+  snapshot: () => RowSelectionSnapshot<K>
+  selectedKeys: () => readonly K[]
+  selectedCount: () => number
+  selectAllState: () => SelectAllState
+  isAllSelected: () => boolean
+  isIndeterminate: () => boolean
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  options: MaybeAccessor<RowSelectionOptions<K>>,
+): RowSelectionHandle<K> {
+  const selection = untrack(() => new RowSelection(read(options)))
+  const [snap, setSnap] = createSignal<RowSelectionSnapshot<K>>(selection.snapshot)
+
+  const stop = selection.subscribe(setSnap)
+  onCleanup(stop)
+
+  createEffect(() => read(options), nextOpts => {
+    untrack(() => {
+      selection.sync(nextOpts)
+      setSnap(selection.snapshot)
+    })
+  })
+
+  return {
+    snapshot: snap,
+    selectedKeys: () => snap().selectedKeys,
+    selectedCount: () => snap().selectedCount,
+    selectAllState: () => snap().selectAllState,
+    isAllSelected: () => snap().isAllSelected,
+    isIndeterminate: () => snap().isIndeterminate,
+    isSelected: (key: K) => snap().selectedSet.has(key),
+    isDisabled: (key: K) => {
+      // The snapshot is replaced whenever the options change, which makes this read reactive.
+      snap()
+      return selection.isDisabled(key)
+    },
+    toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
+    selectRange: (from: K, to: K) => selection.selectRange(from, to),
+    toggleAll: () => selection.toggleAll(),
+    selectAll: () => selection.selectAll(),
+    clear: () => selection.clear(),
+    setSelectedKeys: (keys: Iterable<K>) => selection.setSelectedKeys(keys),
+  }
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(
+  locked: MaybeAccessor<boolean>,
+  options?: MaybeAccessor<ScrollLockOptions | undefined>,
+): void {
+  createEffect(
+    () => ({ locked: Boolean(read(locked)), opts: read(options) }),
+    ({ locked: isLocked, opts }) => {
+      if (!isLocked) return
+      return lockScroll(opts)
+    },
+  )
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(
+  options?: MaybeAccessor<VisualViewportOptions | undefined>,
+): () => VisualViewportState {
+  const [state, setState] = createSignal<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+  createEffect(
+    () => read(options)?.keyboardThreshold,
+    () => observeVisualViewport(setState, () => untrack(() => read(options)) ?? {}),
+  )
+  return state
+}
+
+export interface LongPressHandle {
+  pressing: () => boolean
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<LongPressOptions | undefined>,
+): LongPressHandle {
+  const [pressing, setPressing] = createSignal(false)
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      setPressing(false)
+      if (!element) return
+      return observeLongPress(element, () => {
+        const opts = untrack(() => read(options)) ?? {}
+        return {
+          ...opts,
+          onPressingChange: next => {
+            setPressing(next)
+            opts.onPressingChange?.(next)
+          },
+        }
+      })
+    },
+  )
+  return { pressing }
+}
+
+export interface SwipeHandle {
+  swiping: () => boolean
+  direction: () => SwipeDirection | null
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<SwipeOptions | undefined>,
+): SwipeHandle {
+  const [swiping, setSwiping] = createSignal(false)
+  const [direction, setDirection] = createSignal<SwipeDirection | null>(null)
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      setSwiping(false)
+      if (!element) return
+      return observeSwipe(element, () => {
+        const opts = untrack(() => read(options)) ?? {}
+        return {
+          ...opts,
+          onSwipeStart: event => {
+            setSwiping(true)
+            opts.onSwipeStart?.(event)
+          },
+          onSwipeMove: detail => {
+            setDirection(detail.direction)
+            opts.onSwipeMove?.(detail)
+          },
+          onSwipe: detail => {
+            setSwiping(false)
+            setDirection(detail.direction)
+            opts.onSwipe?.(detail)
+          },
+          onSwipeCancel: () => {
+            setSwiping(false)
+            opts.onSwipeCancel?.()
+          },
+        }
+      })
+    },
+  )
+  return { swiping, direction }
+}
+
+export interface PageDropHandle {
+  dragging: () => boolean
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(options?: MaybeAccessor<PageDropOptions | undefined>): PageDropHandle {
+  const [dragging, setDragging] = createSignal(false)
+  createEffect(
+    createMemo(() => read(options)?.target),
+    target => observePageDrop(() => {
+      const opts = untrack(() => read(options)) ?? {}
+      return {
+        ...opts,
+        target,
+        onDraggingChange: next => {
+          setDragging(next)
+          opts.onDraggingChange?.(next)
+        },
+      }
+    }),
+  )
+  return { dragging }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(options?: MaybeAccessor<PasteImageOptions | undefined>): void {
+  createEffect(
+    createMemo(() => read(options)?.target),
+    target => observePasteImage(() => ({
+      ...untrack(() => read(options)),
+      target,
+    })),
+  )
 }

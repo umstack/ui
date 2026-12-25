@@ -1,0 +1,28 @@
+{
+  "name": "umstack-example-sveltekit",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node build",
+    "check": "svelte-kit sync && svelte-check --fail-on-warnings"
+  },
+  "dependencies": {
+    "@umstack/core": "file:../../packages/core",
+    "@umstack/svelte": "file:../../packages/svelte"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.8",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^24.0.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.2",
+    "vite": "^8.4.5"
+  }
+}

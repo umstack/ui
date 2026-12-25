@@ -44,6 +44,7 @@ pnpm tokens:native --check    # Verify docs/native/ (Swift, Kotlin) against the 
 pnpm css:scales --check       # Verify density.css and text-size.css against the component stylesheets
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm a11y:evidence --check    # After a build: prove keyboard tables and page status against the live previews
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
 ```

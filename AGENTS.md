@@ -73,6 +73,7 @@ pnpm tokens:native --check    # Verifies docs/native/ (Swift, Kotlin) against th
 pnpm css:scales --check       # Verifies density.css and text-size.css (when a component stylesheet changes)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm a11y:evidence --check    # After a build: prove keyboard tables and page status against the live previews
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 

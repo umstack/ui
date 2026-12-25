@@ -217,6 +217,35 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness, AnnouncerOptions, AnnounceOptions } from './announcer.js'
+export { observeRovingFocus, rovingFocusNextIndex } from './roving-focus.js'
+export type { RovingFocusOptions, RovingFocusOrientation } from './roving-focus.js'
+export { trapFocus } from './focus-trap.js'
+export type { FocusTrapOptions } from './focus-trap.js'
+export { tabbableElements } from './tab-stops.js'
+export { initialDragState, observeDrag } from './drag.js'
+export type { DragAxis, DragLabels, DragMode, DragOptions, DragPoint, DragState } from './drag.js'
+export { PresenceController } from './presence.js'
+export type { PresenceControllerOptions, PresenceSnapshot, PresenceState } from './presence.js'
+export { RowSelection } from './row-selection.js'
+export type { RowSelectionOptions, RowSelectionSnapshot, SelectAllState } from './row-selection.js'
+export { isScrollLocked, lockScroll } from './scroll-lock.js'
+export type { ScrollLockOptions, ScrollLockStrategy } from './scroll-lock.js'
+export { getVisualViewportState, observeVisualViewport, SERVER_VISUAL_VIEWPORT } from './visual-viewport.js'
+export type { VisualViewportOptions, VisualViewportState } from './visual-viewport.js'
+export { observeLongPress } from './long-press.js'
+export type {
+  LongPressCancelEvent,
+  LongPressCancelReason,
+  LongPressEvent,
+  LongPressOptions,
+  LongPressSource,
+} from './long-press.js'
+export { observeSwipe } from './swipe.js'
+export type { SwipeAxis, SwipeDetail, SwipeDirection, SwipeMoveDetail, SwipeOptions } from './swipe.js'
+export { observePageDrop } from './page-drop.js'
+export type { PageDropOptions } from './page-drop.js'
+export { extractClipboardImages, observePasteImage } from './paste-image.js'
+export type { PasteImageOptions } from './paste-image.js'
 
 export {
   CarouselController,
@@ -657,3 +686,18 @@ export type {
 } from './typography.js'
 export { normalizeVisuallyHiddenElement } from './visually-hidden.js'
 export type { VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'
+
+export { activeMarkerIndex, clampMediaTime, formatMediaTime, isSafeMediaUrl, normalizePlaybackRates, parseVttCues } from './media-time.js'
+export type { MediaCaptionCue } from './media-time.js'
+export { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
+export type { QrCodeEncoded, QrCodeError, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+export { QrCodeController, qrCodeLabels, qrCodeStyle, qrCodeView } from './qr-code.js'
+export type { QrCodeLabels, QrCodeOptions, QrCodeView } from './qr-code.js'
+export { clampGalleryIndex, clampGalleryZoom, ImageGalleryController, imageGalleryLabels, imageGalleryStyle, imageGalleryView, stepGalleryIndex } from './image-gallery.js'
+export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions, ImageGalleryView } from './image-gallery.js'
+export { clampComparePosition, comparePointerPosition, ImageCompareController, imageCompareLabels, imageCompareView } from './image-compare.js'
+export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation, ImageCompareView } from './image-compare.js'
+export { AudioPlayerController, audioPlayerLabels, audioPlayerView, sortAudioMarkers } from './audio-player.js'
+export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerView } from './audio-player.js'
+export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
+export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'

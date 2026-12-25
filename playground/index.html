@@ -339,6 +339,8 @@
         position: relative;
         z-index: 1;
       }
+      /* This page scrolls here and not in the document, so it follows the lock of `lockScroll` itself. */
+      html[data-um-scroll-locked] #main { overflow-y: hidden; }
 
       #main::-webkit-scrollbar {
         width: 6px;

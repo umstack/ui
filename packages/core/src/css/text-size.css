@@ -1153,6 +1153,66 @@
         line-height: calc(2.5rem * var(--um-text-scale));
       }
     }
+    /* image-gallery.css */
+    &.image-gallery-tool, &.image-gallery-nav {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.image-gallery-strip-item {
+      block-size: auto;
+      min-block-size: max(1.5rem, 2.625rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.image-gallery-tool, &.image-gallery-nav, &.image-gallery-strip-item {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+    }
+    /* audio-player.css */
+    &.audio-player {
+      font-size: var(--um-font-size-small);
+    }
+    &.audio-player-title {
+      font-size: var(--um-font-size-medium);
+    }
+    &.audio-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.audio-player-btn, &.audio-player-speed, &.audio-player-marker {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+      &.audio-player-speed {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
+    /* video-player.css */
+    &.video-player {
+      font-size: var(--um-font-size-small);
+    }
+    &.video-player-caption-box {
+      font-size: var(--um-font-size-medium);
+    }
+    &.video-player:fullscreen {
+      & .video-player-caption-box {
+        font-size: var(--um-font-size-large);
+      }
+    }
+    &.video-player-btn {
+      min-inline-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 2.25rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.video-player-btn, &.video-player-track-select, &.video-player-speed, &.video-player-cue-btn {
+        min-inline-size: 2.75rem;
+        min-block-size: 2.75rem;
+      }
+      &.video-player-track-select, &.video-player-speed {
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+    }
   }
 
   /* Larger text wraps instead of running out of its box. */

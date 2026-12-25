@@ -330,6 +330,17 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
+  useRowSelection,
+  useScrollLock,
+  useVisualViewport,
+  useLongPress,
+  useSwipe,
+  usePageDrop,
+  usePasteImage,
 } from './hooks.js'
 export type {
   MaybeAccessor,
@@ -348,6 +359,30 @@ export type {
   AnnouncementPoliteness,
   AnnouncerOptions,
   StoredPreferenceOptions,
+  UseFocusTrapOptions,
+  UsePresenceOptions,
+  PresenceHandle,
+  RowSelectionHandle,
+  LongPressHandle,
+  SwipeHandle,
+  PageDropHandle,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from './hooks.js'
 
 export type {
@@ -404,3 +439,13 @@ export type {
 } from './typography.js'
 export { VisuallyHidden } from './visually-hidden.js'
 export type { VisuallyHiddenProps, VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'
+export { QrCode } from './qr-code.js'
+export type { QrCodeProps, QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResult } from './qr-code.js'
+export { ImageGallery } from './image-gallery.js'
+export type { ImageGalleryProps, ImageGalleryItem, ImageGalleryLabels } from './image-gallery.js'
+export { ImageCompare } from './image-compare.js'
+export type { ImageCompareProps, ImageCompareLabels, ImageCompareOrientation } from './image-compare.js'
+export { AudioPlayer } from './audio-player.js'
+export type { AudioPlayerProps, AudioMarker, AudioPlayerLabels } from './audio-player.js'
+export { VideoPlayer } from './video-player.js'
+export type { VideoPlayerProps, VideoCaptionTrack, VideoPlayerLabels } from './video-player.js'

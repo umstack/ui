@@ -8,19 +8,48 @@ import {
   CopyController,
   createStoredPreference,
   Debouncer,
+  initialDragState,
+  lockScroll,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeLongPress,
+  observePageDrop,
+  observePasteImage,
+  observeRovingFocus,
+  observeSwipe,
+  observeVisualViewport,
   parseStoredPreference,
+  PresenceController,
+  RowSelection,
   serializeStoredPreference,
+  SERVER_VISUAL_VIEWPORT,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnounceOptions,
   AnnouncementPoliteness,
   AnnouncerOptions,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
   StoredPreferenceOptions,
   StoredPreferenceStore,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from '@umstack/core'
 
 export type MaybeGetter<T> = T | (() => T)
@@ -366,4 +395,384 @@ export function useStoredPreference<T>(
     update: (updater) => setValue(updater),
     remove,
   }
+}
+
+export interface RovingFocusHandle {
+  attach: Attachment<HTMLElement>
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<RovingFocusOptions | undefined>,
+): RovingFocusHandle {
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return observeRovingFocus(element, () => untrack(() => resolve(options)) ?? {})
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => {
+    return observeRovingFocus(element, () => untrack(() => resolve(options)) ?? {})
+  }
+
+  return { attach }
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeGetter<boolean | undefined>
+}
+
+export interface FocusTrapHandle {
+  attach: Attachment<HTMLElement>
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<UseFocusTrapOptions | undefined>,
+): FocusTrapHandle {
+  let attached = $state.raw<HTMLElement | null>(null)
+  // Derived, so another option that changes does not restart the trap and move focus.
+  const active = $derived(Boolean(resolve(resolve(options)?.active) ?? true))
+
+  $effect(() => {
+    const element = target ? target() : attached
+    if (!element || !active) return
+    return trapFocus(element, () => untrack(() => resolve(options)) ?? {})
+  })
+
+  const attach: Attachment<HTMLElement> = (element) => {
+    attached = element
+    return () => {
+      if (untrack(() => attached) === element) attached = null
+    }
+  }
+
+  return { attach }
+}
+
+export interface DragStore extends Readable<DragState> {
+  attach: Attachment<HTMLElement>
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<DragOptions | undefined>,
+): DragStore {
+  const store = writable<DragState>(initialDragState())
+  const state = readonly(store)
+
+  const bind = (element: HTMLElement) => observeDrag(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onStateChange: (next) => {
+        store.set(next)
+        opts.onStateChange?.(next)
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: state.subscribe,
+    attach,
+  }
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceStore extends Readable<PresenceSnapshot> {
+  readonly present: Readable<boolean>
+  readonly state: Readable<PresenceState>
+  attach: Attachment<Element>
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  open: () => boolean,
+  options?: MaybeGetter<UsePresenceOptions | undefined>,
+): PresenceStore {
+  const initialOpen = Boolean(untrack(open))
+  const initialSnapshot: PresenceSnapshot = { present: initialOpen, state: initialOpen ? 'open' : 'closed' }
+  const snapshotStore = writable<PresenceSnapshot>(initialSnapshot)
+  const presentStore = writable<boolean>(initialSnapshot.present)
+  const stateStore = writable<PresenceState>(initialSnapshot.state)
+  let attached: Element | null = null
+  let controller: PresenceController | undefined
+
+  const publish = (next: PresenceSnapshot) => {
+    snapshotStore.set(next)
+    presentStore.set(next.present)
+    stateStore.set(next.state)
+  }
+
+  onMount(() => {
+    controller = new PresenceController({
+      open: Boolean(untrack(open)),
+      onChange: publish,
+      onExitComplete: () => untrack(() => resolve(options))?.onExitComplete?.(),
+    })
+    controller.setElement(attached)
+    return () => {
+      controller?.dispose()
+      controller = undefined
+    }
+  })
+
+  $effect(() => {
+    const nextOpen = Boolean(open())
+    controller?.setElement(attached)
+    controller?.setOpen(nextOpen)
+  })
+
+  const attach: Attachment<Element> = (element) => {
+    attached = element
+    controller?.setElement(element)
+    return () => {
+      if (attached === element) attached = null
+      controller?.setElement(null)
+    }
+  }
+
+  return {
+    subscribe: readonly(snapshotStore).subscribe,
+    present: readonly(presentStore),
+    state: readonly(stateStore),
+    attach,
+  }
+}
+
+export interface RowSelectionStore<K extends string | number = string> extends Readable<RowSelectionSnapshot<K>> {
+  isSelected: (key: K) => boolean
+  isDisabled: (key: K) => boolean
+  toggle: (key: K, options?: { shiftKey?: boolean }) => K[]
+  selectRange: (from: K, to: K) => K[]
+  toggleAll: () => K[]
+  selectAll: () => K[]
+  clear: () => K[]
+  setSelectedKeys: (keys: Iterable<K>) => K[]
+}
+
+/** Multi-row selection with Shift ranges, select-all/indeterminate state, and changing data. */
+export function useRowSelection<K extends string | number = string>(
+  options: MaybeGetter<RowSelectionOptions<K>>,
+): RowSelectionStore<K> {
+  const selection = new RowSelection(untrack(() => resolve(options)))
+  let current = $state.raw(selection.snapshot)
+  const store = writable(selection.snapshot)
+  const publish = (next: RowSelectionSnapshot<K>) => {
+    current = next
+    store.set(next)
+  }
+
+  onMount(() => selection.subscribe(publish))
+
+  $effect(() => {
+    selection.sync(resolve(options))
+    publish(selection.snapshot)
+  })
+
+  return {
+    subscribe: readonly(store).subscribe,
+    // Both read the current snapshot, so a template that calls them updates.
+    isSelected: (key: K) => current.selectedSet.has(key),
+    isDisabled: (key: K) => {
+      void current
+      return selection.isDisabled(key)
+    },
+    toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
+    selectRange: (from: K, to: K) => selection.selectRange(from, to),
+    toggleAll: () => selection.toggleAll(),
+    selectAll: () => selection.selectAll(),
+    clear: () => selection.clear(),
+    setSelectedKeys: (keys: Iterable<K>) => selection.setSelectedKeys(keys),
+  }
+}
+
+/** Lock page scroll without layout jump, reference-counted across concurrent locks and safe on iOS Safari. */
+export function useScrollLock(
+  locked: MaybeGetter<boolean>,
+  options?: MaybeGetter<ScrollLockOptions | undefined>,
+): void {
+  $effect(() => {
+    if (!resolve(locked)) return
+    return lockScroll(resolve(options))
+  })
+}
+
+/** Track `window.visualViewport` dimensions and on-screen keyboard inset safely across SSR and hydration. */
+export function useVisualViewport(
+  options?: MaybeGetter<VisualViewportOptions | undefined>,
+): Readable<VisualViewportState> {
+  const store = writable<VisualViewportState>(SERVER_VISUAL_VIEWPORT)
+
+  onMount(() => observeVisualViewport(
+    (next) => store.set(next),
+    () => untrack(() => resolve(options)) ?? {},
+  ))
+
+  return readonly(store)
+}
+
+export interface LongPressStore extends Readable<boolean> {
+  readonly pressing: Readable<boolean>
+  attach: Attachment<HTMLElement>
+}
+
+/** Detect sustained pointer or keyboard hold with move cancellation and click suppression. */
+export function useLongPress(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<LongPressOptions | undefined>,
+): LongPressStore {
+  const store = writable(false)
+  const pressing = readonly(store)
+
+  const bind = (element: HTMLElement) => observeLongPress(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onPressingChange: (next) => {
+        store.set(next)
+        opts.onPressingChange?.(next)
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) {
+        store.set(false)
+        return
+      }
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: pressing.subscribe,
+    pressing,
+    attach,
+  }
+}
+
+export interface SwipeSnapshot {
+  swiping: boolean
+  direction: SwipeDirection | null
+}
+
+export interface SwipeStore extends Readable<SwipeSnapshot> {
+  attach: Attachment<HTMLElement>
+}
+
+/** Detect swipe direction using passive listeners without breaking native scroll. */
+export function useSwipe(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<SwipeOptions | undefined>,
+): SwipeStore {
+  let current: SwipeSnapshot = { swiping: false, direction: null }
+  const store = writable<SwipeSnapshot>(current)
+
+  const set = (next: SwipeSnapshot) => {
+    current = next
+    store.set(next)
+  }
+
+  const bind = (element: HTMLElement) => observeSwipe(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onSwipeStart: (event) => {
+        set({ ...current, swiping: true })
+        opts.onSwipeStart?.(event)
+      },
+      onSwipeMove: (detail) => {
+        set({ swiping: true, direction: detail.direction })
+        opts.onSwipeMove?.(detail)
+      },
+      onSwipe: (detail) => {
+        set({ swiping: false, direction: detail.direction })
+        opts.onSwipe?.(detail)
+      },
+      onSwipeCancel: () => {
+        set({ ...current, swiping: false })
+        opts.onSwipeCancel?.()
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: readonly(store).subscribe,
+    attach,
+  }
+}
+
+export interface PageDropStore extends Readable<boolean> {
+  readonly dragging: Readable<boolean>
+}
+
+/** Listen for file drops anywhere on the page with file validation and visible overlay state. */
+export function usePageDrop(options?: MaybeGetter<PageDropOptions | undefined>): PageDropStore {
+  const store = writable(false)
+  const dragging = readonly(store)
+
+  const target = $derived(resolve(options)?.target)
+  $effect(() => {
+    return observePageDrop(() => {
+      const opts = untrack(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        target,
+        onDraggingChange: (next) => {
+          store.set(next)
+          opts.onDraggingChange?.(next)
+        },
+      }
+    })
+  })
+
+  return {
+    subscribe: dragging.subscribe,
+    dragging,
+  }
+}
+
+/** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
+export function usePasteImage(options?: MaybeGetter<PasteImageOptions | undefined>): void {
+  const target = $derived(resolve(options)?.target)
+  $effect(() => {
+    return observePasteImage(() => ({
+      ...untrack(() => resolve(options)),
+      target,
+    }))
+  })
 }
