@@ -354,6 +354,46 @@
     "./date-picker": {
       "types": "./dist/date-picker.d.ts",
       "import": "./dist/date-picker.js"
+    },
+    "./confirm-popover": {
+      "types": "./dist/confirm-popover.d.ts",
+      "import": "./dist/confirm-popover.js"
+    },
+    "./selection-bar": {
+      "types": "./dist/selection-bar.d.ts",
+      "import": "./dist/selection-bar.js"
+    },
+    "./unsaved-changes-bar": {
+      "types": "./dist/unsaved-changes-bar.d.ts",
+      "import": "./dist/unsaved-changes-bar.js"
+    },
+    "./connection-bar": {
+      "types": "./dist/connection-bar.d.ts",
+      "import": "./dist/connection-bar.js"
+    },
+    "./shortcut-sheet": {
+      "types": "./dist/shortcut-sheet.d.ts",
+      "import": "./dist/shortcut-sheet.js"
+    },
+    "./session-warning": {
+      "types": "./dist/session-warning.d.ts",
+      "import": "./dist/session-warning.js"
+    },
+    "./cookie-consent": {
+      "types": "./dist/cookie-consent.d.ts",
+      "import": "./dist/cookie-consent.js"
+    },
+    "./notification-center": {
+      "types": "./dist/notification-center.d.ts",
+      "import": "./dist/notification-center.js"
+    },
+    "./swipe-actions": {
+      "types": "./dist/swipe-actions.d.ts",
+      "import": "./dist/swipe-actions.js"
+    },
+    "./pull-to-refresh": {
+      "types": "./dist/pull-to-refresh.d.ts",
+      "import": "./dist/pull-to-refresh.js"
     }
   },
   "files": [

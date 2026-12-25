@@ -1,0 +1,73 @@
+import { CookieConsentController } from '@umstack/core'
+import type { CookieCategory, CookieConsentOptions, OverlayQueue } from '@umstack/core'
+import '@umstack/core/css/cookie-consent'
+
+export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from '@umstack/core'
+
+export class UmCookieConsent extends HTMLElement {
+  static observedAttributes = [
+    'open', 'default-open', 'modal', 'placement', 'title', 'description',
+    'accept-all-label', 'reject-all-label', 'customize-label', 'save-label',
+    'storage-key', 'queue', 'disable-animation',
+  ]
+
+  private root: HTMLDivElement | undefined
+  private controller: CookieConsentController | undefined
+  private categoryList: readonly CookieCategory[] | undefined
+  private prefValue: Readonly<Record<string, boolean>> | undefined
+  private customQueue: OverlayQueue | undefined
+  private saveHandler: CookieConsentOptions['onSave']
+
+  get categories() { return this.categoryList }
+  set categories(value: readonly CookieCategory[] | undefined) { this.categoryList = value ? [...value] : undefined; this.controller?.sync() }
+  get value() { return this.prefValue }
+  set value(v: Readonly<Record<string, boolean>> | undefined) { this.prefValue = v; this.controller?.sync() }
+  get queue(): boolean | OverlayQueue { return this.customQueue ?? this.hasAttribute('queue') }
+  set queue(value: boolean | OverlayQueue) {
+    if (typeof value === 'boolean') { this.customQueue = undefined; this.toggleAttribute('queue', value) }
+    else { this.customQueue = value; this.controller?.sync() }
+  }
+  get onSave() { return this.saveHandler }
+  set onSave(fn: CookieConsentOptions['onSave']) { this.saveHandler = fn; this.controller?.sync() }
+
+  connectedCallback() {
+    if (!this.root) {
+      this.root = document.createElement('div')
+      this.append(this.root)
+      this.controller = new CookieConsentController(this.root, () => this.options())
+    }
+    this.controller!.connect()
+  }
+
+  disconnectedCallback() { this.controller?.disconnect() }
+  attributeChangedCallback() { this.controller?.sync() }
+
+  private options(): CookieConsentOptions {
+    const attr = (name: string) => this.getAttribute(name) ?? undefined
+    const placement = attr('placement')
+    return {
+      open: this.hasAttribute('open') ? this.getAttribute('open') !== 'false' : undefined,
+      defaultOpen: this.hasAttribute('default-open') ? this.getAttribute('default-open') !== 'false' : undefined,
+      modal: this.hasAttribute('modal'),
+      placement: placement === 'center' ? 'center' : placement === 'bottom' ? 'bottom' : undefined,
+      title: attr('title'),
+      description: attr('description'),
+      categories: this.categoryList,
+      value: this.prefValue,
+      acceptAllLabel: attr('accept-all-label'),
+      rejectAllLabel: attr('reject-all-label'),
+      customizeLabel: attr('customize-label'),
+      saveLabel: attr('save-label'),
+      storageKey: attr('storage-key'),
+      queue: this.customQueue ?? (this.hasAttribute('queue') ? true : undefined),
+      disableAnimation: this.hasAttribute('disable-animation'),
+      onOpenChange: open => {
+        this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open }, bubbles: true, composed: true }))
+      },
+      onSave: (preferences, choice) => {
+        this.dispatchEvent(new CustomEvent('um-save', { detail: { preferences, choice }, bubbles: true, composed: true }))
+        this.saveHandler?.(preferences, choice)
+      },
+    }
+  }
+}

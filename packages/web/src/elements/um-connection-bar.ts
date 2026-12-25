@@ -1,0 +1,63 @@
+import { ConnectionBarController } from '@umstack/core'
+import type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
+import '@umstack/core/css/connection-bar'
+
+export type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
+
+export class UmConnectionBar extends HTMLElement {
+  static observedAttributes = [
+    'status', 'placement', 'online-duration', 'offline-message', 'reconnecting-message',
+    'online-message', 'retry-label', 'dismiss-label', 'disable-animation',
+  ]
+
+  private root: HTMLDivElement | undefined
+  private controller: ConnectionBarController | undefined
+  private retryHandler: ConnectionBarOptions['onRetry']
+  private statusHandler: ConnectionBarOptions['onStatusChange']
+
+  get onRetry() { return this.retryHandler }
+  set onRetry(fn: ConnectionBarOptions['onRetry']) { this.retryHandler = fn; this.controller?.sync() }
+  get onStatusChange() { return this.statusHandler }
+  set onStatusChange(fn: ConnectionBarOptions['onStatusChange']) { this.statusHandler = fn; this.controller?.sync() }
+
+  connectedCallback() {
+    if (!this.root) {
+      this.root = document.createElement('div')
+      this.root.className = 'connection-bar'
+      this.append(this.root)
+      this.controller = new ConnectionBarController(this.root, () => this.options())
+    }
+    this.controller!.connect()
+  }
+
+  disconnectedCallback() { this.controller?.disconnect() }
+  attributeChangedCallback() { this.controller?.sync() }
+
+  private options(): ConnectionBarOptions {
+    const attr = (name: string) => this.getAttribute(name) ?? undefined
+    const status = attr('status')
+    const placement = attr('placement')
+    const duration = attr('online-duration')
+    return {
+      status: status === 'online' || status === 'offline' || status === 'reconnecting' ? status : undefined,
+      placement: placement === 'bottom' || placement === 'inline' ? placement : 'top',
+      onlineDuration: duration !== undefined ? Number(duration) : undefined,
+      offlineMessage: attr('offline-message'),
+      reconnectingMessage: attr('reconnecting-message'),
+      onlineMessage: attr('online-message'),
+      retryLabel: attr('retry-label'),
+      dismissLabel: attr('dismiss-label'),
+      disableAnimation: this.hasAttribute('disable-animation'),
+      onRetry: this.retryHandler
+        ? () => {
+            this.dispatchEvent(new CustomEvent('um-retry', { bubbles: true, composed: true }))
+            this.retryHandler?.()
+          }
+        : undefined,
+      onStatusChange: next => {
+        this.dispatchEvent(new CustomEvent('um-status-change', { detail: { status: next }, bubbles: true, composed: true }))
+        this.statusHandler?.(next)
+      },
+    }
+  }
+}

@@ -187,6 +187,16 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmConfirmPopover } from './elements/um-confirm-popover.js'
+import { UmSelectionBar } from './elements/um-selection-bar.js'
+import { UmUnsavedChangesBar } from './elements/um-unsaved-changes-bar.js'
+import { UmConnectionBar } from './elements/um-connection-bar.js'
+import { UmShortcutSheet } from './elements/um-shortcut-sheet.js'
+import { UmSessionWarning } from './elements/um-session-warning.js'
+import { UmCookieConsent } from './elements/um-cookie-consent.js'
+import { UmNotificationCenter } from './elements/um-notification-center.js'
+import { UmSwipeActions } from './elements/um-swipe-actions.js'
+import { UmPullToRefresh } from './elements/um-pull-to-refresh.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +236,13 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-confirm-popover', UmConfirmPopover)
+customElements.define('um-selection-bar', UmSelectionBar)
+customElements.define('um-unsaved-changes-bar', UmUnsavedChangesBar)
+customElements.define('um-connection-bar', UmConnectionBar)
+customElements.define('um-shortcut-sheet', UmShortcutSheet)
+customElements.define('um-session-warning', UmSessionWarning)
+customElements.define('um-cookie-consent', UmCookieConsent)
+customElements.define('um-notification-center', UmNotificationCenter)
+customElements.define('um-swipe-actions', UmSwipeActions)
+customElements.define('um-pull-to-refresh', UmPullToRefresh)
