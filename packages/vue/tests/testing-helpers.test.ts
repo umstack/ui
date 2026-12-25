@@ -55,7 +55,7 @@ testingHelpersContract('vue', async () => {
       h(Input, {
         label: 'Event title',
         modelValue: title.value,
-        'onUpdate:modelValue': (value: string) => { title.value = value },
+        'onUpdate:modelValue': (value: string | undefined) => { title.value = value ?? '' },
       }),
     ]),
   })

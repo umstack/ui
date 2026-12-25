@@ -365,7 +365,7 @@
   ],
   "scripts": {
     "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
