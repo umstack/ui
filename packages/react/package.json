@@ -415,6 +415,98 @@
       "types": "./dist/video-player.d.ts",
       "import": "./dist/video-player.js"
     },
+    "./org-chart": {
+      "types": "./dist/org-chart.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.d.ts",
+      "import": "./dist/seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/json-viewer.d.ts",
+      "import": "./dist/json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/log-viewer.d.ts",
+      "import": "./dist/log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/code-block.d.ts",
+      "import": "./dist/code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/markdown-viewer.d.ts",
+      "import": "./dist/markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/formula-viewer.d.ts",
+      "import": "./dist/formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/expandable-text.d.ts",
+      "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.d.ts",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.d.ts",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.d.ts",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.d.ts",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.d.ts",
+      "import": "./dist/resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/month-picker.d.ts",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.d.ts",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.d.ts",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.d.ts",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.d.ts",
+      "import": "./dist/repeat-rule.js"
+    },
     "./confirm-popover": {
       "types": "./dist/confirm-popover.d.ts",
       "import": "./dist/confirm-popover.js"

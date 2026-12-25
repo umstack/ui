@@ -10,7 +10,7 @@ import { Checkbox } from '@umstack/react/checkbox'
 import { Input } from '@umstack/react/input'
 import { Select } from '@umstack/react/select'
 import { z } from 'zod'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const coursesEn: SelectOption[] = [
   { value: 'cs-101', label: 'CS 101 — Distributed Systems' },
@@ -25,7 +25,7 @@ const coursesUk: SelectOption[] = [
 ]
 
 function NextjsDemo() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const courses = uk ? coursesUk : coursesEn
   const [studentName, setStudentName] = useState('')
   const [course, setCourse] = useState('cs-101')
@@ -111,7 +111,7 @@ function NextjsDemo() {
 }
 
 function AstroIslandDemo() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const [hydrated, setHydrated] = useState(true)
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | undefined>(undefined)
@@ -160,7 +160,7 @@ function AstroIslandDemo() {
 }
 
 function TanStackFormDemo() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const [schema] = useState(() => z.object({
     fullName: z.string().trim().min(2, uk ? 'Введіть щонайменше 2 символи.' : 'Enter at least 2 characters.'),
     email: z.email(uk ? 'Введіть правильну адресу.' : 'Enter a valid email address.'),

@@ -1,6 +1,6 @@
 # Native HTML component audit
 
-Reviewed the public component families in `packages/{web,remix,react,vue,svelte,solid,angular}/src` on 2026-11-13. This is a semantic/implementation review, not a claim of complete interaction parity between adapters.
+Reviewed the public component families of all seven adapters on 2026-11-13. This is a semantic/implementation review, not a claim of complete interaction parity between adapters.
 
 ## Rule
 
@@ -50,6 +50,10 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | ChatMessageList, ChatMessage | Native `section`, scroll container, `article`, `time`, `ol`, links, and buttons. HTML has no log that waits for a complete message; core adds the scroll position and a separate live region. |
 | Carousel, CarouselSlide | Native `section`, scroll container with CSS snap points, and buttons. HTML has no carousel control; core adds position, indicators, and optional rotation. |
 | DiffViewer | Native `table`, `del`, `ins`, and buttons. HTML has no comparison control; core compares the texts and fills the table. |
+| JsonViewer, LogViewer | Native buttons, search fields, and a scroll container. HTML has no tree or log control; core adds the ARIA tree pattern, filters, and following the end. |
+| CodeBlock, MarkdownViewer | Native `pre`, `code`, headings, lists, and tables, built from text. |
+| FormulaViewer | Native MathML. HTML has no formula language; core reads a part of LaTeX. |
+| ExpandableText | Text and a button. `details` cannot show the first lines of its content, so core adds the state, and `hidden="until-found"` keeps the rest findable. |
 | FileViewer | The browser's PDF viewer in an `iframe`, `img`, `pre`, buttons, and a download link. Panning is native scrolling. Core adds loading, zoom, rotation, and safe object URLs. See [FileViewer](file-viewer.md). |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |
 | Card, CardHeader, CardBody, CardFooter | Structural container, `header` and `footer`. A card can contain actions; turning the whole container into a button is invalid for interactive descendants. `pressable` styling alone is not an action API; use an actual button/link for the action. |

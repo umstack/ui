@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The live example editor runs visitor code in a frame. This keeps that frame from opening other sites. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' blob: data:" />
     <title>umstack — Playground</title>
     <meta name="theme-color" content="#f6f4f0" />
     <script>

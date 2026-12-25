@@ -15,7 +15,8 @@ export interface AngularScene {
 /** What one `scenes/<stylesheet>[--<state>].tsx` file exports as its default. */
 export interface Scene {
   readonly react: () => ReactNode
-  readonly web: string
+  /** HTML, or a function for content that needs code. */
+  readonly web: string | ((root: HTMLElement) => void)
   /** Only for components whose CSS depends on parent and child order: Angular adds host elements between them. */
   readonly angular?: () => Promise<AngularScene>
   /**

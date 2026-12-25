@@ -1,6 +1,6 @@
 import { parseSignature } from '@umstack/core'
 import type { SignaturePadLabels } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 /** Demo texts in the page language, shared by the Web preview and every framework example. */
 interface SignaturePadTexts {
@@ -47,4 +47,4 @@ const uk: SignaturePadTexts = {
   describe: describe('Не підписано', 'Підписано малюнком', 'Підписано введеним ім’ям'),
 }
 
-export const signaturePadTexts = (): SignaturePadTexts => getLocale() === 'uk' ? uk : en
+export const signaturePadTexts = (): SignaturePadTexts => getContentLocale() === 'uk' ? uk : en

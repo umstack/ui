@@ -13,6 +13,23 @@ import {
   videoPlayerPreview,
 } from './media-viewers-previews'
 import {
+  activityFeedPreview,
+  commentThreadPreview,
+  comparisonTablePreview,
+  flowDiagramPreview,
+  orgChartPreview,
+  pivotTablePreview,
+  seatMapPreview,
+} from './diagrams-and-tables-previews'
+import {
+  codeBlockPreview,
+  expandableTextPreview,
+  formulaViewerPreview,
+  jsonViewerPreview,
+  logViewerPreview,
+  markdownViewerPreview,
+} from './code-and-text-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -59,6 +76,7 @@ import { phoneFieldPreview } from './phone-field-previews'
 import { moneyFieldPreview } from './money-field-previews'
 import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
 import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
+import { durationFieldPreview, monthPickerPreview, repeatRulePreview, weekPickerPreview, workingHoursPreview } from './date-fields-previews'
 import {
   avatarPreview,
   badgePreview,
@@ -125,6 +143,14 @@ import {
   sveltekitGuidePreview,
   tanstackFormRecipePreview,
 } from './frameworks-previews'
+import { readyScreenPreviews } from './ready-screens-previews'
+import {
+  agendaListPreview,
+  eventCalendarPreview,
+  ganttChartPreview,
+  resourcePlannerPreview,
+  timetablePreview,
+} from './schedules-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -271,6 +297,30 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'tanstack-form-recipe': tanstackFormRecipePreview,
   'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
   'html-form-participation': htmlFormParticipationPreview,
+  'org-chart': withCatalogPreview(orgChartPreview, 'org-chart'),
+  'flow-diagram': withCatalogPreview(flowDiagramPreview, 'flow-diagram'),
+  'comparison-table': withCatalogPreview(comparisonTablePreview, 'comparison-table'),
+  'pivot-table': withCatalogPreview(pivotTablePreview, 'pivot-table'),
+  'comment-thread': withCatalogPreview(commentThreadPreview, 'comment-thread'),
+  'activity-feed': withCatalogPreview(activityFeedPreview, 'activity-feed'),
+  'seat-map': withCatalogPreview(seatMapPreview, 'seat-map'),
+  'json-viewer': withCatalogPreview(jsonViewerPreview, 'json-viewer'),
+  'log-viewer': withCatalogPreview(logViewerPreview, 'log-viewer'),
+  'code-block': withCatalogPreview(codeBlockPreview, 'code-block'),
+  'markdown-viewer': withCatalogPreview(markdownViewerPreview, 'markdown-viewer'),
+  'formula-viewer': withCatalogPreview(formulaViewerPreview, 'formula-viewer'),
+  'expandable-text': withCatalogPreview(expandableTextPreview, 'expandable-text'),
+  ...readyScreenPreviews,
+  'event-calendar': withCatalogPreview(eventCalendarPreview, 'event-calendar'),
+  timetable: withCatalogPreview(timetablePreview, 'timetable'),
+  'agenda-list': withCatalogPreview(agendaListPreview, 'agenda-list'),
+  'gantt-chart': withCatalogPreview(ganttChartPreview, 'gantt-chart'),
+  'resource-planner': withCatalogPreview(resourcePlannerPreview, 'resource-planner'),
+  'month-picker': withCatalogPreview(monthPickerPreview, 'month-picker'),
+  'week-picker': withCatalogPreview(weekPickerPreview, 'week-picker'),
+  'duration-field': withCatalogPreview(durationFieldPreview, 'duration-field'),
+  'working-hours': withCatalogPreview(workingHoursPreview, 'working-hours'),
+  'repeat-rule': withCatalogPreview(repeatRulePreview, 'repeat-rule'),
   'confirm-popover': withCatalogPreview(confirmPopoverPreview, 'confirm-popover'),
   'selection-bar': withCatalogPreview(selectionBarPreview, 'selection-bar'),
   'unsaved-changes-bar': withCatalogPreview(unsavedChangesBarPreview, 'unsaved-changes-bar'),
