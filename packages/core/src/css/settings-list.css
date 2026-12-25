@@ -127,14 +127,20 @@
     min-block-size: 1.75rem;
     cursor: pointer;
 
-    &[data-disabled] {
+    .settings-list-row[data-disabled] & {
       cursor: not-allowed;
+    }
+
+    .settings-list-row[data-readonly]:not([data-disabled]) & {
+      cursor: default;
     }
   }
 
   .settings-list-switch-input {
     position: absolute;
     inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
     margin: 0;
     opacity: 0;
     cursor: inherit;
@@ -152,7 +158,7 @@
     background-color: var(--um-default-200);
     transition: background-color 200ms ease;
 
-    .settings-list-switch[data-selected] & {
+    .settings-list-switch-input:checked + & {
       background-color: var(--um-primary);
     }
   }
@@ -167,7 +173,7 @@
     transform: translateX(0);
     transition: transform 200ms ease;
 
-    .settings-list-switch[data-selected] & {
+    .settings-list-switch-input:checked + .settings-list-switch-track & {
       transform: translateX(calc(var(--um-inline-sign) * 1.25rem));
     }
   }
@@ -180,10 +186,6 @@
   .settings-list[data-disable-animation] .settings-list-switch-track,
   .settings-list[data-disable-animation] .settings-list-switch-thumb {
     transition: none;
-  }
-
-  .settings-list [hidden] {
-    display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

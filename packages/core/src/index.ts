@@ -302,7 +302,7 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
-export { RelativeTimeController, formatRelativeTime, parseTimestamp, selectRelativeTimeUnit } from './relative-time.js'
+export { RelativeTimeController, formatRelativeTime, initialRelativeTime, parseTimestamp, selectRelativeTimeUnit } from './relative-time.js'
 export type {
   RelativeTimeControllerCallbacks,
   RelativeTimeFormatOptions,
@@ -313,7 +313,7 @@ export type {
   RelativeTimeUnitSelection,
   TimestampInput,
 } from './relative-time.js'
-export { CountdownController, computeCountdown, formatCountdown, formatCountdownDuration, resolveCountdownUnitLabel } from './countdown.js'
+export { CountdownController, computeCountdown, formatCountdown, formatCountdownDuration, initialCountdown, resolveCountdownUnitLabel } from './countdown.js'
 export type {
   CountdownControllerCallbacks,
   CountdownLabels,
@@ -337,18 +337,24 @@ export { resolveStatusDot, statusDotPresets } from './status-dot.js'
 export type { StatusDotLive, StatusDotOptions, StatusDotShape, StatusDotStatus, StatusDotView } from './status-dot.js'
 export {
   ReactionBarController,
+  ReactionBarState,
   addReactionOption,
   defaultReactionBarLabels,
   resolveReactionBarLabels,
   toggleReactionItem,
 } from './reaction-bar.js'
 export type {
+  ReactionBarBinding,
+  ReactionBarChange,
   ReactionBarLabels,
   ReactionBarOptions,
+  ReactionBarView,
+  ReactionChipView,
   ReactionItem,
   ReactionOption,
+  ReactionPickerOptionView,
 } from './reaction-bar.js'
-export { errorPagePresets, resolveErrorPage, resolveResultPage, resultStatusPresets } from './result-page.js'
+export { connectResultPage, errorPagePresets, resolveErrorPage, resolveResultPage, resultStatusPresets } from './result-page.js'
 export type {
   ErrorPageCode,
   ErrorPageLabels,
@@ -359,7 +365,14 @@ export type {
   ResultPageView,
   ResultStatus,
 } from './result-page.js'
-export { SettingsListController, resolveSettingsDisplayValue, resolveSettingsValues, toggleSettingsItem } from './settings-list.js'
-export type { SettingsListItem, SettingsListOptions } from './settings-list.js'
+export { SettingsListController, SettingsListState, resolveSettingsDisplayValue, resolveSettingsValues, toggleSettingsItem } from './settings-list.js'
+export type {
+  SettingsListBinding,
+  SettingsListChange,
+  SettingsListItem,
+  SettingsListOptions,
+  SettingsListRow,
+  SettingsListView,
+} from './settings-list.js'
 export { buildWatermarkTile, escapeSvgText, normalizeWatermarkLines, observeWatermarkProtection } from './watermark.js'
 export type { WatermarkOptions, WatermarkTile } from './watermark.js'

@@ -1,3 +1,5 @@
+import { mergeAriaIds } from './a11y.js'
+import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { Size } from './types.js'
 
 export interface SettingsListItem {
@@ -20,6 +22,8 @@ export interface SettingsListOptions {
   values?: Readonly<Record<string, boolean>>
   defaultValues?: Readonly<Record<string, boolean>>
   title?: string
+  /** Level of the title in the page outline. Defaults to 3. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6
   description?: string
   ariaLabel?: string
   divided?: boolean
@@ -75,313 +79,199 @@ export function toggleSettingsItem(
   return { changed: true, checked, next: { ...current, [id]: checked } }
 }
 
-let settingsListIdCounter = 0
-
-interface RowElements {
-  li: HTMLLIElement
-  labelEl: HTMLSpanElement
-  descEl: HTMLSpanElement
-  trailing: HTMLDivElement
-  valueEl: HTMLSpanElement
-  controlLabel: HTMLLabelElement
-  input: HTMLInputElement
-  track: HTMLSpanElement
-  thumb: HTMLSpanElement
+export interface SettingsListRow {
+  /** Item id, also the key of the row. */
+  id: string
+  isSwitch: boolean
+  label: string
+  description: string | undefined
+  value: string
+  checked: boolean
+  disabled: boolean
+  readOnly: boolean
+  name: string | undefined
+  formValue: string
+  inputId: string
+  descriptionId: string
+  valueId: string
+  describedBy: string | undefined
 }
 
-/**
- * Shared DOM controller for SettingsList across all adapters.
- * Renders semantic list rows with visible values and native `<input type="checkbox" role="switch">`
- * controls, supporting form submission, form reset, read-only guards, and controlled/uncontrolled state.
- */
+export interface SettingsListView {
+  title: string | undefined
+  titleId: string
+  headingLevel: 2 | 3 | 4 | 5 | 6
+  description: string | undefined
+  descriptionId: string
+  ariaLabel: string | undefined
+  labelledBy: string | undefined
+  describedBy: string | undefined
+  variant: 'plain' | 'card'
+  size: Size
+  divided: boolean
+  rows: SettingsListRow[]
+}
+
+export interface SettingsListChange {
+  id: string
+  checked: boolean
+  values: Record<string, boolean>
+}
+
+/** Values and render model of a SettingsList. Every adapter renders `view` as native markup, also on the server. */
+export class SettingsListState {
+  readonly id: string
+  private options: SettingsListOptions
+  private items: SettingsListItem[] = []
+  private readonly defaults = new Map<string, boolean>()
+  private readonly current = new Map<string, boolean>()
+
+  constructor(id: string, options: SettingsListOptions) {
+    this.id = id
+    this.options = options
+    this.sync(options)
+  }
+
+  /** Values of all switches. */
+  get values(): Record<string, boolean> {
+    const { values, defaultValues } = this.options
+    return values
+      ? resolveSettingsValues(this.items, values, defaultValues)
+      : resolveSettingsValues(this.items, Object.fromEntries(this.current))
+  }
+
+  sync(options: SettingsListOptions): void {
+    this.options = options
+    this.items = [...new Map(options.items.map(item => [item.id, item])).values()]
+    // A row that appears later starts from its own default.
+    for (const [id, checked] of Object.entries(resolveSettingsValues(this.items, undefined, options.defaultValues))) {
+      if (this.defaults.has(id)) continue
+      this.defaults.set(id, checked)
+      this.current.set(id, checked)
+    }
+  }
+
+  /** Requests the opposite value of one switch. A controlled list keeps its values until the owner passes new ones. */
+  toggle(id: string): SettingsListChange | undefined {
+    const { changed, checked, next } = toggleSettingsItem(this.items, this.values, id, this.options)
+    if (!changed) return
+    if (!this.options.values) this.current.set(id, checked)
+    return { id, checked, values: next }
+  }
+
+  reset(): void {
+    for (const [id, checked] of this.defaults) this.current.set(id, checked)
+  }
+
+  isLocked(id: string): boolean {
+    return !!(this.options.readOnly || this.items.find(item => item.id === id)?.readOnly)
+  }
+
+  get view(): SettingsListView {
+    const { options, id, values } = this
+    const title = options.title?.trim() ? options.title : undefined
+    const description = options.description?.trim() ? options.description : undefined
+    const titleId = `${id}-title`
+    const descriptionId = `${id}-description`
+    return {
+      title,
+      titleId,
+      headingLevel: options.headingLevel ?? 3,
+      description,
+      descriptionId,
+      ariaLabel: options.ariaLabel,
+      labelledBy: title && !options.ariaLabel ? titleId : undefined,
+      describedBy: description ? descriptionId : undefined,
+      variant: options.variant === 'plain' ? 'plain' : 'card',
+      size: options.size ?? 'md',
+      divided: options.divided !== false,
+      rows: this.items.map((item): SettingsListRow => {
+        const base = `${id}-${encodeURIComponent(item.id)}`
+        const isSwitch = item.kind !== 'value'
+        const checked = isSwitch && !!values[item.id]
+        const value = resolveSettingsDisplayValue(item, checked)
+        return {
+          id: item.id,
+          isSwitch,
+          label: item.label,
+          description: item.description || undefined,
+          value,
+          checked,
+          disabled: !!(options.disabled || item.disabled),
+          readOnly: !!(options.readOnly || item.readOnly),
+          name: item.name || undefined,
+          formValue: item.formValue ?? 'on',
+          inputId: `${base}-input`,
+          descriptionId: `${base}-description`,
+          valueId: `${base}-value`,
+          describedBy: mergeAriaIds(item.description ? `${base}-description` : undefined, value ? `${base}-value` : undefined),
+        }
+      }),
+    }
+  }
+}
+
+export interface SettingsListBinding {
+  handlers(): Pick<SettingsListOptions, 'onItemChange' | 'onValuesChange'>
+  /** Renders the current `state.view`, then calls `update()`. */
+  render(): void
+}
+
+/** Connects the native switches of a rendered SettingsList to its state. Call `dispose` on unmount. */
 export class SettingsListController {
-  private readonly root: HTMLElement
-  private readonly getOptions: () => SettingsListOptions
-  private readonly instanceId = `um-settings-list-${++settingsListIdCounter}`
-  private readonly headerEl = document.createElement('div')
-  private readonly titleEl = document.createElement('h3')
-  private readonly descEl = document.createElement('p')
-  private readonly listEl = document.createElement('ul')
-  private readonly rows = new Map<string, RowElements>()
-  private uncontrolled: Record<string, boolean> = {}
-  private initialDefaults: Record<string, boolean> = {}
-  private initialized = false
-  private connected = false
-  private form: HTMLFormElement | null = null
+  private readonly events = new AbortController()
 
-  constructor(root: HTMLElement, getOptions: () => SettingsListOptions) {
-    this.root = root
-    this.getOptions = getOptions
-
-    this.headerEl.className = 'settings-list-header'
-    this.titleEl.className = 'settings-list-title'
-    this.titleEl.id = `${this.instanceId}-title`
-    this.descEl.className = 'settings-list-description'
-    this.descEl.id = `${this.instanceId}-desc`
-    this.headerEl.append(this.titleEl, this.descEl)
-
-    this.listEl.className = 'settings-list-items'
-    this.listEl.setAttribute('role', 'list')
-  }
-
-  private readonly onFormReset = (event: Event) => {
-    const options = this.getOptions()
-    if (options.values !== undefined) {
-      // Controlled mode: restore DOM checkboxes to controlled values after native reset runs.
-      queueMicrotask(() => {
-        if (!event.defaultPrevented && this.connected) this.sync()
-      })
-      return
-    }
-    queueMicrotask(() => {
-      if (event.defaultPrevented || !this.connected) return
-      const latest = this.getOptions()
-      this.uncontrolled = { ...this.initialDefaults }
-      this.sync()
-      latest.onValuesChange?.({ ...this.uncontrolled })
-    })
-  }
-
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    const options = this.getOptions()
-    if (!this.initialized) {
-      this.initialDefaults = resolveSettingsValues(options.items, undefined, options.defaultValues)
-      this.uncontrolled = { ...this.initialDefaults }
-      this.initialized = true
-    }
-    this.root.replaceChildren(this.headerEl, this.listEl)
-    this.attachForm()
-    this.sync()
-  }
-
-  sync() {
-    if (!this.connected) return
-    this.attachForm()
-    const options = this.getOptions()
-    const items = options.items ?? []
-    const resolved = this.currentValues(options)
-
-    this.root.dataset.variant = options.variant === 'plain' ? 'plain' : 'card'
-    this.root.dataset.size = options.size ?? 'md'
-    if (options.divided !== false) this.root.dataset.divided = ''
-    else delete this.root.dataset.divided
-    if (options.disabled) this.root.dataset.disabled = ''
-    else delete this.root.dataset.disabled
-    if (options.disableAnimation) this.root.dataset.disableAnimation = ''
-    else delete this.root.dataset.disableAnimation
-
-    const hasTitle = Boolean(options.title?.trim())
-    const hasDesc = Boolean(options.description?.trim())
-    this.titleEl.textContent = options.title ?? ''
-    this.titleEl.hidden = !hasTitle
-    this.descEl.textContent = options.description ?? ''
-    this.descEl.hidden = !hasDesc
-    this.headerEl.hidden = !hasTitle && !hasDesc
-
-    if (options.ariaLabel) {
-      this.root.setAttribute('aria-label', options.ariaLabel)
-      this.root.removeAttribute('aria-labelledby')
-    } else if (hasTitle) {
-      this.root.removeAttribute('aria-label')
-      this.root.setAttribute('aria-labelledby', this.titleEl.id)
-    } else {
-      this.root.removeAttribute('aria-label')
-      this.root.removeAttribute('aria-labelledby')
-    }
-    if (hasDesc) this.root.setAttribute('aria-describedby', this.descEl.id)
-    else this.root.removeAttribute('aria-describedby')
-
-    this.syncRows(items, resolved, options)
-  }
-
-  disconnect() {
-    this.connected = false
-    this.detachForm()
-    this.rows.clear()
-    this.listEl.replaceChildren()
-    this.root.replaceChildren()
-  }
-
-  private currentValues(options: SettingsListOptions): Record<string, boolean> {
-    if (options.values !== undefined) {
-      return resolveSettingsValues(options.items, options.values, options.defaultValues)
-    }
-    // Merge any newly added items into uncontrolled state using their initial defaults.
-    for (const item of options.items) {
-      if (item.kind === 'value') continue
-      if (!Object.prototype.hasOwnProperty.call(this.uncontrolled, item.id)) {
-        const initial = options.defaultValues && Object.prototype.hasOwnProperty.call(options.defaultValues, item.id)
-          ? Boolean(options.defaultValues[item.id])
-          : Boolean(item.checked)
-        this.uncontrolled[item.id] = initial
-        this.initialDefaults[item.id] = initial
-      }
-    }
-    return this.uncontrolled
-  }
-
-  private syncRows(
-    items: readonly SettingsListItem[],
-    values: Record<string, boolean>,
-    options: SettingsListOptions,
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly state: SettingsListState,
+    binding: SettingsListBinding,
   ) {
-    const activeIds = new Set<string>()
-    const ordered: HTMLLIElement[] = []
-
-    for (const item of items) {
-      activeIds.add(item.id)
-      let row = this.rows.get(item.id)
-      if (!row) {
-        row = this.createRow(item.id)
-        this.rows.set(item.id, row)
+    const { signal } = this.events
+    root.addEventListener('click', event => {
+      // A native checkbox has no read-only state. Cancelling the click also cancels Space and a press on the label.
+      const id = this.itemId(event.target)
+      if (id !== undefined && state.isLocked(id)) event.preventDefault()
+    }, { signal })
+    root.addEventListener('change', event => {
+      const id = this.itemId(event.target)
+      if (id === undefined) return
+      const change = state.toggle(id)
+      this.update()
+      if (change) {
+        const { onItemChange, onValuesChange } = binding.handlers()
+        onItemChange?.(change.id, change.checked, change.values)
+        onValuesChange?.(change.values)
       }
-
-      const isSwitch = item.kind !== 'value'
-      const checked = Boolean(values[item.id])
-      const isDisabled = Boolean(options.disabled || item.disabled)
-      const isReadOnly = Boolean(options.readOnly || item.readOnly)
-      const displayValue = resolveSettingsDisplayValue(item, checked)
-
-      row.labelEl.textContent = item.label
-      row.descEl.textContent = item.description ?? ''
-      row.descEl.hidden = !item.description
-      row.valueEl.textContent = displayValue
-      row.valueEl.hidden = !displayValue
-
-      row.li.dataset.itemId = item.id
-      if (isDisabled) row.li.dataset.disabled = ''
-      else delete row.li.dataset.disabled
-      if (isReadOnly) row.li.dataset.readonly = ''
-      else delete row.li.dataset.readonly
-
-      if (isSwitch) {
-        if (!row.controlLabel.isConnected) row.trailing.append(row.controlLabel)
-        row.controlLabel.hidden = false
-        row.input.checked = checked
-        row.input.defaultChecked = Boolean(this.initialDefaults[item.id])
-        row.input.disabled = isDisabled
-        if (item.name) row.input.name = item.name
-        else row.input.removeAttribute('name')
-        row.input.value = item.formValue ?? 'on'
-        if (isReadOnly) row.input.setAttribute('aria-readonly', 'true')
-        else row.input.removeAttribute('aria-readonly')
-        row.input.setAttribute('aria-labelledby', row.labelEl.id)
-
-        const describedBy: string[] = []
-        if (item.description) describedBy.push(row.descEl.id)
-        if (displayValue) describedBy.push(row.valueEl.id)
-        if (describedBy.length > 0) row.input.setAttribute('aria-describedby', describedBy.join(' '))
-        else row.input.removeAttribute('aria-describedby')
-
-        if (checked) row.controlLabel.dataset.selected = ''
-        else delete row.controlLabel.dataset.selected
-        if (isDisabled) row.controlLabel.dataset.disabled = ''
-        else delete row.controlLabel.dataset.disabled
-      } else {
-        row.controlLabel.remove()
-      }
-
-      ordered.push(row.li)
-    }
-
-    for (const [id, row] of this.rows) {
-      if (!activeIds.has(id)) {
-        row.li.remove()
-        this.rows.delete(id)
-      }
-    }
-
-    for (let i = 0; i < ordered.length; i++) {
-      const desired = ordered[i]!
-      const current = this.listEl.children[i]
-      if (current !== desired) {
-        this.listEl.insertBefore(desired, current ?? null)
-      }
-    }
-  }
-
-  private createRow(id: string): RowElements {
-    const safeId = `${this.instanceId}-row-${id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
-    const li = document.createElement('li')
-    li.className = 'settings-list-row'
-
-    const info = document.createElement('div')
-    info.className = 'settings-list-info'
-    const labelEl = document.createElement('span')
-    labelEl.className = 'settings-list-label'
-    labelEl.id = `${safeId}-label`
-    const descEl = document.createElement('span')
-    descEl.className = 'settings-list-item-description'
-    descEl.id = `${safeId}-desc`
-    info.append(labelEl, descEl)
-
-    const trailing = document.createElement('div')
-    trailing.className = 'settings-list-trailing'
-    const valueEl = document.createElement('span')
-    valueEl.className = 'settings-list-value'
-    valueEl.id = `${safeId}-value`
-
-    const controlLabel = document.createElement('label')
-    controlLabel.className = 'settings-list-switch'
-    const input = document.createElement('input')
-    input.type = 'checkbox'
-    input.setAttribute('role', 'switch')
-    input.className = 'settings-list-switch-input'
-    const track = document.createElement('span')
-    track.className = 'settings-list-switch-track'
-    track.setAttribute('aria-hidden', 'true')
-    const thumb = document.createElement('span')
-    thumb.className = 'settings-list-switch-thumb'
-    track.append(thumb)
-    controlLabel.append(input, track)
-
-    input.addEventListener('click', event => {
-      const options = this.getOptions()
-      const item = options.items.find(entry => entry.id === id)
-      if (options.readOnly || item?.readOnly) {
-        event.preventDefault()
-      }
+      binding.render()
+    }, { signal })
+    connectFieldLifecycle(root, signal, {
+      leave() {},
+      invalid() {},
+      noValidateChange() {},
+      reset: () => {
+        state.reset()
+        this.update()
+        binding.render()
+      },
     })
-
-    input.addEventListener('change', () => {
-      const options = this.getOptions()
-      const current = this.currentValues(options)
-      const { changed, checked, next } = toggleSettingsItem(options.items, current, id, {
-        disabled: options.disabled,
-        readOnly: options.readOnly,
-      })
-      if (!changed) {
-        input.checked = Boolean(current[id])
-        return
-      }
-      if (options.values === undefined) {
-        this.uncontrolled = next
-        this.sync()
-      } else {
-        // Controlled: wait for owner to update values; revert DOM until prop updates.
-        input.checked = Boolean(current[id])
-      }
-      options.onItemChange?.(id, checked, next)
-      options.onValuesChange?.(next)
-    })
-
-    trailing.append(valueEl, controlLabel)
-    li.append(info, trailing)
-    return { li, labelEl, descEl, trailing, valueEl, controlLabel, input, track, thumb }
+    this.update()
   }
 
-  private attachForm() {
-    const nextForm = this.root.closest('form')
-    if (nextForm === this.form) return
-    this.detachForm()
-    this.form = nextForm
-    this.form?.addEventListener('reset', this.onFormReset)
+  /** Call after every render. The browser changes a pressed switch by itself, so the state is written back here. */
+  update(): void {
+    const { values } = this.state
+    for (const input of this.root.querySelectorAll<HTMLInputElement>('.settings-list-switch-input')) {
+      const id = this.itemId(input)
+      if (id !== undefined) input.checked = !!values[id]
+    }
   }
 
-  private detachForm() {
-    this.form?.removeEventListener('reset', this.onFormReset)
-    this.form = null
+  dispose(): void {
+    this.events.abort()
+  }
+
+  private itemId(target: EventTarget | null): string | undefined {
+    if (!(target instanceof Element) || !target.matches('.settings-list-switch-input')) return
+    return target.closest<HTMLElement>('.settings-list-row')?.dataset.itemId
   }
 }

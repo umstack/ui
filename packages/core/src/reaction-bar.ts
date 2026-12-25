@@ -1,5 +1,7 @@
+import { Announcer } from './announcer.js'
 import { inlineArrowStep } from './direction.js'
 import { observeInteractOutside } from './interact-outside.js'
+import { createNumberFormat } from './number-format.js'
 import type { Size } from './types.js'
 
 export interface ReactionItem {
@@ -7,8 +9,11 @@ export interface ReactionItem {
   emoji: string
   label: string
   count: number
+  /** The current user is one of the people in `count`. */
   reacted?: boolean
   disabled?: boolean
+  /** Other people who reacted. Shown on hover and focus. May be shorter than `count`. */
+  names?: readonly string[]
 }
 
 export interface ReactionOption {
@@ -17,13 +22,17 @@ export interface ReactionOption {
   label: string
 }
 
+/** Every string the component adds. Translate all of them for another language. */
 export interface ReactionBarLabels {
   groupLabel: string
   addLabel: string
   pickerLabel: string
+  /** Accessible name of a reaction. The pressed state is announced separately. */
   itemLabel: (item: ReactionItem) => string
   addedAnnouncement: (item: ReactionItem) => string
   removedAnnouncement: (item: ReactionItem) => string
+  /** Who reacted. `more` counts the people without a name here. */
+  reactedBy: (names: readonly string[], more: number, reacted: boolean) => string
 }
 
 export interface ReactionBarOptions {
@@ -33,6 +42,7 @@ export interface ReactionBarOptions {
   allowAdd?: boolean
   disabled?: boolean
   size?: Size
+  /** Language of the numbers. Defaults to `en-US` on both server and client, so hydration matches. */
   locale?: string
   labels?: Partial<ReactionBarLabels>
   onToggle?: (item: ReactionItem, next: ReactionItem[]) => void
@@ -40,27 +50,22 @@ export interface ReactionBarOptions {
   onReactionsChange?: (next: ReactionItem[]) => void
 }
 
-function pluralRule(count: number, locale: string | undefined): Intl.LDMLPluralRule {
-  try {
-    return new Intl.PluralRules(locale).select(count)
-  } catch {
-    return new Intl.PluralRules('en').select(count)
-  }
-}
-
-function formatReactionCount(count: number, locale: string | undefined): string {
-  const rule = pluralRule(count, locale)
-  return `${count} ${rule === 'one' ? 'reaction' : 'reactions'}`
-}
-
 export function defaultReactionBarLabels(locale?: string): ReactionBarLabels {
+  // The words are English, so the plural form is too. Only the digits follow the locale.
+  const people = ({ label, count }: ReactionItem) =>
+    `${label}, ${createNumberFormat(locale).format(count)} ${count === 1 ? 'reaction' : 'reactions'}`
   return {
     groupLabel: 'Reactions',
     addLabel: 'Add reaction',
     pickerLabel: 'Choose a reaction',
-    itemLabel: item => `${item.label}, ${formatReactionCount(item.count, locale)}${item.reacted ? ', selected' : ''}`,
-    addedAnnouncement: item => `Added ${item.label}, ${formatReactionCount(item.count, locale)}`,
-    removedAnnouncement: item => `Removed ${item.label}, ${formatReactionCount(item.count, locale)}`,
+    itemLabel: people,
+    addedAnnouncement: item => `Added ${people(item)}`,
+    removedAnnouncement: item => `Removed ${people(item)}`,
+    reactedBy: (names, more, reacted) => new Intl.ListFormat('en').format([
+      ...(reacted ? ['You'] : []),
+      ...names,
+      ...(more > 0 ? [`${createNumberFormat(locale).format(more)} more`] : []),
+    ]),
   }
 }
 
@@ -68,8 +73,7 @@ export function resolveReactionBarLabels(
   locale: string | undefined,
   overrides: Partial<ReactionBarLabels> | undefined,
 ): ReactionBarLabels {
-  const defaults = defaultReactionBarLabels(locale)
-  return { ...defaults, ...overrides }
+  return { ...defaultReactionBarLabels(locale), ...overrides }
 }
 
 /** Immutably toggle a reaction item by id, clamping count >= 0. */
@@ -109,288 +113,287 @@ export function addReactionOption(
   return { item: created, next: [...items, created], added: true }
 }
 
-let reactionBarIdCounter = 0
+const MAX_SHOWN_NAMES = 10
+
+export interface ReactionChipView {
+  /** Reaction id, also the key of the chip. */
+  id: string
+  emoji: string
+  count: string
+  label: string
+  pressed: boolean
+  disabled: boolean
+  tooltipId: string
+  /** Who reacted, or an empty string when no names are known. */
+  people: string
+}
+
+export interface ReactionPickerOptionView extends ReactionOption {
+  pressed: boolean
+  disabled: boolean
+}
+
+export interface ReactionBarView {
+  groupLabel: string
+  size: Size
+  disabled: boolean
+  chips: ReactionChipView[]
+  canAdd: boolean
+  addLabel: string
+  pickerId: string
+  pickerLabel: string
+  pickerOpen: boolean
+  options: ReactionPickerOptionView[]
+}
+
+export type ReactionBarChange =
+  | { type: 'toggle'; item: ReactionItem; reactions: ReactionItem[] }
+  | { type: 'add'; option: ReactionOption; item: ReactionItem; reactions: ReactionItem[] }
+
+/** Values and render model of a ReactionBar. Every adapter renders `view` as native markup, also on the server. */
+export class ReactionBarState {
+  readonly id: string
+  private options: ReactionBarOptions
+  private internal: readonly ReactionItem[]
+  private open = false
+  /** Requested by the user, but not yet accepted by a controlled owner. */
+  private pending: ReactionItem | undefined
+  /** The last change that was announced. The owner may still take it back, for example when saving fails. */
+  private settled: ReactionItem | undefined
+
+  constructor(id: string, options: ReactionBarOptions) {
+    this.id = id
+    this.options = options
+    this.internal = options.defaultReactions ?? options.reactions ?? []
+  }
+
+  get reactions(): readonly ReactionItem[] { return this.options.reactions ?? this.internal }
+  get pickerOpen(): boolean { return this.open }
+
+  sync(options: ReactionBarOptions): void {
+    this.options = options
+    if (!this.canAdd || options.disabled) this.open = false
+  }
+
+  setPickerOpen(open: boolean): void {
+    this.open = open && this.canAdd && !this.options.disabled
+  }
+
+  toggle(id: string): ReactionBarChange | undefined {
+    if (this.options.disabled) return
+    const { item, next } = toggleReactionItem(this.reactions, id)
+    if (!item) return
+    this.request(item, next)
+    return { type: 'toggle', item, reactions: next }
+  }
+
+  /** Picks an option. A reaction that is already there is toggled, so a second pick takes it back. */
+  pick(id: string): ReactionBarChange | undefined {
+    const option = this.options.availableReactions?.find(entry => entry.id === id)
+    if (this.options.disabled || !option) return
+    const { item, next } = addReactionOption(this.reactions, option)
+    if (!item) return
+    this.open = false
+    this.request(item, next)
+    return { type: 'add', option, item, reactions: next }
+  }
+
+  /** Text for screen readers once the owner accepts a change, and again if the owner takes it back. */
+  takeAnnouncement(): string {
+    const { pending, settled } = this
+    const labels = resolveReactionBarLabels(this.options.locale, this.options.labels)
+    const isReacted = (id: string) => !!this.reactions.find(item => item.id === id)?.reacted
+    if (pending && isReacted(pending.id) === !!pending.reacted) {
+      this.pending = undefined
+      this.settled = this.reactions.find(item => item.id === pending.id) ?? pending
+    } else if (settled && isReacted(settled.id) !== !!settled.reacted) {
+      this.settled = undefined
+      const item = this.reactions.find(entry => entry.id === settled.id)
+        ?? { ...settled, reacted: false, count: Math.max(0, settled.count - 1) }
+      return item.reacted ? labels.addedAnnouncement(item) : labels.removedAnnouncement(item)
+    } else {
+      return ''
+    }
+    return this.settled.reacted ? labels.addedAnnouncement(this.settled) : labels.removedAnnouncement(this.settled)
+  }
+
+  get view(): ReactionBarView {
+    const { options, id, reactions } = this
+    const labels = resolveReactionBarLabels(options.locale, options.labels)
+    const format = createNumberFormat(options.locale)
+    const disabled = !!options.disabled
+    const byId = new Map(reactions.map(item => [item.id, item]))
+    return {
+      groupLabel: labels.groupLabel,
+      size: options.size ?? 'md',
+      disabled,
+      chips: [...byId.values()].map((item): ReactionChipView => {
+        const count = Math.max(0, item.count)
+        const names = item.names?.slice(0, MAX_SHOWN_NAMES) ?? []
+        const reacted = !!item.reacted
+        return {
+          id: item.id,
+          emoji: item.emoji,
+          count: format.format(count),
+          label: labels.itemLabel(item),
+          pressed: reacted,
+          disabled: disabled || !!item.disabled,
+          tooltipId: `${id}-${encodeURIComponent(item.id)}-people`,
+          people: names.length ? labels.reactedBy(names, Math.max(0, count - names.length - (reacted ? 1 : 0)), reacted) : '',
+        }
+      }),
+      canAdd: this.canAdd,
+      addLabel: labels.addLabel,
+      pickerId: `${id}-picker`,
+      pickerLabel: labels.pickerLabel,
+      pickerOpen: this.open,
+      options: (options.availableReactions ?? []).map(option => ({
+        ...option,
+        pressed: !!byId.get(option.id)?.reacted,
+        disabled: disabled || !!byId.get(option.id)?.disabled,
+      })),
+    }
+  }
+
+  private get canAdd() { return this.options.allowAdd !== false && !!this.options.availableReactions?.length }
+
+  private request(item: ReactionItem, next: ReactionItem[]) {
+    if (!this.options.reactions) this.internal = next
+    this.pending = item
+    this.settled = undefined
+  }
+}
+
+export interface ReactionBarBinding {
+  handlers(): Pick<ReactionBarOptions, 'onToggle' | 'onAdd' | 'onReactionsChange'>
+  /** Renders the current `state.view`, then calls `update()`. */
+  render(): void
+}
 
 /**
- * Shared DOM controller for ReactionBar across all adapters.
- * Preserves chip button focus during updates, supports RTL arrow navigation,
- * controlled/uncontrolled state, an accessible add-reaction picker, and polite announcements.
+ * Pointer, keyboard, focus, and announcements of a rendered ReactionBar. Events are delegated, so the adapter only
+ * renders markup. Call `dispose` on unmount.
  */
 export class ReactionBarController {
-  private readonly root: HTMLElement
-  private readonly getOptions: () => ReactionBarOptions
-  private readonly pickerId = `um-reaction-picker-${++reactionBarIdCounter}`
-  private readonly listEl = document.createElement('div')
-  private readonly addWrapper = document.createElement('div')
-  private readonly addButton = document.createElement('button')
-  private readonly pickerEl = document.createElement('div')
-  private readonly liveEl = document.createElement('span')
-  private readonly chips = new Map<string, { button: HTMLButtonElement; emoji: HTMLSpanElement; count: HTMLSpanElement }>()
-  private uncontrolled: ReactionItem[] = []
-  private initialized = false
-  private pickerOpen = false
+  private readonly events = new AbortController()
+  private readonly announcer = new Announcer()
   private stopOutside: (() => void) | undefined
-  private connected = false
+  private focusNext: 'option' | 'add' | undefined
+  /** Place of the focused chip, to stay nearby when the owner removes that reaction. */
+  private focusedChip: { element: Element; index: number } | undefined
 
-  constructor(root: HTMLElement, getOptions: () => ReactionBarOptions) {
-    this.root = root
-    this.getOptions = getOptions
-
-    this.listEl.className = 'reaction-bar-list'
-
-    this.addWrapper.className = 'reaction-bar-add-wrapper'
-    this.addButton.type = 'button'
-    this.addButton.className = 'reaction-bar-add'
-    this.addButton.textContent = '+'
-    this.addButton.setAttribute('aria-haspopup', 'true')
-    this.addButton.setAttribute('aria-expanded', 'false')
-    this.addButton.setAttribute('aria-controls', this.pickerId)
-
-    this.pickerEl.id = this.pickerId
-    this.pickerEl.className = 'reaction-bar-picker'
-    this.pickerEl.setAttribute('role', 'group')
-    this.pickerEl.hidden = true
-
-    this.addWrapper.append(this.addButton, this.pickerEl)
-
-    this.liveEl.className = 'reaction-bar-live'
-    this.liveEl.setAttribute('aria-live', 'polite')
-    this.liveEl.setAttribute('aria-atomic', 'true')
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly state: ReactionBarState,
+    private readonly binding: ReactionBarBinding,
+  ) {
+    const { signal } = this.events
+    root.addEventListener('click', event => this.click(event), { signal })
+    root.addEventListener('keydown', event => this.keydown(event), { signal })
+    root.addEventListener('focusin', event => {
+      const index = this.chips().indexOf(event.target as HTMLButtonElement)
+      this.focusedChip = index < 0 ? undefined : { element: event.target as Element, index }
+    }, { signal })
+    root.addEventListener('focusout', event => {
+      const target = event.target as Element
+      // Some browsers also report the removal of a focused element.
+      if (target.isConnected) this.focusedChip = undefined
+      target.closest('.reaction-chip-wrapper')?.removeAttribute('data-dismissed')
+      const next = event.relatedTarget
+      if (state.pickerOpen && next instanceof Node && !this.query('.reaction-bar-add-wrapper')?.contains(next)) this.setOpen(false)
+    }, { signal })
+    root.addEventListener('pointerout', event => {
+      const wrapper = (event.target as Element).closest('.reaction-chip-wrapper')
+      if (wrapper && !wrapper.contains(event.relatedTarget as Node | null)) wrapper.removeAttribute('data-dismissed')
+    }, { signal })
+    this.update()
   }
 
-  private readonly onAddClick = () => {
-    const options = this.getOptions()
-    if (options.disabled) return
-    this.setPickerOpen(!this.pickerOpen, true)
-  }
-
-  private readonly onRootKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.pickerOpen) {
-      event.preventDefault()
-      this.setPickerOpen(false, false)
-      this.addButton.focus()
-      return
+  /** Call after every render. Moves the focus and announces accepted changes. */
+  update(): void {
+    const { focusNext, focusedChip, state } = this
+    if (state.pickerOpen) {
+      this.stopOutside ??= observeInteractOutside(() => [this.query('.reaction-bar-add-wrapper')], () => this.setOpen(false))
+    } else {
+      this.stopOutside?.()
+      this.stopOutside = undefined
     }
-    const target = event.target as HTMLElement | null
-    if (!target) return
-
-    if (this.pickerOpen && this.pickerEl.contains(target)) {
-      const buttons = [...this.pickerEl.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
-      this.moveFocus(event, target, buttons)
-      return
-    }
-
-    if (target.closest('.reaction-bar-list') || target === this.addButton) {
-      const buttons = [
-        ...this.listEl.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
-        ...(!this.addWrapper.hidden && !this.addButton.disabled ? [this.addButton] : []),
-      ]
-      this.moveFocus(event, target, buttons)
-    }
-  }
-
-  private moveFocus(event: KeyboardEvent, target: HTMLElement, buttons: HTMLButtonElement[]) {
-    if (buttons.length === 0) return
-    const index = buttons.indexOf(target as HTMLButtonElement)
-    if (index === -1) return
-    const step = inlineArrowStep(event.key, this.root)
-    if (step !== undefined) {
-      event.preventDefault()
-      const next = (index + step + buttons.length) % buttons.length
-      buttons[next]?.focus()
-      return
-    }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      buttons[0]?.focus()
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      buttons[buttons.length - 1]?.focus()
-    }
-  }
-
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    const options = this.getOptions()
-    if (!this.initialized) {
-      this.uncontrolled = [...(options.defaultReactions ?? options.reactions ?? [])]
-      this.initialized = true
-    }
-    this.root.replaceChildren(this.listEl, this.addWrapper, this.liveEl)
-    this.addButton.addEventListener('click', this.onAddClick)
-    this.root.addEventListener('keydown', this.onRootKeyDown)
-    this.sync()
-  }
-
-  sync() {
-    if (!this.connected) return
-    const options = this.getOptions()
-    const labels = resolveReactionBarLabels(options.locale, options.labels)
-    const items = this.currentItems(options)
-    const disabled = Boolean(options.disabled)
-
-    this.root.setAttribute('role', 'group')
-    this.root.setAttribute('aria-label', labels.groupLabel)
-    this.root.dataset.size = options.size ?? 'md'
-    if (disabled) this.root.dataset.disabled = ''
-    else delete this.root.dataset.disabled
-
-    this.syncChips(items, disabled, labels)
-    this.syncAddPicker(options, disabled, labels)
-  }
-
-  disconnect() {
-    this.connected = false
-    this.setPickerOpen(false, false)
-    this.addButton.removeEventListener('click', this.onAddClick)
-    this.root.removeEventListener('keydown', this.onRootKeyDown)
-    this.chips.clear()
-    this.listEl.replaceChildren()
-    this.pickerEl.replaceChildren()
-    this.root.replaceChildren()
-  }
-
-  private currentItems(options: ReactionBarOptions): readonly ReactionItem[] {
-    return options.reactions !== undefined ? options.reactions : this.uncontrolled
-  }
-
-  private syncChips(items: readonly ReactionItem[], barDisabled: boolean, labels: ReactionBarLabels) {
-    const activeIds = new Set<string>()
-    const orderedNodes: HTMLButtonElement[] = []
-
-    for (const item of items) {
-      activeIds.add(item.id)
-      let entry = this.chips.get(item.id)
-      if (!entry) {
-        const button = document.createElement('button')
-        button.type = 'button'
-        button.className = 'reaction-chip'
-        button.dataset.reactionId = item.id
-        const emoji = document.createElement('span')
-        emoji.className = 'reaction-chip-emoji'
-        emoji.setAttribute('aria-hidden', 'true')
-        const count = document.createElement('span')
-        count.className = 'reaction-chip-count'
-        count.setAttribute('aria-hidden', 'true')
-        button.append(emoji, count)
-        button.addEventListener('click', () => this.handleToggle(item.id))
-        entry = { button, emoji, count }
-        this.chips.set(item.id, entry)
-      }
-      const isDisabled = barDisabled || Boolean(item.disabled)
-      const isReacted = Boolean(item.reacted)
-      entry.button.disabled = isDisabled
-      entry.button.setAttribute('aria-pressed', isReacted ? 'true' : 'false')
-      entry.button.setAttribute('aria-label', labels.itemLabel(item))
-      if (isReacted) entry.button.dataset.reacted = 'true'
-      else delete entry.button.dataset.reacted
-      if (entry.emoji.textContent !== item.emoji) entry.emoji.textContent = item.emoji
-      const countText = String(Math.max(0, item.count))
-      if (entry.count.textContent !== countText) entry.count.textContent = countText
-      orderedNodes.push(entry.button)
-    }
-
-    for (const [id, entry] of this.chips) {
-      if (!activeIds.has(id)) {
-        entry.button.remove()
-        this.chips.delete(id)
+    this.focusNext = undefined
+    if (focusNext === 'option') this.query('.reaction-picker-option:not(:disabled)')?.focus()
+    if (focusNext === 'add') this.query('.reaction-bar-add')?.focus()
+    if (focusedChip && !focusedChip.element.isConnected) {
+      this.focusedChip = undefined
+      const { activeElement } = document
+      const chips = this.chips()
+      if (!activeElement || activeElement === document.body) {
+        (chips[Math.min(focusedChip.index, chips.length - 1)] ?? this.query('.reaction-bar-add:not(:disabled)'))?.focus()
       }
     }
-
-    // Reconcile DOM order without detaching focused buttons unnecessarily.
-    for (let i = 0; i < orderedNodes.length; i++) {
-      const desired = orderedNodes[i]!
-      const current = this.listEl.children[i]
-      if (current !== desired) {
-        this.listEl.insertBefore(desired, current ?? null)
-      }
-    }
+    const message = state.takeAnnouncement()
+    if (message) this.announcer.announce(message)
   }
 
-  private syncAddPicker(options: ReactionBarOptions, barDisabled: boolean, labels: ReactionBarLabels) {
-    const available = options.availableReactions ?? []
-    const showAdd = Boolean(options.allowAdd ?? available.length > 0) && available.length > 0
-    this.addWrapper.hidden = !showAdd
-    this.addButton.disabled = barDisabled
-    this.addButton.setAttribute('aria-label', labels.addLabel)
-    this.pickerEl.setAttribute('aria-label', labels.pickerLabel)
-
-    if (!showAdd || barDisabled) {
-      this.setPickerOpen(false, false)
-      return
-    }
-
-    const existingNodes: HTMLButtonElement[] = []
-    for (const option of available) {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'reaction-picker-option'
-      btn.dataset.reactionId = option.id
-      btn.setAttribute('aria-label', option.label)
-      btn.title = option.label
-      btn.textContent = option.emoji
-      btn.addEventListener('click', () => this.handleAdd(option))
-      existingNodes.push(btn)
-    }
-    this.pickerEl.replaceChildren(...existingNodes)
-  }
-
-  private handleToggle(id: string) {
-    const options = this.getOptions()
-    if (options.disabled) return
-    const items = this.currentItems(options)
-    const { item, next } = toggleReactionItem(items, id)
-    if (!item) return
-
-    if (options.reactions === undefined) {
-      this.uncontrolled = next
-      this.sync()
-    }
-    const labels = resolveReactionBarLabels(options.locale, options.labels)
-    this.announce(item.reacted ? labels.addedAnnouncement(item) : labels.removedAnnouncement(item))
-    options.onToggle?.(item, next)
-    options.onReactionsChange?.(next)
-  }
-
-  private handleAdd(option: ReactionOption) {
-    const options = this.getOptions()
-    if (options.disabled) return
-    const items = this.currentItems(options)
-    const { item, next } = addReactionOption(items, option)
-    if (!item) return
-
-    this.setPickerOpen(false, false)
-    if (options.reactions === undefined) {
-      this.uncontrolled = next
-      this.sync()
-    }
-    const labels = resolveReactionBarLabels(options.locale, options.labels)
-    this.announce(item.reacted ? labels.addedAnnouncement(item) : labels.removedAnnouncement(item))
-    options.onAdd?.(option, next)
-    options.onReactionsChange?.(next)
-    this.chips.get(item.id)?.button.focus()
-  }
-
-  private setPickerOpen(open: boolean, focusFirst: boolean) {
-    if (this.pickerOpen === open) return
-    this.pickerOpen = open
-    this.pickerEl.hidden = !open
-    this.addButton.setAttribute('aria-expanded', open ? 'true' : 'false')
+  dispose(): void {
+    this.events.abort()
+    this.announcer.dispose()
     this.stopOutside?.()
     this.stopOutside = undefined
-    if (open) {
-      this.stopOutside = observeInteractOutside(() => [this.addWrapper], () => {
-        this.setPickerOpen(false, false)
-      })
-      if (focusFirst) {
-        this.pickerEl.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
-      }
-    }
   }
 
-  private announce(message: string) {
-    this.liveEl.textContent = ''
-    this.liveEl.textContent = message
+  private click(event: MouseEvent) {
+    const button = (event.target as Element).closest('button')
+    if (!button || button.disabled) return
+    if (button.matches('.reaction-bar-add')) {
+      this.setOpen(!this.state.pickerOpen, 'option')
+      return
+    }
+    const id = button.dataset.reactionId
+    if (id === undefined) return
+    const picking = button.matches('.reaction-picker-option')
+    const change = picking ? this.state.pick(id) : this.state.toggle(id)
+    if (!change) return
+    // The picker is hidden next, which would drop the focus.
+    if (picking) this.focusNext = 'add'
+    const { onToggle, onAdd, onReactionsChange } = this.binding.handlers()
+    if (change.type === 'add') onAdd?.(change.option, change.reactions)
+    else onToggle?.(change.item, change.reactions)
+    onReactionsChange?.(change.reactions)
+    this.binding.render()
   }
+
+  private keydown(event: KeyboardEvent) {
+    if (event.defaultPrevented) return
+    const target = event.target as HTMLElement
+    if (event.key === 'Escape') {
+      const wrapper = target.closest('.reaction-chip-wrapper')
+      if (this.state.pickerOpen) this.setOpen(false, 'add')
+      else if (wrapper?.querySelector('[role="tooltip"]') && !wrapper.hasAttribute('data-dismissed')) wrapper.setAttribute('data-dismissed', '')
+      else return
+      event.preventDefault()
+      return
+    }
+    const buttons = target.closest('.reaction-bar-picker')
+      ? this.all('.reaction-picker-option:not(:disabled)')
+      : this.all('.reaction-chip:not(:disabled), .reaction-bar-add:not(:disabled)')
+    const index = buttons.indexOf(target as HTMLButtonElement)
+    if (index < 0) return
+    const step = inlineArrowStep(event.key, this.root)
+    const next = step !== undefined ? (index + step + buttons.length) % buttons.length
+      : event.key === 'Home' ? 0
+        : event.key === 'End' ? buttons.length - 1 : undefined
+    if (next === undefined) return
+    event.preventDefault()
+    buttons[next]!.focus()
+  }
+
+  private setOpen(open: boolean, focus?: 'option' | 'add') {
+    if (open === this.state.pickerOpen) return
+    this.state.setPickerOpen(open)
+    this.focusNext = open || focus === 'add' ? focus : undefined
+    this.binding.render()
+  }
+
+  private chips() { return this.all('.reaction-chip:not(:disabled)') }
+  private query(selector: string) { return this.root.querySelector<HTMLButtonElement>(selector) }
+  private all(selector: string) { return [...this.root.querySelectorAll<HTMLButtonElement>(selector)] }
 }

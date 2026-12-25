@@ -1,12 +1,17 @@
 import '@umstack/core/css/reaction-bar'
 import {
   ReactionBarController,
+  ReactionBarState,
   type ReactionBarLabels,
   type ReactionBarOptions,
+  type ReactionChipView,
   type ReactionItem,
   type ReactionOption,
   type Size,
 } from '@umstack/core'
+import { arrange, element, setAttr, setData, setText } from './dom.js'
+
+let reactionBarId = 0
 
 export class UmReactionBar extends HTMLElement {
   static observedAttributes = ['reactions', 'default-reactions', 'available-reactions', 'allow-add', 'disabled', 'size', 'locale']
@@ -18,20 +23,26 @@ export class UmReactionBar extends HTMLElement {
   private _onToggle: ReactionBarOptions['onToggle']
   private _onAdd: ReactionBarOptions['onAdd']
   private _onReactionsChange: ReactionBarOptions['onReactionsChange']
-  private root: HTMLDivElement | undefined
+  private readonly root = element('div', 'reaction-bar')
+  private readonly chips = new Map<string, HTMLElement>()
+  private readonly addWrapper = element('span', 'reaction-bar-add-wrapper')
+  private readonly addButton = element('button', 'reaction-bar-add')
+  private readonly picker = element('span', 'reaction-bar-picker')
+  private readonly options = new Map<string, HTMLButtonElement>()
+  private state: ReactionBarState | undefined
   private controller: ReactionBarController | undefined
 
   get reactions(): readonly ReactionItem[] | undefined { return this._reactions }
-  set reactions(next: readonly ReactionItem[] | undefined) { this._reactions = next; this.controller?.sync() }
+  set reactions(next: readonly ReactionItem[] | undefined) { this._reactions = next; this.render() }
 
   get defaultReactions(): readonly ReactionItem[] | undefined { return this._defaultReactions }
-  set defaultReactions(next: readonly ReactionItem[] | undefined) { this._defaultReactions = next; this.controller?.sync() }
+  set defaultReactions(next: readonly ReactionItem[] | undefined) { this._defaultReactions = next; this.render() }
 
   get availableReactions(): readonly ReactionOption[] | undefined { return this._availableReactions }
-  set availableReactions(next: readonly ReactionOption[] | undefined) { this._availableReactions = next; this.controller?.sync() }
+  set availableReactions(next: readonly ReactionOption[] | undefined) { this._availableReactions = next; this.render() }
 
   get labels(): Partial<ReactionBarLabels> | undefined { return this._labels }
-  set labels(next: Partial<ReactionBarLabels> | undefined) { this._labels = next; this.controller?.sync() }
+  set labels(next: Partial<ReactionBarLabels> | undefined) { this._labels = next; this.render() }
 
   get onToggle(): ReactionBarOptions['onToggle'] { return this._onToggle }
   set onToggle(fn: ReactionBarOptions['onToggle']) { this._onToggle = fn }
@@ -43,21 +54,107 @@ export class UmReactionBar extends HTMLElement {
   set onReactionsChange(fn: ReactionBarOptions['onReactionsChange']) { this._onReactionsChange = fn }
 
   connectedCallback() {
-    if (!this.root) {
-      this.root = document.createElement('div')
-      this.root.className = 'reaction-bar'
+    if (!this.state) {
+      this.state = new ReactionBarState(`um-reaction-bar-${++reactionBarId}`, this.readOptions())
+      this.root.setAttribute('role', 'group')
+      this.addButton.type = 'button'
+      const plus = document.createElement('span')
+      plus.setAttribute('aria-hidden', 'true')
+      plus.textContent = '+'
+      this.addButton.append(plus)
+      this.picker.setAttribute('role', 'group')
+      this.addWrapper.append(this.addButton, this.picker)
       this.append(this.root)
     }
-    this.controller ??= new ReactionBarController(this.root, () => this.readOptions())
-    this.controller.connect()
+    this.render()
+    this.controller?.dispose()
+    this.controller = new ReactionBarController(this.root, this.state, {
+      handlers: () => this.readOptions(),
+      render: () => this.render(),
+    })
   }
 
   disconnectedCallback() {
-    this.controller?.disconnect()
+    this.controller?.dispose()
+    this.controller = undefined
   }
 
   attributeChangedCallback() {
-    if (this.isConnected) this.controller?.sync()
+    this.render()
+  }
+
+  private render() {
+    if (!this.state) return
+    this.state.sync(this.readOptions())
+    const { view } = this.state
+    const { root, addButton, picker } = this
+    setAttr(root, 'aria-label', view.groupLabel)
+    setData(root, 'size', view.size)
+    setData(root, 'disabled', view.disabled ? '' : null)
+
+    const chips = view.chips.map(chip => this.renderChip(chip))
+    arrange(root, view.canAdd ? [...chips, this.addWrapper] : chips)
+    for (const [id, node] of this.chips) if (!node.isConnected) this.chips.delete(id)
+
+    setAttr(addButton, 'aria-label', view.addLabel)
+    setAttr(addButton, 'aria-expanded', String(view.pickerOpen))
+    setAttr(addButton, 'aria-controls', view.pickerId)
+    addButton.disabled = view.disabled
+    picker.id = view.pickerId
+    setAttr(picker, 'aria-label', view.pickerLabel)
+    picker.hidden = !view.pickerOpen
+    arrange(picker, view.options.map(option => {
+      let button = this.options.get(option.id)
+      if (!button) {
+        button = element('button', 'reaction-picker-option')
+        button.type = 'button'
+        button.dataset.reactionId = option.id
+        this.options.set(option.id, button)
+      }
+      setText(button, option.emoji)
+      setAttr(button, 'aria-label', option.label)
+      setAttr(button, 'title', option.label)
+      setAttr(button, 'aria-pressed', String(option.pressed))
+      button.disabled = option.disabled
+      return button
+    }))
+    this.controller?.update()
+  }
+
+  private renderChip(chip: ReactionChipView) {
+    let wrapper = this.chips.get(chip.id)
+    if (!wrapper) {
+      wrapper = element('span', 'reaction-chip-wrapper')
+      const button = element('button', 'reaction-chip')
+      button.type = 'button'
+      button.dataset.reactionId = chip.id
+      const parts = [element('span', 'reaction-chip-emoji'), element('span', 'reaction-chip-count')]
+      for (const part of parts) part.setAttribute('aria-hidden', 'true')
+      button.append(...parts)
+      wrapper.append(button)
+      this.chips.set(chip.id, wrapper)
+    }
+    const button = wrapper.firstElementChild as HTMLButtonElement
+    setAttr(button, 'aria-pressed', String(chip.pressed))
+    setAttr(button, 'aria-label', chip.label)
+    setAttr(button, 'aria-describedby', chip.people ? chip.tooltipId : null)
+    button.disabled = chip.disabled
+    setText(button.children[0] as HTMLElement, chip.emoji)
+    setText(button.children[1] as HTMLElement, String(chip.count))
+
+    let tooltip = wrapper.children[1] as HTMLElement | undefined
+    if (!chip.people) {
+      tooltip?.remove()
+    } else {
+      if (!tooltip) {
+        tooltip = element('span', 'reaction-chip-tooltip')
+        tooltip.id = chip.tooltipId
+        tooltip.setAttribute('role', 'tooltip')
+        wrapper.append(tooltip)
+      }
+      setText(tooltip, chip.people)
+    }
+    return wrapper
   }
 
   private parseJsonAttr<T>(name: string): T | undefined {
