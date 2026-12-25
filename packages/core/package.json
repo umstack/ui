@@ -202,7 +202,12 @@
     "./css/timetable": "./dist/timetable.css",
     "./css/agenda-list": "./dist/agenda-list.css",
     "./css/gantt-chart": "./dist/gantt-chart.css",
-    "./css/resource-planner": "./dist/resource-planner.css"
+    "./css/resource-planner": "./dist/resource-planner.css",
+    "./css/month-picker": "./dist/month-picker.css",
+    "./css/week-picker": "./dist/week-picker.css",
+    "./css/duration-field": "./dist/duration-field.css",
+    "./css/working-hours": "./dist/working-hours.css",
+    "./css/repeat-rule": "./dist/repeat-rule.css"
   },
   "sideEffects": [
     "*.css"

@@ -59,6 +59,12 @@ import {
   sampleTimetableData,
   scheduleAnchorDate,
 } from './schedules-example-data'
+import { UmMonthPicker } from '@umstack/angular/month-picker'
+import { UmWeekPicker } from '@umstack/angular/week-picker'
+import { UmDurationField } from '@umstack/angular/duration-field'
+import { UmWorkingHours } from '@umstack/angular/working-hours'
+import { UmRepeatRule } from '@umstack/angular/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -1999,6 +2005,83 @@ Component({
   `,
 })(VisuallyHiddenHost)
 
+class MonthPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.month.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmMonthPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-month-picker name="month" [label]="'Angular: ' + ex.month.label" [locale]="ex.locale" [labels]="ex.month.labels" [value]="value()" [min]="ex.month.min" [max]="ex.month.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Value: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(MonthPickerHost)
+
+class WeekPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.week.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmWeekPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-week-picker name="week" [label]="'Angular: ' + ex.week.label" [locale]="ex.locale" [labels]="ex.week.labels" [value]="value()" [min]="ex.week.min" [max]="ex.week.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Week: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(WeekPickerHost)
+
+class DurationFieldHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.duration.defaultValue)
+  readonly minutes = signal<number | null>(90)
+}
+Component({
+  standalone: true,
+  imports: [UmDurationField],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-duration-field name="duration" minutesName="minutes" [label]="'Angular: ' + ex.duration.label" [labels]="ex.duration.labels" [value]="value()" [step]="ex.duration.step" [clearable]="true" (valueChange)="value.set($event)" (minutesChange)="minutes.set($event)" />
+      <output aria-live="polite">ISO: {{ value() || '—' }} · min: {{ minutes() ?? '—' }}</output>
+    </div>
+  `,
+})(DurationFieldHost)
+
+class WorkingHoursHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.workingHours.defaultValue)
+  openDays() { return Object.values(this.value()).filter(day => !day.closed).length }
+}
+Component({
+  standalone: true,
+  imports: [UmWorkingHours],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:36rem">
+      <um-working-hours name="hours" [label]="'Angular: ' + ex.workingHours.label" [locale]="ex.locale" [labels]="ex.workingHours.labels" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Open days: {{ openDays() }} / 7</output>
+    </div>
+  `,
+})(WorkingHoursHost)
+
+class RepeatRuleHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.repeatRule.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmRepeatRule],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:34rem">
+      <um-repeat-rule name="rrule" [label]="'Angular: ' + ex.repeatRule.label" [locale]="ex.locale" [startDate]="ex.repeatRule.startDate" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">RRULE: {{ value() }}</output>
+    </div>
+  `,
+})(RepeatRuleHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   icons: IconsHost,
   stack: StackHost,
@@ -2075,6 +2158,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'agenda-list': AgendaListHost,
   'gantt-chart': GanttChartHost,
   'resource-planner': ResourcePlannerHost,
+  'month-picker': MonthPickerHost,
+  'week-picker': WeekPickerHost,
+  'duration-field': DurationFieldHost,
+  'working-hours': WorkingHoursHost,
+  'repeat-rule': RepeatRuleHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

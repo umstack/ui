@@ -486,6 +486,26 @@
     "./resource-planner": {
       "types": "./dist/resource-planner.d.ts",
       "import": "./dist/resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/month-picker.d.ts",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.d.ts",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.d.ts",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.d.ts",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.d.ts",
+      "import": "./dist/repeat-rule.js"
     }
   },
   "files": [

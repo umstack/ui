@@ -9,6 +9,7 @@ export interface CalendarProps
   errorMessage?: string
   showMonthAndYearPickers?: boolean
   onValueChange?: (value: string) => void
+  onValuesChange?: (values: string[]) => void
   onFocusChange?: (value: string) => void
 }
 

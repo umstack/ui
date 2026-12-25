@@ -602,6 +602,31 @@
       "types": "./dist/resource-planner.d.ts",
       "svelte": "./dist/resource-planner.js",
       "import": "./dist/resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/month-picker.d.ts",
+      "svelte": "./dist/month-picker.js",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.d.ts",
+      "svelte": "./dist/week-picker.js",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.d.ts",
+      "svelte": "./dist/duration-field.js",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.d.ts",
+      "svelte": "./dist/working-hours.js",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.d.ts",
+      "svelte": "./dist/repeat-rule.js",
+      "import": "./dist/repeat-rule.js"
     }
   },
   "files": [
