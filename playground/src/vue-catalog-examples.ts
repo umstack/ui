@@ -8,6 +8,21 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { RelativeTime } from '@umstack/vue/relative-time'
+import { Countdown } from '@umstack/vue/countdown'
+import { CountUp } from '@umstack/vue/count-up'
+import { Meter } from '@umstack/vue/meter'
+import { StatusDot } from '@umstack/vue/status-dot'
+import { ReactionBar } from '@umstack/vue/reaction-bar'
+import { ResultPage, ErrorPage } from '@umstack/vue/result-page'
+import { SettingsList } from '@umstack/vue/settings-list'
+import { Watermark } from '@umstack/vue/watermark'
+import {
+  availableReactionOptions,
+  fixedRelativeTargets,
+  sampleReactions,
+  sampleSettingsItems,
+} from './small-display-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -250,6 +265,10 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const diffView = ref<DiffViewerView>('split')
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
+  const smallDisplayTargets = fixedRelativeTargets()
+  const countUpTarget = ref(12840)
+  const meterUsage = ref(78)
+  const settingsStatus = ref('Default settings active')
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
@@ -507,6 +526,91 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', `Showing file ${fileIndex.value + 1}`),
         ])
+      }
+
+      if (kind === 'relative-time') {
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center' }, [
+          h(RelativeTime, { value: smallDisplayTargets.fiveMinutesAgo, locale: 'en' }),
+          h(RelativeTime, { value: smallDisplayTargets.fiveMinutesAgo, locale: 'uk', numeric: 'always' }),
+          h(RelativeTime, { value: smallDisplayTargets.inThreeDays, locale: 'en' }),
+        ])
+      }
+
+      if (kind === 'countdown') {
+        return h(Countdown, { target: smallDisplayTargets.deadlineSoon, variant: 'cards', locale: 'en' })
+      }
+
+      if (kind === 'count-up') {
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center' }, [
+          h('strong', { style: 'font-size:1.5rem' }, [h(CountUp, { value: countUpTarget.value, locale: 'en-US', prefix: '$' })]),
+          h('button', { type: 'button', onClick: () => { countUpTarget.value = countUpTarget.value === 12840 ? 24500 : 12840 } }, 'Change target'),
+        ])
+      }
+
+      if (kind === 'meter') {
+        return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
+          h(Meter, {
+            label: 'Course storage',
+            value: meterUsage.value,
+            min: 0,
+            max: 100,
+            low: 60,
+            high: 85,
+            optimum: 20,
+            valueLabel: `${meterUsage.value} GB / 100 GB`,
+          }),
+          h('button', { type: 'button', style: 'justify-self:start', onClick: () => { meterUsage.value = meterUsage.value === 78 ? 92 : meterUsage.value === 92 ? 36 : 78 } }, 'Cycle usage'),
+        ])
+      }
+
+      if (kind === 'status-dot') {
+        return h('div', { style: 'display:flex;flex-wrap:wrap;gap:1rem;align-items:center' }, [
+          h(StatusDot, { status: 'online', label: 'Online', pulse: true }),
+          h(StatusDot, { status: 'busy', label: 'In class' }),
+          h(StatusDot, { status: 'away', label: 'Away' }),
+          h(StatusDot, { status: 'offline', label: 'Offline' }),
+        ])
+      }
+
+      if (kind === 'reaction-bar') {
+        return h(ReactionBar, { defaultReactions: sampleReactions, availableReactions: availableReactionOptions })
+      }
+
+      if (kind === 'result-page') {
+        return h(ResultPage, {
+          status: 'success',
+          variant: 'card',
+          size: 'compact',
+          title: 'Grades published',
+          description: 'Students can now view their final scores.',
+        }, { actions: () => h('button', { type: 'button' }, 'View gradebook') })
+      }
+
+      if (kind === 'error-page') {
+        return h(ErrorPage, {
+          code: '404',
+          variant: 'card',
+          size: 'compact',
+          referenceId: 'REQ-2026-404',
+        }, { actions: () => h('button', { type: 'button' }, 'Back to courses') })
+      }
+
+      if (kind === 'settings-list') {
+        return h('div', { style: 'display:grid;gap:0.5rem;inline-size:100%' }, [
+          h(SettingsList, {
+            title: 'Notifications',
+            items: sampleSettingsItems,
+            onItemChange: (id: string, checked: boolean) => { settingsStatus.value = `${id}: ${checked ? 'on' : 'off'}` },
+          }),
+          h('output', { 'aria-live': 'polite', style: 'font-size:0.875rem' }, settingsStatus.value),
+        ])
+      }
+
+      if (kind === 'watermark') {
+        return h(Watermark, { text: ['CONFIDENTIAL', 'olena@umstack.edu'], opacity: 0.18 }, () =>
+          h('div', { style: 'padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)' }, [
+            h('p', { style: 'margin:0' }, 'Internal exam draft protected with a non-interactive watermark layer.'),
+          ]))
       }
 
       if (kind === 'floating-action') {

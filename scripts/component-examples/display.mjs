@@ -406,4 +406,85 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['relative-time'],
+    notes: 'Renders a focusable native <time> element using Intl.RelativeTimeFormat and reveals the exact date from Intl.DateTimeFormat on focus and hover. Pressing Escape dismisses the tooltip while focused. Pass now for deterministic server rendering.',
+    markup: `<RelativeTime value="2026-12-25T11:55:00Z" locale="en"></RelativeTime>`,
+  },
+  {
+    components: ['countdown'],
+    notes: 'Computes remaining time from wall-clock difference so it recovers accurately after sleep or hidden tabs. Announces completion once via a polite live region instead of every second. Customize unit pluralization via labels using Intl.PluralRules.',
+    markup: `<Countdown target="2026-12-31T23:59:59Z" variant="cards" locale="en"></Countdown>`,
+  },
+  {
+    components: ['count-up'],
+    notes: 'Animates numeric transitions with requestAnimationFrame and stays completely still whenever prefers-reduced-motion: reduce or disableAnimation is active. Formats numbers with Intl.NumberFormat.',
+    markup: `<CountUp value={12840} locale="en-US" prefix="$"></CountUp>`,
+    variants: {
+      web: `<CountUp value="12840" locale="en-US" prefix="$"></CountUp>`,
+    },
+  },
+  {
+    components: ['meter'],
+    notes: 'Wraps a native HTML <meter> element for scalar measurements in a known range (such as storage used). Set low, high, and optimum thresholds to classify optimal, warning, and danger states automatically.',
+    markup: `<Meter label="Storage used" value={78} min={0} max={100} low={60} high={85} optimum={20} valueLabel="78 GB / 100 GB"></Meter>`,
+    variants: {
+      web: `<Meter label="Storage used" value="78" min="0" max="100" low="60" high="85" optimum="20" value-label="78 GB / 100 GB"></Meter>`,
+    },
+  },
+  {
+    components: ['status-dot'],
+    notes: 'Always pairs semantic color with a distinct geometric shape and visible text so status is never conveyed by color alone. Pulse animations disable automatically under prefers-reduced-motion: reduce.',
+    markup: `<StatusDot status="online" label="Online" pulse></StatusDot>`,
+    variants: {
+      angular: `<StatusDot status="online" label="Online" [pulse]="true"></StatusDot>`,
+    },
+  },
+  {
+    components: ['reaction-bar'],
+    notes: 'Renders native toggle buttons with aria-pressed, RTL-aware arrow navigation, polite live announcements, and an accessible add-reaction picker that restores focus on Escape.',
+    markup: `<ReactionBar defaultReactions={[{ id: 'like', emoji: '👍', label: 'Thumbs up', count: 4 }]}></ReactionBar>`,
+    variants: {
+      web: `<ReactionBar default-reactions='[{"id":"like","emoji":"👍","label":"Thumbs up","count":4}]'></ReactionBar>`,
+    },
+  },
+  {
+    components: ['result-page'],
+    notes: 'Use ResultPage for done, failed, waiting, warning, or info outcomes with clear next-step actions. Set live when the result updates dynamically for screen readers.',
+    markup: `<ResultPage status="success" title="Payment confirmed" description="A receipt has been sent to your email.">
+  <button type="button">Continue</button>
+</ResultPage>`,
+  },
+  {
+    components: ['error-page'],
+    notes: 'Provides ready HTTP 403, 404, 500, and offline error screens built on ResultPage styling, with optional referenceId and localized labels.',
+    markup: `<ErrorPage code="404" referenceId="REQ-404">
+  <button type="button">Back home</button>
+</ErrorPage>`,
+    variants: {
+      web: `<ErrorPage code="404" reference-id="REQ-404">
+  <button type="button">Back home</button>
+</ErrorPage>`,
+    },
+  },
+  {
+    components: ['settings-list'],
+    notes: 'Pairs each setting label, description, and visible value with a native switch input that participates in HTML form submission and reset, and respects readOnly guards.',
+    markup: `<SettingsList title="Notifications" items={[{ id: 'alerts', label: 'Email alerts', checkedValue: 'Daily', uncheckedValue: 'Off', checked: true, name: 'alerts' }]}></SettingsList>`,
+    variants: {
+      web: `<SettingsList title="Notifications" items='[{"id":"alerts","label":"Email alerts","checkedValue":"Daily","uncheckedValue":"Off","checked":true,"name":"alerts"}]'></SettingsList>`,
+    },
+  },
+  {
+    components: ['watermark'],
+    notes: 'Renders an aria-hidden, pointer-events-none repeating SVG watermark over content, images, or the full viewport. Text is XML-escaped before embedding in SVG and adapts automatically to light and dark themes.',
+    markup: `<Watermark text="CONFIDENTIAL" opacity={0.16}>
+  <p>Protected content</p>
+</Watermark>`,
+    variants: {
+      web: `<Watermark text="CONFIDENTIAL" opacity="0.16">
+  <p>Protected content</p>
+</Watermark>`,
+    },
+  },
 ]

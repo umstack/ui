@@ -70,6 +70,18 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  countUpPreview,
+  countdownPreview,
+  errorPagePreview,
+  meterPreview,
+  reactionBarPreview,
+  relativeTimePreview,
+  resultPagePreview,
+  settingsListPreview,
+  statusDotPreview,
+  watermarkPreview,
+} from './small-display-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +182,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'relative-time': withCatalogPreview(relativeTimePreview, 'relative-time'),
+  countdown: withCatalogPreview(countdownPreview, 'countdown'),
+  'count-up': withCatalogPreview(countUpPreview, 'count-up'),
+  meter: withCatalogPreview(meterPreview, 'meter'),
+  'status-dot': withCatalogPreview(statusDotPreview, 'status-dot'),
+  'reaction-bar': withCatalogPreview(reactionBarPreview, 'reaction-bar'),
+  'result-page': withCatalogPreview(resultPagePreview, 'result-page'),
+  'error-page': withCatalogPreview(errorPagePreview, 'error-page'),
+  'settings-list': withCatalogPreview(settingsListPreview, 'settings-list'),
+  watermark: withCatalogPreview(watermarkPreview, 'watermark'),
 }
 
 let activeCleanup: (() => void) | undefined

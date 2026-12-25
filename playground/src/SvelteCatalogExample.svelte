@@ -6,6 +6,21 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { RelativeTime } from '@umstack/svelte/relative-time'
+  import { Countdown } from '@umstack/svelte/countdown'
+  import { CountUp } from '@umstack/svelte/count-up'
+  import { Meter } from '@umstack/svelte/meter'
+  import { StatusDot } from '@umstack/svelte/status-dot'
+  import { ReactionBar } from '@umstack/svelte/reaction-bar'
+  import { ResultPage, ErrorPage } from '@umstack/svelte/result-page'
+  import { SettingsList } from '@umstack/svelte/settings-list'
+  import { Watermark } from '@umstack/svelte/watermark'
+  import {
+    availableReactionOptions,
+    fixedRelativeTargets,
+    sampleReactions,
+    sampleSettingsItems,
+  } from './small-display-example-data'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -75,6 +90,10 @@
   import { createSampleFiles } from './file-viewer-samples'
 
   let { kind }: { kind: CatalogKind } = $props()
+  const smallDisplayTargets = fixedRelativeTargets()
+  let countUpTarget = $state(12840)
+  let meterUsage = $state(78)
+  let settingsStatus = $state('Default settings active')
 
   const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
   const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -351,6 +370,52 @@
     <FileViewer label="Svelte course attachments" files={sampleFiles} index={fileIndex} onIndexChange={(next) => { fileIndex = next }} />
     <output>Showing file {fileIndex + 1}</output>
   </div>
+{:else if kind === 'relative-time'}
+  <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+    <RelativeTime value={smallDisplayTargets.fiveMinutesAgo} locale="en" />
+    <RelativeTime value={smallDisplayTargets.fiveMinutesAgo} locale="uk" numeric="always" />
+    <RelativeTime value={smallDisplayTargets.inThreeDays} locale="en" />
+  </div>
+{:else if kind === 'countdown'}
+  <Countdown target={smallDisplayTargets.deadlineSoon} variant="cards" locale="en" />
+{:else if kind === 'count-up'}
+  <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center">
+    <strong style="font-size:1.5rem"><CountUp value={countUpTarget} locale="en-US" prefix="$" /></strong>
+    <button type="button" onclick={() => { countUpTarget = countUpTarget === 12840 ? 24500 : 12840 }}>Change target</button>
+  </div>
+{:else if kind === 'meter'}
+  <div style="display:grid;gap:0.75rem;inline-size:100%">
+    <Meter label="Course storage" value={meterUsage} min={0} max={100} low={60} high={85} optimum={20} valueLabel={`${meterUsage} GB / 100 GB`} />
+    <button type="button" style="justify-self:start" onclick={() => { meterUsage = meterUsage === 78 ? 92 : meterUsage === 92 ? 36 : 78 }}>Cycle usage</button>
+  </div>
+{:else if kind === 'status-dot'}
+  <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+    <StatusDot status="online" label="Online" pulse />
+    <StatusDot status="busy" label="In class" />
+    <StatusDot status="away" label="Away" />
+    <StatusDot status="offline" label="Offline" />
+  </div>
+{:else if kind === 'reaction-bar'}
+  <ReactionBar defaultReactions={sampleReactions} availableReactions={availableReactionOptions} />
+{:else if kind === 'result-page'}
+  <ResultPage status="success" variant="card" size="compact" title="Grades published" description="Students can now view their final scores.">
+    <button type="button">View gradebook</button>
+  </ResultPage>
+{:else if kind === 'error-page'}
+  <ErrorPage code="404" variant="card" size="compact" referenceId="REQ-2026-404">
+    <button type="button">Back to courses</button>
+  </ErrorPage>
+{:else if kind === 'settings-list'}
+  <div style="display:grid;gap:0.5rem;inline-size:100%">
+    <SettingsList title="Notifications" items={sampleSettingsItems} onItemChange={(id, checked) => { settingsStatus = `${id}: ${checked ? 'on' : 'off'}` }} />
+    <output aria-live="polite" style="font-size:0.875rem">{settingsStatus}</output>
+  </div>
+{:else if kind === 'watermark'}
+  <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
+    <div style="padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)">
+      <p style="margin:0">Internal exam draft protected with a non-interactive watermark layer.</p>
+    </div>
+  </Watermark>
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>
