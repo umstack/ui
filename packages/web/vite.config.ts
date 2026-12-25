@@ -96,6 +96,7 @@ export default defineConfig({
         'elements/um-date-picker': resolve(import.meta.dirname, 'src/elements/um-date-picker.ts'),
         'elements/um-drawer': resolve(import.meta.dirname, 'src/elements/um-drawer.ts'),
         'elements/um-alert-dialog': resolve(import.meta.dirname, 'src/elements/um-alert-dialog.ts'),
+        'elements/um-natural-date-input': resolve(import.meta.dirname, 'src/elements/um-natural-date-input.ts'),
         'elements/um-confirm-popover': resolve(import.meta.dirname, 'src/elements/um-confirm-popover.ts'),
         'elements/um-selection-bar': resolve(import.meta.dirname, 'src/elements/um-selection-bar.ts'),
         'elements/um-unsaved-changes-bar': resolve(import.meta.dirname, 'src/elements/um-unsaved-changes-bar.ts'),

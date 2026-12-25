@@ -96,7 +96,7 @@ export function Slider(handle: Handle<SliderProps & { setup?: SliderSetup }>) {
           disabled={disabled}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledby}
-          style={`--slider-percent: ${pct}%`}
+          style={{ '--slider-percent': `${pct}%` }}
           mix={[
             ref((node: HTMLInputElement, signal: AbortSignal) => {
               inputElement = node

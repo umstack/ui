@@ -91,6 +91,7 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.tsx'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         'confirm-popover': resolve(import.meta.dirname, 'src/confirm-popover.tsx'),
         'selection-bar': resolve(import.meta.dirname, 'src/selection-bar.tsx'),
         'unsaved-changes-bar': resolve(import.meta.dirname, 'src/unsaved-changes-bar.tsx'),

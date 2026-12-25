@@ -27,8 +27,9 @@
     disableAnimation?: boolean
   }
 
-  const id = $props.id()
+  const bindingId = $props.id()
   let {
+    id,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledby,
     'aria-describedby': ariaDescribedby,
@@ -54,7 +55,7 @@
     onOpenChange,
   }: Props = $props()
 
-  const bindDialog = attachDialog(id, 'modal', () => ({
+  const bindDialog = attachDialog(bindingId, 'modal', () => ({
     open,
     initialFocus,
     restoreFocus,
@@ -67,6 +68,10 @@
     describedBy: ariaDescribedby,
     dismissable: !noDismiss,
     keyboardDismissDisabled: noDismiss || noKeyboardDismiss,
+    onRequestOpen: () => {
+      open = true
+      onOpenChange?.(true, { reason: 'action', returnValue: '' })
+    },
     onRequestClose: (reason, returnValue) => {
       open = false
       onOpenChange?.(false, { reason, returnValue })
@@ -76,6 +81,7 @@
 
 <dialog
   {@attach bindDialog}
+  {id}
   aria-label={ariaLabel}
   aria-labelledby={ariaLabelledby}
   aria-describedby={ariaDescribedby}

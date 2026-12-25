@@ -1,7 +1,7 @@
 import type { UmChatMessage, UmChatMessageList } from '@umstack/web'
 import { ChatExample, chatExampleInitials, chatExampleText, takeChatInput } from './chat-example'
 import type { ChatExampleMessage, ChatExampleState } from './chat-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { section, showcase } from './showcase'
 
 const headings = {
@@ -125,7 +125,7 @@ function mountConversation(container: HTMLElement): () => void {
 
 export function chatMessagePreview(c: HTMLElement) {
   const text = chatExampleText()
-  const heading = headings[getLocale()]
+  const heading = headings[getContentLocale()]
   c.innerHTML = showcase(
     section(heading.conversation, '<div data-chat style="inline-size:100%"></div>'),
     section(heading.statuses, '<div data-chat-statuses class="chat-example"></div>'),

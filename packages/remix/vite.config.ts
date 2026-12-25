@@ -91,6 +91,7 @@ export default defineConfig({
         'date-picker': resolve(import.meta.dirname, 'src/date-picker.tsx'),
         drawer: resolve(import.meta.dirname, 'src/drawer.tsx'),
         'alert-dialog': resolve(import.meta.dirname, 'src/alert-dialog.tsx'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         'confirm-popover': resolve(import.meta.dirname, 'src/confirm-popover.tsx'),
         'selection-bar': resolve(import.meta.dirname, 'src/selection-bar.tsx'),
         'unsaved-changes-bar': resolve(import.meta.dirname, 'src/unsaved-changes-bar.tsx'),

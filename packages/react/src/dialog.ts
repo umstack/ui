@@ -67,6 +67,10 @@ export function useDialog(
       bodySelector: `.${kind}-body`,
       initialFocus: props.initialFocus,
       restoreFocus: props.restoreFocus,
+      onRequestOpen: () => {
+        if (props.open === undefined) setInternalOpen(true)
+        props.onOpenChange?.(true, { reason: 'action', returnValue: '' })
+      },
       onRequestClose: (reason, returnValue) => {
         const details = { reason, returnValue }
         const accepted = props.onBeforeClose?.(details) !== false

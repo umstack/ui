@@ -32,6 +32,11 @@ export interface DialogOptions {
   bodySelector?: string
   initialFocus?: string | (() => HTMLElement | null | undefined)
   restoreFocus?: boolean
+  /**
+   * A `command="show-modal"` button asks to open the dialog, or already opened it before the page's
+   * scripts ran (`source` is then `null`). The owner accepts by setting `open`.
+   */
+  onRequestOpen?: (source: Element | null) => void
   onRequestClose?: (reason: DialogCloseReason, returnValue: string) => void
   onClose?: (reason: DialogCloseReason, returnValue: string) => void
 }
@@ -68,6 +73,10 @@ export class DialogController {
   private wasOpen = false
   private openedAsModal = true
   private previousFocus: HTMLElement | undefined
+  private opener: HTMLElement | undefined
+  private updated = false
+  /** Opened by a command button before scripts ran, and not yet accepted by the owner. */
+  private unclaimed = false
   private pendingCloses = 0
   private reason: DialogCloseReason = 'programmatic'
   private returnValue: string | undefined
@@ -187,11 +196,28 @@ export class DialogController {
       if (event.defaultPrevented) return
       const action = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-dialog-close]') : null
       if (action?.closest('dialog') === dialog) {
+        // This click is the close request. Without this, a `command` on the same button would ask a second time.
+        if (action.hasAttribute('commandfor')) event.preventDefault()
         this.requestClose('action', action.getAttribute('data-dialog-close') || action.getAttribute('value') || '')
       } else if (this.openedAsModal && event.target === dialog && this.options.dismissable && this.pointerStartedOutside && this.outside(event)) {
         this.requestClose('backdrop')
       }
       this.pointerStartedOutside = false
+    }, { signal })
+    dialog.addEventListener('command', event => {
+      if (event.defaultPrevented) return
+      const command = (event as Event & { command?: string }).command
+      const source = (event as Event & { source?: Element | null }).source ?? null
+      if (command === 'show-modal' && this.options.onRequestOpen) {
+        // The browser would open the dialog whether or not its owner agrees.
+        event.preventDefault()
+        if (dialog.open) return
+        this.opener = source instanceof HTMLElement ? source : undefined
+        this.options.onRequestOpen(source)
+      } else if ((command === 'close' || command === 'request-close') && this.options.onRequestClose) {
+        event.preventDefault()
+        this.requestClose('action', source?.getAttribute('data-dialog-close') || source?.getAttribute('value') || '')
+      }
     }, { signal })
 
     dialog.addEventListener('submit', event => {
@@ -247,10 +273,19 @@ export class DialogController {
       previousQueue.release(this.id)
     }
     this.activeQueue = nextQueue
+    const first = !this.updated
+    this.updated = true
+    if (options.open) this.unclaimed = false
     this.options = options
     this.label()
     this.syncDragHandle()
-
+    if (first && !options.open && this.dialog.open && options.onRequestOpen) {
+      // A command button opened the server-rendered dialog before this controller existed.
+      this.wasOpen = true
+      this.unclaimed = true
+      options.onRequestOpen(null)
+      return
+    }
     if (options.open && !this.dialog.open && this.dialog.isConnected) {
       // A native close removes `open` before its queued `close` event. Let the
       // event report the original return value before the owner can reopen.
@@ -289,6 +324,8 @@ export class DialogController {
     this.reason = reason
     this.returnValue = returnValue
     this.options.onRequestClose?.(reason, returnValue)
+    // Its owner already counts it as closed and has no change to apply.
+    if (this.unclaimed && this.dialog.open) this.update(this.options)
   }
 
   resetPosition() {
@@ -305,7 +342,10 @@ export class DialogController {
   private openNow() {
     const options = this.options
     const doc = this.doc
-    this.previousFocus = doc.activeElement instanceof HTMLElement ? doc.activeElement : undefined
+    const active = doc.activeElement
+    // Safari does not focus a clicked button, so fall back to the button that sent the command.
+    this.previousFocus = active instanceof HTMLElement && active !== doc.body ? active : this.opener
+    this.opener = undefined
     this.dialog.returnValue = ''
     this.reason = 'programmatic'
     this.returnValue = undefined
@@ -331,6 +371,7 @@ export class DialogController {
   private finishClose(reason: DialogCloseReason, notify = true) {
     if (!this.wasOpen) return
     this.wasOpen = false
+    this.unclaimed = false
     const value = this.dialog.returnValue
     this.reason = 'programmatic'
     this.returnValue = undefined

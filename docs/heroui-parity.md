@@ -83,6 +83,7 @@ Names present only in Umstack relative to that local reference:
 - `command-palette`
 - `masked-input`
 - `money-field`
+- `natural-date-input` (exported by all seven adapters; [decision](decisions/2026-12-25-languages.md))
 - `phone-field`
 - `carousel` (exported by all seven adapters; [contract](components/carousel.md))
 - `product-tour`, `feature-hint` (exported by all seven adapters; [contract](components/product-tour.md))
@@ -98,7 +99,7 @@ Names present only in Umstack relative to that local reference:
 - `tree-select`
 - `tree-view`
 - `upload`
-- `line-chart`, `bar-chart`, `donut-chart`, `sparkline`, `heatmap`, `calendar-heatmap` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
+- `line-chart`, `bar-chart`, `area-chart`, `combo-chart`, `small-multiples`, `donut-chart`, `sparkline`, `heatmap`, `calendar-heatmap` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
 - `confirm-popover`, `selection-bar`, `unsaved-changes-bar`, `connection-bar`, `shortcut-sheet`, `session-warning`, `cookie-consent`, `notification-center`, `swipe-actions`, `pull-to-refresh` (exported by all seven adapters; [decision](decisions/2026-12-25-overlays.md))
 
 The original missing component-family checkpoint (Calendar, DateInput, MultiAutocomplete) now has exports in every adapter. The local HeroUI checkout has no standalone MultiAutocomplete package; current HeroUI documents multiple selection within Autocomplete, which informs our shared implementation.
@@ -411,3 +412,7 @@ HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapte
 ### MoneyField
 
 Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).
+
+### NaturalDateInput
+
+Added in every adapter for natural-language Ukrainian and English date entry (`"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`), displaying a visible interpretation preview before explicit Enter or Accept confirmation and submitting an ISO `YYYY-MM-DD` value. HeroUI has no counterpart. See the [decision](decisions/2026-12-25-languages.md).

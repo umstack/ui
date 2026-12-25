@@ -392,6 +392,10 @@
       "types": "./dist/pull-to-refresh.d.ts",
       "import": "./dist/pull-to-refresh.js"
     },
+    "./natural-date-input": {
+      "types": "./dist/natural-date-input.d.ts",
+      "import": "./dist/natural-date-input.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

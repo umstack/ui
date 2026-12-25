@@ -347,6 +347,10 @@
       "types": "./dist/file-viewer.component.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./natural-date-input": {
+      "types": "./dist/natural-date-input.component.d.ts",
+      "import": "./dist/natural-date-input.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
