@@ -1,3 +1,5 @@
+import { acceptsSelection } from './activation.js'
+
 export interface BreadcrumbsCollapseOptions {
   /** Maximum visible items before collapsing middle items into a menu. Disabled when undefined or < 2. */
   maxItems?: number
@@ -76,6 +78,8 @@ interface HiddenBreadcrumbEntry {
   label: string
   href: string | null
   disabled: boolean
+  /** The folded link itself: a choice in the menu clicks it, so handlers and routers on it still run. */
+  link: HTMLAnchorElement | null
 }
 
 function readHiddenEntry(element: HTMLElement): HiddenBreadcrumbEntry {
@@ -92,12 +96,13 @@ function readHiddenEntry(element: HTMLElement): HiddenBreadcrumbEntry {
       label: link.textContent?.trim() || '',
       href: disabled ? null : link.getAttribute('href'),
       disabled,
+      link,
     }
   }
 
   const labelEl = element.querySelector<HTMLElement>(':scope > span:not(.breadcrumb-separator), :scope > li > span:not(.breadcrumb-separator)')
   const label = labelEl?.textContent?.trim() || element.textContent?.trim() || ''
-  return { label, href: null, disabled }
+  return { label, href: null, disabled, link: null }
 }
 
 function createChevronSvg(): SVGSVGElement {
@@ -127,7 +132,7 @@ export class BreadcrumbsCollapseController {
   private trigger: HTMLButtonElement | undefined
   private menu: HTMLDivElement | undefined
   private open = false
-  private mutating = false
+  private readonly sources = new WeakMap<Element, HTMLAnchorElement>()
   private abort: AbortController | undefined
 
   constructor(list: HTMLOListElement, options: BreadcrumbsCollapseOptions = {}) {
@@ -143,10 +148,15 @@ export class BreadcrumbsCollapseController {
     document.addEventListener('pointerdown', this.onOutsidePointerDown, { signal })
     document.addEventListener('keydown', this.onDocumentKeyDown, { signal })
 
-    this.observer = new MutationObserver(() => {
-      if (!this.mutating) this.sync()
+    this.observer = new MutationObserver(records => {
+      if (records.some(record => !this.ellipsisItem?.contains(record.target))) this.sync()
     })
-    this.observer.observe(this.list, { childList: true })
+    this.observer.observe(this.list, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['href', 'aria-disabled', 'data-disabled'],
+    })
     this.sync()
   }
 
@@ -165,38 +175,39 @@ export class BreadcrumbsCollapseController {
   }
 
   sync(): void {
-    this.mutating = true
-    try {
-      const items = this.sourceItems()
-      const plan = computeBreadcrumbCollapse(items.length, this.options)
-      if (!plan.collapsed) {
-        this.setOpen(false, false)
-        this.restore(items)
-        return
-      }
-
+    const focused = document.activeElement
+    const inEllipsis = this.ellipsisItem?.contains(focused) ?? false
+    const items = this.sourceItems()
+    const plan = computeBreadcrumbCollapse(items.length, this.options)
+    if (plan.collapsed) {
       const hiddenSet = new Set(plan.hiddenIndices)
-      const hiddenEntries: HiddenBreadcrumbEntry[] = []
-
+      const hiddenItems: HTMLElement[] = []
       items.forEach((item, index) => {
         if (hiddenSet.has(index)) {
           item.hidden = true
           item.dataset.breadcrumbCollapsed = 'true'
-          hiddenEntries.push(readHiddenEntry(item))
+          hiddenItems.push(item)
         } else if (item.dataset.breadcrumbCollapsed === 'true') {
           item.hidden = false
           delete item.dataset.breadcrumbCollapsed
         }
       })
 
-      this.ensureEllipsis(hiddenEntries)
+      this.ensureEllipsis(hiddenItems.map(readHiddenEntry))
       const anchor = items[plan.insertBeforeIndex]
       if (this.ellipsisItem && anchor && this.ellipsisItem.nextSibling !== anchor) {
         this.list.insertBefore(this.ellipsisItem, anchor)
       }
-    } finally {
-      this.mutating = false
+      if (hiddenItems.some(item => item.contains(focused)) || (inEllipsis && !focused?.isConnected)) this.trigger?.focus()
+    } else {
+      const unfolded = inEllipsis
+        ? items.find(item => item.dataset.breadcrumbCollapsed === 'true')
+        : undefined
+      this.setOpen(false, false)
+      this.restore(items)
+      unfolded?.querySelector<HTMLElement>('a[href]')?.focus()
     }
+    this.observer?.takeRecords()
   }
 
   private sourceItems(): HTMLElement[] {
@@ -265,26 +276,29 @@ export class BreadcrumbsCollapseController {
     this.trigger!.disabled = disabledAll
     if (disabledAll) this.setOpen(false, false)
 
-    const menuNodes: HTMLElement[] = entries.map(entry => {
-      if (entry.href && !entry.disabled && !disabledAll) {
-        const a = document.createElement('a')
-        a.className = 'breadcrumb-overflow-item'
-        a.setAttribute('role', 'menuitem')
-        a.tabIndex = -1
-        a.href = entry.href
-        a.textContent = entry.label
-        return a
+    // Items are kept across updates, so an open menu does not lose the focused one.
+    const current = Array.from(this.menu!.children)
+    const menuNodes = entries.map((entry, index) => {
+      const linked = Boolean(entry.href) && !entry.disabled && !disabledAll
+      const tag = linked ? 'a' : 'span'
+      const old = current[index]
+      const node = old?.localName === tag ? (old as HTMLElement) : document.createElement(tag)
+      node.className = 'breadcrumb-overflow-item'
+      node.setAttribute('role', 'menuitem')
+      node.tabIndex = -1
+      if (node.textContent !== entry.label) node.textContent = entry.label
+      if (linked && entry.link) {
+        node.setAttribute('href', entry.href!)
+        this.sources.set(node, entry.link)
+      } else {
+        node.setAttribute('aria-disabled', 'true')
+        node.dataset.disabled = 'true'
       }
-      const span = document.createElement('span')
-      span.className = 'breadcrumb-overflow-item'
-      span.setAttribute('role', 'menuitem')
-      span.setAttribute('aria-disabled', 'true')
-      span.dataset.disabled = 'true'
-      span.tabIndex = -1
-      span.textContent = entry.label
-      return span
+      return node
     })
-    this.menu!.replaceChildren(...menuNodes)
+    if (menuNodes.length !== current.length || menuNodes.some((node, index) => node !== current[index])) {
+      this.menu!.replaceChildren(...menuNodes)
+    }
   }
 
   private menuItems(): HTMLElement[] {
@@ -359,9 +373,16 @@ export class BreadcrumbsCollapseController {
 
   private readonly onMenuClick = (event: MouseEvent): void => {
     const target = (event.target as Element | null)?.closest('[role="menuitem"]')
-    if (target && target.getAttribute('aria-disabled') !== 'true') {
-      this.setOpen(false, false)
+    const source = target ? this.sources.get(target) : undefined
+    if (!source || target?.getAttribute('aria-disabled') === 'true') return
+    if (!acceptsSelection(event)) {
+      this.setOpen(false, true)
+      return
     }
+    event.preventDefault()
+    event.stopPropagation()
+    this.setOpen(false, true)
+    source.click()
   }
 
   private readonly onOutsidePointerDown = (event: PointerEvent): void => {
@@ -371,7 +392,7 @@ export class BreadcrumbsCollapseController {
   }
 
   private readonly onDocumentKeyDown = (event: KeyboardEvent): void => {
-    if (this.open && event.key === 'Escape') {
+    if (this.open && event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault()
       this.setOpen(false, true)
     }

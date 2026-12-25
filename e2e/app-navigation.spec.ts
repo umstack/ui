@@ -74,9 +74,9 @@ test.describe('App navigation suite', () => {
 
     const crumbs = new ComponentPreview(page, 'breadcrumb')
     await crumbs.goto()
-    const ellipsis = crumbs.preview.locator('#overflow-breadcrumbs .breadcrumbs-ellipsis')
+    const ellipsis = crumbs.preview.locator('#overflow-breadcrumbs .breadcrumb-ellipsis')
     await ellipsis.click()
-    const menu = crumbs.preview.locator('#overflow-breadcrumbs .breadcrumbs-overflow-menu')
+    const menu = crumbs.preview.locator('#overflow-breadcrumbs .breadcrumb-overflow-menu')
     await expect(menu).toBeVisible()
     await expect(menu.locator('a[href="#faculty"]')).toBeVisible()
     await page.keyboard.press('Escape')

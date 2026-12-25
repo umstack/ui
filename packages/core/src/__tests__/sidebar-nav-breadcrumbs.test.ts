@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   BreadcrumbsCollapseController,
   computeBreadcrumbCollapse,
@@ -125,6 +125,87 @@ describe('BreadcrumbsCollapseController', () => {
     expect(ol.querySelector('.breadcrumb-ellipsis')).toBeNull()
     expect(ol.querySelectorAll('[data-breadcrumb-collapsed]').length).toBe(0)
     expect(Array.from(ol.children).every(li => !(li as HTMLElement).hidden)).toBe(true)
+  })
+
+  const longPath = () => buildList([
+    { label: 'Home', href: '#home' },
+    { label: 'Faculty', href: '#faculty' },
+    { label: 'Department', href: '#department' },
+    { label: 'Courses', href: '#courses' },
+    { label: 'Algorithms', current: true },
+  ])
+  const flush = async () => { for (let i = 0; i < 4; i++) await Promise.resolve() }
+
+  it('sends a choice in the menu through the original link, so its router handler runs', () => {
+    const ol = longPath()
+    const controller = new BreadcrumbsCollapseController(ol, { maxItems: 3 })
+    controller.connect()
+    const trigger = ol.querySelector<HTMLButtonElement>('.breadcrumb-ellipsis')!
+    const source = ol.querySelector<HTMLAnchorElement>('.breadcrumb-link[href="#faculty"]')!
+    const onClick = vi.fn((event: Event) => event.preventDefault())
+    source.addEventListener('click', onClick)
+
+    trigger.click()
+    const item = ol.querySelector<HTMLAnchorElement>('.breadcrumb-overflow-item')!
+    const newTab = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })
+    item.dispatchEvent(newTab)
+    expect(newTab.defaultPrevented).toBe(false)
+    expect(onClick).not.toHaveBeenCalled()
+
+    trigger.click()
+    const plain = new MouseEvent('click', { bubbles: true, cancelable: true })
+    item.dispatchEvent(plain)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(plain.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(trigger)
+    controller.disconnect()
+  })
+
+  it('keeps the focused menu item through an update and follows a changed name or address', async () => {
+    const ol = longPath()
+    const controller = new BreadcrumbsCollapseController(ol, { maxItems: 3 })
+    controller.connect()
+    ol.querySelector<HTMLButtonElement>('.breadcrumb-ellipsis')!.click()
+    const item = document.activeElement as HTMLAnchorElement
+    expect(item.textContent).toBe('Faculty')
+
+    controller.update({ maxItems: 3 })
+    await flush()
+    expect(document.activeElement).toBe(item)
+
+    const source = ol.querySelector<HTMLAnchorElement>('.breadcrumb-link[href="#faculty"]')!
+    source.firstChild!.nodeValue = 'School'
+    source.setAttribute('href', '#school')
+    await flush()
+    expect(item.textContent).toBe('School')
+    expect(item.getAttribute('href')).toBe('#school')
+    expect(document.activeElement).toBe(item)
+    controller.disconnect()
+  })
+
+  it('moves focus to the menu button when the focused link folds away, and back when the path unfolds', () => {
+    const ol = longPath()
+    const controller = new BreadcrumbsCollapseController(ol, { maxItems: 9 })
+    controller.connect()
+    const faculty = ol.querySelector<HTMLAnchorElement>('.breadcrumb-link[href="#faculty"]')!
+    faculty.focus()
+    controller.update({ maxItems: 3 })
+    expect(document.activeElement).toBe(ol.querySelector('.breadcrumb-ellipsis'))
+    controller.update({ maxItems: 9 })
+    expect(document.activeElement).toBe(faculty)
+    controller.disconnect()
+  })
+
+  it('settles after one pass instead of answering its own changes', async () => {
+    const ol = longPath()
+    const controller = new BreadcrumbsCollapseController(ol, { maxItems: 3 })
+    const sync = vi.spyOn(controller, 'sync')
+    controller.connect()
+    await flush()
+    ol.querySelector<HTMLButtonElement>('.breadcrumb-ellipsis')!.click()
+    await flush()
+    expect(sync).toHaveBeenCalledTimes(1)
+    controller.disconnect()
   })
 })
 
