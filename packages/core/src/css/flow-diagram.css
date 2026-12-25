@@ -132,7 +132,7 @@
       border-inline-start-style: solid;
     }
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled="true"]) {
       border-color: var(--um-primary);
     }
 
@@ -142,7 +142,7 @@
       box-shadow: 0 0 0 1px var(--um-primary);
     }
 
-    &:disabled {
+    &[aria-disabled="true"] {
       opacity: var(--um-opacity-disabled);
       cursor: not-allowed;
     }
@@ -205,6 +205,7 @@
   }
 
   .flow-diagram-edge-pill {
+    position: relative;
     padding: 0.125rem 0.375rem;
     border-radius: var(--um-radius-small);
     background: var(--um-default-100);
@@ -269,6 +270,7 @@
     color: var(--um-default-500);
   }
 
+  .flow-diagram-sr,
   .flow-diagram-status {
     position: absolute;
     inline-size: 1px;

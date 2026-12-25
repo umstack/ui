@@ -117,6 +117,12 @@
       align-items: flex-start;
     }
 
+    /* As wide as its widest level, so the start of a wide level can be scrolled to. */
+    & .org-chart-tree {
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
     & .org-chart-branch {
       position: relative;
       display: flex;

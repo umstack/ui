@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SeatMapController } from '@umstack/core'
-import type { SeatMapItem } from '@umstack/core'
+import type { SeatMapItem, SeatMapOptions } from '@umstack/core'
 import type { SeatMapProps } from './seat-map-types.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/seat-map'
 
 const props = withDefaults(defineProps<SeatMapProps>(), {
@@ -20,12 +21,14 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: SeatMapController | undefined
 
+const options = (): SeatMapOptions => ({
+  ...props,
+  onSelectionChange(ids, items) { emit('update:selectedIds', ids); emit('selectionChange', ids, items) },
+  onItemAction(item) { emit('itemAction', item) },
+})
+const server = useServerView(() => new SeatMapController(null, options))
 onMounted(() => {
-  controller = new SeatMapController(root.value!, () => ({
-    ...props,
-    onSelectionChange(ids, items) { emit('update:selectedIds', ids); emit('selectionChange', ids, items) },
-    onItemAction(item) { emit('itemAction', item) },
-  }))
+  controller = new SeatMapController(root.value!, options)
   controller.connect()
 })
 watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
@@ -33,5 +36,5 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <section ref="root" class="seat-map" :aria-label="label"></section>
+  <section ref="root" class="seat-map" v-bind="server?.attributes" :aria-label="label" v-html="server?.html"></section>
 </template>

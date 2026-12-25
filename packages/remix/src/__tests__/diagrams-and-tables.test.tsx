@@ -1,4 +1,5 @@
 import { createRoot } from '@remix-run/component'
+import { renderToString } from '@remix-run/component/server'
 import { orgChartContract } from '../../../core/test-support/org-chart-contract.js'
 import { flowDiagramContract } from '../../../core/test-support/flow-diagram-contract.js'
 import { comparisonTableContract } from '../../../core/test-support/comparison-table-contract.js'
@@ -6,6 +7,7 @@ import { pivotTableContract } from '../../../core/test-support/pivot-table-contr
 import { commentThreadContract } from '../../../core/test-support/comment-thread-contract.js'
 import { activityFeedContract } from '../../../core/test-support/activity-feed-contract.js'
 import { seatMapContract } from '../../../core/test-support/seat-map-contract.js'
+import { serverPage, serverViewContract } from '../../../core/test-support/server-view-contract.js'
 import { OrgChart } from '../org-chart.js'
 import { FlowDiagram } from '../flow-diagram.js'
 import { ComparisonTable } from '../comparison-table.js'
@@ -43,3 +45,24 @@ pivotTableContract('Remix', makeMount(props => <PivotTable {...props} />))
 commentThreadContract('Remix', makeMount(props => <CommentThread {...props} />))
 activityFeedContract('Remix', makeMount(props => <ActivityFeed {...props} />))
 seatMapContract('Remix', makeMount(props => <SeatMap {...props} />))
+
+const page = () => (
+  <main>
+    <OrgChart {...serverPage.orgChart} />
+    <FlowDiagram {...serverPage.flowDiagram} />
+    <ComparisonTable {...serverPage.comparisonTable} />
+    <PivotTable {...serverPage.pivotTable} />
+    <CommentThread {...serverPage.commentThread} />
+    <ActivityFeed {...serverPage.activityFeed} />
+    <SeatMap {...serverPage.seatMap} />
+  </main>
+)
+serverViewContract('Remix', {
+  render: () => renderToString(page()),
+  async hydrate(container) {
+    const root = createRoot(container)
+    root.render(page())
+    root.flush()
+    return { destroy: () => root.dispose() }
+  },
+})

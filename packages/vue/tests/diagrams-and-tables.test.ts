@@ -1,4 +1,5 @@
-import { createApp, h, nextTick, shallowReactive, type Component } from 'vue'
+import { createApp, createSSRApp, h, nextTick, shallowReactive, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { orgChartContract } from '../../core/test-support/org-chart-contract.js'
 import { flowDiagramContract } from '../../core/test-support/flow-diagram-contract.js'
 import { comparisonTableContract } from '../../core/test-support/comparison-table-contract.js'
@@ -6,6 +7,7 @@ import { pivotTableContract } from '../../core/test-support/pivot-table-contract
 import { commentThreadContract } from '../../core/test-support/comment-thread-contract.js'
 import { activityFeedContract } from '../../core/test-support/activity-feed-contract.js'
 import { seatMapContract } from '../../core/test-support/seat-map-contract.js'
+import { serverPage, serverViewContract } from '../../core/test-support/server-view-contract.js'
 import { OrgChart } from '../src/org-chart.js'
 import { FlowDiagram } from '../src/flow-diagram.js'
 import { ComparisonTable } from '../src/comparison-table.js'
@@ -39,3 +41,22 @@ pivotTableContract('Vue', makeMount(PivotTable))
 commentThreadContract('Vue', makeMount(CommentThread))
 activityFeedContract('Vue', makeMount(ActivityFeed))
 seatMapContract('Vue', makeMount(SeatMap))
+
+const page = () => createSSRApp({ render: () => h('main', [
+  h(OrgChart, serverPage.orgChart),
+  h(FlowDiagram, serverPage.flowDiagram),
+  h(ComparisonTable, serverPage.comparisonTable),
+  h(PivotTable, serverPage.pivotTable),
+  h(CommentThread, serverPage.commentThread),
+  h(ActivityFeed, serverPage.activityFeed),
+  h(SeatMap, serverPage.seatMap),
+]) })
+serverViewContract('Vue', {
+  render: () => renderToString(page()),
+  async hydrate(container) {
+    const app = page()
+    app.mount(container)
+    await nextTick()
+    return { destroy: () => app.unmount() }
+  },
+})

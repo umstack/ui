@@ -13,7 +13,7 @@ export interface PivotTableProps extends PivotTableOptions, Omit<JSX.HTMLAttribu
 export function PivotTable(props: PivotTableProps) {
   const rest = omit(props, 'data', 'rows', 'columns', 'valueField', 'aggregator', 'defaultAggregator', 'customAggregator',
     'sort', 'defaultSort', 'expandedKeys', 'defaultExpandedKeys', 'showRowTotals', 'showColumnTotals',
-    'showAggregatorControl', 'virtualized', 'rowHeight', 'maxHeight', 'formatValue', 'label', 'labels',
+    'showAggregatorControl', 'virtualized', 'rowHeight', 'maxHeight', 'formatValue', 'locale', 'selectableCells', 'label', 'labels',
     'onAggregatorChange', 'onSortChange', 'onExpandedChange', 'onCellSelect', 'class', 'ref')
   let root!: HTMLElement
   let controller: PivotTableController | undefined
@@ -23,7 +23,7 @@ export function PivotTable(props: PivotTableProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.data, props.rows, props.columns, props.valueField, props.aggregator, props.customAggregator, props.sort, props.expandedKeys, props.showRowTotals, props.showColumnTotals, props.showAggregatorControl, props.virtualized, props.rowHeight, props.maxHeight, props.formatValue, props.label, props.labels],
+    () => [props.data, props.rows, props.columns, props.valueField, props.aggregator, props.customAggregator, props.sort, props.expandedKeys, props.showRowTotals, props.showColumnTotals, props.showAggregatorControl, props.virtualized, props.rowHeight, props.maxHeight, props.formatValue, props.locale, props.selectableCells, props.label, props.labels],
     () => { untrack(() => controller?.sync()) },
   )
   return <section aria-label={props.label} {...rest} ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={['pivot-table', props.class]} />

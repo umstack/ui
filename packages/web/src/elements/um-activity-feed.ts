@@ -14,7 +14,7 @@ const GROUP_MODES = new Set<ActivityGroupBy>(['none', 'type', 'actor', 'target',
 /** Activity feed custom element that joins similar events (`<um-activity-feed>`). */
 export class UmActivityFeed extends HTMLElement {
   static observedAttributes = [
-    'items', 'label', 'aria-labelledby', 'group-by', 'group-window-ms',
+    'items', 'label', 'aria-labelledby', 'group-by', 'group-window-ms', 'time-zone',
     'filterable', 'filter', 'default-filter', 'page-size', 'has-more', 'loading-more',
   ]
 
@@ -80,6 +80,7 @@ export class UmActivityFeed extends HTMLElement {
       label: this.getAttribute('label') ?? undefined,
       groupBy: groupBy && GROUP_MODES.has(groupBy as ActivityGroupBy) ? groupBy as ActivityGroupBy : undefined,
       groupWindowMs: this.numberAttr('group-window-ms'),
+      timeZone: this.getAttribute('time-zone') || undefined,
       filterable: this.hasAttribute('filterable'),
       filter: this._filter,
       defaultFilter: this.getAttribute('default-filter') ?? undefined,

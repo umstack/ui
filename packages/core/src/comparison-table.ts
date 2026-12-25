@@ -1,3 +1,7 @@
+import { view } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, ViewController } from './view-controller.js'
+
 export type ComparisonCellStatus = 'included' | 'excluded' | 'partial' | 'neutral'
 
 export interface ComparisonCellObject {
@@ -34,6 +38,8 @@ export interface ComparisonTableLabels {
   included: string
   notIncluded: string
   partial: string
+  /** Spoken for a cell without a value, which shows a dash. */
+  notSpecified: string
   empty: string
   noDifferences: string
   summary: (visible: number, total: number) => string
@@ -48,6 +54,7 @@ export interface ComparisonTableOptions {
   differencesOnly?: boolean
   defaultDifferencesOnly?: boolean
   highlightedColumn?: string
+  /** Keeps the plan names in view. The table then scrolls inside `--comparison-table-max-height`. Defaults to true. */
   stickyHeader?: boolean
   hideToolbar?: boolean
   collapsibleGroups?: boolean
@@ -61,6 +68,7 @@ export interface NormalizedComparisonCell {
   status: ComparisonCellStatus
   symbol: string
   note?: string
+  /** Equal for cells that read the same, whatever form their value has. */
   comparableKey: string
 }
 
@@ -89,6 +97,7 @@ const defaultLabels: ComparisonTableLabels = {
   included: 'Included',
   notIncluded: 'Not included',
   partial: 'Partial',
+  notSpecified: 'Not specified',
   empty: 'No features to compare',
   noDifferences: 'All compared plans have identical values.',
   summary: (visible, total) => `${visible} of ${total} ${total === 1 ? 'feature' : 'features'}`,
@@ -97,34 +106,23 @@ const defaultLabels: ComparisonTableLabels = {
     only ? `Showing differences only: ${visible} ${visible === 1 ? 'feature' : 'features'}` : `Showing all ${visible} ${visible === 1 ? 'feature' : 'features'}`,
 }
 
+const STATUS_SYMBOL: Record<ComparisonCellStatus, string> = { included: '✓', excluded: '−', partial: '◐', neutral: '' }
+const NO_VALUE = '—'
+
+const statusName = (status: ComparisonCellStatus, labels: ComparisonTableLabels) =>
+  ({ included: labels.included, excluded: labels.notIncluded, partial: labels.partial, neutral: undefined })[status]
+
 /** Normalize a raw cell value into accessible text, status, symbol, and equality key. */
 export function normalizeComparisonCell(
   value: ComparisonCellValue,
   labels: ComparisonTableLabels = defaultLabels,
 ): NormalizedComparisonCell {
-  if (value === true) {
-    return { text: labels.included, status: 'included', symbol: '✓', comparableKey: 'bool:true' }
-  }
-  if (value === false) {
-    return { text: labels.notIncluded, status: 'excluded', symbol: '−', comparableKey: 'bool:false' }
-  }
-  if (value === null || value === undefined || value === '') {
-    return { text: '—', status: 'neutral', symbol: '', comparableKey: 'empty' }
-  }
-  if (typeof value === 'string' || typeof value === 'number') {
-    const text = String(value)
-    return { text, status: 'neutral', symbol: '', comparableKey: `val:${text}` }
-  }
-  const status: ComparisonCellStatus = value.status ?? 'neutral'
-  const symbol = status === 'included' ? '✓' : status === 'excluded' ? '−' : status === 'partial' ? '◐' : ''
-  const text = value.label ?? (status === 'included' ? labels.included : status === 'excluded' ? labels.notIncluded : status === 'partial' ? labels.partial : '—')
-  return {
-    text,
-    status,
-    symbol,
-    note: value.note,
-    comparableKey: `obj:${status}:${text}:${value.note ?? ''}`,
-  }
+  const cell: ComparisonCellObject = typeof value === 'boolean' ? { status: value ? 'included' : 'excluded' }
+    : typeof value === 'object' ? value ?? {}
+      : { label: value === undefined ? undefined : String(value) }
+  const status = cell.status ?? 'neutral'
+  const text = cell.label || statusName(status, labels) || NO_VALUE
+  return { text, status, symbol: STATUS_SYMBOL[status], note: cell.note, comparableKey: JSON.stringify([status, text, cell.note ?? '']) }
 }
 
 /** Build grouped comparison rows and detect differing rows in O(R * C). */
@@ -176,353 +174,138 @@ export function buildComparisonModel(
   return { groups, totalRows, visibleRows, differingRows }
 }
 
-/** Framework-independent controller rendering an accessible side-by-side comparison table. */
-export class ComparisonTableController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => ComparisonTableOptions
-  private connected = false
-  private abort: AbortController | undefined
-  private internalDiffOnly: boolean | undefined
-  private collapsedGroups = new Set<string>()
-  private announcement = ''
+/** Renders and manages a side-by-side comparison inside the element of an adapter. */
+export class ComparisonTableController extends ViewController<ComparisonTableOptions> {
+  private ownDifferencesOnly: boolean | undefined
+  private readonly collapsedGroups = new Set<string>()
 
-  private toolbarEl: HTMLDivElement | undefined
-  private summaryEl: HTMLParagraphElement | undefined
-  private diffButton: HTMLButtonElement | undefined
-  private bodyHost: HTMLDivElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
+  private get labels(): ComparisonTableLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get differencesOnly(): boolean { return this.options.differencesOnly ?? this.ownDifferencesOnly ?? false }
 
-  constructor(root: HTMLElement, readOptions: () => ComparisonTableOptions) {
-    this.root = root
-    this.readOptions = readOptions
+  protected listen(root: HTMLElement, signal: AbortSignal) {
+    root.addEventListener('click', event => this.click(event), { signal })
   }
 
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    this.abort = new AbortController()
-    const options = this.readOptions()
-    if (this.internalDiffOnly === undefined) {
-      this.internalDiffOnly = Boolean(options.defaultDifferencesOnly)
-    }
-    this.buildShell()
-    this.sync()
+  protected override prepare() {
+    this.ownDifferencesOnly ??= this.options.defaultDifferencesOnly ?? false
   }
 
-  disconnect() {
-    if (!this.connected) return
-    this.connected = false
-    this.abort?.abort()
-    this.abort = undefined
-  }
-
-  sync() {
-    if (!this.connected) return
-    this.render(this.readOptions())
-  }
-
-  private labels(options: ComparisonTableOptions): ComparisonTableLabels {
-    return options.labels ? { ...defaultLabels, ...options.labels } : defaultLabels
-  }
-
-  private currentDiffOnly(options: ComparisonTableOptions): boolean {
-    if (options.differencesOnly !== undefined) return options.differencesOnly
-    return Boolean(this.internalDiffOnly)
-  }
-
-  private buildShell() {
-    const signal = this.abort!.signal
-    this.root.replaceChildren()
-
-    const toolbar = document.createElement('div')
-    toolbar.className = 'comparison-table-toolbar'
-
-    const summary = document.createElement('p')
-    summary.className = 'comparison-table-summary'
-
-    const diffButton = document.createElement('button')
-    diffButton.type = 'button'
-    diffButton.className = 'comparison-table-diff-toggle'
-    diffButton.dataset.comparisonDiffToggle = 'true'
-    diffButton.addEventListener('click', () => this.toggleDifferences(), { signal })
-
-    toolbar.append(summary, diffButton)
-
-    const bodyHost = document.createElement('div')
-    bodyHost.className = 'comparison-table-wrapper'
-    bodyHost.addEventListener('click', event => this.onTableClick(event), { signal })
-
-    const status = document.createElement('p')
-    status.className = 'comparison-table-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.toolbarEl = toolbar
-    this.summaryEl = summary
-    this.diffButton = diffButton
-    this.bodyHost = bodyHost
-    this.statusEl = status
-    this.root.append(toolbar, bodyHost, status)
-  }
-
-  private announce(message: string) {
-    this.announcement = message
-    if (this.statusEl) this.statusEl.textContent = message
+  protected override fallbackFocus(): HTMLElement | null {
+    return this.find('data-comparison-diff-toggle') ?? this.root!.querySelector<HTMLElement>('.comparison-table-wrapper')
   }
 
   private toggleDifferences() {
-    const options = this.readOptions()
-    const next = !this.currentDiffOnly(options)
-    if (options.differencesOnly === undefined) {
-      this.internalDiffOnly = next
-    }
-    const labels = this.labels(options)
-    const model = buildComparisonModel(options.columns ?? [], options.rows ?? [], { differencesOnly: next, labels })
-    this.announce(labels.differencesAnnouncement(next, model.visibleRows))
+    const { options, labels } = this
+    const next = !this.differencesOnly
+    if (options.differencesOnly === undefined) this.ownDifferencesOnly = next
+    const { visibleRows } = buildComparisonModel(options.columns ?? [], options.rows ?? [], { differencesOnly: next, labels })
+    this.announceOnce(() => this.differencesOnly === next, labels.differencesAnnouncement(next, visibleRows))
     options.onDifferencesOnlyChange?.(next)
-    this.render(options)
+    this.render()
   }
 
-  private onTableClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-    const actionBtn = target.closest<HTMLButtonElement>('[data-comparison-action]')
-    if (actionBtn) {
-      const key = actionBtn.dataset.comparisonAction
-      const options = this.readOptions()
-      const column = (options.columns ?? []).find(c => c.key === key)
-      if (column && !column.disabled) {
-        options.onColumnAction?.(column.key, column)
-      }
+  private click(event: MouseEvent) {
+    if (eventElement(event, 'data-comparison-diff-toggle')) {
+      this.toggleDifferences()
       return
     }
-    const groupBtn = target.closest<HTMLButtonElement>('[data-comparison-group]')
-    if (groupBtn) {
-      const name = groupBtn.dataset.comparisonGroup
-      if (name) {
-        if (this.collapsedGroups.has(name)) this.collapsedGroups.delete(name)
-        else this.collapsedGroups.add(name)
-        this.render(this.readOptions())
-        const nextBtn = this.bodyHost?.querySelector<HTMLButtonElement>(`[data-comparison-group="${CSS.escape(name)}"]`)
-        nextBtn?.focus()
-      }
+    const group = eventElement(event, 'data-comparison-group')?.dataset.comparisonGroup
+    if (group !== undefined) {
+      if (!this.collapsedGroups.delete(group)) this.collapsedGroups.add(group)
+      this.render()
+      return
+    }
+    const key = eventElement(event, 'data-comparison-action')?.dataset.comparisonAction
+    const column = key === undefined ? undefined : this.options.columns?.find(item => item.key === key)
+    if (column && !column.disabled) this.options.onColumnAction?.(column.key, column)
+  }
+
+  protected override rootAttributes() {
+    return {
+      ...this.rootName(this.options.label, this.labels.table),
+      'data-sticky-header': this.options.stickyHeader ?? true ? 'true' : undefined,
+      'data-differences-only': this.differencesOnly ? 'true' : undefined,
     }
   }
 
-  private render(options: ComparisonTableOptions) {
-    const labels = this.labels(options)
+  protected content(): ViewContent {
+    const { options, labels, differencesOnly } = this
     const columns = options.columns ?? []
-    const rows = options.rows ?? []
-    const diffOnly = this.currentDiffOnly(options)
-    const stickyHeader = options.stickyHeader ?? true
-    const model = buildComparisonModel(columns, rows, { differencesOnly: diffOnly, labels })
+    const model = buildComparisonModel(columns, options.rows ?? [], { differencesOnly, labels })
+    const name = this.name(options.label, labels.table)
+    const empty = !columns.length || !model.totalRows ? labels.empty : model.visibleRows ? undefined : labels.noDifferences
+    return [
+      !options.hideToolbar && columns.length > 0 && view('div', { class: 'comparison-table-toolbar' },
+        view('p', { class: 'comparison-table-summary' }, labels.summary(model.visibleRows, model.totalRows)),
+        columns.length > 1 && view('button', {
+          type: 'button', class: 'comparison-table-diff-toggle', 'aria-pressed': differencesOnly, 'data-comparison-diff-toggle': true,
+        }, labels.differencesOnly)),
+      // Focusable, so a keyboard can scroll a table without controls.
+      view('div', { class: 'comparison-table-wrapper', ...(empty === undefined && { role: 'group', tabindex: 0, ...name }) },
+        empty === undefined
+          ? view('table', { class: 'comparison-table-grid', ...name },
+            view('thead', { class: 'comparison-table-head' }, view('tr', {},
+              view('th', { scope: 'col', class: 'comparison-table-th comparison-table-feature-col', key: 'feature' }, labels.featureColumn),
+              columns.map(column => this.columnHeader(column)))),
+            model.groups.map(group => this.group(group, columns, labels)))
+          : view('p', { class: 'comparison-table-empty' }, empty)),
+      view('p', { class: 'comparison-table-status', role: 'status', 'aria-live': 'polite' }, this.status),
+    ]
+  }
 
-    if (stickyHeader) this.root.dataset.stickyHeader = 'true'
-    else delete this.root.dataset.stickyHeader
-    if (diffOnly) this.root.dataset.differencesOnly = 'true'
-    else delete this.root.dataset.differencesOnly
+  private highlighted(column: ComparisonColumn): boolean {
+    const { highlightedColumn } = this.options
+    return highlightedColumn ? highlightedColumn === column.key : Boolean(column.highlighted)
+  }
 
-    const ariaLabel = options.label ?? this.root.getAttribute('aria-label') ?? labels.table
-    if (!this.root.hasAttribute('aria-labelledby')) {
-      this.root.setAttribute('aria-label', ariaLabel)
-    }
+  private columnHeader(column: ComparisonColumn): ViewElement {
+    return view('th', {
+      key: `column-${column.key}`,
+      scope: 'col',
+      // Without a short form, every cell would be announced with the price, the text, and the button.
+      abbr: column.label,
+      class: 'comparison-table-th',
+      'data-column-key': column.key,
+      'data-highlighted': this.highlighted(column),
+    }, view('div', { class: 'comparison-table-col-header' },
+      view('div', { class: 'comparison-table-col-title-row' },
+        view('span', { class: 'comparison-table-col-title' }, column.label),
+        column.badge && view('span', { class: 'comparison-table-badge' }, column.badge)),
+      column.price && view('span', { class: 'comparison-table-price' }, column.price),
+      column.subtitle && view('span', { class: 'comparison-table-subtitle' }, column.subtitle),
+      column.actionLabel && view('button', {
+        type: 'button', class: 'comparison-table-cta', disabled: Boolean(column.disabled), 'data-comparison-action': column.key,
+      }, column.actionLabel)))
+  }
 
-    if (this.toolbarEl) {
-      this.toolbarEl.hidden = Boolean(options.hideToolbar) || columns.length === 0
-    }
-    if (this.summaryEl) {
-      this.summaryEl.textContent = labels.summary(model.visibleRows, model.totalRows)
-    }
-    if (this.diffButton) {
-      this.diffButton.textContent = labels.differencesOnly
-      this.diffButton.setAttribute('aria-pressed', String(diffOnly))
-      this.diffButton.hidden = columns.length < 2
-    }
+  private group({ name, rows }: ComparisonGroupView, columns: readonly ComparisonColumn[], labels: ComparisonTableLabels): ViewElement {
+    const { collapsibleGroups } = this.options
+    const open = name === undefined || !collapsibleGroups || !this.collapsedGroups.has(name)
+    return view('tbody', { class: 'comparison-table-body', key: name === undefined ? 'rows' : `group-${name}` },
+      name !== undefined && view('tr', { class: 'comparison-table-group-row' },
+        view('th', { scope: 'rowgroup', colspan: columns.length + 1, class: 'comparison-table-group-cell' },
+          collapsibleGroups
+            ? view('button', {
+              type: 'button', class: 'comparison-table-group-toggle', 'aria-expanded': open, 'aria-label': labels.toggleGroup(name, open), 'data-comparison-group': name,
+            }, `${open ? '−' : '+'} ${name}`)
+            : name)),
+      open && rows.map(({ row, cells, differs }) =>
+        view('tr', { key: `row-${row.key}`, class: 'comparison-table-row', 'data-row-key': row.key, 'data-differs': differs },
+          view('th', { scope: 'row', class: 'comparison-table-feature-cell' },
+            view('span', { class: 'comparison-table-feature-name' }, row.label),
+            row.description && view('span', { class: 'comparison-table-feature-desc' }, row.description)),
+          cells.map((cell, index) => this.cell(cell, columns[index]!, labels)))))
+  }
 
-    const bodyHost = this.bodyHost!
-    bodyHost.replaceChildren()
-
-    if (columns.length === 0 || rows.length === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'comparison-table-empty'
-      empty.textContent = labels.empty
-      bodyHost.append(empty)
-      return
-    }
-
-    if (model.visibleRows === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'comparison-table-empty'
-      empty.textContent = labels.noDifferences
-      bodyHost.append(empty)
-      return
-    }
-
-    const table = document.createElement('table')
-    table.className = 'comparison-table-grid'
-    table.setAttribute('aria-label', ariaLabel)
-
-    const thead = document.createElement('thead')
-    thead.className = 'comparison-table-head'
-    const headRow = document.createElement('tr')
-
-    const featureTh = document.createElement('th')
-    featureTh.scope = 'col'
-    featureTh.className = 'comparison-table-th comparison-table-feature-col'
-    featureTh.textContent = labels.featureColumn
-    headRow.append(featureTh)
-
-    for (const column of columns) {
-      const th = document.createElement('th')
-      th.scope = 'col'
-      th.className = 'comparison-table-th'
-      th.dataset.columnKey = column.key
-      const isHighlighted = options.highlightedColumn ? options.highlightedColumn === column.key : Boolean(column.highlighted)
-      if (isHighlighted) th.dataset.highlighted = 'true'
-
-      const headInner = document.createElement('div')
-      headInner.className = 'comparison-table-col-header'
-
-      const titleRow = document.createElement('div')
-      titleRow.className = 'comparison-table-col-title-row'
-      const title = document.createElement('span')
-      title.className = 'comparison-table-col-title'
-      title.textContent = column.label
-      titleRow.append(title)
-
-      if (column.badge) {
-        const badge = document.createElement('span')
-        badge.className = 'comparison-table-badge'
-        badge.textContent = column.badge
-        titleRow.append(badge)
-      }
-      headInner.append(titleRow)
-
-      if (column.price) {
-        const price = document.createElement('span')
-        price.className = 'comparison-table-price'
-        price.textContent = column.price
-        headInner.append(price)
-      }
-
-      if (column.subtitle) {
-        const sub = document.createElement('span')
-        sub.className = 'comparison-table-subtitle'
-        sub.textContent = column.subtitle
-        headInner.append(sub)
-      }
-
-      if (column.actionLabel) {
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'comparison-table-cta'
-        btn.dataset.comparisonAction = column.key
-        btn.disabled = Boolean(column.disabled)
-        btn.textContent = column.actionLabel
-        headInner.append(btn)
-      }
-
-      th.append(headInner)
-      headRow.append(th)
-    }
-
-    thead.append(headRow)
-    table.append(thead)
-
-    const tbody = document.createElement('tbody')
-    tbody.className = 'comparison-table-body'
-
-    for (const group of model.groups) {
-      const isCollapsed = Boolean(group.name && options.collapsibleGroups && this.collapsedGroups.has(group.name))
-      if (group.name) {
-        const groupTr = document.createElement('tr')
-        groupTr.className = 'comparison-table-group-row'
-        const groupTh = document.createElement('th')
-        groupTh.scope = 'colgroup'
-        groupTh.colSpan = columns.length + 1
-        groupTh.className = 'comparison-table-group-cell'
-        if (options.collapsibleGroups) {
-          const btn = document.createElement('button')
-          btn.type = 'button'
-          btn.className = 'comparison-table-group-toggle'
-          btn.dataset.comparisonGroup = group.name
-          btn.setAttribute('aria-expanded', String(!isCollapsed))
-          btn.setAttribute('aria-label', labels.toggleGroup(group.name, !isCollapsed))
-          btn.textContent = `${isCollapsed ? '+' : '−'} ${group.name}`
-          groupTh.append(btn)
-        } else {
-          groupTh.textContent = group.name
-        }
-        groupTr.append(groupTh)
-        tbody.append(groupTr)
-      }
-
-      if (isCollapsed) continue
-
-      for (const item of group.rows) {
-        const tr = document.createElement('tr')
-        tr.className = 'comparison-table-row'
-        tr.dataset.rowKey = item.row.key
-        if (item.differs) tr.dataset.differs = 'true'
-
-        const rowTh = document.createElement('th')
-        rowTh.scope = 'row'
-        rowTh.className = 'comparison-table-feature-cell'
-
-        const nameSpan = document.createElement('span')
-        nameSpan.className = 'comparison-table-feature-name'
-        nameSpan.textContent = item.row.label
-        rowTh.append(nameSpan)
-
-        if (item.row.description) {
-          const descSpan = document.createElement('span')
-          descSpan.className = 'comparison-table-feature-desc'
-          descSpan.textContent = item.row.description
-          rowTh.append(descSpan)
-        }
-        tr.append(rowTh)
-
-        item.cells.forEach((cell, colIndex) => {
-          const column = columns[colIndex]!
-          const td = document.createElement('td')
-          td.className = 'comparison-table-cell'
-          td.dataset.status = cell.status
-          const isHighlighted = options.highlightedColumn ? options.highlightedColumn === column.key : Boolean(column.highlighted)
-          if (isHighlighted) td.dataset.highlighted = 'true'
-
-          const valueWrap = document.createElement('span')
-          valueWrap.className = 'comparison-table-value'
-          if (cell.symbol) {
-            const sym = document.createElement('span')
-            sym.className = 'comparison-table-symbol'
-            sym.setAttribute('aria-hidden', 'true')
-            sym.textContent = cell.symbol
-            valueWrap.append(sym)
-          }
-          const txt = document.createElement('span')
-          txt.textContent = cell.text
-          valueWrap.append(txt)
-          td.append(valueWrap)
-
-          if (cell.note) {
-            const note = document.createElement('span')
-            note.className = 'comparison-table-note'
-            note.textContent = cell.note
-            td.append(note)
-          }
-
-          tr.append(td)
-        })
-
-        tbody.append(tr)
-      }
-    }
-
-    table.append(tbody)
-    bodyHost.append(table)
-
-    if (this.statusEl && this.statusEl.textContent !== this.announcement) {
-      this.statusEl.textContent = this.announcement
-    }
+  private cell(cell: NormalizedComparisonCell, column: ComparisonColumn, labels: ComparisonTableLabels): ViewElement {
+    const missing = cell.text === NO_VALUE
+    const status = statusName(cell.status, labels)
+    return view('td', { key: column.key, class: 'comparison-table-cell', 'data-status': cell.status, 'data-highlighted': this.highlighted(column) },
+      view('span', { class: 'comparison-table-value' },
+        cell.symbol && view('span', { class: 'comparison-table-symbol', 'aria-hidden': 'true' }, cell.symbol),
+        view('span', { class: 'comparison-table-text', 'aria-hidden': missing ? 'true' : undefined }, cell.text),
+        // The symbol is not read, so a cell with its own text also says what the symbol means.
+        (missing || status && status !== cell.text) && view('span', { class: 'comparison-table-sr' }, missing ? labels.notSpecified : `(${status})`)),
+      cell.note && view('span', { class: 'comparison-table-note' }, cell.note))
   }
 }

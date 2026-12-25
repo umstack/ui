@@ -11,12 +11,12 @@ function parseJson<T>(raw: string | null, fallback: T): T {
 
 const AGGREGATORS = new Set<PivotAggregatorName>(['sum', 'count', 'avg', 'min', 'max'])
 
-/** Multidimensional pivot table custom element (`<um-pivot-table>`). */
+/** Multidimensional pivot table custom element (`<um-pivot-table>`). Set `selectable-cells` to offer `um-cell-select`. */
 export class UmPivotTable extends HTMLElement {
   static observedAttributes = [
     'data', 'rows', 'columns', 'value-field', 'aggregator', 'default-aggregator',
     'show-row-totals', 'show-column-totals', 'show-aggregator-control',
-    'virtualized', 'row-height', 'max-height', 'label', 'aria-labelledby',
+    'locale', 'selectable-cells', 'virtualized', 'row-height', 'max-height', 'label', 'aria-labelledby',
   ]
 
   private _data: readonly Record<string, unknown>[] = []
@@ -30,7 +30,6 @@ export class UmPivotTable extends HTMLElement {
   private _customAggregator: PivotAggregatorFn | undefined
   private _formatValue: ((value: number, aggregator: PivotAggregatorName) => string) | undefined
   private _labels: Partial<PivotTableLabels> | undefined
-  private _hasCellSelectListener = false
   private root: HTMLElement | undefined
   private controller: PivotTableController | undefined
 
@@ -56,14 +55,6 @@ export class UmPivotTable extends HTMLElement {
   set formatValue(value: ((value: number, aggregator: PivotAggregatorName) => string) | undefined) { this._formatValue = value; this.patch() }
   get labels(): Partial<PivotTableLabels> | undefined { return this._labels }
   set labels(value: Partial<PivotTableLabels> | undefined) { this._labels = value; this.patch() }
-
-  override addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) {
-    if (type === 'um-cell-select') {
-      this._hasCellSelectListener = true
-      this.patch()
-    }
-    super.addEventListener(type, listener, options)
-  }
 
   connectedCallback() {
     if (!this.root) {
@@ -125,13 +116,15 @@ export class UmPivotTable extends HTMLElement {
       virtualized: this.hasAttribute('virtualized') ? this.getAttribute('virtualized') !== 'false' : undefined,
       rowHeight: this.numberAttr('row-height'),
       maxHeight: this.numberAttr('max-height'),
+      locale: this.getAttribute('locale') || undefined,
+      selectableCells: this.hasAttribute('selectable-cells'),
       formatValue: this._formatValue,
       label: this.getAttribute('label') ?? undefined,
       labels: this._labels,
       onAggregatorChange: aggregator => this.emit('um-aggregator-change', { aggregator }),
       onSortChange: sort => this.emit('um-sort-change', { sort }),
       onExpandedChange: keys => this.emit('um-expanded-change', { keys }),
-      onCellSelect: this._hasCellSelectListener ? cell => this.emit('um-cell-select', cell) : undefined,
+      onCellSelect: cell => this.emit('um-cell-select', cell),
     }
   }
 

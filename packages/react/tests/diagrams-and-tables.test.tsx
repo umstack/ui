@@ -1,14 +1,14 @@
 import { act, StrictMode, type ReactElement } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, it, vi } from 'vitest'
-import { orgChartContract, orgChartSample } from '../../core/test-support/org-chart-contract.js'
-import { flowDiagramContract, flowDiagramSampleNodes, flowDiagramSampleEdges } from '../../core/test-support/flow-diagram-contract.js'
-import { comparisonTableContract, comparisonColumnsSample, comparisonRowsSample } from '../../core/test-support/comparison-table-contract.js'
-import { pivotTableContract, pivotSampleData } from '../../core/test-support/pivot-table-contract.js'
-import { commentThreadContract, commentThreadSample } from '../../core/test-support/comment-thread-contract.js'
-import { activityFeedContract, activityFeedSample } from '../../core/test-support/activity-feed-contract.js'
-import { seatMapContract, seatMapSample } from '../../core/test-support/seat-map-contract.js'
+import { orgChartContract } from '../../core/test-support/org-chart-contract.js'
+import { flowDiagramContract } from '../../core/test-support/flow-diagram-contract.js'
+import { comparisonTableContract } from '../../core/test-support/comparison-table-contract.js'
+import { pivotTableContract } from '../../core/test-support/pivot-table-contract.js'
+import { commentThreadContract } from '../../core/test-support/comment-thread-contract.js'
+import { activityFeedContract } from '../../core/test-support/activity-feed-contract.js'
+import { seatMapContract } from '../../core/test-support/seat-map-contract.js'
+import { serverPage, serverViewContract } from '../../core/test-support/server-view-contract.js'
 import { OrgChart } from '../src/org-chart.js'
 import { FlowDiagram } from '../src/flow-diagram.js'
 import { ComparisonTable } from '../src/comparison-table.js'
@@ -48,32 +48,22 @@ commentThreadContract('React', makeMount(props => <CommentThread {...props} />))
 activityFeedContract('React', makeMount(props => <ActivityFeed {...props} />))
 seatMapContract('React', makeMount(props => <SeatMap {...props} />))
 
-afterEach(() => document.body.replaceChildren())
-
-it('server-renders and hydrates all seven diagrams-and-tables components without mismatch', async () => {
-  const tree = (
-    <div>
-      <OrgChart items={orgChartSample} label="Org" />
-      <FlowDiagram nodes={flowDiagramSampleNodes} edges={flowDiagramSampleEdges} label="Flow" />
-      <ComparisonTable columns={comparisonColumnsSample} rows={comparisonRowsSample} label="Plans" />
-      <PivotTable data={pivotSampleData} rows={['faculty']} columns={['term']} valueField="enrolled" label="Pivot" />
-      <CommentThread comments={commentThreadSample} label="Comments" />
-      <ActivityFeed items={activityFeedSample} label="Activity" />
-      <SeatMap items={seatMapSample} label="Seats" />
-    </div>
-  )
-  const container = document.createElement('div')
-  container.innerHTML = renderToString(tree)
-  document.body.append(container)
-  expect(container.querySelectorAll('section')).toHaveLength(7)
-
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-  let root!: ReturnType<typeof hydrateRoot>
-  await runAct(async () => { root = hydrateRoot(container, tree) })
-  expect(error).not.toHaveBeenCalled()
-  expect(container.querySelector('[role="tree"]')).not.toBeNull()
-  expect(container.querySelector('table.pivot-table-grid')).not.toBeNull()
-  expect(container.querySelector('.seat-map-item')).not.toBeNull()
-  error.mockRestore()
-  await runAct(async () => { root.unmount() })
+const page = () => (
+  <main>
+    <OrgChart {...serverPage.orgChart} />
+    <FlowDiagram {...serverPage.flowDiagram} />
+    <ComparisonTable {...serverPage.comparisonTable} />
+    <PivotTable {...serverPage.pivotTable} />
+    <CommentThread {...serverPage.commentThread} />
+    <ActivityFeed {...serverPage.activityFeed} />
+    <SeatMap {...serverPage.seatMap} />
+  </main>
+)
+serverViewContract('React', {
+  render: () => renderToString(page()),
+  async hydrate(container) {
+    let root!: ReturnType<typeof hydrateRoot>
+    await runAct(async () => { root = hydrateRoot(container, page()) })
+    return { destroy: () => runAct(async () => { root.unmount() }) }
+  },
 })

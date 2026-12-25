@@ -9,17 +9,16 @@ function parseJson<T>(raw: string | null, fallback: T): T {
   try { return JSON.parse(raw) as T } catch { return fallback }
 }
 
-/** Threaded comments with replies and resolved state (`<um-comment-thread>`). */
+/** Threaded comments with replies and resolved state (`<um-comment-thread>`). Set `allow-delete` to offer `um-delete`. */
 export class UmCommentThread extends HTMLElement {
   static observedAttributes = [
     'comments', 'label', 'aria-labelledby', 'resolved', 'default-resolved',
-    'allow-comment-resolve', 'allow-new-comment', 'collapse-when-resolved', 'read-only', 'disabled',
+    'allow-comment-resolve', 'allow-new-comment', 'allow-delete', 'collapse-when-resolved', 'read-only', 'disabled',
   ]
 
   private _comments: readonly CommentItem[] = []
   private _resolved: boolean | undefined
   private _labels: Partial<CommentThreadLabels> | undefined
-  private _hasDeleteListener = false
   private root: HTMLElement | undefined
   private controller: CommentThreadController | undefined
 
@@ -29,14 +28,6 @@ export class UmCommentThread extends HTMLElement {
   set resolved(value: boolean | undefined) { this._resolved = value; this.patch() }
   get labels(): Partial<CommentThreadLabels> | undefined { return this._labels }
   set labels(value: Partial<CommentThreadLabels> | undefined) { this._labels = value; this.patch() }
-
-  override addEventListener(type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) {
-    if (type === 'um-delete') {
-      this._hasDeleteListener = true
-      this.patch()
-    }
-    super.addEventListener(type, listener, options)
-  }
 
   connectedCallback() {
     if (!this.root) {
@@ -77,13 +68,14 @@ export class UmCommentThread extends HTMLElement {
       defaultResolved: this.hasAttribute('default-resolved'),
       allowCommentResolve: this.hasAttribute('allow-comment-resolve'),
       allowNewComment: this.boolAttr('allow-new-comment', true),
+      allowDelete: this.hasAttribute('allow-delete'),
       collapseWhenResolved: this.boolAttr('collapse-when-resolved', true),
       readOnly: this.hasAttribute('read-only'),
       disabled: this.hasAttribute('disabled'),
       labels: this._labels,
       onReply: detail => this.emit('um-reply', detail),
       onResolveChange: detail => this.emit('um-resolve-change', detail),
-      onDelete: this._hasDeleteListener ? commentId => this.emit('um-delete', { commentId }) : undefined,
+      onDelete: commentId => this.emit('um-delete', { commentId }),
     }
   }
 

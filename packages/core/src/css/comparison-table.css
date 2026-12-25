@@ -67,6 +67,16 @@
     overscroll-behavior-x: contain;
   }
 
+  /* A header can only stick inside an area that scrolls, and this one also scrolls sideways. */
+  .comparison-table[data-sticky-header="true"] .comparison-table-wrapper {
+    max-block-size: var(--comparison-table-max-height, min(40rem, 80vh));
+  }
+
+  /* The frame clips an outline outside of it. */
+  .comparison-table .comparison-table-wrapper:focus-visible {
+    outline-offset: -2px;
+  }
+
   .comparison-table-grid {
     inline-size: 100%;
     border-collapse: separate;
@@ -99,7 +109,8 @@
     z-index: 2;
   }
 
-  .comparison-table-feature-col {
+  /* Above the other headers, which slide under it. */
+  .comparison-table .comparison-table-th.comparison-table-feature-col {
     position: sticky;
     inset-inline-start: 0;
     z-index: 3;
@@ -258,6 +269,7 @@
   }
 
   .comparison-table-value {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -276,6 +288,7 @@
     color: var(--um-default-500);
   }
 
+  .comparison-table-sr,
   .comparison-table-status {
     position: absolute;
     inline-size: 1px;

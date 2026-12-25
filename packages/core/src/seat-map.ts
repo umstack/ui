@@ -1,4 +1,8 @@
 import { inlineArrowStep } from './direction.js'
+import { connectFieldLifecycle } from './field-lifecycle.js'
+import { view } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ViewController } from './view-controller.js'
 
 export type SeatStatus = 'available' | 'occupied' | 'reserved' | 'disabled'
 export type SeatMapMode = 'seats' | 'floor-plan'
@@ -21,6 +25,7 @@ export interface SeatMapItem {
   category?: string
   price?: string
   accessible?: boolean
+  /** More about the place. Part of its name and tooltip. */
   description?: string
 }
 
@@ -54,6 +59,10 @@ export interface SeatMapLabels {
   deselectedAnnouncement: (label: string, count: number) => string
   limitReachedAnnouncement: (max: number) => string
   zoomAnnouncement: (percent: number) => string
+  /** Announced when a chosen place is no longer available. */
+  removedAnnouncement: (label: string, count: number) => string
+  /** Shown when a `required` map is submitted without a choice. */
+  required: string
 }
 
 export interface SeatMapOptions {
@@ -74,6 +83,7 @@ export interface SeatMapOptions {
   showLegend?: boolean
   showZoom?: boolean
   labels?: Partial<SeatMapLabels>
+  /** Also called when a chosen place stops being available, with the choice that is left. */
   onSelectionChange?: (ids: string[], items: SeatMapItem[]) => void
   onItemAction?: (item: SeatMapItem) => void
 }
@@ -110,13 +120,22 @@ const defaultLabels: SeatMapLabels = {
     item.category,
     item.price,
     accessibleText || undefined,
+    item.description,
     statusText,
   ].filter(Boolean).join(', '),
   selectedAnnouncement: (label, count, max) => `${label} selected. ${max !== undefined ? `${count} of ${max} selected.` : `${count} selected.`}`,
   deselectedAnnouncement: (label, count) => `${label} deselected. ${count} selected.`,
   limitReachedAnnouncement: max => `Maximum of ${max} selections reached.`,
   zoomAnnouncement: percent => `Zoom ${percent}%`,
+  removedAnnouncement: (label, count) => `${label} is no longer available and was removed. ${count} selected.`,
+  required: 'Choose at least one place.',
 }
+
+/** A state this version does not know must not be sold, so it counts as unavailable. */
+const statusOf = ({ status = 'available' }: SeatMapItem): SeatStatus => status in STATUS_MARK ? status : 'disabled'
+
+/** Marks tell the states apart without color. */
+const STATUS_MARK: Record<SeatStatus, string> = { available: '', occupied: '×', reserved: '◐', disabled: '⊘' }
 
 /** Build O(N) lookup & coordinate bounds for seats or floor-plan spaces. */
 export function indexSeatMap(items: readonly SeatMapItem[], zones: readonly SeatMapZone[] = []): SeatMapIndex {
@@ -129,12 +148,11 @@ export function indexSeatMap(items: readonly SeatMapItem[], zones: readonly Seat
   let maxY = -Infinity
 
   for (const item of items) {
-    if (!item || typeof item.id !== 'string' || !item.id || map.has(item.id)) continue
+    if (!item || !item.id || map.has(item.id)) continue
     if (!Number.isFinite(item.x) || !Number.isFinite(item.y)) continue
     map.set(item.id, item)
     list.push(item)
-    const status: SeatStatus = item.status ?? 'available'
-    counts[status]++
+    counts[statusOf(item)]++
     const w = Math.max(1, item.width ?? 1)
     const h = Math.max(1, item.height ?? 1)
     if (item.x < minX) minX = item.x
@@ -218,513 +236,299 @@ const MIN_ZOOM = 60
 const MAX_ZOOM = 200
 const ZOOM_STEP = 20
 
-/** Framework-independent controller rendering an accessible interactive seat map and 2D floor plan with native form participation. */
-export class SeatMapController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => SeatMapOptions
-  private connected = false
-  private abort: AbortController | undefined
-  private index: SeatMapIndex = indexSeatMap([], [])
-  private lastItems: readonly SeatMapItem[] | undefined
-  private lastZones: readonly SeatMapZone[] | undefined
-  private internalSelected: string[] | undefined
-  private initialDefaults: string[] = []
-  private activeId: string | undefined
+/** Renders and manages a seat map or floor plan with native form values, inside the element of an adapter. */
+export class SeatMapController extends ViewController<SeatMapOptions> {
+  private index: SeatMapIndex = indexSeatMap([])
+  private items: readonly SeatMapItem[] | undefined
+  private zones: readonly SeatMapZone[] | undefined
+  private ownSelected: readonly string[] | undefined
+  private active: string | undefined
+  private activePosition = 0
+  /** Chosen places that stopped being available and that the owner was told about. */
+  private readonly reported = new Set<string>()
   private zoom = 100
-  private announcement = ''
+  private limitReached = false
+  private missing = false
 
-  private toolbarEl: HTMLDivElement | undefined
-  private countEl: HTMLSpanElement | undefined
-  private clearBtn: HTMLButtonElement | undefined
-  private legendEl: HTMLUListElement | undefined
-  private stageEl: HTMLDivElement | undefined
-  private errorEl: HTMLParagraphElement | undefined
-  private formInputsEl: HTMLDivElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
-  private itemButtons = new Map<string, HTMLButtonElement>()
+  private get labels(): SeatMapLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get mode(): SeatMapSelectionMode { return this.options.selectionMode ?? 'multiple' }
+  private get interactive(): boolean { return !this.options.disabled && !this.options.readOnly }
 
-  constructor(root: HTMLElement, readOptions: () => SeatMapOptions) {
-    this.root = root
-    this.readOptions = readOptions
+  private isTaken(id: string): boolean {
+    const item = this.index.map.get(id)
+    return item !== undefined && statusOf(item) !== 'available'
+  }
+  private get wanted(): string[] { return [...new Set(this.options.selectedIds ?? this.ownSelected)] }
+  /** The choice without places that are no longer available. Ids without an item stay, because items may load later. */
+  private get selected(): string[] { return this.wanted.filter(id => !this.isTaken(id)) }
+
+  protected listen(root: HTMLElement, signal: AbortSignal) {
+    root.addEventListener('click', event => this.click(event), { signal })
+    root.addEventListener('keydown', event => this.keydown(event), { signal })
+    // The browser focuses the hidden field that carries the error. The map is what the person can use.
+    root.addEventListener('focusin', event => {
+      if (event.target instanceof HTMLElement && event.target.classList.contains('seat-map-validity')) this.fallbackFocus()?.focus()
+    }, { signal })
+    connectFieldLifecycle(root, signal, {
+      leave: () => {},
+      noValidateChange: () => {},
+      invalid: () => {
+        this.missing = true
+        this.render()
+      },
+      reset: () => {
+        this.missing = false
+        this.limitReached = false
+        if (this.options.selectedIds === undefined) this.ownSelected = [...this.options.defaultSelectedIds ?? []]
+        this.render()
+      },
+    })
   }
 
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    this.abort = new AbortController()
-    const options = this.readOptions()
-    this.initialDefaults = [...(options.defaultSelectedIds ?? [])]
-    if (this.internalSelected === undefined) {
-      this.internalSelected = [...this.initialDefaults]
+  /** The owner may have changed the places in place. */
+  override sync(): void {
+    this.items = undefined
+    super.sync()
+  }
+
+  protected override prepare() {
+    const { items, zones, defaultSelectedIds } = this.options
+    if (items !== this.items || zones !== this.zones) {
+      this.items = items
+      this.zones = zones
+      this.index = indexSeatMap(items ?? [], zones ?? [])
     }
-    this.buildShell()
-    this.bindFormReset()
-    this.sync()
+    this.ownSelected ??= [...defaultSelectedIds ?? []]
+    this.dropTaken()
+    if (this.selected.length) this.missing = false
+    const { list, map } = this.index
+    if (this.active === undefined || !map.has(this.active)) this.active = list[Math.min(this.activePosition, list.length - 1)]?.id
+    this.activePosition = Math.max(0, list.findIndex(item => item.id === this.active))
   }
 
-  disconnect() {
-    if (!this.connected) return
-    this.connected = false
-    this.abort?.abort()
-    this.abort = undefined
-    this.itemButtons.clear()
+  /** Someone else took a chosen place. It leaves the form at once, and the owner hears about it once. */
+  private dropTaken() {
+    const { wanted } = this
+    const taken = wanted.filter(id => this.isTaken(id))
+    for (const id of this.reported) if (!taken.includes(id)) this.reported.delete(id)
+    if (!this.root || !taken.length) return
+    const { selected } = this
+    if (this.options.selectedIds === undefined) this.ownSelected = selected
+    const news = taken.filter(id => !this.reported.has(id))
+    if (!news.length) return
+    for (const id of news) this.reported.add(id)
+    this.announce(this.labels.removedAnnouncement(news.map(id => this.index.map.get(id)!.label).join(', '), selected.length))
+    // The owner may be rendering right now.
+    queueMicrotask(() => this.options.onSelectionChange?.(selected, this.itemsOf(selected)))
   }
 
-  sync() {
-    if (!this.connected) return
-    const options = this.readOptions()
-    if (options.items !== this.lastItems || options.zones !== this.lastZones) {
-      this.lastItems = options.items
-      this.lastZones = options.zones
-      this.index = indexSeatMap(options.items ?? [], options.zones ?? [])
-    }
-    this.render(options)
+  private itemsOf(ids: readonly string[]): SeatMapItem[] {
+    return ids.map(id => this.index.map.get(id)).filter(item => item !== undefined)
   }
 
-  private labels(options: SeatMapOptions): SeatMapLabels {
-    return options.labels ? { ...defaultLabels, ...options.labels } : defaultLabels
+  protected override fallbackFocus(): HTMLElement | null {
+    return this.active === undefined ? null : this.find('data-seat-id', this.active)
   }
 
-  private currentSelected(options: SeatMapOptions): string[] {
-    if (options.selectedIds !== undefined) return [...options.selectedIds]
-    return [...(this.internalSelected ?? [])]
-  }
-
-  private bindFormReset() {
-    const form = this.root.closest('form')
-    if (!form) return
-    form.addEventListener('reset', event => {
-      queueMicrotask(() => {
-        if (event.defaultPrevented || !this.connected) return
-        const options = this.readOptions()
-        if (options.selectedIds === undefined) {
-          this.internalSelected = [...this.initialDefaults]
-          this.syncFormInputs(options, this.internalSelected)
-          this.render(options)
-        }
-      })
-    }, { signal: this.abort!.signal })
-  }
-
-  private buildShell() {
-    const signal = this.abort!.signal
-    this.root.replaceChildren()
-
-    const toolbar = document.createElement('div')
-    toolbar.className = 'seat-map-toolbar'
-
-    const count = document.createElement('span')
-    count.className = 'seat-map-selection-count'
-
-    const controls = document.createElement('div')
-    controls.className = 'seat-map-controls'
-
-    const zoomOut = document.createElement('button')
-    zoomOut.type = 'button'
-    zoomOut.className = 'seat-map-tool'
-    zoomOut.dataset.seatZoom = 'out'
-    zoomOut.textContent = '−'
-
-    const zoomReset = document.createElement('button')
-    zoomReset.type = 'button'
-    zoomReset.className = 'seat-map-tool seat-map-zoom-label'
-    zoomReset.dataset.seatZoom = 'reset'
-    zoomReset.textContent = '100%'
-
-    const zoomIn = document.createElement('button')
-    zoomIn.type = 'button'
-    zoomIn.className = 'seat-map-tool'
-    zoomIn.dataset.seatZoom = 'in'
-    zoomIn.textContent = '+'
-
-    const clearBtn = document.createElement('button')
-    clearBtn.type = 'button'
-    clearBtn.className = 'seat-map-tool'
-    clearBtn.dataset.seatClear = 'true'
-
-    controls.append(zoomOut, zoomReset, zoomIn, clearBtn)
-    toolbar.append(count, controls)
-    toolbar.addEventListener('click', event => this.onToolbarClick(event), { signal })
-
-    const legend = document.createElement('ul')
-    legend.className = 'seat-map-legend'
-    legend.setAttribute('role', 'list')
-
-    const stage = document.createElement('div')
-    stage.className = 'seat-map-stage'
-    stage.addEventListener('click', event => this.onStageClick(event), { signal })
-    stage.addEventListener('keydown', event => this.onStageKeyDown(event), { signal })
-
-    const error = document.createElement('p')
-    error.className = 'seat-map-error'
-    error.setAttribute('role', 'alert')
-
-    const formInputs = document.createElement('div')
-    formInputs.className = 'seat-map-form-inputs'
-    formInputs.hidden = true
-
-    const status = document.createElement('p')
-    status.className = 'seat-map-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.toolbarEl = toolbar
-    this.countEl = count
-    this.clearBtn = clearBtn
-    this.legendEl = legend
-    this.stageEl = stage
-    this.errorEl = error
-    this.formInputsEl = formInputs
-    this.statusEl = status
-    this.root.append(toolbar, legend, stage, error, formInputs, status)
-  }
-
-  private announce(message: string) {
-    this.announcement = message
-    if (this.statusEl) this.statusEl.textContent = message
+  protected override render() {
+    super.render()
+    // The browser shows this text, so it has to be in the language of the page.
+    this.root?.querySelector<HTMLInputElement>('.seat-map-validity')?.setCustomValidity(this.selected.length ? '' : this.labels.required)
   }
 
   private setZoom(next: number) {
-    const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next))
-    if (clamped === this.zoom) return
-    this.zoom = clamped
-    const options = this.readOptions()
-    this.announce(this.labels(options).zoomAnnouncement(this.zoom))
-    this.render(options)
+    const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next))
+    if (zoom === this.zoom) return
+    this.zoom = zoom
+    this.announce(this.labels.zoomAnnouncement(zoom))
+    this.render()
   }
 
-  private onToolbarClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-    const zoomBtn = target.closest<HTMLButtonElement>('[data-seat-zoom]')
-    if (zoomBtn) {
-      const action = zoomBtn.dataset.seatZoom
-      if (action === 'in') this.setZoom(this.zoom + ZOOM_STEP)
-      else if (action === 'out') this.setZoom(this.zoom - ZOOM_STEP)
-      else this.setZoom(100)
-      return
-    }
-    if (target.closest('[data-seat-clear]')) {
-      const options = this.readOptions()
-      if (options.disabled || options.readOnly) return
-      if (options.selectedIds === undefined) this.internalSelected = []
-      this.syncFormInputs(options, [])
-      options.onSelectionChange?.([], [])
-      this.render(options)
-    }
+  private select(ids: string[], message: string) {
+    const { options } = this
+    const wanted = ids.join('\u001f')
+    if (options.selectedIds === undefined) this.ownSelected = ids
+    this.limitReached = false
+    this.announceOnce(() => this.selected.join('\u001f') === wanted, message)
+    // The form has the new value before the owner hears about it, because the owner may submit at once.
+    this.render()
+    options.onSelectionChange?.(ids, this.itemsOf(ids))
+    this.render()
   }
 
-  private toggleItem(id: string) {
-    const options = this.readOptions()
-    const mode = options.selectionMode ?? 'multiple'
+  private press(id: string) {
+    const { options, labels, mode, selected } = this
     const item = this.index.map.get(id)
-    if (!item || options.disabled || options.readOnly) return
-    const status: SeatStatus = item.status ?? 'available'
-    if (status !== 'available') return
-
+    if (!item || !this.interactive || this.isTaken(id)) return
     options.onItemAction?.(item)
     if (mode === 'none') return
-
-    const labels = this.labels(options)
-    const current = this.currentSelected(options)
-    const set = new Set(current)
-    let next: string[]
-
-    if (set.has(id)) {
-      set.delete(id)
-      next = [...set]
-      this.announce(labels.deselectedAnnouncement(item.label, next.length))
-    } else if (mode === 'single') {
-      next = [id]
-      this.announce(labels.selectedAnnouncement(item.label, 1, 1))
-    } else {
-      if (options.maxSelected !== undefined && set.size >= options.maxSelected) {
-        this.announce(labels.limitReachedAnnouncement(options.maxSelected))
-        return
-      }
-      set.add(id)
-      next = [...set]
-      this.announce(labels.selectedAnnouncement(item.label, next.length, options.maxSelected))
-    }
-
-    if (options.selectedIds === undefined) {
-      this.internalSelected = next
-    }
-    this.syncFormInputs(options, options.selectedIds === undefined ? next : current)
-    const selectedItems = next.map(key => this.index.map.get(key)).filter((v): v is SeatMapItem => Boolean(v))
-    options.onSelectionChange?.(next, selectedItems)
-    this.render(options)
-    this.focusId(id)
+    if (selected.includes(id)) {
+      const next = selected.filter(other => other !== id)
+      this.select(next, labels.deselectedAnnouncement(item.label, next.length))
+    } else if (mode === 'single') this.select([id], labels.selectedAnnouncement(item.label, 1, 1))
+    else if (options.maxSelected !== undefined && selected.length >= options.maxSelected) {
+      this.limitReached = true
+      this.announce(labels.limitReachedAnnouncement(options.maxSelected))
+      this.render()
+    } else this.select([...selected, id], labels.selectedAnnouncement(item.label, selected.length + 1, options.maxSelected))
   }
 
-  private onStageClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    const btn = target?.closest<HTMLButtonElement>('[data-seat-id]')
-    if (!btn) return
-    const id = btn.dataset.seatId
-    if (!id) return
-    this.activeId = id
-    this.toggleItem(id)
-  }
-
-  private onStageKeyDown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null
-    const btn = target?.closest<HTMLButtonElement>('[data-seat-id]')
-    if (!btn) return
-    const id = btn.dataset.seatId
-    if (!id) return
-
-    const inlineStep = inlineArrowStep(event.key, this.root)
-    let direction: 'up' | 'down' | 'left' | 'right' | undefined
-    if (event.key === 'ArrowUp') direction = 'up'
-    else if (event.key === 'ArrowDown') direction = 'down'
-    else if (inlineStep === 1) direction = 'right'
-    else if (inlineStep === -1) direction = 'left'
-
-    if (direction) {
-      event.preventDefault()
-      const next = findNearestSeat(this.index.list, id, direction)
-      if (next) this.moveFocus(next.id)
+  private click(event: MouseEvent) {
+    const zoom = eventElement(event, 'data-seat-zoom')?.dataset.seatZoom
+    if (zoom !== undefined) {
+      this.setZoom(zoom === 'reset' ? 100 : this.zoom + (zoom === 'in' ? ZOOM_STEP : -ZOOM_STEP))
       return
     }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      const first = this.index.list[0]
-      if (first) this.moveFocus(first.id)
+    if (eventElement(event, 'data-seat-clear')) {
+      if (this.interactive) this.select([], this.labels.selectionCount(0, this.options.maxSelected))
       return
     }
-    if (event.key === 'End') {
-      event.preventDefault()
-      const last = this.index.list[this.index.list.length - 1]
-      if (last) this.moveFocus(last.id)
-      return
-    }
-    if (event.key === '+' || event.key === '=') {
-      event.preventDefault()
-      this.setZoom(this.zoom + ZOOM_STEP)
-      return
-    }
-    if (event.key === '-') {
-      event.preventDefault()
-      this.setZoom(this.zoom - ZOOM_STEP)
-      return
-    }
-    if (event.key === '0') {
-      event.preventDefault()
-      this.setZoom(100)
+    const id = eventElement(event, 'data-seat-id')?.dataset.seatId
+    if (id === undefined) return
+    this.focus(id)
+    this.press(id)
+  }
+
+  private focus(id: string | undefined) {
+    if (id === undefined) return
+    this.active = id
+    this.render()
+    this.find('data-seat-id', id)?.focus()
+  }
+
+  private keydown(event: KeyboardEvent) {
+    const id = eventElement(event, 'data-seat-id')?.dataset.seatId
+    // Ctrl or Cmd with plus, minus, and zero zooms the page.
+    if (id === undefined || !isPlainKey(event)) return
+    const { list } = this.index
+    const inline = inlineArrowStep(event.key, this.root!)
+    const direction = event.key === 'ArrowUp' ? 'up' : event.key === 'ArrowDown' ? 'down' : inline === 1 ? 'right' : inline === -1 ? 'left' : undefined
+    if (direction) this.focus(findNearestSeat(list, id, direction)?.id)
+    else if (event.key === 'Home') this.focus(list[0]?.id)
+    else if (event.key === 'End') this.focus(list.at(-1)?.id)
+    else if (event.key === '+' || event.key === '=') this.setZoom(this.zoom + ZOOM_STEP)
+    else if (event.key === '-') this.setZoom(this.zoom - ZOOM_STEP)
+    else if (event.key === '0') this.setZoom(100)
+    else return
+    event.preventDefault()
+  }
+
+  private get error(): string | undefined { return this.options.errorMessage || (this.missing ? this.labels.required : undefined) }
+
+  protected override rootAttributes() {
+    const { options } = this
+    return {
+      ...this.rootName(options.label, this.labels.map),
+      'aria-invalid': this.error ? 'true' : undefined,
+      'data-mode': options.mode ?? 'seats',
+      'data-disabled': options.disabled ? 'true' : undefined,
+      'data-read-only': options.readOnly ? 'true' : undefined,
     }
   }
 
-  private moveFocus(id: string) {
-    this.activeId = id
-    for (const [key, button] of this.itemButtons) {
-      button.tabIndex = key === id ? 0 : -1
-    }
-    this.focusId(id)
+  protected content(): ViewContent {
+    const { options, labels, selected, index, error, mode, zoom, interactive } = this
+    const errorId = this.idPrefix && `${this.idPrefix}-error`
+    const tool = (action: string, name: string, text: string, atLimit = false) => view('button', {
+      key: action,
+      type: 'button',
+      class: action === 'reset' ? 'seat-map-tool seat-map-zoom-label' : 'seat-map-tool',
+      'aria-label': name,
+      // Not `disabled`, because the button that reaches the limit has focus.
+      'aria-disabled': atLimit ? 'true' : undefined,
+      'data-seat-zoom': action,
+    }, text)
+    return [
+      view('div', { class: 'seat-map-toolbar' },
+        mode !== 'none' && view('span', { class: 'seat-map-selection-count' }, labels.selectionCount(selected.length, options.maxSelected)),
+        this.limitReached && options.maxSelected !== undefined
+          // The live region says the same.
+          && view('span', { class: 'seat-map-limit', 'aria-hidden': 'true' }, labels.limitReachedAnnouncement(options.maxSelected)),
+        view('div', { class: 'seat-map-controls' },
+          (options.showZoom ?? true) && [
+            tool('out', labels.zoomOut, '−', zoom <= MIN_ZOOM),
+            tool('reset', labels.zoomReset, `${zoom}%`),
+            tool('in', labels.zoomIn, '+', zoom >= MAX_ZOOM),
+          ],
+          interactive && mode !== 'none' && selected.length > 0
+            && view('button', { key: 'clear', type: 'button', class: 'seat-map-tool', 'data-seat-clear': true }, labels.clearSelection))),
+      (options.showLegend ?? true) && index.list.length > 0 && this.legend(labels),
+      view('div', { class: 'seat-map-stage' }, index.list.length
+        ? this.canvas(labels, new Set(selected), error ? errorId : undefined)
+        : view('p', { class: 'seat-map-empty' }, labels.empty)),
+      view('p', { class: 'seat-map-error', id: errorId, role: 'alert' }, error),
+      options.required && interactive && mode !== 'none' && view('input', {
+        class: 'seat-map-validity', type: 'text', required: true, tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', value: selected.join(','),
+      }),
+      view('div', { class: 'seat-map-form-inputs', hidden: true },
+        Boolean(options.name) && !options.disabled && selected.map(id => view('input', { key: id, type: 'hidden', name: options.name, value: id }))),
+      view('p', { class: 'seat-map-status', role: 'status', 'aria-live': 'polite' }, this.status),
+    ]
   }
 
-  private focusId(id: string) {
-    const btn = this.itemButtons.get(id)
-    if (btn && document.activeElement !== btn) btn.focus()
+  private legend(labels: SeatMapLabels): ViewElement {
+    const { list, counts } = this.index
+    const entry = (kind: string, symbol: string, text: string) => view('li', { key: kind, class: 'seat-map-legend-item' },
+      view('span', { class: 'seat-map-legend-swatch', 'data-status': kind, 'aria-hidden': 'true' }, symbol), view('span', {}, text))
+    return view('ul', { class: 'seat-map-legend', role: 'list' },
+      entry('available', '○', labels.available),
+      this.mode !== 'none' && entry('selected', '✓', labels.selected),
+      entry('occupied', STATUS_MARK.occupied, labels.occupied),
+      entry('reserved', STATUS_MARK.reserved, labels.reserved),
+      counts.disabled > 0 && entry('disabled', STATUS_MARK.disabled, labels.disabled),
+      list.some(item => item.accessible) && entry('accessible', '♿', labels.accessible))
   }
 
-  private syncFormInputs(options: SeatMapOptions, selected: readonly string[]) {
-    const container = this.formInputsEl
-    if (!container) return
-    container.replaceChildren()
-    if (!options.name || options.disabled) return
-    for (const value of selected) {
-      const input = document.createElement('input')
-      input.type = 'hidden'
-      input.name = options.name
-      input.value = value
-      container.append(input)
-    }
-  }
-
-  private render(options: SeatMapOptions) {
-    const labels = this.labels(options)
-    const mode: SeatMapMode = options.mode ?? 'seats'
-    const selected = this.currentSelected(options)
-    const selectedSet = new Set(selected)
-    const showLegend = options.showLegend ?? true
-    const showZoom = options.showZoom ?? true
-
-    this.root.dataset.mode = mode
-    if (options.disabled) this.root.dataset.disabled = 'true'
-    else delete this.root.dataset.disabled
-    if (options.readOnly) this.root.dataset.readOnly = 'true'
-    else delete this.root.dataset.readOnly
-    if (options.errorMessage) this.root.setAttribute('aria-invalid', 'true')
-    else this.root.removeAttribute('aria-invalid')
-
-    const ariaLabel = options.label ?? this.root.getAttribute('aria-label') ?? labels.map
-    if (!this.root.hasAttribute('aria-labelledby')) {
-      this.root.setAttribute('aria-label', ariaLabel)
-    }
-
-    this.syncFormInputs(options, selected)
-
-    if (this.countEl) {
-      this.countEl.textContent = labels.selectionCount(selected.length, options.maxSelected)
-    }
-    if (this.toolbarEl) {
-      const zoomBtns = this.toolbarEl.querySelectorAll<HTMLButtonElement>('[data-seat-zoom]')
-      zoomBtns.forEach(btn => {
-        btn.hidden = !showZoom
-        if (btn.dataset.seatZoom === 'in') {
-          btn.setAttribute('aria-label', labels.zoomIn)
-          btn.disabled = this.zoom >= MAX_ZOOM
-        } else if (btn.dataset.seatZoom === 'out') {
-          btn.setAttribute('aria-label', labels.zoomOut)
-          btn.disabled = this.zoom <= MIN_ZOOM
-        } else {
-          btn.setAttribute('aria-label', labels.zoomReset)
-          btn.textContent = `${this.zoom}%`
-        }
-      })
-    }
-    if (this.clearBtn) {
-      this.clearBtn.textContent = labels.clearSelection
-      this.clearBtn.hidden = selected.length === 0 || Boolean(options.disabled || options.readOnly)
-    }
-
-    const legendEl = this.legendEl!
-    legendEl.replaceChildren()
-    legendEl.hidden = !showLegend || this.index.list.length === 0
-    if (!legendEl.hidden) {
-      const entries: [string, string, string][] = [
-        ['available', '○', labels.available],
-        ['selected', '✓', labels.selected],
-        ['occupied', '×', labels.occupied],
-        ['reserved', '◐', labels.reserved],
-      ]
-      if (this.index.list.some(item => item.accessible)) {
-        entries.push(['accessible', '♿', labels.accessible])
-      }
-      for (const [kind, symbol, text] of entries) {
-        const li = document.createElement('li')
-        li.className = 'seat-map-legend-item'
-        const swatch = document.createElement('span')
-        swatch.className = 'seat-map-legend-swatch'
-        swatch.dataset.status = kind
-        swatch.setAttribute('aria-hidden', 'true')
-        swatch.textContent = symbol
-        const labelSpan = document.createElement('span')
-        labelSpan.textContent = text
-        li.append(swatch, labelSpan)
-        legendEl.append(li)
-      }
-    }
-
-    const stageEl = this.stageEl!
-    const focusedId = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>('[data-seat-id]')?.dataset.seatId
-    this.itemButtons.clear()
-    stageEl.replaceChildren()
-
-    if (this.index.list.length === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'seat-map-empty'
-      empty.textContent = labels.empty
-      stageEl.append(empty)
-    } else {
-      if (!this.activeId || !this.index.map.has(this.activeId)) {
-        this.activeId = this.index.list[0]?.id
-      }
-
-      const viewport = document.createElement('div')
-      viewport.className = 'seat-map-viewport'
-      viewport.setAttribute('role', 'group')
-      viewport.setAttribute('aria-label', ariaLabel)
-
-      if (options.stageLabel) {
-        const front = document.createElement('div')
-        front.className = 'seat-map-front'
-        front.textContent = options.stageLabel
-        viewport.append(front)
-      }
-
-      const unitPx = Math.round((mode === 'floor-plan' ? 48 : 40) * (this.zoom / 100))
-      const cols = Math.max(1, Math.ceil(this.index.maxX - this.index.minX))
-      const rowsCount = Math.max(1, Math.ceil(this.index.maxY - this.index.minY))
-
-      const canvas = document.createElement('div')
-      canvas.className = 'seat-map-canvas'
-      canvas.style.inlineSize = `${cols * unitPx}px`
-      canvas.style.blockSize = `${rowsCount * unitPx}px`
-
-      for (const zone of options.zones ?? []) {
-        const z = document.createElement('div')
-        z.className = 'seat-map-zone'
-        z.dataset.kind = zone.kind ?? 'zone'
-        z.style.insetInlineStart = `${(zone.x - this.index.minX) * unitPx}px`
-        z.style.insetBlockStart = `${(zone.y - this.index.minY) * unitPx}px`
-        z.style.inlineSize = `${Math.max(1, zone.width) * unitPx}px`
-        z.style.blockSize = `${Math.max(1, zone.height) * unitPx}px`
-        const zLabel = document.createElement('span')
-        zLabel.className = 'seat-map-zone-label'
-        zLabel.textContent = zone.label
-        z.append(zLabel)
-        canvas.append(z)
-      }
-
-      for (const item of this.index.list) {
-        const status: SeatStatus = item.status ?? 'available'
-        const isSelected = selectedSet.has(item.id)
-        const isUnavailable = status !== 'available'
-        const isDisabled = Boolean(options.disabled || isUnavailable)
-
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'seat-map-item'
-        btn.dataset.seatId = item.id
-        btn.dataset.status = isSelected ? 'selected' : status
-        if (isSelected) btn.dataset.selected = 'true'
-        if (item.accessible) btn.dataset.accessible = 'true'
-        if (item.category) btn.dataset.category = item.category
-        btn.tabIndex = item.id === this.activeId ? 0 : -1
-        btn.setAttribute('aria-pressed', String(isSelected))
-        if (isDisabled) btn.setAttribute('aria-disabled', 'true')
-
-        const statusText = isSelected ? labels.selected : labels[status]
-        const accessibleText = item.accessible ? labels.accessible : ''
-        btn.setAttribute('aria-label', labels.itemAriaLabel(item, statusText, accessibleText))
-        btn.title = labels.itemAriaLabel(item, statusText, accessibleText)
-
-        btn.style.insetInlineStart = `${(item.x - this.index.minX) * unitPx + 2}px`
-        btn.style.insetBlockStart = `${(item.y - this.index.minY) * unitPx + 2}px`
-        btn.style.inlineSize = `${Math.max(24, Math.max(1, item.width ?? 1) * unitPx - 4)}px`
-        btn.style.blockSize = `${Math.max(24, Math.max(1, item.height ?? 1) * unitPx - 4)}px`
-
-        const labelSpan = document.createElement('span')
-        labelSpan.className = 'seat-map-item-label'
-        labelSpan.textContent = item.label
-        btn.append(labelSpan)
-
-        if (item.accessible || isSelected || status === 'occupied' || status === 'reserved') {
-          const mark = document.createElement('span')
-          mark.className = 'seat-map-item-mark'
-          mark.setAttribute('aria-hidden', 'true')
-          mark.textContent = isSelected ? '✓' : status === 'occupied' ? '×' : status === 'reserved' ? '◐' : '♿'
-          btn.append(mark)
-        }
-
-        this.itemButtons.set(item.id, btn)
-        canvas.append(btn)
-      }
-
-      viewport.append(canvas)
-      stageEl.append(viewport)
-    }
-
-    if (this.errorEl) {
-      this.errorEl.textContent = options.errorMessage ?? ''
-    }
-    if (this.statusEl && this.statusEl.textContent !== this.announcement) {
-      this.statusEl.textContent = this.announcement
-    }
-    if (focusedId && this.itemButtons.has(focusedId)) {
-      this.focusId(focusedId)
-    }
+  private canvas(labels: SeatMapLabels, selected: ReadonlySet<string>, describedBy: string | undefined): ViewElement {
+    const { options } = this
+    const { minX, minY, maxX, maxY, list } = this.index
+    const unit = Math.round((options.mode === 'floor-plan' ? 48 : 40) * (this.zoom / 100))
+    const size = (length: number | undefined) => Math.max(1, length ?? 1) * unit
+    return view('div', { class: 'seat-map-viewport', role: 'group', ...this.name(options.label, labels.map), 'aria-describedby': describedBy },
+      options.stageLabel && view('div', { class: 'seat-map-front' }, options.stageLabel),
+      view('div', {
+        class: 'seat-map-canvas',
+        style: { 'inline-size': `${Math.ceil(maxX - minX) * unit}px`, 'block-size': `${Math.ceil(maxY - minY) * unit}px` },
+      },
+      options.zones?.filter(zone => zone && Number.isFinite(zone.x) && Number.isFinite(zone.y)).map(zone => view('div', {
+        key: `zone-${zone.id}`,
+        class: 'seat-map-zone',
+        'data-kind': zone.kind ?? 'zone',
+        style: {
+          'inset-inline-start': `${(zone.x - minX) * unit}px`,
+          'inset-block-start': `${(zone.y - minY) * unit}px`,
+          'inline-size': `${size(zone.width)}px`,
+          'block-size': `${size(zone.height)}px`,
+        },
+      }, view('span', { class: 'seat-map-zone-label' }, zone.label))),
+      list.map(item => {
+        const status = statusOf(item)
+        const isSelected = selected.has(item.id)
+        const text = labels.itemAriaLabel(item, isSelected ? labels.selected : labels[status], item.accessible ? labels.accessible : '')
+        const mark = [isSelected ? '✓' : STATUS_MARK[status], item.accessible ? '♿' : ''].filter(Boolean).join(' ')
+        return view('button', {
+          key: `seat-${item.id}`,
+          type: 'button',
+          class: 'seat-map-item',
+          tabindex: item.id === this.active ? 0 : -1,
+          title: text,
+          'aria-label': text,
+          'aria-pressed': this.mode === 'none' ? undefined : isSelected,
+          'aria-disabled': options.disabled || status !== 'available' ? 'true' : undefined,
+          'data-seat-id': item.id,
+          'data-status': isSelected ? 'selected' : status,
+          'data-selected': isSelected,
+          'data-accessible': Boolean(item.accessible),
+          'data-category': item.category,
+          style: {
+            'inset-inline-start': `${(item.x - minX) * unit + 2}px`,
+            'inset-block-start': `${(item.y - minY) * unit + 2}px`,
+            'inline-size': `${Math.max(24, size(item.width) - 4)}px`,
+            'block-size': `${Math.max(24, size(item.height) - 4)}px`,
+          },
+        },
+        view('span', { class: 'seat-map-item-label' }, item.label),
+        mark && view('span', { class: 'seat-map-item-mark', 'aria-hidden': 'true' }, mark))
+      })))
   }
 }

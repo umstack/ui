@@ -103,5 +103,92 @@ export function orgChartContract(adapter: string, mount: (props: OrgChartOptions
       await view!.update({ selectedKeys: ['fe'] })
       expect(view!.container.querySelector('[data-org-value="fe"]')?.getAttribute('aria-selected')).toBe('true')
     })
+
+    const person = (value: string) => view!.container.querySelector<HTMLElement>(`[data-org-value="${value}"]`)
+    const press = async (key: string, init: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+      document.activeElement!.dispatchEvent(event)
+      await view!.flush()
+      return event
+    }
+
+    it('keeps elements, typed text, caret, and focus when the owner renders new data', async () => {
+      await setup({ searchable: true })
+      const input = view!.container.querySelector<HTMLInputElement>('.org-chart-search-input')!
+      input.focus()
+      input.value = 'bond'
+      input.setSelectionRange(1, 3)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await view!.flush()
+      const [stage, tree, iryna] = [view!.container.querySelector('.org-chart-stage'), view!.container.querySelector('[role="tree"]'), person('fe')]
+      expect(iryna).not.toBeNull()
+
+      await view!.update({ items: structuredClone(orgChartSample) })
+      expect(view!.container.querySelector('.org-chart-search-input')).toBe(input)
+      expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['bond', 1, 3])
+      expect(document.activeElement).toBe(input)
+      expect(view!.container.querySelector('.org-chart-stage')).toBe(stage)
+      expect(view!.container.querySelector('[role="tree"]')).toBe(tree)
+      expect(person('fe')).toBe(iryna)
+    })
+
+    it('opens the first level of people who arrive after the first render', async () => {
+      await setup({ items: [] })
+      await view!.update({ items: orgChartSample })
+      expect(person('ceo')?.getAttribute('aria-expanded')).toBe('true')
+      expect(person('eng')).not.toBeNull()
+    })
+
+    it('closes and opens a branch while a search shows it, and shows the reports of a match', async () => {
+      await setup({ searchable: true, defaultExpandedKeys: ['ceo'] })
+      const input = view!.container.querySelector<HTMLInputElement>('.org-chart-search-input')!
+      input.value = 'head of engineering'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await view!.flush()
+      view!.container.querySelector<HTMLElement>('[data-org-toggle="eng"]')!.click()
+      await view!.flush()
+      expect(person('eng')?.getAttribute('aria-expanded')).toBe('true')
+      expect(person('fe')).not.toBeNull()
+
+      view!.container.querySelector<HTMLElement>('[data-org-toggle="ceo"]')!.click()
+      await view!.flush()
+      expect(person('ceo')?.getAttribute('aria-expanded')).toBe('false')
+      expect(person('eng')).toBeNull()
+    })
+
+    it('describes each person, moves by letters, and leaves browser shortcuts alone', async () => {
+      await setup()
+      expect(person('eng')?.getAttribute('aria-label')).toBe('Taras Melnyk, Head of Engineering')
+      expect([person('ops')?.getAttribute('aria-posinset'), person('ops')?.getAttribute('aria-setsize'), person('ops')?.getAttribute('aria-level')]).toEqual(['2', '2', '2'])
+      person('ceo')!.focus()
+      await press('n')
+      expect(document.activeElement).toBe(person('ops'))
+      const shortcut = await press('Home', { ctrlKey: true })
+      expect(shortcut.defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(person('ops'))
+    })
+
+    it('moves focus to the manager when the focused person leaves the chart', async () => {
+      await setup({ defaultExpandedKeys: ['ceo', 'eng'] })
+      person('fe')!.focus()
+      person('fe')!.click()
+      await view!.flush()
+      const [ceo] = orgChartSample
+      const [eng, ops] = ceo!.children!
+      await view!.update({ items: [{ ...ceo!, children: [{ ...eng!, children: [eng!.children![1]!] }, ops!] }] })
+      expect(document.activeElement).toBe(person('eng'))
+      expect(person('eng')?.tabIndex).toBe(0)
+    })
+
+    it('says nothing about a change that the owner refused, and nothing changes for the chosen person', async () => {
+      const onSelectionChange = vi.fn()
+      await setup({ expandedKeys: ['ceo'], selectedKeys: ['ceo'], onSelectionChange })
+      view!.container.querySelector<HTMLElement>('[data-org-toggle="eng"]')!.click()
+      await view!.flush()
+      expect(view!.container.querySelector('[role="status"]')?.textContent).toBe('')
+      person('ceo')!.click()
+      await view!.flush()
+      expect(onSelectionChange).not.toHaveBeenCalled()
+    })
   })
 }

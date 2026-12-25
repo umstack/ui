@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, ActivityFeedController } from '@umstack/core'
 import type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroupBy } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from '@umstack/core'
 
@@ -15,11 +17,12 @@ export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGr
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('activity-feed', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmActivityFeed {
+export class UmActivityFeed implements AfterViewInit {
   readonly items = input<readonly ActivityEvent[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly groupBy = input<ActivityGroupBy | undefined>(undefined)
   readonly groupWindowMs = input<number | undefined>(undefined)
+  readonly timeZone = input<string | undefined>(undefined)
   readonly filterable = input<boolean | undefined>(undefined)
   readonly filter = input<string | null | undefined>(undefined)
   readonly defaultFilter = input<string | null | undefined>(undefined)
@@ -43,6 +46,7 @@ export class UmActivityFeed {
     label: this.label(),
     groupBy: this.groupBy(),
     groupWindowMs: this.groupWindowMs(),
+    timeZone: this.timeZone(),
     filterable: this.filterable(),
     filter: this.filter(),
     defaultFilter: this.defaultFilter(),
@@ -58,6 +62,7 @@ export class UmActivityFeed {
     onLoadMore: () => this.loadMore.emit(),
   }))
   private controller: ActivityFeedController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -71,4 +76,6 @@ export class UmActivityFeed {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new ActivityFeedController(null, this.options)) }
 }

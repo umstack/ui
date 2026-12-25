@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, SeatMapController } from '@umstack/core'
 import type { SeatMapOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/seat-map'
 
 export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from '@umstack/core'
@@ -34,5 +35,6 @@ export function SeatMap(props: SeatMapProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('seat-map', className)} />
+  const server = useServerView(() => new SeatMapController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('seat-map', className)} />
 }

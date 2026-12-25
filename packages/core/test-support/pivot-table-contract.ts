@@ -84,5 +84,86 @@ export function pivotTableContract(adapter: string, mount: (props: PivotTableOpt
       await view!.update({ aggregator: 'max' })
       expect(view!.container.querySelector('tfoot .pivot-table-grand-cell')?.textContent).toBe('60')
     })
+
+    const rowKeys = () => [...view!.container.querySelectorAll<HTMLElement>('tr.pivot-table-row')].map(row => row.dataset.rowKey)
+    const cells = (key: string) => [...view!.container.querySelectorAll(`tr[data-row-key="${key}"] td`)].map(cell => cell.textContent)
+    const sortBy = async (key: string) => {
+      view!.container.querySelector<HTMLElement>(`[data-pivot-sort="${key}"]`)!.click()
+      await view!.flush()
+    }
+
+    it('writes numbers in the given locale and shows no zero for records without a number', async () => {
+      await setup({
+        locale: 'uk',
+        defaultAggregator: 'min',
+        rows: ['faculty'],
+        data: [
+          { faculty: 'Arts', term: 'Fall', enrolled: 'unknown' },
+          { faculty: 'Law', term: 'Fall', enrolled: null },
+          { faculty: 'Science', term: 'Fall', enrolled: 1234.5 },
+          { faculty: 'Science', term: 'Spring', enrolled: 2000 },
+        ],
+      })
+      expect(cells('Science')).toEqual([1234.5, 2000, 1234.5].map(value => new Intl.NumberFormat('uk').format(value)))
+      expect(cells('Arts')).toEqual(['—No value', '—No value', '—No value'])
+
+      // Rows without a value are last in both directions, and keep their order.
+      await sortBy('__total__')
+      expect(rowKeys()).toEqual(['Science', 'Arts', 'Law'])
+      await sortBy('__total__')
+      expect(rowKeys()).toEqual(['Science', 'Arts', 'Law'])
+    })
+
+    it('totals an average from the records, not from the averages of the groups', async () => {
+      await setup({ defaultAggregator: 'avg', rows: ['faculty'] })
+      expect(cells('Science')).toEqual(['50', '50', '50'])
+      expect(cells('Arts')).toEqual(['30', '20', '25'])
+      expect([...view!.container.querySelectorAll('tfoot td')].map(cell => cell.textContent)).toEqual(['43.33', '35', '40'])
+    })
+
+    it('keeps rows and focus while sorting, and names the parent of a nested row', async () => {
+      await setup({ defaultExpandedKeys: ['Science'] })
+      const button = view!.container.querySelector<HTMLElement>('[data-pivot-sort="__total__"]')!
+      const science = view!.container.querySelector('tr[data-row-key="Science"]')
+      button.focus()
+      await sortBy('__total__')
+      expect(document.activeElement).toBe(button)
+      expect(view!.container.querySelector('tr[data-row-key="Science"]')).toBe(science)
+      expect(rowKeys()[0]).toBe('Arts')
+      expect(view!.container.querySelector('tr[data-row-key="Science\u001fMath"] th')?.textContent).toBe('Science: Math')
+      expect(button.closest('th')?.getAttribute('aria-sort')).toBe('ascending')
+    })
+
+    it('counts all rows for assistive technology and follows the scroll position of a long table', async () => {
+      const records = (count: number) => Array.from({ length: count }, (_, index) => ({ group: `G${String(index).padStart(3, '0')}`, amount: 1 }))
+      await setup({ rows: ['group'], columns: undefined, valueField: 'amount', data: records(300) })
+      const wrapper = view!.container.querySelector<HTMLElement>('.pivot-table-wrapper')!
+      expect(view!.container.querySelector('table')?.getAttribute('aria-rowcount')).toBe('302')
+      expect(view!.container.querySelector('thead tr')?.getAttribute('aria-rowindex')).toBe('1')
+      expect(view!.container.querySelector('tfoot tr')?.getAttribute('aria-rowindex')).toBe('302')
+
+      wrapper.scrollTop = 300 * 36
+      wrapper.dispatchEvent(new Event('scroll'))
+      await view!.flush()
+      expect(rowKeys().at(-1)).toBe('G299')
+      expect(view!.container.querySelector('tr[data-row-key="G299"]')?.getAttribute('aria-rowindex')).toBe('301')
+
+      // A filter makes the table shorter than the scroll position.
+      await view!.update({ data: records(120) })
+      expect(rowKeys().at(-1)).toBe('G119')
+      expect(view!.container.querySelector('.pivot-table-wrapper')).toBe(wrapper)
+    })
+
+    it('makes cells pressable only when asked to', async () => {
+      const onCellSelect = vi.fn()
+      await setup({ rows: ['faculty'], selectableCells: true, onCellSelect })
+      const cell = view!.container.querySelector<HTMLElement>('tr[data-row-key="Arts"] .pivot-table-cell-btn')!
+      expect(cell.getAttribute('aria-label')).toBe('Arts, Fall: 30')
+      cell.click()
+      await view!.flush()
+      expect(onCellSelect).toHaveBeenCalledWith({ rowKey: 'Arts', rowPath: ['Arts'], columnKey: 'Fall', value: 30, count: 1 })
+      await view!.update({ selectableCells: false })
+      expect(view!.container.querySelector('.pivot-table-cell-btn')).toBeNull()
+    })
   })
 }

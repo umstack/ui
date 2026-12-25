@@ -1,4 +1,7 @@
 import { inlineArrowStep } from './direction.js'
+import { view } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ViewController } from './view-controller.js'
 
 export type FlowNodeStatus = 'pending' | 'active' | 'approved' | 'rejected' | 'skipped'
 export type FlowNodeKind = 'start' | 'step' | 'decision' | 'parallel' | 'end'
@@ -30,8 +33,12 @@ export interface FlowDiagramLabels {
   empty: string
   stage: (index: number) => string
   statuses: Record<FlowNodeStatus, string>
+  /** Before the steps that lead to the selected one. */
   incoming: string
+  /** Before the steps that follow. */
   outgoing: string
+  /** Before a step that the route goes back to. */
+  returnsTo: string
   details: string
   cycleWarning: string
   summary: (counts: FlowStatusCounts) => string
@@ -58,6 +65,7 @@ export interface FlowDiagramOptions {
   showDetails?: boolean
   disabled?: boolean
   labels?: Partial<FlowDiagramLabels>
+  /** Called with `null` when the selected step is pressed again. */
   onSelect?: (nodeId: string | null, node: FlowNode | null) => void
   onNodeAction?: (node: FlowNode) => void
 }
@@ -69,6 +77,7 @@ export interface FlowEdgeView {
   label?: string
   condition?: string
   status: 'default' | 'active' | 'approved' | 'rejected' | 'skipped'
+  /** The route returns to an earlier step, for example for rework. */
   isBackEdge: boolean
 }
 
@@ -97,8 +106,9 @@ const defaultLabels: FlowDiagramLabels = {
   },
   incoming: 'From',
   outgoing: 'Next',
+  returnsTo: 'Returns to',
   details: 'Step details',
-  cycleWarning: 'Route contains a loop; shown in stage order.',
+  cycleWarning: 'This route can return to an earlier step.',
   summary: counts => `${counts.approved} of ${counts.total} approved, ${counts.active} in progress`,
   selected: (label, status) => `${label}, ${status}`,
 }
@@ -111,43 +121,59 @@ const STATUS_SYMBOL: Record<FlowNodeStatus, string> = {
   pending: '○',
 }
 
+const statusOf = ({ status }: FlowNode): FlowNodeStatus => status && Object.hasOwn(STATUS_SYMBOL, status) ? status : 'pending'
+
+/** Marks the edges that close a loop, starting from the steps that nothing leads to. */
+function markBackEdges(order: readonly string[], incoming: FlowLayout['incoming'], outgoing: FlowLayout['outgoing']): void {
+  const state = new Map<string, 'open' | 'done'>()
+  const starts = [...order.filter(id => !incoming.get(id)!.length), ...order]
+  for (const start of starts) {
+    if (state.has(start)) continue
+    state.set(start, 'open')
+    // An own stack, because a long route would overflow the call stack.
+    const stack = [{ id: start, next: 0 }]
+    while (stack.length) {
+      const step = stack.at(-1)!
+      const edge = outgoing.get(step.id)![step.next++]
+      if (!edge) {
+        state.set(step.id, 'done')
+        stack.pop()
+      } else if (state.get(edge.to) === 'open') edge.isBackEdge = true
+      else if (!state.has(edge.to)) {
+        state.set(edge.to, 'open')
+        stack.push({ id: edge.to, next: 0 })
+      }
+    }
+  }
+}
+
 /**
- * Compute topological stages for an approval DAG in O(V + E).
- * Handles empty graphs, disconnected components, duplicate IDs, dangling edges, and cycles safely.
+ * Puts every step into a stage after all the steps that lead to it, in O(V + E). Steps that can run at the same time
+ * share a stage. Edges that close a loop do not move steps. Repeated ids and edges to unknown steps are left out.
  */
 export function layoutFlowDiagram(
   rawNodes: readonly FlowNode[],
   rawEdges: readonly FlowEdge[] = [],
 ): FlowLayout {
   const nodes = new Map<string, FlowNode>()
-  const order: string[] = []
-  const counts: FlowStatusCounts = { total: 0, approved: 0, active: 0, rejected: 0, pending: 0, skipped: 0 }
-
-  for (const node of rawNodes) {
-    if (!node || typeof node.id !== 'string' || node.id.length === 0) continue
-    if (nodes.has(node.id)) continue
-    nodes.set(node.id, node)
-    order.push(node.id)
-    counts.total++
-    const status: FlowNodeStatus = node.status ?? 'pending'
-    counts[status]++
-  }
-
   const incoming = new Map<string, FlowEdgeView[]>()
   const outgoing = new Map<string, FlowEdgeView[]>()
-  const inDegree = new Map<string, number>()
-  for (const id of order) {
-    incoming.set(id, [])
-    outgoing.set(id, [])
-    inDegree.set(id, 0)
+  const counts: FlowStatusCounts = { total: 0, approved: 0, active: 0, rejected: 0, pending: 0, skipped: 0 }
+  for (const node of rawNodes) {
+    if (!node?.id || nodes.has(node.id)) continue
+    nodes.set(node.id, node)
+    incoming.set(node.id, [])
+    outgoing.set(node.id, [])
+    counts.total++
+    counts[statusOf(node)]++
   }
+  const order = [...nodes.keys()]
 
   const edges: FlowEdgeView[] = []
-  let edgeIndex = 0
   for (const edge of rawEdges) {
     if (!edge || !nodes.has(edge.from) || !nodes.has(edge.to)) continue
-    const view: FlowEdgeView = {
-      id: edge.id ?? `edge-${++edgeIndex}`,
+    const edgeView: FlowEdgeView = {
+      id: edge.id ?? `edge-${edges.length + 1}`,
       from: edge.from,
       to: edge.to,
       label: edge.label,
@@ -155,475 +181,208 @@ export function layoutFlowDiagram(
       status: edge.status ?? 'default',
       isBackEdge: false,
     }
-    edges.push(view)
-    outgoing.get(edge.from)!.push(view)
-    incoming.get(edge.to)!.push(view)
-    inDegree.set(edge.to, (inDegree.get(edge.to) ?? 0) + 1)
+    edges.push(edgeView)
+    outgoing.get(edge.from)!.push(edgeView)
+    incoming.get(edge.to)!.push(edgeView)
   }
+  markBackEdges(order, incoming, outgoing)
 
-  // Kahn's topological layering
-  const stageOf = new Map<string, number>()
-  const queue: string[] = []
-  let head = 0
-  for (const id of order) {
-    if ((inDegree.get(id) ?? 0) === 0) {
-      stageOf.set(id, 0)
-      queue.push(id)
+  const stageOf = new Map(order.map(id => [id, 0]))
+  const waiting = new Map(order.map(id => [id, incoming.get(id)!.filter(edge => !edge.isBackEdge).length]))
+  const ready = order.filter(id => !waiting.get(id))
+  // `ready` grows while the loop runs.
+  for (const id of ready) {
+    for (const { to, isBackEdge } of outgoing.get(id)!) {
+      if (isBackEdge) continue
+      stageOf.set(to, Math.max(stageOf.get(to)!, stageOf.get(id)! + 1))
+      waiting.set(to, waiting.get(to)! - 1)
+      if (!waiting.get(to)) ready.push(to)
     }
-  }
-
-  let processed = 0
-  while (head < queue.length) {
-    const id = queue[head++]!
-    processed++
-    const layer = stageOf.get(id) ?? 0
-    for (const edge of outgoing.get(id)!) {
-      const nextLayer = Math.max(stageOf.get(edge.to) ?? 0, layer + 1)
-      stageOf.set(edge.to, nextLayer)
-      const remaining = (inDegree.get(edge.to) ?? 1) - 1
-      inDegree.set(edge.to, remaining)
-      if (remaining === 0) queue.push(edge.to)
-    }
-  }
-
-  const hasCycle = processed < order.length
-  if (hasCycle) {
-    let maxStage = -1
-    for (const stage of stageOf.values()) {
-      if (stage > maxStage) maxStage = stage
-    }
-    // Place remaining cyclic nodes deterministically in input order.
-    let nextStage = maxStage + 1
-    for (const id of order) {
-      if (!stageOf.has(id)) {
-        stageOf.set(id, nextStage)
-        nextStage++
-      }
-    }
-  }
-
-  // Mark back-edges where target stage <= source stage
-  for (const edge of edges) {
-    const fromStage = stageOf.get(edge.from) ?? 0
-    const toStage = stageOf.get(edge.to) ?? 0
-    if (toStage <= fromStage) edge.isBackEdge = true
   }
 
   const stages: string[][] = []
-  for (const id of order) {
-    const index = stageOf.get(id) ?? 0
-    while (stages.length <= index) stages.push([])
-    stages[index]!.push(id)
-  }
-
-  return { nodes, order, stages, stageOf, incoming, outgoing, edges, counts, hasCycle }
+  for (const id of order) (stages[stageOf.get(id)!] ??= []).push(id)
+  return { nodes, order, stages, stageOf, incoming, outgoing, edges, counts, hasCycle: edges.some(edge => edge.isBackEdge) }
 }
 
-/** Framework-independent controller rendering an accessible approval route flow diagram. */
-export class FlowDiagramController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => FlowDiagramOptions
-  private connected = false
-  private abort: AbortController | undefined
-  private layout: FlowLayout = layoutFlowDiagram([], [])
-  private lastNodes: readonly FlowNode[] | undefined
-  private lastEdges: readonly FlowEdge[] | undefined
-  private internalSelected: string | null | undefined
-  private activeId: string | undefined
-  private announcement = ''
+/** Renders and manages an approval route inside the element of an adapter. */
+export class FlowDiagramController extends ViewController<FlowDiagramOptions> {
+  private layout: FlowLayout = layoutFlowDiagram([])
+  private nodes: readonly FlowNode[] | undefined
+  private edges: readonly FlowEdge[] | undefined
+  private ownSelected: string | null | undefined
+  private active: string | undefined
 
-  private summaryEl: HTMLDivElement | undefined
-  private stageEl: HTMLDivElement | undefined
-  private detailsEl: HTMLDivElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
-  private nodeButtons = new Map<string, HTMLButtonElement>()
-
-  constructor(root: HTMLElement, readOptions: () => FlowDiagramOptions) {
-    this.root = root
-    this.readOptions = readOptions
+  private get labels(): FlowDiagramLabels {
+    const { labels } = this.options
+    return { ...defaultLabels, ...labels, statuses: { ...defaultLabels.statuses, ...labels?.statuses } }
+  }
+  private get selected(): string | null {
+    const { selectedNodeId } = this.options
+    return (selectedNodeId === undefined ? this.ownSelected : selectedNodeId) ?? null
   }
 
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    this.abort = new AbortController()
-    this.buildShell()
-    this.sync()
+  protected listen(root: HTMLElement, signal: AbortSignal) {
+    root.addEventListener('click', event => this.click(event), { signal })
+    root.addEventListener('keydown', event => this.keydown(event), { signal })
   }
 
-  disconnect() {
-    if (!this.connected) return
-    this.connected = false
-    this.abort?.abort()
-    this.abort = undefined
-    this.nodeButtons.clear()
+  /** The owner may have changed the route in place. */
+  override sync(): void {
+    this.nodes = undefined
+    super.sync()
   }
 
-  sync() {
-    if (!this.connected) return
-    const options = this.readOptions()
-    if (options.nodes !== this.lastNodes || options.edges !== this.lastEdges) {
-      this.lastNodes = options.nodes
-      this.lastEdges = options.edges
-      this.layout = layoutFlowDiagram(options.nodes ?? [], options.edges ?? [])
-      if (this.internalSelected === undefined) {
-        this.internalSelected = options.defaultSelectedNodeId ?? null
-      }
+  protected override prepare() {
+    const { nodes, edges, defaultSelectedNodeId } = this.options
+    if (nodes !== this.nodes || edges !== this.edges) {
+      this.nodes = nodes
+      this.edges = edges
+      this.layout = layoutFlowDiagram(nodes ?? [], edges ?? [])
     }
-    this.render(options)
-  }
-
-  private labels(options: FlowDiagramOptions): FlowDiagramLabels {
-    const partial = options.labels
-    return {
-      ...defaultLabels,
-      ...partial,
-      statuses: { ...defaultLabels.statuses, ...partial?.statuses },
+    if (this.ownSelected === undefined) this.ownSelected = defaultSelectedNodeId ?? null
+    if (this.active === undefined || !this.layout.nodes.has(this.active)) {
+      const { selected } = this
+      this.active = selected !== null && this.layout.nodes.has(selected) ? selected : this.layout.stages[0]?.[0]
     }
   }
 
-  private currentSelected(options: FlowDiagramOptions): string | null {
-    if (options.selectedNodeId !== undefined) return options.selectedNodeId
-    return this.internalSelected ?? null
+  protected override fallbackFocus(): HTMLElement | null {
+    return this.active === undefined ? null : this.find('data-flow-node', this.active)
   }
 
-  private buildShell() {
-    const signal = this.abort!.signal
-    this.root.replaceChildren()
-
-    const summary = document.createElement('div')
-    summary.className = 'flow-diagram-summary'
-
-    const stage = document.createElement('div')
-    stage.className = 'flow-diagram-stage'
-    stage.addEventListener('click', event => this.onClick(event), { signal })
-    stage.addEventListener('keydown', event => this.onKeyDown(event), { signal })
-
-    const details = document.createElement('div')
-    details.className = 'flow-diagram-details'
-    details.addEventListener('click', event => this.onDetailsClick(event), { signal })
-
-    const status = document.createElement('p')
-    status.className = 'flow-diagram-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.summaryEl = summary
-    this.stageEl = stage
-    this.detailsEl = details
-    this.statusEl = status
-    this.root.append(summary, stage, details, status)
+  private focus(id: string | undefined) {
+    if (id === undefined) return
+    this.active = id
+    this.render()
+    this.find('data-flow-node', id)?.focus()
   }
 
-  private announce(message: string) {
-    this.announcement = message
-    if (this.statusEl) this.statusEl.textContent = message
-  }
-
-  private selectNode(id: string) {
-    const options = this.readOptions()
+  private press(id: string) {
+    const { options, labels } = this
     const node = this.layout.nodes.get(id)
     if (!node || options.disabled || node.disabled) return
-    this.activeId = id
-    if (options.selectedNodeId === undefined) {
-      this.internalSelected = id
-    }
-    const labels = this.labels(options)
-    const statusText = labels.statuses[node.status ?? 'pending']
-    this.announce(labels.selected(node.label, statusText))
-    options.onSelect?.(id, node)
+    const next = this.selected === id ? null : id
+    if (options.selectedNodeId === undefined) this.ownSelected = next
+    this.announceOnce(() => this.selected === next, next === null ? '' : labels.selected(node.label, labels.statuses[statusOf(node)]))
+    options.onSelect?.(next, next === null ? null : node)
     options.onNodeAction?.(node)
-    this.render(options)
-    this.focusId(id)
+    this.render()
   }
 
-  private onClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    const button = target?.closest<HTMLButtonElement>('[data-flow-node]')
-    if (!button) return
-    const id = button.dataset.flowNode
-    if (id) this.selectNode(id)
+  private click(event: MouseEvent) {
+    const jump = eventElement(event, 'data-flow-jump')?.dataset.flowJump
+    const id = jump ?? eventElement(event, 'data-flow-node')?.dataset.flowNode
+    if (id === undefined) return
+    this.focus(id)
+    if (jump === undefined || this.selected !== id) this.press(id)
   }
 
-  private onDetailsClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    const link = target?.closest<HTMLButtonElement>('[data-flow-jump]')
-    if (!link) return
-    const id = link.dataset.flowJump
-    if (id && this.layout.nodes.has(id)) {
-      this.selectNode(id)
-    }
+  private keydown(event: KeyboardEvent) {
+    const id = eventElement(event, 'data-flow-node')?.dataset.flowNode
+    const stage = id === undefined ? undefined : this.layout.stageOf.get(id)
+    if (id === undefined || stage === undefined || !isPlainKey(event)) return
+    const { stages, incoming, outgoing } = this.layout
+    const inline = inlineArrowStep(event.key, this.root!)
+    const block = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+    const horizontal = (this.options.orientation ?? 'horizontal') === 'horizontal'
+    const along = horizontal ? inline : block
+    const across = horizontal ? block : inline
+    const position = stages[stage]!.indexOf(id)
+    const beside = (other: readonly string[] | undefined) => other?.[Math.min(position, other.length - 1)]
+
+    if (along === 1) this.focus(outgoing.get(id)!.find(edge => !edge.isBackEdge)?.to ?? beside(stages[stage + 1]))
+    else if (along === -1) this.focus(incoming.get(id)!.find(edge => !edge.isBackEdge)?.from ?? beside(stages[stage - 1]))
+    else if (across) this.focus(stages[stage]![position + across])
+    else if (event.key === 'Home') this.focus(stages[0]?.[0])
+    else if (event.key === 'End') this.focus(stages.at(-1)?.at(-1))
+    else return
+    event.preventDefault()
   }
 
-  private onKeyDown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null
-    const button = target?.closest<HTMLButtonElement>('[data-flow-node]')
-    if (!button) return
-    const id = button.dataset.flowNode
-    if (!id) return
-    const options = this.readOptions()
-    const orientation = options.orientation ?? 'horizontal'
-    const stageIdx = this.layout.stageOf.get(id)
-    if (stageIdx === undefined) return
-    const currentStage = this.layout.stages[stageIdx] ?? []
-    const posInStage = currentStage.indexOf(id)
-
-    const inlineStep = inlineArrowStep(event.key, this.root)
-    const isForwardStage = orientation === 'horizontal' ? inlineStep === 1 : event.key === 'ArrowDown'
-    const isBackwardStage = orientation === 'horizontal' ? inlineStep === -1 : event.key === 'ArrowUp'
-    const isNextSibling = orientation === 'horizontal' ? event.key === 'ArrowDown' : inlineStep === 1
-    const isPrevSibling = orientation === 'horizontal' ? event.key === 'ArrowUp' : inlineStep === -1
-
-    if (isForwardStage) {
-      event.preventDefault()
-      const outgoing = this.layout.outgoing.get(id) ?? []
-      const targetId = outgoing.find(edge => !edge.isBackEdge)?.to
-        ?? this.layout.stages[stageIdx + 1]?.[Math.min(posInStage, (this.layout.stages[stageIdx + 1]?.length ?? 1) - 1)]
-      if (targetId) this.moveFocus(targetId)
-      return
-    }
-    if (isBackwardStage) {
-      event.preventDefault()
-      const incoming = this.layout.incoming.get(id) ?? []
-      const sourceId = incoming.find(edge => !edge.isBackEdge)?.from
-        ?? this.layout.stages[stageIdx - 1]?.[Math.min(posInStage, (this.layout.stages[stageIdx - 1]?.length ?? 1) - 1)]
-      if (sourceId) this.moveFocus(sourceId)
-      return
-    }
-    if (isNextSibling) {
-      event.preventDefault()
-      const next = currentStage[posInStage + 1]
-      if (next) this.moveFocus(next)
-      return
-    }
-    if (isPrevSibling) {
-      event.preventDefault()
-      const prev = currentStage[posInStage - 1]
-      if (prev) this.moveFocus(prev)
-      return
-    }
-    if (event.key === 'Home') {
-      event.preventDefault()
-      const first = this.layout.stages[0]?.[0]
-      if (first) this.moveFocus(first)
-      return
-    }
-    if (event.key === 'End') {
-      event.preventDefault()
-      const lastStage = this.layout.stages[this.layout.stages.length - 1]
-      const last = lastStage?.[lastStage.length - 1]
-      if (last) this.moveFocus(last)
+  protected override rootAttributes() {
+    const { options } = this
+    return {
+      ...this.rootName(options.label, this.labels.diagram),
+      'data-orientation': options.orientation ?? 'horizontal',
+      'data-disabled': options.disabled ? 'true' : undefined,
     }
   }
 
-  private moveFocus(id: string) {
-    this.activeId = id
-    for (const [key, btn] of this.nodeButtons) {
-      btn.tabIndex = key === id ? 0 : -1
-    }
-    this.focusId(id)
+  protected content(): ViewContent {
+    const { options, labels, layout, selected } = this
+    const { showSummary = true, showDetails = true, orientation = 'horizontal' } = options
+    const selectedNode = selected === null ? undefined : layout.nodes.get(selected)
+    return [
+      showSummary && layout.order.length > 0 && view('div', { class: 'flow-diagram-summary' },
+        view('span', { class: 'flow-diagram-summary-text' }, labels.summary(layout.counts)),
+        layout.hasCycle && view('span', { class: 'flow-diagram-cycle-warning' }, labels.cycleWarning)),
+      view('div', { class: 'flow-diagram-stage', 'data-orientation': orientation },
+        layout.order.length
+          ? view('ol', { class: 'flow-diagram-stages', role: 'list' }, layout.stages.map((ids, index) =>
+            view('li', { key: String(index), class: 'flow-diagram-stage-col', 'data-stage': index + 1 },
+              view('span', { class: 'flow-diagram-stage-label' }, labels.stage(index + 1)),
+              view('div', { class: 'flow-diagram-lane' }, ids.map(id => this.step(layout.nodes.get(id)!, labels))))))
+          : view('p', { class: 'flow-diagram-empty' }, labels.empty)),
+      showDetails && selectedNode && this.details(selectedNode, labels),
+      view('p', { class: 'flow-diagram-status', role: 'status', 'aria-live': 'polite' }, this.status),
+    ]
   }
 
-  private focusId(id: string) {
-    const btn = this.nodeButtons.get(id)
-    if (btn && document.activeElement !== btn) btn.focus()
+  private badge(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
+    const status = statusOf(node)
+    return view('span', { class: 'flow-diagram-badge', 'data-status': status },
+      view('span', { 'aria-hidden': 'true' }, STATUS_SYMBOL[status]), ` ${labels.statuses[status]}`)
   }
 
-  private render(options: FlowDiagramOptions) {
-    const labels = this.labels(options)
-    const orientation = options.orientation ?? 'horizontal'
-    const selectedId = this.currentSelected(options)
-    const showSummary = options.showSummary ?? true
-    const showDetails = options.showDetails ?? true
+  private step(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
+    const status = statusOf(node)
+    const outgoing = this.layout.outgoing.get(node.id)!
+    const meta = [node.assignee, node.role].filter(Boolean).join(' · ')
+    return view('button', {
+      key: node.id,
+      type: 'button',
+      class: 'flow-diagram-node',
+      tabindex: node.id === this.active ? 0 : -1,
+      'aria-pressed': this.selected === node.id,
+      // Stays focusable, so its text is not lost for keyboard and screen reader users.
+      'aria-disabled': this.options.disabled || node.disabled ? 'true' : undefined,
+      'aria-current': status === 'active' ? 'step' : undefined,
+      'data-flow-node': node.id,
+      'data-kind': node.kind ?? 'step',
+      'data-status': status,
+      'data-selected': this.selected === node.id,
+    },
+    view('span', { class: 'flow-diagram-node-top' },
+      this.badge(node, labels),
+      node.timestamp && view('span', { class: 'flow-diagram-time' }, node.timestamp)),
+    view('span', { class: 'flow-diagram-node-label' }, node.label),
+    meta && view('span', { class: 'flow-diagram-node-meta' }, meta),
+    outgoing.length > 0 && view('span', { class: 'flow-diagram-edges' }, outgoing.map(edge => {
+      const reason = [edge.label, edge.condition].filter(Boolean).join(' · ')
+      return view('span', { class: 'flow-diagram-edge-pill', 'data-status': edge.status, 'data-back-edge': edge.isBackEdge },
+        reason && `${reason} `,
+        view('span', { 'aria-hidden': 'true' }, edge.isBackEdge ? '↩ ' : '→ '),
+        view('span', { class: 'flow-diagram-sr' }, `${edge.isBackEdge ? labels.returnsTo : labels.outgoing}: `),
+        this.layout.nodes.get(edge.to)!.label)
+    })))
+  }
 
-    this.root.dataset.orientation = orientation
-    if (options.disabled) this.root.dataset.disabled = 'true'
-    else delete this.root.dataset.disabled
-    const ariaLabel = options.label ?? this.root.getAttribute('aria-label') ?? labels.diagram
-    if (!this.root.hasAttribute('aria-labelledby')) {
-      this.root.setAttribute('aria-label', ariaLabel)
-    }
-
-    const summaryEl = this.summaryEl!
-    summaryEl.replaceChildren()
-    summaryEl.hidden = !showSummary || this.layout.counts.total === 0
-    if (!summaryEl.hidden) {
-      const text = document.createElement('span')
-      text.className = 'flow-diagram-summary-text'
-      text.textContent = labels.summary(this.layout.counts)
-      summaryEl.append(text)
-      if (this.layout.hasCycle) {
-        const warn = document.createElement('span')
-        warn.className = 'flow-diagram-cycle-warning'
-        warn.textContent = labels.cycleWarning
-        summaryEl.append(warn)
-      }
-    }
-
-    const stageEl = this.stageEl!
-    stageEl.dataset.orientation = orientation
-    const focusedId = (document.activeElement as HTMLElement | null)?.closest?.<HTMLElement>('[data-flow-node]')?.dataset.flowNode
-    this.nodeButtons.clear()
-    stageEl.replaceChildren()
-
-    if (this.layout.order.length === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'flow-diagram-empty'
-      empty.textContent = labels.empty
-      stageEl.append(empty)
-      this.detailsEl!.hidden = true
-      return
-    }
-
-    if (!this.activeId || !this.layout.nodes.has(this.activeId)) {
-      this.activeId = (selectedId && this.layout.nodes.has(selectedId)) ? selectedId : this.layout.stages[0]?.[0]
-    }
-
-    const stagesList = document.createElement('ol')
-    stagesList.className = 'flow-diagram-stages'
-    stagesList.setAttribute('role', 'list')
-
-    this.layout.stages.forEach((stageNodes, stageIndex) => {
-      const stageLi = document.createElement('li')
-      stageLi.className = 'flow-diagram-stage-col'
-      stageLi.dataset.stage = String(stageIndex + 1)
-
-      const stageHeading = document.createElement('span')
-      stageHeading.className = 'flow-diagram-stage-label'
-      stageHeading.textContent = labels.stage(stageIndex + 1)
-      stageLi.append(stageHeading)
-
-      const lane = document.createElement('div')
-      lane.className = 'flow-diagram-lane'
-
-      for (const id of stageNodes) {
-        const node = this.layout.nodes.get(id)!
-        const status: FlowNodeStatus = node.status ?? 'pending'
-        const kind: FlowNodeKind = node.kind ?? 'step'
-        const isDisabled = Boolean(options.disabled || node.disabled)
-        const isSelected = selectedId === id
-
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = 'flow-diagram-node'
-        btn.dataset.flowNode = id
-        btn.dataset.kind = kind
-        btn.dataset.status = status
-        if (isSelected) btn.dataset.selected = 'true'
-        btn.disabled = isDisabled
-        btn.tabIndex = id === this.activeId ? 0 : -1
-        btn.setAttribute('aria-pressed', String(isSelected))
-        if (status === 'active') btn.setAttribute('aria-current', 'step')
-
-        const top = document.createElement('span')
-        top.className = 'flow-diagram-node-top'
-
-        const statusBadge = document.createElement('span')
-        statusBadge.className = 'flow-diagram-badge'
-        statusBadge.dataset.status = status
-        statusBadge.textContent = `${STATUS_SYMBOL[status]} ${labels.statuses[status]}`
-        top.append(statusBadge)
-
-        if (node.timestamp) {
-          const time = document.createElement('span')
-          time.className = 'flow-diagram-time'
-          time.textContent = node.timestamp
-          top.append(time)
-        }
-
-        const labelEl = document.createElement('span')
-        labelEl.className = 'flow-diagram-node-label'
-        labelEl.textContent = node.label
-
-        btn.append(top, labelEl)
-
-        if (node.assignee || node.role) {
-          const meta = document.createElement('span')
-          meta.className = 'flow-diagram-node-meta'
-          meta.textContent = [node.assignee, node.role].filter(Boolean).join(' · ')
-          btn.append(meta)
-        }
-
-        const outgoing = this.layout.outgoing.get(id) ?? []
-        if (outgoing.length > 0) {
-          const edgeRow = document.createElement('span')
-          edgeRow.className = 'flow-diagram-edges'
-          for (const edge of outgoing) {
-            const targetNode = this.layout.nodes.get(edge.to)
-            if (!targetNode) continue
-            const pill = document.createElement('span')
-            pill.className = 'flow-diagram-edge-pill'
-            pill.dataset.status = edge.status
-            if (edge.isBackEdge) pill.dataset.backEdge = 'true'
-            const prefix = edge.label ?? edge.condition
-            pill.textContent = prefix ? `${prefix} → ${targetNode.label}` : `→ ${targetNode.label}`
-            edgeRow.append(pill)
-          }
-          btn.append(edgeRow)
-        }
-
-        this.nodeButtons.set(id, btn)
-        lane.append(btn)
-      }
-
-      stageLi.append(lane)
-      stagesList.append(stageLi)
-    })
-
-    stageEl.append(stagesList)
-
-    // Selected step details panel with clickable route links
-    const detailsEl = this.detailsEl!
-    detailsEl.replaceChildren()
-    const selectedNode = selectedId ? this.layout.nodes.get(selectedId) : undefined
-    detailsEl.hidden = !showDetails || !selectedNode
-    if (showDetails && selectedNode) {
-      const heading = document.createElement('div')
-      heading.className = 'flow-diagram-details-header'
-      const title = document.createElement('strong')
-      title.textContent = selectedNode.label
-      const statusText = document.createElement('span')
-      statusText.className = 'flow-diagram-badge'
-      const status: FlowNodeStatus = selectedNode.status ?? 'pending'
-      statusText.dataset.status = status
-      statusText.textContent = `${STATUS_SYMBOL[status]} ${labels.statuses[status]}`
-      heading.append(title, statusText)
-      detailsEl.append(heading)
-
-      if (selectedNode.description) {
-        const desc = document.createElement('p')
-        desc.className = 'flow-diagram-details-desc'
-        desc.textContent = selectedNode.description
-        detailsEl.append(desc)
-      }
-
-      const outgoing = this.layout.outgoing.get(selectedNode.id) ?? []
-      if (outgoing.length > 0) {
-        const nav = document.createElement('div')
-        nav.className = 'flow-diagram-details-links'
-        const navLabel = document.createElement('span')
-        navLabel.className = 'flow-diagram-details-label'
-        navLabel.textContent = `${labels.outgoing}:`
-        nav.append(navLabel)
-        for (const edge of outgoing) {
-          const targetNode = this.layout.nodes.get(edge.to)
-          if (!targetNode) continue
-          const jump = document.createElement('button')
-          jump.type = 'button'
-          jump.className = 'flow-diagram-jump'
-          jump.dataset.flowJump = targetNode.id
-          jump.textContent = edge.label ? `${edge.label}: ${targetNode.label}` : targetNode.label
-          nav.append(jump)
-        }
-        detailsEl.append(nav)
-      }
-    }
-
-    if (this.statusEl && this.statusEl.textContent !== this.announcement) {
-      this.statusEl.textContent = this.announcement
-    }
-    if (focusedId && this.nodeButtons.has(focusedId)) {
-      this.focusId(focusedId)
-    }
+  private details(node: FlowNode, labels: FlowDiagramLabels): ViewElement {
+    const links = (key: string, title: string, edges: readonly FlowEdgeView[], end: 'from' | 'to') =>
+      edges.length > 0 && view('div', { key, class: 'flow-diagram-details-links' },
+        view('span', { class: 'flow-diagram-details-label' }, `${title}:`),
+        edges.map(edge => {
+          const reason = [edge.label, edge.condition].filter(Boolean).join(' · ')
+          const { label } = this.layout.nodes.get(edge[end])!
+          return view('button', { key: edge.id, type: 'button', class: 'flow-diagram-jump', 'data-flow-jump': edge[end] }, reason ? `${reason}: ${label}` : label)
+        }))
+    const outgoing = this.layout.outgoing.get(node.id)!
+    return view('div', { class: 'flow-diagram-details', role: 'group', 'aria-label': `${labels.details}: ${node.label}` },
+      view('div', { class: 'flow-diagram-details-header' }, view('strong', {}, node.label), this.badge(node, labels)),
+      node.description && view('p', { class: 'flow-diagram-details-desc' }, node.description),
+      links('from', labels.incoming, this.layout.incoming.get(node.id)!, 'from'),
+      links('next', labels.outgoing, outgoing.filter(edge => !edge.isBackEdge), 'to'),
+      links('back', labels.returnsTo, outgoing.filter(edge => edge.isBackEdge), 'to'))
   }
 }

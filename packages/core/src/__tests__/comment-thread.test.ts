@@ -82,7 +82,7 @@ describe('CommentThreadController', () => {
     root.querySelector<HTMLFormElement>('[data-comment-reply-form="c1"]')!.dispatchEvent(
       new Event('submit', { bubbles: true, cancelable: true }),
     )
-    expect(onReply).toHaveBeenCalledWith({ parentId: 'c1', body: 'Перевірено' })
+    expect(onReply).toHaveBeenCalledWith(expect.objectContaining({ parentId: 'c1', body: 'Перевірено' }))
 
     // Resolving thread collapses body and announces
     root.querySelector<HTMLButtonElement>('[data-comment-resolve-thread]')!.click()

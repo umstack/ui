@@ -11,6 +11,7 @@ import type {
   OrgChartNode,
   OrgChartOptions,
   PivotAggregatorName,
+  PivotCellSelection,
   PivotSort,
   PivotTableOptions,
   SeatMapItem,
@@ -135,6 +136,7 @@ pivotTableContract('Web', async initial => {
   el.addEventListener('um-aggregator-change', e => current.onAggregatorChange?.((e as CustomEvent<{ aggregator: PivotAggregatorName }>).detail.aggregator))
   el.addEventListener('um-sort-change', e => current.onSortChange?.((e as CustomEvent<{ sort: PivotSort | null }>).detail.sort))
   el.addEventListener('um-expanded-change', e => current.onExpandedChange?.((e as CustomEvent<{ keys: string[] }>).detail.keys))
+  el.addEventListener('um-cell-select', e => current.onCellSelect?.((e as CustomEvent<PivotCellSelection>).detail))
   const apply = (props: Partial<PivotTableOptions>) => {
     if ('data' in props && props.data) el.data = props.data
     if ('rows' in props && props.rows) el.rows = props.rows
@@ -146,6 +148,9 @@ pivotTableContract('Web', async initial => {
     if ('labels' in props) el.labels = props.labels
     if ('label' in props) setAttr(el, 'label', props.label)
     if ('valueField' in props) setAttr(el, 'value-field', props.valueField)
+    if ('defaultAggregator' in props) setAttr(el, 'default-aggregator', props.defaultAggregator)
+    if ('locale' in props) setAttr(el, 'locale', props.locale)
+    if ('selectableCells' in props) setAttr(el, 'selectable-cells', props.selectableCells)
   }
   apply(initial)
   container.append(el)
@@ -164,12 +169,15 @@ commentThreadContract('Web', async initial => {
   let current = initial
   el.addEventListener('um-reply', e => current.onReply?.((e as CustomEvent<CommentReplyEvent>).detail))
   el.addEventListener('um-resolve-change', e => current.onResolveChange?.((e as CustomEvent<CommentResolveEvent>).detail))
+  el.addEventListener('um-delete', e => current.onDelete?.((e as CustomEvent<{ commentId: string }>).detail.commentId))
   const apply = (props: Partial<CommentThreadOptions>) => {
     if ('comments' in props && props.comments) el.comments = props.comments
     if ('resolved' in props) el.resolved = props.resolved
     if ('labels' in props) el.labels = props.labels
     if ('label' in props) setAttr(el, 'label', props.label)
     if ('defaultResolved' in props) setAttr(el, 'default-resolved', props.defaultResolved)
+    if ('allowCommentResolve' in props) setAttr(el, 'allow-comment-resolve', props.allowCommentResolve)
+    if ('allowDelete' in props) setAttr(el, 'allow-delete', props.allowDelete)
     if ('readOnly' in props) setAttr(el, 'read-only', props.readOnly)
     if ('disabled' in props) setAttr(el, 'disabled', props.disabled)
   }
@@ -190,7 +198,9 @@ activityFeedContract('Web', async initial => {
   let current = initial
   el.addEventListener('um-filter-change', e => current.onFilterChange?.((e as CustomEvent<{ filter: string | null }>).detail.filter))
   el.addEventListener('um-expanded-groups-change', e => current.onExpandedGroupsChange?.((e as CustomEvent<{ keys: string[] }>).detail.keys))
+  el.addEventListener('um-load-more', () => current.onLoadMore?.())
   const apply = (props: Partial<ActivityFeedOptions>) => {
+    if ('typeLabels' in props) el.typeLabels = props.typeLabels
     if ('items' in props && props.items) el.items = props.items
     if ('filter' in props) el.filter = props.filter
     if ('expandedGroups' in props) el.expandedGroups = props.expandedGroups
@@ -198,6 +208,11 @@ activityFeedContract('Web', async initial => {
     if ('label' in props) setAttr(el, 'label', props.label)
     if ('filterable' in props) setAttr(el, 'filterable', props.filterable)
     if ('groupBy' in props) setAttr(el, 'group-by', props.groupBy)
+    if ('groupWindowMs' in props) setAttr(el, 'group-window-ms', props.groupWindowMs)
+    if ('timeZone' in props) setAttr(el, 'time-zone', props.timeZone)
+    if ('pageSize' in props) setAttr(el, 'page-size', props.pageSize)
+    if ('hasMore' in props) setAttr(el, 'has-more', props.hasMore)
+    if ('loadingMore' in props) setAttr(el, 'loading-more', props.loadingMore)
   }
   apply(initial)
   container.append(el)
@@ -226,6 +241,8 @@ seatMapContract('Web', async initial => {
     if ('labels' in props) el.labels = props.labels
     if ('label' in props) setAttr(el, 'label', props.label)
     if ('stageLabel' in props) setAttr(el, 'stage-label', props.stageLabel)
+    if ('maxSelected' in props) setAttr(el, 'max-selected', props.maxSelected)
+    if ('required' in props) setAttr(el, 'required', props.required)
     if ('name' in props) setAttr(el, 'name', props.name)
     if ('mode' in props) setAttr(el, 'mode', props.mode)
   }

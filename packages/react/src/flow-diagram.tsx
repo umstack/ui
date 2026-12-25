@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/flow-diagram'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
@@ -33,5 +34,6 @@ export function FlowDiagram(props: FlowDiagramProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('flow-diagram', className)} />
+  const server = useServerView(() => new FlowDiagramController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('flow-diagram', className)} />
 }

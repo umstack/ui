@@ -19,6 +19,9 @@
     onSelectionChange, onItemAction,
   })
 
+  // The first content, for server rendering. It stays the same, so later updates leave the elements to the controller.
+  const server = untrack(() => new SeatMapController(null, () => options).server())
+
   onMount(() => {
     controller = new SeatMapController(root, () => options)
     controller.connect()
@@ -27,4 +30,4 @@
   $effect(() => { options; untrack(() => controller?.sync()) })
 </script>
 
-<section aria-label={label} {...rest} bind:this={root} class={['seat-map', className]}></section>
+<section {...server.attributes} aria-label={label} {...rest} bind:this={root} class={['seat-map', className]}>{@html server.html}</section>

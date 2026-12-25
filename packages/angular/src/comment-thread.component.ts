@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, CommentThreadController } from '@umstack/core'
 import type { CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
 
@@ -15,13 +17,15 @@ export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('comment-thread', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmCommentThread {
+export class UmCommentThread implements AfterViewInit {
   readonly comments = input<readonly CommentItem[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly resolved = input<boolean | undefined>(undefined)
   readonly defaultResolved = input<boolean | undefined>(undefined)
   readonly allowCommentResolve = input<boolean | undefined>(undefined)
   readonly allowNewComment = input<boolean | undefined>(undefined)
+  /** Shows the delete buttons for `(deleteComment)`. */
+  readonly allowDelete = input(false)
   readonly collapseWhenResolved = input<boolean | undefined>(undefined)
   readonly readOnly = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -41,6 +45,7 @@ export class UmCommentThread {
     defaultResolved: this.defaultResolved(),
     allowCommentResolve: this.allowCommentResolve(),
     allowNewComment: this.allowNewComment(),
+    allowDelete: this.allowDelete(),
     collapseWhenResolved: this.collapseWhenResolved(),
     readOnly: this.readOnly(),
     disabled: this.disabled(),
@@ -50,6 +55,7 @@ export class UmCommentThread {
     onDelete: id => this.deleteComment.emit(id),
   }))
   private controller: CommentThreadController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -63,4 +69,6 @@ export class UmCommentThread {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new CommentThreadController(null, this.options)) }
 }

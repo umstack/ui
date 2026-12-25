@@ -98,5 +98,52 @@ export function flowDiagramContract(adapter: string, mount: (props: FlowDiagramO
       await view!.update({ selectedNodeId: 'manager' })
       expect(view!.container.querySelector('[data-flow-node="manager"]')?.getAttribute('aria-pressed')).toBe('true')
     })
+
+    const step = (id: string) => view!.container.querySelector<HTMLButtonElement>(`[data-flow-node="${id}"]`)!
+
+    it('keeps the stages of a route that returns for rework, and says where it returns', async () => {
+      await setup({ edges: [...flowDiagramSampleEdges, { from: 'legal', to: 'submit', label: 'Rework' }] })
+      const stages = [...view!.container.querySelectorAll('.flow-diagram-stage-col')]
+        .map(stage => [...stage.querySelectorAll<HTMLElement>('[data-flow-node]')].map(node => node.dataset.flowNode))
+      expect(stages).toEqual([['submit'], ['manager'], ['legal', 'finance'], ['final']])
+      const back = step('legal').querySelectorAll('[data-back-edge="true"]')
+      expect(back).toHaveLength(1)
+      expect(back[0]!.textContent).toContain('Rework')
+      expect(back[0]!.textContent).toContain('Returns to: Request submitted')
+      expect(view!.container.querySelector('.flow-diagram-cycle-warning')).not.toBeNull()
+    })
+
+    it('keeps focus and elements on new data, and a disabled step stays readable by keyboard', async () => {
+      await setup()
+      step('finance').focus()
+      const finance = step('finance')
+      await view!.update({ nodes: flowDiagramSampleNodes.map(node => node.id === 'finance' ? { ...node, status: 'approved' } : { ...node }) })
+      expect(step('finance')).toBe(finance)
+      expect(document.activeElement).toBe(finance)
+      expect(finance.textContent).toContain('Approved')
+
+      const event = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+      finance.dispatchEvent(event)
+      await view!.flush()
+      expect(document.activeElement).toBe(step('final'))
+      expect(step('final').getAttribute('aria-disabled')).toBe('true')
+    })
+
+    it('clears the choice on a second press and names both directions in the details', async () => {
+      const onSelect = vi.fn()
+      await setup({ onSelect })
+      step('manager').click()
+      await view!.flush()
+      const details = view!.container.querySelector('.flow-diagram-details')!
+      expect(details.getAttribute('aria-label')).toBe('Step details: Manager review')
+      expect(details.textContent).toContain('From:')
+      expect([...details.querySelectorAll<HTMLElement>('[data-flow-jump]')].map(link => link.dataset.flowJump)).toEqual(['submit', 'legal', 'finance'])
+
+      step('manager').click()
+      await view!.flush()
+      expect(onSelect).toHaveBeenLastCalledWith(null, null)
+      expect(step('manager').getAttribute('aria-pressed')).toBe('false')
+      expect(view!.container.querySelector('.flow-diagram-details')).toBeNull()
+    })
   })
 }

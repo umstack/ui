@@ -12,6 +12,7 @@ const hallSeats: SeatMapItem[] = [
 ]
 
 afterEach(() => {
+  vi.useRealTimers()
   document.body.replaceChildren()
 })
 
@@ -36,7 +37,8 @@ describe('SeatMap spatial model', () => {
 })
 
 describe('SeatMapController', () => {
-  it('supports selection limits, RTL keyboard movement, zoom, and native form submit/reset', async () => {
+  it('supports selection limits, RTL keyboard movement, zoom, and native form submit/reset', () => {
+    vi.useFakeTimers()
     const form = document.createElement('form')
     const root = document.createElement('section')
     root.className = 'seat-map'
@@ -81,8 +83,15 @@ describe('SeatMapController', () => {
 
     // Native form reset restores defaultSelectedIds
     form.reset()
-    await Promise.resolve()
+    vi.runAllTimers()
     expect(new FormData(form).getAll('seats')).toEqual(['a1'])
+
+    // A reset that a later listener cancels changes nothing
+    root.querySelector<HTMLButtonElement>('[data-seat-id="a3"]')!.click()
+    form.addEventListener('reset', event => event.preventDefault(), { once: true })
+    form.reset()
+    vi.runAllTimers()
+    expect(new FormData(form).getAll('seats')).toEqual(['a1', 'a3'])
 
     // Zoom controls
     root.querySelector<HTMLButtonElement>('[data-seat-zoom="in"]')!.click()

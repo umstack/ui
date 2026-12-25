@@ -187,6 +187,10 @@
     font-size: var(--um-font-size-tiny);
   }
 
+  .activity-feed-subitem .activity-feed-detail {
+    flex-basis: 100%;
+  }
+
   .activity-feed-more {
     align-self: flex-start;
     margin-block-start: 0.75rem;
@@ -201,8 +205,8 @@
     font-weight: 500;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: var(--um-default-100); }
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-100); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
   }
 
   .activity-feed-empty {

@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, ComparisonTableController } from '@umstack/core'
 import type { ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
 
@@ -15,7 +17,7 @@ export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, C
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('comparison-table', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmComparisonTable {
+export class UmComparisonTable implements AfterViewInit {
   readonly columns = input<readonly ComparisonColumn[]>([])
   readonly rows = input<readonly ComparisonRow[]>([])
   readonly label = input<string | undefined>(undefined)
@@ -48,6 +50,7 @@ export class UmComparisonTable {
     onColumnAction: (columnKey, column) => this.columnAction.emit({ columnKey, column }),
   }))
   private controller: ComparisonTableController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -61,4 +64,6 @@ export class UmComparisonTable {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new ComparisonTableController(null, this.options)) }
 }

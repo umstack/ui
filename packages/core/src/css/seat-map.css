@@ -37,6 +37,13 @@
     color: var(--um-foreground);
   }
 
+  .seat-map-limit {
+    margin-inline-end: auto;
+    color: var(--um-warning-700);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+
   .seat-map-controls {
     display: flex;
     flex-wrap: wrap;
@@ -60,8 +67,8 @@
     font-weight: 500;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: var(--um-default-100); }
-    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-100); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
   }
 
   .seat-map-legend {
@@ -108,6 +115,11 @@
       border-color: var(--um-warning);
       background: color-mix(in oklch, var(--um-warning) 18%, var(--um-background));
       color: var(--um-warning-700);
+    }
+
+    &[data-status="disabled"] {
+      background: var(--um-default-100);
+      color: var(--um-default-500);
     }
 
     &[data-status="accessible"] {
@@ -239,6 +251,19 @@
   .seat-map-item-mark {
     font-size: 0.625rem;
     line-height: 1;
+  }
+
+  /* Carries the native "required" error. It has to be rendered, or the browser refuses to submit without a message. */
+  .seat-map-validity {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-start: 50%;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .seat-map-error {

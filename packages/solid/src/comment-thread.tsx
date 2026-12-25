@@ -11,7 +11,7 @@ export interface CommentThreadProps extends CommentThreadOptions, Omit<JSX.HTMLA
 }
 
 export function CommentThread(props: CommentThreadProps) {
-  const rest = omit(props, 'comments', 'label', 'resolved', 'defaultResolved', 'allowCommentResolve', 'allowNewComment',
+  const rest = omit(props, 'comments', 'label', 'resolved', 'defaultResolved', 'allowCommentResolve', 'allowNewComment', 'allowDelete',
     'collapseWhenResolved', 'readOnly', 'disabled', 'labels', 'onReply', 'onResolveChange', 'onDelete', 'class', 'ref')
   let root!: HTMLElement
   let controller: CommentThreadController | undefined
@@ -21,7 +21,7 @@ export function CommentThread(props: CommentThreadProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.comments, props.label, props.resolved, props.allowCommentResolve, props.allowNewComment, props.collapseWhenResolved, props.readOnly, props.disabled, props.labels],
+    () => [props.comments, props.label, props.resolved, props.allowCommentResolve, props.allowNewComment, props.allowDelete, props.collapseWhenResolved, props.readOnly, props.disabled, props.labels],
     () => { untrack(() => controller?.sync()) },
   )
   return <section aria-label={props.label} {...rest} ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={['comment-thread', props.class]} />

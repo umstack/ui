@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotTableOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/pivot-table'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
@@ -16,7 +17,7 @@ export function PivotTable(props: PivotTableProps) {
   const {
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect,
     className, ref, ...rest
   } = props
@@ -35,5 +36,6 @@ export function PivotTable(props: PivotTableProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('pivot-table', className)} />
+  const server = useServerView(() => new PivotTableController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('pivot-table', className)} />
 }

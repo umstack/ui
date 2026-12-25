@@ -303,6 +303,7 @@ export type {
   FileViewerView,
 } from './file-viewer.js'
 
+export type { ServerView } from './view-controller.js'
 export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
 export type {
   OrgChartEntry,

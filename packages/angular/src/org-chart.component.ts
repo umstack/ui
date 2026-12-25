@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode }
 
@@ -15,7 +17,7 @@ export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('org-chart', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmOrgChart {
+export class UmOrgChart implements AfterViewInit {
   readonly items = input<readonly OrgChartNode[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly orientation = input<OrgChartOrientation | undefined>(undefined)
@@ -54,6 +56,7 @@ export class UmOrgChart {
     onAction: node => this.action.emit(node),
   }))
   private controller: OrgChartController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -67,4 +70,6 @@ export class UmOrgChart {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new OrgChartController(null, this.options)) }
 }

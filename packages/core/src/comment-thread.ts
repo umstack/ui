@@ -1,8 +1,15 @@
+import { shortInitials } from './avatar.js'
+import { safeLink } from './safe-link.js'
+import { view } from './view.js'
+import type { ViewContent, ViewElement } from './view.js'
+import { eventElement, isPlainKey, ViewController } from './view-controller.js'
+
 export interface CommentItem {
   id: string
   author: string
   authorRole?: string
   initials?: string
+  /** Plain text. Web addresses in it become links, and nothing else is interpreted. */
   body: string
   time?: string
   dateTime?: string
@@ -15,6 +22,8 @@ export interface CommentItem {
 export interface CommentReplyEvent {
   parentId: string | null
   body: string
+  /** Keep the text in the field until the promise settles. A rejected promise shows an error and loses nothing. Call it synchronously. */
+  waitUntil: (promise: PromiseLike<unknown>) => void
 }
 
 export interface CommentResolveEvent {
@@ -42,13 +51,20 @@ export interface CommentThreadLabels {
   replyInputLabel: (author: string) => string
   newCommentLabel: string
   emptyError: string
+  /** On the submit button while the comment is being saved. */
+  posting: string
+  /** Shown when the comment could not be saved. */
+  postError: string
   edited: string
   repliesCount: (count: number) => string
   hideReplies: (count: number) => string
   threadCount: (count: number) => string
   resolvedAnnouncement: string
   reopenedAnnouncement: string
+  commentResolvedAnnouncement: string
+  commentReopenedAnnouncement: string
   replyPostedAnnouncement: string
+  deletedAnnouncement: string
 }
 
 export interface CommentThreadOptions {
@@ -63,10 +79,13 @@ export interface CommentThreadOptions {
   allowNewComment?: boolean
   /** Collapse body automatically when resolved. Defaults to true. */
   collapseWhenResolved?: boolean
+  /** Shows the delete buttons. Defaults to true when there is an `onDelete` callback. */
+  allowDelete?: boolean
   readOnly?: boolean
   disabled?: boolean
   labels?: Partial<CommentThreadLabels>
-  onReply?: (event: CommentReplyEvent) => void
+  /** Post the comment. Return a promise, or pass one to `event.waitUntil`, when saving takes time or can fail. */
+  onReply?: (event: CommentReplyEvent) => unknown
   onResolveChange?: (event: CommentResolveEvent) => void
   onDelete?: (commentId: string) => void
 }
@@ -97,13 +116,18 @@ const defaultLabels: CommentThreadLabels = {
   replyInputLabel: author => `Reply to ${author}`,
   newCommentLabel: 'Write a comment',
   emptyError: 'Enter a comment before posting.',
+  posting: 'Posting…',
+  postError: 'The comment was not posted. Try again.',
   edited: 'Edited',
   repliesCount: count => (count === 1 ? '1 reply' : `${count} replies`),
   hideReplies: count => (count === 1 ? 'Hide 1 reply' : `Hide ${count} replies`),
   threadCount: count => (count === 1 ? '1 comment' : `${count} comments`),
   resolvedAnnouncement: 'Thread marked as resolved.',
   reopenedAnnouncement: 'Thread reopened.',
+  commentResolvedAnnouncement: 'Comment marked as resolved.',
+  commentReopenedAnnouncement: 'Comment reopened.',
   replyPostedAnnouncement: 'Comment posted.',
+  deletedAnnouncement: 'Comment deleted.',
 }
 
 /** Count comments and resolved comments across arbitrary nesting depth safely. */
@@ -124,550 +148,341 @@ export function countComments(comments: readonly CommentItem[]): CommentCounts {
   return { total, resolved, unresolved: total - resolved }
 }
 
-function initialsFrom(author: string, explicit?: string): string {
-  if (explicit) return explicit.slice(0, 3)
-  const parts = author.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
+/** Text with its web addresses as links. The text comes from other people, so the links carry no trust. */
+function linkedText(text: string): ViewContent {
+  const parts: ViewContent[] = []
+  let end = 0
+  for (const { 0: match, index } of text.matchAll(/\bhttps?:\/\/[^\s<>"]+/gi)) {
+    // Punctuation after an address belongs to the sentence. So does a bracket that the address did not open.
+    let address = match
+    while (/[.,;:!?'’”»…]$/.test(address) || address.endsWith(')') && !address.includes('(')) address = address.slice(0, -1)
+    const link = safeLink(address)
+    if (!link) continue
+    parts.push(text.slice(end, index), view('a', { class: 'comment-thread-link', href: link.href, rel: 'nofollow ugc noopener noreferrer' }, address))
+    end = index + address.length
+  }
+  return [parts, text.slice(end)]
 }
 
-/** Framework-independent controller rendering an accessible threaded comment discussion with replies and resolved state. */
-export class CommentThreadController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => CommentThreadOptions
-  private connected = false
-  private abort: AbortController | undefined
-  private internalResolved: boolean | undefined
+/** The form for a comment that answers no other one. */
+const ROOT = ''
+
+interface Draft {
+  text: string
+  error?: string
+  posting?: boolean
+}
+
+/** Renders and manages a discussion with answers and a resolved state inside the element of an adapter. */
+export class CommentThreadController extends ViewController<CommentThreadOptions> {
+  private ownResolved: boolean | undefined
   private showResolvedBody = false
-  private collapsedBranches = new Set<string>()
-  private replyingTo: string | null = null
-  private replyDraft = ''
-  private replyError = ''
-  private rootDraft = ''
-  private rootError = ''
-  private announcement = ''
+  private readonly collapsed = new Set<string>()
+  private replyingTo: string | undefined
+  /** Unsent text by the comment it answers. */
+  private readonly drafts = new Map<string, Draft>()
+  /** Comments on the screen in reading order, now and before the last change. */
+  private shown: string[] = []
+  private shownBefore: string[] = []
 
-  private headerEl: HTMLDivElement | undefined
-  private bodyEl: HTMLDivElement | undefined
-  private statusEl: HTMLParagraphElement | undefined
-
-  constructor(root: HTMLElement, readOptions: () => CommentThreadOptions) {
-    this.root = root
-    this.readOptions = readOptions
+  private get labels(): CommentThreadLabels { return { ...defaultLabels, ...this.options.labels } }
+  private get resolved(): boolean { return this.options.resolved ?? this.ownResolved ?? false }
+  private get interactive(): boolean { return !this.options.disabled && !this.options.readOnly }
+  private get bodyHidden(): boolean {
+    return this.resolved && (this.options.collapseWhenResolved ?? true) && !this.showResolvedBody
   }
 
-  connect() {
-    if (this.connected) return
-    this.connected = true
-    this.abort = new AbortController()
-    const options = this.readOptions()
-    if (this.internalResolved === undefined) {
-      this.internalResolved = Boolean(options.defaultResolved)
+  protected override adopt(root: HTMLElement) {
+    const text = root.querySelector<HTMLTextAreaElement>('[data-comment-root-input]')?.value
+    if (text && !this.drafts.has(ROOT)) this.drafts.set(ROOT, { text })
+  }
+
+  protected listen(root: HTMLElement, signal: AbortSignal) {
+    root.addEventListener('click', event => this.click(event), { signal })
+    root.addEventListener('input', event => this.input(event), { signal })
+    root.addEventListener('keydown', event => this.keydown(event), { signal })
+    root.addEventListener('submit', event => this.submit(event), { signal })
+  }
+
+  protected override prepare() {
+    this.ownResolved ??= this.options.defaultResolved ?? false
+    this.shownBefore = this.shown
+    this.shown = []
+  }
+
+  private comment(id: string, list: readonly CommentItem[] = this.options.comments ?? []): CommentItem | undefined {
+    for (const item of list) {
+      const found = item?.id === id ? item : item?.replies && this.comment(id, item.replies)
+      if (found) return found
     }
-    this.buildShell()
-    this.sync()
+    return undefined
   }
 
-  disconnect() {
-    if (!this.connected) return
-    this.connected = false
-    this.abort?.abort()
-    this.abort = undefined
-  }
-
-  sync() {
-    if (!this.connected) return
-    this.render(this.readOptions())
-  }
-
-  private labels(options: CommentThreadOptions): CommentThreadLabels {
-    return options.labels ? { ...defaultLabels, ...options.labels } : defaultLabels
-  }
-
-  private isResolved(options: CommentThreadOptions): boolean {
-    return options.resolved !== undefined ? options.resolved : Boolean(this.internalResolved)
-  }
-
-  private buildShell() {
-    const signal = this.abort!.signal
-    this.root.replaceChildren()
-
-    const header = document.createElement('div')
-    header.className = 'comment-thread-header'
-    header.addEventListener('click', event => this.onHeaderClick(event), { signal })
-
-    const body = document.createElement('div')
-    body.className = 'comment-thread-body'
-    body.addEventListener('click', event => this.onBodyClick(event), { signal })
-    body.addEventListener('submit', event => this.onFormSubmit(event), { signal })
-    body.addEventListener('input', event => this.onInput(event), { signal })
-    body.addEventListener('keydown', event => this.onKeyDown(event), { signal })
-
-    const status = document.createElement('p')
-    status.className = 'comment-thread-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.headerEl = header
-    this.bodyEl = body
-    this.statusEl = status
-    this.root.append(header, body, status)
-  }
-
-  private announce(message: string) {
-    this.announcement = message
-    if (this.statusEl) this.statusEl.textContent = message
-  }
-
-  private onHeaderClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-    const options = this.readOptions()
-    const labels = this.labels(options)
-
-    if (target.closest('[data-comment-resolve-thread]')) {
-      if (options.disabled || options.readOnly) return
-      const next = !this.isResolved(options)
-      if (options.resolved === undefined) this.internalResolved = next
-      if (next) this.showResolvedBody = false
-      this.announce(next ? labels.resolvedAnnouncement : labels.reopenedAnnouncement)
-      options.onResolveChange?.({ resolved: next, commentId: null })
-      this.render(options)
-      this.headerEl?.querySelector<HTMLButtonElement>('[data-comment-resolve-thread]')?.focus()
-      return
+  protected override fallbackFocus(lost: HTMLElement): HTMLElement | null {
+    if (this.bodyHidden) return this.find('data-comment-toggle-resolved')
+    const id = lost.closest<HTMLElement>('[data-comment-id]')?.dataset.commentId
+      ?? lost.closest<HTMLElement>('[data-comment-reply-form]')?.dataset.commentReplyForm
+      ?? Object.entries(lost.dataset).find(([name]) => name.startsWith('comment'))?.[1]
+    const index = id === undefined ? -1 : this.shownBefore.indexOf(id)
+    if (index >= 0) {
+      // The comment itself, then the one that took its place, then the one before it.
+      const near = [...this.shownBefore.slice(index), ...this.shownBefore.slice(0, index).reverse()].find(key => this.shown.includes(key))
+      const button = near === id ? this.find('data-comment-reply', near) : null
+      if (button) return button
+      const card = near === undefined ? null : this.find('data-comment-id', near)
+      if (card) {
+        card.tabIndex = -1
+        return card
+      }
     }
+    return this.find('data-comment-root-input') ?? this.root!.querySelector<HTMLElement>('.comment-thread-header button')
+  }
 
-    if (target.closest('[data-comment-toggle-resolved]')) {
+  private click(event: MouseEvent) {
+    const { options, labels } = this
+    if (eventElement(event, 'data-comment-toggle-resolved')) {
       this.showResolvedBody = !this.showResolvedBody
-      this.render(options)
-      this.headerEl?.querySelector<HTMLButtonElement>('[data-comment-toggle-resolved]')?.focus()
+      this.render()
+      return
+    }
+    const branch = eventElement(event, 'data-comment-toggle-replies')?.dataset.commentToggleReplies
+    if (branch !== undefined) {
+      if (!this.collapsed.delete(branch)) this.collapsed.add(branch)
+      this.render()
+      return
+    }
+    if (!this.interactive) return
+
+    if (eventElement(event, 'data-comment-resolve-thread')) {
+      const next = !this.resolved
+      if (options.resolved === undefined) this.ownResolved = next
+      if (next) this.showResolvedBody = false
+      this.announceOnce(() => this.resolved === next, next ? labels.resolvedAnnouncement : labels.reopenedAnnouncement)
+      options.onResolveChange?.({ resolved: next, commentId: null })
+      this.render()
+      return
+    }
+    const reply = eventElement(event, 'data-comment-reply')?.dataset.commentReply
+    if (reply !== undefined) {
+      this.replyingTo = this.replyingTo === reply ? undefined : reply
+      this.render()
+      if (this.replyingTo !== undefined) this.find('data-comment-reply-input')?.focus()
+      return
+    }
+    if (eventElement(event, 'data-comment-cancel-reply') && this.replyingTo !== undefined) {
+      if (this.drafts.get(this.replyingTo)?.posting) return
+      this.drafts.delete(this.replyingTo)
+      this.closeReply()
+      return
+    }
+    const resolve = eventElement(event, 'data-comment-resolve-item')?.dataset.commentResolveItem
+    if (resolve !== undefined) {
+      const next = !this.comment(resolve)?.resolved
+      this.announceOnce(() => Boolean(this.comment(resolve)?.resolved) === next, next ? labels.commentResolvedAnnouncement : labels.commentReopenedAnnouncement)
+      options.onResolveChange?.({ resolved: next, commentId: resolve })
+      this.render()
+      return
+    }
+    const remove = eventElement(event, 'data-comment-delete')?.dataset.commentDelete
+    if (remove !== undefined) {
+      this.announceOnce(() => !this.comment(remove), labels.deletedAnnouncement)
+      options.onDelete?.(remove)
+      this.render()
     }
   }
 
-  private onBodyClick(event: MouseEvent) {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-    const options = this.readOptions()
-    const labels = this.labels(options)
-
-    const toggleBtn = target.closest<HTMLButtonElement>('[data-comment-toggle-replies]')
-    if (toggleBtn) {
-      const id = toggleBtn.dataset.commentToggleReplies!
-      if (this.collapsedBranches.has(id)) this.collapsedBranches.delete(id)
-      else this.collapsedBranches.add(id)
-      this.render(options)
-      this.bodyEl?.querySelector<HTMLButtonElement>(`[data-comment-toggle-replies="${CSS.escape(id)}"]`)?.focus()
-      return
-    }
-
-    const replyBtn = target.closest<HTMLButtonElement>('[data-comment-reply]')
-    if (replyBtn && !options.disabled && !options.readOnly) {
-      const id = replyBtn.dataset.commentReply!
-      this.replyingTo = this.replyingTo === id ? null : id
-      this.replyDraft = ''
-      this.replyError = ''
-      this.render(options)
-      if (this.replyingTo) {
-        this.bodyEl?.querySelector<HTMLTextAreaElement>('[data-comment-reply-input]')?.focus()
-      }
-      return
-    }
-
-    const cancelBtn = target.closest<HTMLButtonElement>('[data-comment-cancel-reply]')
-    if (cancelBtn) {
-      const prevId = this.replyingTo
-      this.replyingTo = null
-      this.replyDraft = ''
-      this.replyError = ''
-      this.render(options)
-      if (prevId) {
-        this.bodyEl?.querySelector<HTMLButtonElement>(`[data-comment-reply="${CSS.escape(prevId)}"]`)?.focus()
-      }
-      return
-    }
-
-    const resolveBtn = target.closest<HTMLButtonElement>('[data-comment-resolve-item]')
-    if (resolveBtn && !options.disabled && !options.readOnly) {
-      const id = resolveBtn.dataset.commentResolveItem!
-      const next = resolveBtn.dataset.commentNextResolved === 'true'
-      this.announce(next ? labels.resolvedAnnouncement : labels.reopenedAnnouncement)
-      options.onResolveChange?.({ resolved: next, commentId: id })
-      return
-    }
-
-    const deleteBtn = target.closest<HTMLButtonElement>('[data-comment-delete]')
-    if (deleteBtn && !options.disabled && !options.readOnly) {
-      const id = deleteBtn.dataset.commentDelete!
-      options.onDelete?.(id)
-    }
+  /** Focus goes back to the button that opened the form. The text stays for the next time. */
+  private closeReply() {
+    this.replyingTo = undefined
+    this.render()
   }
 
-  private onInput(event: Event) {
-    const target = event.target as HTMLTextAreaElement | null
-    if (!target) return
-    if (target.dataset.commentReplyInput !== undefined) {
-      this.replyDraft = target.value
-      if (this.replyError && target.value.trim()) {
-        this.replyError = ''
-        const err = target.closest('form')?.querySelector<HTMLElement>('.comment-thread-error')
-        if (err) err.textContent = ''
-      }
-    } else if (target.dataset.commentRootInput !== undefined) {
-      this.rootDraft = target.value
-      if (this.rootError && target.value.trim()) {
-        this.rootError = ''
-        const err = target.closest('form')?.querySelector<HTMLElement>('.comment-thread-error')
-        if (err) err.textContent = ''
-      }
-    }
+  private keyOf(field: Element | null): string | undefined {
+    const form = field?.closest('form')
+    return form ? form.dataset.commentReplyForm ?? (form.dataset.commentRootForm === undefined ? undefined : ROOT) : undefined
   }
 
-  private onKeyDown(event: KeyboardEvent) {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-    if (event.key === 'Escape' && target.closest('[data-comment-reply-form]')) {
+  private input(event: Event) {
+    const field = event.target as HTMLTextAreaElement
+    const key = this.keyOf(field)
+    if (key === undefined) return
+    const { error } = this.drafts.get(key) ?? {}
+    this.drafts.set(key, { text: field.value, error: field.value.trim() ? undefined : error })
+    if (error) this.render()
+  }
+
+  private keydown(event: KeyboardEvent) {
+    const field = event.target
+    if (!(field instanceof HTMLElement) || event.isComposing) return
+    if (event.key === 'Escape' && isPlainKey(event) && field.closest('[data-comment-reply-form]')) {
       event.preventDefault()
-      const prevId = this.replyingTo
-      this.replyingTo = null
-      this.replyDraft = ''
-      this.replyError = ''
-      this.render(this.readOptions())
-      if (prevId) {
-        this.bodyEl?.querySelector<HTMLButtonElement>(`[data-comment-reply="${CSS.escape(prevId)}"]`)?.focus()
-      }
-      return
-    }
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && target instanceof HTMLTextAreaElement) {
-      const form = target.closest('form')
-      if (form) {
-        event.preventDefault()
-        form.requestSubmit()
-      }
+      this.closeReply()
+    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && field instanceof HTMLTextAreaElement) {
+      event.preventDefault()
+      field.form?.requestSubmit()
     }
   }
 
-  private onFormSubmit(event: SubmitEvent) {
-    const form = event.target as HTMLFormElement | null
-    if (!form) return
+  private submit(event: SubmitEvent) {
+    const key = this.keyOf(event.target as HTMLFormElement)
+    if (key === undefined) return
     event.preventDefault()
-    const options = this.readOptions()
-    if (options.disabled || options.readOnly) return
-    const labels = this.labels(options)
-
-    if (form.dataset.commentReplyForm !== undefined) {
-      const parentId = form.dataset.commentReplyForm!
-      const body = this.replyDraft.trim()
-      if (!body) {
-        this.replyError = labels.emptyError
-        this.render(options)
-        this.bodyEl?.querySelector<HTMLTextAreaElement>('[data-comment-reply-input]')?.focus()
-        return
-      }
-      this.replyingTo = null
-      this.replyDraft = ''
-      this.replyError = ''
-      this.announce(labels.replyPostedAnnouncement)
-      options.onReply?.({ parentId, body })
-      this.render(options)
-      this.bodyEl?.querySelector<HTMLButtonElement>(`[data-comment-reply="${CSS.escape(parentId)}"]`)?.focus()
+    const draft = this.drafts.get(key)
+    if (!this.interactive || draft?.posting) return
+    const field = this.find(key === ROOT ? 'data-comment-root-input' : 'data-comment-reply-input')
+    const body = draft?.text.trim()
+    if (!draft || !body) {
+      this.drafts.set(key, { text: draft?.text ?? '', error: this.labels.emptyError })
+      this.render()
+      field?.focus()
       return
     }
 
-    if (form.dataset.commentRootForm !== undefined) {
-      const body = this.rootDraft.trim()
-      if (!body) {
-        this.rootError = labels.emptyError
-        this.render(options)
-        this.bodyEl?.querySelector<HTMLTextAreaElement>('[data-comment-root-input]')?.focus()
-        return
-      }
-      this.rootDraft = ''
-      this.rootError = ''
-      this.announce(labels.replyPostedAnnouncement)
-      options.onReply?.({ parentId: null, body })
-      this.render(options)
-      this.bodyEl?.querySelector<HTMLTextAreaElement>('[data-comment-root-input]')?.focus()
+    const waiting: PromiseLike<unknown>[] = []
+    let handling = true
+    try {
+      const result = this.options.onReply?.({
+        parentId: key === ROOT ? null : key,
+        body,
+        waitUntil: promise => {
+          if (!handling) throw new Error('Call waitUntil while the reply event is being handled')
+          waiting.push(promise)
+        },
+      })
+      if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') waiting.push(result as PromiseLike<unknown>)
+    } catch (error) {
+      reportError(error)
+      waiting.push(Promise.reject(error))
+    }
+    handling = false
+    if (!waiting.length) {
+      this.posted(key)
+      if (key === ROOT) field?.focus()
+      return
+    }
+    this.drafts.set(key, { text: draft.text, posting: true })
+    this.render()
+    Promise.all(waiting).then(() => this.posted(key), () => this.failed(key, draft.text))
+  }
+
+  private posted(key: string) {
+    this.drafts.delete(key)
+    this.announce(this.labels.replyPostedAnnouncement)
+    if (this.replyingTo === key) this.closeReply()
+    else this.render()
+  }
+
+  private failed(key: string, text: string) {
+    const error = this.labels.postError
+    this.drafts.set(key, { text, error })
+    // The form shows the error. Without the form, only the live region can tell it.
+    if (key !== ROOT && this.replyingTo !== key || this.bodyHidden) this.announce(error)
+    this.render()
+  }
+
+  protected override rootAttributes() {
+    return {
+      ...this.rootName(this.options.label, this.labels.thread),
+      'data-resolved': this.resolved ? 'true' : undefined,
+      'data-disabled': this.options.disabled ? 'true' : undefined,
     }
   }
 
-  private render(options: CommentThreadOptions) {
-    const labels = this.labels(options)
-    const resolved = this.isResolved(options)
-    const collapseWhenResolved = options.collapseWhenResolved ?? true
-    const counts = countComments(options.comments ?? [])
-    const interactive = !options.disabled && !options.readOnly
-
-    if (resolved) this.root.dataset.resolved = 'true'
-    else delete this.root.dataset.resolved
-    if (options.disabled) this.root.dataset.disabled = 'true'
-    else delete this.root.dataset.disabled
-
-    const ariaLabel = options.label ?? this.root.getAttribute('aria-label') ?? labels.thread
-    if (!this.root.hasAttribute('aria-labelledby')) {
-      this.root.setAttribute('aria-label', ariaLabel)
-    }
-
-    const header = this.headerEl!
-    header.replaceChildren()
-
-    const metaWrap = document.createElement('div')
-    metaWrap.className = 'comment-thread-header-meta'
-    const countSpan = document.createElement('span')
-    countSpan.className = 'comment-thread-count'
-    countSpan.textContent = labels.threadCount(counts.total)
-    metaWrap.append(countSpan)
-
-    if (resolved) {
-      const badge = document.createElement('span')
-      badge.className = 'comment-thread-resolved-badge'
-      badge.textContent = `✓ ${labels.resolvedBadge}`
-      metaWrap.append(badge)
-    }
-
-    const headerActions = document.createElement('div')
-    headerActions.className = 'comment-thread-header-actions'
-
-    if (resolved && collapseWhenResolved) {
-      const toggleRes = document.createElement('button')
-      toggleRes.type = 'button'
-      toggleRes.className = 'comment-thread-btn'
-      toggleRes.dataset.commentToggleResolved = 'true'
-      toggleRes.setAttribute('aria-expanded', String(this.showResolvedBody))
-      toggleRes.textContent = this.showResolvedBody ? labels.hideResolved : labels.showResolved
-      headerActions.append(toggleRes)
-    }
-
-    if (interactive) {
-      const resolveBtn = document.createElement('button')
-      resolveBtn.type = 'button'
-      resolveBtn.className = 'comment-thread-btn'
-      resolveBtn.dataset.commentResolveThread = 'true'
-      resolveBtn.setAttribute('aria-pressed', String(resolved))
-      resolveBtn.textContent = resolved ? labels.reopenThread : labels.resolveThread
-      headerActions.append(resolveBtn)
-    }
-
-    header.append(metaWrap, headerActions)
-
-    const bodyEl = this.bodyEl!
-    bodyEl.replaceChildren()
-    const bodyCollapsed = resolved && collapseWhenResolved && !this.showResolvedBody
-    bodyEl.hidden = bodyCollapsed
-    if (bodyCollapsed) {
-      if (this.statusEl && this.statusEl.textContent !== this.announcement) {
-        this.statusEl.textContent = this.announcement
-      }
-      return
-    }
-
+  protected content(): ViewContent {
+    const { options, labels, resolved, interactive, bodyHidden } = this
+    const badge = () => view('span', { class: 'comment-thread-resolved-badge' }, view('span', { 'aria-hidden': 'true' }, '✓ '), labels.resolvedBadge)
+    const comments = options.comments ?? []
     const seen = new Set<string>()
-    const renderList = (items: readonly CommentItem[], depth: number): HTMLOListElement => {
-      const ol = document.createElement('ol')
-      ol.className = depth === 0 ? 'comment-thread-list' : 'comment-thread-replies'
-      ol.setAttribute('role', 'list')
 
-      for (const item of items) {
-        if (!item || typeof item.id !== 'string' || !item.id || seen.has(item.id)) continue
+    const list = (items: readonly CommentItem[], depth: number): ViewElement | undefined => {
+      const rows = items.map(item => {
+        if (!item?.id || seen.has(item.id)) return undefined
         seen.add(item.id)
-
-        const li = document.createElement('li')
-        li.className = 'comment-thread-item'
-        li.dataset.depth = String(Math.min(depth, 4))
-
-        const article = document.createElement('article')
-        article.className = 'comment-thread-card'
-        article.dataset.commentId = item.id
-        if (item.resolved) article.dataset.resolved = 'true'
-
-        const top = document.createElement('div')
-        top.className = 'comment-thread-meta'
-
-        const avatar = document.createElement('span')
-        avatar.className = 'comment-thread-avatar'
-        avatar.setAttribute('aria-hidden', 'true')
-        avatar.textContent = initialsFrom(item.author, item.initials)
-
-        const authorEl = document.createElement('span')
-        authorEl.className = 'comment-thread-author'
-        authorEl.textContent = item.author
-
-        top.append(avatar, authorEl)
-
-        if (item.authorRole) {
-          const role = document.createElement('span')
-          role.className = 'comment-thread-role'
-          role.textContent = item.authorRole
-          top.append(role)
-        }
-
-        if (item.time) {
-          const time = document.createElement('time')
-          time.className = 'comment-thread-time'
-          if (item.dateTime) time.dateTime = item.dateTime
-          time.textContent = item.time
-          top.append(time)
-        }
-
-        if (item.edited) {
-          const edited = document.createElement('span')
-          edited.className = 'comment-thread-edited'
-          edited.textContent = `(${labels.edited})`
-          top.append(edited)
-        }
-
-        if (item.resolved) {
-          const badge = document.createElement('span')
-          badge.className = 'comment-thread-resolved-badge'
-          badge.textContent = `✓ ${labels.resolvedBadge}`
-          top.append(badge)
-        }
-
-        const content = document.createElement('p')
-        content.className = 'comment-thread-text'
-        content.textContent = item.body
-
-        const actions = document.createElement('div')
-        actions.className = 'comment-thread-actions'
-
-        const canInteract = interactive && !item.disabled
-        if (canInteract) {
-          const replyBtn = document.createElement('button')
-          replyBtn.type = 'button'
-          replyBtn.className = 'comment-thread-action'
-          replyBtn.dataset.commentReply = item.id
-          replyBtn.setAttribute('aria-expanded', String(this.replyingTo === item.id))
-          replyBtn.textContent = labels.reply
-          actions.append(replyBtn)
-
-          if (options.allowCommentResolve) {
-            const resBtn = document.createElement('button')
-            resBtn.type = 'button'
-            resBtn.className = 'comment-thread-action'
-            resBtn.dataset.commentResolveItem = item.id
-            resBtn.dataset.commentNextResolved = String(!item.resolved)
-            resBtn.textContent = item.resolved ? labels.reopenComment : labels.resolveComment
-            actions.append(resBtn)
-          }
-
-          if (options.onDelete) {
-            const delBtn = document.createElement('button')
-            delBtn.type = 'button'
-            delBtn.className = 'comment-thread-action comment-thread-delete'
-            delBtn.dataset.commentDelete = item.id
-            delBtn.textContent = labels.deleteComment
-            actions.append(delBtn)
-          }
-        }
-
-        const replyList = item.replies ?? []
-        const isBranchCollapsed = this.collapsedBranches.has(item.id)
-        if (replyList.length > 0) {
-          const toggle = document.createElement('button')
-          toggle.type = 'button'
-          toggle.className = 'comment-thread-action'
-          toggle.dataset.commentToggleReplies = item.id
-          toggle.setAttribute('aria-expanded', String(!isBranchCollapsed))
-          toggle.textContent = isBranchCollapsed ? labels.repliesCount(replyList.length) : labels.hideReplies(replyList.length)
-          actions.append(toggle)
-        }
-
-        article.append(top, content)
-        if (actions.childElementCount > 0) article.append(actions)
-
-        if (canInteract && this.replyingTo === item.id) {
-          const form = document.createElement('form')
-          form.className = 'comment-thread-form'
-          form.dataset.commentReplyForm = item.id
-          form.noValidate = true
-
-          const textarea = document.createElement('textarea')
-          textarea.className = 'comment-thread-input'
-          textarea.rows = 2
-          textarea.dataset.commentReplyInput = 'true'
-          textarea.placeholder = labels.replyPlaceholder
-          textarea.setAttribute('aria-label', labels.replyInputLabel(item.author))
-          textarea.value = this.replyDraft
-          if (this.replyError) textarea.setAttribute('aria-invalid', 'true')
-
-          const err = document.createElement('p')
-          err.className = 'comment-thread-error'
-          err.setAttribute('role', 'alert')
-          err.textContent = this.replyError
-
-          const formActions = document.createElement('div')
-          formActions.className = 'comment-thread-form-actions'
-          const submit = document.createElement('button')
-          submit.type = 'submit'
-          submit.className = 'comment-thread-submit'
-          submit.textContent = labels.submitReply
-          const cancel = document.createElement('button')
-          cancel.type = 'button'
-          cancel.className = 'comment-thread-btn'
-          cancel.dataset.commentCancelReply = 'true'
-          cancel.textContent = labels.cancel
-          formActions.append(submit, cancel)
-
-          form.append(textarea, err, formActions)
-          article.append(form)
-        }
-
-        li.append(article)
-
-        if (replyList.length > 0 && !isBranchCollapsed) {
-          const nested = renderList(replyList, depth + 1)
-          if (nested.childElementCount > 0) li.append(nested)
-        }
-
-        ol.append(li)
-      }
-
-      return ol
+        this.shown.push(item.id)
+        return view('li', { key: item.id, class: 'comment-thread-item', 'data-depth': Math.min(depth, 4) },
+          this.card(item, labels, interactive && !item.disabled, badge),
+          !this.collapsed.has(item.id) && item.replies?.length ? list(item.replies, depth + 1) : undefined)
+      }).filter(row => row !== undefined)
+      return rows.length ? view('ol', { class: depth ? 'comment-thread-replies' : 'comment-thread-list', role: 'list' }, rows) : undefined
     }
 
-    if ((options.comments ?? []).length === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'comment-thread-empty'
-      empty.textContent = labels.empty
-      bodyEl.append(empty)
-    } else {
-      bodyEl.append(renderList(options.comments, 0))
-    }
+    return [
+      view('div', { class: 'comment-thread-header' },
+        view('div', { class: 'comment-thread-header-meta' },
+          view('span', { class: 'comment-thread-count' }, labels.threadCount(countComments(comments).total)),
+          resolved && badge()),
+        view('div', { class: 'comment-thread-header-actions' },
+          resolved && (options.collapseWhenResolved ?? true) && view('button', {
+            key: 'show', type: 'button', class: 'comment-thread-btn', 'aria-expanded': this.showResolvedBody, 'data-comment-toggle-resolved': true,
+          }, this.showResolvedBody ? labels.hideResolved : labels.showResolved),
+          interactive && view('button', { key: 'resolve', type: 'button', class: 'comment-thread-btn', 'data-comment-resolve-thread': true },
+            resolved ? labels.reopenThread : labels.resolveThread))),
+      view('div', { class: 'comment-thread-body', hidden: bodyHidden }, !bodyHidden && [
+        list(comments, 0) ?? view('p', { class: 'comment-thread-empty' }, labels.empty),
+        interactive && (options.allowNewComment ?? true) && this.form(ROOT, labels, labels.newCommentLabel),
+      ]),
+      view('p', { class: 'comment-thread-status', role: 'status', 'aria-live': 'polite' }, this.status),
+    ]
+  }
 
-    if (interactive && (options.allowNewComment ?? true)) {
-      const rootForm = document.createElement('form')
-      rootForm.className = 'comment-thread-form comment-thread-root-form'
-      rootForm.dataset.commentRootForm = 'true'
-      rootForm.noValidate = true
+  private card(item: CommentItem, labels: CommentThreadLabels, interactive: boolean, badge: () => ViewElement): ViewElement {
+    const { options } = this
+    const replying = interactive && this.replyingTo === item.id
+    const open = !this.collapsed.has(item.id)
+    const replies = item.replies?.length ?? 0
+    // Many comments have the same buttons, so each name also says whose comment it is.
+    const action = (key: string, text: string, attributes: Record<string, string | boolean>) =>
+      view('button', { key, type: 'button', class: 'comment-thread-action', 'aria-label': `${text}: ${item.author}`, ...attributes }, text)
+    const actions = [
+      interactive && action('reply', labels.reply, { 'aria-expanded': replying, 'data-comment-reply': item.id }),
+      interactive && options.allowCommentResolve && action('resolve', item.resolved ? labels.reopenComment : labels.resolveComment, { 'data-comment-resolve-item': item.id }),
+      interactive && (options.allowDelete ?? Boolean(options.onDelete))
+        && action('delete', labels.deleteComment, { class: 'comment-thread-action comment-thread-delete', 'data-comment-delete': item.id }),
+      replies > 0 && action('replies', open ? labels.hideReplies(replies) : labels.repliesCount(replies), { 'aria-expanded': open, 'data-comment-toggle-replies': item.id }),
+    ].filter(Boolean)
+    return view('article', { class: 'comment-thread-card', 'aria-label': item.author, 'data-comment-id': item.id, 'data-resolved': Boolean(item.resolved) },
+      view('div', { class: 'comment-thread-meta' },
+        view('span', { class: 'comment-thread-avatar', 'aria-hidden': 'true' }, shortInitials(item.author, item.initials)),
+        view('span', { class: 'comment-thread-author' }, item.author),
+        item.authorRole && view('span', { class: 'comment-thread-role' }, item.authorRole),
+        item.time && view(item.dateTime ? 'time' : 'span', { class: 'comment-thread-time', datetime: item.dateTime }, item.time),
+        item.edited && view('span', { class: 'comment-thread-edited' }, `(${labels.edited})`),
+        item.resolved && badge()),
+      view('p', { class: 'comment-thread-text' }, linkedText(item.body)),
+      actions.length > 0 && view('div', { class: 'comment-thread-actions' }, actions),
+      replying && this.form(item.id, labels, labels.replyInputLabel(item.author)))
+  }
 
-      const textarea = document.createElement('textarea')
-      textarea.className = 'comment-thread-input'
-      textarea.rows = 2
-      textarea.dataset.commentRootInput = 'true'
-      textarea.placeholder = labels.commentPlaceholder
-      textarea.setAttribute('aria-label', labels.newCommentLabel)
-      textarea.value = this.rootDraft
-      if (this.rootError) textarea.setAttribute('aria-invalid', 'true')
-
-      const err = document.createElement('p')
-      err.className = 'comment-thread-error'
-      err.setAttribute('role', 'alert')
-      err.textContent = this.rootError
-
-      const formActions = document.createElement('div')
-      formActions.className = 'comment-thread-form-actions'
-      const submit = document.createElement('button')
-      submit.type = 'submit'
-      submit.className = 'comment-thread-submit'
-      submit.textContent = labels.submitComment
-      formActions.append(submit)
-
-      rootForm.append(textarea, err, formActions)
-      bodyEl.append(rootForm)
-    }
-
-    if (this.statusEl && this.statusEl.textContent !== this.announcement) {
-      this.statusEl.textContent = this.announcement
-    }
+  private form(key: string, labels: CommentThreadLabels, name: string): ViewElement {
+    const isRoot = key === ROOT
+    const { text = '', error, posting = false } = this.drafts.get(key) ?? {}
+    const errorId = this.idPrefix && `${this.idPrefix}-${isRoot ? 'root' : 'reply'}-error`
+    return view('form', {
+      key: `form-${key}`,
+      class: isRoot ? 'comment-thread-form comment-thread-root-form' : 'comment-thread-form',
+      novalidate: true,
+      'data-comment-root-form': isRoot,
+      'data-comment-reply-form': isRoot ? undefined : key,
+    },
+    view('textarea', {
+      class: 'comment-thread-input',
+      rows: 2,
+      value: text,
+      placeholder: isRoot ? labels.commentPlaceholder : labels.replyPlaceholder,
+      readonly: posting,
+      'aria-label': name,
+      'aria-invalid': error ? 'true' : undefined,
+      'aria-describedby': error ? errorId : undefined,
+      'data-comment-root-input': isRoot,
+      'data-comment-reply-input': !isRoot,
+    }),
+    view('p', { class: 'comment-thread-error', id: errorId, role: 'alert' }, error),
+    view('div', { class: 'comment-thread-form-actions' },
+      // Not `disabled`, because that would drop focus while the comment is being saved.
+      view('button', { type: 'submit', class: 'comment-thread-submit', 'aria-disabled': posting ? 'true' : undefined },
+        posting ? labels.posting : isRoot ? labels.submitComment : labels.submitReply),
+      !isRoot && view('button', {
+        type: 'button', class: 'comment-thread-btn', 'aria-disabled': posting ? 'true' : undefined, 'data-comment-cancel-reply': true,
+      }, labels.cancel)))
   }
 }

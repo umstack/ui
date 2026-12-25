@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, ComparisonTableController } from '@umstack/core'
 import type { ComparisonTableOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/comparison-table'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
@@ -33,5 +34,6 @@ export function ComparisonTable(props: ComparisonTableProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('comparison-table', className)} />
+  const server = useServerView(() => new ComparisonTableController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('comparison-table', className)} />
 }

@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
 
@@ -15,7 +17,7 @@ export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, Flo
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('flow-diagram', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmFlowDiagram {
+export class UmFlowDiagram implements AfterViewInit {
   readonly nodes = input<readonly FlowNode[]>([])
   readonly edges = input<readonly FlowEdge[] | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -48,6 +50,7 @@ export class UmFlowDiagram {
     onNodeAction: node => this.nodeAction.emit(node),
   }))
   private controller: FlowDiagramController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -61,4 +64,6 @@ export class UmFlowDiagram {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new FlowDiagramController(null, this.options)) }
 }

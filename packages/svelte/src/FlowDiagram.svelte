@@ -17,6 +17,9 @@
     showSummary, showDetails, disabled, labels, onSelect, onNodeAction,
   })
 
+  // The first content, for server rendering. It stays the same, so later updates leave the elements to the controller.
+  const server = untrack(() => new FlowDiagramController(null, () => options).server())
+
   onMount(() => {
     controller = new FlowDiagramController(root, () => options)
     controller.connect()
@@ -25,4 +28,4 @@
   $effect(() => { options; untrack(() => controller?.sync()) })
 </script>
 
-<section aria-label={label} {...rest} bind:this={root} class={['flow-diagram', className]}></section>
+<section {...server.attributes} aria-label={label} {...rest} bind:this={root} class={['flow-diagram', className]}>{@html server.html}</section>

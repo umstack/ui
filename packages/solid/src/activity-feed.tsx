@@ -11,7 +11,7 @@ export interface ActivityFeedProps extends ActivityFeedOptions, Omit<JSX.HTMLAtt
 }
 
 export function ActivityFeed(props: ActivityFeedProps) {
-  const rest = omit(props, 'items', 'label', 'groupBy', 'groupWindowMs', 'filterable', 'filter', 'defaultFilter',
+  const rest = omit(props, 'items', 'label', 'groupBy', 'groupWindowMs', 'timeZone', 'filterable', 'filter', 'defaultFilter',
     'expandedGroups', 'defaultExpandedGroups', 'pageSize', 'hasMore', 'loadingMore', 'typeLabels', 'labels',
     'onFilterChange', 'onExpandedGroupsChange', 'onLoadMore', 'class', 'ref')
   let root!: HTMLElement
@@ -22,7 +22,7 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.items, props.label, props.groupBy, props.groupWindowMs, props.filterable, props.filter, props.expandedGroups, props.pageSize, props.hasMore, props.loadingMore, props.typeLabels, props.labels],
+    () => [props.items, props.label, props.groupBy, props.groupWindowMs, props.timeZone, props.filterable, props.filter, props.expandedGroups, props.pageSize, props.hasMore, props.loadingMore, props.typeLabels, props.labels],
     () => { untrack(() => controller?.sync()) },
   )
   return <section aria-label={props.label} {...rest} ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={['activity-feed', props.class]} />

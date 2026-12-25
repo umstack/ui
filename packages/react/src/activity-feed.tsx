@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, ActivityFeedController } from '@umstack/core'
 import type { ActivityFeedOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/activity-feed'
 
 export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from '@umstack/core'
@@ -14,7 +15,7 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 
 export function ActivityFeed(props: ActivityFeedProps) {
   const {
-    items, label, groupBy, groupWindowMs, filterable, filter, defaultFilter,
+    items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
     expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore,
     typeLabels, labels, onFilterChange, onExpandedGroupsChange, onLoadMore,
     className, ref, ...rest
@@ -34,5 +35,6 @@ export function ActivityFeed(props: ActivityFeedProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('activity-feed', className)} />
+  const server = useServerView(() => new ActivityFeedController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('activity-feed', className)} />
 }

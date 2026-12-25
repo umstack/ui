@@ -134,6 +134,23 @@ describe('OrgChartController', () => {
     controller.disconnect()
   })
 
+  it('shows initials when a photo cannot be loaded, and tries a new address again', () => {
+    const root = document.createElement('section')
+    document.body.append(root)
+    const items = (avatar: string): OrgChartNode[] => [{ value: 'ceo', label: 'Ada Lovelace', avatar }]
+    let options: OrgChartOptions = { items: items('/missing.png') }
+    const controller = new OrgChartController(root, () => options)
+    controller.connect()
+    root.querySelector('img')!.dispatchEvent(new Event('error'))
+    expect(root.querySelector('img')).toBeNull()
+    expect(root.querySelector('[role="treeitem"]')!.textContent).toContain('AL')
+
+    options = { items: items('/new.png') }
+    controller.sync()
+    expect(root.querySelector('img')!.getAttribute('src')).toBe('/new.png')
+    controller.disconnect()
+  })
+
   it('respects controlled selection and expansion', () => {
     const root = document.createElement('section')
     root.className = 'org-chart'

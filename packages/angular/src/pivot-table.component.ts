@@ -3,8 +3,10 @@ import {
   afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
   inject, input, output, untracked, viewChild,
 } from '@angular/core'
+import type { AfterViewInit } from '@angular/core'
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotTableLabels, PivotTableOptions } from '@umstack/core'
+import { injectServerView } from './server-view.js'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
 
@@ -15,7 +17,7 @@ export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotS
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('pivot-table', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmPivotTable {
+export class UmPivotTable implements AfterViewInit {
   readonly data = input<readonly Record<string, unknown>[]>([])
   readonly rows = input<readonly string[]>([])
   readonly columns = input<readonly string[] | undefined>(undefined)
@@ -34,6 +36,9 @@ export class UmPivotTable {
   readonly rowHeight = input<number | undefined>(undefined)
   readonly maxHeight = input<number | undefined>(undefined)
   readonly formatValue = input<((value: number, aggregator: PivotAggregatorName) => string) | undefined>(undefined)
+  readonly locale = input<string | undefined>(undefined)
+  /** Makes the cells buttons for `(cellSelect)`. */
+  readonly selectableCells = input(false)
   readonly label = input<string | undefined>(undefined)
   readonly labels = input<Partial<PivotTableLabels> | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
@@ -64,6 +69,8 @@ export class UmPivotTable {
     rowHeight: this.rowHeight(),
     maxHeight: this.maxHeight(),
     formatValue: this.formatValue(),
+    locale: this.locale(),
+    selectableCells: this.selectableCells(),
     label: this.label(),
     labels: this.labels(),
     onAggregatorChange: aggregator => this.aggregatorChange.emit(aggregator),
@@ -72,6 +79,7 @@ export class UmPivotTable {
     onCellSelect: cell => this.cellSelect.emit(cell),
   }))
   private controller: PivotTableController | undefined
+  private readonly renderOnServer = injectServerView()
 
   constructor() {
     afterRenderEffect(() => {
@@ -85,4 +93,6 @@ export class UmPivotTable {
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
   }
+
+  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new PivotTableController(null, this.options)) }
 }

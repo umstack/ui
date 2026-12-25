@@ -71,7 +71,8 @@
     font-weight: 500;
     cursor: pointer;
 
-    &:hover { background: var(--um-default-100); }
+    &:hover:not([aria-disabled="true"]) { background: var(--um-default-100); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
   }
 
   .comment-thread-list,
@@ -88,6 +89,12 @@
     margin-block-start: 0.5rem;
     padding-inline-start: 1rem;
     border-inline-start: 2px solid var(--um-divider);
+  }
+
+  /* Deeper answers stay at the same width, or a long discussion would become one letter wide. */
+  .comment-thread-item[data-depth="4"] > .comment-thread-replies {
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 
   .comment-thread-card {
@@ -147,6 +154,11 @@
     margin: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+
+  .comment-thread-link {
+    color: var(--um-primary);
+    text-decoration: underline;
   }
 
   .comment-thread-actions {
@@ -229,7 +241,8 @@
     font-weight: 600;
     cursor: pointer;
 
-    &:hover { opacity: var(--um-opacity-hover); }
+    &:hover:not([aria-disabled="true"]) { opacity: var(--um-opacity-hover); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: progress; }
   }
 
   .comment-thread-empty {

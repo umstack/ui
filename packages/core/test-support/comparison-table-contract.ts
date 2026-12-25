@@ -75,5 +75,47 @@ export function comparisonTableContract(adapter: string, mount: (props: Comparis
       await view!.flush()
       expect(onColumnAction).toHaveBeenCalledWith('team', expect.objectContaining({ key: 'team' }))
     })
+
+    it('names headers for every cell, reads out missing values, and says what a symbol means', async () => {
+      await setup({ rows: [{ key: 'logs', label: 'Audit log', group: 'Security', values: { team: { status: 'partial', label: '90 days' } } }] })
+      const column = view!.container.querySelector<HTMLTableCellElement>('th[data-column-key="team"]')!
+      expect([column.scope, column.abbr]).toEqual(['col', 'Team'])
+      expect(view!.container.querySelector<HTMLTableCellElement>('tr[data-row-key="logs"] th')?.scope).toBe('row')
+      const [starter, team] = view!.container.querySelectorAll('tr[data-row-key="logs"] td')
+      expect(starter!.querySelector('[aria-hidden="true"]')?.textContent).toBe('—')
+      expect(starter!.textContent).toContain('Not specified')
+      expect(team!.textContent).toContain('(Partial)')
+      expect(view!.container.querySelector('.comparison-table-wrapper')?.getAttribute('tabindex')).toBe('0')
+    })
+
+    it('does not call two ways to write the same value a difference', async () => {
+      await setup({ differencesOnly: true, rows: [
+        { key: 'same', label: 'Same', values: { starter: true, team: { status: 'included' } } },
+        { key: 'other', label: 'Other', values: { starter: true, team: { status: 'included', note: 'Up to 5' } } },
+      ] })
+      expect([...view!.container.querySelectorAll<HTMLElement>('tr.comparison-table-row')].map(row => row.dataset.rowKey)).toEqual(['other'])
+    })
+
+    it('keeps the table, its rows, and focus when values change', async () => {
+      await setup({ collapsibleGroups: true })
+      const toggle = view!.container.querySelector<HTMLElement>('[data-comparison-group="Usage"]')!
+      toggle.focus()
+      const wrapper = view!.container.querySelector('.comparison-table-wrapper')!
+      const table = view!.container.querySelector('table')!
+      const seats = view!.container.querySelector('tr[data-row-key="seats"]')!
+      await view!.update({ rows: [...comparisonRowsSample.slice(0, 2), { key: 'seats', label: 'Seats', group: 'Usage', values: { starter: '5', team: '80' } }] })
+      expect(view!.container.querySelector('.comparison-table-wrapper')).toBe(wrapper)
+      expect(view!.container.querySelector('table')).toBe(table)
+      expect(view!.container.querySelector('tr[data-row-key="seats"]')).toBe(seats)
+      expect(seats.textContent).toContain('80')
+      expect(document.activeElement).toBe(toggle)
+    })
+
+    it('does not announce a filter that the owner refused', async () => {
+      await setup({ differencesOnly: false })
+      view!.container.querySelector<HTMLElement>('[data-comparison-diff-toggle]')!.click()
+      await view!.flush()
+      expect(view!.container.querySelector('[role="status"]')?.textContent).toBe('')
+    })
   })
 }

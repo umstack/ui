@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } fro
 import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useServerView } from './server-view.js'
 import '@umstack/core/css/org-chart'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
@@ -34,5 +35,6 @@ export function OrgChart(props: OrgChartProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('org-chart', className)} />
+  const server = useServerView(() => new OrgChartController(null, () => props))
+  return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('org-chart', className)} />
 }
