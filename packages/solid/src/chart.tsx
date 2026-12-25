@@ -1,21 +1,58 @@
 import { createMemo, createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
+import {
+  ChartController,
+  areaChartView,
+  barChartView,
+  calendarHeatmapView,
+  cls,
+  comboChartView,
+  donutChartView,
+  heatmapView,
+  initialChartState,
+  lineChartView,
+  smallMultiplesView,
+  sparklineView,
+} from '@umstack/core'
 import type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapOptions,
+  ChartAxis,
+  ChartComparison,
   ChartKey,
   ChartMark,
+  ChartMarkedRange,
   ChartOptions,
   ChartState,
   ChartTable,
+  ChartTargetLine,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 import '@umstack/core/css/chart'
+
+export type {
+  AreaChartOptions,
+  BarChartLayout,
+  BarChartOptions,
+  ChartAxis,
+  ChartComparison,
+  ChartMarkedRange,
+  ChartTargetLine,
+  ComboChartOptions,
+  ComboChartSeries,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
+}
 
 type FigureProps = Omit<
   JSX.HTMLAttributes<HTMLElement>,
@@ -23,6 +60,9 @@ type FigureProps = Omit<
 > & { class?: string }
 export type LineChartProps = LineChartOptions & FigureProps
 export type BarChartProps = BarChartOptions & FigureProps
+export type AreaChartProps = AreaChartOptions & FigureProps
+export type ComboChartProps = ComboChartOptions & FigureProps
+export type SmallMultiplesProps = SmallMultiplesOptions & FigureProps
 export type DonutChartProps = DonutChartOptions & FigureProps
 export type HeatmapProps = HeatmapOptions & FigureProps
 export type CalendarHeatmapProps = CalendarHeatmapOptions & FigureProps
@@ -30,14 +70,81 @@ export type SparklineProps = SparklineOptions & Omit<JSX.HTMLAttributes<HTMLDivE
 
 /** Lines over ordered categories. */
 export function LineChart(props: LineChartProps) {
-  const rest = omit(props, 'categories', 'series', 'height', 'zeroBaseline')
+  const rest = omit(props, 'categories', 'series', 'height', 'zeroBaseline', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend')
   return <ChartFrame create={(id, width) => lineChartView(props, id, width)} rest={rest} />
 }
 
-/** Grouped columns that compare series per category. */
+/** Grouped, stacked, or 100%-stacked columns that compare series per category. */
 export function BarChart(props: BarChartProps) {
-  const rest = omit(props, 'categories', 'series', 'height')
+  const rest = omit(props, 'categories', 'series', 'height', 'layout', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend')
   return <ChartFrame create={(id, width) => barChartView(props, id, width)} rest={rest} />
+}
+
+/** Single or stacked areas over ordered categories. */
+export function AreaChart(props: AreaChartProps) {
+  const rest = omit(props, 'categories', 'series', 'height', 'stacked', 'zeroBaseline', 'min', 'max', 'targets', 'ranges', 'comparison', 'hideLegend')
+  return <ChartFrame create={(id, width) => areaChartView(props, id, width)} rest={rest} />
+}
+
+/** Bars and lines in one chart, with one axis by default and an optional clearly labelled second axis. */
+export function ComboChart(props: ComboChartProps) {
+  const rest = omit(
+    props,
+    'categories', 'series', 'height', 'barLayout', 'zeroBaseline', 'secondaryZeroBaseline',
+    'primaryAxisLabel', 'secondaryAxisLabel', 'formatSecondaryValue', 'min', 'max',
+    'secondaryMin', 'secondaryMax', 'targets', 'ranges', 'comparison', 'hideLegend',
+  )
+  return <ChartFrame create={(id, width) => comboChartView(props, id, width)} rest={rest} />
+}
+
+/** Several small charts sharing one value scale. */
+export function SmallMultiples(props: SmallMultiplesProps) {
+  const id = createUniqueId()
+  const attributes = omit(
+    props,
+    'type', 'categories', 'panels', 'layout', 'stacked', 'zeroBaseline', 'height', 'minPanelWidth',
+    'min', 'max', 'targets', 'ranges', 'label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'class',
+  )
+  const view = createMemo(() => smallMultiplesView(props, id))
+  return (
+    <section
+      {...attributes}
+      class={cls('chart-multiples', props.class)}
+      aria-labelledby={view().titleId}
+      aria-describedby={view().description ? view().descriptionId : undefined}
+    >
+      <div class="chart-caption" data-hidden={view().hideLabel ? '' : undefined}>
+        <span class="chart-title" id={view().titleId}>{view().label}</span>
+        <Show when={view().description}>
+          <span class="chart-description" id={view().descriptionId}>{view().description}</span>
+        </Show>
+      </div>
+      <Show when={view().patterns.length > 0}>
+        <svg class="chart-defs" aria-hidden="true">
+          <defs>
+            <For each={view().patterns}>
+              {pattern => (
+                <pattern id={pattern.id} width={pattern.size} height={pattern.size} patternUnits="userSpaceOnUse">
+                  <path class="chart-texture" d={pattern.d} />
+                </pattern>
+              )}
+            </For>
+          </defs>
+        </svg>
+      </Show>
+      <Show when={view().legend.length > 0}><Legend items={view().legend} /></Show>
+      <Show
+        when={!view().empty}
+        fallback={<p class="chart-multiples-empty">{view().empty}</p>}
+      >
+        <div class="chart-multiples-grid" style={{ '--chart-panel-min': `${view().minPanelWidth}px` }}>
+          <For each={view().panels}>
+            {panel => <ChartFrame create={panel.create} rest={{ label: '' }} />}
+          </For>
+        </div>
+      </Show>
+    </section>
+  )
 }
 
 /** Shares of a total. */
@@ -130,7 +237,7 @@ function ChartFrame(props: { create: (id: string, width?: number) => ChartView; 
           <Marks marks={view().marks} />
           <Show when={active()}><Marks marks={point().marks} /></Show>
           <For each={view().axis}>
-            {label => <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>}
+            {label => <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor} data-role={label.role}>{label.text}</text>}
           </For>
         </svg>
         <Show when={view().empty}><p class="chart-empty">{view().empty}</p></Show>
