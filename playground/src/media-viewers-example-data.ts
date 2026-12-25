@@ -26,6 +26,18 @@ export const campusGalleryItems: ImageGalleryItem[] = [
   { src: '/media/campus-lab.svg', fullSrc: '/media/campus-lab.svg', alt: 'Physics laboratory bench with oscilloscope', caption: 'Applied physics laboratory — room 308', width: 640, height: 480 },
 ]
 
+const campusTextsUk = [
+  ['Головний корпус університету із синіми вікнами', 'Головний корпус, Київ'],
+  ['Світла читальна зала з дерев’яними стелажами', 'Читальна зала, відчинено до 22:00'],
+  ['Алея в осінньому парку університету', 'Осінній парк між корпусами 2 і 4'],
+  ['Лабораторний стіл з осцилографом', 'Лабораторія прикладної фізики, кімната 308'],
+] as const
+
+export const campusGalleryItemsUk: ImageGalleryItem[] = campusGalleryItems.map((item, index) => {
+  const [alt, caption] = campusTextsUk[index]!
+  return { ...item, alt, caption }
+})
+
 export const ukrainianGalleryLabels: Partial<ImageGalleryLabels> = {
   gallery: 'Галерея зображень',
   fullscreen: 'Повноекранний перегляд',
@@ -51,6 +63,14 @@ export const compareDemo = {
   afterAlt: 'Lecture hall 214 after renovation in 2026',
   beforeLabel: 'Before',
   afterLabel: 'After',
+}
+
+export const compareDemoUk = {
+  ...compareDemo,
+  beforeAlt: 'Аудиторія 214 до ремонту, 1998 рік',
+  afterAlt: 'Аудиторія 214 після ремонту, 2026 рік',
+  beforeLabel: 'До',
+  afterLabel: 'Після',
 }
 
 export const ukrainianCompareLabels: Partial<ImageCompareLabels> = {
@@ -87,8 +107,9 @@ export const ukrainianAudioLabels: Partial<AudioPlayerLabels> = {
   markers: 'Позначки часу',
   markerAt: (label, time) => `${label} на ${time}`,
   timeDisplay: (current, total) => `${current} з ${total}`,
-  speedChanged: rate => `Швидкість ${rate}×`,
   jumpedToMarker: (label, time) => `Перехід до «${label}» (${time})`,
+  loading: 'Завантаження…',
+  playBlocked: 'Браузер не почав відтворення. Натисніть «Відтворити» ще раз.',
   loadError: 'Не вдалося відтворити аудіофайл.',
 }
 
@@ -136,13 +157,16 @@ export const ukrainianVideoLabels: Partial<VideoPlayerLabels> = {
   volume: 'Гучність',
   speed: 'Швидкість відтворення',
   captions: 'Субтитри',
-  captionsOn: 'Субтитри увімкнено',
   captionsOff: 'Субтитри вимкнено',
   captionTrack: 'Мова субтитрів',
   fullscreen: 'На весь екран',
   exitFullscreen: 'Вийти з повного екрана',
-  transcript: 'Розшифрування',
+  pictureInPicture: 'Картинка в картинці',
+  exitPictureInPicture: 'Повернути відео на сторінку',
+  transcript: 'Текст відео',
   timeDisplay: (current, total) => `${current} з ${total}`,
   trackSelected: label => `Субтитри: ${label}`,
+  loading: 'Завантаження…',
+  playBlocked: 'Браузер не почав відтворення. Натисніть «Відтворити» ще раз.',
   loadError: 'Не вдалося відтворити відео.',
 }

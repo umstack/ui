@@ -2,7 +2,9 @@ import type { UmAudioPlayer, UmImageCompare, UmImageGallery, UmQrCode, UmVideoPl
 import { getLocale } from './i18n'
 import {
   campusGalleryItems,
-  compareDemo,
+  campusGalleryItemsUk,
+  compareDemo as compareDemoEn,
+  compareDemoUk,
   lectureMarkers,
   lectureMarkersUk,
   qrSampleUrl,
@@ -18,7 +20,7 @@ import { section, showcase } from './showcase'
 const texts = {
   en: {
     qrLive: 'Live QR generator', qrPayload: 'Text or URL', qrLevels: 'Error correction levels (L, M, Q, H)',
-    qrUkrainian: 'Ukrainian text & download', qrEmpty: 'Empty state',
+    qrUkrainian: 'Ukrainian text & download', qrEmpty: 'Empty state', qrLevel: 'Level',
     galleryMain: 'Campus photo gallery (click any image for full-screen view)', galleryUk: 'Ukrainian labels',
     galleryRtl: 'Right-to-left navigation',
     compareMain: 'Horizontal before & after slider', compareVertical: 'Vertical orientation',
@@ -30,7 +32,7 @@ const texts = {
   },
   uk: {
     qrLive: 'Інтерактивний генератор QR-коду', qrPayload: 'Текст або посилання', qrLevels: 'Рівні корекції помилок (L, M, Q, H)',
-    qrUkrainian: 'Український текст і завантаження', qrEmpty: 'Порожній стан',
+    qrUkrainian: 'Український текст і завантаження', qrEmpty: 'Порожній стан', qrLevel: 'Рівень',
     galleryMain: 'Фотогалерея кампусу (натисніть на фото для повного екрана)', galleryUk: 'Українські підписи',
     galleryRtl: 'Навігація справа наліво',
     compareMain: 'Горизонтальне порівняння «До» та «Після»', compareVertical: 'Вертикальна орієнтація',
@@ -55,10 +57,10 @@ export function qrCodePreview(c: HTMLElement) {
       </div>`),
     section(t.qrLevels, `
       <div style="display:flex;flex-wrap:wrap;gap:1rem">
-        <um-qr-code value="${qrSampleUrl}" level="L" size="144" caption="Level L (7%)"></um-qr-code>
-        <um-qr-code value="${qrSampleUrl}" level="M" size="144" caption="Level M (15%)"></um-qr-code>
-        <um-qr-code value="${qrSampleUrl}" level="Q" size="144" caption="Level Q (25%)"></um-qr-code>
-        <um-qr-code value="${qrSampleUrl}" level="H" size="144" caption="Level H (30%)"></um-qr-code>
+        <um-qr-code value="${qrSampleUrl}" level="L" size="144" caption="${t.qrLevel} L (7%)"></um-qr-code>
+        <um-qr-code value="${qrSampleUrl}" level="M" size="144" caption="${t.qrLevel} M (15%)"></um-qr-code>
+        <um-qr-code value="${qrSampleUrl}" level="Q" size="144" caption="${t.qrLevel} Q (25%)"></um-qr-code>
+        <um-qr-code value="${qrSampleUrl}" level="H" size="144" caption="${t.qrLevel} H (30%)"></um-qr-code>
       </div>`),
     section(t.qrUkrainian, `<um-qr-code id="qr-uk" lang="uk" value="Запрошення на курс: Лінійна алгебра (2026)" caption="Запрошення на курс" show-download></um-qr-code>`),
     section(t.qrEmpty, `<um-qr-code value="" size="144"></um-qr-code>`),
@@ -72,7 +74,7 @@ export function qrCodePreview(c: HTMLElement) {
     live.value = val
     live.caption = val
   })
-  c.querySelector<UmQrCode>('#qr-uk')!.labels = ukrainianQrLabels
+  for (const code of c.querySelectorAll<UmQrCode>(locale === 'uk' ? 'um-qr-code' : '#qr-uk')) code.labels = ukrainianQrLabels
 
   let disposed = false
   let dispose: (() => void) | undefined
@@ -86,19 +88,23 @@ export function imageGalleryPreview(c: HTMLElement) {
   const locale = getLocale()
   const t = texts[locale]
   c.innerHTML = showcase(
-    section(t.galleryMain, `<um-image-gallery id="gallery-main" label="Campus photo gallery" style="${wide}"></um-image-gallery>`),
+    section(t.galleryMain, `<um-image-gallery id="gallery-main" label="${locale === 'uk' ? 'Фотографії кампусу' : 'Campus photo gallery'}" style="${wide}"></um-image-gallery>`),
     section(t.galleryUk, `<um-image-gallery id="gallery-uk" lang="uk" label="Фотографії кампусу" columns="2" style="${wide}"></um-image-gallery>`),
     section(t.galleryRtl, `<div dir="rtl" style="inline-size:100%"><um-image-gallery id="gallery-rtl" label="معرض الصور" columns="2" style="${wide}"></um-image-gallery></div>`),
     section('Remix', '<div id="remix-gallery-demo" style="inline-size:100%"></div>'),
   )
 
   const main = c.querySelector<UmImageGallery>('#gallery-main')!
-  main.items = campusGalleryItems
+  main.items = locale === 'uk' ? campusGalleryItemsUk : campusGalleryItems
+  if (locale === 'uk') main.labels = ukrainianGalleryLabels
   const uk = c.querySelector<UmImageGallery>('#gallery-uk')!
-  uk.items = campusGalleryItems.slice(0, 2)
+  uk.items = campusGalleryItemsUk.slice(0, 2)
   uk.labels = ukrainianGalleryLabels
   const rtl = c.querySelector<UmImageGallery>('#gallery-rtl')!
-  rtl.items = campusGalleryItems.slice(0, 2)
+  rtl.items = [
+    { ...campusGalleryItems[0]!, alt: 'المبنى الرئيسي للجامعة', caption: 'المبنى الرئيسي' },
+    { ...campusGalleryItems[1]!, alt: 'قاعة القراءة في المكتبة', caption: 'قاعة القراءة' },
+  ]
 
   let disposed = false
   let dispose: (() => void) | undefined
@@ -111,16 +117,17 @@ export function imageGalleryPreview(c: HTMLElement) {
 export function imageComparePreview(c: HTMLElement) {
   const locale = getLocale()
   const t = texts[locale]
-  const ukLabels = locale === 'uk' ? 'before-label="До" after-label="Після"' : 'before-label="Before" after-label="After"'
+  const compareDemo = locale === 'uk' ? compareDemoUk : compareDemoEn
+  const badges = `before-label="${compareDemo.beforeLabel}" after-label="${compareDemo.afterLabel}"`
   c.innerHTML = showcase(
     section(t.compareMain, `
       <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
-        <um-image-compare id="compare-main" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${ukLabels} default-position="50" style="${wide}"></um-image-compare>
+        <um-image-compare id="compare-main" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} default-position="50" style="${wide}"></um-image-compare>
         <output id="compare-output">50%</output>
       </div>`),
     section(t.compareVertical, `
       <div style="inline-size:100%;max-inline-size:32rem">
-        <um-image-compare before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" orientation="vertical" default-position="45" style="${wide}"></um-image-compare>
+        <um-image-compare before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} orientation="vertical" default-position="45" style="${wide}"></um-image-compare>
       </div>`),
     section(t.compareRtl, `
       <div dir="rtl" style="inline-size:100%;max-inline-size:32rem">
@@ -130,7 +137,7 @@ export function imageComparePreview(c: HTMLElement) {
   )
 
   const main = c.querySelector<UmImageCompare>('#compare-main')!
-  if (locale === 'uk') main.labels = ukrainianCompareLabels
+  if (locale === 'uk') for (const element of c.querySelectorAll<UmImageCompare>('um-image-compare:not(#compare-rtl)')) element.labels = ukrainianCompareLabels
   const out = c.querySelector<HTMLOutputElement>('#compare-output')!
   main.addEventListener('um-position-change', event => {
     out.textContent = `${(event as CustomEvent<{ position: number }>).detail.position}%`
