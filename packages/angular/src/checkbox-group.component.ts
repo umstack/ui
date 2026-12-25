@@ -188,6 +188,7 @@ export class UmCheckboxGroup {
   }
 
   private createBinding(): CheckboxGroupBinding {
+    // oxlint-disable-next-line typescript/no-this-alias -- the getter below needs its own `this`
     const self = this
     return {
       get snapshot() {
