@@ -36,8 +36,8 @@ export function Calendar(handle: Handle<CalendarProps>) {
       const values = state!.toggle(value)
       if (values !== undefined) {
         props.onValuesChange?.(values)
-        update(!!root?.contains(document.activeElement))
       }
+      update(values !== undefined && !!root?.contains(document.activeElement))
       return
     }
     const selected = state!.select(value)
@@ -105,6 +105,7 @@ export function Calendar(handle: Handle<CalendarProps>) {
             ))}</tr>)}</tbody>
           </table>
         ))}</div>
+        {state!.selectionMode === 'multiple' && <p class="calendar-status" role="status">{state!.status}</p>}
         {helper && <p id={helperId} class="calendar-helper" data-invalid={props.errorMessage ? '' : undefined}>{helper}</p>}
       </div>
     )

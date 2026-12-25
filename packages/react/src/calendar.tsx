@@ -70,8 +70,8 @@ export function Calendar(props: CalendarProps) {
           pendingFocusRef.current = true
         }
         onValuesChange?.(next)
-        rerender()
       }
+      rerender()
       return
     }
     const selected = state.select(dayValue)
@@ -233,6 +233,7 @@ export function Calendar(props: CalendarProps) {
           </table>
         ))}
       </div>
+      {state.selectionMode === 'multiple' && <p className="calendar-status" role="status">{state.status}</p>}
       {helper && (
         <p id={helperId} className="calendar-helper" data-invalid={errorMessage ? '' : undefined}>
           {helper}

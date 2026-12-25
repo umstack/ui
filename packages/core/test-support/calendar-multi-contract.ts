@@ -83,6 +83,34 @@ export function calendarMultiContract(
       expect(selected()).toEqual(['2026-09-12', '2026-09-22'])
     })
 
+    it('announces the number of dates, what changed, and the limit', async () => {
+      const onValuesChange = vi.fn()
+      await start({
+        label: 'Workshop days',
+        locale: 'en-US',
+        selectionMode: 'multiple',
+        defaultValues: ['2026-09-15'],
+        maxSelected: 2,
+        labels: { limitReached: 'the limit is {max}' },
+        onValuesChange,
+      })
+      const status = () => host.querySelector('.calendar-status[role="status"]')?.textContent?.trim()
+      expect(status()).toBe('Selected dates: 1 of 2')
+      day('2026-09-18').click()
+      await settle()
+      expect(status()).toBe('Selected dates: 2 of 2 · Friday, September 18, 2026 added')
+      day('2026-09-21').click()
+      await settle()
+      expect(status()).toBe('Selected dates: 2 of 2 · the limit is 2')
+      expect(onValuesChange).toHaveBeenCalledTimes(1)
+      expect(selected()).toEqual(['2026-09-15', '2026-09-18'])
+    })
+
+    it('has no selection status with a single date', async () => {
+      await start({ label: 'Day', locale: 'en-US', defaultFocusedValue: '2026-09-15' })
+      expect(host.querySelector('.calendar-status:not([hidden])')).toBeNull()
+    })
+
     it.runIf(controlled)('keeps controlled values until the owner updates them', async () => {
       const onValuesChange = vi.fn()
       const props: CalendarMultiContractProps = {
@@ -100,6 +128,17 @@ export function calendarMultiContract(
       await view.update({ ...props, values: ['2026-09-15', '2026-09-18'] })
       await settle()
       expect(selected()).toEqual(['2026-09-15', '2026-09-18'])
+    })
+
+    it.runIf(controlled)('stays on the clicked month when the owner accepts the date', async () => {
+      const props: CalendarMultiContractProps = { label: 'Workshop days', locale: 'en-US', selectionMode: 'multiple', values: ['2026-09-15'] }
+      const view = await start(props)
+      // The last row of September shows the first days of October.
+      day('2026-10-02').click()
+      await settle()
+      await view.update({ ...props, values: ['2026-09-15', '2026-10-02'] })
+      await settle()
+      expect(day('2026-10-20')).not.toBeNull()
     })
   })
 }

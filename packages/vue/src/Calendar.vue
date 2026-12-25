@@ -34,6 +34,8 @@ const view = computed(() => {
     month: state.month,
     year: state.year,
     monthsInYear: state.monthsInYear,
+    multiple: state.selectionMode === 'multiple',
+    status: state.status,
     yearsInEra: state.yearsInEra,
     monthLabels: Array.from({ length: state.monthsInYear }, (_, index) => ({
       value: index + 1,
@@ -76,8 +78,8 @@ function select(value: string) {
     if (values !== undefined) {
       emit('update:values', values)
       emit('valuesChange', values)
-      void update(Boolean(rootRef.value?.contains(document.activeElement)))
     }
+    void update(values !== undefined && Boolean(rootRef.value?.contains(document.activeElement)))
     return
   }
   const selected = state.select(value)
@@ -220,6 +222,7 @@ function onFocusin(event: FocusEvent) {
       </table>
     </div>
 
+    <p v-if="view.multiple" class="calendar-status" role="status">{{ view.status }}</p>
     <p
       v-if="hasHelper"
       :id="`${id}-helper`"

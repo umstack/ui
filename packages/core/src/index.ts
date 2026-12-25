@@ -196,7 +196,7 @@ export {
 } from './date-picker-grid.js'
 export type { DatePickerDay } from './date-picker-grid.js'
 export { CalendarState } from './calendar.js'
-export type { CalendarOptions, CalendarCell, CalendarMonth, CalendarSelectionMode } from './calendar.js'
+export type { CalendarOptions, CalendarCell, CalendarLabels, CalendarMonth, CalendarSelectionMode } from './calendar.js'
 export { DateFieldState, dateSegmentKey } from './date-field.js'
 export type { DateFieldOptions, DateSegment, DateSegmentType, DateGranularity } from './date-field.js'
 export { MonthPickerState, connectMonthPicker, syncMonthPicker } from './month-picker.js'

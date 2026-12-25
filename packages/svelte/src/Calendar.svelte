@@ -12,6 +12,7 @@
     values,
     defaultValues,
     maxSelected,
+    labels,
     focusedValue,
     defaultFocusedValue,
     locale,
@@ -50,6 +51,7 @@
       values,
       defaultValues,
       maxSelected,
+      labels,
       focusedValue,
       defaultFocusedValue,
       locale,
@@ -79,6 +81,8 @@
       month: calendarState.month,
       year: calendarState.year,
       monthsInYear: calendarState.monthsInYear,
+      multiple: calendarState.selectionMode === 'multiple',
+      status: calendarState.status,
       yearsInEra: calendarState.yearsInEra,
       previousDisabled: calendarState.previousDisabled,
       nextDisabled: calendarState.nextDisabled,
@@ -102,8 +106,8 @@
     snapshot
     if (calendarState.selectionMode === 'multiple') {
       const next = calendarState.toggle(dayValue)
-      if (next === undefined) return
       version++
+      if (next === undefined) return
       onValuesChange?.(next)
       if (root?.contains(document.activeElement)) focusActiveDay()
       return
@@ -256,6 +260,9 @@
       </table>
     {/each}
   </div>
+  {#if snapshot.multiple}
+    <p class="calendar-status" role="status">{snapshot.status}</p>
+  {/if}
   {#if errorMessage || description}
     <p id={helperId} class="calendar-helper" data-invalid={errorMessage ? '' : undefined}>
       {errorMessage || description}

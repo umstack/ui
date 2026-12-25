@@ -1,6 +1,6 @@
 import '@umstack/core/css/calendar'
 import { CalendarState, isRtl } from '@umstack/core'
-import type { CalendarMonth, CalendarOptions, CalendarIdentifier, CalendarSelectionMode, DayOfWeek } from '@umstack/core'
+import type { CalendarLabels, CalendarMonth, CalendarOptions, CalendarIdentifier, CalendarSelectionMode, DayOfWeek } from '@umstack/core'
 
 let calendarId = 0
 
@@ -31,7 +31,9 @@ export class UmCalendar extends HTMLElement {
   private _picker: HTMLDivElement | undefined
   private _month: HTMLSelectElement | undefined
   private _year: HTMLInputElement | undefined
+  private _status: HTMLParagraphElement | undefined
   private _helper: HTMLParagraphElement | undefined
+  private _labels: Partial<CalendarLabels> | undefined
   private _predicate: CalendarOptions['isDateUnavailable']
   private _monthOptionsKey = ''
   private _grids: MonthGridDom[] = []
@@ -71,6 +73,9 @@ export class UmCalendar extends HTMLElement {
   get focusedValue() { return this._state?.focusedValue ?? '' }
   get isDateUnavailable() { return this._predicate }
   set isDateUnavailable(value: CalendarOptions['isDateUnavailable']) { this._predicate = value; if (this._root) this._patch() }
+  /** Texts for `selection-mode="multiple"`. */
+  get labels(): Partial<CalendarLabels> { return this._labels ?? {} }
+  set labels(value: Partial<CalendarLabels> | undefined) { this._labels = value; if (this._root) this._patch() }
   focusDate(value?: string) {
     if (!this._state) return
     if (value) this._state.focus(value)
@@ -93,6 +98,7 @@ export class UmCalendar extends HTMLElement {
       maxSelected: Number.isInteger(maxSelected) ? maxSelected : undefined,
       locale: this.getAttribute('locale') ?? undefined, calendar: this.getAttribute('calendar') as CalendarIdentifier | undefined,
       firstDayOfWeek: this.getAttribute('first-day-of-week') as DayOfWeek | undefined,
+      labels: this._labels,
       visibleMonths: Number(this.getAttribute('visible-months') ?? 1), fixedWeeks: this.hasAttribute('fixed-weeks'),
       min: this.getAttribute('min') ?? undefined, max: this.getAttribute('max') ?? undefined,
       disabled: this.hasAttribute('disabled'), readOnly: this.hasAttribute('readonly'), unavailableDates, isDateUnavailable: this._predicate,
@@ -140,8 +146,8 @@ export class UmCalendar extends HTMLElement {
       if (!dayBtn || !this._months!.contains(dayBtn)) return
       if (this._state!.selectionMode === 'multiple') {
         const values = this._state!.toggle(dayBtn.dataset.date!)
-        if (values === undefined) return
         this._patch()
+        if (values === undefined) return
         this.dispatchEvent(new CustomEvent('um-values-change', { detail: { values }, bubbles: true, composed: true }))
         return
       }
@@ -150,10 +156,13 @@ export class UmCalendar extends HTMLElement {
       this._patch()
       this.dispatchEvent(new CustomEvent('um-value-change', { detail: { value }, bubbles: true, composed: true }))
     })
+    this._status = document.createElement('p')
+    this._status.className = 'calendar-status'
+    this._status.setAttribute('role', 'status')
     this._helper = document.createElement('p')
     this._helper.className = 'calendar-helper'
     this._helper.id = `um-calendar-${++calendarId}-helper`
-    root.append(header, this._picker, this._months, this._helper)
+    root.append(header, this._picker, this._months, this._status, this._helper)
     root.addEventListener('keydown', event => {
       if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
       const key = event.key
@@ -282,6 +291,9 @@ export class UmCalendar extends HTMLElement {
     this._year!.value = String(this._state.year)
     this._year!.max = String(this._state.yearsInEra)
     this._month!.disabled = this._year!.disabled = this.hasAttribute('disabled')
+    const { status } = this._state
+    if (this._status!.textContent !== status) this._status!.textContent = status
+    this._status!.hidden = !status
     const helperText = this.getAttribute('error-message') || this.getAttribute('description') || ''
     if (this._helper!.textContent !== helperText) this._helper!.textContent = helperText
     this._helper!.hidden = !helperText

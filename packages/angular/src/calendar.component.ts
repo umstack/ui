@@ -14,6 +14,7 @@ import { CalendarState, cls, isRtl } from '@umstack/core'
 import type {
   CalendarCell,
   CalendarIdentifier,
+  CalendarLabels,
   CalendarMonth,
   CalendarOptions,
   CalendarSelectionMode,
@@ -21,7 +22,7 @@ import type {
   SemanticColor,
 } from '@umstack/core'
 
-export type { CalendarCell, CalendarIdentifier, CalendarMonth, CalendarOptions, CalendarSelectionMode, DayOfWeek }
+export type { CalendarCell, CalendarIdentifier, CalendarLabels, CalendarMonth, CalendarOptions, CalendarSelectionMode, DayOfWeek }
 
 let nextCalendarId = 0
 
@@ -126,6 +127,9 @@ let nextCalendarId = 0
           </table>
         }
       </div>
+      @if (view().multiple) {
+        <p class="calendar-status" role="status">{{ view().status }}</p>
+      }
       @if (errorMessage() || description()) {
         <p [id]="helperId" class="calendar-helper" [attr.data-invalid]="errorMessage() ? '' : null">{{ errorMessage() || description() }}</p>
       }
@@ -139,6 +143,7 @@ export class UmCalendar {
   readonly values = input<readonly string[] | undefined>(undefined)
   readonly defaultValues = input<readonly string[] | undefined>(undefined)
   readonly maxSelected = input<number | undefined>(undefined)
+  readonly labels = input<Partial<CalendarLabels> | undefined>(undefined)
   readonly focusedValue = input<string | undefined>(undefined)
   readonly defaultFocusedValue = input<string | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
@@ -177,6 +182,7 @@ export class UmCalendar {
     values: this.values(),
     defaultValues: this.defaultValues(),
     maxSelected: this.maxSelected(),
+    labels: this.labels(),
     focusedValue: this.focusedValue(),
     defaultFocusedValue: this.defaultFocusedValue(),
     locale: this.locale(),
@@ -200,6 +206,8 @@ export class UmCalendar {
     const months = this.state.months
     return {
       months,
+      multiple: this.state.selectionMode === 'multiple',
+      status: this.state.status,
       title: months.map((m) => m.title).join(' – '),
       previousDisabled: this.state.previousDisabled,
       nextDisabled: this.state.nextDisabled,
@@ -226,10 +234,10 @@ export class UmCalendar {
     const state = this.ensureState()
     if (state.selectionMode === 'multiple') {
       const next = state.toggle(value)
+      this.version.update((v) => v + 1)
       if (next === undefined) return
       const root = this.rootEl()?.nativeElement
       this.pendingFocus = Boolean(root?.contains(document.activeElement))
-      this.version.update((v) => v + 1)
       this.valuesChange.emit(next)
       return
     }

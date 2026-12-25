@@ -5,6 +5,28 @@ import type { DateConstraints } from './date.js'
 
 export type CalendarSelectionMode = 'single' | 'multiple'
 
+/** Texts of a calendar with several dates. Replace them to translate the control. */
+export interface CalendarLabels {
+  /** Number of selected dates, `{count}`. */
+  selectedCount: string
+  /** The same when `maxSelected` is set, `{count}` and `{max}`. */
+  selectedCountOfMax: string
+  /** After a date is added, `{date}`. */
+  added: string
+  /** After a date is removed, `{date}`. */
+  removed: string
+  /** After a date is refused because `{max}` are selected. */
+  limitReached: string
+}
+
+const defaultLabels: CalendarLabels = {
+  selectedCount: 'Selected dates: {count}',
+  selectedCountOfMax: 'Selected dates: {count} of {max}',
+  added: '{date} added',
+  removed: '{date} removed',
+  limitReached: 'no more dates can be added',
+}
+
 interface CalendarFormatters {
   key: string
   number: Intl.NumberFormat
@@ -21,7 +43,10 @@ export interface CalendarOptions extends DateConstraints {
   defaultValue?: string
   values?: readonly string[]
   defaultValues?: readonly string[]
+  /** Most dates that can be selected in `multiple` mode. */
   maxSelected?: number
+  /** Texts for `multiple` mode. */
+  labels?: Partial<CalendarLabels>
   focusedValue?: string
   defaultFocusedValue?: string
   locale?: string
@@ -54,6 +79,8 @@ export class CalendarState {
   private internalValues: string[]
   private lastValue: string
   private lastValuesKey: string
+  private requestedKey: string | undefined
+  private lastChange: { label: 'added' | 'removed' | 'limitReached'; date: CalendarDate } | undefined
   private focusDate: CalendarDate
   private view: CalendarDate
   private unavailable = new Set<string>()
@@ -78,6 +105,18 @@ export class CalendarState {
     }
     const single = this.parse(this.value)?.toString()
     return single ? [single] : []
+  }
+  /** How many dates are selected and what the last click did, in `multiple` mode. Meant for a live region. */
+  get status(): string {
+    if (this.selectionMode !== 'multiple') return ''
+    const { maxSelected } = this.options
+    const labels = { ...defaultLabels, ...this.options.labels }
+    const fill = (template: string, date = '') => template
+      .replace('{count}', String(this.values.length)).replace('{max}', String(maxSelected)).replace('{date}', () => date)
+    const count = fill(maxSelected === undefined ? labels.selectedCount : labels.selectedCountOfMax)
+    if (!this.lastChange) return count
+    const { label, date } = this.lastChange
+    return `${count} · ${fill(labels[label], this.formatters(this.locale, date.calendar.identifier).fullDate.format(date.toDate('UTC')))}`
   }
   get locale() { return dateLocale(this.options.locale) }
   get focusedValue() { return this.focusDate.toString() }
@@ -107,11 +146,14 @@ export class CalendarState {
     const controlledFocus = this.parse(options.focusedValue)
     const valuesKey = this.values.join(',')
     if (controlledFocus) this.focusDate = this.clamp(controlledFocus)
-    else if (this.selectionMode === 'multiple' && valuesKey !== this.lastValuesKey) {
+    // The owner accepting a click keeps the clicked date in view. Another list opens at its first date.
+    else if (this.selectionMode === 'multiple' && valuesKey !== this.lastValuesKey && valuesKey !== this.requestedKey) {
+      this.lastChange = undefined
       const first = this.values[0]
       this.focusDate = this.clamp(this.parse(first) ?? this.focusDate)
     } else if (this.value !== this.lastValue) this.focusDate = this.clamp(this.parse(this.value) ?? this.focusDate)
     else this.focusDate = this.clamp(this.focusDate)
+    if (valuesKey !== this.lastValuesKey) this.requestedKey = undefined
     this.lastValue = this.value
     this.lastValuesKey = valuesKey
     this.ensureVisible()
@@ -124,6 +166,7 @@ export class CalendarState {
   }
   setValues(values: readonly string[]) {
     this.internalValues = normalizeDateList(values)
+    this.lastChange = undefined
     this.lastValuesKey = this.values.join(',')
     const first = this.internalValues[0]
     const date = first ? this.parse(first) : undefined
@@ -142,30 +185,35 @@ export class CalendarState {
   }
   select(value: string): string | undefined {
     const date = this.parse(value)
+    if (this.selectionMode === 'multiple') return this.toggle(value) && date?.toString()
     if (!date || this.options.disabled || this.options.readOnly || this.isDisabled(date) || this.isUnavailable(date.toString())) return
     this.focusDate = date
-    if (this.selectionMode === 'multiple') {
-      const toggled = this.toggle(value)
-      return toggled ? date.toString() : undefined
-    }
     if (this.options.value === undefined) this.internalValue = date.toString()
     this.ensureVisible()
     return date.toString()
   }
-  /** Toggles one date in `multiple` mode and returns the sorted ISO list, or `undefined` when blocked. */
+  /**
+   * Toggles one date in `multiple` mode and returns the sorted ISO list, or `undefined` when blocked. A selected date
+   * can always be removed, also when it has become unavailable. Render after every call: `status` can change too.
+   */
   toggle(value: string): string[] | undefined {
     const date = this.parse(value)
     const iso = date ? toCalendar(date, dateCalendar('en-US', 'gregory')).toString() : undefined
-    if (!date || !iso || this.options.disabled || this.options.readOnly || this.isDisabled(date) || this.isUnavailable(iso)) return
+    if (!date || !iso || this.options.disabled || this.options.readOnly) return
     const current = this.values
     const exists = current.includes(iso)
-    if (!exists && this.options.maxSelected !== undefined && current.length >= this.options.maxSelected) return
+    if (!exists && (this.isDisabled(date) || this.isUnavailable(iso))) return
+    if (!exists && this.options.maxSelected !== undefined && current.length >= this.options.maxSelected) {
+      this.lastChange = { label: 'limitReached', date }
+      return
+    }
     const next = exists ? current.filter(item => item !== iso) : normalizeDateList([...current, iso])
     this.focusDate = date
+    this.lastChange = { label: exists ? 'removed' : 'added', date }
     if (this.options.values === undefined) {
       this.internalValues = next
       this.lastValuesKey = next.join(',')
-    }
+    } else this.requestedKey = next.join(',')
     this.ensureVisible()
     return next
   }
@@ -240,7 +288,8 @@ export class CalendarState {
           value, text: fmt.number.format(date.day), label: fmt.fullDate.format(date.toDate('UTC')),
           selected: multiple ? selectedSet!.has(value) : value === selected, today: value === today, outside,
           disabled: !!this.options.disabled || !!min && date.compare(min) < 0 || !!max && date.compare(max) > 0,
-          unavailable: this.isUnavailable(value),
+          // A selected date can be removed, so it is not a blocked one.
+          unavailable: this.isUnavailable(value) && !(multiple && selectedSet!.has(value)),
           focused: value === focused && !outside,
         }
       }))
