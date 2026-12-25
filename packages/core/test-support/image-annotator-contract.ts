@@ -287,6 +287,19 @@ export function imageAnnotatorContract(
       expect(await marks()).toEqual(['text Позначка 100 100 #e11d48'])
     })
 
+    it('shows each colour on its button and draws with the chosen one', async () => {
+      const shown = () => all('color').map(swatch => [swatch.getAttribute('aria-label'), swatch.style.backgroundColor])
+      const [ink, sun, sea] = [{ value: '#112233', label: 'Ink' }, { value: '#ffcc00', label: 'Sun' }, { value: '#0066ff', label: 'Sea' }]
+      await start({ src: '/stored.png', colors: [ink, sun] })
+      expect(shown()).toEqual([['Ink', 'rgb(17, 34, 51)'], ['Sun', 'rgb(255, 204, 0)']])
+      await change({ src: '/stored.png', colors: [sun, sea] })
+      expect(shown()).toEqual([['Sun', 'rgb(255, 204, 0)'], ['Sea', 'rgb(0, 102, 255)']])
+      all('color')[1]!.click()
+      await settle()
+      await write('Leak')
+      expect(await marks()).toEqual(['text Leak 60 50 #0066ff'])
+    })
+
     it('makes a large result smaller without moving the marks', async () => {
       fakes.publish('/large.png', namedPicture(4000, 2000))
       await start({ src: '/large.png', maxDimension: 800 })

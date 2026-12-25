@@ -89,7 +89,6 @@ onUnmounted(() => disconnect())
           type="button"
           class="image-annotator-color"
           :data-color="swatch.value"
-          :style="{ backgroundColor: swatch.value }"
           :aria-label="swatch.label"
           :aria-pressed="view.color === swatch.value ? 'true' : 'false'"
           :disabled="view.locked"

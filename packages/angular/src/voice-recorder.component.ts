@@ -35,7 +35,6 @@ let nextVoiceRecorderId = 0
   selector: 'um-voice-recorder',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

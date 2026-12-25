@@ -1064,6 +1064,119 @@
         block-size: 2.75rem;
       }
     }
+    /* image-cropper.css */
+    &.image-cropper-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.image-cropper-button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+    }
+    /* camera-capture.css */
+    &.camera-capture-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.camera-capture-button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+    }
+    /* voice-recorder.css */
+    &.voice-recorder-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    @media (pointer: coarse) {
+      &.voice-recorder-button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+    }
+    /* barcode-scanner.css */
+    &.barcode-scanner-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.barcode-scanner-input {
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.barcode-scanner-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.barcode-scanner-device-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.barcode-scanner-hint {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.barcode-scanner-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.barcode-scanner-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.barcode-scanner-status {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.barcode-scanner-input {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.barcode-scanner-button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+    }
+    /* image-annotator.css */
+    &.image-annotator-label, &.image-annotator-note-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.image-annotator-button {
+      min-block-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-inline-size: max(1.5rem, 2rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.image-annotator-empty {
+      font-size: var(--um-font-size-small);
+    }
+    &.image-annotator-note-input {
+      min-block-size: max(1.5rem, 2.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      font-size: var(--um-font-size-small);
+    }
+    &.image-annotator-list-item {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.image-annotator-item {
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.image-annotator-remove-item {
+      min-inline-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+      min-block-size: max(1.5rem, 1.5rem * var(--um-text-scale) * var(--um-density-control-scale));
+    }
+    &.image-annotator-description {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.image-annotator-error {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.image-annotator-note-input {
+        min-block-size: 2.75rem;
+        font-size: max(1rem * var(--um-text-scale), 16px);
+      }
+      &.image-annotator-button, &.image-annotator-color, &.image-annotator-item, &.image-annotator-remove-item {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+    }
     /* natural-date-input.css */
     &.natural-date-input-label {
       font-size: var(--um-font-size-small);

@@ -41,7 +41,7 @@
     border-radius: var(--um-radius-medium);
     background-color: var(--um-default-100);
     color: var(--um-foreground);
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
 
   .image-cropper:is([data-variant="bordered"], [data-variant="faded"]) .image-cropper-stage {
@@ -167,7 +167,7 @@
     font: inherit;
     font-size: var(--um-font-size-small);
     cursor: pointer;
-    transition: background-color 200ms;
+    transition: background-color var(--um-motion-normal);
 
     &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--um-default-200); }
     &[data-action="choose"] {

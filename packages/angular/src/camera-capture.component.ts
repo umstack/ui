@@ -34,7 +34,6 @@ let nextCameraCaptureId = 0
   selector: 'um-camera-capture',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

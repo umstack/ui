@@ -295,7 +295,6 @@ export class UmImageAnnotator extends HTMLElement {
       return btn
     }, (btn, swatch) => {
       btn.dataset.color = swatch.value
-      btn.style.backgroundColor = swatch.value
       btn.setAttribute('aria-label', swatch.label)
       btn.setAttribute('aria-pressed', view.color === swatch.value ? 'true' : 'false')
       btn.disabled = view.locked

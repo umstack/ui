@@ -50,7 +50,7 @@
     color: var(--um-foreground);
     font: inherit;
     font-size: var(--um-font-size-small);
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
 
   .barcode-scanner:is([data-variant="bordered"], [data-variant="faded"]) .barcode-scanner-input,
@@ -84,7 +84,7 @@
     font: inherit;
     font-size: var(--um-font-size-small);
     cursor: pointer;
-    transition: background-color 200ms;
+    transition: background-color var(--um-motion-normal);
 
     &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--um-default-200); }
     &[data-action="scan"] {

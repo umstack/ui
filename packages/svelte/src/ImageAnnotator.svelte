@@ -134,7 +134,6 @@
           type="button"
           class="image-annotator-color"
           data-color={swatch.value}
-          style:background-color={swatch.value}
           aria-label={swatch.label}
           aria-pressed={view.color === swatch.value ? 'true' : 'false'}
           disabled={view.locked}

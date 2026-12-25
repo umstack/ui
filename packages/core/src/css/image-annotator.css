@@ -65,7 +65,7 @@
     font: inherit;
     font-size: var(--um-font-size-small);
     cursor: pointer;
-    transition: background-color 200ms;
+    transition: background-color var(--um-motion-normal);
 
     &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--um-default-200); }
     &[aria-pressed="true"] {
@@ -113,7 +113,7 @@
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
   .image-annotator:is([data-disabled="true"], [data-readonly="true"]) .image-annotator-stage {
     cursor: default;
@@ -187,7 +187,7 @@
     color: var(--um-foreground);
     font: inherit;
     font-size: var(--um-font-size-small);
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
 
   .image-annotator-list {

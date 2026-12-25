@@ -34,7 +34,6 @@ let nextBarcodeScannerId = 0
   selector: 'um-barcode-scanner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

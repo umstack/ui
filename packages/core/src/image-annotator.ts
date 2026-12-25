@@ -803,6 +803,10 @@ export class ImageAnnotatorState {
 
 export function syncImageAnnotator(root: HTMLElement, view: ImageAnnotatorView): void {
   root.querySelector<HTMLElement>('.image-annotator-stage')?.style.setProperty('--image-annotator-ratio', String(view.ratio))
+  // Set here and not in the markup: a strict Content Security Policy blocks style attributes.
+  for (const swatch of root.querySelectorAll<HTMLElement>('.image-annotator-color')) {
+    swatch.style.backgroundColor = swatch.dataset.color ?? ''
+  }
   const noteInput = root.querySelector<HTMLInputElement>('.image-annotator-note-input')
   if (noteInput && noteInput.value !== view.noteText) noteInput.value = view.noteText
   root.querySelector('.image-annotator-live')?.setAttribute('d', view.livePath)

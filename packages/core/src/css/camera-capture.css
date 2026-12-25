@@ -43,7 +43,7 @@
     border-radius: var(--um-radius-medium);
     background-color: var(--um-default-100);
     color: var(--um-foreground);
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
 
   .camera-capture:is([data-variant="bordered"], [data-variant="faded"]) .camera-capture-stage {
@@ -100,7 +100,7 @@
     font: inherit;
     font-size: var(--um-font-size-small);
     cursor: pointer;
-    transition: background-color 200ms;
+    transition: background-color var(--um-motion-normal);
 
     &:hover:not(:disabled, [aria-disabled="true"]) { background-color: var(--um-default-200); }
     &:is([data-action="open"], [data-action="snap"]) {

@@ -34,7 +34,6 @@ let nextImageCropperId = 0
   selector: 'um-image-cropper',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

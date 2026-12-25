@@ -49,7 +49,6 @@ let nextImageAnnotatorId = 0
   selector: 'um-image-annotator',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl
@@ -94,7 +93,6 @@ let nextImageAnnotatorId = 0
               type="button"
               class="image-annotator-color"
               [attr.data-color]="swatch.value"
-              [style.background-color]="swatch.value"
               [attr.aria-label]="swatch.label"
               [attr.aria-pressed]="view().color === swatch.value ? 'true' : 'false'"
               [disabled]="view().locked"
