@@ -5,7 +5,10 @@ export interface UnsavedChangesOptions {
   message?: string
   /** Custom confirmation handler for in-app navigation. Defaults to `window.confirm`. */
   confirm?: (message: string) => boolean | Promise<boolean>
-  /** When true, intercepts clicks on same-origin `<a>` links while dirty. Defaults to `false`. */
+  /**
+   * Ask before same-origin `<a>` links while dirty. A confirmed click is repeated, so a client-side
+   * router still handles it. Defaults to `false`.
+   */
   interceptLinks?: boolean
   /** Injectable window for tests or iframe hosts. Defaults to global `window`. */
   target?: Pick<Window, 'addEventListener' | 'removeEventListener' | 'confirm' | 'location'> | null
@@ -19,6 +22,8 @@ export interface UnsavedChangesSnapshot {
 }
 
 const DEFAULT_MESSAGE = 'You have unsaved changes. Are you sure you want to leave?'
+/** Browsers fire `beforeunload` in a later task than the call that navigates. */
+const CONFIRMED_UNLOAD_MS = 1000
 
 function resolveWindow(
   target: UnsavedChangesOptions['target'],
@@ -31,6 +36,14 @@ function findAnchor(target: EventTarget | null): HTMLAnchorElement | null {
   if (typeof Element === 'undefined' || !(target instanceof Element)) return null
   const anchor = target.closest('a[href]')
   return anchor && anchor.tagName === 'A' ? (anchor as HTMLAnchorElement) : null
+}
+
+/** True for links that leave the current page but stay in this site; `beforeunload` covers the rest. */
+function leavesCurrentPage(anchor: HTMLAnchorElement): boolean {
+  const current = anchor.ownerDocument.location
+  if (!/^https?:$/.test(anchor.protocol) || anchor.origin !== current.origin) return false
+  const samePage = anchor.pathname === current.pathname && anchor.search === current.search
+  return !(samePage && anchor.href.includes('#'))
 }
 
 /**
@@ -49,7 +62,8 @@ export class UnsavedChangesController {
   private snapshot: UnsavedChangesSnapshot
   private beforeUnloadBound = false
   private clickBound = false
-  private bypassBeforeUnload = false
+  private confirmedUnload: ReturnType<typeof setTimeout> | undefined
+  private repeatingClick = false
   private disposed = false
 
   constructor(options: UnsavedChangesOptions = {}) {
@@ -64,14 +78,14 @@ export class UnsavedChangesController {
   }
 
   private readonly handleBeforeUnload = (event: BeforeUnloadEvent): void => {
-    if (this.disposed || !this.dirty || this.bypassBeforeUnload) return
+    if (this.disposed || !this.dirty || this.confirmedUnload !== undefined) return
     event.preventDefault()
     event.returnValue = ''
     this.onBlocked?.('beforeunload')
   }
 
   private readonly handleClick = (event: Event): void => {
-    if (this.disposed || !this.dirty) return
+    if (this.disposed || !this.dirty || this.repeatingClick) return
     const mouse = event as MouseEvent
     if (mouse.defaultPrevented || mouse.button !== 0) return
     if (mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return
@@ -80,22 +94,31 @@ export class UnsavedChangesController {
     if (anchor.hasAttribute('download')) return
     const targetAttr = anchor.getAttribute('target')
     if (targetAttr && targetAttr !== '_self') return
-    const href = anchor.getAttribute('href')
-    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return
+    if (!leavesCurrentPage(anchor)) return
 
     event.preventDefault()
-    const destination = anchor.href || href
+    event.stopPropagation()
+    const destination = anchor.href
     void this.confirmLeave(undefined, destination).then((allowed) => {
       if (!allowed || this.disposed) return
-      this.bypassBeforeUnload = true
+      this.allowUnload()
+      if (!anchor.isConnected) {
+        this.host?.location?.assign(destination)
+        return
+      }
+      this.repeatingClick = true
       try {
-        if (this.host?.location && typeof this.host.location.assign === 'function') {
-          this.host.location.assign(destination)
-        }
+        anchor.click()
       } finally {
-        this.bypassBeforeUnload = false
+        this.repeatingClick = false
       }
     })
+  }
+
+  /** The person has already agreed to leave: do not let the browser ask a second time. */
+  private allowUnload(): void {
+    clearTimeout(this.confirmedUnload)
+    this.confirmedUnload = setTimeout(() => { this.confirmedUnload = undefined }, CONFIRMED_UNLOAD_MS)
   }
 
   private syncListeners(): void {
@@ -180,12 +203,8 @@ export class UnsavedChangesController {
   async guardNavigation(navigate: () => void | Promise<void>, customMessage?: string): Promise<boolean> {
     const allowed = await this.confirmLeave(customMessage)
     if (!allowed || this.disposed) return false
-    this.bypassBeforeUnload = true
-    try {
-      await navigate()
-    } finally {
-      this.bypassBeforeUnload = false
-    }
+    if (this.dirty) this.allowUnload()
+    await navigate()
     return true
   }
 
@@ -199,6 +218,8 @@ export class UnsavedChangesController {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    clearTimeout(this.confirmedUnload)
+    this.confirmedUnload = undefined
     if (this.host && this.beforeUnloadBound) {
       this.host.removeEventListener('beforeunload', this.handleBeforeUnload as EventListener)
       this.beforeUnloadBound = false
