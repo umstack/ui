@@ -12,16 +12,26 @@ export type FormDraftStatus =
 export interface FormDraftFilterOptions {
   /** Field names that must never be stored. */
   excludeFields?: readonly string[]
-  /** Patterns matching field names that must never be stored. Pass `[]` to disable name heuristics (password/file inputs and File/Blob values are always excluded). */
+  /** More patterns for field names that must never be stored. They add to the built-in list. */
   excludePatterns?: readonly RegExp[]
+  /**
+   * Field names to store although the name looks sensitive or the input is hidden. Password and file
+   * inputs, card and one-time-code `autocomplete` fields and `data-draft-ignore` stay excluded.
+   */
+  includeFields?: readonly string[]
 }
 
 export interface FormDraftOptions<T> extends FormDraftFilterOptions {
   /** Storage key under which the draft envelope is persisted. */
   key: string
+  /**
+   * Whose draft it is, or which copy of the form: a user id, a course id. Drafts of another scope are
+   * never offered. Always set it when several people can sign in on one computer.
+   */
+  scope?: string
   /** Schema version. Drafts saved with a different version are discarded. Defaults to `1`. */
   version?: number | string
-  /** Maximum age in milliseconds before a stored draft is discarded as expired. */
+  /** Maximum age in milliseconds before a stored draft is discarded as expired. Defaults to 7 days; `Infinity` keeps it. */
   maxAgeMs?: number
   /** Custom storage backend. Defaults to `window.localStorage`. */
   storage?: Storage | null
@@ -48,17 +58,14 @@ interface StoredDraftEnvelope {
   data: unknown
 }
 
-const DEFAULT_EXCLUDE_PATTERNS: readonly RegExp[] = [
-  /pass(?:word|wd|phrase|code)/i,
-  /\b(?:cvv|cvc|csc|pin|secret|token)\b/i,
-]
+const DEFAULT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
-const SENSITIVE_AUTOCOMPLETE = new Set([
-  'current-password',
-  'new-password',
-  'one-time-code',
-  'cc-csc',
-])
+/** Tested against the name and against its separate words: `csrfToken`, `csrf_token` → `csrf token`. */
+const SENSITIVE_NAME =
+  /pass(?:word|wd|phrase|code)|\b(?:pwd|psw|cvv2?|cvc2?|csc|pin|otp|secret|token|csrf|xsrf)\b|\b(?:card|cc) ?(?:number|num|no|holder|expiry|expiration|exp|code)\b/i
+
+/** `cc-*` covers every part of a payment card. */
+const SENSITIVE_AUTOCOMPLETE = /^(?:(?:current|new)-password|one-time-code|cc-.+)$/
 
 function isQuotaError(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false
@@ -78,41 +85,47 @@ function isBinaryOrFile(value: unknown): boolean {
   return false
 }
 
-function isExcludedName(
-  name: string,
-  excludedSet: ReadonlySet<string>,
-  patterns: readonly RegExp[],
-): boolean {
-  if (excludedSet.has(name)) return true
-  for (const pattern of patterns) {
-    if (pattern.test(name)) return true
-  }
-  return false
+interface FieldFilter {
+  excluded: ReadonlySet<string>
+  included: ReadonlySet<string>
+  patterns: readonly RegExp[]
 }
 
-function sanitizeValue(
-  value: unknown,
-  excludedSet: ReadonlySet<string>,
-  patterns: readonly RegExp[],
-): unknown {
+function createFieldFilter(options: FormDraftFilterOptions): FieldFilter {
+  return {
+    excluded: new Set(options.excludeFields),
+    included: new Set(options.includeFields),
+    // `search` starts from the beginning, so a pattern with the `g` flag cannot skip every second field.
+    patterns: [SENSITIVE_NAME, ...(options.excludePatterns ?? [])],
+  }
+}
+
+function isExcludedName(name: string, filter: FieldFilter): boolean {
+  if (filter.excluded.has(name)) return true
+  if (filter.included.has(name)) return false
+  const words = name.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[^\p{L}\d]+/gu, ' ').trim()
+  return filter.patterns.some(pattern => name.search(pattern) >= 0 || words.search(pattern) >= 0)
+}
+
+function sanitizeValue(value: unknown, filter: FieldFilter): unknown {
   if (isBinaryOrFile(value)) return undefined
   if (Array.isArray(value)) {
     const cleaned: unknown[] = []
     for (const item of value) {
       if (isBinaryOrFile(item)) continue
-      const next = sanitizeValue(item, excludedSet, patterns)
+      const next = sanitizeValue(item, filter)
       if (next !== undefined) cleaned.push(next)
     }
     return cleaned
   }
   if (value && typeof value === 'object') {
-    const prototype = Object.getPrototypeOf(value)
-    if (prototype !== Object.prototype && prototype !== null) return value
+    if (value instanceof Date) return value
+    if ('toJSON' in value && typeof value.toJSON === 'function') return sanitizeValue(value.toJSON(), filter)
     const out: Record<string, unknown> = {}
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      if (isExcludedName(key, excludedSet, patterns)) continue
+      if (isExcludedName(key, filter)) continue
       if (isBinaryOrFile(entry)) continue
-      const next = sanitizeValue(entry, excludedSet, patterns)
+      const next = sanitizeValue(entry, filter)
       if (next !== undefined) out[key] = next
     }
     return out
@@ -121,35 +134,33 @@ function sanitizeValue(
 }
 
 /**
- * Remove excluded field names and any `File`, `FileList`, or `Blob` values
+ * Remove sensitive and excluded field names and any `File`, `FileList`, or `Blob` values
  * before persisting a form draft.
  */
 export function sanitizeFormDraft<T>(data: T, options: FormDraftFilterOptions = {}): T {
-  const excludedSet = new Set(options.excludeFields ?? [])
-  const patterns = options.excludePatterns ?? DEFAULT_EXCLUDE_PATTERNS
-  return sanitizeValue(data, excludedSet, patterns) as T
+  return sanitizeValue(data, createFieldFilter(options)) as T
 }
 
 function hasSensitiveAutocomplete(element: Element): boolean {
   const raw = element.getAttribute('autocomplete')
   if (!raw) return false
   for (const token of raw.trim().toLowerCase().split(/\s+/)) {
-    if (SENSITIVE_AUTOCOMPLETE.has(token)) return true
+    if (SENSITIVE_AUTOCOMPLETE.test(token)) return true
   }
   return false
 }
 
 /**
  * Extract safe, draftable values from an HTMLFormElement, unconditionally
- * skipping password fields, file inputs, sensitive autocomplete tokens,
- * buttons, and elements marked with `data-draft-ignore`.
+ * skipping password fields, file inputs, payment and one-time-code autocomplete tokens,
+ * buttons, and elements marked with `data-draft-ignore`. Hidden inputs often carry
+ * security tokens, so they are stored only when `includeFields` names them.
  */
 export function extractSafeFormValues(
   form: HTMLFormElement,
   options: FormDraftFilterOptions = {},
 ): Record<string, string | boolean | string[]> {
-  const excludedSet = new Set(options.excludeFields ?? [])
-  const patterns = options.excludePatterns ?? DEFAULT_EXCLUDE_PATTERNS
+  const filter = createFieldFilter(options)
   const result: Record<string, string | boolean | string[]> = {}
   const checkboxCounts = new Map<string, number>()
 
@@ -170,13 +181,14 @@ export function extractSafeFormValues(
     if (!name) continue
     if (control.hasAttribute('data-draft-ignore')) continue
     if (hasSensitiveAutocomplete(control)) continue
-    if (isExcludedName(name, excludedSet, patterns)) continue
+    if (isExcludedName(name, filter)) continue
 
     if (typeof HTMLInputElement !== 'undefined' && control instanceof HTMLInputElement) {
       const type = control.type.toLowerCase()
       if (type === 'password' || type === 'file' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image') {
         continue
       }
+      if (type === 'hidden' && !filter.included.has(name)) continue
       if (type === 'checkbox') {
         if ((checkboxCounts.get(name) ?? 0) > 1) {
           const existing = Array.isArray(result[name]) ? (result[name] as string[]) : []
@@ -226,32 +238,36 @@ function resolveStorage(custom: Storage | null | undefined): { storage: Storage 
 
 /**
  * Framework-independent controller that saves versioned, time-limited form drafts,
- * refuses to persist passwords or files, tolerates full or blocked storage, and
+ * refuses to persist passwords, card data, hidden tokens or files, tolerates full or blocked storage, and
  * offers valid stored drafts for restoration on later visits.
  */
 export class FormDraftController<T extends Record<string, unknown> = Record<string, unknown>> {
   private readonly key: string
   private readonly version: number | string
-  private readonly maxAgeMs: number | undefined
+  private readonly maxAgeMs: number
   private readonly customStorage: Storage | null | undefined
-  private readonly excludeFields: readonly string[] | undefined
-  private readonly excludePatterns: readonly RegExp[] | undefined
+  private readonly filter: FormDraftFilterOptions
   private readonly debounceMs: number
   private readonly now: () => number
   private readonly validate: ((data: unknown) => data is T) | undefined
   private readonly listeners = new Set<() => void>()
   private debounceTimer: ReturnType<typeof setTimeout> | undefined
   private pendingValues: T | undefined
+  /** Something newer than the offered draft is in storage. */
+  private savedDuringOffer = false
   private disposed = false
   private snapshot: FormDraftSnapshot<T>
 
   constructor(options: FormDraftOptions<T>) {
-    this.key = options.key
+    this.key = options.scope === undefined ? options.key : `${options.key}:${encodeURIComponent(options.scope)}`
     this.version = options.version ?? 1
-    this.maxAgeMs = options.maxAgeMs
+    this.maxAgeMs = options.maxAgeMs ?? DEFAULT_MAX_AGE_MS
     this.customStorage = options.storage
-    this.excludeFields = options.excludeFields
-    this.excludePatterns = options.excludePatterns
+    this.filter = {
+      excludeFields: options.excludeFields,
+      excludePatterns: options.excludePatterns,
+      includeFields: options.includeFields,
+    }
     this.debounceMs = Number.isFinite(options.debounceMs) && (options.debounceMs ?? 0) > 0 ? options.debounceMs! : 0
     this.now = options.now ?? (() => Date.now())
     this.validate = options.validate
@@ -287,6 +303,7 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
 
   /** Re-read storage and check whether a valid, unexpired, matching-version draft is available to offer. */
   refresh(notify = true): FormDraftSnapshot<T> {
+    this.savedDuringOffer = false
     const resolved = resolveStorage(this.customStorage)
     if (!resolved.storage) {
       this.emit({
@@ -378,26 +395,20 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
       return this.snapshot
     }
 
-    if (this.maxAgeMs !== undefined) {
-      const age = this.now() - envelope.savedAt
-      if (this.maxAgeMs <= 0 || age > this.maxAgeMs) {
-        this.removeFromStorage(resolved.storage)
-        this.emit({
-          status: 'expired',
-          hasDraft: false,
-          draft: null,
-          savedAt: null,
-          storageStatus: 'ok',
-          error: null,
-        }, notify)
-        return this.snapshot
-      }
+    if (this.maxAgeMs <= 0 || this.now() - envelope.savedAt > this.maxAgeMs) {
+      this.removeFromStorage(resolved.storage)
+      this.emit({
+        status: 'expired',
+        hasDraft: false,
+        draft: null,
+        savedAt: null,
+        storageStatus: 'ok',
+        error: null,
+      }, notify)
+      return this.snapshot
     }
 
-    const sanitized = sanitizeFormDraft(envelope.data, {
-      excludeFields: this.excludeFields,
-      excludePatterns: this.excludePatterns,
-    })
+    const sanitized = sanitizeFormDraft(envelope.data, this.filter)
 
     if (this.validate && !this.validate(sanitized)) {
       this.removeFromStorage(resolved.storage)
@@ -426,9 +437,7 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
   /** Immediately sanitize and persist a draft payload. Returns `false` if storage is unavailable, full, or blocked. */
   saveNow(values: T): boolean {
     if (this.disposed) return false
-    clearTimeout(this.debounceTimer)
-    this.debounceTimer = undefined
-    this.pendingValues = undefined
+    this.dropPending()
 
     const resolved = resolveStorage(this.customStorage)
     if (!resolved.storage) {
@@ -440,10 +449,7 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
       return false
     }
 
-    const sanitized = sanitizeFormDraft(values, {
-      excludeFields: this.excludeFields,
-      excludePatterns: this.excludePatterns,
-    })
+    const sanitized = sanitizeFormDraft(values, this.filter)
     const savedAt = this.now()
     const envelope: StoredDraftEnvelope = {
       version: this.version,
@@ -453,10 +459,11 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
 
     try {
       resolved.storage.setItem(this.key, JSON.stringify(envelope))
+      // While the earlier draft is still on offer, "Restore" must give that one, not the new typing.
+      this.savedDuringOffer = this.snapshot.hasDraft
       this.emit({
         ...this.snapshot,
-        draft: sanitized,
-        savedAt,
+        ...(this.snapshot.hasDraft ? {} : { draft: sanitized, savedAt }),
         storageStatus: 'ok',
         error: null,
       })
@@ -471,18 +478,26 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
     }
   }
 
-  /** Save a draft payload immediately or after `debounceMs`. */
+  private readonly handlePageHide = (): void => { this.flush() }
+
+  private dropPending(): void {
+    clearTimeout(this.debounceTimer)
+    this.debounceTimer = undefined
+    this.pendingValues = undefined
+    if (typeof window !== 'undefined') window.removeEventListener('pagehide', this.handlePageHide)
+  }
+
+  /**
+   * Save a draft payload immediately or after `debounceMs`. Waiting text is also written when the
+   * page closes and on `dispose()`; `clear()` and `discard()` drop it.
+   */
   save(values: T): boolean {
     if (this.disposed) return false
     if (this.debounceMs <= 0) return this.saveNow(values)
+    this.dropPending()
     this.pendingValues = values
-    clearTimeout(this.debounceTimer)
-    this.debounceTimer = setTimeout(() => {
-      const next = this.pendingValues
-      this.debounceTimer = undefined
-      this.pendingValues = undefined
-      if (next !== undefined) this.saveNow(next)
-    }, this.debounceMs)
+    this.debounceTimer = setTimeout(() => { this.flush() }, this.debounceMs)
+    if (typeof window !== 'undefined') window.addEventListener('pagehide', this.handlePageHide)
     return true
   }
 
@@ -494,10 +509,7 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
 
   /** Extract safe non-sensitive controls from an HTML form and save them as a draft. */
   saveForm(form: HTMLFormElement): boolean {
-    const values = extractSafeFormValues(form, {
-      excludeFields: this.excludeFields,
-      excludePatterns: this.excludePatterns,
-    })
+    const values = extractSafeFormValues(form, this.filter)
     return this.save(values as unknown as T)
   }
 
@@ -513,14 +525,15 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
     return restored
   }
 
-  /** Reject and delete the offered draft from storage. */
+  /** Reject the offered draft and delete it. Text saved after the offer appeared is kept. */
   discard(): void {
     if (this.disposed) return
-    clearTimeout(this.debounceTimer)
-    this.debounceTimer = undefined
-    this.pendingValues = undefined
+    const keepNewer = this.snapshot.hasDraft && (this.savedDuringOffer || this.pendingValues !== undefined)
     const resolved = resolveStorage(this.customStorage)
-    if (resolved.storage) this.removeFromStorage(resolved.storage)
+    if (!keepNewer) {
+      this.dropPending()
+      if (resolved.storage) this.removeFromStorage(resolved.storage)
+    }
     this.emit({
       status: 'discarded',
       hasDraft: false,
@@ -534,9 +547,7 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
   /** Clear the stored draft (for example after a successful form submission). */
   clear(): void {
     if (this.disposed) return
-    clearTimeout(this.debounceTimer)
-    this.debounceTimer = undefined
-    this.pendingValues = undefined
+    this.dropPending()
     const resolved = resolveStorage(this.customStorage)
     if (resolved.storage) this.removeFromStorage(resolved.storage)
     this.emit({
@@ -558,11 +569,9 @@ export class FormDraftController<T extends Record<string, unknown> = Record<stri
 
   dispose(): void {
     if (this.disposed) return
-    this.disposed = true
-    clearTimeout(this.debounceTimer)
-    this.debounceTimer = undefined
-    this.pendingValues = undefined
     this.listeners.clear()
+    this.flush()
+    this.disposed = true
   }
 }
 

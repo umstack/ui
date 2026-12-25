@@ -96,20 +96,19 @@ describe('UnsavedChangesController (619)', () => {
   })
 
   it('intercepts same-origin anchor clicks when interceptLinks is enabled', async () => {
-    const assign = vi.fn()
     const confirm = vi.fn(() => true)
-    const target = {
-      addEventListener: window.addEventListener.bind(window),
-      removeEventListener: window.removeEventListener.bind(window),
-      confirm,
-      location: { assign } as unknown as Location,
-    }
     const controller = createUnsavedChanges({
       dirty: true,
       interceptLinks: true,
       confirm,
-      target,
     })
+    const opened: string[] = []
+    const openPage = (event: Event) => {
+      if (event.defaultPrevented) return
+      event.preventDefault()
+      opened.push((event.target as HTMLAnchorElement).href)
+    }
+    document.body.addEventListener('click', openPage)
 
     const link = document.createElement('a')
     link.href = '/courses'
@@ -121,7 +120,8 @@ describe('UnsavedChangesController (619)', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(confirm).toHaveBeenCalledTimes(1)
-    expect(assign).toHaveBeenCalledWith(link.href)
+    expect(opened).toEqual([link.href])
+    document.body.removeEventListener('click', openPage)
 
     // Modified clicks (open in new tab) are not intercepted
     let ctrlWasPreventedByGuard = true
@@ -268,7 +268,7 @@ describe('FormDraftController (620)', () => {
     blockedDraft.dispose()
   })
 
-  it('supports debounced saving with fake timers and cancels on dispose', () => {
+  it('supports debounced saving and writes waiting text on dispose', () => {
     vi.useFakeTimers()
     const storage = createMemoryStorage()
     const draft = createFormDraft({ key: 'debounced', storage, debounceMs: 300 })
@@ -281,10 +281,10 @@ describe('FormDraftController (620)', () => {
     vi.advanceTimersByTime(1)
     expect(storage.getItem('debounced')).toContain('"text":"ab"')
 
-    draft.save({ text: 'never-saved' })
+    draft.save({ text: 'last words' })
     draft.dispose()
     vi.advanceTimersByTime(500)
-    expect(storage.getItem('debounced')).toContain('"text":"ab"')
+    expect(storage.getItem('debounced')).toContain('"text":"last words"')
   })
 })
 
