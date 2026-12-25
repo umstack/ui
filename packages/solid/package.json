@@ -304,6 +304,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chat-message": {
+      "types": "./dist/chat-message.d.ts",
+      "import": "./dist/chat-message.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

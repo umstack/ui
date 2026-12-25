@@ -1,0 +1,60 @@
+.chat-example {
+  display: grid;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 42rem;
+  padding: 0.75rem;
+  border: 1px solid var(--um-divider);
+  border-radius: var(--um-radius-large);
+  background: var(--um-content1);
+  color: var(--um-foreground);
+
+  & p { margin-block: 0 0.5rem; white-space: pre-line; }
+}
+.chat-example-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+
+  & input {
+    flex: 1 1 12rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--um-default-400);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-background);
+    color: inherit;
+    font: inherit;
+  }
+}
+.chat-example-button {
+  min-block-size: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--um-radius-medium);
+  background: var(--um-default-200);
+  color: var(--um-foreground);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  .chat-example-form > & { min-block-size: 2.75rem; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+.chat-example :is(input, .chat-example-button):focus-visible {
+  outline: 2px solid var(--um-focus);
+  outline-offset: 2px;
+}
+.chat-example-avatar {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: var(--um-primary-100);
+  color: var(--um-primary-800);
+  font-size: 0.75rem;
+}

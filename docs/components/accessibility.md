@@ -66,6 +66,7 @@ application descriptions remain attached.
 | Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
+| Chat | ChatMessageList, ChatMessage | List name, stable message keys, a `streaming` status that is removed when the answer is complete, and translated labels; see [Chat message](chat-message.md) |
 | Carousel | Carousel, CarouselSlide | Region name without the word "carousel", slide names, focus in off-screen slides, and a visible pause button for rotation; see [Carousel](carousel.md) |
 | Collections | Table, Listbox, Menu, Dropdown, TreeView and compound parts | Native table structure or collection roles, headers, names, disabled items |
 | Overlays | Modal, Drawer, AlertDialog, CommandPalette, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |

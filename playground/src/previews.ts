@@ -22,6 +22,7 @@ import {
   timelinePreview,
 } from './layout-previews'
 import { hooksPreview } from './hooks-preview'
+import { chatMessagePreview } from './chat-message-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
 import {
   checkboxGroupPreview,
@@ -139,6 +140,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
+  'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
 }
 
 let activeCleanup: (() => void) | undefined

@@ -312,3 +312,5 @@ export type {
 } from '@umstack/core'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
+export { ChatMessage, ChatMessageList } from './chat-message.js'
+export type { ChatMessageProps, ChatMessageListProps } from './chat-message.js'

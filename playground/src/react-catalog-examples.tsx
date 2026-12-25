@@ -1,11 +1,13 @@
 /** @jsxImportSource react */
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
 import { Carousel, CarouselSlide } from '@umstack/react/carousel'
+import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
+import { CopyButton } from '@umstack/react/copy-button'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeView } from '@umstack/react/tree-view'
@@ -43,6 +45,8 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
+import type { ChatExampleState } from './chat-example'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -261,6 +265,44 @@ function CarouselDemo() {
         ))}
       </Carousel>
       <output>First visible course: {courses[index]}</output>
+    </div>
+  )
+}
+
+function ChatMessageDemo() {
+  const [state, setState] = useState<ChatExampleState>()
+  const chatRef = useRef<ChatExample>(undefined)
+  useEffect(() => {
+    const example = new ChatExample(setState)
+    chatRef.current = example
+    setState(example.state)
+    return () => example.dispose()
+  }, [])
+  const chat = chatRef.current
+  if (!chat || !state) return null
+  const { text } = chat
+
+  return (
+    <div className="chat-example">
+      <ChatMessageList label={`React: ${text.conversation}`} labels={text.list} hasOlder={state.hasOlder} loadingOlder={state.loadingOlder} followOwn onLoadOlder={() => chat.loadOlder()}>
+        {state.messages.map(({ id, text: content, ...message }) => (
+          <ChatMessage
+            key={id}
+            {...message}
+            avatar={<span className="chat-example-avatar">{chatExampleInitials(message.author)}</span>}
+            actions={message.status === 'failed'
+              ? <button type="button" className="chat-example-button" onClick={() => chat.retry(id)}>{text.retry}</button>
+              : message.variant === 'plain' && !message.status ? <CopyButton text={content} label={text.copy} copiedLabel={text.copied} size="sm" variant="light" iconOnly /> : undefined}
+          >
+            <p>{content}</p>
+          </ChatMessage>
+        ))}
+      </ChatMessageList>
+      <form className="chat-example-form" onSubmit={event => { if (state.busy) event.preventDefault(); else chat.send(takeChatInput(event.nativeEvent, event.currentTarget)) }}>
+        <input name="message" required autoComplete="off" aria-label={text.input} placeholder={text.placeholder} />
+        <button type="submit" className="chat-example-button" disabled={state.busy}>{text.send}</button>
+        <button type="button" className="chat-example-button" onClick={() => chat.receive()}>{text.receive}</button>
+      </form>
     </div>
   )
 }
@@ -678,6 +720,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'chat-message': return <ChatMessageDemo />
   }
 }
 

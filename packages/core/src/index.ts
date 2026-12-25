@@ -166,3 +166,15 @@ export {
   carouselPauseIcon,
 } from './carousel.js'
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'
+
+export { ChatMessageListController, chatLatestIcon, chatMessageListLabels, chatMessageView } from './chat-message.js'
+export type {
+  ChatMessageLabels,
+  ChatMessageListLabels,
+  ChatMessageListOptions,
+  ChatMessageOptions,
+  ChatMessageSource,
+  ChatMessageSourceView,
+  ChatMessageStatus,
+  ChatMessageView,
+} from './chat-message.js'

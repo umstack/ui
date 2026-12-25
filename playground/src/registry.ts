@@ -1064,6 +1064,38 @@ form.addEventListener('submit', event => {
 // </um-carousel>
 // document.querySelector('um-carousel').addEventListener('um-change', event => console.log(event.detail.index))`,
   },
+  {
+    name: 'Chat Message',
+    slug: 'chat-message',
+    category: 'Data Display',
+    description: "Chat messages with status, actions, and sources, in a list that follows new text, keeps the reader's place, and announces a streamed answer once.",
+    status: 'stable',
+    props: [
+      { name: 'author', type: 'string', description: 'Who wrote the message. Part of its accessible name.' },
+      { name: 'time / datetime', type: 'string', description: 'Ready text and its machine-readable form. Framework adapters: time / dateTime.' },
+      { name: 'side', type: "'start' | 'end'", default: 'start', description: "Use end for the reader's own messages." },
+      { name: 'variant', type: "'bubble' | 'plain'", default: 'bubble', description: 'Plain drops the bubble and uses the full width, for long answers.' },
+      { name: 'status / status-text', type: "'sending' | 'sent' | 'delivered' | 'read' | 'streaming' | 'failed'", description: 'State shown as an icon and text. Streaming marks an unfinished answer. status-text replaces the text, for example with the reason of a failure. Framework adapters: statusText.' },
+      { name: 'continued', type: 'boolean', default: 'false', description: 'Hide the author, time, and avatar of a message that continues the one above.' },
+      { name: 'sources', type: '{ title: string; url?: string }[]', description: 'Property only. Numbered links below the message. Addresses other than http, https, and relative ones stay text.' },
+      { name: 'children / avatar / actions', type: 'slots', description: 'Ready content, a decorative avatar, and action controls. The component never parses HTML or Markdown.' },
+      { name: 'ChatMessageList: label / aria-labelledby', type: 'string', description: 'Accessible name for the conversation. Framework adapters: label is required.' },
+      { name: 'ChatMessageList: has-older / loading-older', type: 'boolean', default: 'false', description: 'Show the button that asks for older messages, and mark it busy. The reader keeps their place when messages appear above. Framework adapters: hasOlder / loadingOlder.' },
+      { name: 'ChatMessageList: follow-own', type: 'boolean', default: 'false', description: 'Go to the end when the reader sends a message from further up. Framework adapters: followOwn.' },
+      { name: 'ChatMessageList: disable-animation', type: 'boolean', default: 'false', description: 'Jump to the newest message without smooth scrolling. Framework adapters: disableAnimation.' },
+      { name: 'labels', type: 'Partial<ChatMessageLabels> / Partial<ChatMessageListLabels>', description: 'Property only. Localize every built-in string and announcement of a message or a list.' },
+      { name: 'um-load-older', type: 'CustomEvent', description: 'The reader asked for older messages. Framework adapters: onLoadOlder; Vue load-older and Angular (loadOlder).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-chat-message-list label="Course assistant" has-older>
+//   <um-chat-message author="You" side="end" status="read" time="10:24">When is the exam?</um-chat-message>
+//   <um-chat-message author="Assistant" variant="plain" status="streaming"><p id="answer"></p></um-chat-message>
+// </um-chat-message-list>
+// const answer = document.querySelector('#answer')
+// answer.textContent += 'The exam is on Monday.'      // The list follows while the reader is at the end.
+// answer.closest('um-chat-message').removeAttribute('status') // Now the answer is announced, once.`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

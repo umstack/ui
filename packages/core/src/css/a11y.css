@@ -2,7 +2,7 @@
 @layer components {
   :is(
     .accordion, .alert, .alert-dialog, .autocomplete-wrapper, .avatar, .avatar-group,
-    .badge, .banner, .breadcrumbs, .btn, .btn-group, .calendar, .card, .carousel, .checkbox,
+    .badge, .banner, .breadcrumbs, .btn, .btn-group, .calendar, .card, .carousel, .chat-message, .chat-message-list, .checkbox,
     .checkbox-group, .chip, .code, .color-picker, .copy-button, .date-input, .date-picker,
     .date-picker-wrapper, .drawer, .dropdown, .empty-state, .floating-action, .form, .img,
     .input-otp, .input-wrapper, .kbd, .link, .listbox, .menu, .modal, .navbar,

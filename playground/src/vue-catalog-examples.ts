@@ -1,9 +1,11 @@
-import { createApp, defineComponent, h, ref } from 'vue'
+import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
+import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
+import { CopyButton } from '@umstack/vue/copy-button'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
@@ -41,6 +43,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -163,6 +166,47 @@ const VueHooksDemo = defineComponent({
         ),
         h('output', { 'aria-live': 'polite' }, status.value),
       ])
+  },
+})
+
+const ChatMessageDemo = defineComponent({
+  setup() {
+    const chat = new ChatExample(next => { state.value = next })
+    const { text } = chat
+    const state = shallowRef(chat.state)
+    onBeforeUnmount(() => chat.dispose())
+    const actions = (id: string, content: string, status: string | undefined, plain: boolean) => {
+      if (status === 'failed') return h('button', { type: 'button', class: 'chat-example-button', onClick: () => chat.retry(id) }, text.retry)
+      return plain && !status
+        ? h(CopyButton, { text: content, label: text.copy, copiedLabel: text.copied, size: 'sm', variant: 'light', iconOnly: true })
+        : undefined
+    }
+
+    return () => h('div', { class: 'chat-example' }, [
+      h(ChatMessageList, {
+        label: `Vue: ${text.conversation}`,
+        labels: text.list,
+        hasOlder: state.value.hasOlder,
+        loadingOlder: state.value.loadingOlder,
+        followOwn: true,
+        onLoadOlder: () => chat.loadOlder(),
+      }, () => state.value.messages.map(({ id, text: content, ...message }) => {
+        const action = actions(id, content, message.status, message.variant === 'plain')
+        return h(ChatMessage, { key: id, ...message }, {
+          default: () => h('p', content),
+          avatar: () => h('span', { class: 'chat-example-avatar' }, chatExampleInitials(message.author)),
+          ...(action && { actions: () => action }),
+        })
+      })),
+      h('form', {
+        class: 'chat-example-form',
+        onSubmit: (event: Event) => { if (state.value.busy) event.preventDefault(); else chat.send(takeChatInput(event)) },
+      }, [
+        h('input', { name: 'message', required: true, autocomplete: 'off', 'aria-label': text.input, placeholder: text.placeholder }),
+        h('button', { type: 'submit', class: 'chat-example-button', disabled: state.value.busy }, text.send),
+        h('button', { type: 'button', class: 'chat-example-button', onClick: () => chat.receive() }, text.receive),
+      ]),
+    ])
   },
 })
 
@@ -353,6 +397,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('output', { 'aria-live': 'polite' }, result.value || 'Banner visible'),
         ])
       }
+
+      if (kind === 'chat-message') return h(ChatMessageDemo)
 
       if (kind === 'carousel') {
         return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [

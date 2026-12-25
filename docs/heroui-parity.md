@@ -82,6 +82,7 @@ Names present only in Umstack relative to that local reference:
 - `alert-dialog`
 - `command-palette`
 - `carousel` (exported by all seven adapters; [contract](components/carousel.md))
+- `chat-message` (exported by all seven adapters, not part of HeroUI; [contract](components/chat-message.md))
 - `progress-circle`
 - `textarea`
 - `toggle-button`

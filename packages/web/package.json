@@ -310,6 +310,10 @@
     "./carousel": {
       "types": "./dist/elements/um-carousel.d.ts",
       "import": "./dist/elements/um-carousel.js"
+    },
+    "./chat-message": {
+      "types": "./dist/elements/um-chat-message.d.ts",
+      "import": "./dist/elements/um-chat-message.js"
     }
   },
   "sideEffects": [

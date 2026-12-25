@@ -39,6 +39,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Image, Avatar, AvatarGroup, User | Native images plus fallback/content/group containers. |
 | Code, Kbd, Snippet | Native `code`, `kbd`, `pre` and copy button. |
 | Stat | Native `dl`, `dt`, `dd` where implemented. |
+| ChatMessageList, ChatMessage | Native `section`, scroll container, `article`, `time`, `ol`, links, and buttons. HTML has no log that waits for a complete message; core adds the scroll position and a separate live region. |
 | Carousel, CarouselSlide | Native `section`, scroll container with CSS snap points, and buttons. HTML has no carousel control; core adds position, indicators, and optional rotation. |
 | Stepper, StepperItem | Native navigation/list/buttons plus current-step state. |
 | Card, CardHeader, CardBody, CardFooter | Structural container, `header` and `footer`. A card can contain actions; turning the whole container into a button is invalid for interactive descendants. `pressable` styling alone is not an action API; use an actual button/link for the action. |

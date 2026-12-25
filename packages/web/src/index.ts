@@ -119,6 +119,7 @@ export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 export type {
   LayoutAlign,
   LayoutJustify,
@@ -138,4 +139,10 @@ export type {
   CarouselLabels,
   CarouselOptions,
   CarouselSlideOptions,
+  ChatMessageLabels,
+  ChatMessageListLabels,
+  ChatMessageListOptions,
+  ChatMessageOptions,
+  ChatMessageSource,
+  ChatMessageStatus,
 } from '@umstack/core'
