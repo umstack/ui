@@ -167,6 +167,7 @@ import { UmBanner } from './elements/um-banner.js'
 import { UmFloatingAction } from './elements/um-floating-action.js'
 import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 import { UmCommandPalette } from './elements/um-command-palette.js'
+import { UmTreeView } from './elements/um-tree-view.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -188,3 +189,4 @@ customElements.define('um-floating-action', UmFloatingAction)
 customElements.define('um-sidebar-nav', UmSidebarNav)
 customElements.define('um-sidebar-nav-group', UmSidebarNavGroup)
 customElements.define('um-command-palette', UmCommandPalette)
+customElements.define('um-tree-view', UmTreeView)

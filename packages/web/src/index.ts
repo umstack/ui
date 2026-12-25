@@ -114,6 +114,8 @@ export { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 export { UmCommandPalette } from './elements/um-command-palette.js'
 export type { CommandIconRenderer } from './elements/um-command-palette.js'
 export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
+export { UmTreeView } from './elements/um-tree-view.js'
+export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export type {
   LayoutAlign,
   LayoutJustify,

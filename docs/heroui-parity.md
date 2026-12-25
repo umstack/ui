@@ -84,6 +84,7 @@ Names present only in Umstack relative to that local reference:
 - `progress-circle`
 - `textarea`
 - `toggle-button`
+- `tree-view`
 - `upload`
 
 The original missing component-family checkpoint (Calendar, DateInput, MultiAutocomplete) now has exports in every adapter. The local HeroUI checkout has no standalone MultiAutocomplete package; current HeroUI documents multiple selection within Autocomplete, which informs our shared implementation.
@@ -364,3 +365,7 @@ The Remix adapter targets `@remix-run/component` 1.3.0. Link/NavLink prefetch an
 ## Native dialogs across adapters — 2026-11-21
 
 Modal, Drawer, and AlertDialog now use the shared native lifecycle in all seven adapters. Common behavior includes heading/body associations, native dialog forms, distinct interior and backdrop clicks, and focus restoration. Each adapter keeps its visibility binding, callbacks, and dismissal defaults. The playground dialog pages provide live examples across the adapters. See the [dialog contracts](components/dialogs.md).
+
+## TreeView — 2026-12-24
+
+HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters. It covers keyboard navigation, expansion, single and multiple selection, disabled items, and children loaded on demand. Drag and drop, checkbox selection that includes children, and virtualization are not implemented. See the [tree view contract](components/tree-view.md) and the [decision](decisions/2026-12-24-tree-view.md).

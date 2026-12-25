@@ -22,6 +22,7 @@ export default defineConfig({
         'floating-action': resolve(import.meta.dirname, 'src/floating-action.tsx'),
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.tsx'),
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.tsx'),
+        'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),

@@ -1,3 +1,5 @@
+import type { UmTreeView } from '@umstack/web'
+import { courseTree, createArchiveLoader } from './catalog-example-data'
 import { section, showcase } from './showcase'
 
 /* ── List (Listbox) ───────────────────────────── */
@@ -66,6 +68,40 @@ export function menuPreview(c: HTMLElement) {
     const { reason } = (event as CustomEvent<{ reason: string }>).detail
     c.querySelectorAll('output')[3]!.textContent = `Close requested: ${reason}`
   })
+}
+
+/* ── TreeView ─────────────────────────────────── */
+
+export function treeViewPreview(c: HTMLElement) {
+  c.innerHTML = showcase(
+    section('Open and activate', `<um-tree-view label="Course files" expanded-keys='["lessons"]' style="display:block;max-width:320px"></um-tree-view>
+      <output aria-live="polite">Choose an item</output>`),
+    section('Single selection', `<um-tree-view label="Pick one file" selection-mode="single" disallow-empty-selection expanded-keys='["lessons"]' selected-keys='["week-2"]' style="display:block;max-width:320px"></um-tree-view>
+      <output aria-live="polite">Selected: week-2</output>`),
+    section('Multiple selection', `<um-tree-view label="Pick files" selection-mode="multiple" expanded-keys='["lessons","week-1"]' selected-keys='["intro","reading"]' style="display:block;max-width:320px"></um-tree-view>
+      <output aria-live="polite">Selected: intro, reading</output>`),
+    section('Load on demand', `<um-tree-view label="Archived files" error-content="Could not load the archive. Try again" style="display:block;max-width:320px"></um-tree-view>
+      <output aria-live="polite">Open Archive. The first attempt fails on purpose.</output>`),
+    section('Disabled', '<um-tree-view label="Locked files" disabled style="display:block;max-width:320px"></um-tree-view>'),
+    section('Remix', '<div id="remix-tree-view-demo"></div>'),
+  )
+  for (const tree of c.querySelectorAll<UmTreeView>('um-tree-view')) {
+    tree.loadChildren = createArchiveLoader()
+    tree.items = courseTree
+    const output = tree.closest('.showcase__section')!.querySelector('output')
+    tree.addEventListener('um-selection-change', event => {
+      output!.textContent = `Selected: ${(event as CustomEvent<{ selectedKeys: string[] }>).detail.selectedKeys.join(', ') || 'none'}`
+    })
+    tree.addEventListener('um-action', event => {
+      if (!tree.hasAttribute('selection-mode')) output!.textContent = `Action: ${(event as CustomEvent<{ key: string }>).detail.key}`
+    })
+  }
+  let disposed = false
+  let dispose: (() => void) | undefined
+  void import('./remix-tree-view').then(({ mountRemixTreeView }) => {
+    if (!disposed) dispose = mountRemixTreeView(c.querySelector('#remix-tree-view-demo')!)
+  })
+  return () => { disposed = true; dispose?.() }
 }
 
 function bindCollectionPreview(c: HTMLElement) {

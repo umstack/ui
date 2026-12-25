@@ -298,6 +298,10 @@
     "./command-palette": {
       "types": "./dist/elements/um-command-palette.d.ts",
       "import": "./dist/elements/um-command-palette.js"
+    },
+    "./tree-view": {
+      "types": "./dist/elements/um-tree-view.d.ts",
+      "import": "./dist/elements/um-tree-view.js"
     }
   },
   "sideEffects": [

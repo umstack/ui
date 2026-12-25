@@ -5,6 +5,7 @@ import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
 import { Banner } from '@umstack/vue/banner'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
+import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { DateInput } from '@umstack/vue/date-input'
@@ -30,6 +31,8 @@ import {
   commands,
   courseDetails,
   courses,
+  courseTree,
+  createArchiveLoader,
   inviteCode,
   milestones,
   type CatalogKind,
@@ -169,6 +172,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
+  const selectedFiles = ref<string[]>(['week-1'])
+  const loadArchive = createArchiveLoader()
   const page = ref(1)
 
   const app = createApp({
@@ -509,6 +514,21 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
+        ])
+      }
+
+      if (kind === 'tree-view') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:24rem' }, [
+          h(TreeView, {
+            label: 'Vue course files',
+            items: courseTree,
+            defaultExpandedKeys: ['lessons'],
+            selectionMode: 'multiple',
+            selectedKeys: selectedFiles.value,
+            loadChildren: loadArchive,
+            'onUpdate:selectedKeys': (keys: string[]) => { selectedFiles.value = keys },
+          }),
+          h('output', { 'aria-live': 'polite' }, `Selected: ${selectedFiles.value.join(', ') || 'none'}`),
         ])
       }
 

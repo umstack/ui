@@ -348,6 +348,11 @@
       "svelte": "./dist/command-palette.js",
       "import": "./dist/command-palette.js"
     },
+    "./tree-view": {
+      "types": "./dist/tree-view.d.ts",
+      "svelte": "./dist/tree-view.js",
+      "import": "./dist/tree-view.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",
