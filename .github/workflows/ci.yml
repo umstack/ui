@@ -135,5 +135,10 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Summarize public API changes
+      # The script needs the TypeScript parser. It reads the sources of both revisions and runs none of them.
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies --ignore-scripts
+
+      - name: List public API changes
+        # `shell: bash` turns on pipefail, so that a failing script fails the job.
+        shell: bash
         run: node scripts/api-diff.mjs --base "$BASE_REF" | tee -a "$GITHUB_STEP_SUMMARY"
