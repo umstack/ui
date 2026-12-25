@@ -81,3 +81,10 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './org-chart.css';
+@import './flow-diagram.css';
+@import './comparison-table.css';
+@import './pivot-table.css';
+@import './comment-thread.css';
+@import './activity-feed.css';
+@import './seat-map.css';
