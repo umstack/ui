@@ -455,6 +455,47 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: `<um-seat-map name="seat" default-selected-ids='["A1"]' disabled items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
   },
   {
+    tag: 'um-text-editor',
+    markup: '<um-text-editor name="about" label="Про курс" default-value="<p>Вступ</p>"></um-text-editor>',
+    expectedInitial: { about: '<p>Вступ</p>' },
+    edit(field) {
+      const surface = field.querySelector<HTMLElement>('.text-editor-surface')!
+      surface.innerHTML = '<p>Вступ до <b>права</b></p>'
+      surface.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    },
+    expectedAfterEdit: { about: '<p>Вступ до <strong>права</strong></p>' },
+    requiredEmptyMarkup: '<um-text-editor name="about" label="Про курс" required></um-text-editor>',
+    errorMarkup: '<um-text-editor name="about" label="Про курс" error-message="Опишіть курс"></um-text-editor>',
+    expectedErrorText: 'Опишіть курс',
+    disabledMarkup: '<um-text-editor name="about" default-value="<p>Вступ</p>" disabled></um-text-editor>',
+  },
+  {
+    tag: 'um-markdown-editor',
+    markup: '<um-markdown-editor name="guide" label="Інструкція" default-value="# Вступ"></um-markdown-editor>',
+    expectedInitial: { guide: '# Вступ' },
+    edit(field) {
+      setNativeValue(field.querySelector('textarea')!, '**Нове**')
+    },
+    expectedAfterEdit: { guide: '**Нове**' },
+    requiredEmptyMarkup: '<um-markdown-editor name="guide" label="Інструкція" required></um-markdown-editor>',
+    errorMarkup: '<um-markdown-editor name="guide" label="Інструкція" error-message="Додайте інструкцію"></um-markdown-editor>',
+    expectedErrorText: 'Додайте інструкцію',
+    disabledMarkup: '<um-markdown-editor name="guide" default-value="# Вступ" disabled></um-markdown-editor>',
+  },
+  {
+    tag: 'um-code-field',
+    markup: '<um-code-field name="config" label="Налаштування" default-value="{}"></um-code-field>',
+    expectedInitial: { config: '{}' },
+    edit(field) {
+      setNativeValue(field.querySelector('textarea')!, '{"seats":25}')
+    },
+    expectedAfterEdit: { config: '{"seats":25}' },
+    requiredEmptyMarkup: '<um-code-field name="config" label="Налаштування" required></um-code-field>',
+    errorMarkup: '<um-code-field name="config" label="Налаштування" error-message="Перевірте JSON"></um-code-field>',
+    expectedErrorText: 'Перевірте JSON',
+    disabledMarkup: '<um-code-field name="config" default-value="{}" disabled></um-code-field>',
+  },
+  {
     tag: 'um-upload',
     markup: '<um-upload name="attachment" label="Файл"></um-upload>',
     expectedInitial: { attachment: '' },

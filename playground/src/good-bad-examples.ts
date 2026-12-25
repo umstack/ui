@@ -361,8 +361,8 @@ article.innerHTML = announcement`,
   'code-field': pair(
     'Put the problem on its line and say how to fix it', 'Покажіть помилку на її рядку й підкажіть, як виправити',
     'The line gets a mark, and the message in the list takes people straight to it.', 'Рядок отримує позначку, а повідомлення у списку веде просто до нього.',
-    `<um-code-field name="config" label="Course settings (JSON)" default-value='{ "seats": 25, }'
-  diagnostics='[{"line":1,"column":15,"message":"Remove the comma before the closing bracket."}]'></um-code-field>`,
+    `<um-code-field name="config" label="Course settings (JSON)" default-value='{ "seats": -5 }'
+  diagnostics='[{"line":1,"column":12,"message":"Seats must be a number from 1 to 500."}]'></um-code-field>`,
     'Say only that something is wrong', 'Сказати лише, що щось не так',
     'In a long file, nobody can find the mistake from “Invalid JSON”.', 'У довгому файлі за словами «Неправильний JSON» помилку не знайти.',
     `<um-code-field name="config" label="Settings" error-message="Invalid JSON"></um-code-field>`,

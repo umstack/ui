@@ -295,7 +295,7 @@ function renderList(lines: readonly string[], start: number): [html: string, nex
   for (const item of items) {
     // Two spaces more than the parent start a nested list.
     while (open.length > 1 && item.indent < open[open.length - 1]!.indent) html += `</li></${open.pop()!.tag}>`
-    let current = open[open.length - 1]
+    let current: (typeof open)[number] | undefined = open[open.length - 1]
     if (current && item.indent < current.indent + 2) {
       html += '</li>'
       if (current.tag !== item.tag) {

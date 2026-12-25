@@ -28,7 +28,7 @@ Date: 2026-12-25
 
 ## Second pass
 
-- **Markdown:** `renderMarkdownToSafeHtml` in `packages/core/src/markdown-editor.ts` repeats the parser that the `code-and-text` group (item 547) adds in `packages/core/src/markdown.ts`. Keep that parser, render its blocks in the preview, and delete this renderer. `sanitizeEditorUrl` and its URL check have to become one function, too.
+- **Markdown:** `renderMarkdownToSafeHtml` in `packages/core/src/markdown-editor.ts` repeats the parser of the `code-and-text` group (item 547) in `packages/core/src/markdown.ts`. Keep `parseMarkdown`, draw its blocks in the preview with `renderView` (`packages/core/src/view.ts`), and delete this renderer. Check first that the parser keeps task lists. `sanitizeEditorUrl` and `sanitizeMarkdownUrl` have to become one function, too.
 - **Drafts:** `packages/core/src/form-wizard.ts` stores drafts itself. When the `state-hooks` group (items 619-620) is in, move the storage there, and keep the exclusions, the expiry, and the rule that an offered draft is not overwritten.
 
 ## Verification limits
