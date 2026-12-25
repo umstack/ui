@@ -47,6 +47,7 @@ import { Gauge } from '@umstack/vue/gauge'
 import { FunnelChart } from '@umstack/vue/funnel-chart'
 import { Treemap } from '@umstack/vue/treemap'
 import { LiveChart } from '@umstack/vue/live-chart'
+import { InteractiveChart } from '@umstack/vue/interactive-chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
@@ -96,6 +97,7 @@ import {
   admissionsFunnelData,
   budgetTreemapData,
   apiLatencyLiveData,
+  yearlyApplications,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -459,6 +461,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'funnel-chart') return h(FunnelChart, admissionsFunnelData)
       if (kind === 'treemap') return h(Treemap, budgetTreemapData)
       if (kind === 'live-chart') return h(LiveChart, apiLatencyLiveData)
+      if (kind === 'interactive-chart') return h(InteractiveChart, yearlyApplications)
 
       if (kind === 'key-value') {
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:28rem' }, [

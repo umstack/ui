@@ -49,6 +49,7 @@ import { Gauge } from '@umstack/react/gauge'
 import { FunnelChart } from '@umstack/react/funnel-chart'
 import { Treemap } from '@umstack/react/treemap'
 import { LiveChart } from '@umstack/react/live-chart'
+import { InteractiveChart } from '@umstack/react/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -98,6 +99,7 @@ import {
   admissionsFunnelData,
   budgetTreemapData,
   apiLatencyLiveData,
+  yearlyApplications,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -1195,6 +1197,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'funnel-chart': return <FunnelChart {...admissionsFunnelData} />
     case 'treemap': return <Treemap {...budgetTreemapData} />
     case 'live-chart': return <LiveChart {...apiLatencyLiveData} />
+    case 'interactive-chart': return <InteractiveChart {...yearlyApplications} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
     case 'natural-date-input': return <NaturalDateInputDemo />

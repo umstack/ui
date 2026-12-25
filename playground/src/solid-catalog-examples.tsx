@@ -49,6 +49,7 @@ import { Gauge } from '@umstack/solid/gauge'
 import { FunnelChart } from '@umstack/solid/funnel-chart'
 import { Treemap } from '@umstack/solid/treemap'
 import { LiveChart } from '@umstack/solid/live-chart'
+import { InteractiveChart } from '@umstack/solid/interactive-chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -98,6 +99,7 @@ import {
   admissionsFunnelData,
   budgetTreemapData,
   apiLatencyLiveData,
+  yearlyApplications,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -1185,6 +1187,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'funnel-chart'}><FunnelChart {...admissionsFunnelData} /></Match>
       <Match when={props.kind === 'treemap'}><Treemap {...budgetTreemapData} /></Match>
       <Match when={props.kind === 'live-chart'}><LiveChart {...apiLatencyLiveData} /></Match>
+      <Match when={props.kind === 'interactive-chart'}><InteractiveChart {...yearlyApplications} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
       <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>

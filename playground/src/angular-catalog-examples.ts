@@ -20,6 +20,7 @@ import { UmGauge } from '@umstack/angular/gauge'
 import { UmFunnelChart } from '@umstack/angular/funnel-chart'
 import { UmTreemap } from '@umstack/angular/treemap'
 import { UmLiveChart } from '@umstack/angular/live-chart'
+import { UmInteractiveChart } from '@umstack/angular/interactive-chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmCheckbox } from '@umstack/angular/checkbox'
@@ -111,6 +112,7 @@ import {
   admissionsFunnelData,
   budgetTreemapData,
   apiLatencyLiveData,
+  yearlyApplications,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
@@ -1603,6 +1605,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'funnel-chart': UmFunnelChart,
   treemap: UmTreemap,
   'live-chart': UmLiveChart,
+  'interactive-chart': UmInteractiveChart,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
   'natural-date-input': NaturalDateInputHost,
@@ -1634,6 +1637,7 @@ const chartInputs: Partial<Record<CatalogKind, object>> = {
   'funnel-chart': admissionsFunnelData,
   treemap: budgetTreemapData,
   'live-chart': apiLatencyLiveData,
+  'interactive-chart': yearlyApplications,
 }
 
 export async function mount(container: HTMLElement, kind: CatalogKind): Promise<() => void> {

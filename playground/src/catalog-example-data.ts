@@ -8,6 +8,7 @@ import type {
   DonutChartItem,
   FunnelStage,
   GaugeZone,
+  InteractiveChartOptions,
   LineChartOptions,
   ScatterSeries,
   OverflowListItem,
@@ -25,7 +26,7 @@ export type CatalogKind =
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'area-chart' | 'combo-chart' | 'small-multiples' | 'donut-chart' | 'kanban'
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
-  | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'live-chart'
+  | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'live-chart' | 'interactive-chart'
   | 'icons'
   | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
 
@@ -341,6 +342,22 @@ export const apiLatencyLiveData = {
     { name: 'p95 (ms)', values: [88, 92, 85, 96, 91, 94, 89, 95] },
   ],
   windowSize: 12,
+  zoomable: true,
+  exportable: true,
+}
+
+export const yearlyApplications: InteractiveChartOptions = {
+  type: 'bar',
+  label: 'Applications by month',
+  description: 'Two intakes over a year and a half',
+  categories: [
+    'Jan 2025', 'Feb 2025', 'Mar 2025', 'Apr 2025', 'May 2025', 'Jun 2025', 'Jul 2025', 'Aug 2025', 'Sep 2025',
+    'Oct 2025', 'Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026', 'Mar 2026', 'Apr 2026', 'May 2026', 'Jun 2026',
+  ],
+  series: [
+    { name: 'Bachelor', values: [120, 135, 160, 210, 280, 420, 610, 540, 320, 180, 150, 110, 130, 148, 172, 230, 310, 455] },
+    { name: 'Master', values: [80, 92, 88, 120, 150, 190, 260, 310, 210, 120, 95, 70, 86, 97, 101, 133, 162, 204] },
+  ],
   zoomable: true,
   exportable: true,
 }

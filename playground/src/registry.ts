@@ -85,11 +85,15 @@ const heatmapProps: PropEntry[] = [
   { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
 ]
 
-const chartShapeSharedProps: PropEntry[] = [
-  { name: 'zoomable', type: 'boolean', default: 'false', description: 'Enable mouse wheel, touch pinch, drag pan, keyboard shortcuts (+, -, 0, Shift+Arrows), and zoom buttons.' },
+const chartExportProps: PropEntry[] = [
   { name: 'exportable', type: 'boolean', default: 'false', description: 'Show Save SVG, Save PNG, and Export CSV buttons in the chart toolbar.' },
   { name: 'export-filename', type: 'string', description: 'Base filename for exported SVG, PNG, and CSV files. Framework adapters: exportFilename.' },
-  ...chartProps,
+  { name: 'um-export', type: 'CustomEvent<{ format: ChartExportFormat; filename: string }>', description: 'A file was saved. Framework adapters: onExport(format, filename); Vue: @export; Angular: (chartExport).' },
+  ...chartProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<ChartShapeLabels>' } : prop)),
+]
+const chartShapeSharedProps: PropEntry[] = [
+  { name: 'zoomable', type: 'boolean', default: 'false', description: 'Zoom with Ctrl or ⌘ and the wheel, a two-finger pinch, the keys + − 0, or buttons, and move with a drag or Shift+Arrows. The plain wheel and one finger scroll the page.' },
+  ...chartExportProps,
 ]
 
 export const registry: ComponentEntry[] = [
@@ -1549,7 +1553,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'target / target-label', type: 'number / string', description: 'Optional target marker across the arc and its accessible label. Framework adapters: target / targetLabel.' },
       { name: 'zones', type: 'GaugeZone[]', description: 'Named threshold bands { from, to, label, color? } painted with distinct textures and listed in the legend.' },
       { name: 'size', type: 'number', default: '240', description: 'Gauge diameter in pixels.' },
-      ...chartShapeSharedProps,
+      ...chartExportProps,
     ],
     example: `import '@umstack/web'
 
@@ -1565,7 +1569,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'stages', type: 'FunnelStage[]', description: 'Ordered process steps as { label, value, color? }. Each stage gets a distinct texture and conversion metrics.' },
       { name: 'show-percentages', type: 'boolean', default: 'true', description: 'Show overall share percentages beside each stage value. Framework adapters: showPercentages.' },
       { name: 'height', type: 'number', description: 'Height in pixels. Defaults to a height proportional to the number of stages.' },
-      ...chartShapeSharedProps,
+      ...chartExportProps,
     ],
     example: `import '@umstack/web'
 
@@ -1599,7 +1603,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'window-size', type: 'number', description: 'Fixed horizontal slot count so incoming samples do not stretch the X axis. Framework adapters: windowSize.' },
       { name: 'y-min / y-max', type: 'number', description: 'Optional lower and upper bounds for the stabilized Y axis. Framework adapters: yMin / yMax.' },
       { name: 'domain-padding / shrink-rate', type: 'number', default: '0.15 / 0.08', description: 'Expansion headroom and gentle shrink damping that eliminate Y-axis jitter. Framework adapters: domainPadding / shrinkRate.' },
-      { name: 'paused / onPausedChange', type: 'boolean / (paused: boolean) => void', description: 'Pause live updates to inspect values steadily. Web dispatches um-paused-change.' },
+      { name: 'paused / onPausedChange', type: 'boolean / (paused: boolean) => void', description: 'Pause live updates to inspect values steadily. Leave paused out to let the chart keep the state. Web dispatches um-paused-change.' },
       { name: 'gutter-width', type: 'number', default: '56', description: 'Minimum Y-axis label gutter in pixels so tick digit changes never shift the plot. Framework adapters: gutterWidth.' },
       ...chartShapeSharedProps,
     ],
@@ -1608,16 +1612,39 @@ import '@umstack/web'
 
 const buffer = new LiveChartBuffer([{ name: 'p50 (ms)' }, { name: 'p95 (ms)' }], { windowSize: 12 })
 buffer.push('10:00', [41, 92])
+// Pass the time as the last argument when samples can arrive late or twice:
+buffer.push('10:05', [43, 90], Date.parse('2026-09-01T10:05:00Z'))
 // <um-live-chart label="API latency" window-size="12" zoomable exportable></um-live-chart>`,
+  },
+  {
+    name: 'InteractiveChart',
+    slug: 'interactive-chart',
+    category: 'Data Display',
+    description: 'Line, bar, area, combo, or donut chart that zooms and moves along its categories and saves its data as a picture or CSV.',
+    status: 'beta',
+    props: [
+      { name: 'type', type: "'line' | 'bar' | 'area' | 'combo' | 'donut'", default: "'line'", description: 'Kind of chart. A donut can be exported, but it does not zoom.' },
+      { name: 'categories / series', type: 'string[] / ComboChartSeries[]', description: 'The same data as in LineChart, BarChart, AreaChart, and ComboChart. Web accepts JSON attributes or properties.' },
+      { name: 'items', type: 'DonutChartItem[]', description: 'Slices of a donut. Web accepts a JSON attribute or a property.' },
+      { name: 'layout / stacked', type: "'grouped' | 'stacked' | 'percent' / boolean", description: 'Layout of a bar chart, and stacking of an area chart.' },
+      ...chartShapeSharedProps.map(prop => (prop.name === 'labels' ? { ...prop, type: 'Partial<InteractiveChartLabels>' } : prop)),
+    ],
+    example: `import '@umstack/web'
+
+// Takes every option of LineChart, BarChart, AreaChart, ComboChart, and DonutChart.
+// Use those components when a page needs no zoom or export: they load less code.
+// <um-interactive-chart type="bar" label="Applications" zoomable exportable
+//   categories='["September","October","November"]'
+//   series='[{"name":"Applications","values":[420,510,480]}]'></um-interactive-chart>`,
   },
   {
     name: 'Chart Zoom',
     slug: 'chart-zoom',
     category: 'Data Display',
-    description: 'Shared mouse wheel, touch pinch, drag pan, keyboard (+, -, 0, Shift+Arrows), and button zoom/pan helpers for any chart.',
+    description: 'Shared zoom and pan helpers for any chart: Ctrl or ⌘ and the wheel, touch pinch, drag, keyboard (+, -, 0, Shift+Arrows), and buttons.',
     status: 'beta',
     props: [
-      { name: 'ChartZoomController', type: 'class', description: 'Attaches wheel zoom, drag pan, two-finger touch pinch, and keyboard zoom/pan to any plot element with AbortController cleanup.' },
+      { name: 'ChartZoomController', type: 'class', description: 'Adds zoom with Ctrl or ⌘ and the wheel, drag, two-finger pinch, and keys to any plot element. Call dispose() to remove it.' },
       { name: 'zoomAround / panZoomViewport / zoomByStep', type: 'functions', description: 'Pure normalized viewport transforms that keep the cursor anchor stationary and clamp bounds cleanly.' },
       { name: 'zoomVisibleDomain / viewBoxForZoom', type: 'functions', description: 'Map a normalized zoom viewport to visible numeric axis bounds or an SVG viewBox rectangle.' },
     ],
@@ -1634,13 +1661,13 @@ const controller = new ChartZoomController(plotElement, viewport => {
     description: 'Shared helpers to save any chart as a standalone styled SVG, retina PNG image, or RFC 4180 CSV file.',
     status: 'beta',
     props: [
-      { name: 'chartTableToCsv / downloadChartCsv', type: 'functions', description: 'Convert any ChartTable to RFC 4180 CSV with UTF-8 BOM for Ukrainian text and safe formula neutralization.' },
+      { name: 'chartTableToCsv / downloadChartCsv', type: 'functions', description: 'Turn raw rows or a ChartTable into RFC 4180 CSV. The locale sets the decimal and list separators, a UTF-8 BOM keeps Ukrainian text readable, and formulas are neutralized.' },
       { name: 'serializeChartSvg / downloadChartSvg', type: 'functions', description: 'Clone a chart SVG with computed CSS theme colors inlined so it renders cleanly outside the page.' },
       { name: 'svgToPngBlob / downloadChartPng', type: 'functions', description: 'Rasterize a serialized chart SVG onto an offscreen retina canvas and download a PNG image.' },
     ],
     example: `import { downloadChartCsv, downloadChartPng, downloadChartSvg } from '@umstack/core'
 
-downloadChartCsv(view.table, 'scores.csv')
+downloadChartCsv({ columns: ['Group', 'Score'], rows: [['CS-21', 86.5]] }, 'scores.csv', { locale: 'uk' })
 downloadChartSvg(svgElement, 'scores.svg')
 await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
   },

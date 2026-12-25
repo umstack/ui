@@ -14,12 +14,12 @@ test.describe('Chart shapes, zoom, export, and live data', () => {
     expect(box!.height).toBeGreaterThanOrEqual(24)
 
     await zoomIn.click()
-    await expect(section.locator('.chart-zoom-badge')).toContainText('150%')
+    await expect(section.locator('.chart-badge')).toContainText('150%')
     await section.locator('summary.chart-data-toggle').click()
     await expect(section.locator('table.chart-table')).toBeVisible()
   })
 
-  test('scatter chart supports wheel zoom, drag pan, keyboard shortcuts, and distinct marker shapes', async ({ page }) => {
+  test('scatter chart leaves the plain wheel to the page and zooms with Ctrl and with keys', async ({ page }) => {
     const preview = new ComponentPreview(page)
     await preview.open('scatter-chart')
     const chart = preview.mount.locator('um-scatter-chart#scatter-main')
@@ -34,9 +34,21 @@ test.describe('Chart shapes, zoom, export, and live data', () => {
 
     await cursor.focus()
     await page.keyboard.press('+')
-    await expect(chart.locator('.chart-zoom-badge')).toBeVisible()
+    await expect(chart.locator('.chart-badge')).toBeVisible()
     await page.keyboard.press('0')
-    await expect(chart.locator('.chart-zoom-badge')).toBeHidden()
+    await expect(chart.locator('.chart-badge')).toHaveCount(0)
+
+    await chart.locator('.chart-plot').hover()
+    const before = await page.evaluate(() => window.scrollY)
+    await page.mouse.wheel(0, 120)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before)
+    await expect(chart.locator('.chart-badge')).toHaveCount(0)
+
+    await chart.locator('.chart-plot').hover()
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -120)
+    await page.keyboard.up('Control')
+    await expect(chart.locator('.chart-badge')).toBeVisible()
   })
 
   test('gauge updates native meter and zone readout interactively', async ({ page }) => {
@@ -64,10 +76,24 @@ test.describe('Chart shapes, zoom, export, and live data', () => {
     const live = preview.mount.locator('um-live-chart#live-main')
     const pauseBtn = live.locator('[data-chart-action="toggle-pause"]')
     await pauseBtn.click()
-    await expect(pauseBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect(pauseBtn).toHaveText('Resume live updates')
+    await expect(pauseBtn).toBeFocused()
     await preview.mount.locator('#live-push').click()
     await expect(preview.mount.locator('#live-buffer-info')).toContainText('Buffered: 1')
     await pauseBtn.click()
     await expect(preview.mount.locator('#live-buffer-info')).toContainText('Buffered: 0')
+  })
+  test('interactive bar chart zooms along its months and saves a CSV file', async ({ page }) => {
+    const preview = new ComponentPreview(page)
+    await preview.open('interactive-chart')
+    const chart = preview.mount.locator('um-interactive-chart#interactive-main')
+    const bars = chart.locator('.chart-mark[data-kind="bar"]')
+    const all = await bars.count()
+    await chart.locator('[data-chart-action="zoom-in"]').click()
+    expect(await bars.count()).toBeLessThan(all)
+
+    const download = page.waitForEvent('download')
+    await chart.locator('[data-chart-action="export-csv"]').click()
+    expect((await download).suggestedFilename()).toBe('applications-by-month.csv')
   })
 })

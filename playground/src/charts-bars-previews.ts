@@ -18,13 +18,13 @@ export function mountRemix(container: HTMLElement, kind: ChartsBarsKind) {
 }
 
 const plural = new Intl.PluralRules('uk')
-const count = (value: number, one: string, few: string, many: string) =>
+export const count = (value: number, one: string, few: string, many: string) =>
   `${value} ${{ one, few }[plural.select(value) as 'one' | 'few'] ?? many}`
 const kindsUk: Partial<Record<ChartSummary['type'], string>> = {
   line: 'Лінійна діаграма', bar: 'Стовпчикова діаграма', area: 'Діаграма з областями', combo: 'Комбінована діаграма',
 }
 
-const ukLabels: Partial<ChartLabels> = {
+export const ukLabels: Partial<ChartLabels> = {
   dataTable: 'Таблиця даних',
   empty: 'Немає даних для показу',
   missing: 'Немає даних',

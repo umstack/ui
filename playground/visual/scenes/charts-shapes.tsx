@@ -1,4 +1,4 @@
-import { FunnelChart, Gauge, Histogram, LiveChart, ScatterChart, Treemap } from '@umstack/react'
+import { FunnelChart, Gauge, Histogram, InteractiveChart, LiveChart, ScatterChart, Treemap } from '@umstack/react'
 import { col, Col, type Scene } from '../scene'
 
 const scores = [48, 55, 61, 66, 71, 74, 77, 81, 85, 89, 93, 97]
@@ -27,6 +27,9 @@ const liveSeries = [
   { name: 'p95', values: [88, 92, 87, 94, 91] },
 ]
 
+const months = ['Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb']
+const applications = [{ name: 'Bachelor', values: [320, 180, 150, 110, 130, 148] }, { name: 'Master', values: [210, 120, 95, 70, 86, 97] }]
+
 export default {
   react: () => (
     <Col>
@@ -36,6 +39,7 @@ export default {
       <FunnelChart label="Admissions funnel" stages={stages} height={200} exportable />
       <Treemap label="Faculty budget" items={budget} height={220} zoomable exportable />
       <LiveChart label="API latency" categories={liveCats} series={liveSeries} windowSize={8} height={180} zoomable exportable />
+      <InteractiveChart type="bar" label="Applications" categories={months} series={applications} height={180} zoomable exportable />
     </Col>
   ),
   web: col(
@@ -45,5 +49,6 @@ export default {
     `<um-funnel-chart label="Admissions funnel" stages='${JSON.stringify(stages)}' height="200" exportable></um-funnel-chart>`,
     `<um-treemap label="Faculty budget" items='${JSON.stringify(budget)}' height="220" zoomable exportable></um-treemap>`,
     `<um-live-chart label="API latency" categories='${JSON.stringify(liveCats)}' series='${JSON.stringify(liveSeries)}' window-size="8" height="180" zoomable exportable></um-live-chart>`,
+    `<um-interactive-chart type="bar" label="Applications" categories='${JSON.stringify(months)}' series='${JSON.stringify(applications)}' height="180" zoomable exportable></um-interactive-chart>`,
   ),
 } satisfies Scene

@@ -45,6 +45,7 @@
   import { FunnelChart } from '@umstack/svelte/funnel-chart'
   import { Treemap } from '@umstack/svelte/treemap'
   import { LiveChart } from '@umstack/svelte/live-chart'
+  import { InteractiveChart } from '@umstack/svelte/interactive-chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -95,6 +96,7 @@
     admissionsFunnelData,
     budgetTreemapData,
     apiLatencyLiveData,
+    yearlyApplications,
     type CatalogKind,
     exportHint,
     tourSteps,
@@ -344,6 +346,8 @@
   <Treemap {...budgetTreemapData} />
 {:else if kind === 'live-chart'}
   <LiveChart {...apiLatencyLiveData} />
+{:else if kind === 'interactive-chart'}
+  <InteractiveChart {...yearlyApplications} />
 {:else if kind === 'key-value'}
   <div style="display:grid;gap:0.75rem;max-inline-size:28rem">
     <p>Svelte course metadata</p>
