@@ -1,5 +1,5 @@
-import { getDayOfWeek, parseDate } from '@internationalized/date'
-import type { DayOfWeek } from '@internationalized/date'
+import { getDayOfWeek } from '@internationalized/date'
+import type { DateValue, DayOfWeek } from '@internationalized/date'
 import { categoryAxis, chartTicks, clamp, dimension, emptyPoint, frame, isValue, numberFormats, resolveLabels, round, singleColor, textWidth, truncate } from './chart.js'
 import type { ChartColor, ChartLabels, ChartMark, ChartOptions, ChartSummary, ChartTable, ChartText, ChartValue, ChartView } from './chart.js'
 
@@ -273,6 +273,12 @@ const DAY = 86_400_000
 /** Two years, one of them a leap year. */
 const MAX_DAYS = 731
 
+/**
+ * 5 January 1970, whose row tells how a locale's week starts. The lookup reads only the Julian day; a real
+ * `CalendarDate` would add 3 kB of calendar arithmetic to every chart.
+ */
+const MONDAY = { calendar: { toJulianDay: () => 2_440_592 } } as unknown as DateValue
+
 /** Days since 1970 of a real `YYYY-MM-DD` date. Counting in UTC has no daylight-saving gaps. */
 function dayNumber(date: string | undefined): number | undefined {
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return undefined
@@ -314,8 +320,7 @@ export function calendarHeatmapView(options: CalendarHeatmapOptions, id: string,
   const end = dayNumber(options.end) ?? dayNumber(`${year}-12-31`) ?? NaN
   const count = end >= start ? Math.min(end - start + 1, MAX_DAYS) : 0
 
-  // 5 January 1970 was a Monday, which gives the row of a Monday in this locale.
-  const mondayRow = getDayOfWeek(parseDate('1970-01-05'), locale, options.firstDayOfWeek)
+  const mondayRow = getDayOfWeek(MONDAY, locale, options.firstDayOfWeek)
   const rowOf = (day: number) => (((day - 4 + mondayRow) % 7) + 7) % 7
   const offset = count ? rowOf(start) : 0
   const columns = Math.max(1, Math.ceil((count + offset) / 7))

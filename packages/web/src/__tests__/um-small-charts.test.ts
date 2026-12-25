@@ -46,7 +46,7 @@ describe('sparkline and heatmap elements', () => {
   })
 
   it('returns to the attribute when a data property is cleared and keeps one structure after a move', async () => {
-    document.body.innerHTML = `<um-sparkline label="Visits" values="[1,2]" data-table></um-sparkline><div></div>`
+    document.body.innerHTML = `<um-sparkline label="Visits" values="[1,2]" data-table></um-sparkline><section></section>`
     const sparkline = document.querySelector('um-sparkline') as UmSparkline
     sparkline.querySelector('details')!.open = true
     sparkline.values = [1, 2, 3]
@@ -55,7 +55,7 @@ describe('sparkline and heatmap elements', () => {
     sparkline.values = undefined
     await Promise.resolve()
     expect(sparkline.querySelectorAll('td')).toHaveLength(2)
-    document.querySelector('div')!.append(sparkline)
+    document.querySelector('section')!.append(sparkline)
     expect(sparkline.querySelectorAll('.sparkline')).toHaveLength(1)
     expect(sparkline.querySelector('details')!.open).toBe(true)
   })

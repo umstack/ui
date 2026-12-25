@@ -30,6 +30,8 @@
   every value where nothing else shows them.
 - **Sparkline stretched by CSS.** Strokes keep their width (`vector-effect`), so no script measures it.
 - **Dates are counted in UTC** and named in the Gregorian calendar, so no time zone or daylight saving shifts a day.
+- **Size.** The whole `./chart` entry grows by about 4 kB compressed, because it now has six components. The recorded
+  limits were raised for that. A bundler can drop the components that an application does not import; registering all Web elements loads them all.
 
 Not included: values printed in cells, a diverging palette for negative values, click events on cells, area sparklines.
 
@@ -49,4 +51,10 @@ Not included: values printed in cells, a diverging palette for negative values, 
 
 ## Verification
 
-VERIFICATION
+Run on 2026-12-25 with the merged base (`merge/ideas-1224` at `4f954aa`):
+
+- `pnpm build` (1178 entry points checked), `pnpm typecheck`, `pnpm test`, and `node --test scripts/tests/*.test.mjs`.
+- `pnpm docs:components --check`, `pnpm check:direction`, and `pnpm size` after recording the chart entry.
+- The core drawings were converted to an image and inspected in light and dark colors, without component CSS.
+- Not run: browser, E2E, and visual checks, which were not authorized. The scene `chart--small` has no baseline yet.
+  Tooltip placement, touch, real forced colors, and screen readers need a browser check.
