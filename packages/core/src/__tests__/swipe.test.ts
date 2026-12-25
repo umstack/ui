@@ -81,4 +81,48 @@ describe('observeSwipe', () => {
 
     stop()
   })
+
+  it('claims the swipe axis with touch-action, respects an existing one, and gives it back', () => {
+    const area = document.createElement('div')
+    document.body.append(area)
+    observeSwipe(area)()
+    expect(area.style.touchAction).toBe('')
+    const stop = observeSwipe(area)
+    expect(area.style.touchAction).toBe('pan-y pinch-zoom')
+    stop()
+
+    area.style.touchAction = 'none'
+    observeSwipe(area, { axis: 'vertical' })()
+    expect(area.style.touchAction).toBe('none')
+  })
+
+  it.each([
+    ['ltr', 0, 'left', false], ['ltr', 0, 'right', true], ['ltr', 100, 'left', true],
+    ['rtl', 0, 'left', true], ['rtl', 0, 'right', false], ['rtl', -100, 'right', true],
+  ] as const)('%s content scrolled to %i: a swipe %s fires = %s', (dir, scrollLeft, direction, fires) => {
+    const area = document.createElement('div')
+    const scroller = document.createElement('div')
+    scroller.style.cssText = `overflow-x: auto; direction: ${dir}`
+    Object.defineProperties(scroller, { scrollWidth: { value: 200 }, clientWidth: { value: 100 }, scrollLeft: { value: scrollLeft } })
+    area.append(scroller)
+    document.body.append(area)
+    const onSwipe = vi.fn()
+    const stop = observeSwipe(area, { onSwipe })
+    const end = direction === 'left' ? 20 : 180
+    scroller.dispatchEvent(pointerEvent('pointerdown', { clientX: 100 }))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: (100 + end) / 2, timeStamp: 150 }))
+    document.dispatchEvent(pointerEvent('pointerup', { clientX: end, timeStamp: 200 }))
+    expect(onSwipe).toHaveBeenCalledTimes(fires ? 1 : 0)
+    stop()
+  })
+
+  it('reports a cancel when it stops in the middle of a swipe', () => {
+    const area = document.createElement('div')
+    document.body.append(area)
+    const onSwipeCancel = vi.fn()
+    const stop = observeSwipe(area, { onSwipeCancel })
+    area.dispatchEvent(pointerEvent('pointerdown'))
+    stop()
+    expect(onSwipeCancel).toHaveBeenCalledTimes(1)
+  })
 })

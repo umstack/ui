@@ -88,8 +88,10 @@ function resolveLabel(element: HTMLElement, explicit?: string): string {
 
 /**
  * Enable accessible mouse, touch, and keyboard dragging on `element` with live-region announcements.
- * Mouse/touch drags start after moving past `threshold` px and swallow the trailing click.
- * Keyboard users press Space or Enter to lift, arrow keys (RTL-aware) to move, Space or Enter to drop, and Escape to cancel.
+ * Mouse/touch drags start after moving past `threshold` px and swallow the trailing click. A finger that starts on
+ * the element (or its `handle`) drags instead of scrolling the page.
+ * Keyboard users press Space or Enter to lift, arrow keys (RTL-aware) to move, Space or Enter to drop, and Escape to cancel,
+ * so the element or its handle must be focusable. Stopping during a drag cancels it.
  */
 export function observeDrag(
   element: HTMLElement,
@@ -104,6 +106,7 @@ export function observeDrag(
 
   let state = initialDragState()
   let swallowClick = false
+  let swallowSpaceUp = false
   let swallowTimer: ReturnType<typeof setTimeout> | undefined
   let pointerSession: {
     pointerId: number
@@ -136,7 +139,7 @@ export function observeDrag(
     pointerSession = undefined
   }
 
-  const cancelDrag = (event: Event, opts = readOptions()) => {
+  const cancelDrag = (event: Event, opts = readOptions(), announce = true) => {
     endPointerSession()
     if (!state.dragging) return
     const cancelledState: DragState = {
@@ -148,7 +151,7 @@ export function observeDrag(
     }
     setState(cancelledState, opts)
     opts.onCancel?.(cancelledState, event)
-    say(opts, getLabels(opts).cancelled(resolveLabel(element, opts.label)))
+    if (announce) say(opts, getLabels(opts).cancelled(resolveLabel(element, opts.label)))
   }
 
   const matchesHandle = (target: EventTarget | null, opts: DragOptions): boolean => {
@@ -172,6 +175,23 @@ export function observeDrag(
     if (pointerSession) event.preventDefault()
   }, { signal })
 
+  // Without this the browser scrolls the page with the finger and cancels the pointer. A listener, unlike
+  // `touch-action`, survives a `style` that the owner rewrites while it moves the element.
+  element.addEventListener('touchmove', event => {
+    if (!pointerSession || !event.cancelable) return
+    if (!pointerSession.started) {
+      const axis = readOptions().axis ?? 'both'
+      const touch = event.touches[0]
+      if (touch && axis !== 'both') {
+        const dx = Math.abs(touch.clientX - pointerSession.startX)
+        const dy = Math.abs(touch.clientY - pointerSession.startY)
+        // A finger that moves across the allowed axis scrolls the page.
+        if (axis === 'x' ? dy > dx : dx > dy) return
+      }
+    }
+    event.preventDefault()
+  }, { passive: false, signal })
+
   element.addEventListener('pointerdown', event => {
     swallowClick = false
     clearTimeout(swallowTimer)
@@ -184,7 +204,7 @@ export function observeDrag(
     const { pointerId, clientX: startX, clientY: startY } = event
     pointerSession = { pointerId, startX, startY, started: false, end }
 
-    const doc = element.ownerDocument || document
+    const doc = element.ownerDocument
 
     const onPointerMove = (moveEvent: PointerEvent) => {
       if (!pointerSession || moveEvent.pointerId !== pointerSession.pointerId) return
@@ -258,6 +278,10 @@ export function observeDrag(
     doc.addEventListener('pointermove', onPointerMove, { signal: end.signal })
     doc.addEventListener('pointerup', onPointerUp, { signal: end.signal })
     doc.addEventListener('pointercancel', onPointerCancel, { signal: end.signal })
+    // A mouse drag must not select the text it passes over.
+    doc.addEventListener('selectstart', selectEvent => {
+      if (pointerSession?.started) selectEvent.preventDefault()
+    }, { signal: end.signal })
     doc.addEventListener('keydown', keyEvent => {
       if (keyEvent.key !== 'Escape' || !pointerSession?.started) return
       keyEvent.preventDefault()
@@ -268,10 +292,13 @@ export function observeDrag(
 
   // Firefox activates a button on Space keyup even when keydown was prevented.
   element.addEventListener('keyup', event => {
-    if (event.key === ' ' && state.mode === 'keyboard') event.preventDefault()
+    if (event.key !== ' ' || !swallowSpaceUp) return
+    swallowSpaceUp = false
+    event.preventDefault()
   }, { signal })
 
   element.addEventListener('keydown', event => {
+    swallowSpaceUp = false
     const opts = readOptions()
     if (opts.disabled || event.defaultPrevented || event.isComposing || pointerSession?.started) return
     if (event.altKey || event.ctrlKey || event.metaKey) return
@@ -280,6 +307,7 @@ export function observeDrag(
     if (event.key === 'Enter' || event.key === ' ') {
       if (event.shiftKey) return
       event.preventDefault()
+      if (event.key === ' ') swallowSpaceUp = true
       if (event.repeat) return
       if (state.dragging && state.mode === 'keyboard') {
         const droppedState: DragState = {
@@ -351,7 +379,7 @@ export function observeDrag(
     const target = event.target as Element
     queueMicrotask(() => {
       if (signal.aborted || !state.dragging || state.mode !== 'keyboard') return
-      const active = (element.ownerDocument || document).activeElement
+      const active = element.ownerDocument.activeElement
       if (target.isConnected && active !== target && !element.contains(active)) {
         cancelDrag(event)
       }
@@ -360,7 +388,8 @@ export function observeDrag(
 
   return () => {
     events.abort()
-    endPointerSession()
+    // The owner may keep the state of an element that goes away in the middle of a drag.
+    cancelDrag(new Event('cancel'), readOptions(), false)
     clearTimeout(swallowTimer)
     element.removeAttribute('data-dragging')
     announcer.dispose()

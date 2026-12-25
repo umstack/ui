@@ -159,4 +159,59 @@ describe('observeDrag', () => {
 
     stop()
   })
+
+  const touchMove = (x: number, y: number) => {
+    const event = new Event('touchmove', { bubbles: true, cancelable: true }) as TouchEvent
+    Object.defineProperty(event, 'touches', { value: [{ clientX: x, clientY: y }] })
+    return event
+  }
+
+  it('stops the page from scrolling with the finger only while it drags along its axis', () => {
+    const item = document.createElement('div')
+    document.body.append(item)
+    const stop = observeDrag(item, { axis: 'x' })
+    const before = touchMove(20, 0)
+    item.dispatchEvent(before)
+    expect(before.defaultPrevented).toBe(false)
+
+    item.dispatchEvent(pointerEvent('pointerdown', { pointerType: 'touch' }))
+    const across = touchMove(2, 20)
+    item.dispatchEvent(across)
+    expect(across.defaultPrevented).toBe(false)
+    const along = touchMove(20, 2)
+    item.dispatchEvent(along)
+    expect(along.defaultPrevented).toBe(true)
+    stop()
+  })
+
+  it('swallows the Space release of the drop as well as of the lift', () => {
+    const item = document.createElement('button')
+    document.body.append(item)
+    const stop = observeDrag(item)
+    for (let press = 0; press < 2; press++) {
+      item.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+      const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true })
+      item.dispatchEvent(up)
+      expect(up.defaultPrevented).toBe(true)
+    }
+    stop()
+  })
+
+  it('cancels a drag that is still going on when it stops, without an announcement or a listener left', async () => {
+    const item = document.createElement('div')
+    document.body.append(item)
+    const onCancel = vi.fn()
+    const onStateChange = vi.fn()
+    const onMove = vi.fn()
+    const stop = observeDrag(item, { onCancel, onStateChange, onMove })
+    item.dispatchEvent(pointerEvent('pointerdown'))
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 20 }))
+    stop()
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onStateChange.mock.lastCall![0]).toMatchObject({ dragging: false, delta: { x: 0, y: 0 } })
+    document.dispatchEvent(pointerEvent('pointermove', { clientX: 40 }))
+    expect(onMove).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+    expect(document.querySelector('[data-um-announcer]')).toBeNull()
+  })
 })

@@ -20,7 +20,10 @@ export interface SwipeMoveDetail {
 }
 
 export interface SwipeOptions {
-  /** Allowed swipe axis. Defaults to `'horizontal'` so vertical page scroll stays uninterrupted. */
+  /**
+   * Allowed swipe axis. Defaults to `'horizontal'` so vertical page scroll stays uninterrupted. A finger on the
+   * element cannot scroll the page along this axis, so `'both'` suits only small areas.
+   */
   axis?: SwipeAxis
   /** Minimum distance in pixels along the swipe axis to fire `onSwipe`. Defaults to `40`. */
   threshold?: number
@@ -41,16 +44,22 @@ export interface SwipeOptions {
 const SLOP_PX = 10
 const SLIDER_SELECTOR = 'input[type="range"], [role="slider"]'
 
+const touchActions: Record<SwipeAxis, string> = {
+  horizontal: 'pan-y pinch-zoom',
+  vertical: 'pan-x pinch-zoom',
+  both: 'pinch-zoom',
+}
+
 function canAncestorScroll(target: EventTarget | null, boundary: HTMLElement, dx: number, dy: number): boolean {
   let node = target instanceof Element ? target : null
-  while (node && node !== boundary) {
+  while (node) {
     if (Math.abs(dx) > Math.abs(dy)) {
       const style = getComputedStyle(node)
       const scrollableX = (style.overflowX === 'auto' || style.overflowX === 'scroll') && node.scrollWidth > node.clientWidth + 1
       if (scrollableX) {
-        // rtl: dx is a physical horizontal pointer delta; check remaining scroll room in that physical direction.
-        const pos = Math.abs(node.scrollLeft) // rtl: abs handles negative RTL scrollLeft
         const max = node.scrollWidth - node.clientWidth
+        // rtl: dx is physical, so measure from the physical left edge. RTL scrollLeft runs from 0 down to -max.
+        const pos = style.direction === 'rtl' ? max + node.scrollLeft : node.scrollLeft
         if (dx < 0 && pos < max - 1) return true
         if (dx > 0 && pos > 1) return true
       }
@@ -62,6 +71,7 @@ function canAncestorScroll(target: EventTarget | null, boundary: HTMLElement, dx
         if (dy > 0 && node.scrollTop > 1) return true
       }
     }
+    if (node === boundary) return false
     node = node.parentElement
   }
   return false
@@ -83,7 +93,8 @@ function resolveDirection(dx: number, dy: number, axis: SwipeAxis, restraint: nu
 
 /**
  * Detect swipe direction using passive pointer listeners without breaking native scroll.
- * Yields immediately when pointer motion locks onto the orthogonal scroll axis or a scrollable child.
+ * Yields immediately when pointer motion locks onto the orthogonal scroll axis or content that can still scroll.
+ * Sets `touch-action` for the axis on the element, unless the page already sets one.
  */
 export function observeSwipe(
   element: HTMLElement,
@@ -106,6 +117,16 @@ export function observeSwipe(
     end: AbortController
   } | undefined
 
+  // A browser that may scroll along the swipe axis takes the finger over and cancels the pointer.
+  const computedTouchAction = getComputedStyle(element).touchAction
+  const ownTouchAction = Boolean(computedTouchAction) && computedTouchAction !== 'auto'
+  const setTouchAction = () => {
+    if (ownTouchAction) return
+    const { axis = 'horizontal', disabled } = readOptions()
+    element.style.touchAction = disabled ? '' : touchActions[axis]
+  }
+  setTouchAction()
+
   const endSession = () => {
     if (!session) return
     session.end.abort()
@@ -113,6 +134,7 @@ export function observeSwipe(
   }
 
   element.addEventListener('pointerdown', event => {
+    setTouchAction()
     const opts = readOptions()
     if (opts.disabled || !event.isPrimary || event.defaultPrevented || session) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
@@ -131,7 +153,7 @@ export function observeSwipe(
     }
     opts.onSwipeStart?.(event)
 
-    const doc = element.ownerDocument || document
+    const doc = element.ownerDocument
 
     doc.addEventListener('pointermove', moveEvent => {
       if (!session || moveEvent.pointerId !== session.pointerId) return
@@ -219,7 +241,10 @@ export function observeSwipe(
   }, { passive: true, signal })
 
   return () => {
+    const interrupted = session !== undefined
     endSession()
     events.abort()
+    if (!ownTouchAction) element.style.touchAction = ''
+    if (interrupted) readOptions().onSwipeCancel?.()
   }
 }
