@@ -122,7 +122,12 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/qr-code": "./dist/qr-code.css",
+    "./css/image-gallery": "./dist/image-gallery.css",
+    "./css/image-compare": "./dist/image-compare.css",
+    "./css/audio-player": "./dist/audio-player.css",
+    "./css/video-player": "./dist/video-player.css"
   },
   "sideEffects": [
     "*.css"

@@ -1,0 +1,183 @@
+@layer components {
+  .image-compare {
+    --image-compare-position: 50%;
+    --image-compare-aspect-ratio: 16 / 9;
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content2);
+    color: var(--um-foreground);
+    overflow: hidden;
+    user-select: none;
+
+    & [hidden] { display: none; }
+    &[data-disabled="true"] { opacity: var(--um-opacity-disabled); }
+  }
+
+  .image-compare-stage {
+    position: relative;
+    inline-size: 100%;
+    aspect-ratio: var(--image-compare-aspect-ratio);
+    overflow: hidden;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .image-compare[data-orientation="vertical"] .image-compare-stage {
+    cursor: ns-resize;
+    touch-action: pan-x;
+  }
+
+  .image-compare:is([data-disabled="true"], [data-readonly="true"]) .image-compare-stage {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .image-compare-after,
+  .image-compare-before {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .image-compare-before-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* rtl: before layer clips from the inline-end edge in LTR; overridden for dir=rtl below */
+    clip-path: inset(0 calc(100% - var(--image-compare-position, 50%)) 0 0);
+  }
+
+  :where([dir="rtl"], [dir="rtl"] *) .image-compare[data-orientation="horizontal"] .image-compare-before-layer,
+  .image-compare[dir="rtl"][data-orientation="horizontal"] .image-compare-before-layer {
+    /* rtl: mirrors clip-path so before stays on inline-start in RTL */
+    clip-path: inset(0 0 0 calc(100% - var(--image-compare-position, 50%)));
+  }
+
+  .image-compare[data-orientation="vertical"] .image-compare-before-layer {
+    clip-path: inset(0 0 calc(100% - var(--image-compare-position, 50%)) 0);
+  }
+
+  .image-compare-badge {
+    position: absolute;
+    inset-block-start: 0.625rem;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--um-radius-small);
+    background: rgb(0 0 0 / 0.68);
+    color: #ffffff;
+    font-size: var(--um-font-size-tiny);
+    line-height: var(--um-line-height-tiny);
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .image-compare-badge-before { inset-inline-start: 0.625rem; }
+  .image-compare-badge-after { inset-inline-end: 0.625rem; }
+
+  .image-compare[data-orientation="vertical"] .image-compare-badge-before {
+    inset-block-start: 0.625rem;
+    inset-inline-start: 0.625rem;
+  }
+
+  .image-compare[data-orientation="vertical"] .image-compare-badge-after {
+    inset-block-start: auto;
+    inset-block-end: 0.625rem;
+    inset-inline-start: 0.625rem;
+    inset-inline-end: auto;
+  }
+
+  .image-compare-divider {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--image-compare-position, 50%);
+    z-index: 3;
+    inline-size: 2px;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+    transform: translateX(calc(-50% * var(--um-inline-sign)));
+    pointer-events: none;
+  }
+
+  .image-compare[data-orientation="vertical"] .image-compare-divider {
+    inset-block: auto;
+    inset-inline: 0;
+    inset-block-start: var(--image-compare-position, 50%);
+    inline-size: 100%;
+    block-size: 2px;
+    transform: translateY(-50%);
+  }
+
+  .image-compare-handle {
+    position: absolute;
+    inset-block-start: 50%;
+    left: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border: 2px solid var(--um-primary);
+    border-radius: 9999px;
+    background: var(--um-content1);
+    color: var(--um-foreground);
+    box-shadow: var(--um-shadow-medium);
+    translate: -50% -50%;
+
+    & svg { inline-size: 1.125rem; block-size: 1.125rem; }
+  }
+
+  .image-compare[data-orientation="vertical"] .image-compare-handle svg {
+    transform: rotate(90deg);
+  }
+
+  .image-compare-range {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .image-compare:has(.image-compare-range:focus-visible) .image-compare-handle {
+    outline: 2px solid var(--um-focus, Highlight);
+    outline-offset: 2px;
+  }
+
+  @media (pointer: coarse) {
+    .image-compare-handle {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .image-compare {
+      border: 1px solid CanvasText;
+    }
+    .image-compare-divider {
+      background: Highlight;
+    }
+    .image-compare-handle {
+      border: 2px solid ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+    .image-compare-badge {
+      border: 1px solid CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}

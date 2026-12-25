@@ -302,3 +302,18 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+
+export { activeMarkerIndex, clampMediaTime, formatMediaTime, isSafeMediaUrl, normalizePlaybackRates, parseVttCues } from './media-time.js'
+export type { MediaCaptionCue } from './media-time.js'
+export { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
+export type { QrCodeEncoded, QrCodeError, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+export { QrCodeController, qrCodeLabels } from './qr-code.js'
+export type { QrCodeLabels, QrCodeOptions } from './qr-code.js'
+export { clampGalleryIndex, clampGalleryZoom, ImageGalleryController, imageGalleryLabels, stepGalleryIndex } from './image-gallery.js'
+export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from './image-gallery.js'
+export { clampComparePosition, comparePointerPosition, ImageCompareController, imageCompareLabels } from './image-compare.js'
+export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from './image-compare.js'
+export { AudioPlayerController, audioPlayerLabels, sortAudioMarkers } from './audio-player.js'
+export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from './audio-player.js'
+export { activeCaptionText, VideoPlayerController, videoPlayerLabels } from './video-player.js'
+export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions } from './video-player.js'
