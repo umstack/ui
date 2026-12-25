@@ -13,3 +13,10 @@ it('provides visible keyboard focus independently of preflight and preserves nat
   expect(css).toContain('appearance: auto')
   expect(css).toContain('clip-path: none')
 })
+
+it('lists every component root on its own, so a missing comma cannot drop two of them from the focus ring', () => {
+  const css = readFileSync(new URL('../css/a11y.css', import.meta.url), 'utf8')
+  const list = css.slice(css.indexOf(':is(') + 4, css.indexOf(') {'))
+  const joined = list.split(',').map(name => name.trim()).filter(name => !/^\.[\w-]+$/.test(name))
+  expect(joined).toEqual([])
+})
