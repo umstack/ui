@@ -49,7 +49,7 @@
     <DrawerBody>Details</DrawerBody>
   </Drawer>
 {:else}
-  <Modal bind:open={outerOpen} movable fullScreenOnMobile>
+  <Modal bind:open={outerOpen} movable moveLabel="Move the window" fullScreenOnMobile>
     <ModalHeader>Window</ModalHeader>
     <ModalBody>Body</ModalBody>
   </Modal>

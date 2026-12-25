@@ -76,7 +76,7 @@ overlayLifecycleContract('Solid', {
   async mountEnhancedModal(host) {
     const [open, setOpen] = createSignal(true)
     const dispose = render(() => (
-      <Modal open={open()} onOpenChange={setOpen} movable fullScreenOnMobile>
+      <Modal open={open()} onOpenChange={setOpen} movable moveLabel="Move the window" fullScreenOnMobile>
         <ModalHeader>Window</ModalHeader>
         <ModalBody>Body</ModalBody>
       </Modal>
@@ -84,7 +84,6 @@ overlayLifecycleContract('Solid', {
     flush()
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: () => { flush() },
       destroy: () => { dispose() },
     }

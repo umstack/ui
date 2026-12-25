@@ -55,10 +55,9 @@ overlayLifecycleContract('Web', {
     }
   },
   async mountEnhancedModal(host) {
-    host.innerHTML = '<um-modal open movable full-screen-on-mobile><um-modal-header>Window</um-modal-header><um-modal-body>Body</um-modal-body></um-modal>'
+    host.innerHTML = '<um-modal open movable move-label="Move the window" full-screen-on-mobile><um-modal-header>Window</um-modal-header><um-modal-body>Body</um-modal-body></um-modal>'
     return {
       dialog: () => host.querySelector('um-modal dialog')!,
-      header: () => host.querySelector<HTMLElement>('um-modal .modal-header')!,
       flush: () => Promise.resolve(),
       destroy() { host.replaceChildren() },
     }

@@ -1,4 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { stubNativeDialog, type NativeDialogStub } from '../src/__tests__/support/native-dialog.js'
+import { createOverlayQueue, type OverlayQueue } from '../src/overlay-queue.js'
 
 export type DialogCommandKind = 'modal' | 'drawer' | 'alert-dialog'
 
@@ -16,6 +18,8 @@ export interface DialogCommandOptions {
   id: string
   /** `false`: the application keeps the dialog closed. */
   accept: boolean
+  /** Options to pass on to the component. Without them the dialog is an ordinary one. */
+  extra?: { queue?: OverlayQueue; nonModal?: boolean }
 }
 
 /** `<button commandfor command>` must go through the open state of the application in every adapter. */
@@ -25,30 +29,16 @@ export function dialogCommandContract(
   { canRefuse = true }: { canRefuse?: boolean } = {},
 ) {
   describe.each(['modal', 'drawer', 'alert-dialog'] as const)(`${name} %s opened by a command button`, kind => {
-    const prototype = HTMLDialogElement.prototype
-    const originals = (['showModal', 'close'] as const).map(key => [key, Object.getOwnPropertyDescriptor(prototype, key)] as const)
+    let native: NativeDialogStub
     let app: DialogCommandHarness | undefined
 
-    beforeAll(() => {
-      Object.defineProperty(prototype, 'showModal', { configurable: true, value(this: HTMLDialogElement) { this.open = true } })
-      Object.defineProperty(prototype, 'close', { configurable: true, value(this: HTMLDialogElement, value = this.returnValue) {
-        if (!this.open) return
-        this.returnValue = value
-        this.open = false
-        queueMicrotask(() => this.dispatchEvent(new Event('close')))
-      } })
-    })
+    beforeAll(() => { native = stubNativeDialog() })
     afterEach(async () => {
       await app?.destroy()
       app = undefined
       document.body.replaceChildren()
     })
-    afterAll(() => {
-      for (const [key, original] of originals) {
-        if (original) Object.defineProperty(prototype, key, original)
-        else Reflect.deleteProperty(prototype, key)
-      }
-    })
+    afterAll(() => native.restore())
 
     /** What a browser does for a pressed button: the event first, then its own action unless prevented. */
     async function press(dialog: HTMLDialogElement, command: 'show-modal' | 'close') {
@@ -57,6 +47,7 @@ export function dialogCommandContract(
         if (command === 'show-modal') dialog.showModal()
         else dialog.close()
       }
+      await app!.flush()
       await app!.flush()
     }
 
@@ -80,6 +71,37 @@ export function dialogCommandContract(
       await app.flush()
       const dialog = app.container.querySelector('dialog')!
       await press(dialog, 'show-modal')
+      expect([dialog.open, app.isOpen()]).toEqual([false, false])
+    })
+
+    it('waits in a queue after the button, and gives up its place', async () => {
+      const queue = createOverlayQueue()
+      queue.enqueue({ id: 'other' })
+      app = await mount({ kind, id: 'review', accept: true, extra: { queue } })
+      await app.flush()
+      const dialog = app.container.querySelector('dialog')!
+      await press(dialog, 'show-modal')
+      expect([dialog.open, app.isOpen()]).toEqual([false, true])
+      await press(dialog, 'close')
+      expect([dialog.open, app.isOpen()]).toEqual([false, false])
+
+      await press(dialog, 'show-modal')
+      queue.release('other')
+      await app.flush()
+      expect([dialog.open, app.isOpen()]).toEqual([true, true])
+      await press(dialog, 'close')
+      expect([dialog.open, app.isOpen()]).toEqual([false, false])
+      expect(queue.getSnapshot().active).toBeUndefined()
+    })
+
+    it.runIf(kind !== 'alert-dialog')('opens without blocking the page when it is not modal', async () => {
+      app = await mount({ kind, id: 'review', accept: true, extra: { nonModal: true } })
+      await app.flush()
+      const dialog = app.container.querySelector('dialog')!
+      await press(dialog, 'show-modal')
+      expect([dialog.open, app.isOpen()]).toEqual([true, true])
+      expect(native.modals).toEqual([])
+      await press(dialog, 'close')
       expect([dialog.open, app.isOpen()]).toEqual([false, false])
     })
   })

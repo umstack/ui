@@ -127,6 +127,7 @@ overlayLifecycleContract('Angular', {
       bindings: [
         twoWayBinding('open', open),
         inputBinding('movable', () => true),
+        inputBinding('moveLabel', () => 'Move the window'),
         inputBinding('fullScreenOnMobile', () => true),
       ],
     })
@@ -134,7 +135,6 @@ overlayLifecycleContract('Angular', {
     app.tick()
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: () => { app.tick() },
       destroy: () => { app.destroy() },
     }

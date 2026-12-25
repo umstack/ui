@@ -98,7 +98,7 @@ overlayLifecycleContract('React', {
     function App() {
       const [open, setOpen] = useState(true)
       return (
-        <Modal open={open} onOpenChange={setOpen} movable fullScreenOnMobile>
+        <Modal open={open} onOpenChange={setOpen} movable moveLabel="Move the window" fullScreenOnMobile>
           <ModalHeader>Window</ModalHeader>
           <ModalBody>Body</ModalBody>
         </Modal>
@@ -107,7 +107,6 @@ overlayLifecycleContract('React', {
     flushSync(() => root.render(<App />))
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: () => Promise.resolve(),
       destroy: () => flushSync(() => root.unmount()),
     }

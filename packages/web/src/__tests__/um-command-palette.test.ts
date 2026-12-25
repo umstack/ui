@@ -15,6 +15,7 @@ commandPaletteContract('Web', (host, initial) => {
       hotkey: next.hotkey, label: next.label, 'close-label': next.closeLabel,
       'empty-content': next.emptyContent, 'loading-content': next.loadingContent,
       filter: next.filter === false ? 'false' : undefined,
+      'back-label': next.backLabel, 'max-recent': next.maxRecent?.toString(), 'storage-key': next.storageKey,
     }
     for (const [name, value] of Object.entries(attributes)) {
       if (value === undefined) palette.removeAttribute(name)
@@ -28,6 +29,9 @@ commandPaletteContract('Web', (host, initial) => {
     palette.defaultRecentValues = next.defaultRecentValues
     palette.favoriteValues = next.favoriteValues
     palette.defaultFavoriteValues = next.defaultFavoriteValues
+    palette.favoriteAddLabel = next.favoriteAddLabel
+    palette.favoriteRemoveLabel = next.favoriteRemoveLabel
+    palette.formatFavorite = next.formatFavorite
     palette.formatResults = next.formatResults
     palette.items = next.items ?? []
     if (next.open !== undefined) palette.open = next.open

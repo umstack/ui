@@ -1,6 +1,6 @@
 import '@angular/compiler'
-import { createComponent, inputBinding, outputBinding, provideZonelessChangeDetection, signal } from '@angular/core'
-import type { Binding, Type } from '@angular/core'
+import { createComponent, provideZonelessChangeDetection } from '@angular/core'
+import type { OutputRef, Type } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { UmConfirmPopover } from '../dist/confirm-popover.js'
 import { UmConnectionBar } from '../dist/connection-bar.js'
@@ -12,96 +12,74 @@ import { UmSessionWarning } from '../dist/session-warning.js'
 import { UmShortcutSheet } from '../dist/shortcut-sheet.js'
 import { UmSwipeActions } from '../dist/swipe-actions.js'
 import { UmUnsavedChangesBar } from '../dist/unsaved-changes-bar.js'
-import type { CookieConsentChoice, SelectionBarAction, SwipeActionItem } from '@umstack/core'
 import { overlaysContract } from '../../core/test-support/overlays-contract.js'
 
-async function mountNg<T, TProps>(
-  host: HTMLElement,
-  component: Type<T>,
-  initial: TProps,
-  toBindings: (read: () => TProps) => Binding[],
-  projectableNodes?: Node[][],
-) {
-  const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
-  const props = signal(initial)
-  const ref = createComponent(component, {
-    environmentInjector: app.injector,
-    hostElement: host,
-    projectableNodes,
-    bindings: toBindings(props),
-  })
-  app.attachView(ref.hostView)
-  app.tick()
-  return {
-    update: (next: TProps) => { props.set(next); app.tick() },
-    flush: async () => { app.tick(); await Promise.resolve(); app.tick() },
-    destroy: () => { ref.destroy(); app.destroy() },
+type Values = Record<string, unknown>
+type Callback = ((...values: unknown[]) => unknown) | undefined
+
+/** Angular outputs return nothing, so callbacks that may return a promise are inputs: `[saveAction]` next to `(save)`. */
+const actions = new Set(['onConfirm', 'onSave', 'onRetry', 'onExtend', 'onSignOut', 'onRefresh'])
+/** How the value of an output becomes the arguments that the other adapters pass. */
+const unpack: Record<string, (event: never) => unknown[]> = {
+  action: (event: { id: string; action: unknown }) => [event.id, event.action],
+  markRead: (event: { id: string; read: boolean }) => [event.id, event.read],
+}
+
+function mount<T extends object>(component: Type<unknown>, content?: [tag: string, text: string]) {
+  return async (host: HTMLElement, initial: T) => {
+    const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+    const node = content && Object.assign(document.createElement(content[0]), { textContent: content[1] })
+    const target = document.createElement('div')
+    host.append(target)
+    const ref = createComponent(component, { environmentInjector: app.injector, hostElement: target, projectableNodes: node && [[node]] })
+    let props = initial as Values
+    const emitted = new Set<string>()
+    const cookies = component === UmCookieConsent
+    const apply = (next: T) => {
+      props = next as Values
+      for (const [name, value] of Object.entries(props)) {
+        if (!/^on[A-Z]/.test(name)) ref.setInput(name, value)
+        else if (actions.has(name) && !cookies) {
+          ref.setInput(`${name[2]!.toLowerCase()}${name.slice(3)}Action`, value && ((...values: unknown[]) => {
+            if (!emitted.delete(name)) throw new Error(`(${name}) did not emit before its action`)
+            return (value as NonNullable<Callback>)(...values)
+          }))
+        }
+        else if (name === 'onSelectAll') ref.setInput('showSelectAll', Boolean(value))
+      }
+      app.tick()
+    }
+    for (const [name, output] of Object.entries(ref.instance as Record<string, OutputRef<never>>)) {
+      if (typeof output?.subscribe !== 'function') continue
+      const callback = `on${name[0]!.toUpperCase()}${name.slice(1)}`
+      if (actions.has(callback) && !cookies) {
+        output.subscribe(() => emitted.add(callback))
+        continue
+      }
+      output.subscribe(event => {
+        const choice = event as { preferences: unknown; choice: unknown }
+        ;(props[callback] as Callback)?.(...cookies && name === 'save' ? [choice.preferences, choice.choice] : unpack[name]?.(event) ?? (event === undefined ? [] : [event]))
+      })
+    }
+    app.attachView(ref.hostView)
+    apply(initial)
+    return {
+      update: apply,
+      flush: async () => { app.tick(); await Promise.resolve(); app.tick() },
+      destroy: () => app.destroy(),
+    }
   }
 }
 
 overlaysContract('Angular', {
-  confirmPopover: (host, props) => {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.textContent = 'Delete'
-    return mountNg(host, UmConfirmPopover, props, p => [
-      inputBinding('title', () => p().title),
-      inputBinding('confirmLabel', () => p().confirmLabel),
-      inputBinding('cancelLabel', () => p().cancelLabel),
-      outputBinding('confirm', () => p().onConfirm?.()),
-      outputBinding('cancel', () => p().onCancel?.()),
-    ], [[btn]])
-  },
-  selectionBar: (host, props) => mountNg(host, UmSelectionBar, props, p => [
-    inputBinding('count', () => p().count),
-    inputBinding('total', () => p().total),
-    inputBinding('actions', () => p().actions),
-    outputBinding<{ id: string; action: SelectionBarAction }>('action', e => p().onAction?.(e.id, e.action)),
-    outputBinding('clear', () => p().onClear?.()),
-  ]),
-  unsavedChangesBar: (host, props) => mountNg(host, UmUnsavedChangesBar, props, p => [
-    inputBinding('dirty', () => p().dirty),
-    inputBinding('error', () => p().error),
-    outputBinding('save', () => p().onSave?.()),
-    outputBinding('discard', () => p().onDiscard?.()),
-  ]),
-  connectionBar: (host, props) => mountNg(host, UmConnectionBar, props, p => [
-    inputBinding('onlineDuration', () => p().onlineDuration),
-    outputBinding('retry', () => p().onRetry?.()),
-  ]),
-  shortcutSheet: (host, props) => mountNg(host, UmShortcutSheet, props, p => [
-    inputBinding('groups', () => p().groups),
-  ]),
-  sessionWarning: (host, props) => mountNg(host, UmSessionWarning, props, p => [
-    inputBinding('open', () => p().open),
-    inputBinding('remainingSeconds', () => p().remainingSeconds),
-    outputBinding('extend', () => p().onExtend?.()),
-    outputBinding('signOut', () => p().onSignOut?.()),
-    outputBinding('expire', () => p().onExpire?.()),
-  ]),
-  cookieConsent: (host, props) => mountNg(host, UmCookieConsent, props, p => [
-    inputBinding('defaultOpen', () => p().defaultOpen),
-    outputBinding<{ preferences: Record<string, boolean>; choice: CookieConsentChoice }>('save', e => p().onSave?.(e.preferences, e.choice)),
-  ]),
-  notificationCenter: (host, props) => mountNg(host, UmNotificationCenter, props, p => [
-    inputBinding('items', () => p().items),
-    outputBinding('markAllRead', () => p().onMarkAllRead?.()),
-  ]),
-  swipeActions: (host, props) => {
-    const span = document.createElement('span')
-    span.textContent = 'Row'
-    return mountNg(host, UmSwipeActions, props, p => [
-      inputBinding('leadingActions', () => p().leadingActions),
-      inputBinding('trailingActions', () => p().trailingActions),
-      outputBinding<{ id: string; action: SwipeActionItem }>('action', e => p().onAction?.(e.id, e.action)),
-    ], [[span]])
-  },
-  pullToRefresh: (host, props) => {
-    const pNode = document.createElement('p')
-    pNode.textContent = 'Items'
-    return mountNg(host, UmPullToRefresh, props, p => [
-      inputBinding('threshold', () => p().threshold),
-      outputBinding('refresh', () => p().onRefresh?.()),
-    ], [[pNode]])
-  },
+  confirmPopover: mount(UmConfirmPopover, ['button', 'Видалити']),
+  selectionBar: mount(UmSelectionBar),
+  unsavedChangesBar: mount(UmUnsavedChangesBar),
+  connectionBar: mount(UmConnectionBar),
+  shortcutSheet: mount(UmShortcutSheet),
+  sessionWarning: mount(UmSessionWarning),
+  cookieConsent: mount(UmCookieConsent),
+  notificationCenter: mount(UmNotificationCenter),
+  swipeActions: mount(UmSwipeActions, ['span', 'Лист']),
+  pullToRefresh: mount(UmPullToRefresh, ['p', 'Записи']),
 })

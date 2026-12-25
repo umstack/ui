@@ -4,11 +4,11 @@
   import { Drawer } from '../src/drawer.js'
   import { Modal } from '../src/modal.js'
 
-  let { kind, id, accept }: DialogCommandOptions = $props()
+  let { kind, id, accept, extra }: DialogCommandOptions = $props()
   let open = $state(false)
   const Dialog = $derived({ modal: Modal, drawer: Drawer, 'alert-dialog': AlertDialog }[kind])
 
   export function isOpen() { return open }
 </script>
 
-<Dialog {id} bind:open={() => open, next => { if (accept) open = next ?? false }}>Review</Dialog>
+<Dialog {...extra} {id} bind:open={() => open, next => { if (accept) open = next ?? false }}>Review</Dialog>

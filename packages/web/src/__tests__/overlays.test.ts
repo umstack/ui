@@ -1,105 +1,54 @@
 import '../register.js'
-import type {
-  UmConfirmPopover,
-  UmConnectionBar,
-  UmCookieConsent,
-  UmNotificationCenter,
-  UmPullToRefresh,
-  UmSelectionBar,
-  UmSessionWarning,
-  UmShortcutSheet,
-  UmSwipeActions,
-  UmUnsavedChangesBar,
-} from '../index.js'
 import { overlaysContract } from '../../../core/test-support/overlays-contract.js'
 
-overlaysContract('Web', {
-  confirmPopover(host, props) {
-    const el = document.createElement('um-confirm-popover') as UmConfirmPopover
-    if (props.title) el.setAttribute('title', props.title)
-    if (props.confirmLabel) el.setAttribute('confirm-label', props.confirmLabel)
-    if (props.cancelLabel) el.setAttribute('cancel-label', props.cancelLabel)
-    el.onConfirm = props.onConfirm
-    el.onCancel = props.onCancel
-    el.innerHTML = '<button type="button">Delete</button>'
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  selectionBar(host, props) {
-    const el = document.createElement('um-selection-bar') as UmSelectionBar
-    const apply = (next: typeof props) => {
-      el.count = next.count
-      if (next.total !== undefined) el.setAttribute('total', String(next.total))
-      el.actions = next.actions ?? []
-      el.onAction = next.onAction
-      el.onClear = next.onClear
-      el.onSelectAll = next.onSelectAll
+const kebab = (name: string) => name.replaceAll(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+
+/** Switches that are on without the attribute: `false` is written out. */
+const onByDefault = new Set(['hotkey', 'searchable', 'queue', 'dismissOnEscape', 'showArrow'])
+
+/** Texts, numbers and switches are attributes; lists, functions and queues are properties, as in an application. */
+function apply(element: HTMLElement, props: object) {
+  for (const [name, value] of Object.entries(props) as [string, unknown][]) {
+    if (name === 'onOpenChange') continue
+    if (typeof value === 'object' || typeof value === 'function') {
+      if (!(name in element)) throw new Error(`<${element.localName}> has no property ${name}`)
+      Object.assign(element, { [name]: value })
+    } else if (value === undefined || (value === false && !onByDefault.has(name))) {
+      if (name in element && value === undefined) Object.assign(element, { [name]: undefined })
+      element.removeAttribute(kebab(name))
+    } else {
+      element.setAttribute(kebab(name), value === true ? '' : String(value))
     }
-    apply(props)
-    host.append(el)
-    return { update: apply, flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  unsavedChangesBar(host, props) {
-    const el = document.createElement('um-unsaved-changes-bar') as UmUnsavedChangesBar
-    el.dirty = props.dirty
-    if (props.error) el.setAttribute('error', props.error)
-    el.onSave = props.onSave
-    el.onDiscard = props.onDiscard
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  connectionBar(host, props) {
-    const el = document.createElement('um-connection-bar') as UmConnectionBar
-    if (props.onlineDuration !== undefined) el.setAttribute('online-duration', String(props.onlineDuration))
-    el.onRetry = props.onRetry
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  shortcutSheet(host, props) {
-    const el = document.createElement('um-shortcut-sheet') as UmShortcutSheet
-    el.groups = props.groups
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  sessionWarning(host, props) {
-    const el = document.createElement('um-session-warning') as UmSessionWarning
-    el.open = props.open
-    el.setAttribute('remaining-seconds', String(props.remainingSeconds))
-    el.onExtend = props.onExtend
-    el.onSignOut = props.onSignOut
-    el.onExpire = props.onExpire
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  cookieConsent(host, props) {
-    const el = document.createElement('um-cookie-consent') as UmCookieConsent
-    if (props.defaultOpen) el.setAttribute('default-open', '')
-    el.onSave = props.onSave
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  notificationCenter(host, props) {
-    const el = document.createElement('um-notification-center') as UmNotificationCenter
-    el.items = props.items
-    el.onMarkAllRead = props.onMarkAllRead
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  swipeActions(host, props) {
-    const el = document.createElement('um-swipe-actions') as UmSwipeActions
-    el.leadingActions = props.leadingActions ?? []
-    el.trailingActions = props.trailingActions ?? []
-    el.onAction = props.onAction
-    el.innerHTML = '<span>Row</span>'
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
-  pullToRefresh(host, props) {
-    const el = document.createElement('um-pull-to-refresh') as UmPullToRefresh
-    if (props.threshold !== undefined) el.setAttribute('threshold', String(props.threshold))
-    el.onRefresh = props.onRefresh
-    el.innerHTML = '<p>Items</p>'
-    host.append(el)
-    return { flush: () => Promise.resolve(), destroy: () => el.remove() }
-  },
+  }
+}
+
+function mount<T extends object>(tag: string, content = '') {
+  return (host: HTMLElement, initial: T) => {
+    const element = document.createElement(tag)
+    let props = initial
+    apply(element, props)
+    element.addEventListener('um-open-change', event => {
+      (props as { onOpenChange?: (open: boolean) => void }).onOpenChange?.((event as CustomEvent<{ open: boolean }>).detail.open)
+    })
+    element.innerHTML = content
+    host.append(element)
+    return {
+      update(next: T) { props = next; apply(element, props) },
+      flush: () => Promise.resolve(),
+      destroy: () => element.remove(),
+    }
+  }
+}
+
+overlaysContract('Web', {
+  confirmPopover: mount('um-confirm-popover', '<button type="button">Видалити</button>'),
+  selectionBar: mount('um-selection-bar'),
+  unsavedChangesBar: mount('um-unsaved-changes-bar'),
+  connectionBar: mount('um-connection-bar'),
+  shortcutSheet: mount('um-shortcut-sheet'),
+  sessionWarning: mount('um-session-warning'),
+  cookieConsent: mount('um-cookie-consent'),
+  notificationCenter: mount('um-notification-center'),
+  swipeActions: mount('um-swipe-actions', '<span>Лист</span>'),
+  pullToRefresh: mount('um-pull-to-refresh', '<p>Записи</p>'),
 })

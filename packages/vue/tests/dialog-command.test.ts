@@ -7,12 +7,13 @@ import { Modal } from '../src/modal'
 
 const components: Record<string, Component> = { modal: Modal, drawer: Drawer, 'alert-dialog': AlertDialog }
 
-dialogCommandContract('Vue', ({ kind, id, accept }) => {
+dialogCommandContract('Vue', ({ kind, id, accept, extra }) => {
   const container = document.createElement('div')
   document.body.append(container)
   const open = ref(false)
   const app = createApp({
     render: () => h(components[kind]!, {
+      ...extra,
       id,
       open: open.value,
       'onUpdate:open': (next: boolean) => { if (accept) open.value = next },

@@ -89,7 +89,7 @@ overlayLifecycleContract('Remix', {
     let open = true
     const render = () => {
       root.render(
-        <Modal open={open} movable fullScreenOnMobile onOpenChange={next => { open = next; render() }}>
+        <Modal open={open} movable moveLabel="Move the window" fullScreenOnMobile onOpenChange={next => { open = next; render() }}>
           <ModalHeader>Window</ModalHeader>
           <ModalBody>Body</ModalBody>
         </Modal>,
@@ -99,7 +99,6 @@ overlayLifecycleContract('Remix', {
     render()
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: () => { root.flush() },
       destroy: () => { root.dispose() },
     }

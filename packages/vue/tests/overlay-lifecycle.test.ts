@@ -74,7 +74,7 @@ overlayLifecycleContract('Vue', {
   async mountEnhancedModal(host) {
     const open = ref(true)
     const app = createApp(defineComponent({
-      setup: () => () => h(Modal, { open: open.value, movable: true, fullScreenOnMobile: true, 'onUpdate:open': (v: boolean | undefined) => { open.value = !!v } }, () => [
+      setup: () => () => h(Modal, { open: open.value, movable: true, moveLabel: 'Move the window', fullScreenOnMobile: true, 'onUpdate:open': (v: boolean | undefined) => { open.value = !!v } }, () => [
         h(ModalHeader, () => 'Window'),
         h(ModalBody, () => 'Body'),
       ]),
@@ -83,7 +83,6 @@ overlayLifecycleContract('Vue', {
     await nextTick()
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: () => nextTick(),
       destroy: () => { app.unmount() },
     }

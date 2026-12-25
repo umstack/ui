@@ -44,7 +44,6 @@ overlayLifecycleContract('Svelte', {
     flushSync()
     return {
       dialog: () => host.querySelector<HTMLDialogElement>('dialog.modal')!,
-      header: () => host.querySelector<HTMLElement>('.modal-header')!,
       flush: async () => { flushSync(); await tick() },
       destroy: async () => { await unmount(app) },
     }

@@ -29,7 +29,7 @@ function mountSolid<TProps extends object>(host: HTMLElement, renderEl: (props: 
 }
 
 overlaysContract('Solid', {
-  confirmPopover: (host, props) => mountSolid(host, p => <ConfirmPopover {...p()}><button type="button">Delete</button></ConfirmPopover>, props),
+  confirmPopover: (host, props) => mountSolid(host, p => <ConfirmPopover {...p()}><button type="button">Видалити</button></ConfirmPopover>, props),
   selectionBar: (host, props) => mountSolid(host, p => <SelectionBar {...p()} />, props),
   unsavedChangesBar: (host, props) => mountSolid(host, p => <UnsavedChangesBar {...p()} />, props),
   connectionBar: (host, props) => mountSolid(host, p => <ConnectionBar {...p()} />, props),
@@ -37,6 +37,6 @@ overlaysContract('Solid', {
   sessionWarning: (host, props) => mountSolid(host, p => <SessionWarning {...p()} />, props),
   cookieConsent: (host, props) => mountSolid(host, p => <CookieConsent {...p()} />, props),
   notificationCenter: (host, props) => mountSolid(host, p => <NotificationCenter {...p()} />, props),
-  swipeActions: (host, props) => mountSolid(host, p => <SwipeActions {...p()}><span>Row</span></SwipeActions>, props),
-  pullToRefresh: (host, props) => mountSolid(host, p => <PullToRefresh {...p()}><p>Items</p></PullToRefresh>, props),
+  swipeActions: (host, props) => mountSolid(host, p => <SwipeActions {...p()}><span>Лист</span></SwipeActions>, props),
+  pullToRefresh: (host, props) => mountSolid(host, p => <PullToRefresh {...p()}><p>Записи</p></PullToRefresh>, props),
 })
