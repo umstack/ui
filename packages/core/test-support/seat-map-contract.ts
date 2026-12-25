@@ -50,8 +50,9 @@ export function seatMapContract(adapter: string, mount: (props: SeatMapOptions) 
       expect(onSelectionChange).toHaveBeenCalledWith(['a1'], [expect.objectContaining({ id: 'a1' })])
       expect(view!.container.querySelector('[role="status"]')?.textContent).toContain('A1 selected')
 
-      // 2D keyboard navigation
-      a1.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      // 2D keyboard navigation (verifies focus stayed on a1 after click)
+      expect(document.activeElement?.getAttribute('data-seat-id')).toBe('a1')
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
       await view!.flush()
       expect(document.activeElement?.getAttribute('data-seat-id')).toBe('b1')
     })

@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { OrgChartController } from '@umstack/core'
+import type { OrgChartNode } from '@umstack/core'
+import type { OrgChartProps } from './org-chart-types.js'
+import '@umstack/core/css/org-chart'
+
+const props = defineProps<OrgChartProps>()
+const emit = defineEmits<{
+  'update:selectedKeys': [keys: string[]]
+  selectionChange: [keys: string[]]
+  'update:expandedKeys': [keys: string[]]
+  expandedChange: [keys: string[]]
+  action: [node: OrgChartNode]
+}>()
+const root = ref<HTMLElement>()
+let controller: OrgChartController | undefined
+
+onMounted(() => {
+  controller = new OrgChartController(root.value!, () => ({
+    ...props,
+    onSelectionChange(keys) { emit('update:selectedKeys', keys); emit('selectionChange', keys) },
+    onExpandedChange(keys) { emit('update:expandedKeys', keys); emit('expandedChange', keys) },
+    onAction(node) { emit('action', node) },
+  }))
+  controller.connect()
+})
+watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+onBeforeUnmount(() => controller?.disconnect())
+</script>
+
+<template>
+  <section ref="root" class="org-chart" :aria-label="label"></section>
+</template>

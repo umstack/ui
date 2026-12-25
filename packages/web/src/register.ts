@@ -187,6 +187,13 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmOrgChart } from './elements/um-org-chart.js'
+import { UmFlowDiagram } from './elements/um-flow-diagram.js'
+import { UmComparisonTable } from './elements/um-comparison-table.js'
+import { UmPivotTable } from './elements/um-pivot-table.js'
+import { UmCommentThread } from './elements/um-comment-thread.js'
+import { UmActivityFeed } from './elements/um-activity-feed.js'
+import { UmSeatMap } from './elements/um-seat-map.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +233,10 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-org-chart', UmOrgChart)
+customElements.define('um-flow-diagram', UmFlowDiagram)
+customElements.define('um-comparison-table', UmComparisonTable)
+customElements.define('um-pivot-table', UmPivotTable)
+customElements.define('um-comment-thread', UmCommentThread)
+customElements.define('um-activity-feed', UmActivityFeed)
+customElements.define('um-seat-map', UmSeatMap)

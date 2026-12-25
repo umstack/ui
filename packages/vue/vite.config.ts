@@ -42,6 +42,13 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'org-chart': resolve(import.meta.dirname, 'src/org-chart.ts'),
+        'flow-diagram': resolve(import.meta.dirname, 'src/flow-diagram.ts'),
+        'comparison-table': resolve(import.meta.dirname, 'src/comparison-table.ts'),
+        'pivot-table': resolve(import.meta.dirname, 'src/pivot-table.ts'),
+        'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.ts'),
+        'activity-feed': resolve(import.meta.dirname, 'src/activity-feed.ts'),
+        'seat-map': resolve(import.meta.dirname, 'src/seat-map.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
