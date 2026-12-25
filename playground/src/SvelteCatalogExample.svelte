@@ -26,7 +26,7 @@
   import { Checkbox } from '@umstack/svelte/checkbox'
   import { Pagination } from '@umstack/svelte/pagination'
   import { CommandPalette } from '@umstack/svelte/command-palette'
-  import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/svelte/chart'
+  import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/svelte/chart'
   import { FeatureHint, ProductTour } from '@umstack/svelte/product-tour'
   import {
     useAnnouncer,
@@ -57,7 +57,13 @@
     milestones,
     phoneExamples,
     enrollment,
+    enrollmentChange,
+    ordersCombo,
+    regionalMultiples,
+    trafficArea,
     revenue,
+    revenueShare,
+    revenueStacked,
     workload,
     applications,
     libraryVisits,
@@ -264,9 +270,22 @@
     <output aria-live="polite">Current milestone: {milestones[1].title}</output>
   </div>
 {:else if kind === 'line-chart'}
-  <LineChart {...enrollment} />
+  <div style="display:grid;gap:2rem">
+    <LineChart {...enrollment} />
+    <LineChart {...enrollmentChange} />
+  </div>
 {:else if kind === 'bar-chart'}
-  <BarChart {...revenue} />
+  <div style="display:grid;gap:2rem">
+    <BarChart {...revenue} />
+    <BarChart {...revenueStacked} />
+    <BarChart {...revenueShare} />
+  </div>
+{:else if kind === 'area-chart'}
+  <AreaChart {...trafficArea} />
+{:else if kind === 'combo-chart'}
+  <ComboChart {...ordersCombo} />
+{:else if kind === 'small-multiples'}
+  <SmallMultiples {...regionalMultiples} />
 {:else if kind === 'donut-chart'}
   <DonutChart {...workload} />
 {:else if kind === 'sparkline'}

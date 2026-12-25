@@ -13,7 +13,7 @@ import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
-import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
+import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmCheckbox } from '@umstack/angular/checkbox'
@@ -71,7 +71,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   exportHint,
   tourSteps,
@@ -1212,6 +1218,71 @@ Component({
   `,
 })(HooksHost)
 
+class LineChartHost {
+  readonly enrollment = enrollment
+  readonly change = enrollmentChange
+}
+Component({
+  selector: 'catalog-line-chart',
+  standalone: true,
+  imports: [UmLineChart],
+  template: `
+    <div style="display:grid;gap:2rem">
+      <um-line-chart
+        [label]="enrollment.label"
+        [description]="enrollment.description"
+        [categories]="enrollment.categories"
+        [series]="enrollment.series"
+      />
+      <um-line-chart
+        [label]="change.label"
+        [description]="change.description"
+        [categories]="change.categories"
+        [series]="change.series"
+        [comparison]="change.comparison"
+        [targets]="change.targets"
+        [ranges]="change.ranges"
+      />
+    </div>
+  `,
+})(LineChartHost)
+
+class BarChartHost {
+  readonly revenue = revenue
+  readonly stacked = revenueStacked
+  readonly share = revenueShare
+}
+Component({
+  selector: 'catalog-bar-chart',
+  standalone: true,
+  imports: [UmBarChart],
+  template: `
+    <div style="display:grid;gap:2rem">
+      <um-bar-chart
+        [label]="revenue.label"
+        [description]="revenue.description"
+        [categories]="revenue.categories"
+        [series]="revenue.series"
+      />
+      <um-bar-chart
+        [label]="stacked.label"
+        [description]="stacked.description"
+        [categories]="stacked.categories"
+        [series]="stacked.series"
+        [layout]="stacked.layout"
+        [targets]="stacked.targets"
+      />
+      <um-bar-chart
+        [label]="share.label"
+        [description]="share.description"
+        [categories]="share.categories"
+        [series]="share.series"
+        [layout]="share.layout"
+      />
+    </div>
+  `,
+})(BarChartHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   stack: StackHost,
   grid: GridHost,
@@ -1240,8 +1311,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   hooks: HooksHost,
   carousel: CarouselHost,
   'diff-viewer': DiffViewerHost,
-  'line-chart': UmLineChart,
-  'bar-chart': UmBarChart,
+  'line-chart': LineChartHost,
+  'bar-chart': BarChartHost,
+  'area-chart': UmAreaChart,
+  'combo-chart': UmComboChart,
+  'small-multiples': UmSmallMultiples,
   'donut-chart': UmDonutChart,
   'product-tour': ProductTourHost,
   'feature-hint': FeatureHintHost,
@@ -1255,8 +1329,9 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
 
 const chartInputs: Partial<Record<CatalogKind, object>> = {
-  'line-chart': enrollment,
-  'bar-chart': revenue,
+  'area-chart': trafficArea,
+  'combo-chart': ordersCombo,
+  'small-multiples': regionalMultiples,
   'donut-chart': workload,
   sparkline: { ...applications, dataTable: true },
   heatmap: roomLoad,

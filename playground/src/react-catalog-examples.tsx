@@ -30,7 +30,7 @@ import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -60,7 +60,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -1082,8 +1088,22 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
-    case 'line-chart': return <LineChart {...enrollment} />
-    case 'bar-chart': return <BarChart {...revenue} />
+    case 'line-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <LineChart {...enrollment} />
+        <LineChart {...enrollmentChange} />
+      </div>
+    )
+    case 'bar-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <BarChart {...revenue} />
+        <BarChart {...revenueStacked} />
+        <BarChart {...revenueShare} />
+      </div>
+    )
+    case 'area-chart': return <AreaChart {...trafficArea} />
+    case 'combo-chart': return <ComboChart {...ordersCombo} />
+    case 'small-multiples': return <SmallMultiples {...regionalMultiples} />
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />

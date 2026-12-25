@@ -30,7 +30,7 @@ import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/solid/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/solid/chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -60,7 +60,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -1072,8 +1078,22 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
-      <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
-      <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
+      <Match when={props.kind === 'line-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <LineChart {...enrollment} />
+          <LineChart {...enrollmentChange} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'bar-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <BarChart {...revenue} />
+          <BarChart {...revenueStacked} />
+          <BarChart {...revenueShare} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'area-chart'}><AreaChart {...trafficArea} /></Match>
+      <Match when={props.kind === 'combo-chart'}><ComboChart {...ordersCombo} /></Match>
+      <Match when={props.kind === 'small-multiples'}><SmallMultiples {...regionalMultiples} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>

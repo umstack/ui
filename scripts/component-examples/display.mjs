@@ -262,18 +262,76 @@ export const examples = [
   },
   {
     components: ['bar-chart'],
-    notes: 'Use bars to compare amounts between categories; the axis always includes zero. Series in a group differ by texture as well as color. Long category names are shortened on the axis and complete in the readout and table. See the [chart contract](../charts.md).',
+    notes: 'Use bars to compare amounts between categories; the axis always includes zero. Set layout to "grouped" (default), "stacked" (diverging positive and negative stacks around zero), or "percent" (100%-stacked positive shares). Series differ by texture as well as color. Supports targets, ranges, min/max, and previous-period comparison. See the [chart contract](../charts.md).',
     markup: `<BarChart
   label="Balance by quarter"
+  layout="stacked"
   categories={['Q1', 'Q2']}
   series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
 />`,
     variants: {
       web: `<BarChart
   label="Balance by quarter"
+  layout="stacked"
   categories='["Q1","Q2"]'
   series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'
 ></BarChart>`,
+    },
+  },
+  {
+    components: ['area-chart'],
+    notes: 'Use an area chart for volume over ordered categories, single or stacked. Missing values break the area and line cleanly; set stacked to accumulate series around zero with totals in the readout and table. Supports targets, ranges, min/max, and previous-period comparison. See the [chart contract](../charts.md).',
+    markup: `<AreaChart
+  label="Active learners"
+  stacked
+  categories={['Week 1', 'Week 2', 'Week 3']}
+  series={[{ name: 'Organic', values: [320, 360, 390] }, { name: 'Partners', values: [140, 155, 165] }]}
+/>`,
+    variants: {
+      web: `<AreaChart
+  label="Active learners"
+  stacked
+  categories='["Week 1","Week 2","Week 3"]'
+  series='[{"name":"Organic","values":[320,360,390]},{"name":"Partners","values":[140,155,165]}]'
+></AreaChart>`,
+    },
+  },
+  {
+    components: ['combo-chart'],
+    notes: 'Combine bars and lines in one chart. Series share one axis by default; set axis="secondary" on a series to add a clearly labelled second axis on the right with its own scale and optional formatSecondaryValue. Supports barLayout, targets, ranges, and comparison. See the [chart contract](../charts.md).',
+    markup: `<ComboChart
+  label="Applications and conversion"
+  primaryAxisLabel="Applications"
+  secondaryAxisLabel="Conversion (%)"
+  categories={['Sep', 'Oct', 'Nov']}
+  series={[{ name: 'Applications', type: 'bar', values: [420, 510, 480] }, { name: 'Conversion', type: 'line', axis: 'secondary', values: [14.2, 16.8, 15.9] }]}
+/>`,
+    variants: {
+      web: `<ComboChart
+  label="Applications and conversion"
+  primary-axis-label="Applications"
+  secondary-axis-label="Conversion (%)"
+  categories='["Sep","Oct","Nov"]'
+  series='[{"name":"Applications","type":"bar","values":[420,510,480]},{"name":"Conversion","type":"line","axis":"secondary","values":[14.2,16.8,15.9]}]'
+></ComboChart>`,
+    },
+  },
+  {
+    components: ['small-multiples'],
+    notes: 'Compare several small line, bar, or area charts on one automatically unified value scale with consistent series colors and a shared legend. Each panel keeps its own keyboard range input and data table. See the [chart contract](../charts.md).',
+    markup: `<SmallMultiples
+  label="Quarterly tuition by campus"
+  type="bar"
+  categories={['Q1', 'Q2']}
+  panels={[{ label: 'Kyiv', series: [{ name: 'Online', values: [180, 210] }] }, { label: 'Lviv', series: [{ name: 'Online', values: [90, 110] }] }]}
+/>`,
+    variants: {
+      web: `<SmallMultiples
+  label="Quarterly tuition by campus"
+  type="bar"
+  categories='["Q1","Q2"]'
+  panels='[{"label":"Kyiv","series":[{"name":"Online","values":[180,210]}]},{"label":"Lviv","series":[{"name":"Online","values":[90,110]}]}]'
+></SmallMultiples>`,
     },
   },
   {
