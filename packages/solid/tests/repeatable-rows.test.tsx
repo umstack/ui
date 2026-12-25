@@ -1,10 +1,10 @@
 import { createSignal, flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { repeatableControl } from '@umstack/core'
-import { repeatableRowContentContract, repeatableRowsContract } from '../../core/test-support/repeatable-rows-contract.js'
+import { repeatableRowContentContract, repeatableRowsContract, type RepeatableRowsContractProps } from '../../core/test-support/repeatable-rows-contract.js'
 import { RepeatableRows, type RepeatableRowsProps } from '../src/repeatable-rows.js'
 
-const mount = (extra: Partial<RepeatableRowsProps> = {}) => (host: HTMLElement, initial: RepeatableRowsProps) => {
+const mount = (extra: Partial<RepeatableRowsProps> = {}) => (host: HTMLElement, initial: RepeatableRowsContractProps) => {
   const [props, setProps] = createSignal({ ...initial })
   const destroy = render(() => <form><RepeatableRows {...props()} {...extra} /></form>, host)
   const settle = async () => {
@@ -13,7 +13,7 @@ const mount = (extra: Partial<RepeatableRowsProps> = {}) => (host: HTMLElement, 
     flush()
   }
   return {
-    update: async (next: RepeatableRowsProps) => {
+    update: async (next: RepeatableRowsContractProps) => {
       setProps(() => ({ ...next }))
       await settle()
     },
