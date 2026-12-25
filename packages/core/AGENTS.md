@@ -79,32 +79,29 @@ the Web Components and framework adapters.
   `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
   has a `*View()` function that adapters render on the server; the controller takes over
   those elements by class name, so change both together.
-- `src/element-view.ts` and `src/element-view-controller.ts`: a description of native elements that becomes
-  server markup and is patched into the live element, and the base class on top of it.
-  Focus, typed text, and scroll position survive an update. Only the diagram and table
-  components use them, and they will move to `view.ts`. Build new components on `view.ts`.
 - `src/org-chart.ts`, `src/flow-diagram.ts`, `src/comparison-table.ts`, `src/pivot-table.ts`,
   `src/comment-thread.ts`, `src/activity-feed.ts`, and `src/seat-map.ts`: the rules and the
-  `ViewController` of each component. Adapters render only the outer element and its name.
+  controller of each component, on top of `src/content-controller.ts` (name, live region, and generated ids).
+  Adapters render only the outer element and its name.
 - `src/safe-link.ts`: the check for every address that comes from data.
-- `src/view.ts` and `src/view-controller.ts`: DOM content as plain data, a patcher
-  that takes over server markup and changes only what differs, and the shared
-  life of its controllers. Use them for components whose content core builds.
+- `src/view.ts` and `src/view-controller.ts`: DOM content as plain data made with `h()`, a patcher
+  that takes over server markup and changes only what differs, and the shared life of its
+  controllers. This is the only such module: use it for every component whose content core builds,
+  and never put HTML from a string into an element. Each adapter has one helper for it (`use-view`, in
+  Angular `connect-view`). See [Content that core builds](../../docs/components/server-content.md).
 - `src/highlight.ts`, `src/markdown.ts`, and `src/formula.ts`: parsers for code,
   Markdown, and a part of LaTeX. Input is untrusted: keep them linear in time and
   test hostile text. `commonmark-examples.json` holds the official examples.
 - `src/json-viewer.ts`, `src/log-viewer.ts`, `src/code-block.ts`,
   `src/markdown-viewer.ts`, `src/formula-viewer.ts`, and `src/expandable-text.ts`:
-  a `…View()` function for servers and a controller for browsers. Never use
-  `innerHTML`. See [Code and text](../../docs/components/code-and-text.md).
+  one controller each. The first five share `src/copy-view-controller.ts` (copy button and status).
+  See [Code and text](../../docs/components/code-and-text.md).
 - `src/event-layout.ts`: shared schedule event layout (overlapping lanes, all-day tracks,
   overnight splits, DST-aware hour grids, week starts, month ends, agenda grouping, and
   resource conflict layout).
 - `src/event-calendar.ts`, `src/timetable.ts`, `src/agenda-list.ts`, `src/gantt-chart.ts`,
   and `src/resource-planner.ts`: scheduling controllers. `src/schedule-controller.ts` has what they share:
-  focus, keyboard, pointer, menu, server HTML, and telling the reader what became of a move.
-- `src/view-node.ts`: a description of elements that is HTML on the server and updates live elements in the
-  browser, for a controller that owns the inside of its element in every adapter.
+  focus, keyboard, pointer, menu, and telling the reader what became of a move.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

@@ -86,10 +86,23 @@ agent-tools and localization are combined, because they change the same files.
 - Items 660, 661 and 737 need real devices or a person. The groups prepare the scripts and guides for them.
 - Item 732 needs the owner's Figma account for the last step.
 
-## One view module instead of two (second pass)
+## One view module instead of three (done)
 
-Two groups wrote the same idea at the same time: content described once as data, printed by a server and patched in the
-browser. `packages/core/src/view.ts` (code and text) lets every adapter render real nodes. `packages/core/src/element-view.ts`
-(diagrams and tables) gives a server an escaped HTML string. Move the seven diagram and table components to `view.ts`, delete
-`element-view.ts`, `element-view-controller.ts` and the `server-view` files of the adapters, and remove the `server.html`
-exception from `scripts/check-csp.mjs`. Keep the behaviour that their tests protect: focus and typed text stay on every update.
+Three groups wrote the same idea at the same time: content described once as data, sent by a server and patched in the
+browser. Code and text gave every adapter real nodes. Diagrams and tables gave a server an escaped HTML string. The schedules
+put such a string into the page in the browser too, so with `require-trusted-types-for 'script'` they threw an error there.
+
+`packages/core/src/view.ts` is now the only such module, and all 18 components use it.
+
+- **Real nodes, no strings.** `pnpm check:csp` allows no HTML from a string, without exceptions, and now also sees the object
+  form of React and Vue and `setProperty` in Angular.
+- **Only `h()` makes an element.** An object in the data of an application that looks like an element stays text.
+- **One helper for each adapter** (`use-view`, in Angular `connect-view`) instead of code in each component. In a browser the
+  framework does not write over the changes of the controller.
+- **One base controller** (`view-controller.ts`). What a group shares beyond that has its own class: `copy-view-controller.ts`,
+  `content-controller.ts`, and `schedule-controller.ts` with the dragging.
+- **Solid and Web Components stay as they were:** their published packages send no content from a server. See
+  [Content that core builds](../components/server-content.md).
+
+`view-contract.ts` checks all 18 components in every adapter, with a simulation of Trusted Types. No browser has run them under
+a real policy yet.

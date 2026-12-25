@@ -6,10 +6,9 @@ All six treat their text as untrusted. Core describes the content as plain data 
 
 ## Server rendering
 
-The content is in the server HTML of Remix, React, Vue, Svelte, and Angular. The browser keeps the same elements when it connects, and later updates change only what differs, so focus, text selection, and scroll position stay.
+[Content that core builds](server-content.md) says what each adapter sends from a server, and what stays when the data changes. Two more rules apply here:
 
 - **Web Components:** put the text inside the element. It is readable before scripts run, and moves to the attribute afterwards. An attribute or property wins over it. Load `@umstack/web` as a module, which runs after the page is parsed.
-- **Solid:** the source renders on a server, but the published `@umstack/solid` build contains browser code only, as for every component of that package.
 - A server does not know where lines break or whether find-in-page can open hidden text. ExpandableText with `lines` estimates 80 characters per line until the browser measures it.
 
 ## JsonViewer

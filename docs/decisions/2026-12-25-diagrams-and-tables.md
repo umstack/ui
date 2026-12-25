@@ -29,6 +29,8 @@ The first version followed `DiffViewerController`: it filled an empty `<section>
 - Angular is tested with its server platform token and server mode flag, not with `@angular/platform-server`, which the workspace does not install.
 - Server markup cannot know the language, time zone, or plural rules of the reader. `locale` (`en-US`) and `timeZone` (`UTC`) are options with fixed defaults, as in the charts, so the server and the browser agree.
 
+**Later on the same day:** `element-view.ts` and its HTML strings are gone. These components use `view.ts` and real elements. See [one view module](2026-12-25-umstack-250-ideas.md#one-view-module-instead-of-three-done).
+
 ## Rules set in the review
 
 - **PivotTable:** totals come from the records. A cell without a number is `null` and shows a dash. Empty cells sort last in both directions.
