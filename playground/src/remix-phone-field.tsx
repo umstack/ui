@@ -48,7 +48,7 @@ function PhoneFieldExample(handle: Handle) {
         <button type="submit">{example.submit}</button>
         <button type="reset">{example.reset}</button>
       </div>
-      <output aria-live="polite">{country}: {value || '—'} · FormData: {submitted || '—'}</output>
+      <p role="status" style="margin:0">{country}: {value || '—'} · FormData: {submitted || '—'}</p>
     </form>
   )
 }

@@ -758,7 +758,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               h('button', { type: 'submit' }, text.save),
               h('button', { type: 'reset' }, text.reset),
             ]),
-            h('output', { 'aria-live': 'polite' }, result.value),
+            h('p', { role: 'status', style: 'margin:0' }, result.value),
           ],
         )
       }

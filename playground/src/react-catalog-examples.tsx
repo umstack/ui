@@ -627,7 +627,7 @@ function TransferListDemo() {
         <button type="submit">{text.save}</button>
         <button type="reset">{text.reset}</button>
       </div>
-      <output aria-live="polite">{saved}</output>
+      <p role="status" style={{ margin: 0 }}>{saved}</p>
     </form>
   )
 }

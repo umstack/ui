@@ -578,7 +578,7 @@
       <button type="submit">{transferList.text.save}</button>
       <button type="reset">{transferList.text.reset}</button>
     </div>
-    <output aria-live="polite">{result}</output>
+    <p role="status" style="margin:0">{result}</p>
   </form>
 {:else if kind === 'tree-select'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

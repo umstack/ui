@@ -1,14 +1,10 @@
 import '@angular/compiler'
 import {
-  afterNextRender,
   type AfterViewInit,
-  ApplicationRef,
   Component,
   createComponent,
   ElementRef,
   inject,
-  inputBinding,
-  outputBinding,
   provideZonelessChangeDetection,
   signal,
   type Type,
@@ -564,34 +560,6 @@ class MoneyFieldHost {
   readonly currency = signal(this.example.defaultCurrency)
   readonly submitted = signal('')
 
-  constructor() {
-    const app = inject(ApplicationRef)
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
-    const { example } = this
-    // On a `div`, not in the template: the catalog also registers the Web element, which would draw in the same tag again.
-    afterNextRender(() => {
-      const ref = createComponent(UmMoneyField, {
-        environmentInjector: app.injector,
-        hostElement: host.querySelector('[data-money-field]')!,
-        bindings: [
-          inputBinding('name', () => 'price'),
-          inputBinding('currencyName', () => 'currency'),
-          inputBinding('label', () => `Angular: ${example.price}`),
-          inputBinding('description', () => example.priceHelp),
-          inputBinding('locale', () => example.locale),
-          inputBinding('labels', () => example.labels),
-          inputBinding('currencies', () => example.currencies),
-          inputBinding('required', () => true),
-          inputBinding('value', this.value),
-          inputBinding('currency', this.currency),
-          outputBinding<string>('valueChange', value => this.value.set(value)),
-          outputBinding<string>('currencyChange', currency => this.currency.set(currency)),
-        ],
-      })
-      app.attachView(ref.hostView)
-    })
-  }
-
   onSubmit(event: SubmitEvent): void {
     event.preventDefault()
     this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
@@ -605,13 +573,27 @@ class MoneyFieldHost {
 }
 Component({
   standalone: true,
+  imports: [UmMoneyField],
   template: `
     <form
       style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem"
       (submit)="onSubmit($event)"
       (reset)="onReset()"
     >
-      <div data-money-field></div>
+      <um-money-field
+        name="price"
+        currencyName="currency"
+        [label]="'Angular: ' + example.price"
+        [description]="example.priceHelp"
+        [locale]="example.locale"
+        [labels]="example.labels"
+        [currencies]="example.currencies"
+        [required]="true"
+        [value]="value()"
+        [currency]="currency()"
+        (valueChange)="value.set($event)"
+        (currencyChange)="currency.set($event)"
+      />
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
         <button type="submit">{{ example.submit }}</button>
         <button type="reset">{{ example.reset }}</button>
@@ -753,7 +735,7 @@ Component({
         <button type="submit">{{ example.text.save }}</button>
         <button type="reset">{{ example.text.reset }}</button>
       </div>
-      <output aria-live="polite">{{ saved() }}</output>
+      <p role="status" style="margin:0">{{ saved() }}</p>
     </form>
   `,
 })(TransferListHost)

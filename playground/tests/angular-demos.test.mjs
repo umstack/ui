@@ -14,15 +14,18 @@ await import('@umstack/web')
 const { mount, angularKinds } = await import('../src/angular-catalog-examples.ts')
 
 for (const kind of angularKinds) {
-  test(`the Angular ${kind} demo is not drawn a second time by a Web element`, async () => {
+  test(`the Angular ${kind} demo is drawn once and keeps its result after a reset`, async () => {
     const container = document.body.appendChild(document.createElement('div'))
     const unmount = await mount(container, kind)
     await new Promise(resolve => setTimeout(resolve))
     const upgraded = [...container.querySelectorAll('*')].map(element => element.localName).filter(name => customElements.get(name))
     const drawn = container.innerHTML
+    const outputsInForms = container.querySelectorAll('form output').length
     unmount()
     container.remove()
     assert.notEqual(drawn, '')
     assert.deepEqual([...new Set(upgraded)], [])
+    // A form reset replaces the text node of an output element, and Angular keeps updating the removed one.
+    assert.equal(outputsInForms, 0, 'Use <p role="status"> inside a form')
   })
 }
