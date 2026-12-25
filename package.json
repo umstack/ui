@@ -17,6 +17,7 @@
     "css:scales": "node scripts/generate-css-scales.mjs",
     "dev": "pnpm --filter playground dev",
     "docs:components": "node scripts/generate-component-guides.mjs",
+    "figma:connect": "node scripts/export-figma-connect.mjs",
     "lint": "oxlint",
     "playground": "pnpm --filter playground dev",
     "rehearse:publish": "node scripts/rehearse-publish.mjs",

@@ -1,5 +1,6 @@
 import { clear, el } from '../ui'
 import { frameworkSupport } from '../framework-support'
+import { developerToolsLabel } from './developer-tools'
 import { themeBuilderLabel } from './theme-builder-messages'
 import './getting-started.css'
 
@@ -151,7 +152,8 @@ document.documentElement.dataset.theme = 'dark'
         el('h3', null, 'Codex'), code('mkdir -p .agents/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .agents/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .agents/skills/'),
         el('h3', null, 'Claude Code'), code('mkdir -p .claude/skills\ncp -R /absolute/path/to/umstack/skills/umstack-components .claude/skills/\ncp -R /absolute/path/to/umstack/skills/umstack-remix .claude/skills/'), paragraph(t.skillsPacked))),
     section(t.cli, paragraph(t.cliBody), paragraph(t.cliCommands), code('pnpm --filter @umstack/cli build'),
-      code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components')),
+      code('node /absolute/path/to/umstack/packages/cli/dist/index.js list\nnode /absolute/path/to/umstack/packages/cli/dist/index.js add counter toggle -o src/components\nnode /absolute/path/to/umstack/packages/cli/dist/index.js doctor\nnode /absolute/path/to/umstack/packages/cli/dist/index.js init --write'),
+      el('a', { href: '#developer-tools', className: 'getting-started-link' }, developerToolsLabel())),
     el('footer', null, paragraph(t.next), el('a', { href: '#', className: 'getting-started-link' }, t.back)),
   ))
 }
