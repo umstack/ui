@@ -3,6 +3,7 @@ import '@umstack/core/css/date-picker'
 import { ref, computed, useId } from 'vue'
 import {
   addDatePickerMonths,
+  datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
   getDatePickerMonthTitle,
@@ -93,6 +94,12 @@ function toggleOpen() {
   }
 }
 
+function handleKeydown(event: KeyboardEvent) {
+  const action = datePickerKeyAction(event, isOpen.value)
+  if (action) toggleOpen()
+  if (action === 'close') inputRef.value?.focus({ preventScroll: true })
+}
+
 function selectDate(date: Date) {
   const val = formatDatePickerValue(date)
   value.value = val
@@ -139,6 +146,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
     :data-has-value="value ? 'true' : undefined"
     :data-full-width="fullWidth ? 'true' : undefined"
     @focusout="handleFocusOut"
+    @keydown="handleKeydown"
   >
     <label v-if="label && !isInside" class="date-picker-label" :for="inputId">{{ label }}</label>
     <div class="date-picker-main-wrapper">

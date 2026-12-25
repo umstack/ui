@@ -62,7 +62,7 @@ Arrow keys move by day/week, Home/End move to the locale's week boundaries, Page
 
 DateInput uses locale-ordered spinbuttons. Type numbers or use Up/Down to adjust a segment, Left/Right to move between segments, Home/End for segment bounds, and Delete/Backspace to clear a segment. Pasting a complete supported ISO value replaces the date. Segment labels and helper/error descriptions are associated with the visible inputs.
 
-DatePicker opens through its calendar button, Alt+Down, or F4. Its nonmodal popup closes on selection, Escape, the close button, outside interaction, or focus leaving the component. Selection and explicit dismissal return focus to the calendar button. Keyboard behavior follows the [WAI date-picker pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/); the popup does not trap focus.
+DatePicker opens through its calendar button, Alt+Down, or F4. In React, Vue, Svelte, Solid, and Angular the field cannot be typed in, so Down and Space open it too, and Tab moves on into the calendar. Its nonmodal popup closes on selection, Escape, the close button, outside interaction, or focus leaving the component. Selection and explicit dismissal return focus to the calendar button. Keyboard behavior follows the [WAI date-picker pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/); the popup does not trap focus.
 
 ## Validation and forms
 

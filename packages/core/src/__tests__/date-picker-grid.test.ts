@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addDatePickerDays,
   addDatePickerMonths,
+  datePickerKeyAction,
   formatDatePickerValue,
   getDatePickerDays,
   getDatePickerMonthTitle,
@@ -41,5 +42,37 @@ describe('date-picker grid helpers', () => {
     expect(days.find((d) => d.key === '2026-04-10')?.disabled).toBe(false)
     expect(days.find((d) => d.key === '2026-04-21')?.disabled).toBe(true)
     expect(days.find((d) => d.key === '2026-03-31')?.outside).toBe(true)
+  })
+})
+
+describe('datePickerKeyAction', () => {
+  const press = (target: HTMLElement, key: string, open: boolean, init: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true, ...init })
+    let action: string | undefined
+    target.addEventListener('keydown', () => { action = datePickerKeyAction(event, open) }, { once: true })
+    target.dispatchEvent(event)
+    return { action, prevented: event.defaultPrevented }
+  }
+  const field = document.createElement('input')
+  const day = document.createElement('button')
+
+  it.each([['ArrowDown', {}], ['ArrowDown', { altKey: true }], ['F4', {}], [' ', {}]])('opens from the field with %j %j', (key, init) => {
+    expect(press(field, key, false, init)).toEqual({ action: 'open', prevented: true })
+  })
+
+  it('closes with Escape from the field and from a day', () => {
+    expect(press(field, 'Escape', true)).toEqual({ action: 'close', prevented: true })
+    expect(press(day, 'Escape', true)).toEqual({ action: 'close', prevented: true })
+  })
+
+  it.each([
+    ['Escape while closed, which belongs to the dialog around it', field, 'Escape', false, {}],
+    ['Enter, which sends the form', field, 'Enter', false, {}],
+    ['Tab', field, 'Tab', true, {}],
+    ['Space on a button', day, ' ', false, {}],
+    ['Space on a day', day, ' ', true, {}],
+    ['a browser shortcut', field, 'ArrowDown', false, { metaKey: true }],
+  ] as const)('leaves %s alone', (_, target, key, open, init) => {
+    expect(press(target, key, open, init)).toEqual({ action: undefined, prevented: false })
   })
 })

@@ -94,3 +94,19 @@ export function getDatePickerDays(
     }
   })
 }
+
+/**
+ * What a key does in a date picker whose field cannot be typed in: Down, F4 and Space open the calendar from the field,
+ * and Escape closes it. A dialog around the date picker does not see the key, so only the calendar closes.
+ */
+export function datePickerKeyAction(event: KeyboardEvent, open: boolean): 'open' | 'close' | undefined {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return undefined
+  const action = open
+    ? event.key === 'Escape' ? 'close' : undefined
+    : event.target instanceof HTMLInputElement && ['ArrowDown', 'F4', ' '].includes(event.key) ? 'open' : undefined
+  if (action) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  return action
+}

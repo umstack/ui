@@ -172,6 +172,7 @@ export {
   getDatePickerWeekdayLabels,
   getDatePickerMonthTitle,
   getDatePickerDays,
+  datePickerKeyAction,
 } from './date-picker-grid.js'
 export type { DatePickerDay } from './date-picker-grid.js'
 export { CalendarState } from './calendar.js'
