@@ -49,3 +49,12 @@ describe('pseudolocalize', () => {
     expect(pseudo.nested.matches(3).startsWith('⟪')).toBe(true)
   })
 })
+
+it('reaches lists of texts and leaves other objects alone', () => {
+  const date = new Date(0)
+  const source = { steps: ['Pay', 'Send'], since: date, limit: 3 }
+  const pseudo = pseudolocalizeMessages(source)
+  expect(pseudo.steps).toEqual([pseudolocalize('Pay'), pseudolocalize('Send')])
+  expect(pseudo.since).toBe(date)
+  expect(pseudo.limit).toBe(3)
+})

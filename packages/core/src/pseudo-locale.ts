@@ -78,7 +78,11 @@ export function pseudolocalizeMessages<T>(messages: T, options?: PseudoLocaleOpt
       return typeof value === 'string' ? pseudolocalize(value, options) : value
     }) as T
   }
-  if (messages && typeof messages === 'object' && !Array.isArray(messages)) {
+  if (Array.isArray(messages)) {
+    return messages.map(item => pseudolocalizeMessages(item, options)) as T
+  }
+  // Dates, maps and class instances are data, not message tables.
+  if (messages && typeof messages === 'object' && Object.getPrototypeOf(messages) === Object.prototype) {
     const result: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(messages)) {
       result[key] = pseudolocalizeMessages(value, options)
