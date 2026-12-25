@@ -65,4 +65,4 @@ Record completed runs in [manual-results.json](manual-results.json) under `voice
 }
 ```
 
-Then run `node scripts/generate-a11y-evidence.mjs` so each component's Accessibility status table in the playground shows the recorded result.
+Then run `pnpm build` and `pnpm a11y:evidence` so each component's Accessibility status table in the playground shows the recorded result.

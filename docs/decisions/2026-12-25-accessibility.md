@@ -1,37 +1,22 @@
-# Accessibility checks, keyboard tables, and truthful component status (items 650-663)
+# Accessibility checks, keyboard tables and component status (items 650-663)
 
 Date: 2026-12-25
 
 ## Decision
 
-Implement the accessibility group (items 650–663) with registry-driven automated checks, core accessibility utilities, playground component-page keyboard tables and status tables, browser/visual Playwright specs (written but not run yet), and manual device test scripts with an unfilled results ledger.
+- **Live messages (658).** `Announcer` takes `minInterval` and `assertiveMinInterval`. They are off by default, because most components answer one action with one message. The shared `LiveStatus` helper in core limits the components whose text can change quickly to one message a second: search and result counts (Autocomplete, MultiAutocomplete, CommandPalette, TransferList, TreeSelect), formatted values (PhoneField, MoneyField), Carousel and ChatMessageList. The last message is always spoken. Failures and answers to a direct action do not wait.
+- **Error texts (659).** `checkErrorMessage` asks for the problem and for a way to fix it. `pnpm check:error-messages` reads the texts of core, every adapter and the playground, in English and Ukrainian. Texts that failed were rewritten, not excused.
+- **Dragging (657).** `pnpm check:drag-alternatives` reads every package, including Vue, Svelte and Angular templates. An alternative counts only while its test exists and is not skipped.
+- **Keyboard tables (655).** Each key is either handled by the component or by the browser, and the table shows which. A test presses every component key in the live Web preview and checks the result the table promises. It also presses all common keys and fails when the preview handles one that the table does not list. Differences between adapters are written in the table.
+- **Status (662).** `playground/src/accessibility-evidence.json` is written by `pnpm a11y:evidence` from checks that ran. A playground test compares it with fresh results, so it cannot go stale. A row without evidence says "Not checked". The name of a test file is no evidence, so there is no "unit tests" row.
+- **Names, headings and regions (656, 663).** The checks run on every component page with its live Web preview, in English and Ukrainian.
+- **Browser and picture tests (650-654).** They are written and have not run. `playwright.visual-a11y.config.ts` keeps its pictures apart from the suite that CI runs.
+- **Tests by people (660, 661).** `docs/accessibility/` has the scripts. `manual-results.json` stays empty until a person records a result.
+- **Exceptions.** All reasons are in `docs/accessibility/exceptions.json`. The drag and error checks fail when an exception is no longer needed.
 
-- **Core utilities (`@umstack/core`):**
-  - `Announcer` (item 658) now supports rate-limiting via `minInterval` and `assertiveMinInterval` (timer-based cooldown coalescing rapid bursts into one trailing message, defaulting to `0` so existing discrete-action contracts like Kanban and TransferList keep their 100ms response) along with `{ immediate: true }` and `clear()`.
-  - `normalizeAccessibleText`, `checkLabelInName`, and `labelInNameMatches` (item 656) provide WCAG 2.5.3 visible-label-in-spoken-name checks across Latin and Ukrainian text.
-  - `formatErrorMessage` and `checkErrorMessage` (item 659) standardize plain-language errors (what is wrong and how to fix it). `CheckboxGroupState` now uses `"This selection is not valid. Choose a different option."` instead of `"Invalid selection."`.
-- **Centralized exceptions (`docs/accessibility/exceptions.json`):** Every automated check reads exceptions from one file rather than weakening assertions. Legacy error strings pinned by existing tests, 2D-scroll reflow components (`table`, `diff-viewer`, `kanban`), and virtualized row heights are listed there with reasons.
-- **Automated static and jsdom checks:**
-  - `scripts/check-drag-alternatives.mjs` + `packages/core/src/__tests__/drag-alternatives.test.ts` (item 657) scan all `packages/*/src/` files for dragging handlers and prove single-pointer alternatives for Kanban, Carousel, FileUpload, SignaturePad, and FileViewer.
-  - `scripts/check-error-messages.mjs` (item 659) audits default error strings in `packages/core/src/`.
-  - `playground/src/accessibility-audit.ts` + `playground/tests/accessibility-audit.test.mjs` (items 656, 663) verify headings, unique page landmarks, and label-in-name across playground shell views and every registry entry in jsdom. This caught and fixed a real label-in-name bug on the English playground RTL button (`"RTL"` vs `"Right-to-left preview (RTL)"`).
-- **Playground component pages (`playground/src/views/component-page.ts`):**
-  - **Keyboard table (item 655):** `playground/src/accessibility-keyboard.ts` documents keyboard shortcuts for every component in the registry (English + Ukrainian, with RTL arrow notes) and falls back cleanly for newly added components.
-  - **Truthful accessibility status (item 662):** `playground/src/accessibility-status.ts` reads `playground/src/accessibility-evidence.json` (generated from real test files and `docs/accessibility/manual-results.json` by `scripts/generate-a11y-evidence.mjs`). Unrun browser, visual, and real-device checks explicitly display `"Not checked"`.
-- **Browser and visual Playwright specs (written, not run):**
-  - `e2e/accessibility-targets.spec.ts` (650), `e2e/accessibility-reflow.spec.ts` (651), `e2e/accessibility-text-spacing.spec.ts` (652), `e2e/accessibility-label-in-name.spec.ts` (656), and `e2e/accessibility-landmarks.spec.ts` (663) iterate over `registry` dynamically and share pure evaluation helpers in `e2e/accessibility-checks.ts` (unit-tested in `scripts/tests/accessibility-checks.test.mjs`).
-  - `playwright.visual-a11y.config.ts` and `e2e/visual/accessibility.visual.ts` (items 653–654, invoked via `pnpm test:visual:a11y`) cover every scene in `playground/visual/scenes/` under `forced-colors: active` and `prefers-reduced-motion: reduce` (with `animations: 'allow'` plus computed animation assertions so CSS itself must stop motion).
-- **Manual device scripts (items 660–661):**
-  - `docs/accessibility/voice-control.md` (Windows Voice Access & macOS Voice Control) and `docs/accessibility/switch-control.md` (iOS Switch Control & Android Switch Access) provide concise ~15-minute test checklists pointing to `docs/accessibility/manual-results.json`, which starts empty with zero fabricated results.
+## Reasons and limits
 
-## Reasoning and boundaries
-
-- **Separate visual config for items 653–654:** Existing `e2e/visual/components.visual.ts` enforces committed baselines and a 5 MB size budget for `light` and `dark`. Keeping `forced-colors` and `reduced-motion` in `playwright.visual-a11y.config.ts` avoids breaking existing visual baselines before the owner authorizes container runs, and allows `animations: 'allow'` specifically for reduced-motion verification.
-- **Evidence generation rather than hand-maintained status flags:** Generating `playground/src/accessibility-evidence.json` from real test files and `manual-results.json` (verified by `scripts/tests/a11y-evidence.test.mjs`) prevents status drift and keeps `"Not checked"` honest.
-- **Second pass after waves 1–2 merge:** All Playwright specs, drag/error scanners, and playground status pages already discover new components automatically from `registry`, `packages/*/src/`, and `playground/visual/scenes/`. On the second pass after waves 1–2 merge into `merge/umstack-250`, add explicit keyboard table entries in `playground/src/accessibility-keyboard.ts` for newly added components, re-run `node scripts/generate-a11y-evidence.mjs`, and verify drag/error scanners against the new packages.
-
-## Verification
-
-- Verified with Vitest (`@umstack/core`, `@umstack/web`, `@umstack/mcp`), Node test suites (`playground/tests/*.test.mjs`, `scripts/tests/*.test.mjs`), full workspace build, full typecheck, Oxlint, Knip (`check:unused`), `pnpm docs:components --check`, `pnpm check:direction`, and `pnpm size`.
-- Intentional break-and-restore checks confirmed that tests fail when core announcer throttling, label-in-name matching, plain error validation, drag-alternative scanning, or heading/landmark auditing is broken.
-- **Not run:** Playwright browser specs (650, 651, 652, 656, 663), container visual specs (653, 654), and real-device voice/switch tests (660, 661) were not executed because browser/visual runs require owner permission and real-device tests require a human tester.
+- A wrong keyboard table is worse than none, so the tables are tied to behavior and not to review.
+- jsdom runs no native keys and does no layout. Browser keys, target sizes, zoom and spacing stay "Not checked" until a Playwright report is recorded with `node scripts/generate-a11y-evidence.mjs --browser-report <json>`.
+- The keyboard proofs use the Web Components examples. The adapters share the same core code for most keys and have their own contract tests.
+- A new component needs a table, and a proof when it handles keys. Until then its page says "Not checked" and the tests name what is missing.

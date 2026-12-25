@@ -1,6 +1,19 @@
 ---
 "@umstack/core": minor
+"@umstack/web": minor
+"@umstack/react": minor
+"@umstack/vue": minor
+"@umstack/svelte": minor
+"@umstack/solid": minor
+"@umstack/angular": minor
+"@umstack/remix": minor
 "@umstack/mcp": patch
 ---
 
-Add polite announcement rate-limiting to `Announcer` (`minInterval`, `assertiveMinInterval`, `clear`, and `{ immediate }`), export WCAG 2.5.3 label-in-name helpers (`normalizeAccessibleText`, `checkLabelInName`, `labelInNameMatches`), export plain-language error helpers (`formatErrorMessage`, `checkErrorMessage`), replace the bare `"Invalid selection."` fallback in `CheckboxGroupState` with an actionable error message, and update the bundled accessibility guide.
+Screen readers now get at most one live message a second from components whose text changes quickly: Autocomplete, MultiAutocomplete, CommandPalette, TransferList, TreeSelect, PhoneField, MoneyField, Carousel and ChatMessageList. The last message is always spoken, and failures do not wait.
+
+`Announcer`, `useAnnouncer` and `injectAnnouncer` accept `minInterval` and `assertiveMinInterval`, and `announce` accepts `{ immediate: true }`. `Announcer` also has `clear()`.
+
+Built-in error texts now say how to fix the problem, for example "This date is unavailable. Choose another date." Change your tests if they compare the old English texts.
+
+Core exports helpers for checking your own texts: `checkLabelInName`, `labelInNameMatches`, `normalizeAccessibleText`, `checkErrorMessage` and `formatErrorMessage`.

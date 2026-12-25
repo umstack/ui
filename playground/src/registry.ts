@@ -2050,7 +2050,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'useHotkey / injectHotkey', type: '(hotkey, listener, options?) => void', default: 'bindHotkey', description: 'Bind keyboard shortcuts like mod+k with non-Latin physical-key fallback.' },
       { name: 'useInteractOutside / injectInteractOutside', type: '(targets, listener, { disabled? }) => void', default: 'observeInteractOutside', description: 'Detect completed pointer presses outside target elements without firing on scroll.' },
       { name: 'useElementSize / injectElementSize', type: '(target) => { width, height }', default: 'observeElementSize (0x0)', description: 'Observe an element border-box size with ResizeObserver.' },
-      { name: 'useAnnouncer / injectAnnouncer', type: '() => { announce(message, politeness?) }', default: 'Announcer (polite)', description: 'Announce screen-reader status messages, relocating into open modal dialogs.' },
+      { name: 'useAnnouncer / injectAnnouncer', type: '({ minInterval, assertiveMinInterval }?) => { announce(message, politeness?, { immediate }?) }', default: 'Announcer (polite)', description: 'Announce screen-reader status messages, relocating into open modal dialogs.' },
       { name: 'useMediaQuery / useReducedMotion', type: '(query, fallback?) => boolean', default: 'createMediaQuery', description: 'Track CSS media queries and prefers-reduced-motion safely during SSR.' },
     ],
     example: `import {

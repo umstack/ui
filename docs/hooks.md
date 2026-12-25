@@ -680,6 +680,8 @@ export class MeasuredCard {
 
 Wraps `Announcer` to announce `'polite'` (default, `role="status"`) or `'assertive'` (`role="alert"`) messages to screen readers. When focus is inside an open modal `<dialog>`, `Announcer` moves its live region into that dialog so it is not made inert. Live regions are removed on unmount.
 
+Pass `{ minInterval: 1000 }` when messages can follow each other quickly, such as result counts while a person types. At most one message a second is then spoken, and the last one is never lost. `announce(message, politeness, { immediate: true })` skips the wait. `assertiveMinInterval` does the same for `'assertive'` messages. The options are read once.
+
 #### Web Components and vanilla JavaScript
 
 ```ts
@@ -699,11 +701,18 @@ export function bindSaveAnnouncement(button: HTMLButtonElement) {
 #### React
 
 ```tsx
+import { useEffect } from 'react'
 import { useAnnouncer } from '@umstack/react'
 
 export function SaveAction() {
   const { announce } = useAnnouncer()
   return <button type="button" onClick={() => announce('Saved')}>Save</button>
+}
+
+export function ResultCount({ count }: { count: number }) {
+  const { announce } = useAnnouncer({ minInterval: 1000 })
+  useEffect(() => { announce(`${count} results`) }, [announce, count])
+  return null
 }
 ```
 
