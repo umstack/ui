@@ -6,6 +6,7 @@ import umstackNuxtModule, {
   umstackNuxtComponents,
   umstackNuxtComposables,
   type NuxtComponentRegistration,
+  type NuxtImportPreset,
   type NuxtImportRegistration,
   type NuxtLike,
   type UmstackNuxtOptions,
@@ -32,7 +33,11 @@ function createFakeNuxt(umstack?: UmstackNuxtOptions) {
       for (const callback of hooks.get('components:extend') ?? []) callback(list)
       return list
     },
-    runImportsExtend(initial: NuxtImportRegistration[] = []) {
+    /** Runs the hooks in Nuxt's order. `later` stands for presets other modules add after ours. */
+    runImportsExtend(initial: NuxtImportRegistration[] = [], presets: NuxtImportPreset[] = [], later: NuxtImportPreset[] = []) {
+      const sources = [...presets]
+      for (const callback of hooks.get('imports:sources') ?? []) callback(sources)
+      sources.push(...later)
       const list = [...initial]
       for (const callback of hooks.get('imports:extend') ?? []) callback(list)
       return list
@@ -68,6 +73,8 @@ describe('@umstack/vue/nuxt Nuxt 4 auto-import module (Item 709)', () => {
     expect(exportedComponentNames.length).toBeGreaterThan(50)
     const missing = exportedComponentNames.filter(name => !manifestNames.has(name))
     expect(missing).toEqual([])
+    // Nothing else may be registered: a constant or class would become a broken component tag.
+    expect([...manifestNames].filter(name => !exportedComponentNames.includes(name))).toEqual([])
   })
 
   it('registers components with tree-shakeable subpaths, kebab names, CSS, transpile, and composables', () => {
@@ -112,6 +119,23 @@ describe('@umstack/vue/nuxt Nuxt 4 auto-import module (Item 709)', () => {
       from: '@umstack/vue/toast',
     })
     expect(umstackNuxtComposables.length).toBeGreaterThanOrEqual(8)
+  })
+
+  it('keeps the composables that Nuxt itself auto-imports and adds ours under a prefixed name', () => {
+    const harness = createFakeNuxt()
+    umstackNuxtModule(undefined, harness.nuxt)
+
+    const imports = harness.runImportsExtend([], [{ imports: ['useAnnouncer', 'useState'] }], [
+      { imports: [{ name: 'copy', as: 'useCopy' }, { imports: ['useHotkey'] }] },
+    ])
+    const names = imports.map(item => item.as)
+    expect(names).not.toContain('useAnnouncer')
+    expect(names).not.toContain('useCopy')
+    expect(names).not.toContain('useHotkey')
+    expect(imports).toContainEqual({ name: 'useAnnouncer', as: 'useUmAnnouncer', from: '@umstack/vue/hooks' })
+    expect(names).toContain('useUmCopy')
+    expect(names).toContain('useUmHotkey')
+    expect(names).toContain('useDisclosure')
   })
 
   it('supports empty or custom prefix, include/exclude filters, and disabling CSS or composables', () => {

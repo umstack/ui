@@ -64,6 +64,11 @@ export interface NuxtImportRegistration {
   from: string
 }
 
+/** The part of an unimport preset that names what Nuxt itself auto-imports. */
+export interface NuxtImportPreset {
+  imports?: readonly (string | { name?: string, as?: string } | NuxtImportPreset)[]
+}
+
 export interface NuxtLike {
   options: {
     css?: string[]
@@ -113,6 +118,16 @@ export function resolveUmstackNuxtOptions(
     include: merged.include ? [...merged.include] : undefined,
     exclude: merged.exclude ? [...merged.exclude] : [],
   }
+}
+
+/** Every name that Nuxt's own presets already auto-import. */
+function presetNames(presets: readonly NuxtImportPreset[]): string[] {
+  return presets.flatMap(preset => (preset.imports ?? []).flatMap((item) => {
+    if (typeof item === 'string') return [item]
+    if ('imports' in item) return presetNames([item])
+    const { as, name } = item as { name?: string, as?: string }
+    return as ?? name ?? []
+  }))
 }
 
 function pushUnique<T>(list: T[], item: T): void {
@@ -165,16 +180,20 @@ const umstackNuxtModuleImpl = (inlineOptions: UmstackNuxtOptions | undefined, nu
   })
 
   if (resolved.composables) {
+    // Keep the list itself: other modules may still add presets after this hook runs.
+    let presets: readonly NuxtImportPreset[] = []
+    nuxt.hook('imports:sources', (sources: NuxtImportPreset[]) => { presets = sources })
     nuxt.hook('imports:extend', (imports: NuxtImportRegistration[]) => {
       const existing = new Set(imports.map(item => item.as || item.name))
+      const builtIn = new Set(presetNames(presets))
       for (const entry of umstackNuxtComposables) {
-        if (existing.has(entry.name)) continue
-        existing.add(entry.name)
-        imports.push({
-          name: entry.name,
-          as: entry.name,
-          from: `@umstack/vue/${entry.subpath}`,
-        })
+        // Nuxt has a `useAnnouncer` of its own. Replacing it would change the behavior of the application.
+        const as = builtIn.has(entry.name)
+          ? entry.name.replace(/^use/, `use${resolved.prefix || 'Um'}`)
+          : entry.name
+        if (existing.has(as)) continue
+        existing.add(as)
+        imports.push({ name: entry.name, as, from: `@umstack/vue/${entry.subpath}` })
       }
     })
   }

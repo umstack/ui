@@ -44,7 +44,7 @@ function onSubmit() {
               required
             />
             <UmSelect
-              v-model="department"
+              v-model:value="department"
               name="department"
               label="Department"
               :options="departments"

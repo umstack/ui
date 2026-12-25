@@ -109,8 +109,8 @@ export function mountVueNuxtDemo(container: HTMLElement): () => void {
                   required: true,
                 }),
                 h(Select, {
-                  modelValue: department.value,
-                  'onUpdate:modelValue': (v: string | undefined) => { department.value = v ?? '' },
+                  value: department.value,
+                  'onUpdate:value': (v: string | undefined) => { department.value = v ?? '' },
                   name: 'nuxtDepartment',
                   label: uk ? 'Кафедра' : 'Department',
                   options: departments,
