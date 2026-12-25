@@ -120,7 +120,7 @@
   .app-frame-main {
     grid-area: main;
     min-inline-size: 0;
-    padding: var(--app-frame-main-padding, 1.25rem);
+    padding: 1.25rem;
     outline: none;
     scroll-margin-block-start: var(--app-frame-header-height, 3.5rem);
   }

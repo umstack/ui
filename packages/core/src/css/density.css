@@ -2021,7 +2021,7 @@
       gap: calc(0.5rem * var(--um-density-scale));
     }
     &.app-frame-main {
-      padding: var(--app-frame-main-padding, 1.25rem) var(--app-frame-main-padding, 1.25rem);
+      padding: calc(1.25rem * var(--um-density-space-y)) calc(1.25rem * var(--um-density-space-x));
     }
     @media not all and (max-width: 768px) {
       .app-frame[data-sidebar-collapsed="true"] &.app-frame-sidebar {
