@@ -2,14 +2,15 @@
  * A small description of elements that is written as HTML on the server and applied to live elements in the
  * browser. Controllers that own the inside of an element use it, so every adapter shows the same markup.
  */
-export interface ViewNode {
-  tag: string
+export class ViewNode {
   /** Identity among its siblings. A node with the same key keeps its element, and with it focus and scroll. */
   key: string | undefined
-  attrs: Record<string, string>
-  children: (ViewNode | string)[]
+  readonly attrs: Record<string, string> = {}
+  readonly children: (ViewNode | string)[] = []
   /** The chosen option of a `select`. */
   value: string | undefined
+
+  constructor(readonly tag: string) {}
 }
 
 export type ViewChild = ViewNode | string | false | null | undefined
@@ -19,7 +20,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 
 /** `true` writes an empty attribute; `false`, `null` and `undefined` leave it out. Text next to text is joined. */
 export function h(tag: string, attrs: Record<string, AttributeValue> = {}, ...children: (ViewChild | readonly ViewChild[])[]): ViewNode {
-  const node: ViewNode = { tag, key: undefined, attrs: {}, children: [], value: undefined }
+  const node = new ViewNode(tag)
   for (const name in attrs) {
     const value = attrs[name]
     if (value === undefined || value === null || value === false) continue
@@ -29,9 +30,12 @@ export function h(tag: string, attrs: Record<string, AttributeValue> = {}, ...ch
   }
   const add = (child: ViewChild) => {
     if (child === undefined || child === null || child === false || child === '') return
+    if (child instanceof ViewNode) { node.children.push(child); return }
+    // The owner's data can be JSON of any shape. Only a node made here is markup, and everything else is text.
+    const text = String(child)
     const last = node.children.length - 1
-    if (typeof child === 'string' && typeof node.children[last] === 'string') node.children[last] += child
-    else node.children.push(child)
+    if (typeof node.children[last] === 'string') node.children[last] += text
+    else node.children.push(text)
   }
   for (const child of children) {
     if (Array.isArray(child)) for (const inner of child as readonly ViewChild[]) add(inner)

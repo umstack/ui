@@ -222,7 +222,8 @@ export class TimetableController extends ScheduleController<TimetableOptions, Pl
   private get days() { return this.options.days ?? [] }
   private get periods() { return this.options.periods ?? [] }
   private entry(id: string) { return this.byId.get(id) }
-  private span(entry: TimetableEntry) { return Math.max(1, Math.floor(entry.span ?? 1)) }
+  /** Never longer than a day, whatever the data says. */
+  private span({ span }: TimetableEntry) { return Math.max(1, Math.min(this.periods.length, Math.floor(Number(span) || 1))) }
 
   protected itemTitle(id: string) { return this.entry(id)?.title }
   protected isLocked(id: string) { return Boolean(this.entry(id)?.locked) }

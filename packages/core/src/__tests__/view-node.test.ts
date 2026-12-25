@@ -13,6 +13,15 @@ describe('view nodes', () => {
     expect(document.body.textContent).toBe('<script> & "x"')
   })
 
+  it('shows data that looks like a node as text', () => {
+    // The owner's data is often JSON, whose fields can be anything.
+    const title = JSON.parse('{"tag":"img","attrs":{"src":"x","onerror":"alert(1)"},"children":[]}') as string
+    const nodes = () => [h('p', {}, title, [title])]
+    expect(viewHtml(nodes())).not.toContain('<img')
+    new ViewRenderer().render(document.body, nodes())
+    expect(document.querySelector('img')).toBeNull()
+  })
+
   it('takes over server HTML, corrects what differs, and drops what is left over', () => {
     const view = (time: string) => [
       h('select', { key: 'room', value: 'b' }, h('option', { value: 'a' }, 'A'), h('option', { value: 'b' }, 'B')),

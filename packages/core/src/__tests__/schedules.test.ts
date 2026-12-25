@@ -297,6 +297,14 @@ describe('schedule controllers', () => {
       expect(view.all('[role="menuitem"]').map(node => node.dataset.action)).toEqual(['prev-period', 'next-day'])
     })
 
+    it.each([1e6, Infinity, NaN, -2])('draws a lesson with a span of %s', span => {
+      const set = vi.spyOn(Map.prototype, 'set')
+      const view = timetable({ entries: [{ id: 'e1', day: 'mon', period: 'p2', title: 'Практикум', room: '1', span }] })
+      expect(set.mock.calls.length).toBeLessThan(1000)
+      set.mockRestore()
+      expect(view.all('.timetable-continued')).toHaveLength(span > 1 ? 1 : 0)
+    })
+
     it('lets groups share a lesson and lets weeks share a room', () => {
       const lesson = { day: 'mon', period: 'p1', room: '101' }
       const view = timetable({ entries: [
