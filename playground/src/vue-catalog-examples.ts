@@ -651,7 +651,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'watermark') {
         return h(Watermark, { text: ['CONFIDENTIAL', 'olena@umstack.edu'], opacity: 0.18 }, () =>
           h('div', { style: 'padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)' }, [
-            h('p', { style: 'margin:0' }, 'Internal exam draft protected with a non-interactive watermark layer.'),
+            h('p', { style: 'margin:0' }, 'Internal exam draft. The watermark is a reminder, not copy protection.'),
           ]))
       }
 

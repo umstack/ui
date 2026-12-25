@@ -140,7 +140,7 @@ function RemixSmallDisplayApp(handle: Handle<{ kind: SmallDisplayDemoKind }>) {
         return (
           <Watermark text={['CONFIDENTIAL', 'olena@umstack.edu']} opacity={0.18}>
             <div style="padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-medium)">
-              <p style="margin:0">Internal exam draft protected with a non-interactive watermark layer.</p>
+              <p style="margin:0">Internal exam draft. The watermark is a reminder, not copy protection.</p>
             </div>
           </Watermark>
         )

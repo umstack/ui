@@ -3,11 +3,14 @@ import { getLocale } from './i18n'
 import { section, showcase } from './showcase'
 import {
   availableReactionOptions,
+  availableReactionOptionsUk,
   fixedRelativeTargets,
   sampleReactions,
+  sampleReactionsUk,
   sampleSettingsItems,
   sampleSettingsItemsUk,
   ukErrorLabels,
+  ukReactionLabels,
 } from './small-display-example-data'
 import type { SmallDisplayDemoKind } from './remix-small-display'
 
@@ -66,15 +69,8 @@ export function countdownPreview(c: HTMLElement) {
   const cards = c.querySelector<UmCountdown>('#cd-cards')!
   cards.target = targets.deadlineSoon
   if (uk) {
-    const rules = new Intl.PluralRules('uk')
-    const pick = (forms: Record<string, string>) => (n: number) => forms[rules.select(n)] ?? forms.other!
-    cards.labels = {
-      days: pick({ one: 'день', few: 'дні', many: 'днів', other: 'днів' }),
-      hours: pick({ one: 'година', few: 'години', many: 'годин', other: 'годин' }),
-      minutes: pick({ one: 'хвилина', few: 'хвилини', many: 'хвилин', other: 'хвилин' }),
-      seconds: pick({ one: 'секунда', few: 'секунди', many: 'секунд', other: 'секунд' }),
-      completed: 'Час вичерпано',
-    }
+    // The unit words and their plural forms come from the browser.
+    cards.labels = { ariaLabel: 'До здачі роботи', completed: 'Час вичерпано' }
   }
   c.querySelector<UmCountdown>('#cd-default')!.target = targets.deadlineSoon
   c.querySelector<UmCountdown>('#cd-urgent')!.target = targets.deadlineUrgent
@@ -120,9 +116,9 @@ export function statusDotPreview(c: HTMLElement) {
       <div style="display:flex;flex-wrap:wrap;gap:1.25rem;align-items:center">
         <um-status-dot status="online" label="${uk ? 'У мережі' : 'Online'}" pulse></um-status-dot>
         <um-status-dot status="success" label="${uk ? 'Синхронізовано' : 'Synced'}"></um-status-dot>
-        <um-status-dot status="away" label="${uk ? 'Відійшов' : 'Away'}"></um-status-dot>
+        <um-status-dot status="away" label="${uk ? 'Немає на місці' : 'Away'}"></um-status-dot>
         <um-status-dot status="warning" label="${uk ? 'Затримка' : 'Degraded'}"></um-status-dot>
-        <um-status-dot status="busy" label="${uk ? 'Зайнятий' : 'Busy'}"></um-status-dot>
+        <um-status-dot status="busy" label="${uk ? 'Зайнято' : 'Busy'}"></um-status-dot>
         <um-status-dot status="danger" label="${uk ? 'Помилка' : 'Error'}"></um-status-dot>
         <um-status-dot status="info" label="${uk ? 'Оновлення' : 'Updating'}"></um-status-dot>
         <um-status-dot status="offline" label="${uk ? 'Не в мережі' : 'Offline'}"></um-status-dot>
@@ -143,11 +139,9 @@ export function reactionBarPreview(c: HTMLElement) {
     section('Remix', '<div id="remix-reaction-bar" style="inline-size:100%"></div>'),
   )
   const main = c.querySelector<UmReactionBar>('#rb-main')!
-  main.defaultReactions = sampleReactions
-  main.availableReactions = availableReactionOptions
-  if (uk) {
-    main.labels = { groupLabel: 'Реакції', addLabel: 'Додати реакцію', pickerLabel: 'Оберіть реакцію' }
-  }
+  main.defaultReactions = uk ? sampleReactionsUk : sampleReactions
+  main.availableReactions = uk ? availableReactionOptionsUk : availableReactionOptions
+  if (uk) main.labels = ukReactionLabels
   const rtl = c.querySelector<UmReactionBar>('#rb-rtl')!
   rtl.defaultReactions = sampleReactions
   rtl.availableReactions = availableReactionOptions
@@ -164,10 +158,10 @@ export function resultPagePreview(c: HTMLElement) {
           description="${uk ? 'Квитанцію надіслано на вашу пошту.' : 'A receipt has been sent to your email.'}">
           <um-button color="primary" size="sm">${uk ? 'До курсів' : 'Open courses'}</um-button>
         </um-result-page>
-        <um-result-page status="waiting" variant="card" size="compact" live
+        <um-result-page id="rp-waiting" status="waiting" variant="card" size="compact" live
           title="${uk ? 'Очікуємо підтвердження' : 'Waiting for approval'}"
           description="${uk ? 'Деканат перевіряє вашу заявку.' : 'The faculty office is reviewing your request.'}">
-          <um-button variant="bordered" size="sm">${uk ? 'Перевірити статус' : 'Check status'}</um-button>
+          <um-button id="rp-check" variant="bordered" size="sm">${uk ? 'Перевірити статус' : 'Check status'}</um-button>
         </um-result-page>
         <um-result-page status="error" variant="card" size="compact"
           title="${uk ? 'Імпорт не вдався' : 'Import failed'}"
@@ -177,6 +171,13 @@ export function resultPagePreview(c: HTMLElement) {
       </div>`),
     section('Remix', '<div id="remix-result-page" style="inline-size:100%"></div>'),
   )
+  const waiting = c.querySelector('#rp-waiting')!
+  // The page is a live region here, so the new result is read out.
+  c.querySelector('#rp-check')!.addEventListener('click', () => {
+    waiting.setAttribute('status', 'success')
+    waiting.setAttribute('title', uk ? 'Заявку підтверджено' : 'Request approved')
+    waiting.setAttribute('description', uk ? 'Можна обирати курси.' : 'You can choose your courses now.')
+  })
   return mountRemixSection(c, 'remix-result-page', 'result-page')
 }
 
@@ -188,7 +189,7 @@ export function errorPagePreview(c: HTMLElement) {
         <um-error-page id="ep-403" code="403" variant="card" size="compact"><um-button size="sm" variant="bordered">${uk ? 'Запросити доступ' : 'Request access'}</um-button></um-error-page>
         <um-error-page id="ep-404" code="404" variant="card" size="compact"><um-button size="sm" color="primary">${uk ? 'На головну' : 'Go home'}</um-button></um-error-page>
         <um-error-page id="ep-500" code="500" variant="card" size="compact" reference-id="INC-8421"><um-button size="sm" variant="flat">${uk ? 'Повторити' : 'Retry'}</um-button></um-error-page>
-        <um-error-page id="ep-offline" code="offline" variant="card" size="compact"><um-button size="sm" color="warning" variant="flat">${uk ? 'Перевірити мережу' : 'Reconnect'}</um-button></um-error-page>
+        <um-error-page id="ep-offline" code="offline" variant="card" size="compact"><um-button size="sm" color="warning" variant="flat">${uk ? 'Спробувати ще раз' : 'Try again'}</um-button></um-error-page>
       </div>`),
     section('Remix', '<div id="remix-error-page" style="inline-size:100%"></div>'),
   )
@@ -234,7 +235,7 @@ export function watermarkPreview(c: HTMLElement) {
         <um-watermark id="wm-doc" opacity="0.16" protect>
           <div style="padding:1.5rem;border:1px solid var(--um-divider);border-radius:var(--um-radius-large);background:var(--um-content1)">
             <h4 style="margin:0 0 0.5rem">${uk ? 'Екзаменаційний варіант №4' : 'Exam Draft #4'}</h4>
-            <p style="margin:0;color:var(--um-default-600)">${uk ? 'Поверх тексту накладено неінтерактивний водяний знак. Кнопки та виділення працюють як зазвичай.' : 'Non-interactive watermark over text. Selection and buttons underneath remain fully usable.'}</p>
+            <p style="margin:0;color:var(--um-default-600)">${uk ? 'Поверх тексту накладено неінтерактивний водяний знак. Кнопки та виділення працюють як зазвичай. Це нагадування, а не захист від копіювання.' : 'Non-interactive watermark over text. Selection and buttons underneath remain fully usable. It is a reminder, not copy protection.'}</p>
           </div>
         </um-watermark>
         <um-watermark id="wm-img" opacity="0.22">

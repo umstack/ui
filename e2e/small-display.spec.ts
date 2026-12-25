@@ -53,6 +53,11 @@ test.describe('Small display components (browser layout, focus, and pointer chec
     await expect(overlay).toBeVisible()
     await expect(overlay).toHaveCSS('pointer-events', 'none')
     await expect(overlay).toHaveAttribute('aria-hidden', 'true')
+    const text = preview.mount.locator('.watermark-content h4').first()
+    expect(await text.evaluate(element => {
+      const box = element.getBoundingClientRect()
+      return element.contains(document.elementFromPoint(box.left + 5, box.top + box.height / 2))
+    })).toBe(true)
   })
 
   test('CountUp renders final value without animating under reduced motion', async ({ page }) => {

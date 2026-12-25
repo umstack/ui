@@ -1,7 +1,8 @@
-import type { ReactionItem, ReactionOption, SettingsListItem } from '@umstack/core'
+import { formatPlural } from '@umstack/core'
+import type { ReactionBarLabels, ReactionItem, ReactionOption, SettingsListItem } from '@umstack/core'
 
 export const sampleReactions: ReactionItem[] = [
-  { id: 'thumbs-up', emoji: '👍', label: 'Thumbs up', count: 14, reacted: true },
+  { id: 'thumbs-up', emoji: '👍', label: 'Thumbs up', count: 14, reacted: true, names: ['Olena', 'Marko'] },
   { id: 'heart', emoji: '❤️', label: 'Heart', count: 6, reacted: false },
   { id: 'rocket', emoji: '🚀', label: 'Rocket', count: 3, reacted: false },
 ]
@@ -13,6 +14,31 @@ export const availableReactionOptions: ReactionOption[] = [
   { id: 'party', emoji: '🎉', label: 'Celebrate' },
   { id: 'eyes', emoji: '👀', label: 'Looking' },
 ]
+
+const reactionNamesUk: Record<string, string> = {
+  'thumbs-up': 'Подобається', heart: 'Серце', rocket: 'Ракета', party: 'Свято', eyes: 'Дивлюся',
+}
+const translateReaction = <Item extends ReactionOption>(item: Item): Item => ({ ...item, label: reactionNamesUk[item.id] ?? item.label })
+export const sampleReactionsUk: ReactionItem[] = sampleReactions
+  .map(translateReaction)
+  .map(item => item.names ? { ...item, names: ['Олена', 'Марко'] } : item)
+export const availableReactionOptionsUk: ReactionOption[] = availableReactionOptions.map(translateReaction)
+
+const reactionCountUk = ({ label, count }: ReactionItem) =>
+  `${label}, ${formatPlural(count, { one: 'реакція', few: 'реакції', many: 'реакцій', other: 'реакції' }, { locale: 'uk' })}`
+export const ukReactionLabels: ReactionBarLabels = {
+  groupLabel: 'Реакції',
+  addLabel: 'Додати реакцію',
+  pickerLabel: 'Оберіть реакцію',
+  itemLabel: reactionCountUk,
+  addedAnnouncement: item => `Додано: ${reactionCountUk(item)}`,
+  removedAnnouncement: item => `Прибрано: ${reactionCountUk(item)}`,
+  reactedBy: (names, more, reacted) => new Intl.ListFormat('uk').format([
+    ...(reacted ? ['Ви'] : []),
+    ...names,
+    ...(more > 0 ? [`ще ${formatPlural(more, { one: 'людина', few: 'людини', many: 'людей', other: 'людини' }, { locale: 'uk' })}`] : []),
+  ]),
+}
 
 export const sampleSettingsItems: SettingsListItem[] = [
   {
