@@ -102,6 +102,14 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/count-up.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/countdown.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/date-input.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -191,6 +199,11 @@
       "browser": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/meter.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the measured percentage."
+    },
     "packages/angular/src/money-field.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -260,6 +273,18 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/reaction-bar.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/relative-time.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/result-page.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/scroll-shadow.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -269,6 +294,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/select.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/settings-list.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -313,6 +342,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
     },
     "packages/angular/src/stat.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/status-dot.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -395,6 +428,11 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/watermark.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the text, size and angle of the watermark."
+    },
     "packages/react/src/autocomplete.tsx": {
       "server": 2,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
@@ -430,6 +468,10 @@
     "packages/react/src/masonry.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/meter.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the measured percentage."
     },
     "packages/react/src/multi-autocomplete.tsx": {
       "server": 3,
@@ -487,6 +529,10 @@
       "server": 1,
       "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/react/src/watermark.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the text, size and angle of the watermark."
+    },
     "packages/remix/src/autocomplete.tsx": {
       "server": 3,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
@@ -522,6 +568,10 @@
     "packages/remix/src/masonry.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/meter.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the measured percentage."
     },
     "packages/remix/src/overflow-list.tsx": {
       "server": 1,
@@ -579,6 +629,10 @@
       "server": 1,
       "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/remix/src/watermark.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the text, size and angle of the watermark."
+    },
     "packages/solid/src/autocomplete.tsx": {
       "server": 3,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
@@ -614,6 +668,10 @@
     "packages/solid/src/masonry.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/meter.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the measured percentage."
     },
     "packages/solid/src/overflow-list.tsx": {
       "server": 2,
@@ -667,6 +725,10 @@
       "server": 1,
       "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/solid/src/watermark.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the text, size and angle of the watermark."
+    },
     "packages/svelte/src/AspectRatio.svelte": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -706,6 +768,10 @@
     "packages/svelte/src/Masonry.svelte": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Meter.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the measured percentage."
     },
     "packages/svelte/src/MultiAutocomplete.svelte": {
       "server": 3,
@@ -771,6 +837,10 @@
       "server": 1,
       "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/svelte/src/Watermark.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the text, size and angle of the watermark."
+    },
     "packages/svelte/src/date-picker.svelte": {
       "server": 2,
       "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
@@ -814,6 +884,10 @@
     "packages/vue/src/Masonry.vue": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Meter.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the measured percentage."
     },
     "packages/vue/src/MultiAutocomplete.vue": {
       "server": 3,
@@ -882,6 +956,10 @@
     "packages/vue/src/TreeView.vue": {
       "server": 1,
       "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/vue/src/Watermark.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the text, size and angle of the watermark."
     },
     "packages/vue/src/date-picker.vue": {
       "server": 2,

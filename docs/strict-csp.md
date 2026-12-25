@@ -16,6 +16,8 @@ yet, so test your own pages with `Content-Security-Policy-Report-Only` first.
 It does not block `element.style.color = …`, `element.style.setProperty(…)`, `element.style.cssText = …`, or
 `adoptedStyleSheets`.
 
+`Watermark` draws its text as a `data:` image, so it needs `img-src data:`. Without it the watermark is not visible.
+
 ## What works today
 
 | Package | Rendered in the browser | Rendered on the server |

@@ -43,7 +43,6 @@ export function Watermark(handle: Handle<WatermarkProps>) {
     const { id, fullPage, protect, children, class: className, mix } = handle.props
     const tile = buildWatermarkTile(handle.props)
     styles = tile.styleVars
-    const styleStr = Object.entries(tile.styleVars).map(([k, v]) => `${k}: ${v}`).join('; ')
     handle.queueTask(() => syncProtection(Boolean(protect && !tile.isEmpty && hostEl)))
 
     return (
@@ -58,7 +57,7 @@ export function Watermark(handle: Handle<WatermarkProps>) {
           <div
             class="watermark-overlay"
             aria-hidden="true"
-            style={styleStr}
+            style={styles}
             mix={[bindOverlay]}
           />
         )}

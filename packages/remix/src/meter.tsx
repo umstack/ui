@@ -43,7 +43,7 @@ export function Meter(handle: Handle<MeterProps>) {
           </div>
         )}
         <div class="meter-track" aria-hidden="true">
-          <div class="meter-fill" style={`--meter-value: ${view.percent}%`} />
+          <div class="meter-fill" style={{ '--meter-value': `${view.percent}%` }} />
         </div>
       </div>
     )
