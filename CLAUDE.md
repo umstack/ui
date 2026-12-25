@@ -31,6 +31,7 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 
 ```sh
 pnpm build                    # Build all packages + scripts/check-package-exports.mjs
+pnpm size                     # Check built component sizes; pnpm size:update rebuilds and records them
 pnpm typecheck                # Build @umstack/core first, then typecheck all packages
 pnpm test                     # Run test scripts across all 12 workspace packages
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
@@ -43,7 +44,7 @@ pnpm dev                      # Start playground dev server (port 3000)
 - Build `@umstack/core` first before running targeted adapter typechecks or builds (`vite build && tsgo -p tsconfig.build.json --emitDeclarationOnly && cp src/css/*.css dist/`).
 - Build `@umstack/angular` before running `@umstack/angular` tests (they exercise `dist/`).
 - Avoid concurrent `pnpm build` / `@umstack/core` builds in a shared checkout (`packages/core/dist/` collisions). In a symlinked-`node_modules` worktree, do not run `pnpm`; call `node_modules/.bin/<tool>` directly.
-- Run `pnpm test:e2e` or browser automation **only when explicitly requested**.
+- Run `pnpm test:e2e`, `pnpm test:visual` ([docs/visual-tests.md](docs/visual-tests.md)) or browser automation **only when explicitly requested**.
 
 ## Key Gotchas
 
@@ -60,5 +61,5 @@ pnpm dev                      # Start playground dev server (port 3000)
 - A change that breaks existing application code adds a [CLI migration](packages/cli/AGENTS.md#adding-a-migration-for-a-breaking-change) in the same change.
 - Bug and regression fixes are **test-first** (failing test before the change, passing after) and open their report with a short **root-cause** paragraph (`file:line`, mechanism, and confirmation level).
 - **Release notes:** a change that users of a public package notice gets a note (`pnpm changeset`; `pnpm changeset --empty` when a shipped file changed with no visible effect). While `0.x`, breaking changes are `minor`. `pnpm version:packages` is a release step only. See [.changeset/README.md](.changeset/README.md) and [docs/publishing.md](docs/publishing.md#cut-a-release).
-- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm typecheck`, `pnpm test`, and Playwright E2E. **CD** (`.github/workflows/publish.yml`) stages `@umstack/*` packages on npm on `v*` tags; a maintainer approves them before users can install them.
+- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `scripts/tests`, `pnpm docs:components --check`, `pnpm build`, `pnpm size`, `pnpm typecheck`, `pnpm test`, and Playwright E2E. **CD** (`.github/workflows/publish.yml`) stages `@umstack/*` packages on npm on `v*` tags; a maintainer approves them before users can install them.
 - Follow [AGENTS.md](AGENTS.md) for English replies, findings-before-dialog, Neon default agents, zsh quoting/arrays, secret and `~/.t3` boundaries, scoped dirty-tree commits, Conventional Commits (`type(scope): summary`), decision records in `docs/decisions/`, and omitting `Co-Authored-By` trailers.

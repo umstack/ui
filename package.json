@@ -16,9 +16,12 @@
     "rehearse:publish": "node scripts/rehearse-publish.mjs",
     "tokens:figma": "node scripts/export-figma-tokens.mjs",
     "version:packages": "node scripts/version-packages.mjs",
+    "size": "node scripts/bench/bundle-size.mjs",
+    "size:update": "pnpm build && node scripts/bench/bundle-size.mjs --update",
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:visual": "node scripts/visual-tests.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
