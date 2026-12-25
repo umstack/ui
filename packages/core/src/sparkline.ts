@@ -1,7 +1,7 @@
 import { clamp, isValue, numberFormats, resolveLabels, round, singleColor } from './chart.js'
 import type { ChartColor, ChartMark, ChartOptions, ChartTable, ChartValue } from './chart.js'
 
-export interface SparklineOptions extends Pick<ChartOptions, 'locale' | 'formatValue' | 'labels'> {
+export interface SparklineOptions extends Pick<ChartOptions, 'locale' | 'formatValue' | 'labels' | 'i18n'> {
   /** Accessible name. It is not visible, so show it in the table header or card around the sparkline. */
   label: string
   /** Values in order. `null`, `undefined`, and non-finite numbers are gaps. */
