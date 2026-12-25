@@ -23,6 +23,7 @@ import type {
   FileViewerRenderer,
   FileViewerSource,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource }
 
@@ -109,6 +110,7 @@ export class UmFileViewer {
 
   protected readonly cls = cls
   protected readonly downloadIcon = fileViewerDownloadIcon
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private controller: FileViewerController | undefined
@@ -125,6 +127,7 @@ export class UmFileViewer {
       maxTextSize: this.maxTextSize(),
       renderers: this.renderers(),
       fetchFile: this.fetchFile(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the controller starts with the first render.
     this.controller ??= new FileViewerController(options)

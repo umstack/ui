@@ -8,6 +8,7 @@ import {
   computed,
 } from '@angular/core'
 import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-chip',
@@ -37,7 +38,7 @@ import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
         <button
           type="button"
           class="chip-close"
-          aria-label="Close"
+          [attr.aria-label]="i18n().t('chip.close', 'Close')"
           [disabled]="disabled()"
           (click)="close.emit()"
         >
@@ -51,6 +52,7 @@ import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
 })
 export class UmChip {
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
 
   readonly variant = input<ChipVariant | undefined>(undefined)
   readonly color = input<SemanticColor | undefined>(undefined)

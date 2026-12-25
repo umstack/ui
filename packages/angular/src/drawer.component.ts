@@ -9,6 +9,7 @@ import {
 import type { ElementRef, OutputRef } from '@angular/core'
 import type { DrawerSize, DrawerPlacement } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-drw',
@@ -18,6 +19,7 @@ import { bindDialog } from './dialog-binding.js'
     <dialog
       #dialogEl
       class="drawer"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.data-placement]="placement()"
       [attr.data-size]="size()"
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
@@ -26,7 +28,7 @@ import { bindDialog } from './dialog-binding.js'
         <button
           type="button"
           class="drawer-close"
-          aria-label="Close"
+          [attr.aria-label]="i18n().t('dialog.close', 'Close')"
           data-dialog-close
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -51,6 +53,7 @@ export class UmDrawer {
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
+  protected readonly i18n = injectI18n()
 
   constructor() {
     bindDialog(this.dialogEl, this.open, () => ({

@@ -21,6 +21,7 @@ import type {
 } from '@umstack/core'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
+import { injectI18n } from './i18n.js'
 
 let nextId = 0
 @Component({
@@ -38,7 +39,7 @@ let nextId = 0
         [disabled]="p.disabled || !p.text || state() === 'pending'"
         [attr.aria-busy]="state() === 'pending' || undefined"
         [attr.aria-label]="
-          p.iconOnly ? feedback || p.label || 'Copy' : undefined
+          p.iconOnly ? feedback || p.label || i18n().t('copyButton.copy', 'Copy') : undefined
         "
         [attr.aria-describedby]="id"
         [attr.data-state]="state()"
@@ -85,7 +86,7 @@ let nextId = 0
         ></span>
         @if (!p.iconOnly) {
           <span class="copy-button-label">{{
-            feedback || p.label || 'Copy'
+            feedback || p.label || i18n().t('copyButton.copy', 'Copy')
           }}</span>
         }</button
       ><span
@@ -117,6 +118,7 @@ export class UmCopyButton {
   readonly class = input<string | undefined>(undefined)
   readonly id = `um-copy-button-${++nextId}`
   readonly cls = cls
+  protected readonly i18n = injectI18n()
   get p() {
     return {
       text: this.text(),
@@ -142,12 +144,13 @@ export class UmCopyButton {
   controller: CopyController | undefined
   get feedback() {
     const p = this.p
+    const i18n = this.i18n()
     return this.state() === 'pending'
-      ? (p.pendingLabel ?? 'Copying…')
+      ? (p.pendingLabel ?? i18n.t('copyButton.copying', 'Copying…'))
       : this.state() === 'copied'
-        ? (p.copiedLabel ?? 'Copied')
+        ? (p.copiedLabel ?? i18n.t('copyButton.copied', 'Copied'))
         : this.state() === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? i18n.t('copyButton.error', 'Copy failed'))
           : ''
   }
   constructor() {
@@ -163,6 +166,7 @@ export class UmCopyButton {
       text: () => this.text(),
       disabled: () => !!this.disabled(),
       resetDelay: () => this.resetDelay() ?? 2000,
+      i18n: () => this.i18n(),
       onStateChange: (value) => this.state.set(value),
       onCopy: (text) => this.copied.emit(text),
       onCopyError: (error, text) => this.copyError.emit({ error, text }),

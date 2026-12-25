@@ -5,6 +5,7 @@ import {
   input,
 } from '@angular/core'
 import type { SemanticColor, TimelineItemOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TimelineItemOptions }
 
@@ -19,11 +20,12 @@ export interface TimelineOptions {
   host: {
     class: 'timeline',
     role: 'list',
-    '[attr.aria-label]': "label() || 'Timeline'",
+    '[attr.aria-label]': "label() || i18n().t('timeline.label', 'Timeline')",
   },
   template: `<ng-content />`,
 })
 export class UmTimeline {
+  protected readonly i18n = injectI18n()
   readonly label = input<string | undefined>(undefined)
 }
 

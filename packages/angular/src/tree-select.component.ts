@@ -26,6 +26,7 @@ import type {
   TreeSelectOptions,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TreeSelectLabels }
 
@@ -88,6 +89,7 @@ let nextTreeSelectId = 0
         class="tree-select-popover"
         popover="auto"
         role="dialog"
+        [attr.dir]="i18n().hasProvider ? i18n().direction : null"
         tabindex="-1"
         [attr.aria-label]="view().ariaLabel ?? null"
         [attr.aria-labelledby]="view().ariaLabelledby ?? null"
@@ -198,6 +200,7 @@ export class UmTreeSelect {
 
   protected readonly cls = cls
   protected readonly id = `um-tree-select-${++nextTreeSelectId}`
+  protected readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: TreeSelectState | undefined
@@ -229,6 +232,7 @@ export class UmTreeSelect {
       description: this.description(),
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the state starts with the first render.
     this.state ??= new TreeSelectState(this.id, options)

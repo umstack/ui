@@ -18,6 +18,7 @@ import type {
   Radius,
   LabelPlacement,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let nextFieldId = 0
 
@@ -73,7 +74,7 @@ let nextFieldId = 0
             <button
               type="button"
               class="clear-button"
-              aria-label="Clear textarea"
+              [attr.aria-label]="i18n().t('textarea.clear', 'Clear textarea')"
               [tabIndex]="-1"
               (click)="onClear()"
             >
@@ -104,6 +105,7 @@ export class UmTextarea {
   readonly ariaDescribedby = input<string | undefined>(undefined, { alias: 'aria-describedby' })
   protected readonly mergeAriaIds = mergeAriaIds
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
 
   readonly variant = input<InputVariant>('flat')
   readonly color = input<SemanticColor>('default')

@@ -28,6 +28,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { CalendarIdentifier, DateFieldOptions, DateGranularity, DateSegment, DateSegmentType }
 
@@ -91,7 +92,7 @@ type PendingFocus =
                   [attr.aria-valuemin]="segment.min ?? null"
                   [attr.aria-valuemax]="segment.max ?? null"
                   [attr.aria-valuenow]="segment.value ?? null"
-                  [attr.aria-valuetext]="segment.valueText || 'Empty'"
+                  [attr.aria-valuetext]="segment.valueText || i18n().t('date.empty', 'Empty')"
                   (focus)="onSegmentFocus($event)"
                   (blur)="onSegmentBlur()"
                   (input)="onSegmentInput(segment, $event)"
@@ -107,7 +108,7 @@ type PendingFocus =
             <button
               type="button"
               class="date-picker-clear-btn"
-              aria-label="Clear date"
+              [attr.aria-label]="i18n().t('date.clear', 'Clear date')"
               [disabled]="disabled() || readOnly() || false"
               (click)="clear()"
             >
@@ -176,6 +177,7 @@ export class UmDateInput {
 
   protected readonly cls = cls
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
   protected readonly id = `um-date-input-${++nextDateInputId}`
 
   private readonly rootEl = viewChild<ElementRef<HTMLElement>>('rootEl')
@@ -191,7 +193,8 @@ export class UmDateInput {
     value: this.value(),
     defaultValue: this.defaultValue(),
     placeholderValue: this.placeholderValue(),
-    locale: this.locale(),
+    locale: this.locale() ?? this.i18n().locale,
+    i18n: this.i18n(),
     calendar: this.calendar(),
     granularity: this.granularity(),
     hourCycle: this.hourCycle(),
@@ -211,7 +214,7 @@ export class UmDateInput {
     const opts = this.options()
     if (!this.state) this.state = new DateFieldState(opts)
     else this.state.sync(opts)
-    const accessibleName = this.ariaLabel() || this.label() || 'Date'
+    const accessibleName = this.ariaLabel() || this.label() || this.i18n().t('date.field', 'Date')
     const behavior: ValidationBehavior = this.validationBehavior() ?? (this.noValidate() ? 'aria' : 'native')
     const validation = this.errorMessage() || this.state.validationMessage
     const error = this.errorMessage() || (this.showValidation() || behavior === 'aria' ? validation : '')

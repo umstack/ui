@@ -17,6 +17,7 @@ import type {
   Orientation,
 } from '@umstack/core'
 import '@umstack/core/css/stepper'
+import { injectI18n } from './i18n.js'
 
 let nextId = 0
 @Component({
@@ -29,7 +30,7 @@ let nextId = 0
     <nav
       #rootEl
       [class]="cls('stepper', p.class)"
-      [attr.aria-label]="p.label ?? 'Progress'"
+      [attr.aria-label]="p.label ?? i18n().t('stepper.label', 'Progress')"
       [attr.data-orientation]="p.orientation"
       [attr.data-disabled]="p.disabled || undefined"
       [attr.data-disable-animation]="p.disableAnimation ? '' : undefined"
@@ -51,6 +52,7 @@ export class UmStepper {
   readonly class = input<string | undefined>(undefined)
   readonly id = `um-stepper-${++nextId}`
   readonly cls = cls
+  protected readonly i18n = injectI18n()
   get p() {
     return {
       activeStep: this.activeStep(),
@@ -69,6 +71,7 @@ export class UmStepper {
   constructor() {
     effect(() => {
       this.p
+      this.i18n()
       this.binding?.sync()
     })
     inject(DestroyRef).onDestroy(() => this.binding?.dispose())
@@ -76,6 +79,7 @@ export class UmStepper {
   ngAfterViewInit() {
     this.binding = bindStepper(this.rootEl().nativeElement, () => ({
       ...this.p,
+      i18n: this.i18n(),
       onActiveStepChange: (value) => this.activeStepChange.emit(value),
     }))
   }

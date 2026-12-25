@@ -21,6 +21,7 @@ import type {
   ChatMessageSource,
   ChatMessageStatus,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { ChatMessageLabels, ChatMessageListLabels, ChatMessageSource, ChatMessageStatus }
 
@@ -97,6 +98,8 @@ export class UmChatMessage {
   readonly sources = input<readonly ChatMessageSource[] | undefined>(undefined)
   readonly labels = input<Partial<ChatMessageLabels> | undefined>(undefined)
 
+  private readonly i18n = injectI18n()
+
   protected readonly view = computed(() => chatMessageView({
     author: this.author(),
     time: this.time(),
@@ -106,6 +109,7 @@ export class UmChatMessage {
     statusText: this.statusText(),
     sources: this.sources(),
     labels: this.labels(),
+    i18n: this.i18n(),
   }))
 }
 
@@ -143,7 +147,8 @@ export class UmChatMessageList {
 
   protected readonly cls = cls
   protected readonly latestIcon = chatLatestIcon
-  protected readonly names = computed(() => chatMessageListLabels(this.labels()))
+  private readonly i18n = injectI18n()
+  protected readonly names = computed(() => chatMessageListLabels(this.labels(), this.i18n()))
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly options = computed<ChatMessageListOptions>(() => ({
     label: this.label(),
@@ -152,6 +157,7 @@ export class UmChatMessageList {
     followOwn: this.followOwn(),
     disableAnimation: this.disableAnimation(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onLoadOlder: () => this.loadOlder.emit(),
   }))
   private controller: ChatMessageListController | undefined

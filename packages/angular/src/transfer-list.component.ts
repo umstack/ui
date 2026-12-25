@@ -16,6 +16,7 @@ import {
 } from '@angular/core'
 import { cls, TransferListController, TransferListState } from '@umstack/core'
 import type { TransferListItem, TransferListLabels, TransferListOptions, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { TransferListItem, TransferListLabels }
 
@@ -171,6 +172,7 @@ export class UmTransferList {
 
   protected readonly cls = cls
   protected readonly id = `um-transfer-list-${++nextTransferListId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: TransferListState | undefined
@@ -195,6 +197,7 @@ export class UmTransferList {
       description: this.description(),
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
+      i18n: this.i18n(),
     }
     // Inputs are not readable in the constructor, so the state starts with the first render.
     this.state ??= new TransferListState(this.id, options)

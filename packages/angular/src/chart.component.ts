@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { barChartView, calendarHeatmapView, donutChartView, heatmapView, lineChartView, sparklineView } from '@umstack/core'
 import type { CalendarHeatmapItem, ChartColor, ChartLabels, ChartSeries, ChartValue, DayOfWeek, DonutChartItem } from '@umstack/core'
 import { UmChartFrame, UmChartTable } from './chart-frame.js'
+import { injectI18n } from './i18n.js'
 
 export type {
   BarChartOptions,
@@ -46,12 +47,14 @@ export class UmLineChart {
   readonly series = input.required<readonly ChartSeries[]>()
   readonly height = input<number | undefined>(undefined)
   readonly zeroBaseline = input(true)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     lineChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -80,12 +83,14 @@ export class UmBarChart {
   readonly categories = input.required<readonly string[]>()
   readonly series = input.required<readonly ChartSeries[]>()
   readonly height = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     barChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       categories: this.categories,
@@ -113,12 +118,14 @@ export class UmDonutChart {
   readonly items = input.required<readonly DonutChartItem[]>()
   readonly size = input<number | undefined>(undefined)
   readonly hideTotal = input(false)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string) =>
     donutChartView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       items: this.items,
@@ -150,12 +157,14 @@ export class UmHeatmap {
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
   readonly rowHeight = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     heatmapView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       rows: this.rows,
@@ -193,12 +202,14 @@ export class UmCalendarHeatmap {
   readonly min = input<number | undefined>(undefined)
   readonly max = input<number | undefined>(undefined)
   readonly rowHeight = input<number | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly create = (id: string, width?: number) =>
     calendarHeatmapView(read({
       label: this.label,
       description: this.description,
       hideLabel: this.hideLabel,
-      locale: this.locale,
+      locale: () => this.locale() ?? this.i18n().locale,
+      i18n: this.i18n,
       formatValue: this.formatValue,
       labels: this.labels,
       items: this.items,
@@ -248,6 +259,7 @@ export class UmSparkline {
   readonly locale = input<string | undefined>(undefined)
   readonly formatValue = input<((value: number) => string) | undefined>(undefined)
   readonly labels = input<Partial<ChartLabels> | undefined>(undefined)
+  private readonly i18n = injectI18n()
   protected readonly view = computed(() => sparklineView(read({
     label: this.label,
     values: this.values,
@@ -257,7 +269,8 @@ export class UmSparkline {
     min: this.min,
     max: this.max,
     dataTable: this.dataTable,
-    locale: this.locale,
+    locale: () => this.locale() ?? this.i18n().locale,
+    i18n: this.i18n,
     formatValue: this.formatValue,
     labels: this.labels,
   })))

@@ -18,6 +18,7 @@ import {
   type OutputRef,
 } from '@angular/core'
 import type { SemanticColor, Size } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 function buildCells(value: string, length: number): string[] {
   const digits = value.replace(/\D/g, '').slice(0, length)
@@ -36,7 +37,7 @@ function buildCells(value: string, length: number): string[] {
       #wrapperEl
       class="input-otp"
       role="group"
-      [attr.aria-label]="ariaLabel()"
+      [attr.aria-label]="ariaLabel() || i18n().t('inputOtp.label', 'One-time password')"
       [attr.data-color]="color() || null"
       [attr.data-size]="size() || null"
       [attr.data-disabled]="disabled() ? 'true' : null"
@@ -59,7 +60,7 @@ function buildCells(value: string, length: number): string[] {
           [maxLength]="$index === 0 ? resolvedLength() : 1"
           pattern="[0-9]"
           [autocomplete]="$index === 0 ? 'one-time-code' : 'off'"
-          [attr.aria-label]="'Digit ' + ($index + 1) + ' of ' + resolvedLength()"
+          [attr.aria-label]="i18n().t('inputOtp.digit', 'Digit {index} of {length}', { index: $index + 1, length: resolvedLength() })"
           [defaultValue]="initialCells()[$index] ?? ''"
           [value]="cell"
           [disabled]="disabled()"
@@ -74,7 +75,8 @@ function buildCells(value: string, length: number): string[] {
   `,
 })
 export class UmInputOtp {
-  readonly ariaLabel = input('One-time password', { alias: 'aria-label' })
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
+  protected readonly i18n = injectI18n()
   readonly name = input<string | undefined>(undefined)
   readonly color = input<SemanticColor | undefined>(undefined)
   readonly size = input<Size | undefined>(undefined)

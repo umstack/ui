@@ -28,6 +28,7 @@ import type {
   ValidationState,
 } from '@umstack/core'
 import { CHECKBOX_GROUP_BINDING } from './checkbox-group-context.js'
+import { injectI18n } from './i18n.js'
 
 export type {
   CheckboxGroupBinding,
@@ -99,6 +100,7 @@ export class UmCheckboxGroup {
   readonly valueChange = output<string[]>()
 
   protected readonly cls = cls
+  private readonly i18n = injectI18n()
   private readonly fieldsetEl = viewChild.required<ElementRef<HTMLFieldSetElement>>('fieldsetEl')
   private readonly state = new CheckboxGroupState()
   private readonly version = signal(0)
@@ -127,6 +129,7 @@ export class UmCheckboxGroup {
       validationBehavior: this.validationBehavior() ?? (this.noValidate() ? 'aria' : 'native'),
       validationState: this.validationState(),
       validate: this.validate(),
+      i18n: this.i18n(),
     }
     this.state.update(options)
     const invalid = this.state.invalid

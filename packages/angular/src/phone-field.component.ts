@@ -22,6 +22,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { PhoneFieldLabels }
 
@@ -65,7 +66,7 @@ let nextPhoneFieldId = 0
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
-        <div [id]="id + '-popup'" class="phone-field-popup" popover="manual" role="dialog" [attr.aria-label]="view().labels.country">
+        <div [id]="id + '-popup'" class="phone-field-popup" popover="manual" role="dialog" [attr.dir]="i18n().hasProvider ? i18n().direction : null" [attr.aria-label]="view().labels.country">
           <input
             type="text"
             class="phone-field-search"
@@ -167,6 +168,7 @@ export class UmPhoneField {
 
   protected readonly cls = cls
   protected readonly id = `um-phone-field-${++nextPhoneFieldId}`
+  protected readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: PhoneFieldState | undefined
@@ -178,7 +180,8 @@ export class UmPhoneField {
       defaultValue: this.defaultValue(),
       defaultCountry: this.defaultCountry(),
       countries: this.countries(),
-      locale: this.locale(),
+      locale: this.locale() ?? this.i18n().locale,
+      i18n: this.i18n(),
       validate: this.validate(),
       labels: this.labels(),
       required: this.required(),

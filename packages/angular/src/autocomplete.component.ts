@@ -12,6 +12,7 @@ import {
 } from '@angular/core'
 
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, AutocompleteItem } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 let autocompleteCounter = 0
 
@@ -81,7 +82,7 @@ let autocompleteCounter = 0
                 (mousedown)="$event.preventDefault(); $event.stopPropagation()"
                 (click)="$event.stopPropagation(); clearInput()"
               >
-                <button type="button" class="autocomplete-clear-btn" aria-label="Clear input" tabindex="-1">
+                <button type="button" class="autocomplete-clear-btn" [attr.aria-label]="i18n().t('autocomplete.clearInput', 'Clear input')" tabindex="-1">
                   <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
@@ -93,7 +94,7 @@ let autocompleteCounter = 0
               <button
                 type="button"
                 class="autocomplete-icon"
-                aria-label="Toggle suggestions"
+                [attr.aria-label]="i18n().t('autocomplete.toggleSuggestions', 'Toggle suggestions')"
                 aria-haspopup="listbox"
                 [attr.aria-expanded]="isOpen()"
                 [attr.aria-controls]="listboxId"
@@ -114,6 +115,7 @@ let autocompleteCounter = 0
           class="autocomplete-listbox"
           popover="manual"
           role="listbox"
+          [attr.dir]="i18n().hasProvider ? i18n().direction : null"
           [style]="'position-anchor: ' + anchorName"
         >
           @if (filteredItems().length > 0) {
@@ -144,7 +146,7 @@ let autocompleteCounter = 0
             </div>
           } @else {
             <div class="autocomplete-empty">
-              {{ emptyContent() }}
+              {{ emptyContent() ?? i18n().t('autocomplete.empty', 'No results found') }}
             </div>
           }
         </div>
@@ -179,7 +181,9 @@ export class UmAutocomplete {
   readOnly = input(false)
   required = input(false)
   clearable = input(false)
-  emptyContent = input('No results found')
+  emptyContent = input<string | undefined>(undefined)
+
+  protected readonly i18n = injectI18n()
 
   selectionChange = output<{ value: string; label: string }>()
   inputChange = output<{ value: string }>()

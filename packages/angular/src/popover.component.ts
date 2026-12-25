@@ -11,6 +11,7 @@ import {
 } from '@angular/core'
 import type { PopoverPlacement } from '@umstack/core'
 import { bindOverlay } from './overlay.js'
+import { injectI18n } from './i18n.js'
 
 export type PopoverRole = 'dialog' | 'menu' | 'listbox' | 'tooltip' | 'alertdialog' | 'tree'
 
@@ -49,6 +50,7 @@ function resolveAriaHasPopup(role: string): string | undefined {
       #popoverEl
       [id]="resolvedId()"
       class="popover"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.popover]="overlay.controlled() ? 'manual' : 'auto'"
       [attr.role]="popoverRole()"
       [attr.aria-label]="ariaLabel() ?? null"
@@ -86,6 +88,7 @@ export class UmPopover {
 
   readonly resolvedId = computed(() => this.id() || this.autoId)
   protected readonly ariaHasPopup = computed(() => resolveAriaHasPopup(this.popoverRole()))
+  protected readonly i18n = injectI18n()
   protected readonly overlay
 
   constructor() {

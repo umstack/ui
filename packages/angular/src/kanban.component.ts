@@ -20,6 +20,7 @@ import {
 } from '@angular/core'
 import { cls, KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export { moveKanbanCard } from '@umstack/core'
 export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent }
@@ -108,7 +109,7 @@ export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove
         }
       </div>
       @if (!readOnly()) {
-        <div class="kanban-menu dropdown" popover="auto" role="menu" [attr.aria-label]="view().menu.label">
+        <div class="kanban-menu dropdown" popover="auto" role="menu" [attr.dir]="i18n().hasProvider ? i18n().direction : null" [attr.aria-label]="view().menu.label">
           @for (item of view().menu.items; track item.key) {
             <button
               type="button"
@@ -143,6 +144,7 @@ export class UmKanban {
   /** `<ng-template #card let-card let-view="view">` replaces the label and description of a card. */
   protected readonly cardTemplate = contentChild<TemplateRef<{ $implicit: KanbanCard; view: KanbanCardView }>>('card')
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private readonly state = new KanbanState()
@@ -154,6 +156,7 @@ export class UmKanban {
       readOnly: this.readOnly(),
       headingLevel: this.headingLevel(),
       labels: this.labels(),
+      i18n: this.i18n(),
       onMove: move => this.move.emit(move),
     })
     return {}

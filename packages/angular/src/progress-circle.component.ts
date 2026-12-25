@@ -7,6 +7,7 @@ import {
   computed,
 } from '@angular/core'
 import type { SemanticColor, Size } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -27,7 +28,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
     >
       <progress class="progress-native" [attr.max]="100" [attr.value]="indeterminate() ? null : pct()"
-        [attr.aria-label]="label() || 'Progress'" [attr.aria-valuetext]="indeterminate() ? null : pct() + '%'"></progress>
+        [attr.aria-label]="label() || i18n().t('progressCircle.label', 'Progress')" [attr.aria-valuetext]="indeterminate() ? null : pct() + '%'"></progress>
       <svg aria-hidden="true" class="progress-circle-track" viewBox="0 0 36 36" fill="none">
         <circle
           class="progress-circle-bg"
@@ -51,6 +52,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
   `,
 })
 export class UmProgressCircle {
+  protected readonly i18n = injectI18n()
   readonly label = input<string | undefined>(undefined)
   readonly value = input(0)
   readonly minValue = input(0)

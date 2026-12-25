@@ -16,6 +16,7 @@ import type {
   Shadow,
 } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-mdl',
@@ -25,6 +26,7 @@ import { bindDialog } from './dialog-binding.js'
     <dialog
       #dialogEl
       class="modal"
+      [attr.dir]="i18n().hasProvider ? i18n().direction : null"
       [attr.data-size]="size() ?? 'md'"
       [attr.data-radius]="radius() ?? 'lg'"
       [attr.data-placement]="placement() ?? 'auto'"
@@ -35,7 +37,7 @@ import { bindDialog } from './dialog-binding.js'
       [attr.data-has-close-button]="hideCloseButton() ? null : 'true'"
       [attr.data-disable-animation]="disableAnimation() ? '' : null"
     >
-      <button type="button" class="modal-close-btn" aria-label="Close" data-dialog-close [hidden]="hideCloseButton()">
+      <button type="button" class="modal-close-btn" [attr.aria-label]="i18n().t('dialog.close', 'Close')" data-dialog-close [hidden]="hideCloseButton()">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
@@ -62,6 +64,7 @@ export class UmModal {
   disableAnimation = input(false)
 
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
+  protected readonly i18n = injectI18n()
 
   constructor() {
     bindDialog(this.dialogEl, this.open, () => ({

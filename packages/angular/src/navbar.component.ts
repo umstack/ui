@@ -6,6 +6,7 @@ import {
   output,
 } from '@angular/core'
 import type { NavbarMaxWidth } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 @Component({
   selector: 'um-navbar',
@@ -95,7 +96,7 @@ export class UmNavbarItem {
     <button
       type="button"
       class="navbar-toggle"
-      aria-label="Toggle navigation"
+      [attr.aria-label]="i18n().t('navbar.toggleNavigation', 'Toggle navigation')"
       [attr.aria-expanded]="isOpen() ? 'true' : 'false'"
       (click)="handleClick()"
     >
@@ -106,6 +107,7 @@ export class UmNavbarItem {
   `,
 })
 export class UmNavbarMenuToggle {
+  protected readonly i18n = injectI18n()
   readonly isOpen = input(false)
   readonly onChange = output<boolean>()
 

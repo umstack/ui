@@ -29,6 +29,7 @@ import type {
   SemanticColor,
   Size,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { PaginationControl, PaginationControlValue, PaginationItem, PaginationOptions }
 
@@ -41,7 +42,7 @@ export type { PaginationControl, PaginationControlValue, PaginationItem, Paginat
     <nav
       #navEl
       [class]="cls('pagination', classNames()?.base, class())"
-      [attr.aria-label]="ariaLabel() ?? label() ?? 'Pagination'"
+      [attr.aria-label]="ariaLabel() ?? label() ?? i18n().t('pagination.label', 'Pagination')"
       [attr.data-size]="size() ?? null"
       [attr.data-color]="color() ?? null"
       [attr.data-radius]="radius() ?? null"
@@ -99,6 +100,7 @@ export class UmPagination implements OnInit {
   readonly pageChange = output<number>()
 
   protected readonly cls = cls
+  protected readonly i18n = injectI18n()
   private readonly navEl = viewChild<ElementRef<HTMLElement>>('navEl')
   private readonly internalPage = signal<number | undefined>(undefined)
   private initialized = false
@@ -129,6 +131,7 @@ export class UmPagination implements OnInit {
       label: this.label(),
       getItemAriaLabel: this.getItemAriaLabel(),
       classNames: this.classNames(),
+      i18n: this.i18n(),
     }),
   )
 

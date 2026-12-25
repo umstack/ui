@@ -26,6 +26,7 @@ import type {
   Size,
   ValidationBehavior,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { AutocompleteItem, AutocompleteOptions, AutocompleteRow }
 
@@ -71,7 +72,7 @@ interface OptionGroup {
               <div
                 class="autocomplete-tags"
                 role="group"
-                [attr.aria-label]="view().accessibleName + ' selected values'"
+                [attr.aria-label]="i18n().t('autocomplete.selectedValues', '{label} selected values', { label: view().accessibleName })"
                 [hidden]="!view().selectedItems.length"
               >
                 @for (item of view().selectedItems; track item.value) {
@@ -80,7 +81,7 @@ interface OptionGroup {
                     <button
                       type="button"
                       [attr.data-remove-key]="item.value"
-                      [attr.aria-label]="'Remove ' + item.label"
+                      [attr.aria-label]="i18n().t('autocomplete.removeItem', 'Remove {label}', { label: item.label })"
                       [disabled]="!view().editable || isItemDisabled(item.value)"
                     >
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -116,7 +117,7 @@ interface OptionGroup {
                 type="button"
                 class="autocomplete-clear-btn"
                 data-autocomplete-action="clear"
-                aria-label="Clear selection"
+                [attr.aria-label]="i18n().t('autocomplete.clearSelection', 'Clear selection')"
               >
                 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path [attr.d]="xIcon" />
@@ -127,7 +128,7 @@ interface OptionGroup {
               type="button"
               class="autocomplete-icon"
               data-autocomplete-action="toggle"
-              aria-label="Show suggestions"
+              [attr.aria-label]="i18n().t('autocomplete.showSuggestions', 'Show suggestions')"
               aria-haspopup="listbox"
               [attr.aria-controls]="id + '-listbox'"
               [attr.aria-expanded]="view().isOpen ? 'true' : 'false'"
@@ -142,6 +143,7 @@ interface OptionGroup {
           #popupEl
           class="autocomplete-listbox"
           popover="auto"
+          [attr.dir]="i18n().hasProvider ? i18n().direction : null"
           [style]="'position-anchor: --' + id + '; max-height: min(' + view().maxListboxHeight + 'px, 50dvb); --autocomplete-item-height: ' + view().itemHeight + 'px'"
           [attr.data-virtualized]="view().virtualized ? '' : null"
         >
@@ -236,6 +238,7 @@ export class UmMultiAutocomplete {
 
   protected readonly cls = cls
   protected readonly xIcon = xIcon
+  protected readonly i18n = injectI18n()
   protected readonly id = `um-multi-autocomplete-${++nextMultiAutocompleteId}`
 
   private readonly rootEl = viewChild<ElementRef<HTMLElement>>('rootEl')
@@ -262,7 +265,8 @@ export class UmMultiAutocomplete {
     readOnly: this.readOnly(),
     required: this.required(),
     allowsCustomValue: this.allowsCustomValue(),
-    locale: this.locale(),
+    locale: this.locale() ?? this.i18n().locale,
+    i18n: this.i18n(),
     filter: this.filter(),
     loading: this.loading(),
     menuTrigger: this.menuTrigger(),
@@ -270,7 +274,7 @@ export class UmMultiAutocomplete {
     itemHeight: this.itemHeight(),
     maxListboxHeight: this.maxListboxHeight(),
     name: this.name(),
-    label: this.ariaLabel() || this.label() || 'Suggestions',
+    label: this.ariaLabel() || this.label() || this.i18n().t('autocomplete.suggestions', 'Suggestions'),
     errorMessage: this.errorMessage(),
     validationBehavior: this.validationBehavior(),
     onSelectionChange: (keys) => this.selectionChange.emit(keys),
@@ -300,13 +304,18 @@ export class UmMultiAutocomplete {
       rows.push(row)
     }
     const groups: OptionGroup[] = [...grouped.entries()].map(([section, rows]) => ({ section, rows }))
+    const i18n = this.i18n()
     const status = this.loading()
-      ? this.loadingContent() || 'Loading suggestions…'
+      ? this.loadingContent() || i18n.t('autocomplete.loading', 'Loading suggestions…')
       : !window.total
-        ? this.emptyContent() || 'No results found'
-        : `${window.total} suggestion${window.total === 1 ? '' : 's'} available.`
+        ? this.emptyContent() || i18n.t('autocomplete.empty', 'No results found')
+        : i18n.t(
+          'autocomplete.results',
+          { one: '{count} suggestion available.', other: '{count} suggestions available.' },
+          { count: window.total },
+        )
     return {
-      accessibleName: opts.label || 'Suggestions',
+      accessibleName: opts.label || i18n.t('autocomplete.suggestions', 'Suggestions'),
       error,
       described,
       window,
