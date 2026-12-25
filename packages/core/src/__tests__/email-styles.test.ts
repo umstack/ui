@@ -113,4 +113,20 @@ describe('inline email styles from design values', () => {
     expect(createEmailStyles({ dir: 'rtl' }).th.textAlign).toBe('right')
     expect(renderEmailHtml({ ...content, dir: 'rtl' })).toContain('<tr><td align="right">')
   })
+
+  it('escapes the values of a ready-made theme, also when they hide behind character references', () => {
+    const attack = '"><img src=x onerror=alert(1)>'
+    const theme = resolveEmailTheme()
+    const html = renderEmailHtml(content, {
+      ...theme,
+      scheme: attack as 'light', surface: attack, surfaceMuted: attack, radiusMedium: attack, fontFamily: attack,
+      foreground: 'red&#59background:url(https://evil.example)',
+      colors: { ...theme.colors, warning: { bg: attack, fg: attack, subtleBg: attack, label: attack }, danger: { bg: attack, fg: attack, subtleBg: attack, label: attack } },
+    })
+    expect(html).not.toContain('<img')
+    expect(html).not.toMatch(/url\(|&#59/)
+    expect(html.replace(/<!--.*?-->|<!doctype html>/g, '').replace(/<\/?[a-z][\w]*(?:\s+[\w-]+(?:="[^"<>]*")?)*\s*>/g, '')).not.toMatch(/[<>"]/)
+    expect(resolveEmailTheme({ scheme: attack as 'light' }).scheme).toBe('light')
+    expect(formatInlineStyle({ color: 'red\\3b x', margin: '0' })).toBe('margin:0')
+  })
 })

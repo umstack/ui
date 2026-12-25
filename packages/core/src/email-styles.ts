@@ -171,7 +171,7 @@ function toPx(raw: string | undefined, fallbackPx: number): string {
  * with zero CSS variables, `hsl()`, or `rem` units.
  */
 export function resolveEmailTheme(options: EmailThemeOptions = {}): EmailTheme {
-  const scheme = options.scheme ?? 'light'
+  const scheme = options.scheme === 'dark' ? 'dark' : 'light'
   const base = scheme === 'dark' ? DEFAULT_DARK_TOKENS : DEFAULT_LIGHT_TOKENS
   const normalizedOverrides: Record<string, string> = {}
   if (options.tokens) {
@@ -238,7 +238,7 @@ export type InlineStyleMap = Readonly<Record<string, string>>
  */
 export function formatInlineStyle(styles: InlineStyleMap): string {
   return Object.entries(styles)
-    .filter(([prop, value]) => value !== '' && /^[\w-]+$/.test(prop) && !/[;{}<>]/.test(value))
+    .filter(([prop, value]) => value !== '' && /^[\w-]+$/.test(prop) && !/[;{}<>&\\]/.test(value))
     .map(([prop, value]) => {
       const cssProp = prop.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`)
       return `${cssProp}:${value.replaceAll('"', "'")}`
@@ -478,7 +478,10 @@ export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: 
   // rtl: email HTML is rendered from explicit template direction without browser DOM.
   const dir = (content.dir ?? themeOrOptions?.dir) === 'rtl' ? 'rtl' : 'ltr'
   const styles = createEmailStyles({ ...themeOrOptions, dir })
+  // A ready-made theme can come from anywhere, so its values are escaped like the texts.
   const { theme } = styles
+  const attribute = (value: string | undefined) => escapeHtml(value ?? '')
+  const scheme = theme.scheme === 'dark' ? 'dark' : 'light'
   const lang = content.lang && /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(content.lang) ? content.lang : 'en'
 
   const preheader = content.preheader
@@ -493,11 +496,11 @@ export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: 
   // Outlook for Windows ignores padding on `<div>` and `<a>`, so both boxes are table cells.
   const alertColors = theme.colors[content.alert?.color ?? 'primary']
   const alert = content.alert
-    ? `<table ${tableAttributes} width="100%" style="margin:0 0 12px 0"><tr><td bgcolor="${alertColors.subtleBg}" style="${formatInlineStyle(styles.alert(content.alert.color))}">${escapeHtml(content.alert.text)}</td></tr></table>`
+    ? `<table ${tableAttributes} width="100%" style="margin:0 0 12px 0"><tr><td bgcolor="${attribute(alertColors.subtleBg)}" style="${formatInlineStyle(styles.alert(content.alert.color))}">${escapeHtml(content.alert.text)}</td></tr></table>`
     : ''
   const buttonStyle = styles.button(content.action?.color)
   const action = content.action
-    ? `<table ${tableAttributes}><tr><td bgcolor="${buttonStyle.backgroundColor}" style="border-radius:${theme.radiusMedium};mso-padding-alt:${buttonStyle.padding}"><a href="${safeHref(content.action.href)}" style="${formatInlineStyle(buttonStyle)}">${escapeHtml(content.action.label)}</a></td></tr></table>`
+    ? `<table ${tableAttributes}><tr><td bgcolor="${attribute(buttonStyle.backgroundColor)}" style="${formatInlineStyle({ borderRadius: theme.radiusMedium, 'mso-padding-alt': buttonStyle.padding! })}"><a href="${safeHref(content.action.href)}" style="${formatInlineStyle(buttonStyle)}">${escapeHtml(content.action.label)}</a></td></tr></table>`
     : ''
   const footer = content.footer
     ? `<tr><td style="${formatInlineStyle(styles.cardFooter)}"><p style="${formatInlineStyle(styles.mutedText)}">${escapeHtml(content.footer)}</p></td></tr>`
@@ -510,18 +513,18 @@ export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: 
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="${theme.scheme}">
-<meta name="supported-color-schemes" content="${theme.scheme}">
+<meta name="color-scheme" content="${scheme}">
+<meta name="supported-color-schemes" content="${scheme}">
 <title>${escapeHtml(content.title)}</title>
 </head>
 <body style="${formatInlineStyle(styles.body)}">
 ${preheader}
-<table ${tableAttributes} width="100%" bgcolor="${theme.surfaceMuted}" lang="${lang}" dir="${dir}" style="background-color:${theme.surfaceMuted}">
+<table ${tableAttributes} width="100%" bgcolor="${attribute(theme.surfaceMuted)}" lang="${lang}" dir="${dir}" style="${formatInlineStyle({ backgroundColor: theme.surfaceMuted })}">
 <tr><td align="center" style="${formatInlineStyle(styles.wrapper)}">
 <!--[if mso]><table ${tableAttributes} width="600" align="center"><tr><td><![endif]-->
 <table ${tableAttributes} width="100%" align="center" dir="${dir}" style="${formatInlineStyle(styles.container)}">
 <tr><td align="${styles.th.textAlign}">
-<table ${tableAttributes} width="100%" bgcolor="${theme.surface}" style="${formatInlineStyle(styles.card)}">
+<table ${tableAttributes} width="100%" bgcolor="${attribute(theme.surface)}" style="${formatInlineStyle(styles.card)}">
 <tr><td style="${formatInlineStyle(styles.cardHeader)}">${badge}<h1 style="${formatInlineStyle(styles.heading)}">${escapeHtml(content.heading)}</h1></td></tr>
 <tr><td style="${formatInlineStyle(styles.cardBody)}">${paragraphs}${alert}${action}</td></tr>
 ${footer}
