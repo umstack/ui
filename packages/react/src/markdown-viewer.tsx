@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
-import { cls, MarkdownViewerController } from '@umstack/core'
+import type { HTMLAttributes, Ref } from 'react'
+import { cls, MarkdownViewerController, markdownViewerView } from '@umstack/core'
 import type { MarkdownViewerOptions } from '@umstack/core'
-import { useMergedRef } from './merge-refs.js'
+import { useView } from './use-view.js'
 import '@umstack/core/css/markdown-viewer'
 
 export type { MarkdownViewerLabels } from '@umstack/core'
@@ -15,20 +15,7 @@ export function MarkdownViewer(props: MarkdownViewerProps) {
     content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
     className, ref, ...rest
   } = props
-  const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
-  const controller = useRef<MarkdownViewerController>(undefined)
-  const mergedRef = useMergedRef(root, ref)
+  const view = useView(props, ref, markdownViewerView, MarkdownViewerController)
 
-  useLayoutEffect(() => {
-    latest.current = props
-    controller.current?.sync()
-  })
-  useLayoutEffect(() => {
-    const current = controller.current ??= new MarkdownViewerController(root.current!, () => latest.current)
-    current.connect()
-    return () => current.disconnect()
-  }, [])
-
-  return <article aria-label={label} {...rest} ref={mergedRef} className={cls('markdown-viewer', className)} />
+  return <article aria-label={label} {...rest} {...view} className={cls('markdown-viewer', className)} />
 }

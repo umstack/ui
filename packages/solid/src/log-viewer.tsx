@@ -1,7 +1,8 @@
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { LogViewerController } from '@umstack/core'
+import { LogViewerController, logViewerView } from '@umstack/core'
 import type { LogViewerOptions } from '@umstack/core'
+import { firstContent } from './view-content.js'
 import '@umstack/core/css/log-viewer'
 
 export type { LogEntry, LogLevel, LogViewerLabels } from '@umstack/core'
@@ -15,6 +16,7 @@ export function LogViewer(props: LogViewerProps) {
     'onQueryChange', 'follow', 'defaultFollow', 'onFollowChange', 'showLineNumbers', 'showTimestamps', 'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
   let root!: HTMLElement
   let controller: LogViewerController | undefined
+  const first = untrack(() => firstContent(() => logViewerView(props)))
   onSettled(() => {
     const current = controller = new LogViewerController(root, () => props)
     untrack(() => current.connect())
@@ -29,8 +31,11 @@ export function LogViewer(props: LogViewerProps) {
     <section
       aria-label={props.label}
       {...rest}
+      {...first.attributes}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
       class={['log-viewer', props.class]}
-    />
+    >
+      {first.children()}
+    </section>
   )
 }

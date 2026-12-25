@@ -1,3 +1,4 @@
+import { afterEach, expect, it } from 'vitest'
 import '../register.js'
 import type {
   CodeBlockOptions,
@@ -194,4 +195,34 @@ expandableTextContract('Web', async initial => {
     destroy: () => container.remove(),
     async update(next) { current = { ...current, ...next }; apply(next); await Promise.resolve() },
   }
+})
+
+afterEach(() => document.body.replaceChildren())
+
+it.each([
+  ['um-code-block', '.code-block-code', 'code', 'const a = 1\n  run()'],
+  ['um-markdown-viewer', 'h1', 'content', '# Звіт'],
+  ['um-formula-viewer', 'math', 'formula', 'x^2'],
+  ['um-expandable-text', '.expandable-text-content', 'text', 'Новина'],
+  ['um-log-viewer', '.log-viewer-badge[data-level="warn"]', 'text', 'WARN disk'],
+  ['um-json-viewer', '[data-json-path="$.a"]', 'source', '{"a": 1}'],
+])('%s shows the text that the page has inside it, until something else is set', (tag, part, attribute, text) => {
+  // As an indented page from a server has it.
+  document.body.innerHTML = `<div>\n    <${tag}>\n${text.split('\n').map(line => `      ${line}`).join('\n')}\n    </${tag}>\n</div>`
+  const element = document.body.querySelector<HTMLElement>(tag)!
+  expect(element.querySelector(part)).not.toBeNull()
+  expect(element.children).toHaveLength(1)
+  if (tag === 'um-code-block') expect(element.querySelector(part)!.textContent).toBe('1const a = 1\n2  run()')
+
+  element.setAttribute(attribute, '')
+  expect(element.querySelector(part)?.textContent ?? '').toBe(tag === 'um-code-block' ? '1' : '')
+})
+
+it('uses the content that a clone brings instead of adding it twice', () => {
+  document.body.innerHTML = '<um-code-block code="let a" hide-copy-button></um-code-block>'
+  const copy = document.body.firstElementChild!.cloneNode(true) as HTMLElement
+  document.body.append(copy)
+  expect(copy.querySelectorAll('.code-block-code')).toHaveLength(1)
+  copy.setAttribute('code', 'let b')
+  expect(copy.querySelector('.code-block-code')!.textContent).toBe('1let b')
 })

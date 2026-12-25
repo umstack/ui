@@ -1,7 +1,8 @@
-import { act, StrictMode } from 'react'
+import { act, createElement, StrictMode, type ComponentType } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { afterEach, expect, it, vi } from 'vitest'
+import { codeAndTextServerContract } from '../../core/test-support/code-and-text-server-contract.js'
+import type { CodeAndTextKind } from '../../core/test-support/code-and-text-server-contract.js'
 import { jsonViewerContract } from '../../core/test-support/json-viewer-contract.js'
 import { logViewerContract } from '../../core/test-support/log-viewer-contract.js'
 import { codeBlockContract } from '../../core/test-support/code-block-contract.js'
@@ -49,29 +50,20 @@ markdownViewerContract('React', makeHarness(MarkdownViewer))
 formulaViewerContract('React', makeHarness(FormulaViewer))
 expandableTextContract('React', makeHarness(ExpandableText))
 
-afterEach(() => document.body.replaceChildren())
+const components = {
+  'json-viewer': JsonViewer, 'log-viewer': LogViewer, 'code-block': CodeBlock,
+  'markdown-viewer': MarkdownViewer, 'formula-viewer': FormulaViewer, 'expandable-text': ExpandableText,
+}
+const element = (kind: CodeAndTextKind, props: object) => createElement(components[kind] as ComponentType, props)
 
-it('hydrates all six code-and-text components cleanly without hydration errors', async () => {
-  const tree = (
-    <div>
-      <JsonViewer value={{ a: 1 }} label="Payload" />
-      <LogViewer entries={[{ level: 'info', message: 'Ready' }]} label="Logs" />
-      <CodeBlock code="const x = 1" language="ts" label="Snippet" />
-      <MarkdownViewer content="# Hello" label="Doc" />
-      <FormulaViewer formula="x^2 + 1" label="Formula" />
-      <ExpandableText text="Short text" maxChars={20} />
-    </div>
-  )
-  const container = document.createElement('div')
-  container.innerHTML = renderToString(tree)
-  document.body.append(container)
-  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-  let root!: ReturnType<typeof hydrateRoot>
-  await runAct(async () => { root = hydrateRoot(container, tree) })
-  expect(container.querySelector('[role="tree"]')).not.toBeNull()
-  expect(container.querySelector('math')).not.toBeNull()
-  expect(container.querySelector('h1')!.textContent).toBe('Hello')
-  expect(error).not.toHaveBeenCalled()
-  error.mockRestore()
-  await runAct(async () => { root.unmount() })
+codeAndTextServerContract('React', {
+  renderToString: (kind, props) => renderToString(element(kind, props)),
+  async hydrate(container, kind, props) {
+    let root!: ReturnType<typeof hydrateRoot>
+    await runAct(async () => { root = hydrateRoot(container, element(kind, props)) })
+    return {
+      flush: () => runAct(async () => { await Promise.resolve() }),
+      destroy: () => runAct(async () => { root.unmount() }),
+    }
+  },
 })

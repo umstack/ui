@@ -1,5 +1,6 @@
 import { CodeBlockController } from '@umstack/core'
 import type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/code-block'
 
 export type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
@@ -7,6 +8,8 @@ export type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
 /**
  * Syntax-highlighted code block with line numbers, marked lines, and safe text-node rendering.
  * Fires `um-copy` with `{ code }`.
+ *
+ * A page from a server can have the code as text inside the element, so that it is there without scripts.
  */
 export class UmCodeBlock extends HTMLElement {
   static observedAttributes = [
@@ -17,10 +20,12 @@ export class UmCodeBlock extends HTMLElement {
   private _code: string | undefined
   private _markedLines: readonly number[] | string | undefined
   private _labels: Partial<CodeBlockLabels> | undefined
+  /** Text inside the element, used when nothing else sets the code. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: CodeBlockController | undefined
 
-  get code(): string { return this._code ?? this.getAttribute('code') ?? '' }
+  get code(): string { return this._code ?? this.getAttribute('code') ?? this.authored ?? '' }
   set code(next: string) { this._code = next; this.patch() }
 
   get markedLines(): readonly number[] | string | undefined { return this._markedLines ?? this.getAttribute('marked-lines') ?? undefined }
@@ -37,9 +42,9 @@ export class UmCodeBlock extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('section')
-      this.root.className = 'code-block'
-      this.append(this.root)
+      const content = takeContent(this, 'section', 'code-block')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new CodeBlockController(this.root, () => this.options())
     }
     this.patch()

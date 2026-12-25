@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { JsonViewerController } from '@umstack/core'
+  import { JsonViewerController, jsonViewerView } from '@umstack/core'
   import type { JsonViewerOptions } from '@umstack/core'
   import type { JsonViewerProps } from './json-viewer.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/json-viewer'
 
   let {
@@ -17,6 +18,7 @@
     value, source, label, defaultExpandDepth, expandedPaths, defaultExpandedPaths,
     onExpandedPathsChange, searchable, copyable, rootName, sortKeys, maxNodes, onCopy, labels,
   })
+  const view = untrack(() => jsonViewerView(options))
 
   onMount(() => {
     controller = new JsonViewerController(root, () => options)
@@ -29,4 +31,4 @@
   })
 </script>
 
-<section aria-label={label} {...rest} bind:this={root} class={['json-viewer', className]}></section>
+<section aria-label={label} {...rest} {...view.attributes} bind:this={root} class={['json-viewer', className]}><ViewContent nodes={view.children} /></section>

@@ -1,21 +1,21 @@
 import '@umstack/core/css/expandable-text'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, ExpandableTextController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, ExpandableTextController, expandableTextView } from '@umstack/core'
 import type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { ExpandableTextLabels }
+
+let nextContentId = 0
 
 @Component({
   selector: 'um-expandable-text',
@@ -24,7 +24,7 @@ export type { ExpandableTextLabels }
   host: { style: 'display: contents' },
   template: `<div #rootEl [class]="cls('expandable-text', class())"></div>`,
 })
-export class UmExpandableText {
+export class UmExpandableText implements AfterViewChecked {
   readonly text = input.required<string>()
   readonly lines = input<number | undefined>(undefined)
   readonly maxChars = input<number | undefined>(undefined)
@@ -37,6 +37,7 @@ export class UmExpandableText {
   readonly expandedChange = output<boolean>()
 
   protected readonly cls = cls
+  private readonly contentId = `um-expandable-text-content-${++nextContentId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
   private readonly options = computed<ExpandableTextOptions>(() => ({
     text: this.text(),
@@ -48,21 +49,9 @@ export class UmExpandableText {
     labels: this.labels(),
     onExpandedChange: expanded => this.expandedChange.emit(expanded),
   }))
-  private controller: ExpandableTextController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, options => expandableTextView(options, this.contentId), ExpandableTextController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new ExpandableTextController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

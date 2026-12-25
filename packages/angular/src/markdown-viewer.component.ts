@@ -1,18 +1,16 @@
 import '@umstack/core/css/markdown-viewer'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, MarkdownViewerController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, MarkdownViewerController, markdownViewerView } from '@umstack/core'
 import type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { MarkdownViewerLabels }
 
@@ -23,7 +21,7 @@ export type { MarkdownViewerLabels }
   host: { style: 'display: contents' },
   template: `<article #rootEl [class]="cls('markdown-viewer', class())" [attr.aria-label]="label() ?? null"></article>`,
 })
-export class UmMarkdownViewer {
+export class UmMarkdownViewer implements AfterViewChecked {
   readonly content = input.required<string>()
   readonly label = input<string | undefined>(undefined)
   readonly headingOffset = input<number | undefined>(undefined)
@@ -48,21 +46,9 @@ export class UmMarkdownViewer {
     maxLength: this.maxLength(),
     labels: this.labels(),
   }))
-  private controller: MarkdownViewerController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, markdownViewerView, MarkdownViewerController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new MarkdownViewerController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

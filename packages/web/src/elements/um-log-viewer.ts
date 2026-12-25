@@ -1,5 +1,6 @@
 import { LogViewerController } from '@umstack/core'
 import type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/log-viewer'
 
 export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
@@ -7,6 +8,8 @@ export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@ums
 /**
  * Interactive log viewer with level filters, search, details, and follow-end tailing.
  * Fires `um-levels-change`, `um-query-change`, `um-follow-change`, and `um-copy`.
+ *
+ * A page from a server can have the log as text inside the element, so that it is there without scripts.
  */
 export class UmLogViewer extends HTMLElement {
   static observedAttributes = [
@@ -18,6 +21,8 @@ export class UmLogViewer extends HTMLElement {
   private _levels: readonly LogLevel[] | undefined
   private _defaultLevels: readonly LogLevel[] | undefined
   private _labels: Partial<LogViewerLabels> | undefined
+  /** Text inside the element, used when nothing else sets the log. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: LogViewerController | undefined
 
@@ -41,9 +46,9 @@ export class UmLogViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('section')
-      this.root.className = 'log-viewer'
-      this.append(this.root)
+      const content = takeContent(this, 'section', 'log-viewer')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new LogViewerController(this.root, () => this.options())
     }
     this.patch()
@@ -63,7 +68,7 @@ export class UmLogViewer extends HTMLElement {
   private options(): LogViewerOptions {
     return {
       entries: this._entries,
-      text: this.getAttribute('text') ?? undefined,
+      text: this.getAttribute('text') ?? this.authored,
       label: this.getAttribute('label') ?? undefined,
       levels: this._levels,
       defaultLevels: this._defaultLevels,

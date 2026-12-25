@@ -1,10 +1,13 @@
-import { CopyController } from './copy-button.js'
+import { highlightedLineView } from './code-block.js'
 import { highlightCode, normalizeCodeLanguage } from './highlight.js'
 import { parseMarkdown } from './markdown.js'
 import type { MarkdownBlock, MarkdownInline } from './markdown.js'
+import { h, lastResult } from './view.js'
+import type { View, ViewElement, ViewNode } from './view.js'
+import { copyButtonView, statusView, ViewController } from './view-controller.js'
+import type { ViewState } from './view-controller.js'
 
 export interface MarkdownViewerLabels {
-  region: string
   copyCode: string
   copied: string
   copyFailed: string
@@ -36,7 +39,6 @@ export interface MarkdownViewerOptions {
 }
 
 const defaultLabels: MarkdownViewerLabels = {
-  region: 'Markdown document',
   copyCode: 'Copy code',
   copied: 'Copied',
   copyFailed: 'Copy failed',
@@ -51,309 +53,189 @@ export function markdownViewerLabels(labels?: Partial<MarkdownViewerLabels>): Ma
   return { ...defaultLabels, ...labels }
 }
 
-export class MarkdownViewerController {
-  private connected = false
-  private copyControllers: CopyController[] = []
-  private lastKey = ''
-  private bodyEl: HTMLElement | undefined
-  private statusEl: HTMLElement | undefined
+type RenderOptions = Pick<MarkdownViewerOptions, 'openLinksInNewTab'> & { headingOffset: number; labels: MarkdownViewerLabels }
 
-  constructor(
-    private readonly rootEl: HTMLElement,
-    private readonly readOptions: () => MarkdownViewerOptions,
-  ) {}
-
-  connect(): void {
-    if (this.connected) return
-    this.connected = true
-    this.rootEl.replaceChildren()
-    const body = document.createElement('div')
-    body.className = 'markdown-viewer-body'
-    const status = document.createElement('div')
-    status.className = 'markdown-viewer-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-    this.rootEl.append(body, status)
-    this.bodyEl = body
-    this.statusEl = status
-    this.lastKey = ''
-    this.sync()
-  }
-
-  disconnect(): void {
-    if (!this.connected) return
-    this.connected = false
-    this.disposeCopies()
-  }
-
-  private disposeCopies(): void {
-    for (const c of this.copyControllers) c.dispose()
-    this.copyControllers = []
-  }
-
-  private announce(message: string): void {
-    if (!this.statusEl) return
-    this.statusEl.textContent = ''
-    this.statusEl.textContent = message
-  }
-
-  sync(): void {
-    if (!this.connected || !this.bodyEl) return
-    const opts = this.readOptions()
-    const labels = markdownViewerLabels(opts.labels)
-    const content = opts.content ?? ''
-    const headingOffset = Math.max(0, Math.min(5, Math.trunc(opts.headingOffset ?? 0)))
-    const openLinksInNewTab = Boolean(opts.openLinksInNewTab)
-    const allowImages = opts.allowImages !== false
-    const allowMailto = opts.allowMailto !== false
-    const allowTel = opts.allowTel !== false
-    const maxLength = opts.maxLength ?? 500_000
-
-    const renderKey = `${content}\0${headingOffset}\0${openLinksInNewTab}\0${allowImages}\0${allowMailto}\0${allowTel}\0${maxLength}\0${labels.copyCode}\0${labels.newTab}`
-    if (renderKey === this.lastKey) return
-    this.lastKey = renderKey
-
-    this.disposeCopies()
-
-    const doc = parseMarkdown(content, { allowImages, allowMailto, allowTel, maxLength })
-    if (doc.truncated) {
-      const msg = document.createElement('p')
-      msg.className = 'markdown-viewer-message'
-      msg.setAttribute('role', 'alert')
-      msg.textContent = labels.tooLong(doc.maxLength)
-      this.bodyEl.replaceChildren(msg)
-      return
-    }
-
-    const frag = document.createDocumentFragment()
-    for (const block of doc.blocks) {
-      frag.append(this.renderBlock(block, headingOffset, openLinksInNewTab, labels))
-    }
-    this.bodyEl.replaceChildren(frag)
-  }
-
-  private renderInlines(nodes: readonly MarkdownInline[], openLinksInNewTab: boolean, labels: MarkdownViewerLabels): DocumentFragment {
-    const frag = document.createDocumentFragment()
-    for (const node of nodes) {
-      switch (node.type) {
-        case 'text':
-          frag.append(document.createTextNode(node.value))
-          break
-        case 'code': {
-          const code = document.createElement('code')
-          code.className = 'markdown-viewer-inline-code'
-          code.textContent = node.value
-          frag.append(code)
-          break
-        }
-        case 'strong': {
-          const el = document.createElement('strong')
-          el.append(this.renderInlines(node.children, openLinksInNewTab, labels))
-          frag.append(el)
-          break
-        }
-        case 'em': {
-          const el = document.createElement('em')
-          el.append(this.renderInlines(node.children, openLinksInNewTab, labels))
-          frag.append(el)
-          break
-        }
-        case 'del': {
-          const el = document.createElement('del')
-          el.append(this.renderInlines(node.children, openLinksInNewTab, labels))
-          frag.append(el)
-          break
-        }
-        case 'break':
-          frag.append(document.createElement('br'))
-          break
-        case 'link': {
-          const a = document.createElement('a')
-          a.className = 'markdown-viewer-link'
-          a.setAttribute('href', node.href)
-          if (node.title) a.setAttribute('title', node.title)
-          if (node.external) {
-            a.setAttribute('rel', 'noopener noreferrer')
-            if (openLinksInNewTab) a.setAttribute('target', '_blank')
-          }
-          a.append(this.renderInlines(node.children, openLinksInNewTab, labels))
-          if (node.external && openLinksInNewTab) {
-            const sr = document.createElement('span')
-            sr.className = 'markdown-viewer-sr-only'
-            sr.textContent = ` (${labels.newTab})`
-            a.append(sr)
-          }
-          frag.append(a)
-          break
-        }
-        case 'image': {
-          const img = document.createElement('img')
-          img.className = 'markdown-viewer-image'
-          img.setAttribute('src', node.src)
-          img.setAttribute('alt', node.alt)
-          img.setAttribute('loading', 'lazy')
-          if (node.title) img.setAttribute('title', node.title)
-          frag.append(img)
-          break
-        }
-      }
-    }
-    return frag
-  }
-
-  private renderBlock(
-    block: MarkdownBlock,
-    headingOffset: number,
-    openLinksInNewTab: boolean,
-    labels: MarkdownViewerLabels,
-  ): HTMLElement {
-    switch (block.type) {
-      case 'heading': {
-        const level = Math.min(6, block.level + headingOffset) as 1 | 2 | 3 | 4 | 5 | 6
-        const h = document.createElement(`h${level}`)
-        h.className = `markdown-viewer-h${level}`
-        h.dataset.headingId = block.id
-        h.append(this.renderInlines(block.children, openLinksInNewTab, labels))
-        return h
-      }
-      case 'paragraph': {
-        const p = document.createElement('p')
-        p.append(this.renderInlines(block.children, openLinksInNewTab, labels))
-        return p
-      }
-      case 'hr': {
-        const hr = document.createElement('hr')
-        hr.className = 'markdown-viewer-hr'
-        return hr
-      }
-      case 'blockquote': {
-        const bq = document.createElement('blockquote')
-        bq.className = 'markdown-viewer-blockquote'
-        for (const child of block.children) {
-          bq.append(this.renderBlock(child, headingOffset, openLinksInNewTab, labels))
-        }
-        return bq
-      }
-      case 'list': {
-        const list = block.ordered ? document.createElement('ol') : document.createElement('ul')
-        list.className = 'markdown-viewer-list'
-        if (block.ordered && block.start !== 1) (list as HTMLOListElement).start = block.start
-        for (const item of block.items) {
-          const li = document.createElement('li')
-          if (item.checked !== undefined) {
-            li.className = 'markdown-viewer-task-item'
-            const box = document.createElement('input')
-            box.type = 'checkbox'
-            box.className = 'markdown-viewer-task-checkbox'
-            box.checked = item.checked
-            box.disabled = true
-            box.setAttribute('aria-label', item.checked ? labels.taskCompleted : labels.taskIncomplete)
-            li.append(box)
-          }
-          if (item.blocks.length === 1 && item.blocks[0]!.type === 'paragraph') {
-            li.append(this.renderInlines(item.blocks[0]!.children, openLinksInNewTab, labels))
-          } else {
-            for (const b of item.blocks) {
-              li.append(this.renderBlock(b, headingOffset, openLinksInNewTab, labels))
-            }
-          }
-          list.append(li)
-        }
-        return list
-      }
-      case 'table': {
-        const wrap = document.createElement('div')
-        wrap.className = 'markdown-viewer-table-wrap'
-        wrap.tabIndex = 0
-        wrap.setAttribute('role', 'region')
-        wrap.setAttribute('aria-label', labels.tableRegion)
-
-        const table = document.createElement('table')
-        table.className = 'markdown-viewer-table'
-        const thead = document.createElement('thead')
-        const htr = document.createElement('tr')
-        for (let col = 0; col < block.header.length; col++) {
-          const th = document.createElement('th')
-          th.scope = 'col'
-          const align = block.align[col]
-          if (align) th.dataset.align = align
-          th.append(this.renderInlines(block.header[col]!, openLinksInNewTab, labels))
-          htr.append(th)
-        }
-        thead.append(htr)
-
-        const tbody = document.createElement('tbody')
-        for (const row of block.rows) {
-          const tr = document.createElement('tr')
-          for (let col = 0; col < row.length; col++) {
-            const td = document.createElement('td')
-            const align = block.align[col]
-            if (align) td.dataset.align = align
-            td.append(this.renderInlines(row[col]!, openLinksInNewTab, labels))
-            tr.append(td)
-          }
-          tbody.append(tr)
-        }
-
-        table.append(thead, tbody)
-        wrap.append(table)
-        return wrap
-      }
-      case 'code': {
-        const figure = document.createElement('div')
-        figure.className = 'markdown-viewer-code'
-        const normalized = normalizeCodeLanguage(block.language)
-
-        const bar = document.createElement('div')
-        bar.className = 'markdown-viewer-code-bar'
-        const lang = document.createElement('span')
-        lang.className = 'markdown-viewer-code-lang'
-        lang.textContent = block.language || 'text'
-        const copyBtn = document.createElement('button')
-        copyBtn.type = 'button'
-        copyBtn.className = 'markdown-viewer-code-copy'
-        copyBtn.textContent = labels.copyCode
-
-        const copyCtrl = new CopyController({
-          text: () => block.code,
-          disabled: () => !block.code,
-          onStateChange: state => {
-            copyBtn.textContent = state === 'copied' ? labels.copied : state === 'error' ? labels.copyFailed : labels.copyCode
-            if (state === 'copied') copyBtn.dataset.copied = 'true'
-            else delete copyBtn.dataset.copied
-          },
-          onCopy: () => this.announce(labels.copied),
-          onCopyError: () => this.announce(labels.copyFailed),
+function inlineViews(nodes: readonly MarkdownInline[], options: RenderOptions): ViewNode[] {
+  return nodes.map(node => {
+    switch (node.type) {
+      case 'text': return node.value
+      case 'break': return h('br')
+      case 'code': return h('code', { class: 'markdown-viewer-inline-code' }, node.value)
+      case 'image':
+        return h('img', {
+          class: 'markdown-viewer-image', src: node.src, alt: node.alt, title: node.title, loading: 'lazy',
+          // The document is not trusted, so its images do not learn which page shows them.
+          referrerpolicy: 'no-referrer',
         })
-        this.copyControllers.push(copyCtrl)
-        copyBtn.addEventListener('click', () => copyCtrl.copy())
-
-        bar.append(lang, copyBtn)
-
-        const pre = document.createElement('pre')
-        pre.className = 'markdown-viewer-pre'
-        const code = document.createElement('code')
-        if (normalized !== 'plain') code.dataset.language = normalized
-
-        const lines = highlightCode(block.code, block.language)
-        for (let i = 0; i < lines.length; i++) {
-          for (const token of lines[i]!) {
-            if (token.type === 'plain') {
-              code.append(document.createTextNode(token.text))
-            } else {
-              const span = document.createElement('span')
-              span.className = `markdown-token markdown-token-${token.type}`
-              span.textContent = token.text
-              code.append(span)
-            }
-          }
-          if (i < lines.length - 1) code.append(document.createTextNode('\n'))
-        }
-
-        pre.append(code)
-        figure.append(bar, pre)
-        return figure
+      case 'link': {
+        const newTab = node.external && Boolean(options.openLinksInNewTab)
+        return h(
+          'a',
+          {
+            class: 'markdown-viewer-link', href: node.href, title: node.title,
+            rel: node.external ? 'noopener noreferrer' : undefined, target: newTab ? '_blank' : undefined,
+          },
+          inlineViews(node.children, options),
+          newTab && h('span', { class: 'markdown-viewer-sr-only' }, ` (${options.labels.newTab})`),
+        )
       }
+      default: return h(node.type, {}, inlineViews(node.children, options))
     }
+  })
+}
+
+function blockView(block: MarkdownBlock, options: RenderOptions): ViewElement {
+  const { labels } = options
+  switch (block.type) {
+    case 'heading': {
+      const level = Math.min(6, block.level + options.headingOffset)
+      return h(`h${level}`, { class: `markdown-viewer-h${level}`, 'data-heading-id': block.id }, inlineViews(block.children, options))
+    }
+    case 'paragraph': return h('p', {}, inlineViews(block.children, options))
+    case 'hr': return h('hr', { class: 'markdown-viewer-hr' })
+    case 'blockquote':
+      return h('blockquote', { class: 'markdown-viewer-blockquote' }, block.children.map(child => blockView(child, options)))
+    case 'list':
+      return h(
+        block.ordered ? 'ol' : 'ul',
+        { class: 'markdown-viewer-list', start: block.ordered && block.start !== 1 ? block.start : undefined },
+        block.items.map(item => {
+          const done = item.checked
+          return h(
+            'li', { class: done === undefined ? undefined : 'markdown-viewer-task-item' },
+            done !== undefined && h('input', {
+              type: 'checkbox', class: 'markdown-viewer-task-checkbox', checked: done, disabled: true,
+              'aria-label': done ? labels.taskCompleted : labels.taskIncomplete,
+            }),
+            item.blocks.map(child => block.tight && child.type === 'paragraph' ? inlineViews(child.children, options) : blockView(child, options)),
+          )
+        }),
+      )
+    case 'table': {
+      const cells = (tag: string, row: MarkdownInline[][]) => row.map((cell, column) => h(
+        tag, { scope: tag === 'th' ? 'col' : undefined, 'data-align': block.align[column] ?? undefined }, inlineViews(cell, options),
+      ))
+      return h(
+        'div', { class: 'markdown-viewer-table-wrap', tabindex: 0, role: 'group', 'aria-label': labels.tableRegion },
+        h(
+          'table', { class: 'markdown-viewer-table' },
+          h('thead', {}, h('tr', {}, cells('th', block.header))),
+          h('tbody', {}, block.rows.map(row => h('tr', {}, cells('td', row)))),
+        ),
+      )
+    }
+    case 'code': {
+      const language = normalizeCodeLanguage(block.language)
+      return h(
+        'div', { class: 'markdown-viewer-code' },
+        h(
+          'div', { class: 'markdown-viewer-code-bar' },
+          h('span', { class: 'markdown-viewer-code-lang' }, block.language),
+          copyButtonView('markdown-viewer-code-copy', 'idle', { ...labels, copy: labels.copyCode }, { disabled: !block.code }),
+        ),
+        h(
+          'pre', { class: 'markdown-viewer-pre', tabindex: 0 },
+          h(
+            'code', { 'data-language': language === 'plain' ? undefined : language },
+            highlightCode(block.code, block.language).map((line, index) => [index > 0 && '\n', highlightedLineView(line, 'markdown-token')]),
+          ),
+        ),
+      )
+    }
+  }
+}
+
+interface MarkdownState extends ViewState {
+  /** Position of the code block whose button was used last. */
+  copiedCode?: number
+}
+
+const COPY_BUTTON = 'markdown-viewer-code-copy'
+
+function createMarkdownView(): (options: MarkdownViewerOptions, state?: MarkdownState) => View {
+  const bodyOf = lastResult((content: string, options: Omit<MarkdownViewerOptions, 'content' | 'labels'>, labels: MarkdownViewerLabels) => {
+    const document = parseMarkdown(content, options)
+    if (document.truncated) {
+      return h(
+        'div', { class: 'markdown-viewer-body' },
+        h('p', { class: 'markdown-viewer-message', role: 'alert' }, labels.tooLong(document.maxLength)),
+      )
+    }
+    const headingOffset = Math.max(0, Math.min(5, Math.trunc(options.headingOffset ?? 0) || 0))
+    const render: RenderOptions = { openLinksInNewTab: options.openLinksInNewTab, headingOffset, labels }
+    return h('div', { class: 'markdown-viewer-body' }, document.blocks.map(block => blockView(block, render)))
+  })
+  return (options, state = {}) => {
+    const labels = markdownViewerLabels(options.labels)
+    const { headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength } = options
+    let body = bodyOf(options.content ?? '', { headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength }, labels)
+    if (state.copiedCode !== undefined && state.copyState !== 'idle') {
+      body = withCopyState(body, { index: state.copiedCode }, copyButtonView(COPY_BUTTON, state.copyState, { ...labels, copy: labels.copyCode }))
+    }
+    return { attributes: {}, children: [body, statusView('markdown-viewer-status', state.message)] }
+  }
+}
+
+/** The same content with another copy button in the code block at `position.index`. Everything else stays the same object. */
+function withCopyState(element: ViewElement, position: { index: number }, button: ViewElement): ViewElement {
+  if (element.attributes.class === COPY_BUTTON) return position.index-- === 0 ? button : element
+  let changed = false
+  const children = element.children.map(child => {
+    if (typeof child === 'string' || position.index < 0) return child
+    const next = withCopyState(child, position, button)
+    if (next !== child) changed = true
+    return next
+  })
+  return changed ? { ...element, children } : element
+}
+
+/** The first content of a MarkdownViewer, for a server or the first render. */
+export function markdownViewerView(options: MarkdownViewerOptions): View {
+  return createMarkdownView()(options)
+}
+
+function decodeFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment)
+  } catch {
+    return fragment
+  }
+}
+
+export class MarkdownViewerController extends ViewController<MarkdownViewerOptions> {
+  private readonly render = createMarkdownView()
+  private copiedCode: number | undefined
+
+  protected view(): View {
+    return this.render(this.readOptions(), { copyState: this.copyState, message: this.message, copiedCode: this.copiedCode })
+  }
+
+  protected listen(signal: AbortSignal): void {
+    this.root.addEventListener('click', event => {
+      const target = event.target as Element
+      const button = target.closest<HTMLElement>(`.${COPY_BUTTON}`)
+      if (button) this.copyCode(button)
+      const link = target.closest('a[href^="#"]')
+      if (link && !event.defaultPrevented && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) this.openHeading(event, link)
+    }, { signal })
+  }
+
+  private copyCode(button: HTMLElement): void {
+    this.copiedCode = [...this.root.querySelectorAll(`.${COPY_BUTTON}`)].indexOf(button)
+    this.copy(
+      button.closest('.markdown-viewer-code')?.querySelector('pre')?.textContent ?? '',
+      () => markdownViewerLabels(this.readOptions().labels),
+    )
+  }
+
+  /** Headings have no `id`, because text that is not trusted must not choose ids of the page. Links to them work here. */
+  private openHeading(event: MouseEvent, link: Element): void {
+    const id = decodeFragment(link.getAttribute('href')!.slice(1))
+    const heading = [...this.root.querySelectorAll<HTMLElement>('[data-heading-id]')].find(item => item.dataset.headingId === id)
+    if (!heading) return
+    event.preventDefault()
+    heading.tabIndex = -1
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView({ block: 'start' })
   }
 }

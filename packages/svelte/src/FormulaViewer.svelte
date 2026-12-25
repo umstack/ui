@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { FormulaViewerController } from '@umstack/core'
+  import { FormulaViewerController, formulaViewerView } from '@umstack/core'
   import type { FormulaViewerOptions } from '@umstack/core'
   import type { FormulaViewerProps } from './formula-viewer.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/formula-viewer'
 
   let {
@@ -15,6 +16,7 @@
   const options: FormulaViewerOptions = $derived({
     formula, display, label, showCopyButton, showSourceToggle, maxLength, onCopy, labels,
   })
+  const view = untrack(() => formulaViewerView(options))
 
   onMount(() => {
     controller = new FormulaViewerController(root, () => options)
@@ -27,4 +29,4 @@
   })
 </script>
 
-<span aria-label={label} {...rest} bind:this={root} class={['formula-viewer', className]}></span>
+<span {...rest} {...view.attributes} bind:this={root} class={['formula-viewer', className]}><ViewContent nodes={view.children} /></span>

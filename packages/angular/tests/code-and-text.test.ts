@@ -1,6 +1,7 @@
 import '@angular/compiler'
-import { Component, createComponent, provideZonelessChangeDetection, signal, type Type } from '@angular/core'
+import { Component, createComponent, provideZonelessChangeDetection, PLATFORM_ID, signal, type Type } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
+import { expect, it } from 'vitest'
 import type {
   CodeBlockOptions,
   ExpandableTextOptions,
@@ -24,8 +25,8 @@ import { UmFormulaViewer } from '../dist/formula-viewer.js'
 import { UmExpandableText } from '../dist/expandable-text.js'
 
 function makeHostHarness<P extends object, H extends { readonly props: ReturnType<typeof signal<P>> }>(Host: Type<H>) {
-  return async (initial: P) => {
-    const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+  return async (initial: P, platform = 'browser') => {
+    const app = await createApplication({ providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: platform }] })
     const container = document.createElement('div')
     document.body.append(container)
     const ref = createComponent(Host, { environmentInjector: app.injector, hostElement: container })
@@ -117,3 +118,21 @@ codeBlockContract('Angular', makeHostHarness(CodeHost))
 markdownViewerContract('Angular', makeHostHarness(MarkdownHost))
 formulaViewerContract('Angular', makeHostHarness(FormulaHost))
 expandableTextContract('Angular', makeHostHarness(ExpandableHost))
+
+it.each([
+  ['JsonViewer', () => makeHostHarness(JsonHost)({ value: { name: 'Київ' } }, 'server'), '"Київ"'],
+  ['LogViewer', () => makeHostHarness(LogHost)({ entries: [{ level: 'warn', message: 'Диск' }] }, 'server'), 'Диск'],
+  ['CodeBlock', () => makeHostHarness(CodeHost)({ code: 'let a', language: 'js' }, 'server'), 'let a'],
+  ['MarkdownViewer', () => makeHostHarness(MarkdownHost)({ content: '# Звіт' }, 'server'), 'Звіт'],
+  ['FormulaViewer', () => makeHostHarness(FormulaHost)({ formula: '\\mathbb{R}' }, 'server'), 'ℝ'],
+  ['ExpandableText', () => makeHostHarness(ExpandableHost)({ text: 'Перше друге', maxChars: 6 }, 'server'), 'друге'],
+] as const)('puts the content of %s in the page on a server, where effects do not run', async (_name, render, text) => {
+  const view = await render()
+  expect(view.container.textContent).toContain(text)
+  // Nothing listens there.
+  const before = view.container.innerHTML
+  view.container.querySelectorAll('button').forEach(button => button.click())
+  await view.flush()
+  expect(view.container.innerHTML).toBe(before)
+  view.destroy()
+})

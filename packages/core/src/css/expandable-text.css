@@ -9,7 +9,7 @@
     font-size: var(--um-font-size-medium);
     line-height: 1.6;
 
-    & [hidden] { display: none; }
+    & [hidden]:not([hidden="until-found"]) { display: none; }
   }
 
   .expandable-text-content {
@@ -24,6 +24,9 @@
       overflow: hidden;
     }
   }
+
+  /* The browser can only skip the content of a box, not of a part of a line. */
+  .expandable-text-rest[hidden="until-found"] { display: inline-block; }
 
   .expandable-text-toggle {
     display: inline-flex;
@@ -64,6 +67,8 @@
       -webkit-line-clamp: unset;
       overflow: visible;
     }
+    .expandable-text .expandable-text-rest[hidden] { display: inline; content-visibility: visible; }
+    .expandable-text-ellipsis,
     .expandable-text-toggle { display: none; }
   }
 }

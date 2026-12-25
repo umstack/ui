@@ -1,12 +1,16 @@
-import { CopyController } from './copy-button.js'
-import { createMediaQuery, reducedMotionQuery } from './media-query.js'
-import { foldSearchText } from './search-text.js'
+import { observeElementSize } from './element-size.js'
+import { findSearchText, foldSearchText } from './search-text.js'
+import { h, lastResult } from './view.js'
+import type { View, ViewElement, ViewNode } from './view.js'
+import { copyButtonView, statusView, ViewController } from './view-controller.js'
+import type { ViewState } from './view-controller.js'
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 export const ALL_LOG_LEVELS: readonly LogLevel[] = ['debug', 'info', 'warn', 'error']
 
 export interface LogEntry {
+  /** Unique in the log. Rows with an id stay the same elements when older entries are removed. */
   id?: string
   level: LogLevel
   message: string
@@ -37,12 +41,14 @@ export interface LogViewerLabels {
   summary: (shown: number, total: number) => string
   followingEnabled: string
   followingPaused: string
+  /** Read aloud once when new entries come while following is paused. */
+  newEntries: string
 }
 
 export interface LogViewerOptions {
   /** Structured log entries. */
   entries?: readonly LogEntry[]
-  /** Optional raw plain-text log lines parsed into entries when `entries` is omitted. */
+  /** Plain-text log used when `entries` is omitted. Added text is parsed without reading the old lines again. */
   text?: string
   /** Accessible name of the viewer region. */
   label?: string
@@ -61,7 +67,7 @@ export interface LogViewerOptions {
   /** Uncontrolled initial follow-end state. Defaults to true. */
   defaultFollow?: boolean
   onFollowChange?: (follow: boolean) => void
-  /** Show line numbers. Defaults to true. */
+  /** Show line numbers. Lines keep their numbers when older entries are removed. Defaults to true. */
   showLineNumbers?: boolean
   /** Show timestamps when present on entries. Defaults to true. */
   showTimestamps?: boolean
@@ -95,35 +101,86 @@ const defaultLabels: LogViewerLabels = {
   summary: (shown, total) => `${shown} of ${total}`,
   followingEnabled: 'Following latest log entries.',
   followingPaused: 'Paused following latest log entries.',
+  newEntries: 'New log entries.',
 }
 
 export function logViewerLabels(labels?: Partial<LogViewerLabels>): LogViewerLabels {
   return { ...defaultLabels, ...labels }
 }
 
+const LEVEL_WORDS: Readonly<Record<string, LogLevel>> = {
+  TRACE: 'debug', DEBUG: 'debug', INFO: 'info', NOTICE: 'info', WARN: 'warn', WARNING: 'warn',
+  ERR: 'error', ERROR: 'error', FATAL: 'error', CRITICAL: 'error', PANIC: 'error',
+}
+const LEVEL_WORD = Object.keys(LEVEL_WORDS).join('|')
+/** A level is a word in brackets, a word before a colon, or a word in capitals. Other words belong to the message. */
+const LOG_LEVEL = /*#__PURE__*/ new RegExp(`^(?:\\[(${LEVEL_WORD})\\]:?|(${LEVEL_WORD}):)(?:\\s+|$)`, 'i')
+const LOG_LEVEL_CAPITALS = /*#__PURE__*/ new RegExp(`^(${LEVEL_WORD})(?:\\s+|$)`)
+const LOG_TIME = /^(\[?)((?:\d{4}-\d{2}-\d{2}[T ])?\d{2}:\d{2}:\d{2}(?:[.,]\d+)?(?:Z|[+-]\d{2}:?\d{2})?)(\]?)\s+/
+
+function parseLogLine(raw: string, number: number): LogEntry {
+  const time = LOG_TIME.exec(raw)
+  const hasTime = time !== null && Boolean(time[1]) === Boolean(time[3])
+  const rest = hasTime ? raw.slice(time[0].length) : raw
+  const level = LOG_LEVEL.exec(rest) ?? LOG_LEVEL_CAPITALS.exec(rest)
+  return {
+    id: `line-${number}`,
+    level: level ? LEVEL_WORDS[(level[1] ?? level[2]!).toUpperCase()]! : 'info',
+    ...(hasTime ? { timestamp: time[2]! } : {}),
+    message: level ? rest.slice(level[0].length) : rest,
+  }
+}
+
+function parseLines(text: string, firstNumber: number): LogEntry[] {
+  if (!text) return []
+  const lines = text.split(/\r\n?|\n/)
+  if (lines.at(-1) === '') lines.pop()
+  return lines.map((line, index) => parseLogLine(line, firstNumber + index))
+}
+
 /** Parses plain multi-line log text into structured `LogEntry` items. */
 export function parseLogLines(text: string): LogEntry[] {
-  if (!text) return []
-  const lines = text.replace(/\r\n?/g, '\n').split('\n')
-  const result: LogEntry[] = []
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i]!
-    if (!raw && i === lines.length - 1) continue
-    const match = /^(?:(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?|\d{2}:\d{2}:\d{2}(?:\.\d+)?)\s+)?(?:\[?(DEBUG|INFO|WARN|WARNING|ERROR|ERR)\]?:?\s+)(.*)$/i.exec(raw)
-    if (match) {
-      const token = match[2]!.toUpperCase()
-      const level: LogLevel = token === 'DEBUG' ? 'debug' : token.startsWith('WARN') ? 'warn' : token.startsWith('ERR') ? 'error' : 'info'
-      result.push({
-        id: `line-${i + 1}`,
-        level,
-        ...(match[1] ? { timestamp: match[1] } : {}),
-        message: match[3]!,
-      })
-    } else {
-      result.push({ id: `line-${i + 1}`, level: 'info', message: raw })
+  return parseLines(text, 1)
+}
+
+/** Reads a growing text. Lines that were complete before keep the same entry objects. */
+function createLogTextReader(): (text: string) => readonly LogEntry[] {
+  let previous = ''
+  let complete = ''
+  let completeEntries: LogEntry[] = []
+  let entries: LogEntry[] = []
+  return text => {
+    if (text === previous) return entries
+    previous = text
+    if (!text.startsWith(complete)) {
+      complete = ''
+      completeEntries = []
     }
+    const end = text.lastIndexOf('\n') + 1
+    if (end > complete.length) {
+      completeEntries = completeEntries.concat(parseLines(text.slice(complete.length, end), completeEntries.length + 1))
+      complete = text.slice(0, end)
+    }
+    entries = [...completeEntries, ...parseLines(text.slice(end), completeEntries.length + 1)]
+    return entries
   }
-  return result
+}
+
+function levelOf(entry: LogEntry): LogLevel {
+  // Data from a server can have any level. It must not disappear from the counts and filters.
+  return ALL_LOG_LEVELS.includes(entry.level) ? entry.level : 'info'
+}
+
+interface FoldedEntry { timestamp?: string; source?: string; message: string; details?: string; text: string }
+const foldedEntries = new WeakMap<LogEntry, FoldedEntry>()
+
+function foldedText(entry: LogEntry): string {
+  const { timestamp, source, message, details } = entry
+  const known = foldedEntries.get(entry)
+  if (known && known.message === message && known.source === source && known.timestamp === timestamp && known.details === details) return known.text
+  const text = [timestamp, source, message, details].map(part => foldSearchText(part ?? '')).join('\n')
+  foldedEntries.set(entry, { timestamp, source, message, details, text })
+  return text
 }
 
 /** Filters log entries by active levels and Ukrainian-aware folded search query. */
@@ -136,13 +193,8 @@ export function filterLogEntries(
   const result: { entry: LogEntry; index: number }[] = []
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i]!
-    if (!levels.has(entry.level)) continue
-    if (needle) {
-      const hay = foldSearchText(
-        `${entry.timestamp ?? ''} ${entry.source ?? ''} ${entry.message} ${entry.details ?? ''}`,
-      )
-      if (!hay.includes(needle)) continue
-    }
+    if (!levels.has(levelOf(entry))) continue
+    if (needle && !foldedText(entry).includes(needle)) continue
     result.push({ entry, index: i })
   }
   return result
@@ -151,440 +203,361 @@ export function filterLogEntries(
 /** Counts entries per log level. */
 export function countLogLevels(entries: readonly LogEntry[]): Record<LogLevel, number> {
   const counts: Record<LogLevel, number> = { debug: 0, info: 0, warn: 0, error: 0 }
-  for (const entry of entries) counts[entry.level]++
+  for (const entry of entries) counts[levelOf(entry)]++
   return counts
 }
 
-function appendHighlightedText(parent: HTMLElement, text: string, query: string): void {
-  const trimmed = query.trim()
-  if (!trimmed) {
-    parent.textContent = text
-    return
+function markedText(text: string, query: string): ViewNode[] {
+  const result: ViewNode[] = []
+  let position = 0
+  for (const [start, end] of query ? findSearchText(text, query) : []) {
+    result.push(text.slice(position, start), h('mark', { class: 'log-viewer-mark' }, text.slice(start, end)))
+    position = end
   }
-  // Safe literal case-insensitive highlighting via text nodes and <mark> elements.
-  const lower = text.toLocaleLowerCase()
-  const target = trimmed.toLocaleLowerCase()
-  let pos = 0
-  let hit = lower.indexOf(target, pos)
-  if (hit === -1) {
-    parent.textContent = text
-    return
-  }
-  while (hit !== -1) {
-    if (hit > pos) parent.append(document.createTextNode(text.slice(pos, hit)))
-    const mark = document.createElement('mark')
-    mark.className = 'log-viewer-mark'
-    mark.textContent = text.slice(hit, hit + target.length)
-    parent.append(mark)
-    pos = hit + target.length
-    hit = lower.indexOf(target, pos)
-  }
-  if (pos < text.length) parent.append(document.createTextNode(text.slice(pos)))
+  result.push(text.slice(position))
+  return result
 }
 
-export class LogViewerController {
-  private activeLevels: Set<LogLevel> | undefined
+/** Settings that every row shares. The same object means that a row did not change because of them. */
+interface RowSettings {
+  query: string
+  showLineNumbers: boolean
+  showTimestamps: boolean
+  labels: LogViewerLabels
+}
+
+function rowView(entry: LogEntry, number: number, key: string | undefined, open: boolean, settings: RowSettings): ViewElement {
+  const { query, labels } = settings
+  const level = levelOf(entry)
+  const row = h(
+    'div', { class: 'log-viewer-row', 'data-level': level },
+    h(
+      'div', { class: 'log-viewer-line' },
+      settings.showLineNumbers && h('span', { class: 'log-viewer-number', 'aria-hidden': 'true' }, String(number)),
+      settings.showTimestamps && entry.timestamp && h('span', { class: 'log-viewer-time' }, markedText(entry.timestamp, query)),
+      h('span', { class: 'log-viewer-badge', 'data-level': level }, labels[level]),
+      entry.source && h('span', { class: 'log-viewer-source' }, markedText(entry.source, query)),
+      h('span', { class: 'log-viewer-message' }, markedText(entry.message, query)),
+      entry.details && h(
+        'button', { type: 'button', class: 'log-viewer-details-toggle', 'aria-expanded': String(open) },
+        open ? labels.hideDetails : labels.showDetails,
+      ),
+    ),
+    entry.details && open && h('div', { class: 'log-viewer-details' }, markedText(entry.details, query)),
+  )
+  return key === undefined ? row : { ...row, key }
+}
+
+interface CachedRow { source: LogEntry; number: number; key: string | undefined; open: boolean; settings: RowSettings; view: ViewElement }
+
+interface LogState extends Pick<ViewState, 'copyState'> {
+  levels: ReadonlySet<LogLevel>
+  query: string
+  follow: boolean
+  /** Entries after the last one that the reader saw. */
+  unseen: number
+  /** Entries that left the start of the log. Lines after them keep their numbers. */
+  dropped: number
+  isOpen: (entry: LogEntry) => boolean
+}
+
+function createLogView() {
+  const settingsOf = lastResult((query: string, showLineNumbers: boolean, showTimestamps: boolean, labels: LogViewerLabels): RowSettings => (
+    { query, showLineNumbers, showTimestamps, labels }
+  ))
+  const rows = new WeakMap<LogEntry, CachedRow>()
+
+  const rowOf = (entry: LogEntry, number: number, key: string | undefined, open: boolean, settings: RowSettings) => {
+    const known = rows.get(entry)
+    const { level, message, timestamp, source, details } = entry
+    if (
+      known && known.settings === settings && known.number === number && known.key === key && known.open === open
+      && known.source.level === level && known.source.message === message && known.source.timestamp === timestamp
+      && known.source.source === source && known.source.details === details
+    ) return known.view
+    const view = rowView(entry, number, key, open, settings)
+    rows.set(entry, { source: { level, message, timestamp, source, details }, number, key, open, settings, view })
+    return view
+  }
+
+  return (options: LogViewerOptions, entries: readonly LogEntry[], state: LogState): { children: ViewElement[]; shown: { entry: LogEntry; index: number }[] } => {
+    const labels = logViewerLabels(options.labels)
+    const counts = countLogLevels(entries)
+    const query = state.query.trim()
+    const shown = filterLogEntries(entries, state.levels, query)
+    const settings = settingsOf(query, options.showLineNumbers !== false, options.showTimestamps !== false, labels)
+    const keys = new Set<string>()
+    const rowViews = shown.map(({ entry, index }) => {
+      // A repeated id must not make two rows with one key.
+      const key = entry.id !== undefined && !keys.has(entry.id) ? entry.id : undefined
+      if (key !== undefined) keys.add(key)
+      return rowOf(entry, state.dropped + index + 1, key, state.isOpen(entry), settings)
+    })
+    const children = [
+      h(
+        'div', { class: 'log-viewer-toolbar' },
+        h(
+          'div', { class: 'log-viewer-levels', role: 'group', 'aria-label': labels.levelsGroup },
+          ALL_LOG_LEVELS.map(level => h(
+            'button',
+            { type: 'button', class: 'log-viewer-level-btn', 'data-level': level, 'aria-pressed': String(state.levels.has(level)) },
+            `${labels[level]} (${counts[level]})`,
+          )),
+        ),
+        h(
+          'div', { class: 'log-viewer-search' },
+          h('input', {
+            type: 'search', class: 'log-viewer-search-input', 'aria-label': labels.search, placeholder: labels.searchPlaceholder,
+            value: state.query || undefined,
+          }),
+          h('button', { type: 'button', class: 'log-viewer-clear', 'aria-label': labels.clearSearch, hidden: !state.query }, '×'),
+        ),
+        h(
+          'div', { class: 'log-viewer-actions' },
+          h('span', { class: 'log-viewer-summary' }, labels.summary(shown.length, entries.length)),
+          h('button', { type: 'button', class: 'log-viewer-follow', 'aria-pressed': String(state.follow) }, labels.follow),
+          copyButtonView('log-viewer-copy', state.copyState, labels, { hidden: Boolean(options.hideCopyButton) }),
+        ),
+      ),
+      h(
+        'div',
+        {
+          class: 'log-viewer-viewport', tabindex: 0, role: 'log', 'aria-label': options.label || labels.region,
+          // Many lines in a second would never stop talking. The status tells about new lines once.
+          'aria-live': 'off', 'data-wrap': options.wrapLines === false ? 'false' : 'true',
+        },
+        h(
+          'div', { class: 'log-viewer-list' },
+          rowViews.length > 0 ? rowViews : h('p', { class: 'log-viewer-empty' }, entries.length === 0 ? labels.empty : labels.noMatches),
+        ),
+      ),
+      h(
+        'button', { type: 'button', class: 'log-viewer-jump', hidden: state.follow || state.unseen === 0 },
+        state.unseen > 0 ? `${labels.jumpToLatest} (${state.unseen})` : labels.jumpToLatest,
+      ),
+    ]
+    return { children, shown }
+  }
+}
+
+function logView(children: ViewElement[], message?: string): View {
+  return { attributes: {}, children: [...children, statusView('log-viewer-status', message)] }
+}
+
+function logEntryText({ level, message, timestamp, source, details }: LogEntry): string {
+  const line = [timestamp, `[${level.toUpperCase()}]`, source, message].filter(Boolean).join(' ')
+  return details ? `${line}\n${details}` : line
+}
+
+/** The first content of a LogViewer, for a server or the first render. */
+export function logViewerView(options: LogViewerOptions): View {
+  return logView(createLogView()(options, options.entries ?? parseLogLines(options.text ?? ''), {
+    levels: new Set(options.levels ?? options.defaultLevels ?? ALL_LOG_LEVELS),
+    query: options.query ?? options.defaultQuery ?? '',
+    follow: options.follow ?? options.defaultFollow ?? true,
+    unseen: 0,
+    dropped: 0,
+    isOpen: () => false,
+  }).children)
+}
+
+function isSameEntry(a: LogEntry, b: LogEntry): boolean {
+  return a === b || (a.id !== undefined && a.id === b.id)
+}
+
+/** Closer to the end than this counts as the end. */
+const END_DISTANCE = 24
+
+export class LogViewerController extends ViewController<LogViewerOptions> {
+  private readonly render = createLogView()
+  private readonly readText = createLogTextReader()
+  private localLevels: ReadonlySet<LogLevel> | undefined
   private localQuery: string | undefined
   private localFollow: boolean | undefined
-  private expandedDetails = new Set<string>()
-  private hasUnseen = false
-  private lastEntryCount = 0
-  private connected = false
-  private copyController: CopyController | undefined
-  private copyState: 'idle' | 'pending' | 'copied' | 'error' = 'idle'
-  private reducedMotion = false
-  private stopMotion: (() => void) | undefined
+  /** Entries with open details: by id, or by object when there is no id. */
+  private readonly openIds = new Set<string>()
+  private openEntries = new WeakSet<LogEntry>()
+  private pausedByScroll = false
+  private lastSeen: LogEntry | undefined
+  private unseen = 0
+  private dropped = 0
+  private entries: readonly LogEntry[] = []
+  private shown: { entry: LogEntry; index: number }[] = []
+  private filter: { levels: string; query: string } | undefined
+  private scrollHeight = 0
 
-  private searchInput: HTMLInputElement | undefined
-  private clearBtn: HTMLButtonElement | undefined
-  private levelButtons = new Map<LogLevel, HTMLButtonElement>()
-  private followBtn: HTMLButtonElement | undefined
-  private copyBtn: HTMLButtonElement | undefined
-  private summaryEl: HTMLElement | undefined
-  private viewportEl: HTMLElement | undefined
-  private listEl: HTMLElement | undefined
-  private jumpBtn: HTMLButtonElement | undefined
-  private statusEl: HTMLElement | undefined
-  private lastFiltered: { entry: LogEntry; index: number }[] = []
+  override connect(): void {
+    // Text that the reader typed before this code was ready.
+    const typed = this.find<HTMLInputElement>('log-viewer-search-input')?.value
+    if (!this.connected && typed) this.localQuery ??= typed
+    super.connect()
+  }
 
-  constructor(
-    private readonly rootEl: HTMLElement,
-    private readonly readOptions: () => LogViewerOptions,
-  ) {}
+  protected view(): View {
+    const options = this.readOptions()
+    const entries = options.entries ?? this.readText(options.text ?? '')
+    const levels = this.levels()
+    const query = this.query()
+    const follow = this.follow()
+    this.countUnseen(entries, follow)
+    this.countDropped(entries)
+    const state: LogState = {
+      levels, query, follow, unseen: this.unseen, dropped: this.dropped, copyState: this.copyState, isOpen: entry => this.isOpen(entry),
+    }
+    const { children, shown } = this.render(options, entries, state)
+    this.shown = shown
 
-  connect(): void {
-    if (this.connected) return
-    this.connected = true
-    const mq = createMediaQuery(reducedMotionQuery)
-    this.reducedMotion = mq.getSnapshot()
-    this.stopMotion = mq.subscribe(matches => { this.reducedMotion = matches })
-    this.buildShell()
+    const filter = { levels: [...levels].sort().join(), query: query.trim() }
+    if (this.filter && (filter.levels !== this.filter.levels || filter.query !== this.filter.query)) {
+      const labels = logViewerLabels(options.labels)
+      this.announce(shown.length === 0 && entries.length > 0 ? labels.noMatches : labels.summary(shown.length, entries.length))
+    }
+    this.filter = filter
+    return logView(children, this.message)
+  }
+
+  protected override updated(): void {
+    const input = this.find<HTMLInputElement>('log-viewer-search-input')!
+    if (input.value !== this.query()) input.value = this.query()
+    if (this.follow()) this.scrollToEnd()
+    this.scrollHeight = this.viewport().scrollHeight
+  }
+
+  protected listen(signal: AbortSignal): void {
+    this.root.addEventListener('click', event => {
+      const button = (event.target as Element).closest<HTMLElement>('button')
+      if (!button) return
+      if (button.matches('.log-viewer-level-btn')) this.toggleLevel(button.dataset.level as LogLevel)
+      else if (button.matches('.log-viewer-details-toggle')) this.toggleDetails(button)
+      else if (button.matches('.log-viewer-follow')) this.setFollow(!this.follow())
+      else if (button.matches('.log-viewer-clear')) {
+        this.setQuery('')
+        this.find('log-viewer-search-input')?.focus()
+      } else if (button.matches('.log-viewer-jump')) {
+        this.setFollow(true)
+        // The button is hidden now, and the focus must not get lost with it.
+        this.viewport().focus({ preventScroll: true })
+      } else if (button.matches('.log-viewer-copy')) {
+        this.copy(
+          this.shown.map(({ entry }) => logEntryText({ ...entry, level: levelOf(entry) })).join('\n'),
+          () => logViewerLabels(this.readOptions().labels),
+          text => this.readOptions().onCopy?.(text),
+        )
+      }
+    }, { signal })
+    this.root.addEventListener('input', event => {
+      const input = event.target as HTMLInputElement
+      if (input.matches('.log-viewer-search-input')) this.setQuery(input.value)
+    }, { signal })
+    this.root.addEventListener('scroll', event => {
+      if (event.target === this.viewport()) this.onScroll()
+    }, { signal, capture: true })
+    queueMicrotask(() => {
+      if (signal.aborted) return
+      signal.addEventListener('abort', observeElementSize(this.viewport(), () => {
+        if (this.follow()) this.scrollToEnd()
+      }))
+    })
+  }
+
+  private viewport(): HTMLElement {
+    return this.find('log-viewer-viewport')!
+  }
+
+  private levels(): ReadonlySet<LogLevel> {
+    const options = this.readOptions()
+    return options.levels ? new Set(options.levels) : this.localLevels ?? new Set(options.defaultLevels ?? ALL_LOG_LEVELS)
+  }
+
+  private query(): string {
+    const options = this.readOptions()
+    return options.query ?? this.localQuery ?? options.defaultQuery ?? ''
+  }
+
+  private follow(): boolean {
+    const options = this.readOptions()
+    return options.follow ?? this.localFollow ?? options.defaultFollow ?? true
+  }
+
+  private setFollow(follow: boolean, byScroll = false): void {
+    this.pausedByScroll = byScroll && !follow
+    if (this.readOptions().follow === undefined) this.localFollow = follow
+    this.readOptions().onFollowChange?.(follow)
+    if (!byScroll) {
+      const labels = logViewerLabels(this.readOptions().labels)
+      this.announce(follow ? labels.followingEnabled : labels.followingPaused)
+    }
     this.sync()
-  }
-
-  disconnect(): void {
-    if (!this.connected) return
-    this.connected = false
-    this.stopMotion?.()
-    this.stopMotion = undefined
-    this.copyController?.dispose()
-    this.copyController = undefined
-  }
-
-  private getEntries(): readonly LogEntry[] {
-    const opts = this.readOptions()
-    if (opts.entries !== undefined) return opts.entries
-    if (opts.text !== undefined) return parseLogLines(opts.text)
-    return []
-  }
-
-  private getLevels(): Set<LogLevel> {
-    const opts = this.readOptions()
-    if (opts.levels !== undefined) return new Set(opts.levels)
-    if (!this.activeLevels) {
-      this.activeLevels = new Set(opts.defaultLevels ?? ALL_LOG_LEVELS)
-    }
-    return this.activeLevels
-  }
-
-  private getQuery(): string {
-    const opts = this.readOptions()
-    if (opts.query !== undefined) return opts.query
-    if (this.localQuery === undefined) this.localQuery = opts.defaultQuery ?? ''
-    return this.localQuery
-  }
-
-  private getFollow(): boolean {
-    const opts = this.readOptions()
-    if (opts.follow !== undefined) return opts.follow
-    if (this.localFollow === undefined) this.localFollow = opts.defaultFollow ?? true
-    return this.localFollow
-  }
-
-  private setFollow(next: boolean, announce = true): void {
-    const opts = this.readOptions()
-    if (opts.follow === undefined) this.localFollow = next
-    opts.onFollowChange?.(next)
-    if (next) {
-      this.hasUnseen = false
-      this.scrollToBottom()
-    }
-    if (announce) {
-      const labels = logViewerLabels(opts.labels)
-      this.announce(next ? labels.followingEnabled : labels.followingPaused)
-    }
-    this.syncControls()
   }
 
   private toggleLevel(level: LogLevel): void {
-    const opts = this.readOptions()
-    const next = new Set(this.getLevels())
-    if (next.has(level)) next.delete(level)
-    else next.add(level)
-    const ordered = ALL_LOG_LEVELS.filter(l => next.has(l))
-    if (opts.levels === undefined) this.activeLevels = next
-    opts.onLevelsChange?.(ordered)
+    const next = new Set(this.levels())
+    if (!next.delete(level)) next.add(level)
+    if (this.readOptions().levels === undefined) this.localLevels = next
+    this.readOptions().onLevelsChange?.(ALL_LOG_LEVELS.filter(item => next.has(item)))
     this.sync()
   }
 
-  private setQuery(value: string): void {
-    const opts = this.readOptions()
-    if (opts.query === undefined) this.localQuery = value
-    opts.onQueryChange?.(value)
+  private setQuery(query: string): void {
+    if (this.readOptions().query === undefined) this.localQuery = query
+    this.readOptions().onQueryChange?.(query)
     this.sync()
   }
 
-  private scrollToBottom(): void {
-    if (!this.viewportEl) return
-    const target = Math.max(0, this.viewportEl.scrollHeight - this.viewportEl.clientHeight)
-    if (typeof this.viewportEl.scrollTo === 'function' && !this.reducedMotion) {
-      this.viewportEl.scrollTo({ top: target })
-    }
-    this.viewportEl.scrollTop = target
+  private isOpen(entry: LogEntry): boolean {
+    return entry.id === undefined ? this.openEntries.has(entry) : this.openIds.has(entry.id)
   }
 
-  private announce(message: string): void {
-    if (!this.statusEl) return
-    this.statusEl.textContent = ''
-    this.statusEl.textContent = message
+  private toggleDetails(button: HTMLElement): void {
+    const row = button.closest('.log-viewer-row')!
+    const entry = this.shown[Array.prototype.indexOf.call(row.parentElement!.children, row)]?.entry
+    if (!entry) return
+    if (entry.id === undefined) {
+      if (!this.openEntries.delete(entry)) this.openEntries.add(entry)
+    } else if (!this.openIds.delete(entry.id)) {
+      this.openIds.add(entry.id)
+    }
+    this.sync()
   }
 
-  private buildShell(): void {
-    this.rootEl.replaceChildren()
-    const toolbar = document.createElement('div')
-    toolbar.className = 'log-viewer-toolbar'
-
-    const levelsGroup = document.createElement('div')
-    levelsGroup.className = 'log-viewer-levels'
-    levelsGroup.setAttribute('role', 'group')
-
-    this.levelButtons.clear()
-    for (const level of ALL_LOG_LEVELS) {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'log-viewer-level-btn'
-      btn.dataset.level = level
-      btn.addEventListener('click', () => this.toggleLevel(level))
-      this.levelButtons.set(level, btn)
-      levelsGroup.append(btn)
-    }
-
-    const searchWrap = document.createElement('div')
-    searchWrap.className = 'log-viewer-search'
-    const searchInput = document.createElement('input')
-    searchInput.type = 'search'
-    searchInput.className = 'log-viewer-search-input'
-    searchInput.addEventListener('input', () => this.setQuery(searchInput.value))
-    const clearBtn = document.createElement('button')
-    clearBtn.type = 'button'
-    clearBtn.className = 'log-viewer-clear'
-    clearBtn.textContent = '×'
-    clearBtn.hidden = true
-    clearBtn.addEventListener('click', () => {
-      this.setQuery('')
-      searchInput.focus()
-    })
-    searchWrap.append(searchInput, clearBtn)
-
-    const actions = document.createElement('div')
-    actions.className = 'log-viewer-actions'
-
-    const summary = document.createElement('span')
-    summary.className = 'log-viewer-summary'
-
-    const followBtn = document.createElement('button')
-    followBtn.type = 'button'
-    followBtn.className = 'log-viewer-follow'
-    followBtn.addEventListener('click', () => this.setFollow(!this.getFollow()))
-
-    const copyBtn = document.createElement('button')
-    copyBtn.type = 'button'
-    copyBtn.className = 'log-viewer-copy'
-    copyBtn.addEventListener('click', () => this.copyController?.copy())
-
-    actions.append(summary, followBtn, copyBtn)
-    toolbar.append(levelsGroup, searchWrap, actions)
-
-    const viewport = document.createElement('div')
-    viewport.className = 'log-viewer-viewport'
-    viewport.tabIndex = 0
-    viewport.addEventListener('scroll', () => {
-      if (!viewport.scrollHeight) return
-      const distanceFromBottom = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop
-      if (distanceFromBottom > 24 && this.getFollow()) {
-        this.setFollow(false, false)
-      }
-    })
-
-    const list = document.createElement('div')
-    list.className = 'log-viewer-list'
-    list.setAttribute('role', 'log')
-    list.setAttribute('aria-live', 'off')
-    viewport.append(list)
-
-    const jumpBtn = document.createElement('button')
-    jumpBtn.type = 'button'
-    jumpBtn.className = 'log-viewer-jump'
-    jumpBtn.hidden = true
-    jumpBtn.addEventListener('click', () => this.setFollow(true))
-
-    const status = document.createElement('div')
-    status.className = 'log-viewer-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.rootEl.append(toolbar, viewport, jumpBtn, status)
-
-    this.searchInput = searchInput
-    this.clearBtn = clearBtn
-    this.followBtn = followBtn
-    this.copyBtn = copyBtn
-    this.summaryEl = summary
-    this.viewportEl = viewport
-    this.listEl = list
-    this.jumpBtn = jumpBtn
-    this.statusEl = status
-
-    this.copyController = new CopyController({
-      text: () => this.lastFiltered
-        .map(({ entry }) => [entry.timestamp, `[${entry.level.toUpperCase()}]`, entry.source, entry.message].filter(Boolean).join(' '))
-        .join('\n'),
-      disabled: () => this.lastFiltered.length === 0,
-      onStateChange: state => {
-        this.copyState = state
-        this.updateCopyButton()
-      },
-      onCopy: text => {
-        const labels = logViewerLabels(this.readOptions().labels)
-        this.announce(labels.copied)
-        this.readOptions().onCopy?.(text)
-      },
-      onCopyError: () => {
-        const labels = logViewerLabels(this.readOptions().labels)
-        this.announce(labels.copyFailed)
-      },
-    })
-  }
-
-  private updateCopyButton(): void {
-    if (!this.copyBtn) return
-    const labels = logViewerLabels(this.readOptions().labels)
-    this.copyBtn.textContent = this.copyState === 'copied' ? labels.copied : this.copyState === 'error' ? labels.copyFailed : labels.copy
-    if (this.copyState === 'copied') this.copyBtn.dataset.copied = 'true'
-    else delete this.copyBtn.dataset.copied
-  }
-
-  private syncControls(): void {
-    const opts = this.readOptions()
-    const labels = logViewerLabels(opts.labels)
-    const follow = this.getFollow()
-    if (this.followBtn) {
-      this.followBtn.textContent = labels.follow
-      this.followBtn.setAttribute('aria-pressed', String(follow))
-    }
-    if (this.jumpBtn) {
-      this.jumpBtn.textContent = labels.jumpToLatest
-      this.jumpBtn.hidden = follow || !this.hasUnseen
-    }
-  }
-
-  sync(): void {
-    if (!this.connected || !this.listEl || !this.viewportEl) return
-    const opts = this.readOptions()
-    const labels = logViewerLabels(opts.labels)
-    const entries = this.getEntries()
-    const levels = this.getLevels()
-    const query = this.getQuery()
-    const follow = this.getFollow()
-    const counts = countLogLevels(entries)
-
-    const grew = entries.length > this.lastEntryCount
-    this.lastEntryCount = entries.length
-    if (grew && !follow) this.hasUnseen = true
-    if (follow) this.hasUnseen = false
-
-    const regionName = opts.label || labels.region
-    this.viewportEl.setAttribute('aria-label', regionName)
-    this.viewportEl.dataset.wrap = opts.wrapLines === false ? 'false' : 'true'
-
-    const levelsGroup = this.rootEl.querySelector('.log-viewer-levels')
-    levelsGroup?.setAttribute('aria-label', labels.levelsGroup)
-
-    for (const level of ALL_LOG_LEVELS) {
-      const btn = this.levelButtons.get(level)!
-      btn.setAttribute('aria-pressed', String(levels.has(level)))
-      btn.textContent = `${labels[level]} (${counts[level]})`
-    }
-
-    if (this.searchInput) {
-      if (this.searchInput.value !== query) this.searchInput.value = query
-      this.searchInput.setAttribute('aria-label', labels.search)
-      this.searchInput.placeholder = labels.searchPlaceholder
-    }
-    if (this.clearBtn) {
-      this.clearBtn.hidden = query.length === 0
-      this.clearBtn.setAttribute('aria-label', labels.clearSearch)
-    }
-    if (this.copyBtn) {
-      this.copyBtn.hidden = Boolean(opts.hideCopyButton)
-      this.updateCopyButton()
-    }
-
-    const filtered = filterLogEntries(entries, levels, query)
-    this.lastFiltered = filtered
-    this.copyController?.sync()
-
-    if (this.summaryEl) {
-      this.summaryEl.textContent = labels.summary(filtered.length, entries.length)
-    }
-
-    this.syncControls()
-
-    if (filtered.length === 0) {
-      const empty = document.createElement('p')
-      empty.className = 'log-viewer-empty'
-      empty.textContent = entries.length === 0 ? labels.empty : labels.noMatches
-      this.listEl.replaceChildren(empty)
+  /** Counts from the last entry that was seen, because a log with a fixed length does not get longer. */
+  private countUnseen(entries: readonly LogEntry[], follow: boolean): void {
+    const last = entries.at(-1)
+    if (follow || !this.lastSeen) {
+      this.lastSeen = last
+      this.unseen = 0
       return
     }
+    const seen = this.lastSeen
+    let position = entries.length - 1
+    while (position >= 0 && !isSameEntry(entries[position]!, seen)) position--
+    const unseen = entries.length - 1 - position
+    // Once for each pause, not for each line.
+    if (unseen > 0 && this.unseen === 0) this.announce(logViewerLabels(this.readOptions().labels).newEntries)
+    this.unseen = unseen
+  }
 
-    const showNumbers = opts.showLineNumbers !== false
-    const showTimestamps = opts.showTimestamps !== false
-    const frag = document.createDocumentFragment()
+  /** Many applications keep only the last lines. The first one that is left tells how many are gone. */
+  private countDropped(entries: readonly LogEntry[]): void {
+    const previous = this.entries
+    this.entries = entries
+    const first = entries[0]
+    if (previous === entries) return
+    const position = first ? previous.findIndex(entry => isSameEntry(entry, first)) : -1
+    this.dropped = position === -1 ? 0 : this.dropped + position
+  }
 
-    for (const { entry, index } of filtered) {
-      const key = entry.id ?? String(index)
-      const row = document.createElement('div')
-      row.className = 'log-viewer-row'
-      row.dataset.level = entry.level
+  private scrollToEnd(): void {
+    const viewport = this.viewport()
+    viewport.scrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight)
+  }
 
-      const line = document.createElement('div')
-      line.className = 'log-viewer-line'
-
-      if (showNumbers) {
-        const num = document.createElement('span')
-        num.className = 'log-viewer-number'
-        num.setAttribute('aria-hidden', 'true')
-        num.textContent = String(index + 1)
-        line.append(num)
-      }
-
-      if (showTimestamps && entry.timestamp) {
-        const time = document.createElement('span')
-        time.className = 'log-viewer-time'
-        time.textContent = entry.timestamp
-        line.append(time)
-      }
-
-      const badge = document.createElement('span')
-      badge.className = 'log-viewer-badge'
-      badge.dataset.level = entry.level
-      badge.textContent = labels[entry.level]
-      line.append(badge)
-
-      if (entry.source) {
-        const src = document.createElement('span')
-        src.className = 'log-viewer-source'
-        appendHighlightedText(src, entry.source, query)
-        line.append(src)
-      }
-
-      const msg = document.createElement('span')
-      msg.className = 'log-viewer-message'
-      appendHighlightedText(msg, entry.message, query)
-      line.append(msg)
-
-      if (entry.details) {
-        const isOpen = this.expandedDetails.has(key)
-        const toggle = document.createElement('button')
-        toggle.type = 'button'
-        toggle.className = 'log-viewer-details-toggle'
-        toggle.setAttribute('aria-expanded', String(isOpen))
-        toggle.textContent = isOpen ? labels.hideDetails : labels.showDetails
-        toggle.addEventListener('click', () => {
-          if (this.expandedDetails.has(key)) this.expandedDetails.delete(key)
-          else this.expandedDetails.add(key)
-          this.sync()
-        })
-        line.append(toggle)
-      }
-
-      row.append(line)
-
-      if (entry.details && this.expandedDetails.has(key)) {
-        const details = document.createElement('pre')
-        details.className = 'log-viewer-details'
-        appendHighlightedText(details, entry.details, query)
-        row.append(details)
-      }
-
-      frag.append(row)
-    }
-
-    this.listEl.replaceChildren(frag)
-
-    if (follow) {
-      this.scrollToBottom()
-    }
+  private onScroll(): void {
+    const viewport = this.viewport()
+    if (!viewport.scrollHeight) return
+    const atEnd = viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= END_DISTANCE
+    if (!atEnd && this.follow()) this.setFollow(false, true)
+    // When the content got shorter, the browser moved the reader to the end, not the reader.
+    else if (atEnd && this.pausedByScroll && !this.follow() && viewport.scrollHeight === this.scrollHeight) this.setFollow(true, true)
   }
 }

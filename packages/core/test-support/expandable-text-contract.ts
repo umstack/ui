@@ -34,8 +34,12 @@ export function expandableTextContract(adapter: string, mount: (props: Expandabl
       expect(toggle.getAttribute('aria-expanded')).toBe('false')
       expect(toggle.getAttribute('aria-controls')).toBe(content.id)
       expect(toggle.getAttribute('aria-label')).toBe('Show more: Course announcement')
-      expect(content.textContent!.endsWith('…')).toBe(true)
-      expect(content.textContent!.length).toBeLessThan(longUkrainianText.length)
+      // The rest is in the page for search engines and find-in-page, but hidden from readers and the keyboard.
+      const [start, ellipsis, rest] = content.children
+      expect(start!.textContent!.length).toBeLessThanOrEqual(90)
+      expect(ellipsis!.textContent).toBe('…')
+      expect(rest!.hasAttribute('hidden')).toBe(true)
+      expect(start!.textContent! + rest!.textContent!).toBe(longUkrainianText)
 
       toggle.focus()
       toggle.click()

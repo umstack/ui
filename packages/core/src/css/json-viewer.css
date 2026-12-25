@@ -131,13 +131,11 @@
     flex: none;
     inline-size: 1.5rem;
     block-size: 1.5rem;
-    border: 0;
-    border-radius: var(--um-radius-small);
-    background: transparent;
     color: var(--um-default-600);
-    font: inherit;
-    cursor: pointer;
     user-select: none;
+
+    /* rtl: the closed arrow points at the text; the open one looks the same both ways */
+    &:dir(rtl) { transform: scaleX(-1); }
   }
 
   .json-viewer-leaf-spacer {
@@ -161,6 +159,14 @@
     margin: 0;
     padding: 0.75rem;
     color: var(--um-danger-solid);
+  }
+
+  .json-viewer-truncated {
+    margin: 0.5rem 0.25rem 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content2);
   }
 
   .json-viewer-empty {

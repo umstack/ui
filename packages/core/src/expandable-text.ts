@@ -1,4 +1,7 @@
 import { observeElementSize } from './element-size.js'
+import { h } from './view.js'
+import type { View } from './view.js'
+import { ViewController } from './view-controller.js'
 
 export interface ExpandableTextLabels {
   showMore: string
@@ -31,18 +34,28 @@ export function expandableTextLabels(labels?: Partial<ExpandableTextLabels>): Ex
   return { ...defaultLabels, ...labels }
 }
 
+/** Characters as a reader sees them, so that an emoji of several parts is never cut. */
+function firstCharacters(text: string, limit: number): string {
+  if (text.length <= limit) return text
+  if (typeof Intl === 'undefined' || !('Segmenter' in Intl)) return Array.from(text.slice(0, limit * 2)).slice(0, limit).join('')
+  let count = 0
+  for (const { index } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) {
+    if (count++ === limit) return text.slice(0, index)
+  }
+  return text
+}
+
 /**
- * Truncates text to at most `maxChars` code points, preferring a word boundary,
- * and appends an ellipsis when truncated.
+ * Shortens text to at most `maxChars` characters, preferably at a word boundary, and adds an ellipsis.
  */
 export function truncateExpandableText(text: string, maxChars: number): { text: string; truncated: boolean } {
-  const limit = Math.max(1, Math.trunc(maxChars))
-  const chars = Array.from(text)
-  if (chars.length <= limit) return { text, truncated: false }
-  const slice = chars.slice(0, limit).join('')
-  const lastSpace = slice.search(/\s+\S*$/)
-  const cut = lastSpace > Math.floor(slice.length * 0.4) ? slice.slice(0, lastSpace) : slice.trimEnd()
-  return { text: `${cut}…`, truncated: true }
+  const limit = Math.max(1, Math.trunc(maxChars) || 1)
+  const slice = firstCharacters(text, limit)
+  if (slice.length === text.length) return { text, truncated: false }
+  let cut = slice.length
+  while (cut > 0 && !/\s/.test(slice[cut - 1]!)) cut--
+  const kept = cut > slice.length * 0.4 ? slice.slice(0, cut) : slice
+  return { text: `${kept.trimEnd()}…`, truncated: true }
 }
 
 /** Heuristic fallback when no browser layout engine is measuring pixel heights (e.g. jsdom/SSR). */
@@ -60,139 +73,143 @@ export function estimateTextOverflow(text: string, lines: number): boolean {
   return false
 }
 
+interface ExpandableState {
+  expanded: boolean
+  /** Whether the text is longer than the visible lines. Undefined before the browser measured it. */
+  overflows?: boolean
+  /** The browser can find the hidden text and then open it. */
+  findable?: boolean
+}
+
+function isLimited(options: ExpandableTextOptions): boolean {
+  return options.maxChars !== undefined
+}
+
+/**
+ * The first content of an ExpandableText, for a server or the first render. `contentId` connects the button
+ * to the text and must be the same on both sides.
+ */
+export function expandableTextView(
+  options: ExpandableTextOptions,
+  contentId: string,
+  state: ExpandableState = { expanded: options.expanded ?? Boolean(options.defaultExpanded) },
+): View {
+  const labels = expandableTextLabels(options.labels)
+  const text = options.text ?? ''
+  const { expanded } = state
+  const short = isLimited(options) ? truncateExpandableText(text, options.maxChars!) : undefined
+  const canExpand = text !== '' && (short ? short.truncated : state.overflows ?? estimateTextOverflow(text, options.lines ?? 3))
+  const toggleText = expanded ? labels.showLess : labels.showMore
+  const shownLength = short?.truncated ? short.text.length - 1 : text.length
+  return {
+    attributes: { 'data-expanded': String(expanded) },
+    children: [
+      h(
+        'div',
+        {
+          class: 'expandable-text-content', id: contentId,
+          'data-clamped': short || expanded ? undefined : 'true',
+          style: `--expandable-text-lines: ${Math.max(1, Math.trunc(options.lines ?? 3) || 3)}`,
+        },
+        ...(short?.truncated && !expanded
+          ? [
+              h('span', { class: 'expandable-text-start' }, text.slice(0, shownLength)),
+              h('span', { class: 'expandable-text-ellipsis' }, '…'),
+              // The whole text is in the page, also from a server, but not on the screen or for a screen reader.
+              h('span', { class: 'expandable-text-rest', hidden: state.findable ? 'until-found' : true }, text.slice(shownLength)),
+            ]
+          : [text]),
+      ),
+      h(
+        'button',
+        {
+          type: 'button', class: 'expandable-text-toggle', hidden: !canExpand, 'aria-controls': contentId,
+          'aria-expanded': String(expanded), 'aria-label': options.label ? `${toggleText}: ${options.label}` : undefined,
+        },
+        toggleText,
+      ),
+    ],
+  }
+}
+
 let nextId = 0
 
-export class ExpandableTextController {
+export class ExpandableTextController extends ViewController<ExpandableTextOptions> {
   private localExpanded: boolean | undefined
-  private connected = false
-  private measuredOverflow: boolean | undefined
-  private stopResize: (() => void) | undefined
-  private readonly contentId = `um-expandable-text-${++nextId}`
+  private overflows: boolean | undefined
+  private contentId = ''
+  private measured = ''
 
-  private contentEl: HTMLElement | undefined
-  private toggleBtn: HTMLButtonElement | undefined
-
-  constructor(
-    private readonly rootEl: HTMLElement,
-    private readonly readOptions: () => ExpandableTextOptions,
-  ) {}
-
-  connect(): void {
-    if (this.connected) return
-    this.connected = true
-    this.buildShell()
-    this.sync()
-    if (this.contentEl) {
-      this.stopResize = observeElementSize(this.contentEl, () => this.measure())
-    }
+  override connect(): void {
+    // Server markup brings its own id.
+    this.contentId ||= this.content()?.id || `um-expandable-text-${++nextId}`
+    super.connect()
   }
 
-  disconnect(): void {
-    if (!this.connected) return
-    this.connected = false
-    this.stopResize?.()
-    this.stopResize = undefined
-  }
-
-  private buildShell(): void {
-    this.rootEl.replaceChildren()
-    const content = document.createElement('div')
-    content.id = this.contentId
-    content.className = 'expandable-text-content'
-
-    const toggle = document.createElement('button')
-    toggle.type = 'button'
-    toggle.className = 'expandable-text-toggle'
-    toggle.setAttribute('aria-controls', this.contentId)
-    toggle.addEventListener('click', () => {
-      const opts = this.readOptions()
-      const next = !this.isExpanded()
-      if (opts.expanded === undefined) this.localExpanded = next
-      opts.onExpandedChange?.(next)
-      this.sync()
-      toggle.focus()
+  protected view(): View {
+    const options = this.readOptions()
+    // A measured result is only true for the same text and number of lines.
+    const measured = `${options.lines ?? 3} ${options.text}`
+    if (measured !== this.measured) this.overflows = undefined
+    this.measured = measured
+    return expandableTextView(options, this.contentId, {
+      expanded: this.isExpanded(), overflows: this.overflows, findable: 'onbeforematch' in this.root,
     })
+  }
 
-    this.rootEl.append(content, toggle)
-    this.contentEl = content
-    this.toggleBtn = toggle
+  protected override updated(): void {
+    this.measure()
+  }
+
+  protected listen(signal: AbortSignal): void {
+    this.root.addEventListener('click', event => {
+      const toggle = (event.target as Element).closest<HTMLElement>('.expandable-text-toggle')
+      if (!toggle) return
+      const expanded = !this.isExpanded()
+      this.setExpanded(expanded)
+      // Safari does not focus a button on click.
+      toggle.focus({ preventScroll: true })
+      // Without this, closing a long text leaves the reader far below it.
+      if (!expanded) toggle.scrollIntoView({ block: 'nearest' })
+    }, { signal })
+    // Find-in-page found the hidden part. With visible lines only, the browser scrolls the clipped text instead.
+    this.root.addEventListener('beforematch', () => this.setExpanded(true), { signal })
+    this.root.addEventListener('scroll', event => {
+      const content = event.target as Element
+      if (content !== this.content() || this.isExpanded() || content.scrollTop === 0) return
+      content.scrollTop = 0
+      this.setExpanded(true)
+    }, { signal, capture: true })
+    // The element exists after the first update, which follows `listen`.
+    queueMicrotask(() => {
+      const content = this.content()
+      if (signal.aborted || !content) return
+      signal.addEventListener('abort', observeElementSize(content, () => this.measure()))
+    })
+  }
+
+  private content(): HTMLElement | null {
+    return this.find('expandable-text-content')
   }
 
   private isExpanded(): boolean {
-    const opts = this.readOptions()
-    if (opts.expanded !== undefined) return opts.expanded
-    if (this.localExpanded === undefined) this.localExpanded = Boolean(opts.defaultExpanded)
-    return this.localExpanded
+    const options = this.readOptions()
+    return options.expanded ?? this.localExpanded ?? Boolean(options.defaultExpanded)
+  }
+
+  private setExpanded(expanded: boolean): void {
+    if (expanded === this.isExpanded()) return
+    if (this.readOptions().expanded === undefined) this.localExpanded = expanded
+    this.readOptions().onExpandedChange?.(expanded)
+    this.sync()
   }
 
   private measure(): void {
-    if (!this.contentEl || !this.connected) return
-    const opts = this.readOptions()
-    if (opts.maxChars !== undefined) return
-    if (this.isExpanded()) return
-    if (this.contentEl.clientHeight > 0) {
-      const overflows = this.contentEl.scrollHeight > this.contentEl.clientHeight + 1
-      if (overflows !== this.measuredOverflow) {
-        this.measuredOverflow = overflows
-        this.updateToggleVisibility()
-      }
-    }
-  }
-
-  private canExpand(): boolean {
-    const opts = this.readOptions()
-    const text = opts.text ?? ''
-    if (!text) return false
-    if (opts.maxChars !== undefined) {
-      return truncateExpandableText(text, opts.maxChars).truncated
-    }
-    if (this.measuredOverflow !== undefined) return this.measuredOverflow
-    return estimateTextOverflow(text, opts.lines ?? 3)
-  }
-
-  private updateToggleVisibility(): void {
-    if (!this.toggleBtn) return
-    const opts = this.readOptions()
-    const labels = expandableTextLabels(opts.labels)
-    const expanded = this.isExpanded()
-    const expandable = this.canExpand()
-    this.toggleBtn.hidden = !expandable
-    this.toggleBtn.setAttribute('aria-expanded', String(expanded))
-    const text = expanded ? labels.showLess : labels.showMore
-    this.toggleBtn.textContent = text
-    if (opts.label) {
-      this.toggleBtn.setAttribute('aria-label', `${text}: ${opts.label}`)
-    } else {
-      this.toggleBtn.removeAttribute('aria-label')
-    }
-  }
-
-  sync(): void {
-    if (!this.connected || !this.contentEl || !this.toggleBtn) return
-    const opts = this.readOptions()
-    const text = opts.text ?? ''
-    const lines = Math.max(1, Math.trunc(opts.lines ?? 3))
-    const expanded = this.isExpanded()
-
-    this.rootEl.dataset.expanded = String(expanded)
-    this.contentEl.style.setProperty('--expandable-text-lines', String(lines))
-
-    if (opts.maxChars !== undefined) {
-      this.measuredOverflow = undefined
-      delete this.contentEl.dataset.clamped
-      const display = expanded ? text : truncateExpandableText(text, opts.maxChars).text
-      this.contentEl.textContent = display
-    } else {
-      this.contentEl.textContent = text
-      if (expanded) delete this.contentEl.dataset.clamped
-      else this.contentEl.dataset.clamped = 'true'
-      if (!expanded && this.contentEl.clientHeight > 0) {
-        this.measuredOverflow = this.contentEl.scrollHeight > this.contentEl.clientHeight + 1
-      } else if (!expanded) {
-        this.measuredOverflow = undefined
-      }
-    }
-
-    this.updateToggleVisibility()
+    const content = this.content()
+    if (!this.connected || !content || isLimited(this.readOptions()) || this.isExpanded() || content.clientHeight === 0) return
+    const overflows = content.scrollHeight > content.clientHeight + 1
+    if (overflows === this.overflows) return
+    this.overflows = overflows
+    this.sync()
   }
 }

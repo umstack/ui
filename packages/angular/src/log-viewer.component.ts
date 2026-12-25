@@ -1,19 +1,17 @@
 import '@umstack/core/css/log-viewer'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, LogViewerController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, LogViewerController, logViewerView } from '@umstack/core'
 import type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { LogEntry, LogLevel, LogViewerLabels }
 
@@ -24,7 +22,7 @@ export type { LogEntry, LogLevel, LogViewerLabels }
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('log-viewer', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmLogViewer {
+export class UmLogViewer implements AfterViewChecked {
   readonly entries = input<readonly LogEntry[] | undefined>(undefined)
   readonly text = input<string | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -68,21 +66,9 @@ export class UmLogViewer {
     onFollowChange: follow => this.followChange.emit(follow),
     onCopy: text => this.copy.emit(text),
   }))
-  private controller: LogViewerController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, logViewerView, LogViewerController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new LogViewerController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

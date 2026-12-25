@@ -1,19 +1,17 @@
 import '@umstack/core/css/formula-viewer'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, FormulaViewerController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
 import type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { FormulaDisplay, FormulaViewerLabels }
 
@@ -22,9 +20,9 @@ export type { FormulaDisplay, FormulaViewerLabels }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<span #rootEl [class]="cls('formula-viewer', class())" [attr.aria-label]="label() ?? null"></span>`,
+  template: `<span #rootEl [class]="cls('formula-viewer', class())"></span>`,
 })
-export class UmFormulaViewer {
+export class UmFormulaViewer implements AfterViewChecked {
   readonly formula = input.required<string>()
   readonly display = input<FormulaDisplay | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -48,21 +46,9 @@ export class UmFormulaViewer {
     labels: this.labels(),
     onCopy: formula => this.copy.emit(formula),
   }))
-  private controller: FormulaViewerController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, formulaViewerView, FormulaViewerController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new FormulaViewerController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

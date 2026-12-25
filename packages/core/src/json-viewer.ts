@@ -1,6 +1,9 @@
-import { CopyController } from './copy-button.js'
 import { inlineArrowStep } from './direction.js'
 import { foldSearchText } from './search-text.js'
+import { h, lastResult } from './view.js'
+import type { View, ViewElement } from './view.js'
+import { copyButtonView, statusView, ViewController } from './view-controller.js'
+import type { ViewState } from './view-controller.js'
 
 export interface JsonViewerLabels {
   tree: string
@@ -12,7 +15,6 @@ export interface JsonViewerLabels {
   copy: string
   copied: string
   copyFailed: string
-  copyPath: string
   invalidJson: string
   empty: string
   noMatches: string
@@ -20,14 +22,14 @@ export interface JsonViewerLabels {
   items: (count: number) => string
   keys: (count: number) => string
   matches: (count: number) => string
-  expanded: (name: string) => string
-  collapsed: (name: string) => string
+  /** Shown when the data has more entries than `maxNodes`, or is nested too deeply. */
+  truncated: (shown: number) => string
 }
 
 export interface JsonViewerOptions {
-  /** Any JavaScript value (object, array, primitive). Ignored when `source` is provided. */
+  /** Any value. Ignored when `source` is provided. Pass a new object when the data changes. */
   value?: unknown
-  /** Untrusted raw JSON string to parse safely. Shows an error message if malformed. */
+  /** Untrusted JSON text. Numbers and the order of keys stay exactly as written. A mistake in it shows a message. */
   source?: string
   /** Accessible name for the viewer region and tree. */
   label?: string
@@ -42,11 +44,11 @@ export interface JsonViewerOptions {
   searchable?: boolean
   /** Show the Copy JSON button. Defaults to true. */
   copyable?: boolean
-  /** Name of the root node (defaults to `"root"` when shown). */
+  /** Name of the root node. It has no name by default. */
   rootName?: string
   /** Sort object keys alphabetically. Defaults to false. */
   sortKeys?: boolean
-  /** Maximum nodes rendered before stopping to protect against huge payloads. Defaults to 10,000. */
+  /** Most entries to show. The outer levels come first, and a notice tells when there are more. Defaults to 10,000. */
   maxNodes?: number
   onCopy?: (json: string) => void
   labels?: Partial<JsonViewerLabels>
@@ -67,7 +69,6 @@ export interface JsonTreeNode {
   children: JsonTreeNode[]
   setSize: number
   posInSet: number
-  matched: boolean
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -82,662 +83,569 @@ const defaultLabels: JsonViewerLabels = {
   copy: 'Copy JSON',
   copied: 'Copied',
   copyFailed: 'Copy failed',
-  copyPath: 'Copy path',
   invalidJson: 'Invalid JSON',
-  empty: 'Empty value',
+  empty: 'No data.',
   noMatches: 'No matching entries.',
   circular: '[Circular]',
   items: count => plural(count, 'item', 'items'),
   keys: count => plural(count, 'key', 'keys'),
   matches: count => plural(count, 'match', 'matches'),
-  expanded: name => `Expanded ${name}`,
-  collapsed: name => `Collapsed ${name}`,
+  truncated: shown => `Only the first ${shown} entries are shown. Copying includes all of them.`,
 }
 
 export function jsonViewerLabels(labels?: Partial<JsonViewerLabels>): JsonViewerLabels {
   return { ...defaultLabels, ...labels }
 }
 
-function escapePathKey(key: string): string {
-  return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`
+/** Deeper data cannot be read as a tree, and only hostile data has it. */
+const MAX_DEPTH = 256
+const DEFAULT_MAX_NODES = 10_000
+
+/** A number of a JSON text as it was written, because `12345678901234567890` does not fit in a JavaScript number. */
+class SourceNumber {
+  constructor(readonly text: string) {}
 }
 
-function formatPrimitive(value: unknown): { kind: JsonValueKind; preview: string } {
-  if (value === null) return { kind: 'null', preview: 'null' }
-  if (value === undefined) return { kind: 'undefined', preview: 'undefined' }
-  const t = typeof value
-  if (t === 'string') return { kind: 'string', preview: JSON.stringify(value) }
-  if (t === 'number') return { kind: 'number', preview: Object.is(value, -0) ? '-0' : String(value) }
-  if (t === 'bigint') return { kind: 'number', preview: `${value}n` }
-  if (t === 'boolean') return { kind: 'boolean', preview: String(value) }
-  if (value instanceof Date) return { kind: 'string', preview: JSON.stringify(value.toISOString()) }
-  if (t === 'function') return { kind: 'string', preview: `"[Function ${(value as { name?: string }).name || 'anonymous'}]"` }
-  return { kind: 'string', preview: JSON.stringify(String(value)) }
+/** An object of a JSON text, with its keys in the written order. As in `JSON.parse`, the last value of a repeated key wins. */
+class SourceObject {
+  readonly entries = new Map<string, unknown>()
 }
 
-/** Parses an optional raw JSON string or returns the provided value safely. */
-export function resolveJsonInput(options: Pick<JsonViewerOptions, 'value' | 'source'>): { ok: true; value: unknown } | { ok: false; error: string } {
-  if (options.source !== undefined) {
-    try {
-      return { ok: true, value: JSON.parse(options.source) as unknown }
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : 'Invalid JSON' }
+const JSON_TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[[\]{}:,]|[^\s"[\]{}:,]+/g
+
+/** Reads a text that `JSON.parse` accepted already, so it has no mistakes. */
+function readJson(source: string): unknown {
+  type Container = unknown[] | SourceObject
+  const parents: Container[] = []
+  let current: Container | undefined
+  let key: string | undefined
+  let result: unknown
+  const add = (value: unknown) => {
+    if (!current) result = value
+    else if (Array.isArray(current)) current.push(value)
+    else {
+      current.entries.set(key!, value)
+      key = undefined
     }
   }
-  return { ok: true, value: options.value }
+  for (const [token] of source.matchAll(JSON_TOKEN)) {
+    if (token === '{' || token === '[') {
+      const container = token === '{' ? new SourceObject() : []
+      add(container)
+      if (current) parents.push(current)
+      current = container
+    } else if (token === '}' || token === ']') {
+      current = parents.pop()
+    } else if (token[0] === '"') {
+      const text = JSON.parse(token) as string
+      if (current instanceof SourceObject && key === undefined) key = text
+      else add(text)
+    } else if (token === 'true' || token === 'false') add(token === 'true')
+    else if (token === 'null') add(null)
+    else if (token !== ':' && token !== ',') add(new SourceNumber(token))
+  }
+  return result
 }
 
-/** Builds a cycle-safe, bounded JSON tree model. */
+/** Reads the data to show from the options. */
+export function resolveJsonInput(options: Pick<JsonViewerOptions, 'value' | 'source'>): { ok: true; value: unknown } | { ok: false; error: string } {
+  if (options.source === undefined) return { ok: true, value: options.value }
+  if (!options.source.trim()) return { ok: true, value: undefined }
+  try {
+    JSON.parse(options.source)
+  } catch (error) {
+    return { ok: false, error: (error as Error).message }
+  }
+  return { ok: true, value: readJson(options.source) }
+}
+
+function childPath(path: string, key: string, inArray: boolean): string {
+  if (inArray) return `${path}[${key}]`
+  return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`
+}
+
+function describePrimitive(value: unknown): { kind: JsonValueKind; preview: string } {
+  if (value === null) return { kind: 'null', preview: 'null' }
+  if (value instanceof SourceNumber) return { kind: 'number', preview: value.text }
+  switch (typeof value) {
+    case 'undefined': return { kind: 'undefined', preview: 'undefined' }
+    case 'number': return { kind: 'number', preview: Object.is(value, -0) ? '-0' : String(value) }
+    case 'bigint': return { kind: 'number', preview: `${value}n` }
+    case 'boolean': return { kind: 'boolean', preview: String(value) }
+    case 'function': return { kind: 'string', preview: `"[Function ${value.name || 'anonymous'}]"` }
+    default: return { kind: 'string', preview: JSON.stringify(String(value)) }
+  }
+}
+
+/** The parts of a list or object, or undefined for a single value. */
+function childEntries(value: unknown, sortKeys: boolean | undefined): [key: string, value: unknown][] | undefined {
+  if (value === null || typeof value !== 'object' || value instanceof SourceNumber) return
+  if (Array.isArray(value)) return value.map((item, index) => [String(index), item])
+  const entries = value instanceof SourceObject
+    ? [...value.entries]
+    : Object.keys(value).map((key): [string, unknown] => [key, (value as Record<string, unknown>)[key]])
+  return sortKeys ? entries.sort(([a], [b]) => a.localeCompare(b, 'en')) : entries
+}
+
+/** The value that JSON would have for this one, for example the text of a Date. */
+function jsonValue(value: unknown, key: string): unknown {
+  const convert = value !== null && typeof value === 'object' && (value as { toJSON?: unknown }).toJSON
+  return typeof convert === 'function' ? convert.call(value, key) as unknown : value
+}
+
+export interface JsonTree {
+  root: JsonTreeNode
+  allExpandablePaths: string[]
+  /** Not every entry of the data is in the tree. */
+  truncated: boolean
+  /** Number of entries in the tree. */
+  count: number
+}
+
+/** Builds a tree of plain data for display. It is safe for cycles, deep nesting, and huge data. */
 export function buildJsonTree(
   value: unknown,
   options: { rootName?: string; sortKeys?: boolean; maxNodes?: number; labels?: Partial<JsonViewerLabels> } = {},
-): { root: JsonTreeNode; allExpandablePaths: string[]; truncated: boolean } {
+): JsonTree {
   const labels = jsonViewerLabels(options.labels)
-  const maxNodes = options.maxNodes ?? 10_000
-  const allExpandablePaths: string[] = []
+  const maxNodes = Math.max(1, options.maxNodes ?? DEFAULT_MAX_NODES)
+  interface Pending { node: JsonTreeNode; value: unknown; entries: [string, unknown][]; parent: Pending | undefined }
+  const pending: Pending[] = []
   let count = 0
   let truncated = false
 
-  function visit(
-    current: unknown,
-    path: string,
-    parentPath: string | undefined,
-    key: string | undefined,
-    depth: number,
-    ancestors: Set<object>,
-    setSize: number,
-    posInSet: number,
-  ): JsonTreeNode {
+  const add = (key: string | undefined, raw: unknown, path: string, parent: Pending | undefined, setSize: number, posInSet: number): JsonTreeNode => {
     count++
-    if (current !== null && typeof current === 'object' && !(current instanceof Date)) {
-      if (ancestors.has(current)) {
-        return {
-          path, parentPath, key, depth, kind: 'circular',
-          preview: labels.circular, summary: labels.circular,
-          expandable: false, childCount: 0, children: [], setSize, posInSet, matched: false,
-        }
-      }
-      const isArray = Array.isArray(current)
-      const entries: [string, unknown][] = isArray
-        ? current.map((item, idx) => [String(idx), item])
-        : (() => {
-            const keys = Object.keys(current)
-            if (options.sortKeys) keys.sort((a, b) => a.localeCompare(b))
-            return keys.map(k => [k, (current as Record<string, unknown>)[k]])
-          })()
-      const childCount = entries.length
-      const expandable = childCount > 0
-      if (expandable) allExpandablePaths.push(path)
-
-      const children: JsonTreeNode[] = []
-      if (expandable) {
-        const nextAncestors = new Set(ancestors)
-        nextAncestors.add(current)
-        for (let idx = 0; idx < entries.length; idx++) {
-          if (count >= maxNodes) {
-            truncated = true
-            break
-          }
-          const [childKey, childVal] = entries[idx]!
-          const childPath = isArray ? `${path}[${childKey}]` : `${path}${escapePathKey(childKey)}`
-          children.push(visit(childVal, childPath, path, childKey, depth + 1, nextAncestors, entries.length, idx + 1))
-        }
-      }
-
-      const summary = isArray
-        ? (childCount === 0 ? '[]' : `[ ${labels.items(childCount)} ]`)
-        : (childCount === 0 ? '{}' : `{ ${labels.keys(childCount)} }`)
-
-      return {
-        path, parentPath, key, depth,
-        kind: isArray ? 'array' : 'object',
-        preview: isArray ? '[' : '{',
-        summary,
-        expandable,
-        childCount,
-        children,
-        setSize,
-        posInSet,
-        matched: false,
-      }
+    const current = jsonValue(raw, key ?? '')
+    const base = { path, parentPath: parent?.node.path, key, depth: parent ? parent.node.depth + 1 : 0, setSize, posInSet }
+    let ancestor = parent
+    while (ancestor && ancestor.value !== current) ancestor = ancestor.parent
+    if (ancestor && typeof current === 'object') {
+      return { ...base, kind: 'circular', preview: labels.circular, summary: labels.circular, expandable: false, childCount: 0, children: [] }
     }
-
-    const prim = formatPrimitive(current)
-    return {
-      path, parentPath, key, depth,
-      kind: prim.kind,
-      preview: prim.preview,
-      summary: prim.preview,
-      expandable: false,
-      childCount: 0,
-      children: [],
-      setSize,
-      posInSet,
-      matched: false,
+    const entries = childEntries(current, options.sortKeys)
+    if (!entries) {
+      const { kind, preview } = describePrimitive(current)
+      return { ...base, kind, preview, summary: preview, expandable: false, childCount: 0, children: [] }
     }
+    const isArray = Array.isArray(current)
+    const [open, close] = isArray ? '[]' : '{}'
+    const size = entries.length
+    const node: JsonTreeNode = {
+      ...base, kind: isArray ? 'array' : 'object', preview: open!, childCount: size, children: [],
+      summary: size === 0 ? `${open}${close}` : `${open} ${(isArray ? labels.items : labels.keys)(size)} ${close}`,
+      expandable: size > 0 && base.depth < MAX_DEPTH,
+    }
+    if (size > 0 && !node.expandable) truncated = true
+    if (node.expandable) pending.push({ node, value: current, entries, parent })
+    return node
   }
 
-  const root = visit(value, '$', undefined, options.rootName, 0, new Set(), 1, 1)
-  return { root, allExpandablePaths, truncated }
+  const root = add(options.rootName, value, '$', undefined, 1, 1)
+  // Level by level, so that one huge part at the start does not hide the parts after it.
+  for (let index = 0; index < pending.length; index++) {
+    const current = pending[index]!
+    const { node, entries } = current
+    for (let position = 0; position < entries.length; position++) {
+      if (count >= maxNodes) {
+        truncated = true
+        break
+      }
+      const [key, child] = entries[position]!
+      node.children.push(add(key, child, childPath(node.path, key, node.kind === 'array'), current, entries.length, position + 1))
+    }
+    if (node.children.length === 0) node.expandable = false
+  }
+
+  const allExpandablePaths: string[] = []
+  const collect = (node: JsonTreeNode) => {
+    if (node.expandable) allExpandablePaths.push(node.path)
+    node.children.forEach(collect)
+  }
+  collect(root)
+  return { root, allExpandablePaths, truncated, count }
 }
 
 /** Collects paths expanded up to `depth`. */
 export function initialExpandedPaths(root: JsonTreeNode, depth: number): string[] {
-  const paths: string[] = []
-  const walk = (node: JsonTreeNode) => {
-    if (node.expandable && node.depth < depth) {
-      paths.push(node.path)
-      for (const child of node.children) walk(child)
-    }
-  }
-  walk(root)
-  return paths
+  if (!root.expandable || root.depth >= depth) return []
+  return [root.path, ...root.children.flatMap(child => initialExpandedPaths(child, depth))]
 }
 
-/** Safe JSON serialization for copy button (handles cycles and BigInt). */
+/** JSON text of any value. Cycles and BigInt become strings. Data that is nested too deeply gives an empty text. */
 export function safeJsonStringify(value: unknown): string {
-  const seen = new WeakSet<object>()
+  const ancestors: unknown[] = []
   try {
-    return JSON.stringify(value, (_key, val: unknown) => {
-      if (typeof val === 'bigint') return `${val}n`
-      if (val !== null && typeof val === 'object') {
-        if (seen.has(val)) return '[Circular]'
-        seen.add(val)
-      }
-      return val
-    }, 2) ?? String(value)
-  } catch {
-    return String(value)
+    return JSON.stringify(value, function (this: unknown, _key, child: unknown) {
+      if (typeof child === 'bigint') return `${child}n`
+      if (child === null || typeof child !== 'object') return child
+      // `this` holds the child, so everything after it belongs to another branch.
+      while (ancestors.length > 0 && ancestors.at(-1) !== this) ancestors.pop()
+      if (ancestors.includes(child)) return '[Circular]'
+      ancestors.push(child)
+      return child
+    }, 2) ?? ''
+  } catch (error) {
+    if (error instanceof RangeError) return ''
+    throw error
   }
 }
 
-export class JsonViewerController {
-  private expanded: Set<string> | undefined
+/** What a search changes in the tree. */
+interface JsonSearch {
+  matched: ReadonlySet<JsonTreeNode>
+  /** Entries with a match somewhere inside. */
+  around: ReadonlySet<JsonTreeNode>
+}
+
+function searchTree(root: JsonTreeNode, query: string): JsonSearch | undefined {
+  const needle = foldSearchText(query.trim())
+  if (!needle) return
+  const matched = new Set<JsonTreeNode>()
+  const around = new Set<JsonTreeNode>()
+  const scan = (node: JsonTreeNode): boolean => {
+    let inside = false
+    for (const child of node.children) if (scan(child)) inside = true
+    if (inside) around.add(node)
+    const hit = (node.key !== undefined && foldSearchText(node.key).includes(needle))
+      || (node.childCount === 0 && foldSearchText(node.preview).includes(needle))
+    if (hit) matched.add(node)
+    return hit || inside
+  }
+  scan(root)
+  return { matched, around }
+}
+
+interface JsonState extends ViewState {
+  query: string
+  expanded: ReadonlySet<string>
+  /** Entries that the reader closed during this search, although they have a match inside. */
+  closedInSearch: ReadonlySet<string>
+  activePath: string
+}
+
+/** Everything between the data and the DOM. The controller also needs it to move the focus. */
+interface JsonModel {
+  tree: JsonTree | undefined
+  search: JsonSearch | undefined
+  visible: JsonTreeNode[]
+  activePath: string
+  isOpen: (node: JsonTreeNode) => boolean
+}
+
+function visibleNodes(root: JsonTreeNode, search: JsonSearch | undefined, isOpen: (node: JsonTreeNode) => boolean): JsonTreeNode[] {
+  const result: JsonTreeNode[] = []
+  const collect = (node: JsonTreeNode, all: boolean) => {
+    const matched = all || !search || search.matched.has(node)
+    if (!matched && !search.around.has(node)) return
+    result.push(node)
+    if (isOpen(node)) for (const child of node.children) collect(child, matched)
+  }
+  collect(root, false)
+  return result
+}
+
+function nodeView(node: JsonTreeNode, open: boolean, active: boolean, matched: boolean): ViewElement {
+  // An empty key, or one with spaces at its ends, cannot be seen without quotes.
+  const key = node.key !== undefined && /^$|^\s|\s$|[\0-\x1f]/.test(node.key) ? JSON.stringify(node.key) : node.key
+  const element = h(
+    'div',
+    {
+      class: 'json-viewer-node', role: 'treeitem', tabindex: active ? 0 : -1,
+      'aria-level': node.depth + 1, 'aria-setsize': node.setSize, 'aria-posinset': node.posInSet,
+      'aria-expanded': node.expandable ? String(open) : undefined,
+      'data-json-path': node.path, 'data-kind': node.kind, 'data-matched': matched ? 'true' : undefined,
+      style: `--json-depth: ${node.depth}`,
+    },
+    h('span', { class: node.expandable ? 'json-viewer-toggle' : 'json-viewer-leaf-spacer', 'aria-hidden': 'true' }, node.expandable && (open ? '▾' : '▸')),
+    key !== undefined && [h('span', { class: 'json-viewer-key' }, key), h('span', { class: 'json-viewer-punct' }, ': ')],
+    h('span', { class: `json-viewer-value json-viewer-value-${node.kind}` }, node.summary),
+  )
+  return { ...element, key: node.path }
+}
+
+function createJsonView() {
+  const resolve = lastResult((source: string | undefined, value: JsonValueHolder) => resolveJsonInput({ source, value: value.current }))
+  const build = lastResult((
+    resolved: { ok: true; value: unknown }, rootName: string | undefined, sortKeys: boolean | undefined, maxNodes: number | undefined, labels: JsonViewerLabels,
+  ) => buildJsonTree(resolved.value, { rootName, sortKeys, maxNodes, labels }))
+  const findIn = lastResult(searchTree)
+  const rows = new WeakMap<JsonTreeNode, { open: boolean; active: boolean; matched: boolean; view: ViewElement }>()
+  let holder = new JsonValueHolder(undefined)
+
+  const rowOf = (node: JsonTreeNode, open: boolean, active: boolean, matched: boolean) => {
+    const known = rows.get(node)
+    if (known && known.open === open && known.active === active && known.matched === matched) return known.view
+    const view = nodeView(node, open, active, matched)
+    rows.set(node, { open, active, matched, view })
+    return view
+  }
+
+  return (options: JsonViewerOptions, readState: (tree: JsonTree | undefined) => JsonState): { view: View; model: JsonModel } => {
+    const labels = jsonViewerLabels(options.labels)
+    if (!Object.is(holder.current, options.value)) holder = new JsonValueHolder(options.value)
+    const resolved = resolve(options.source, holder)
+    const hasData = resolved.ok && resolved.value !== undefined
+    const tree = hasData ? build(resolved, options.rootName, options.sortKeys, options.maxNodes, labels) : undefined
+    const state = readState(tree)
+    const search = tree && findIn(tree.root, state.query)
+    const isOpen = (node: JsonTreeNode) => node.expandable
+      && (search?.around.has(node) ? !state.closedInSearch.has(node.path) : state.expanded.has(node.path))
+    const visible = tree ? visibleNodes(tree.root, search, isOpen) : []
+    const activePath = visible.some(node => node.path === state.activePath) ? state.activePath : visible[0]?.path ?? '$'
+
+    const searchable = options.searchable !== false
+    const copyable = options.copyable !== false && hasData
+    const hasGroups = Boolean(tree?.root.expandable)
+    const action = (name: string, label: string) =>
+      h('button', { type: 'button', class: 'json-viewer-action', 'data-action': name, hidden: !hasGroups }, label)
+    const view: View = {
+      attributes: {},
+      children: [
+        h(
+          'div', { class: 'json-viewer-toolbar', hidden: !searchable && !copyable && !hasGroups },
+          h(
+            'div', { class: 'json-viewer-search', hidden: !searchable },
+            h('input', { type: 'search', class: 'json-viewer-search-input', 'aria-label': labels.search, placeholder: labels.searchPlaceholder }),
+            h('button', { type: 'button', class: 'json-viewer-clear', 'aria-label': labels.clearSearch, hidden: !state.query }, '×'),
+          ),
+          h('span', { class: 'json-viewer-matches' }, search && labels.matches(search.matched.size)),
+          h(
+            'div', { class: 'json-viewer-actions' },
+            action('expand-all', labels.expandAll),
+            action('collapse-all', labels.collapseAll),
+            copyButtonView('json-viewer-action json-viewer-copy', state.copyState, labels, { hidden: !copyable }),
+          ),
+        ),
+        h(
+          'div', { class: 'json-viewer-body' },
+          !resolved.ok && h('p', { class: 'json-viewer-error', role: 'alert' }, `${labels.invalidJson}: ${resolved.error}`),
+          resolved.ok && visible.length === 0 && h('p', { class: 'json-viewer-empty' }, search ? labels.noMatches : labels.empty),
+          visible.length > 0 && h(
+            'div', { class: 'json-viewer-tree', role: 'tree', 'aria-label': options.label || labels.tree },
+            visible.map(node => rowOf(node, isOpen(node), node.path === activePath, Boolean(search?.matched.has(node)))),
+          ),
+          tree?.truncated && h('p', { class: 'json-viewer-truncated' }, labels.truncated(tree.count)),
+        ),
+        statusView('json-viewer-status', state.message),
+      ],
+    }
+    return { view, model: { tree, search, visible, activePath, isOpen } }
+  }
+}
+
+/** Keeps `lastResult` from comparing the data itself. */
+class JsonValueHolder {
+  constructor(readonly current: unknown) {}
+}
+
+function defaultExpanded(options: JsonViewerOptions, tree: JsonTree | undefined): ReadonlySet<string> {
+  return new Set(options.defaultExpandedPaths ?? (tree ? initialExpandedPaths(tree.root, options.defaultExpandDepth ?? 2) : []))
+}
+
+/** The first content of a JsonViewer, for a server or the first render. */
+export function jsonViewerView(options: JsonViewerOptions): View {
+  return createJsonView()(options, tree => ({
+    query: '', closedInSearch: new Set(), activePath: '$',
+    expanded: options.expandedPaths ? new Set(options.expandedPaths) : defaultExpanded(options, tree),
+  })).view
+}
+
+const TYPEAHEAD_DELAY = 500
+
+export class JsonViewerController extends ViewController<JsonViewerOptions> {
+  private readonly render = createJsonView()
+  private model: JsonModel | undefined
+  /** Undefined until the reader opens or closes something, so that data which comes later still opens by default. */
+  private localExpanded: ReadonlySet<string> | undefined
+  private closedInSearch: ReadonlySet<string> = new Set()
   private query = ''
+  private announcedQuery = ''
   private activePath = '$'
-  private connected = false
-  private copyController: CopyController | undefined
-  private copyState: 'idle' | 'pending' | 'copied' | 'error' = 'idle'
-  private lastSource: string | undefined
-  private lastValue: unknown = Symbol('init')
-  private lastSortKeys: boolean | undefined
-  private lastRootName: string | undefined
+  private typed = ''
+  private typedAt = 0
 
-  private toolbarEl: HTMLElement | undefined
-  private searchInput: HTMLInputElement | undefined
-  private clearBtn: HTMLButtonElement | undefined
-  private expandAllBtn: HTMLButtonElement | undefined
-  private collapseAllBtn: HTMLButtonElement | undefined
-  private copyBtn: HTMLButtonElement | undefined
-  private matchCountEl: HTMLElement | undefined
-  private bodyEl: HTMLElement | undefined
-  private treeEl: HTMLElement | undefined
-  private statusEl: HTMLElement | undefined
+  override connect(): void {
+    // Text that the reader typed before this code was ready.
+    if (!this.connected) this.query = this.input()?.value ?? this.query
+    super.connect()
+  }
 
-  private cachedResult: { ok: true; root: JsonTreeNode; allExpandablePaths: string[]; rawValue: unknown } | { ok: false; error: string } = { ok: false, error: '' }
-  private visibleNodes: JsonTreeNode[] = []
+  protected view(): View {
+    const { view, model } = this.render(this.readOptions(), tree => ({
+      query: this.query, closedInSearch: this.closedInSearch, activePath: this.activePath, expanded: this.expanded(tree),
+      copyState: this.copyState, message: this.message,
+    }))
+    this.model = model
+    this.activePath = model.activePath
+    return view
+  }
 
-  constructor(
-    private readonly rootEl: HTMLElement,
-    private readonly readOptions: () => JsonViewerOptions,
-  ) {}
+  protected override updated(): void {
+    const input = this.input()!
+    if (input.value !== this.query) input.value = this.query
+    if (this.announcedQuery === this.query) return
+    this.announcedQuery = this.query
+    const { search } = this.model!
+    if (!search) return
+    const labels = jsonViewerLabels(this.readOptions().labels)
+    this.announce(search.matched.size > 0 ? labels.matches(search.matched.size) : labels.noMatches)
+    super.sync()
+  }
 
-  connect(): void {
-    if (this.connected) return
-    this.connected = true
-    this.buildShell()
+  override sync(): void {
+    if (!this.connected) return
+    const hadFocus = this.root.querySelector('.json-viewer-tree')?.contains(this.root.ownerDocument.activeElement) ?? false
+    super.sync()
+    // The focused entry can be inside one that closed.
+    if (hadFocus && !this.root.contains(this.root.ownerDocument.activeElement)) this.focusActive()
+  }
+
+  protected listen(signal: AbortSignal): void {
+    this.root.addEventListener('click', event => {
+      const target = event.target as Element
+      const node = this.nodeAt(target)
+      if (node) {
+        this.activePath = node.path
+        if (node.expandable) this.toggle(node)
+        else this.sync()
+        this.focusActive()
+        return
+      }
+      const button = target.closest<HTMLElement>('button')
+      if (!button) return
+      if (button.matches('.json-viewer-clear')) {
+        this.setQuery('')
+        this.input()?.focus()
+      } else if (button.matches('.json-viewer-copy')) {
+        this.copyJson()
+      } else if (button.dataset.action === 'expand-all') {
+        this.closedInSearch = new Set()
+        this.setExpanded(this.model?.tree?.allExpandablePaths ?? [])
+      } else if (button.dataset.action === 'collapse-all') {
+        this.closedInSearch = new Set([...this.model?.search?.around ?? []].map(item => item.path))
+        this.setExpanded([])
+      }
+    }, { signal })
+    this.root.addEventListener('input', event => {
+      if (event.target === this.input()) this.setQuery((event.target as HTMLInputElement).value)
+    }, { signal })
+    this.root.addEventListener('focusin', event => {
+      const node = this.nodeAt(event.target as Element)
+      if (!node || node.path === this.activePath) return
+      this.activePath = node.path
+      this.sync()
+    }, { signal })
+    this.root.addEventListener('keydown', event => this.onKeyDown(event), { signal })
+  }
+
+  private input(): HTMLInputElement | null {
+    return this.find<HTMLInputElement>('json-viewer-search-input')
+  }
+
+  private expanded(tree = this.model?.tree): ReadonlySet<string> {
+    const options = this.readOptions()
+    return options.expandedPaths ? new Set(options.expandedPaths) : this.localExpanded ?? defaultExpanded(options, tree)
+  }
+
+  private copyJson(): void {
+    const { source, value } = this.readOptions()
+    const labels = () => jsonViewerLabels(this.readOptions().labels)
+    const text = source ?? safeJsonStringify(value)
+    if (text) return this.copy(text, labels, json => this.readOptions().onCopy?.(json))
+    this.announce(labels().copyFailed)
     this.sync()
   }
 
-  disconnect(): void {
-    if (!this.connected) return
-    this.connected = false
-    this.copyController?.dispose()
-    this.copyController = undefined
+  private setQuery(query: string): void {
+    this.query = query
+    this.closedInSearch = new Set()
+    this.sync()
   }
 
-  private buildShell(): void {
-    this.rootEl.replaceChildren()
-    const toolbar = document.createElement('div')
-    toolbar.className = 'json-viewer-toolbar'
-
-    const searchWrap = document.createElement('div')
-    searchWrap.className = 'json-viewer-search'
-    const searchInput = document.createElement('input')
-    searchInput.type = 'search'
-    searchInput.className = 'json-viewer-search-input'
-    searchInput.addEventListener('input', () => {
-      this.query = searchInput.value
-      this.renderTree()
-    })
-    const clearBtn = document.createElement('button')
-    clearBtn.type = 'button'
-    clearBtn.className = 'json-viewer-clear'
-    clearBtn.textContent = '×'
-    clearBtn.hidden = true
-    clearBtn.addEventListener('click', () => {
-      this.query = ''
-      searchInput.value = ''
-      this.renderTree()
-      searchInput.focus()
-    })
-    searchWrap.append(searchInput, clearBtn)
-
-    const matchCount = document.createElement('span')
-    matchCount.className = 'json-viewer-matches'
-
-    const actions = document.createElement('div')
-    actions.className = 'json-viewer-actions'
-
-    const expandAllBtn = document.createElement('button')
-    expandAllBtn.type = 'button'
-    expandAllBtn.className = 'json-viewer-action'
-    expandAllBtn.dataset.action = 'expand-all'
-    expandAllBtn.addEventListener('click', () => this.expandAll())
-
-    const collapseAllBtn = document.createElement('button')
-    collapseAllBtn.type = 'button'
-    collapseAllBtn.className = 'json-viewer-action'
-    collapseAllBtn.dataset.action = 'collapse-all'
-    collapseAllBtn.addEventListener('click', () => this.collapseAll())
-
-    const copyBtn = document.createElement('button')
-    copyBtn.type = 'button'
-    copyBtn.className = 'json-viewer-action json-viewer-copy'
-    copyBtn.addEventListener('click', () => this.copyController?.copy())
-
-    actions.append(expandAllBtn, collapseAllBtn, copyBtn)
-    toolbar.append(searchWrap, matchCount, actions)
-
-    const body = document.createElement('div')
-    body.className = 'json-viewer-body'
-
-    const tree = document.createElement('div')
-    tree.className = 'json-viewer-tree'
-    tree.setAttribute('role', 'tree')
-    tree.addEventListener('keydown', event => this.onTreeKeyDown(event))
-
-    const status = document.createElement('div')
-    status.className = 'json-viewer-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    body.append(tree)
-    this.rootEl.append(toolbar, body, status)
-
-    this.toolbarEl = toolbar
-    this.searchInput = searchInput
-    this.clearBtn = clearBtn
-    this.expandAllBtn = expandAllBtn
-    this.collapseAllBtn = collapseAllBtn
-    this.copyBtn = copyBtn
-    this.matchCountEl = matchCount
-    this.bodyEl = body
-    this.treeEl = tree
-    this.statusEl = status
-
-    this.copyController = new CopyController({
-      text: () => (this.cachedResult.ok ? safeJsonStringify(this.cachedResult.rawValue) : ''),
-      disabled: () => !this.cachedResult.ok,
-      onStateChange: state => {
-        this.copyState = state
-        this.updateCopyButton()
-      },
-      onCopy: text => {
-        const labels = jsonViewerLabels(this.readOptions().labels)
-        this.announce(labels.copied)
-        this.readOptions().onCopy?.(text)
-      },
-      onCopyError: () => {
-        const labels = jsonViewerLabels(this.readOptions().labels)
-        this.announce(labels.copyFailed)
-      },
-    })
+  private setExpanded(paths: Iterable<string>): void {
+    const next = new Set(paths)
+    const options = this.readOptions()
+    if (options.expandedPaths === undefined) this.localExpanded = next
+    options.onExpandedPathsChange?.([...next])
+    this.sync()
   }
 
-  private getExpandedSet(): Set<string> {
-    const opts = this.readOptions()
-    if (opts.expandedPaths !== undefined) return new Set(opts.expandedPaths)
-    if (!this.expanded) {
-      if (opts.defaultExpandedPaths !== undefined) {
-        this.expanded = new Set(opts.defaultExpandedPaths)
-      } else if (this.cachedResult.ok) {
-        this.expanded = new Set(initialExpandedPaths(this.cachedResult.root, opts.defaultExpandDepth ?? 2))
-      } else {
-        this.expanded = new Set()
-      }
-    }
-    return this.expanded
-  }
-
-  private setExpanded(next: Set<string>, announcement?: string): void {
-    const opts = this.readOptions()
-    const list = [...next]
-    if (opts.expandedPaths === undefined) {
-      this.expanded = next
-    }
-    opts.onExpandedPathsChange?.(list)
-    if (announcement) this.announce(announcement)
-    this.renderTree()
-  }
-
-  private togglePath(node: JsonTreeNode): void {
-    if (!node.expandable) return
-    const current = new Set(this.getExpandedSet())
-    const labels = jsonViewerLabels(this.readOptions().labels)
-    const name = node.key ?? node.path
-    if (current.has(node.path)) {
-      current.delete(node.path)
-      this.setExpanded(current, labels.collapsed(name))
+  private toggle(node: JsonTreeNode): void {
+    // Entries around a match are open because of the search. That does not change what the owner knows.
+    const inSearch = Boolean(this.model?.search?.around.has(node))
+    const paths = new Set(inSearch ? this.closedInSearch : this.expanded())
+    if (!paths.delete(node.path)) paths.add(node.path)
+    if (inSearch) {
+      this.closedInSearch = paths
+      this.sync()
     } else {
-      current.add(node.path)
-      this.setExpanded(current, labels.expanded(name))
+      this.setExpanded(paths)
     }
   }
 
-  private expandAll(): void {
-    if (!this.cachedResult.ok) return
-    this.setExpanded(new Set(this.cachedResult.allExpandablePaths))
+  private nodeAt(target: Element): JsonTreeNode | undefined {
+    const path = target.closest<HTMLElement>('.json-viewer-node')?.dataset.jsonPath
+    return path === undefined ? undefined : this.model?.visible.find(node => node.path === path)
   }
 
-  private collapseAll(): void {
-    this.setExpanded(new Set())
+  private focusActive(): void {
+    const index = this.model?.visible.findIndex(node => node.path === this.activePath) ?? -1
+    ;(this.find('json-viewer-tree')?.children[index] as HTMLElement | undefined)?.focus()
   }
 
-  private announce(message: string): void {
-    if (!this.statusEl) return
-    this.statusEl.textContent = ''
-    this.statusEl.textContent = message
+  private focusNode(node: JsonTreeNode | undefined): void {
+    if (!node) return
+    this.activePath = node.path
+    this.sync()
+    this.focusActive()
   }
 
-  private updateCopyButton(): void {
-    if (!this.copyBtn) return
-    const labels = jsonViewerLabels(this.readOptions().labels)
-    this.copyBtn.textContent = this.copyState === 'copied' ? labels.copied : this.copyState === 'error' ? labels.copyFailed : labels.copy
-    if (this.copyState === 'copied') this.copyBtn.dataset.copied = 'true'
-    else delete this.copyBtn.dataset.copied
-  }
+  private onKeyDown(event: KeyboardEvent): void {
+    // With a modifier, keys belong to the browser: Alt and an arrow goes back, Ctrl and a letter is a shortcut.
+    if (event.ctrlKey || event.metaKey || event.altKey || !this.model) return
+    const node = this.nodeAt(event.target as Element)
+    if (!node) return
+    const { visible, isOpen, tree } = this.model
+    const index = visible.indexOf(node)
+    const step = inlineArrowStep(event.key, this.root)
 
-  sync(): void {
-    if (!this.connected || !this.treeEl) return
-    const opts = this.readOptions()
-    const labels = jsonViewerLabels(opts.labels)
-
-    const regionName = opts.label || labels.tree
-    this.treeEl.setAttribute('aria-label', regionName)
-
-    const dataChanged =
-      opts.source !== this.lastSource ||
-      opts.value !== this.lastValue ||
-      opts.sortKeys !== this.lastSortKeys ||
-      opts.rootName !== this.lastRootName
-
-    if (dataChanged) {
-      this.lastSource = opts.source
-      this.lastValue = opts.value
-      this.lastSortKeys = opts.sortKeys
-      this.lastRootName = opts.rootName
-      const resolved = resolveJsonInput(opts)
-      if (!resolved.ok) {
-        this.cachedResult = { ok: false, error: resolved.error }
-      } else {
-        const built = buildJsonTree(resolved.value, {
-          rootName: opts.rootName,
-          sortKeys: opts.sortKeys,
-          maxNodes: opts.maxNodes,
-          labels: opts.labels,
-        })
-        this.cachedResult = { ok: true, root: built.root, allExpandablePaths: built.allExpandablePaths, rawValue: resolved.value }
-        if (this.expanded === undefined && opts.expandedPaths === undefined) {
-          this.expanded = new Set(
-            opts.defaultExpandedPaths ?? initialExpandedPaths(built.root, opts.defaultExpandDepth ?? 2),
-          )
-        }
-      }
-      this.copyController?.sync()
-    }
-
-    const searchable = opts.searchable !== false
-    const copyable = opts.copyable !== false
-    if (this.searchInput) {
-      this.searchInput.parentElement!.hidden = !searchable
-      this.searchInput.setAttribute('aria-label', labels.search)
-      this.searchInput.placeholder = labels.searchPlaceholder
-    }
-    if (this.clearBtn) this.clearBtn.setAttribute('aria-label', labels.clearSearch)
-    if (this.expandAllBtn) {
-      this.expandAllBtn.textContent = labels.expandAll
-      this.expandAllBtn.hidden = !this.cachedResult.ok || this.cachedResult.allExpandablePaths.length === 0
-    }
-    if (this.collapseAllBtn) {
-      this.collapseAllBtn.textContent = labels.collapseAll
-      this.collapseAllBtn.hidden = !this.cachedResult.ok || this.cachedResult.allExpandablePaths.length === 0
-    }
-    if (this.copyBtn) {
-      this.copyBtn.hidden = !copyable || !this.cachedResult.ok
-      this.updateCopyButton()
-    }
-    if (this.toolbarEl) {
-      const anyVisible = searchable || (this.cachedResult.ok && (copyable || this.cachedResult.allExpandablePaths.length > 0))
-      this.toolbarEl.hidden = !anyVisible
-    }
-
-    this.renderTree()
-  }
-
-  private renderTree(): void {
-    if (!this.treeEl || !this.bodyEl) return
-    const opts = this.readOptions()
-    const labels = jsonViewerLabels(opts.labels)
-    const focusedPath = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-json-path]')?.dataset.jsonPath
-    const hadFocusInTree = Boolean(focusedPath && this.treeEl.contains(document.activeElement))
-
-    if (this.clearBtn) this.clearBtn.hidden = this.query.length === 0
-
-    if (!this.cachedResult.ok) {
-      this.visibleNodes = []
-      this.treeEl.replaceChildren()
-      const err = document.createElement('p')
-      err.className = 'json-viewer-error'
-      err.setAttribute('role', 'alert')
-      err.textContent = `${labels.invalidJson}: ${this.cachedResult.error}`
-      this.treeEl.append(err)
-      if (this.matchCountEl) this.matchCountEl.textContent = ''
-      return
-    }
-
-    const expandedSet = this.getExpandedSet()
-    const needle = foldSearchText(this.query.trim())
-    const matchedPaths = new Set<string>()
-    const autoExpanded = new Set<string>()
-
-    if (needle) {
-      const scan = (node: JsonTreeNode): boolean => {
-        const keyHit = node.key !== undefined && foldSearchText(node.key).includes(needle)
-        const valHit = !node.expandable && foldSearchText(node.preview).includes(needle)
-        let childHit = false
-        for (const child of node.children) {
-          if (scan(child)) childHit = true
-        }
-        if (keyHit || valHit) matchedPaths.add(node.path)
-        if (childHit) autoExpanded.add(node.path)
-        return keyHit || valHit || childHit
-      }
-      scan(this.cachedResult.root)
-    }
-
-    if (this.matchCountEl) {
-      this.matchCountEl.textContent = needle ? labels.matches(matchedPaths.size) : ''
-    }
-
-    const visible: JsonTreeNode[] = []
-    const collectVisible = (node: JsonTreeNode) => {
-      if (needle && !matchedPaths.has(node.path) && !autoExpanded.has(node.path)) return
-      visible.push(node)
-      const isOpen = node.expandable && (expandedSet.has(node.path) || autoExpanded.has(node.path))
-      if (isOpen) {
-        for (const child of node.children) collectVisible(child)
-      }
-    }
-    collectVisible(this.cachedResult.root)
-    this.visibleNodes = visible
-
-    if (visible.length === 0) {
-      this.treeEl.replaceChildren()
-      const empty = document.createElement('p')
-      empty.className = 'json-viewer-empty'
-      empty.textContent = needle ? labels.noMatches : labels.empty
-      this.treeEl.append(empty)
-      return
-    }
-
-    if (!visible.some(n => n.path === this.activePath)) {
-      this.activePath = visible[0]!.path
-    }
-
-    const frag = document.createDocumentFragment()
-    for (const node of visible) {
-      const isOpen = node.expandable && (expandedSet.has(node.path) || autoExpanded.has(node.path))
-      const row = document.createElement('div')
-      row.className = 'json-viewer-node'
-      row.setAttribute('role', 'treeitem')
-      row.setAttribute('aria-level', String(node.depth + 1))
-      row.setAttribute('aria-setsize', String(node.setSize))
-      row.setAttribute('aria-posinset', String(node.posInSet))
-      if (node.expandable) row.setAttribute('aria-expanded', String(isOpen))
-      row.dataset.jsonPath = node.path
-      row.dataset.kind = node.kind
-      if (matchedPaths.has(node.path)) row.dataset.matched = 'true'
-      row.tabIndex = node.path === this.activePath ? 0 : -1
-      row.style.setProperty('--json-depth', String(node.depth))
-
-      row.addEventListener('focus', () => {
-        this.activePath = node.path
-      })
-
-      if (node.expandable) {
-        const toggle = document.createElement('button')
-        toggle.type = 'button'
-        toggle.className = 'json-viewer-toggle'
-        toggle.tabIndex = -1
-        toggle.setAttribute('aria-hidden', 'true')
-        toggle.textContent = isOpen ? '▾' : '▸'
-        toggle.addEventListener('click', event => {
-          event.stopPropagation()
-          this.activePath = node.path
-          this.togglePath(node)
-          this.focusNode(node.path)
-        })
-        row.append(toggle)
-        row.addEventListener('click', () => {
-          this.activePath = node.path
-          this.togglePath(node)
-          this.focusNode(node.path)
-        })
-      } else {
-        const spacer = document.createElement('span')
-        spacer.className = 'json-viewer-leaf-spacer'
-        spacer.setAttribute('aria-hidden', 'true')
-        row.append(spacer)
-        row.addEventListener('click', () => {
-          this.activePath = node.path
-          this.focusNode(node.path)
-        })
-      }
-
-      if (node.key !== undefined) {
-        const keyEl = document.createElement('span')
-        keyEl.className = 'json-viewer-key'
-        keyEl.textContent = node.key
-        const colon = document.createElement('span')
-        colon.className = 'json-viewer-punct'
-        colon.textContent = ': '
-        row.append(keyEl, colon)
-      }
-
-      const valueEl = document.createElement('span')
-      valueEl.className = `json-viewer-value json-viewer-value-${node.kind}`
-      valueEl.textContent = node.expandable ? node.summary : node.preview
-      row.append(valueEl)
-
-      frag.append(row)
-    }
-
-    this.treeEl.replaceChildren(frag)
-    if (hadFocusInTree && focusedPath) {
-      this.focusNode(visible.some(n => n.path === focusedPath) ? focusedPath : this.activePath)
-    }
-  }
-
-  private focusNode(path: string): void {
-    if (!this.treeEl) return
-    this.activePath = path
-    for (const el of this.treeEl.querySelectorAll<HTMLElement>('[data-json-path]')) {
-      const active = el.dataset.jsonPath === path
-      el.tabIndex = active ? 0 : -1
-      if (active) el.focus()
-    }
-  }
-
-  private onTreeKeyDown(event: KeyboardEvent): void {
-    if (this.visibleNodes.length === 0) return
-    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-json-path]')
-    const path = target?.dataset.jsonPath ?? this.activePath
-    const index = this.visibleNodes.findIndex(n => n.path === path)
-    if (index === -1) return
-    const current = this.visibleNodes[index]!
-    const expandedSet = this.getExpandedSet()
-
-    const horizontalStep = inlineArrowStep(event.key, this.treeEl ?? this.rootEl)
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      const next = this.visibleNodes[Math.min(index + 1, this.visibleNodes.length - 1)]!
-      this.focusNode(next.path)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      const prev = this.visibleNodes[Math.max(index - 1, 0)]!
-      this.focusNode(prev.path)
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      this.focusNode(this.visibleNodes[0]!.path)
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      this.focusNode(this.visibleNodes[this.visibleNodes.length - 1]!.path)
-    } else if (horizontalStep === 1) {
-      event.preventDefault()
-      if (current.expandable) {
-        if (!expandedSet.has(current.path)) {
-          this.togglePath(current)
-          this.focusNode(current.path)
-        } else if (current.children[0]) {
-          this.focusNode(current.children[0].path)
-        }
-      }
-    } else if (horizontalStep === -1) {
-      event.preventDefault()
-      if (current.expandable && expandedSet.has(current.path)) {
-        this.togglePath(current)
-        this.focusNode(current.path)
-      } else if (current.parentPath) {
-        this.focusNode(current.parentPath)
-      }
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      if (current.expandable) {
-        event.preventDefault()
-        this.togglePath(current)
-        this.focusNode(current.path)
-      }
+    if (event.key === 'ArrowDown') this.focusNode(visible[index + 1])
+    else if (event.key === 'ArrowUp') this.focusNode(visible[index - 1])
+    else if (event.key === 'Home') this.focusNode(visible[0])
+    else if (event.key === 'End') this.focusNode(visible.at(-1))
+    else if (step === 1) {
+      if (node.expandable && !isOpen(node)) this.toggle(node)
+      else if (node.expandable && visible[index + 1]?.parentPath === node.path) this.focusNode(visible[index + 1])
+    } else if (step === -1) {
+      if (isOpen(node)) this.toggle(node)
+      else this.focusNode(visible.find(item => item.path === node.parentPath))
+    } else if (event.key === 'Enter' || (event.key === ' ' && !this.isTyping())) {
+      if (node.expandable) this.toggle(node)
     } else if (event.key === '*') {
-      event.preventDefault()
-      const next = new Set(expandedSet)
-      for (const sibling of this.visibleNodes) {
-        if (sibling.parentPath === current.parentPath && sibling.expandable) {
-          next.add(sibling.path)
-        }
-      }
-      this.setExpanded(next)
-      this.focusNode(current.path)
+      const siblings = visible.filter(item => item.parentPath === node.parentPath && item.expandable && !isOpen(item)).map(item => item.path)
+      this.closedInSearch = new Set([...this.closedInSearch].filter(path => !siblings.includes(path)))
+      if (tree) this.setExpanded([...this.expanded(), ...siblings])
+    } else if ([...event.key].length === 1) this.focusTyped(event.key, index)
+    else return
+    event.preventDefault()
+  }
+
+  private isTyping(): boolean {
+    return this.typed !== '' && Date.now() - this.typedAt < TYPEAHEAD_DELAY
+  }
+
+  /** Moves to the next entry whose name starts with the typed letters. The same letter again goes to the next one. */
+  private focusTyped(letter: string, index: number): void {
+    this.typed = this.isTyping() ? this.typed + letter : letter
+    this.typedAt = Date.now()
+    const isRepeated = [...this.typed].every(item => item === this.typed[0])
+    const start = foldSearchText(isRepeated ? this.typed[0]! : this.typed)
+    const visible = this.model!.visible
+    const first = isRepeated ? index + 1 : index
+    for (let offset = 0; offset < visible.length; offset++) {
+      const node = visible[(first + offset) % visible.length]!
+      if (foldSearchText(node.key ?? '').startsWith(start)) return this.focusNode(node)
     }
   }
 }

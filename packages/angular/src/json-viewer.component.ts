@@ -1,19 +1,17 @@
 import '@umstack/core/css/json-viewer'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, JsonViewerController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, JsonViewerController, jsonViewerView } from '@umstack/core'
 import type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { JsonTreeNode, JsonValueKind, JsonViewerLabels }
 
@@ -24,7 +22,7 @@ export type { JsonTreeNode, JsonValueKind, JsonViewerLabels }
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('json-viewer', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmJsonViewer {
+export class UmJsonViewer implements AfterViewChecked {
   readonly value = input<unknown>(undefined)
   readonly source = input<string | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -60,21 +58,9 @@ export class UmJsonViewer {
     onExpandedPathsChange: paths => this.expandedPathsChange.emit(paths),
     onCopy: json => this.copy.emit(json),
   }))
-  private controller: JsonViewerController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, jsonViewerView, JsonViewerController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new JsonViewerController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

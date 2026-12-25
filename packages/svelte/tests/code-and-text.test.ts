@@ -1,4 +1,9 @@
-import { flushSync, mount, tick, unmount } from 'svelte'
+import { resolve } from 'node:path'
+import { flushSync, hydrate, mount, tick, unmount } from 'svelte'
+import { createServer } from 'vite'
+import type { ViteDevServer } from 'vite'
+import { afterAll, beforeAll } from 'vitest'
+import { codeAndTextServerContract } from '../../core/test-support/code-and-text-server-contract.js'
 import { jsonViewerContract } from '../../core/test-support/json-viewer-contract.js'
 import { logViewerContract } from '../../core/test-support/log-viewer-contract.js'
 import { codeBlockContract } from '../../core/test-support/code-block-contract.js'
@@ -34,3 +39,29 @@ codeBlockContract('Svelte', makeHarness('code-block'))
 markdownViewerContract('Svelte', makeHarness('markdown-viewer'))
 formulaViewerContract('Svelte', makeHarness('formula-viewer'))
 expandableTextContract('Svelte', makeHarness('expandable-text'))
+
+// Svelte compiles a component for the server separately, so the server output needs its own Vite.
+let server: ViteDevServer
+beforeAll(async () => {
+  const root = resolve(import.meta.dirname, '..')
+  server = await createServer({
+    root, configFile: resolve(root, 'vitest.config.ts'), logLevel: 'error', appType: 'custom',
+    server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
+    resolve: { conditions: [] },
+  })
+})
+afterAll(() => server.close())
+
+codeAndTextServerContract('Svelte', {
+  async renderToString(kind, props) {
+    const [{ render }, { default: Page }] = await Promise.all([
+      server.ssrLoadModule('svelte/server'), server.ssrLoadModule('/tests/CodeAndTextHarness.svelte'),
+    ])
+    return (render(Page, { props: { kind, initial: props } }) as { body: string }).body
+  },
+  async hydrate(container, kind, props) {
+    const app = hydrate(Harness, { target: container, props: { kind, initial: props as Record<string, unknown> } })
+    const flush = async () => { flushSync(); await tick(); flushSync() }
+    return { flush, destroy: () => unmount(app) }
+  },
+})

@@ -317,35 +317,40 @@ export type {
   SanitizeUrlOptions,
 } from './markdown.js'
 export { formulaToSpokenText, parseFormula } from './formula.js'
-export type { FormulaParseOptions, FormulaParseResult, MathNode } from './formula.js'
+export type { FormulaParseOptions, FormulaParseResult, MathNode, MathVariant } from './formula.js'
+export { renderView } from './view.js'
+export type { View, ViewAttributes, ViewElement, ViewNode } from './view.js'
 export {
   buildJsonTree,
   initialExpandedPaths,
   JsonViewerController,
   jsonViewerLabels,
+  jsonViewerView,
   resolveJsonInput,
   safeJsonStringify,
 } from './json-viewer.js'
-export type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from './json-viewer.js'
+export type { JsonTree, JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from './json-viewer.js'
 export {
   ALL_LOG_LEVELS,
   countLogLevels,
   filterLogEntries,
   LogViewerController,
   logViewerLabels,
+  logViewerView,
   parseLogLines,
 } from './log-viewer.js'
 export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from './log-viewer.js'
-export { CodeBlockController, codeBlockLabels } from './code-block.js'
+export { CodeBlockController, codeBlockLabels, codeBlockView } from './code-block.js'
 export type { CodeBlockLabels, CodeBlockOptions } from './code-block.js'
-export { MarkdownViewerController, markdownViewerLabels } from './markdown-viewer.js'
+export { MarkdownViewerController, markdownViewerLabels, markdownViewerView } from './markdown-viewer.js'
 export type { MarkdownViewerLabels, MarkdownViewerOptions } from './markdown-viewer.js'
-export { FormulaViewerController, formulaViewerLabels } from './formula-viewer.js'
+export { FormulaViewerController, formulaViewerLabels, formulaViewerView } from './formula-viewer.js'
 export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from './formula-viewer.js'
 export {
   estimateTextOverflow,
   ExpandableTextController,
   expandableTextLabels,
+  expandableTextView,
   truncateExpandableText,
 } from './expandable-text.js'
 export type { ExpandableTextLabels, ExpandableTextOptions } from './expandable-text.js'

@@ -1,7 +1,8 @@
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { CodeBlockController } from '@umstack/core'
+import { CodeBlockController, codeBlockView } from '@umstack/core'
 import type { CodeBlockOptions } from '@umstack/core'
+import { firstContent } from './view-content.js'
 import '@umstack/core/css/code-block'
 
 export type { CodeBlockLabels } from '@umstack/core'
@@ -15,6 +16,7 @@ export function CodeBlock(props: CodeBlockProps) {
     'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
   let root!: HTMLElement
   let controller: CodeBlockController | undefined
+  const first = untrack(() => firstContent(() => codeBlockView(props)))
   onSettled(() => {
     const current = controller = new CodeBlockController(root, () => props)
     untrack(() => current.connect())
@@ -29,8 +31,11 @@ export function CodeBlock(props: CodeBlockProps) {
     <section
       aria-label={props.label}
       {...rest}
+      {...first.attributes}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
       class={['code-block', props.class]}
-    />
+    >
+      {first.children()}
+    </section>
   )
 }

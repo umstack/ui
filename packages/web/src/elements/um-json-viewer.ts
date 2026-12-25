@@ -1,5 +1,6 @@
 import { JsonViewerController } from '@umstack/core'
 import type { JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/json-viewer'
 
 export type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
@@ -7,6 +8,8 @@ export type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions }
 /**
  * Collapsible JSON tree viewer. Accepts JS values via `.value` property or raw JSON strings via `source` / `value` attribute.
  * Fires `um-expanded-paths-change` with `{ expandedPaths }` and `um-copy` with `{ json }`.
+ *
+ * A page from a server can have the JSON as text inside the element, so that it is there without scripts.
  */
 export class UmJsonViewer extends HTMLElement {
   static observedAttributes = [
@@ -19,6 +22,8 @@ export class UmJsonViewer extends HTMLElement {
   private _expandedPaths: readonly string[] | undefined
   private _defaultExpandedPaths: readonly string[] | undefined
   private _labels: Partial<JsonViewerLabels> | undefined
+  /** Text inside the element, used when nothing else sets the JSON. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: JsonViewerController | undefined
 
@@ -48,9 +53,9 @@ export class UmJsonViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('section')
-      this.root.className = 'json-viewer'
-      this.append(this.root)
+      const content = takeContent(this, 'section', 'json-viewer')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new JsonViewerController(this.root, () => this.options())
     }
     this.patch()
@@ -77,7 +82,7 @@ export class UmJsonViewer extends HTMLElement {
   private options(): JsonViewerOptions {
     const sourceAttr = this.getAttribute('source')
     const valueAttr = this.getAttribute('value')
-    const resolvedSource = sourceAttr !== null ? sourceAttr : (!this._hasJsValue && valueAttr !== null ? valueAttr : undefined)
+    const resolvedSource = sourceAttr ?? (this._hasJsValue ? undefined : valueAttr ?? this.authored)
     return {
       value: this._value,
       ...(resolvedSource !== undefined ? { source: resolvedSource } : {}),

@@ -1,5 +1,8 @@
-import { createRoot } from '@remix-run/component'
+import { createElement, createRoot } from '@remix-run/component'
+import { renderToString } from '@remix-run/component/server'
 import type { RemixNode } from '@remix-run/component'
+import { codeAndTextServerContract } from '../../../core/test-support/code-and-text-server-contract.js'
+import type { CodeAndTextKind } from '../../../core/test-support/code-and-text-server-contract.js'
 import { jsonViewerContract } from '../../../core/test-support/json-viewer-contract.js'
 import { logViewerContract } from '../../../core/test-support/log-viewer-contract.js'
 import { codeBlockContract } from '../../../core/test-support/code-block-contract.js'
@@ -44,3 +47,20 @@ codeBlockContract('Remix', makeHarness(props => <CodeBlock {...props} />))
 markdownViewerContract('Remix', makeHarness(props => <MarkdownViewer {...props} />))
 formulaViewerContract('Remix', makeHarness(props => <FormulaViewer {...props} />))
 expandableTextContract('Remix', makeHarness(props => <ExpandableText {...props} />))
+
+const components = {
+  'json-viewer': JsonViewer, 'log-viewer': LogViewer, 'code-block': CodeBlock,
+  'markdown-viewer': MarkdownViewer, 'formula-viewer': FormulaViewer, 'expandable-text': ExpandableText,
+}
+const node = (kind: CodeAndTextKind, props: object) => createElement(components[kind] as typeof JsonViewer, props)
+
+codeAndTextServerContract('Remix', {
+  changesIds: true,
+  renderToString: (kind, props) => renderToString(node(kind, props)),
+  async hydrate(container, kind, props) {
+    const root = createRoot(container)
+    root.render(node(kind, props))
+    root.flush()
+    return { flush: async () => { await Promise.resolve(); root.flush(); await Promise.resolve() }, destroy: () => root.dispose() }
+  },
+})

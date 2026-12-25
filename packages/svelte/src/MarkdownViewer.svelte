@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { MarkdownViewerController } from '@umstack/core'
+  import { MarkdownViewerController, markdownViewerView } from '@umstack/core'
   import type { MarkdownViewerOptions } from '@umstack/core'
   import type { MarkdownViewerProps } from './markdown-viewer.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/markdown-viewer'
 
   let {
@@ -15,6 +16,7 @@
   const options: MarkdownViewerOptions = $derived({
     content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
   })
+  const view = untrack(() => markdownViewerView(options))
 
   onMount(() => {
     controller = new MarkdownViewerController(root, () => options)
@@ -27,4 +29,4 @@
   })
 </script>
 
-<article aria-label={label} {...rest} bind:this={root} class={['markdown-viewer', className]}></article>
+<article aria-label={label} {...rest} {...view.attributes} bind:this={root} class={['markdown-viewer', className]}><ViewContent nodes={view.children} /></article>

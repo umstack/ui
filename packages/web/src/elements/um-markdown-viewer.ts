@@ -1,11 +1,14 @@
 import { MarkdownViewerController } from '@umstack/core'
 import type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/markdown-viewer'
 
 export type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
 
 /**
  * Safe Markdown viewer that treats all input as untrusted, blocking raw HTML, event attributes, and unsafe URL schemes.
+ *
+ * A page from a server can have the Markdown as text inside the element, so that it is there without scripts.
  */
 export class UmMarkdownViewer extends HTMLElement {
   static observedAttributes = [
@@ -15,10 +18,12 @@ export class UmMarkdownViewer extends HTMLElement {
 
   private _content: string | undefined
   private _labels: Partial<MarkdownViewerLabels> | undefined
+  /** Text inside the element, used when nothing else sets the Markdown. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: MarkdownViewerController | undefined
 
-  get content(): string { return this._content ?? this.getAttribute('content') ?? '' }
+  get content(): string { return this._content ?? this.getAttribute('content') ?? this.authored ?? '' }
   set content(next: string) { this._content = next; this.patch() }
 
   get labels(): Partial<MarkdownViewerLabels> | undefined { return this._labels }
@@ -32,9 +37,9 @@ export class UmMarkdownViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('article')
-      this.root.className = 'markdown-viewer'
-      this.append(this.root)
+      const content = takeContent(this, 'article', 'markdown-viewer')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new MarkdownViewerController(this.root, () => this.options())
     }
     this.patch()

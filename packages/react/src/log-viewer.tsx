@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
-import { cls, LogViewerController } from '@umstack/core'
+import type { HTMLAttributes, Ref } from 'react'
+import { cls, LogViewerController, logViewerView } from '@umstack/core'
 import type { LogViewerOptions } from '@umstack/core'
-import { useMergedRef } from './merge-refs.js'
+import { useView } from './use-view.js'
 import '@umstack/core/css/log-viewer'
 
 export type { LogEntry, LogLevel, LogViewerLabels } from '@umstack/core'
@@ -16,20 +16,7 @@ export function LogViewer(props: LogViewerProps) {
     follow, defaultFollow, onFollowChange, showLineNumbers, showTimestamps, wrapLines, hideCopyButton, onCopy, labels,
     className, ref, ...rest
   } = props
-  const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
-  const controller = useRef<LogViewerController>(undefined)
-  const mergedRef = useMergedRef(root, ref)
+  const view = useView(props, ref, logViewerView, LogViewerController)
 
-  useLayoutEffect(() => {
-    latest.current = props
-    controller.current?.sync()
-  })
-  useLayoutEffect(() => {
-    const current = controller.current ??= new LogViewerController(root.current!, () => latest.current)
-    current.connect()
-    return () => current.disconnect()
-  }, [])
-
-  return <section aria-label={label} {...rest} ref={mergedRef} className={cls('log-viewer', className)} />
+  return <section aria-label={label} {...rest} {...view} className={cls('log-viewer', className)} />
 }

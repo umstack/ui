@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import { cls, FormulaViewerController } from '@umstack/core'
+import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
 import type { FormulaViewerOptions } from '@umstack/core'
+import { ViewContent } from './view-content.js'
 import '@umstack/core/css/formula-viewer'
 
 export type { FormulaDisplay, FormulaViewerLabels } from '@umstack/core'
@@ -13,6 +14,7 @@ export interface FormulaViewerProps extends FormulaViewerOptions {
 }
 
 export function FormulaViewer(handle: Handle<FormulaViewerProps>) {
+  const view = formulaViewerView(handle.props)
   let controller: FormulaViewerController | undefined
   const bind = ref((node: HTMLSpanElement, signal: AbortSignal) => {
     const current = controller = new FormulaViewerController(node, () => handle.props)
@@ -21,8 +23,12 @@ export function FormulaViewer(handle: Handle<FormulaViewerProps>) {
   })
 
   return () => {
-    const { id, label, class: className, mix } = handle.props
+    const { id, class: className, mix } = handle.props
     handle.queueTask(() => controller?.sync())
-    return <span id={id} class={cls('formula-viewer', className)} aria-label={label} mix={[bind, mix]} />
+    return (
+      <span id={id} class={cls('formula-viewer', className)} {...view.attributes} mix={[bind, mix]}>
+        <ViewContent nodes={view.children} />
+      </span>
+    )
   }
 }

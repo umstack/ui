@@ -1,5 +1,9 @@
-import { CopyController } from './copy-button.js'
 import { highlightCode, normalizeCodeLanguage, parseLineRange } from './highlight.js'
+import type { HighlightLine } from './highlight.js'
+import { h, lastResult } from './view.js'
+import type { View, ViewElement, ViewNode } from './view.js'
+import { copyButtonView, statusView, ViewController } from './view-controller.js'
+import type { ViewState } from './view-controller.js'
 
 export interface CodeBlockLabels {
   region: string
@@ -7,7 +11,6 @@ export interface CodeBlockLabels {
   copied: string
   copyFailed: string
   markedLine: string
-  wrapLines: string
 }
 
 export interface CodeBlockOptions {
@@ -39,220 +42,96 @@ const defaultLabels: CodeBlockLabels = {
   copied: 'Copied',
   copyFailed: 'Copy failed',
   markedLine: 'Marked line',
-  wrapLines: 'Wrap lines',
 }
 
 export function codeBlockLabels(labels?: Partial<CodeBlockLabels>): CodeBlockLabels {
   return { ...defaultLabels, ...labels }
 }
 
-export class CodeBlockController {
-  private connected = false
-  private copyController: CopyController | undefined
-  private copyState: 'idle' | 'pending' | 'copied' | 'error' = 'idle'
-  private lastKey = ''
+/** Plain text and one `<span>` for each coloured part. */
+export function highlightedLineView(line: HighlightLine, prefix: string): ViewNode[] {
+  return line.map(token => token.type === 'plain' ? token.text : h('span', { class: `${prefix} ${prefix}-${token.type}` }, token.text))
+}
 
-  private headerEl: HTMLElement | undefined
-  private titleEl: HTMLElement | undefined
-  private langEl: HTMLElement | undefined
-  private copyBtn: HTMLButtonElement | undefined
-  private viewportEl: HTMLElement | undefined
-  private codeEl: HTMLElement | undefined
-  private statusEl: HTMLElement | undefined
+function codeLines(
+  code: string, language: string | undefined, startLine: number, showLineNumbers: boolean,
+  markedLines: CodeBlockOptions['markedLines'], markedLine: string,
+): ViewElement[] {
+  // The line ending of the last line does not start another line.
+  const lines = highlightCode(code.replace(/\r?\n$/, ''), language)
+  const marked = parseLineRange(markedLines)
+  return lines.map((line, index) => {
+    const number = startLine + index
+    const isMarked = marked.has(number)
+    return h(
+      'span',
+      { class: 'code-block-line', 'data-line': number, 'data-marked': isMarked ? 'true' : undefined },
+      showLineNumbers && h('span', { class: 'code-block-line-number', 'aria-hidden': 'true' }, String(number)),
+      h(
+        'span', { class: 'code-block-line-content' },
+        isMarked && h('span', { class: 'code-block-sr-only' }, `${markedLine}: `),
+        highlightedLineView(line, 'code-token'),
+      ),
+      index < lines.length - 1 && '\n',
+    )
+  })
+}
 
-  constructor(
-    private readonly rootEl: HTMLElement,
-    private readonly readOptions: () => CodeBlockOptions,
-  ) {}
+function createCodeBlockView(): (options: CodeBlockOptions, state?: ViewState) => View {
+  const linesOf = lastResult(codeLines)
+  return (options, state = {}) => {
+    const labels = codeBlockLabels(options.labels)
+    const code = options.code ?? ''
+    const language = normalizeCodeLanguage(options.language)
+    const languageName = language === 'plain' ? '' : options.language!.trim()
+    const startLine = Number.isInteger(options.startLine) && options.startLine! >= 1 ? options.startLine! : 1
+    const lines = linesOf(code, options.language, startLine, options.showLineNumbers !== false, options.markedLines, labels.markedLine)
+    return {
+      attributes: { 'data-language': language },
+      children: [
+        h(
+          'div', { class: 'code-block-header', hidden: Boolean(options.hideCopyButton) && !options.title && !languageName },
+          h(
+            'div', { class: 'code-block-meta' },
+            h('span', { class: 'code-block-title', hidden: !options.title }, options.title),
+            h('span', { class: 'code-block-language', hidden: !languageName }, languageName),
+          ),
+          copyButtonView('code-block-copy', state.copyState, labels, { hidden: Boolean(options.hideCopyButton) }),
+        ),
+        h(
+          'div',
+          {
+            class: 'code-block-viewport', tabindex: 0, role: 'group',
+            'aria-label': options.title || options.label || labels.region, 'data-wrap': options.wrapLines ? 'true' : 'false',
+          },
+          h('pre', { class: 'code-block-pre' }, h('code', { class: 'code-block-code' }, lines)),
+        ),
+        statusView('code-block-status', state.message),
+      ],
+    }
+  }
+}
 
-  connect(): void {
-    if (this.connected) return
-    this.connected = true
-    this.lastKey = ''
-    this.buildShell()
-    this.sync()
+/** The first content of a CodeBlock, for a server or the first render. */
+export function codeBlockView(options: CodeBlockOptions): View {
+  return createCodeBlockView()(options)
+}
+
+export class CodeBlockController extends ViewController<CodeBlockOptions> {
+  private readonly render = createCodeBlockView()
+
+  protected view(): View {
+    return this.render(this.readOptions(), { copyState: this.copyState, message: this.message })
   }
 
-  disconnect(): void {
-    if (!this.connected) return
-    this.connected = false
-    this.copyController?.dispose()
-    this.copyController = undefined
-  }
-
-  private buildShell(): void {
-    this.rootEl.replaceChildren()
-
-    const header = document.createElement('div')
-    header.className = 'code-block-header'
-
-    const meta = document.createElement('div')
-    meta.className = 'code-block-meta'
-    const title = document.createElement('span')
-    title.className = 'code-block-title'
-    const lang = document.createElement('span')
-    lang.className = 'code-block-language'
-    meta.append(title, lang)
-
-    const copyBtn = document.createElement('button')
-    copyBtn.type = 'button'
-    copyBtn.className = 'code-block-copy'
-    copyBtn.addEventListener('click', () => this.copyController?.copy())
-
-    header.append(meta, copyBtn)
-
-    const viewport = document.createElement('div')
-    viewport.className = 'code-block-viewport'
-    viewport.tabIndex = 0
-    viewport.setAttribute('role', 'region')
-
-    const pre = document.createElement('pre')
-    pre.className = 'code-block-pre'
-    const code = document.createElement('code')
-    code.className = 'code-block-code'
-    pre.append(code)
-    viewport.append(pre)
-
-    const status = document.createElement('div')
-    status.className = 'code-block-status'
-    status.setAttribute('role', 'status')
-    status.setAttribute('aria-live', 'polite')
-
-    this.rootEl.append(header, viewport, status)
-
-    this.headerEl = header
-    this.titleEl = title
-    this.langEl = lang
-    this.copyBtn = copyBtn
-    this.viewportEl = viewport
-    this.codeEl = code
-    this.statusEl = status
-
-    this.copyController = new CopyController({
-      text: () => this.readOptions().code ?? '',
-      disabled: () => !(this.readOptions().code ?? ''),
-      onStateChange: state => {
-        this.copyState = state
-        this.updateCopyButton()
-      },
-      onCopy: text => {
-        const labels = codeBlockLabels(this.readOptions().labels)
-        this.announce(labels.copied)
-        this.readOptions().onCopy?.(text)
-      },
-      onCopyError: () => {
-        const labels = codeBlockLabels(this.readOptions().labels)
-        this.announce(labels.copyFailed)
-      },
-    })
-  }
-
-  private announce(message: string): void {
-    if (!this.statusEl) return
-    this.statusEl.textContent = ''
-    this.statusEl.textContent = message
-  }
-
-  private updateCopyButton(): void {
-    if (!this.copyBtn) return
-    const labels = codeBlockLabels(this.readOptions().labels)
-    this.copyBtn.textContent = this.copyState === 'copied' ? labels.copied : this.copyState === 'error' ? labels.copyFailed : labels.copy
-    if (this.copyState === 'copied') this.copyBtn.dataset.copied = 'true'
-    else delete this.copyBtn.dataset.copied
-  }
-
-  sync(): void {
-    if (!this.connected || !this.codeEl || !this.viewportEl) return
-    const opts = this.readOptions()
-    const labels = codeBlockLabels(opts.labels)
-    const code = opts.code ?? ''
-    const normalizedLang = normalizeCodeLanguage(opts.language)
-    const startLine = Number.isInteger(opts.startLine) && (opts.startLine ?? 1) >= 1 ? opts.startLine! : 1
-    const showLineNumbers = opts.showLineNumbers !== false
-    const wrapLines = Boolean(opts.wrapLines)
-    const hideCopy = Boolean(opts.hideCopyButton)
-    const marked = parseLineRange(opts.markedLines)
-
-    this.copyController?.sync()
-
-    const regionLabel = opts.label || opts.title || labels.region
-    this.viewportEl.setAttribute('aria-label', regionLabel)
-    this.viewportEl.dataset.wrap = wrapLines ? 'true' : 'false'
-    this.rootEl.dataset.language = normalizedLang
-
-    if (this.titleEl) {
-      this.titleEl.textContent = opts.title ?? ''
-      this.titleEl.hidden = !opts.title
-    }
-    if (this.langEl) {
-      const displayLang = opts.language?.trim() || ''
-      this.langEl.textContent = displayLang
-      this.langEl.hidden = !displayLang || normalizedLang === 'plain'
-    }
-    if (this.copyBtn) {
-      this.copyBtn.hidden = hideCopy
-      this.updateCopyButton()
-    }
-    if (this.headerEl) {
-      const showHeader = Boolean(opts.title) || (!hideCopy) || (Boolean(opts.language?.trim()) && normalizedLang !== 'plain')
-      this.headerEl.hidden = !showHeader
-    }
-
-    const markedKey = [...marked].sort((a, b) => a - b).join(',')
-    const renderKey = `${code}\0${normalizedLang}\0${startLine}\0${showLineNumbers}\0${markedKey}\0${labels.markedLine}`
-    if (renderKey === this.lastKey) return
-    this.lastKey = renderKey
-
-    const lines = highlightCode(code, opts.language)
-    const frag = document.createDocumentFragment()
-
-    for (let i = 0; i < lines.length; i++) {
-      const lineNumber = startLine + i
-      const isMarked = marked.has(lineNumber)
-      const row = document.createElement('span')
-      row.className = 'code-block-line'
-      row.dataset.line = String(lineNumber)
-      if (isMarked) row.dataset.marked = 'true'
-
-      if (showLineNumbers) {
-        const num = document.createElement('span')
-        num.className = 'code-block-line-number'
-        num.setAttribute('aria-hidden', 'true')
-        num.textContent = String(lineNumber)
-        row.append(num)
-      }
-
-      const content = document.createElement('span')
-      content.className = 'code-block-line-content'
-
-      if (isMarked) {
-        const sr = document.createElement('span')
-        sr.className = 'code-block-sr-only'
-        sr.textContent = `${labels.markedLine}: `
-        content.append(sr)
-      }
-
-      const tokens = lines[i]!
-      if (tokens.length === 0) {
-        content.append(document.createTextNode(''))
-      } else {
-        for (const token of tokens) {
-          if (token.type === 'plain') {
-            content.append(document.createTextNode(token.text))
-          } else {
-            const span = document.createElement('span')
-            span.className = `code-token code-token-${token.type}`
-            span.textContent = token.text
-            content.append(span)
-          }
-        }
-      }
-
-      row.append(content)
-      if (i < lines.length - 1) row.append(document.createTextNode('\n'))
-      frag.append(row)
-    }
-
-    this.codeEl.replaceChildren(frag)
+  protected listen(signal: AbortSignal): void {
+    this.root.addEventListener('click', event => {
+      if (!(event.target as Element).closest('.code-block-copy')) return
+      this.copy(
+        this.readOptions().code ?? '',
+        () => codeBlockLabels(this.readOptions().labels),
+        code => this.readOptions().onCopy?.(code),
+      )
+    }, { signal })
   }
 }

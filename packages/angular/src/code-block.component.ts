@@ -1,19 +1,17 @@
 import '@umstack/core/css/code-block'
 import {
-  afterRenderEffect,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  untracked,
   viewChild,
 } from '@angular/core'
-import { cls, CodeBlockController } from '@umstack/core'
+import type { AfterViewChecked } from '@angular/core'
+import { cls, CodeBlockController, codeBlockView } from '@umstack/core'
 import type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export type { CodeBlockLabels }
 
@@ -24,7 +22,7 @@ export type { CodeBlockLabels }
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('code-block', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmCodeBlock {
+export class UmCodeBlock implements AfterViewChecked {
   readonly code = input.required<string>()
   readonly language = input<string | undefined>(undefined)
   readonly title = input<string | undefined>(undefined)
@@ -54,21 +52,9 @@ export class UmCodeBlock {
     labels: this.labels(),
     onCopy: code => this.copy.emit(code),
   }))
-  private controller: CodeBlockController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, codeBlockView, CodeBlockController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new CodeBlockController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

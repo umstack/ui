@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
-  import { ExpandableTextController } from '@umstack/core'
+  import { ExpandableTextController, expandableTextView } from '@umstack/core'
   import type { ExpandableTextOptions } from '@umstack/core'
   import type { ExpandableTextProps } from './expandable-text.js'
+  import ViewContent from './ViewContent.svelte'
   import '@umstack/core/css/expandable-text'
 
   let {
@@ -15,6 +16,8 @@
   const options: ExpandableTextOptions = $derived({
     text, lines, maxChars, expanded, defaultExpanded, onExpandedChange, label, labels,
   })
+  const id = $props.id()
+  const view = untrack(() => expandableTextView(options, id))
 
   onMount(() => {
     controller = new ExpandableTextController(root, () => options)
@@ -27,4 +30,4 @@
   })
 </script>
 
-<div {...rest} bind:this={root} class={['expandable-text', className]}></div>
+<div {...rest} {...view.attributes} bind:this={root} class={['expandable-text', className]}><ViewContent nodes={view.children} /></div>

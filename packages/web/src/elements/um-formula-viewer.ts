@@ -1,5 +1,6 @@
 import { FormulaViewerController } from '@umstack/core'
 import type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/formula-viewer'
 
 export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
@@ -7,6 +8,8 @@ export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '
 /**
  * Renders untrusted LaTeX math expressions to native MathML without runtime dependencies.
  * Fires `um-copy` with `{ formula }`.
+ *
+ * A page from a server can have the formula as text inside the element, so that it is there without scripts.
  */
 export class UmFormulaViewer extends HTMLElement {
   static observedAttributes = [
@@ -15,10 +18,12 @@ export class UmFormulaViewer extends HTMLElement {
 
   private _formula: string | undefined
   private _labels: Partial<FormulaViewerLabels> | undefined
+  /** Text inside the element, used when nothing else sets the formula. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: FormulaViewerController | undefined
 
-  get formula(): string { return this._formula ?? this.getAttribute('formula') ?? '' }
+  get formula(): string { return this._formula ?? this.getAttribute('formula') ?? this.authored ?? '' }
   set formula(next: string) { this._formula = next; this.patch() }
 
   get labels(): Partial<FormulaViewerLabels> | undefined { return this._labels }
@@ -32,9 +37,9 @@ export class UmFormulaViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('span')
-      this.root.className = 'formula-viewer'
-      this.append(this.root)
+      const content = takeContent(this, 'span', 'formula-viewer')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new FormulaViewerController(this.root, () => this.options())
     }
     this.patch()

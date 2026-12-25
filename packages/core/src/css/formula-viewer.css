@@ -49,6 +49,9 @@
     overflow: visible;
   }
 
+  .formula-viewer-stage [data-variant="bold"] { font-weight: 700; }
+  .formula-viewer-stage [data-variant="italic"] { font-style: italic; }
+
   .formula-viewer-actions {
     display: flex;
     flex-wrap: wrap;
@@ -79,6 +82,8 @@
   .formula-viewer-source {
     /* rtl: TeX source reads left-to-right */
     direction: ltr;
+    display: block;
+    white-space: pre;
     margin: 0;
     padding: 0.5rem 0.75rem;
     border-radius: var(--um-radius-small);

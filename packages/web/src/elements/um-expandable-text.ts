@@ -1,5 +1,6 @@
 import { ExpandableTextController } from '@umstack/core'
 import type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
+import { takeContent } from './text-content.js'
 import '@umstack/core/css/expandable-text'
 
 export type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
@@ -7,6 +8,8 @@ export type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
 /**
  * Long plain text with a native "Show more / Show less" button.
  * Fires `um-expanded-change` with `{ expanded }`.
+ *
+ * A page from a server can have the text as text inside the element, so that it is there without scripts.
  */
 export class UmExpandableText extends HTMLElement {
   static observedAttributes = [
@@ -15,10 +18,12 @@ export class UmExpandableText extends HTMLElement {
 
   private _text: string | undefined
   private _labels: Partial<ExpandableTextLabels> | undefined
+  /** Text inside the element, used when nothing else sets the text. */
+  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: ExpandableTextController | undefined
 
-  get text(): string { return this._text ?? this.getAttribute('text') ?? '' }
+  get text(): string { return this._text ?? this.getAttribute('text') ?? this.authored ?? '' }
   set text(next: string) { this._text = next; this.patch() }
 
   get labels(): Partial<ExpandableTextLabels> | undefined { return this._labels }
@@ -32,9 +37,9 @@ export class UmExpandableText extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      this.root = document.createElement('div')
-      this.root.className = 'expandable-text'
-      this.append(this.root)
+      const content = takeContent(this, 'div', 'expandable-text')
+      this.root = content.root
+      this.authored = content.text
       this.controller = new ExpandableTextController(this.root, () => this.options())
     }
     this.patch()

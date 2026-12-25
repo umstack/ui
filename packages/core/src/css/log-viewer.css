@@ -55,7 +55,9 @@
   }
 
   .log-viewer-level-btn[aria-pressed="false"] {
-    opacity: 0.55;
+    border-style: dashed;
+    background: transparent;
+    color: var(--um-default-600);
   }
 
   .log-viewer-level-btn[aria-pressed="true"][data-level="debug"] {
@@ -163,8 +165,9 @@
 
   .log-viewer-line {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.5rem;
+    column-gap: 0.5rem;
     min-inline-size: 0;
   }
 
@@ -207,7 +210,8 @@
   }
 
   .log-viewer-message {
-    flex: 1 1 auto;
+    /* On a narrow screen the message goes under the time and level. */
+    flex: 1 1 min(16rem, 100%);
     min-inline-size: 0;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
