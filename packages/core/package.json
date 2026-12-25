@@ -127,7 +127,54 @@
     "./css/camera-capture": "./dist/camera-capture.css",
     "./css/voice-recorder": "./dist/voice-recorder.css",
     "./css/barcode-scanner": "./dist/barcode-scanner.css",
-    "./css/image-annotator": "./dist/image-annotator.css"
+    "./css/image-annotator": "./dist/image-annotator.css",
+    "./css/natural-date-input": "./dist/natural-date-input.css",
+    "./search-text": {
+      "types": "./dist/search-text.d.ts",
+      "import": "./dist/search-text.js"
+    },
+    "./ukrainian-sort": {
+      "types": "./dist/ukrainian-sort.d.ts",
+      "import": "./dist/ukrainian-sort.js"
+    },
+    "./plural": {
+      "types": "./dist/plural.d.ts",
+      "import": "./dist/plural.js"
+    },
+    "./amount-in-words": {
+      "types": "./dist/amount-in-words.d.ts",
+      "import": "./dist/amount-in-words.js"
+    },
+    "./transliterate": {
+      "types": "./dist/transliterate.d.ts",
+      "import": "./dist/transliterate.js"
+    },
+    "./pseudo-locale": {
+      "types": "./dist/pseudo-locale.d.ts",
+      "import": "./dist/pseudo-locale.js"
+    },
+    "./natural-date": {
+      "types": "./dist/natural-date.d.ts",
+      "import": "./dist/natural-date.js"
+    },
+    "./css/search-highlight": "./dist/search-highlight.css",
+    "./css/view-transition": "./dist/view-transition.css",
+    "./css/density": "./dist/density.css",
+    "./css/text-size": "./dist/text-size.css",
+    "./css/overflow-list": "./dist/overflow-list.css",
+    "./css/container-visibility": "./dist/container-visibility.css",
+    "./css/sticky-section": "./dist/sticky-section.css",
+    "./css/masonry": "./dist/masonry.css",
+    "./css/split-tabs": "./dist/split-tabs.css",
+    "./css/snap-row": "./dist/snap-row.css",
+    "./css/auto-hide-header": "./dist/auto-hide-header.css",
+    "./css/typography": "./dist/typography.css",
+    "./css/visually-hidden": "./dist/visually-hidden.css",
+    "./css/qr-code": "./dist/qr-code.css",
+    "./css/image-gallery": "./dist/image-gallery.css",
+    "./css/image-compare": "./dist/image-compare.css",
+    "./css/audio-player": "./dist/audio-player.css",
+    "./css/video-player": "./dist/video-player.css"
   },
   "sideEffects": [
     "*.css"

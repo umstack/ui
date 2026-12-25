@@ -262,18 +262,76 @@ export const examples = [
   },
   {
     components: ['bar-chart'],
-    notes: 'Use bars to compare amounts between categories; the axis always includes zero. Series in a group differ by texture as well as color. Long category names are shortened on the axis and complete in the readout and table. See the [chart contract](../charts.md).',
+    notes: 'Use bars to compare amounts between categories; the axis always includes zero. Set layout to "grouped" (default), "stacked" (diverging positive and negative stacks around zero), or "percent" (100%-stacked positive shares). Series differ by texture as well as color. Supports targets, ranges, min/max, and previous-period comparison. See the [chart contract](../charts.md).',
     markup: `<BarChart
   label="Balance by quarter"
+  layout="stacked"
   categories={['Q1', 'Q2']}
   series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
 />`,
     variants: {
       web: `<BarChart
   label="Balance by quarter"
+  layout="stacked"
   categories='["Q1","Q2"]'
   series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'
 ></BarChart>`,
+    },
+  },
+  {
+    components: ['area-chart'],
+    notes: 'Use an area chart for volume over ordered categories, single or stacked. Missing values break the area and line cleanly; set stacked to accumulate series around zero with totals in the readout and table. Supports targets, ranges, min/max, and previous-period comparison. See the [chart contract](../charts.md).',
+    markup: `<AreaChart
+  label="Active learners"
+  stacked
+  categories={['Week 1', 'Week 2', 'Week 3']}
+  series={[{ name: 'Organic', values: [320, 360, 390] }, { name: 'Partners', values: [140, 155, 165] }]}
+/>`,
+    variants: {
+      web: `<AreaChart
+  label="Active learners"
+  stacked
+  categories='["Week 1","Week 2","Week 3"]'
+  series='[{"name":"Organic","values":[320,360,390]},{"name":"Partners","values":[140,155,165]}]'
+></AreaChart>`,
+    },
+  },
+  {
+    components: ['combo-chart'],
+    notes: 'Combine bars and lines in one chart. Series share one axis by default; set axis="secondary" on a series to add a clearly labelled second axis on the right with its own scale and optional formatSecondaryValue. Supports barLayout, targets, ranges, and comparison. See the [chart contract](../charts.md).',
+    markup: `<ComboChart
+  label="Applications and conversion"
+  primaryAxisLabel="Applications"
+  secondaryAxisLabel="Conversion (%)"
+  categories={['Sep', 'Oct', 'Nov']}
+  series={[{ name: 'Applications', type: 'bar', values: [420, 510, 480] }, { name: 'Conversion', type: 'line', axis: 'secondary', values: [14.2, 16.8, 15.9] }]}
+/>`,
+    variants: {
+      web: `<ComboChart
+  label="Applications and conversion"
+  primary-axis-label="Applications"
+  secondary-axis-label="Conversion (%)"
+  categories='["Sep","Oct","Nov"]'
+  series='[{"name":"Applications","type":"bar","values":[420,510,480]},{"name":"Conversion","type":"line","axis":"secondary","values":[14.2,16.8,15.9]}]'
+></ComboChart>`,
+    },
+  },
+  {
+    components: ['small-multiples'],
+    notes: 'Compare several small line, bar, or area charts on one automatically unified value scale with consistent series colors and a shared legend. Each panel keeps its own keyboard range input and data table. See the [chart contract](../charts.md).',
+    markup: `<SmallMultiples
+  label="Quarterly tuition by campus"
+  type="bar"
+  categories={['Q1', 'Q2']}
+  panels={[{ label: 'Kyiv', series: [{ name: 'Online', values: [180, 210] }] }, { label: 'Lviv', series: [{ name: 'Online', values: [90, 110] }] }]}
+/>`,
+    variants: {
+      web: `<SmallMultiples
+  label="Quarterly tuition by campus"
+  type="bar"
+  categories='["Q1","Q2"]'
+  panels='[{"label":"Kyiv","series":[{"name":"Online","values":[180,210]}]},{"label":"Lviv","series":[{"name":"Online","values":[90,110]}]}]'
+></SmallMultiples>`,
     },
   },
   {
@@ -404,6 +462,159 @@ export const examples = [
     variants: {
       web: `<FileViewer label="Attachments"
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
+    },
+  },
+  {
+    components: ['overflow-list'],
+    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Translate texts with labels; a text with a count takes {count} or a function, for languages with several plural forms.',
+    markup: `<OverflowList
+  label="Course topics"
+  maxVisible={3}
+  items={[{ key: 'algorithms', label: 'Algorithms' }, { key: 'a11y', label: 'Accessibility' }, { key: 'tokens', label: 'Tokens' }, { key: 'testing', label: 'Testing' }]}
+/>`,
+    variants: {
+      web: `<OverflowList label="Course topics" max-visible="3" items='[{"key":"algorithms","label":"Algorithms"},{"key":"a11y","label":"Accessibility"},{"key":"tokens","label":"Tokens"},{"key":"testing","label":"Testing"}]'></OverflowList>`,
+    },
+  },
+  {
+    components: ['container-visibility'],
+    notes: 'Shows or hides content based on the container inline size rather than the browser window. Named presets (xs, sm, md, lg, xl) run purely with CSS @container queries and display: none so hidden content also leaves the accessibility tree; custom minWidth/maxWidth pixels use ResizeObserver and the HTML hidden attribute.',
+    markup: `<ContainerVisibility above="sm">
+  <p>Visible when the container is at least 480px wide.</p>
+</ContainerVisibility>`,
+  },
+  {
+    components: ['sticky-section'],
+    notes: 'Renders a semantic <section> with sticky header and footer bars. With maxHeight the section scrolls inside itself; without it the bars stick to the page or the nearest scrolling ancestor. A control that gets keyboard focus is scrolled clear of both bars. Give the section a label, or it is not a landmark.',
+    markup: `<StickySection label="Syllabus checkpoints" maxHeight={260} bordered header="Checkpoints" footer="Saved">
+  <button type="button">Edit week 1</button>
+</StickySection>`,
+    variants: {
+      web: `<StickySection label="Syllabus checkpoints" max-height="260" bordered>
+  <strong slot="header">Checkpoints</strong>
+  <button type="button">Edit week 1</button>
+  <span slot="footer">Saved</span>
+</StickySection>`,
+      vue: `<StickySection label="Syllabus checkpoints" :maxHeight="260" bordered>
+  <template #header><strong>Checkpoints</strong></template>
+  <button type="button">Edit week 1</button>
+  <template #footer><span>Saved</span></template>
+</StickySection>`,
+      svelte: `<StickySection label="Syllabus checkpoints" maxHeight={260} bordered>
+  {#snippet header()}<strong>Checkpoints</strong>{/snippet}
+  <button type="button">Edit week 1</button>
+  {#snippet footer()}<span>Saved</span>{/snippet}
+</StickySection>`,
+      angular: `<StickySection label="Syllabus checkpoints" [maxHeight]="260" [bordered]="true">
+  <strong header>Checkpoints</strong>
+  <button type="button">Edit week 1</button>
+  <span footer>Saved</span>
+</StickySection>`,
+    },
+  },
+  {
+    components: ['masonry'],
+    notes: 'Renders an uneven-height card wall using CSS Grid row spanning so DOM order, reading order, RTL column flow, and Tab order always stay aligned. Server rendering outputs a clean grid before client ResizeObserver refines uneven row spans.',
+    markup: `<Masonry minItemWidth={200} gap={14}>
+  <article>Short note</article>
+  <article>Taller card with extra details</article>
+  <article>Third card kept in Tab order</article>
+</Masonry>`,
+  },
+  {
+    components: ['split-tabs'],
+    notes: 'Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted, so inputs and local state survive switching and resizing, and the side with focus stays on screen when the columns become tabs. Named breakpoints need no script for the first paint; a pixel breakpoint uses the nearest named one until the script runs.',
+    markup: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md" start="Notes panel" end="Checklist panel" />`,
+    variants: {
+      web: `<SplitTabs start-label="Notes" end-label="Checklist" breakpoint="md">
+  <div>Notes panel</div>
+  <div slot="end">Checklist panel</div>
+</SplitTabs>`,
+      vue: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  <template #start><div>Notes panel</div></template>
+  <template #end><div>Checklist panel</div></template>
+</SplitTabs>`,
+      svelte: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  {#snippet start()}<div>Notes panel</div>{/snippet}
+  {#snippet end()}<div>Checklist panel</div>{/snippet}
+</SplitTabs>`,
+      angular: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md">
+  <div start>Notes panel</div>
+  <div end>Checklist panel</div>
+</SplitTabs>`,
+    },
+  },
+  {
+    components: ['snap-row'],
+    notes: 'Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter. With index the owner decides: a swipe it does not accept scrolls back. Rows whose cards all fit show no controls.',
+    markup: `<SnapRow label="Featured modules" itemWidth={240} gap={12}>
+  <article>Linear Algebra</article>
+  <article>Algorithms</article>
+  <article>Accessibility</article>
+</SnapRow>`,
+  },
+  {
+    components: ['auto-hide-header'],
+    notes: 'Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active. When it comes back over a control that has keyboard focus, it scrolls that control clear.',
+    markup: `<AutoHideHeader scrollTarget="nearest" threshold={40} bordered blurred>
+  <strong>Course Reader</strong>
+</AutoHideHeader>`,
+  },
+  {
+    components: ['text'],
+    notes: 'Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping. With as="label", point it at a field with for (htmlFor in React).',
+    markup: `<Text size="lg" weight="semibold" tone="primary">Course overview</Text>`,
+  },
+  {
+    components: ['heading'],
+    notes: 'Semantic heading (h1-h6) whose outline level is decoupled from its visual look on the shared typography size scale (xs through 4xl).',
+    markup: `<Heading level={3} size="3xl">Visual display heading as h3</Heading>`,
+  },
+  {
+    components: ['visually-hidden'],
+    notes: 'Hides content visually while keeping it accessible to screen readers. Set focusable to reveal the element cleanly on :focus, :focus-visible, or :focus-within (ideal for skip links).',
+    markup: `<VisuallyHidden focusable>
+  <a href="#main">Skip to main content</a>
+</VisuallyHidden>`,
+  },
+  {
+    components: ['qr-code'],
+    notes: 'Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Translate messages through labels.',
+    markup: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" showDownload></QrCode>`,
+    variants: {
+      web: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" show-download></QrCode>`,
+    },
+  },
+  {
+    components: ['image-gallery'],
+    notes: 'Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom; arrows move around an enlarged image. Describe every image in alt, because the viewer announces it. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Translate every control name through labels.',
+    markup: `<ImageGallery label="Campus photos" items={[{ src: '/media/campus-hall.svg', alt: 'Main university hall', caption: 'Kyiv campus' }]}></ImageGallery>`,
+    variants: {
+      web: `<ImageGallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main university hall","caption":"Kyiv campus"}]'></ImageGallery>`,
+    },
+  },
+  {
+    components: ['image-compare'],
+    notes: 'Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Translate corner badges and spoken value text through labels.',
+    markup: `<ImageCompare label="Renovation comparison" beforeSrc="/media/room-before.svg" beforeAlt="Before renovation" afterSrc="/media/room-after.svg" afterAlt="After renovation"></ImageCompare>`,
+    variants: {
+      web: `<ImageCompare label="Renovation comparison" before-src="/media/room-before.svg" before-alt="Before renovation" after-src="/media/room-after.svg" after-alt="After renovation"></ImageCompare>`,
+    },
+  },
+  {
+    components: ['audio-player'],
+    notes: 'Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Translate every string through labels.',
+    markup: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration={9} markers={[{ time: 0, label: 'Introduction' }, { time: 3, label: 'Vector basis' }]}></AudioPlayer>`,
+    variants: {
+      web: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration="9" markers='[{"time":0,"label":"Introduction"},{"time":3,"label":"Vector basis"}]'></AudioPlayer>`,
+    },
+  },
+  {
+    components: ['video-player'],
+    notes: 'Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, full screen, and picture in picture; buttons the browser cannot serve are hidden. Pass the text of a track in vtt or cues to get the styled captions and the transcript; a track with src alone is drawn by the browser. Without a default track, captions start in the page language. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Set crossOrigin when caption files come from another origin. Translate every label through labels.',
+    markup: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks={[{ src: '/media/demo-en.vtt', srcLang: 'en', label: 'English', default: true }]}></VideoPlayer>`,
+    variants: {
+      web: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></VideoPlayer>`,
     },
   },
 ]

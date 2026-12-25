@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Main university hall">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#bfdbfe"/></linearGradient></defs>
+  <rect width="640" height="480" fill="url(#sky)"/>
+  <rect y="360" width="640" height="120" fill="#86efac"/>
+  <rect x="110" y="180" width="420" height="190" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="4"/>
+  <polygon points="80,185 320,85 560,185" fill="#92400e"/>
+  <rect x="275" y="265" width="90" height="105" rx="6" fill="#78350f"/>
+  <g fill="#60a5fa" stroke="#1d4ed8" stroke-width="3">
+    <rect x="150" y="220" width="55" height="65" rx="4"/><rect x="215" y="220" width="45" height="65" rx="4"/>
+    <rect x="380" y="220" width="45" height="65" rx="4"/><rect x="435" y="220" width="55" height="65" rx="4"/>
+  </g>
+  <circle cx="540" cy="80" r="34" fill="#fde047"/>
+</svg>

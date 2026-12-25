@@ -56,8 +56,28 @@ the Web Components and framework adapters.
   microphone sessions, files in forms with their object URLs, and drawing pictures.
   ImageCropper, CameraCapture, VoiceRecorder, BarcodeScanner, and ImageAnnotator (one
   file each) build on them. See `docs/components/media-fields.md`.
+- `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
+  saved, and the script that sets them before the first paint.
+- `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
+  value as untrusted: it ends up inside `<style>` and `<script>`.
+- `src/theme-generator.ts`, `src/figma-import.ts` and `src/email-styles.ts`: a theme from one brand color
+  with its contrast audit, Figma values checked against the theme, and inline styles for email.
+- `src/color-vision.ts` and `src/motion.ts`: color blindness simulation for the chart palettes, and the
+  names of the motion tokens.
+- `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
+- `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
+  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+- `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
+  `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
+  algorithms and DOM controllers shared by all seven adapters. The two players extend
+  `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
+  has a `*View()` function that adapters render on the server; the controller takes over
+  those elements by class name, so change both together.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
+- `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,
+  `src/popover-source.ts`, `src/csp.ts`, and `src/view-transition.ts`: progressive
+  browser-platform helpers with feature detection and explicit fallbacks (items 685–694).
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
   components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, right-to-left

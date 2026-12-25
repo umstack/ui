@@ -64,6 +64,8 @@ Not every family is exported by every adapter. Framework adapters do not need `@
 
 Select keeps its value, appearance, label, helper, clearable and selection callback APIs. The browser now owns picker placement, opening/closing, keyboard navigation, touch UI and typeahead. Internal `.select-listbox`, `.select-option` and custom popup state are no longer public customization targets. The native field is `.select-native` inside the existing styled wrapper. React and Solid DropdownItem event/ref types now describe the native button. The clear button is keyboard reachable and never submits the form.
 
+`styledPicker` (`styled-picker` in Web, `setup.styledPicker` in Remix) gives the native list of options the look of the library. It uses `appearance: base-select`, which Chrome 135 and Safari 27 have. Other browsers show the system list, so do not rely on the look. The value, form behavior and keyboard stay native.
+
 Select supports `aria-label`, `aria-labelledby`, and `aria-describedby` in all seven adapters. Use `label` for a visible label or `aria-labelledby` to reference existing visible text. The native select receives these attributes and combines external descriptions with its active helper or error. Vue also accepts the equivalent camel-case props `ariaLabel`, `ariaLabelledby`, and `ariaDescribedby`.
 
 Native form values are synchronized before selection callbacks. Disabled fields are excluded from submission; required validation runs on the actual visible field. Accepted resets restore the initial default without a selection callback; cancelled resets preserve the value. Remix/React/Solid controlled values remain owned by the caller. Vue/Svelte/Angular keep their existing model/binding conventions.

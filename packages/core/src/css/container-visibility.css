@@ -1,0 +1,92 @@
+@layer components {
+  um-container-visibility { display: contents; }
+
+  .container-visibility {
+    container-type: inline-size;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .container-visibility-content {
+    min-inline-size: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  /* Show mode (default): hide content outside the requested container range. */
+  @container (max-width: 319.98px) {
+    .container-visibility[data-above="xs"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (max-width: 479.98px) {
+    .container-visibility[data-above="sm"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (max-width: 639.98px) {
+    .container-visibility[data-above="md"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (max-width: 767.98px) {
+    .container-visibility[data-above="lg"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (max-width: 1023.98px) {
+    .container-visibility[data-above="xl"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+
+  @container (min-width: 320px) {
+    .container-visibility[data-below="xs"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (min-width: 480px) {
+    .container-visibility[data-below="sm"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (min-width: 640px) {
+    .container-visibility[data-below="md"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (min-width: 768px) {
+    .container-visibility[data-below="lg"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+  @container (min-width: 1024px) {
+    .container-visibility[data-below="xl"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  }
+
+  /*
+   * Hide mode: hide content inside the range. Each threshold the container is outside of brings the content back,
+   * so one threshold and a pair of them follow the same rule.
+   */
+  .container-visibility[data-mode="hide"]:not([data-custom-range]) > .container-visibility-content {
+    --cv-below-start: initial;
+    --cv-past-end: initial;
+    display: var(--cv-below-start, var(--cv-past-end, none));
+  }
+
+  @container (max-width: 319.98px) {
+    .container-visibility[data-mode="hide"][data-above="xs"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+  @container (max-width: 479.98px) {
+    .container-visibility[data-mode="hide"][data-above="sm"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+  @container (max-width: 639.98px) {
+    .container-visibility[data-mode="hide"][data-above="md"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+  @container (max-width: 767.98px) {
+    .container-visibility[data-mode="hide"][data-above="lg"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+  @container (max-width: 1023.98px) {
+    .container-visibility[data-mode="hide"][data-above="xl"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+
+  @container (min-width: 320px) {
+    .container-visibility[data-mode="hide"][data-below="xs"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 480px) {
+    .container-visibility[data-mode="hide"][data-below="sm"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 640px) {
+    .container-visibility[data-mode="hide"][data-below="md"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 768px) {
+    .container-visibility[data-mode="hide"][data-below="lg"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 1024px) {
+    .container-visibility[data-mode="hide"][data-below="xl"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+}

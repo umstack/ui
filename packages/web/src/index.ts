@@ -132,20 +132,40 @@ export { UmTransferList } from './elements/um-transfer-list.js'
 export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export { UmDiffViewer } from './elements/um-diff-viewer.js'
-export { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
+export {
+  UmLineChart,
+  UmBarChart,
+  UmAreaChart,
+  UmComboChart,
+  UmSmallMultiples,
+  UmDonutChart,
+  UmHeatmap,
+  UmCalendarHeatmap,
+  UmSparkline,
+} from './elements/um-chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapItem,
   CalendarHeatmapOptions,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
   ChartLabels,
+  ChartMarkedRange,
   ChartSeries,
   ChartSummary,
+  ChartTargetLine,
   ChartValue,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
@@ -196,3 +216,54 @@ export { UmBarcodeScanner } from './elements/um-barcode-scanner.js'
 export type { BarcodeDetectorFn, BarcodeFormat, BarcodeScannerLabels, BarcodeScannerVariant, BarcodeScanResult } from './elements/um-barcode-scanner.js'
 export { UmImageAnnotator } from './elements/um-image-annotator.js'
 export type { AnnotationColorSwatch, AnnotationTool, ImageAnnotationDocument, ImageAnnotationItem, ImageAnnotatorLabels, ImageAnnotatorVariant } from './elements/um-image-annotator.js'
+export { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+export type { NaturalDateInputLabels } from './elements/um-natural-date-input.js'
+export { UmOverflowList } from './elements/um-overflow-list.js'
+export { UmContainerVisibility } from './elements/um-container-visibility.js'
+export { UmStickySection } from './elements/um-sticky-section.js'
+export { UmMasonry } from './elements/um-masonry.js'
+export { UmSplitTabs } from './elements/um-split-tabs.js'
+export { UmSnapRow } from './elements/um-snap-row.js'
+export { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
+export { UmText, UmHeading } from './elements/um-typography.js'
+export { UmVisuallyHidden } from './elements/um-visually-hidden.js'
+export type {
+  AutoHideHeaderOptions,
+  AutoHideScrollTarget,
+  ContainerBreakpoint,
+  ContainerVisibilityMode,
+  ContainerVisibilityOptions,
+  HeadingLevel,
+  HeadingOptions,
+  MasonryOptions,
+  OverflowCollapseFrom,
+  OverflowListItem,
+  OverflowListLabels,
+  OverflowListOptions,
+  SnapRowAlign,
+  SnapRowLabels,
+  SnapRowOptions,
+  SplitSide,
+  SplitTabsMode,
+  SplitTabsOptions,
+  StickySectionOptions,
+  TextElement,
+  TextOptions,
+  TypographyAlign,
+  TypographySize,
+  TypographyTone,
+  TypographyWeight,
+  TypographyWrap,
+  VisuallyHiddenElement,
+  VisuallyHiddenOptions,
+} from '@umstack/core'
+export { UmQrCode } from './elements/um-qr-code.js'
+export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeOptions, QrCodeResult } from './elements/um-qr-code.js'
+export { UmImageGallery } from './elements/um-image-gallery.js'
+export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from './elements/um-image-gallery.js'
+export { UmImageCompare } from './elements/um-image-compare.js'
+export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from './elements/um-image-compare.js'
+export { UmAudioPlayer } from './elements/um-audio-player.js'
+export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from './elements/um-audio-player.js'
+export { UmVideoPlayer } from './elements/um-video-player.js'
+export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions } from './elements/um-video-player.js'

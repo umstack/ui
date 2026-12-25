@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -23,6 +30,7 @@ import {
   timelinePreview,
 } from './layout-previews'
 import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
+import { areaChartPreview, comboChartPreview, smallMultiplesPreview } from './charts-bars-previews'
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
@@ -77,6 +85,28 @@ import {
   imageCropperPreview,
   voiceRecorderPreview,
 } from './media-fields-previews'
+import { languagesPreview, naturalDateInputPreview } from './languages-previews'
+import { browserFeaturesPreview } from './browser-features-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -169,6 +199,9 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'floating-action': withCatalogPreview(floatingActionPreview, 'floating-action'),
   'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
   'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
+  'area-chart': withCatalogPreview(areaChartPreview, 'area-chart'),
+  'combo-chart': withCatalogPreview(comboChartPreview, 'combo-chart'),
+  'small-multiples': withCatalogPreview(smallMultiplesPreview, 'small-multiples'),
   'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
   sparkline: withCatalogPreview(sparklinePreview, 'sparkline'),
   heatmap: withCatalogPreview(heatmapPreview, 'heatmap'),
@@ -176,12 +209,36 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
+  languages: languagesPreview,
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
 }
 
 let activeCleanup: (() => void) | undefined
