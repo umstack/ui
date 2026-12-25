@@ -34,3 +34,5 @@ Not included: masks with several lengths, a visible guide such as `__.__.____`, 
 Core tests cover the rules and the controller. The shared contract covers rendering, typing, forms, reset, validation, disabled and read-only states, undo, cleanup, and the controlled owner in jsdom. Web skips the controlled owner because it has no controlled mode.
 
 No browser or device was used. Real on-screen keyboards, input methods, browser autofill, the undo menu, layout, right-to-left display, and screen-reader output are unverified. The tests imitate their event order.
+
+The visual scene `playground/visual/scenes/masked-input.tsx` has no committed image yet, so the visual suite fails for it until someone runs `pnpm test:visual --update -g masked-input` and looks at the result.

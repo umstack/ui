@@ -3,5 +3,6 @@
   um-masked-input { display: block; }
 
   .masked-input-wrapper .input { font-variant-numeric: tabular-nums; }
+  /* rtl: the input itself is dir="ltr", so `start` would keep the code on the left. */
   .masked-input-wrapper:dir(rtl) .input { text-align: right; }
 }
