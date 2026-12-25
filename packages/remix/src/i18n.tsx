@@ -155,12 +155,16 @@ function read<T>(value: MaybeAccessor<T>): T {
   return typeof value === 'function' ? (value as () => T)() : value
 }
 
+type I18nHandle = Pick<Handle, 'queueTask' | 'signal' | 'update'> & {
+  context: Pick<Handle['context'], 'get'>
+}
+
 /**
  * Call during setup and read `i18n()` in the render closure.
  * Without a provider, stays `'en'` during SSR and observes nearest `lang` / browser language on the client.
  */
 export function useI18n(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   element?: () => Element | null | undefined,
 ): () => I18nContextValue {
   const store = handle.context.get(I18nProvider)
@@ -199,7 +203,7 @@ export function useI18n(
 
 /** Call during setup and read `locale()` in the render closure. */
 export function useLocale(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   element?: () => Element | null | undefined,
 ): () => LocaleInfo {
   const i18n = useI18n(handle, element)
@@ -211,7 +215,7 @@ export function useLocale(
 
 /** Call during setup and read `formatter()` in the render closure. */
 export function useDateFormatter(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.DateTimeFormatOptions | undefined>,
 ): () => Intl.DateTimeFormat {
   const i18n = useI18n(handle)
@@ -220,7 +224,7 @@ export function useDateFormatter(
 
 /** Call during setup and read `formatter()` in the render closure. */
 export function useNumberFormatter(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.NumberFormatOptions | undefined>,
 ): () => Intl.NumberFormat {
   const i18n = useI18n(handle)
@@ -229,7 +233,7 @@ export function useNumberFormatter(
 
 /** Call during setup and read `formatter()` in the render closure. */
 export function useListFormatter(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.ListFormatOptions | undefined>,
 ): () => Intl.ListFormat {
   const i18n = useI18n(handle)
@@ -238,7 +242,7 @@ export function useListFormatter(
 
 /** Call during setup and read `formatter()` in the render closure. */
 export function useRelativeTimeFormatter(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.RelativeTimeFormatOptions | undefined>,
 ): () => Intl.RelativeTimeFormat {
   const i18n = useI18n(handle)
@@ -247,7 +251,7 @@ export function useRelativeTimeFormatter(
 
 /** Call during setup and read `collator()` in the render closure. */
 export function useCollator(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.CollatorOptions | undefined>,
 ): () => Intl.Collator {
   const i18n = useI18n(handle)
@@ -256,7 +260,7 @@ export function useCollator(
 
 /** Call during setup and read `filter()` in the render closure. */
 export function useFilter(
-  handle: Pick<Handle, 'context' | 'queueTask' | 'signal' | 'update'>,
+  handle: I18nHandle,
   options?: MaybeAccessor<Intl.CollatorOptions | undefined>,
 ): () => LocaleFilter {
   const i18n = useI18n(handle)

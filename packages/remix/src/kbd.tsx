@@ -1,6 +1,7 @@
 import type { Handle, RemixNode, MixValue } from '@remix-run/component'
-import { cls } from '@umstack/core'
+import { cls, kbdKeyLabel } from '@umstack/core'
 import type { Size, KbdKey } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/kbd'
 
 const symbols: Record<KbdKey, string> = {
@@ -25,28 +26,6 @@ const symbols: Record<KbdKey, string> = {
   space: '\u2423',
 }
 
-const labels: Record<KbdKey, string> = {
-  command: 'Command',
-  shift: 'Shift',
-  ctrl: 'Control',
-  option: 'Option',
-  enter: 'Enter',
-  delete: 'Delete',
-  escape: 'Escape',
-  tab: 'Tab',
-  capslock: 'Caps Lock',
-  up: 'Up',
-  right: 'Right',
-  down: 'Down',
-  left: 'Left',
-  pageup: 'Page Up',
-  pagedown: 'Page Down',
-  home: 'Home',
-  end: 'End',
-  help: 'Help',
-  space: 'Space',
-}
-
 export interface KbdSetup {
   size?: Size
 }
@@ -62,13 +41,15 @@ export function Kbd(handle: Handle<KbdProps & { setup?: KbdSetup }>) {
   const setup = handle.props.setup ?? {}
 
   let { size } = setup
+  const i18n = useI18n(handle)
 
   return () => {
+    const ctx = i18n()
     const { keys, class: className, children, mix } = handle.props
     return (
     <kbd class={cls('kbd', className)} data-size={size} mix={mix}>
       {keys?.map((key) => (
-        <abbr key={key} class="kbd-abbr" title={labels[key]}>
+        <abbr key={key} class="kbd-abbr" title={kbdKeyLabel(key, ctx)}>
           {symbols[key]}
         </abbr>
       ))}

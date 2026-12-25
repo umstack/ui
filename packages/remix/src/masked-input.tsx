@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, InputMaskController, maskedInputView } from '@umstack/core'
 import type { AccessibilityProps, InputMaskValue, MaskedInputOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/masked-input'
 
@@ -15,13 +16,15 @@ export interface MaskedInputProps extends AccessibilityProps, MaskedInputOptions
 }
 
 export function MaskedInput(handle: Handle<MaskedInputProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-masked-input`
+  const resolveOptions = (props: MaskedInputProps): MaskedInputProps => ({ ...props, i18n: props.i18n ?? contextI18n() })
   // The controller owns the live values, so the markup only supplies the first ones.
-  const initial = maskedInputView(id, handle.props)
+  const initial = maskedInputView(id, resolveOptions(handle.props))
   let controller: InputMaskController | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     const [input, hiddenInput] = node.querySelectorAll('input')
-    const current = new InputMaskController(input!, handle.props, {
+    const current = new InputMaskController(input!, resolveOptions(handle.props), {
       hiddenInput,
       onValueChange: details => handle.props.onValueChange?.(details.value, details),
       onSettle: () => { void handle.update() },
@@ -34,7 +37,7 @@ export function MaskedInput(handle: Handle<MaskedInputProps>) {
   })
 
   return () => {
-    const props = handle.props
+    const props = resolveOptions(handle.props)
     const { label, labelPlacement = 'outside', errorMessage, disabled, required } = props
     const view = maskedInputView(id, props, props['aria-describedby'])
     const labelElement = label ? <label for={id} class="input-label">{label}</label> : null

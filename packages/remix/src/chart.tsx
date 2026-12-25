@@ -13,6 +13,7 @@ import type {
   LineChartOptions,
   SparklineOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chart'
 
 interface FigureProps {
@@ -56,8 +57,10 @@ export function CalendarHeatmap(handle: Handle<CalendarHeatmapProps>) {
 
 /** Word-sized trend for a table cell or card. */
 export function Sparkline(handle: Handle<SparklineProps>) {
+  const contextI18n = useI18n(handle)
   return () => {
-    const view = sparklineView(handle.props)
+    const resolvedI18n = handle.props.i18n ?? contextI18n()
+    const view = sparklineView({ ...handle.props, i18n: resolvedI18n, locale: handle.props.locale ?? resolvedI18n.locale })
     return (
       <div class={cls('sparkline', handle.props.class)} mix={handle.props.mix}>
         <svg class="sparkline-image" role="img" aria-label={view.imageLabel} viewBox={view.viewBox} preserveAspectRatio="none">
@@ -74,8 +77,13 @@ function chart<Props extends ChartOptions & FigureProps>(
   handle: Handle<Props>,
   create: (options: Props, id: string, width?: number) => ChartView,
 ) {
+  const contextI18n = useI18n(handle)
+  const resolveProps = (props: Props): Props => {
+    const i18n = props.i18n ?? contextI18n()
+    return { ...props, i18n, locale: props.locale ?? i18n.locale }
+  }
   let state = initialChartState
-  let view = create(handle.props, handle.id)
+  let view = create(resolveProps(handle.props), handle.id)
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
     const controller = new ChartController(node, () => view, next => {
       state = next
@@ -86,7 +94,7 @@ function chart<Props extends ChartOptions & FigureProps>(
 
   return () => {
     const props = handle.props
-    view = create(props, handle.id, state.width)
+    view = create(resolveProps(props), handle.id, state.width)
     const point = view.point(state.index)
     const active = state.active && view.count > 0
     return (

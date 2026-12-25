@@ -1,13 +1,15 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, PhoneFieldOptions, Radius, Size } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, PhoneFieldOptions, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/phone-field'
 
 export type { PhoneFieldLabels } from '@umstack/core'
 
 export interface PhoneFieldProps
   extends AccessibilityProps, Omit<PhoneFieldOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'> {
+  dir?: 'ltr' | 'rtl' | 'auto'
   variant?: InputVariant
   size?: Size
   radius?: Radius
@@ -24,16 +26,22 @@ export interface PhoneFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: PhoneFieldProps): PhoneFieldOptions => ({
-  ...props,
-  ariaLabel: props['aria-label'],
-  ariaLabelledby: props['aria-labelledby'],
-  ariaDescribedby: props['aria-describedby'],
-})
+const fieldOptions = (props: PhoneFieldProps, contextI18n: I18nContextValue): PhoneFieldOptions => {
+  const i18n = props.i18n ?? contextI18n
+  return {
+    ...props,
+    i18n,
+    locale: props.locale ?? i18n.locale,
+    ariaLabel: props['aria-label'],
+    ariaLabelledby: props['aria-labelledby'],
+    ariaDescribedby: props['aria-describedby'],
+  }
+}
 
 export function PhoneField(handle: Handle<PhoneFieldProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-phone-field`
-  const state = new PhoneFieldState(id, fieldOptions(handle.props))
+  const state = new PhoneFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -50,8 +58,9 @@ export function PhoneField(handle: Handle<PhoneFieldProps>) {
 
   return () => {
     const props = handle.props
+    const resolvedI18n = props.i18n ?? contextI18n()
     const { variant = 'flat', size = 'md', radius, fullWidth = true } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, resolvedI18n))
     const view = state.view
     handle.queueTask(() => { if (root) syncPhoneField(root, state) })
     // The number field stays uncontrolled: Remix would restore the old text after each key and lose the cursor.
@@ -70,7 +79,7 @@ export function PhoneField(handle: Handle<PhoneFieldProps>) {
               <path d="m6 9 6 6 6-6" />
             </svg>
           </button>
-          <div id={`${id}-popup`} class="phone-field-popup" popover="manual" role="dialog" aria-label={view.labels.country}>
+          <div id={`${id}-popup`} dir={props.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} class="phone-field-popup" popover="manual" role="dialog" aria-label={view.labels.country}>
             <input type="text" class="phone-field-search" role="combobox" autoComplete="off" autoCapitalize="none" spellCheck={false}
               enterKeyHint="go" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded={view.entries.length > 0 ? 'true' : 'false'}
               aria-controls={`${id}-list`} aria-activedescendant={view.activeId} aria-label={view.labels.search} placeholder={view.labels.search} />

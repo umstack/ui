@@ -3,6 +3,7 @@ import { cls, xIcon } from '@umstack/core'
 import type { DrawerSize, DrawerPlacement } from '@umstack/core'
 import { createDialogBinding } from './dialog.js'
 import type { DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/drawer'
 
 export interface DrawerSetup {
@@ -25,19 +26,21 @@ export interface DrawerSlotProps {
 export function Drawer(handle: Handle<DrawerProps & { setup?: DrawerSetup }>) {
   const setup = handle.props.setup ?? {}
 
+  const i18n = useI18n(handle)
   const binding = createDialogBinding(handle, 'drawer')
   return () => {
     const props = handle.props
+    const ctx = i18n()
 
     const { placement = 'right', size = 'md', dismissable = true, keyboardDismissDisabled = !dismissable,
       hideCloseButton = false, disableAnimation = false } = { ...setup, ...props }
     binding.update(props, { dismissable, keyboardDismissDisabled })
     return (
-      <dialog id={props.id} class={cls('drawer', props.class)} role="dialog" aria-modal="true" data-placement={placement} data-size={size}
+      <dialog id={props.id} dir={props.dir ?? (ctx.hasProvider ? ctx.direction : undefined)} class={cls('drawer', props.class)} role="dialog" aria-modal="true" data-placement={placement} data-size={size}
         aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']}
         {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
         mix={[binding.mix, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>
-        <button class="drawer-close" type="button" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>
+        <button class="drawer-close" type="button" aria-label={ctx.t('dialog.close', 'Close')} data-dialog-close="" hidden={hideCloseButton}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>
         </button>
         {props.children}

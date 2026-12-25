@@ -2,6 +2,7 @@ import { on } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, xIcon } from '@umstack/core'
 import type { BannerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/banner'
 
 export interface BannerProps extends BannerOptions {
@@ -12,6 +13,7 @@ export interface BannerProps extends BannerOptions {
 }
 
 export function Banner(handle: Handle<BannerProps>) {
+  const i18n = useI18n(handle)
   let dismissed = false
   const dismiss = on<HTMLButtonElement, 'click'>('click', () => {
     if (handle.signal.aborted || dismissed) return
@@ -23,11 +25,12 @@ export function Banner(handle: Handle<BannerProps>) {
   return () => {
     if (dismissed) return null
     const props = handle.props
+    const ctx = i18n()
     return (
       <div
         class={cls('banner', props.class)}
         role="region"
-        aria-label={props.label ?? 'Announcement'}
+        aria-label={props.label ?? ctx.t('banner.region', 'Announcement')}
         data-color={props.color}
         data-dismissible={props.dismissible ? '' : undefined}
         mix={props.mix}
@@ -38,7 +41,7 @@ export function Banner(handle: Handle<BannerProps>) {
           <button
             type="button"
             class="banner-close"
-            aria-label={props.closeLabel ?? 'Dismiss'}
+            aria-label={props.closeLabel ?? ctx.t('banner.dismiss', 'Dismiss')}
             mix={dismiss}
           >
             <svg

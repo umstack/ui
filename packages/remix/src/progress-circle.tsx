@@ -1,6 +1,7 @@
 import type { Handle, RemixNode, MixValue } from '@remix-run/component'
 import { cls, progressPercent } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/progress-circle'
 
 const RADIUS = 16
@@ -28,6 +29,7 @@ export function ProgressCircle(handle: Handle<ProgressCircleProps & { setup?: Pr
   const setup = handle.props.setup ?? {}
 
   let { color, size, strokeWidth = 3, indeterminate, disableAnimation } = setup
+  const i18n = useI18n(handle)
 
   return () => {
     const {
@@ -53,7 +55,7 @@ export function ProgressCircle(handle: Handle<ProgressCircleProps & { setup?: Pr
         mix={mix}
       >
         <progress class="progress-native" max={100} value={indeterminate ? undefined : pct}
-          aria-label={label ?? 'Progress'} aria-valuetext={indeterminate ? undefined : pct + '%'} />
+          aria-label={label ?? i18n().t('progressCircle.label', 'Progress')} aria-valuetext={indeterminate ? undefined : pct + '%'} />
         <svg aria-hidden="true" class="progress-circle-track" viewBox="0 0 36 36" fill="none">
           <circle class="progress-circle-bg" cx="18" cy="18" r={RADIUS} stroke-width={strokeWidth} />
           <circle

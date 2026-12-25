@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { AutocompleteController, AutocompleteState, cls, xIcon } from '@umstack/core'
 import type { AutocompleteOptions, AutocompleteItem, AutocompleteRow, InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/autocomplete'
 
 export interface AutocompleteSetup {
@@ -13,6 +14,7 @@ export interface AutocompleteSetup {
   clearable?: boolean
 }
 export interface AutocompleteFieldProps extends Omit<AutocompleteOptions, 'selectionMode' | 'selectedKeys' | 'defaultSelectedKeys' | 'onSelectionChange'> {
+  dir?: 'ltr' | 'rtl' | 'auto'
   'aria-label'?: string
   placeholder?: string
   description?: string
@@ -53,6 +55,7 @@ export function Autocomplete(handle: Handle<AutocompleteProps & { setup?: Autoco
 /** Shared renderer for the single and multiple selection components. */
 export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?: AutocompleteSetup & { multiple?: boolean } }>) {
   const setup = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let props: AutocompleteViewProps = {}
   let state: AutocompleteState | undefined
@@ -71,9 +74,15 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
 
   return () => {
     const next = handle.props
+    const resolvedI18n = next.i18n ?? contextI18n()
 
     props = next
-    const options: AutocompleteOptions = { ...props, selectionMode: setup.multiple ? 'multiple' : 'single', label: props['aria-label'] || props.label || 'Suggestions' }
+    const options: AutocompleteOptions = {
+      ...props,
+      i18n: resolvedI18n,
+      selectionMode: setup.multiple ? 'multiple' : 'single',
+      label: props['aria-label'] || props.label || resolvedI18n.t('autocomplete.suggestions', 'Suggestions'),
+    }
     if (!state) state = new AutocompleteState(options)
     else state.sync(options)
     const current = state
@@ -84,7 +93,11 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
     const view = state.window(controller?.scrollTop ?? 0)
     const groups = new Map<string | undefined, AutocompleteRow[]>()
     for (const row of view.rows) { const rows = groups.get(row.section) ?? []; rows.push(row); groups.set(row.section, rows) }
-    const status = props.loading ? props.loadingContent || 'Loading suggestions…' : !view.total ? props.emptyContent || 'No results found' : `${view.total} suggestion${view.total === 1 ? '' : 's'} available.`
+    const status = props.loading
+      ? props.loadingContent || resolvedI18n.t('autocomplete.loading', 'Loading suggestions…')
+      : !view.total
+        ? props.emptyContent || resolvedI18n.t('autocomplete.empty', 'No results found')
+        : resolvedI18n.t('autocomplete.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count: view.total })
     const label = props.label && <label class="autocomplete-label" for={`${id}-input`}>{props.label}</label>
     handle.queueTask(() => controller?.paint())
     return (
@@ -100,10 +113,10 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
             <div class="autocomplete-control-row">
               <div class="autocomplete-inner-wrapper">
                 <span class="autocomplete-start">{props.startContent}</span>
-                <div class="autocomplete-tags" role="group" aria-label={`${options.label} selected values`} hidden={!state.multiple || !state.selectedKeys.length}>
+                <div class="autocomplete-tags" role="group" aria-label={resolvedI18n.t('autocomplete.selectedValues', '{label} selected values', { label: options.label! })} hidden={!state.multiple || !state.selectedKeys.length}>
                   {state.multiple && state.selectedItems.map(item => <span key={item.value} class="autocomplete-tag">
                     <span>{props.renderTag?.(item) ?? item.label}</span>
-                    <button type="button" data-remove-key={item.value} aria-label={`Remove ${item.label}`} disabled={!state!.editable || state!.isDisabled(item.value)}>
+                    <button type="button" data-remove-key={item.value} aria-label={resolvedI18n.t('autocomplete.removeItem', 'Remove {label}', { label: item.label })} disabled={!state!.editable || state!.isDisabled(item.value)}>
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d={xIcon} /></svg>
                     </button>
                   </span>)}
@@ -114,17 +127,17 @@ export function AutocompleteView(handle: Handle<AutocompleteViewProps & { setup?
                 <span class="autocomplete-end">{props.endContent}</span>
               </div>
               <span class="autocomplete-clear" hidden={!setup.clearable || !state.editable}>
-                <button type="button" class="autocomplete-clear-btn" data-autocomplete-action="clear" aria-label={state.multiple ? 'Clear selection' : 'Clear input'}>
+                <button type="button" class="autocomplete-clear-btn" data-autocomplete-action="clear" aria-label={state.multiple ? resolvedI18n.t('autocomplete.clearSelection', 'Clear selection') : resolvedI18n.t('autocomplete.clearInput', 'Clear input')}>
                   {props.clearIcon ?? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d={xIcon} /></svg>}
                 </button>
               </span>
-              <button type="button" class="autocomplete-icon" data-autocomplete-action="toggle" aria-label="Show suggestions" aria-haspopup="listbox"
+              <button type="button" class="autocomplete-icon" data-autocomplete-action="toggle" aria-label={resolvedI18n.t('autocomplete.showSuggestions', 'Show suggestions')} aria-haspopup="listbox"
                 aria-controls={`${id}-listbox`} aria-expanded={state.isOpen} disabled={props.disabled} hidden={props.readOnly}>
                 {props.selectorIcon ?? <span aria-hidden="true">⌄</span>}
               </button>
             </div>
           </div>
-          <div class="autocomplete-listbox" popover="auto" style={{ 'position-anchor': `--${id}`, maxHeight: `min(${state.maxListboxHeight}px, 50dvb)`, '--autocomplete-item-height': `${state.itemHeight}px` }}
+          <div class="autocomplete-listbox" dir={props.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} popover="auto" style={{ 'position-anchor': `--${id}`, maxHeight: `min(${state.maxListboxHeight}px, 50dvb)`, '--autocomplete-item-height': `${state.itemHeight}px` }}
             data-virtualized={state.virtualized ? '' : undefined}>
             <div id={`${id}-listbox`} class="autocomplete-items" role="listbox" aria-label={options.label} style={{ paddingBlockStart: `${view.before}px`, paddingBlockEnd: `${view.after}px` }}>
               {[...groups].map(([section, rows]) => <div key={section ?? ''} role={section ? 'group' : undefined} aria-label={section}>

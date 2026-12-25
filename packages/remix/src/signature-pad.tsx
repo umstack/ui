@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectSignaturePad, SignaturePadState, syncSignaturePad } from '@umstack/core'
-import type { AccessibilityProps, Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, Radius, SignaturePadOptions, SignaturePadVariant } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/signature-pad'
 
 export { parseSignature, signatureToPng } from '@umstack/core'
@@ -18,16 +19,18 @@ export interface SignaturePadProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: SignaturePadProps): SignaturePadOptions => ({
+const fieldOptions = (props: SignaturePadProps, contextI18n: I18nContextValue): SignaturePadOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function SignaturePad(handle: Handle<SignaturePadProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-signature-pad`
-  const state = new SignaturePadState(id, fieldOptions(handle.props))
+  const state = new SignaturePadState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -44,7 +47,7 @@ export function SignaturePad(handle: Handle<SignaturePadProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', radius } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncSignaturePad(root, view) })
     return (

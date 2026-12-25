@@ -13,6 +13,7 @@ import type {
   ToastQueueSnapshot,
   ToastVariant,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/toast'
 
 export type {
@@ -53,6 +54,7 @@ export interface ToastRegionSetup {
 
 export interface ToastRegionProps {
   placement?: ToastPlacement
+  dir?: 'ltr' | 'rtl' | 'auto'
   label?: string
   class?: string
   mix?: MixValue<HTMLDivElement>
@@ -61,6 +63,7 @@ export interface ToastRegionProps {
 
 export function ToastRegion(handle: Handle<ToastRegionProps & { setup?: ToastRegionSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   const bind = ref((node: HTMLDivElement, signal) => {
     if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
@@ -74,16 +77,18 @@ export function ToastRegion(handle: Handle<ToastRegionProps & { setup?: ToastReg
   })
 
   return () => {
-    const { placement = setup.placement, class: className, mix, children, label = 'Notifications' } = handle.props
+    const ctx = i18n()
+    const { placement = setup.placement, dir, class: className, mix, children, label } = handle.props
     const mixins = mix === undefined ? bind : Array.isArray(mix) ? [bind, ...mix] : [bind, mix]
     return (
       <div
         class={cls('toast-region', className)}
+        dir={dir ?? (ctx.hasProvider ? ctx.direction : undefined)}
         popover="manual"
         mix={mixins}
         data-placement={placement}
         role="region"
-        aria-label={label}
+        aria-label={label ?? ctx.t('toast.notifications', 'Notifications')}
         aria-live="polite"
       >
         {children}
@@ -116,6 +121,7 @@ export interface ToastProps {
 
 export function Toast(handle: Handle<ToastProps & { setup?: ToastSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   let props: ToastProps = {}
   let node: HTMLDivElement | undefined
@@ -178,7 +184,7 @@ export function Toast(handle: Handle<ToastProps & { setup?: ToastSetup }>) {
           <button
             type="button"
             class="toast-close"
-            aria-label="Dismiss"
+            aria-label={i18n().t('toast.dismiss', 'Dismiss')}
             mix={[on('click', dismiss)]}
           >
             <svg
@@ -211,6 +217,7 @@ export function Toast(handle: Handle<ToastProps & { setup?: ToastSetup }>) {
 export interface ToasterProps {
   queue?: ToastQueue<RemixNode>
   placement?: ToastPlacement
+  dir?: 'ltr' | 'rtl' | 'auto'
   label?: string
   class?: string
   children?: RemixNode
@@ -318,13 +325,13 @@ export function Toaster(handle: Handle<ToasterProps, () => ToastQueue<RemixNode>
   }
 
   return () => {
-    const { queue, placement, label = 'Notifications', class: className, children } = handle.props
+    const { queue, placement, dir, label, class: className, children } = handle.props
     activeQueue = queue ?? defaultToastQueue
     handle.queueTask(syncQueue)
     handle.queueTask(restoreFocus)
 
     const region = (
-      <ToastRegion placement={placement} label={label} class={className} mix={bindRegion}>
+      <ToastRegion placement={placement} dir={dir} label={label} class={className} mix={bindRegion}>
         {snapshot.visible.map((item) => (
           <Toast
             key={`${queueVersion}:${item.id}`}

@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { CalendarState, cls, isRtl } from '@umstack/core'
 import type { CalendarOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/calendar'
 
 export interface CalendarProps extends CalendarOptions {
@@ -17,6 +18,7 @@ export interface CalendarProps extends CalendarOptions {
 }
 
 export function Calendar(handle: Handle<CalendarProps>) {
+  const contextI18n = useI18n(handle)
   const helperId = `${handle.id}-calendar-helper`
   let state: CalendarState | undefined
   let props: CalendarProps = {}
@@ -46,14 +48,16 @@ export function Calendar(handle: Handle<CalendarProps>) {
 
   return () => {
     const next = handle.props
+    const resolvedI18n = next.i18n ?? contextI18n()
+    const resolvedOptions: CalendarProps = { ...next, locale: next.locale ?? resolvedI18n.locale, i18n: resolvedI18n }
 
-    props = next
+    props = resolvedOptions
     if (!state) state = new CalendarState(props)
     else state.sync(props)
     const months = state.months
     const helper = props.errorMessage || props.description
     return (
-      <div class={cls('calendar', props.class)} role="group" aria-label={props.label || 'Calendar'} aria-describedby={helper ? helperId : undefined} aria-disabled={!!props.disabled} data-color={props.color || 'primary'}
+      <div class={cls('calendar', props.class)} role="group" aria-label={props.label || resolvedI18n.t('calendar.label', 'Calendar')} aria-describedby={helper ? helperId : undefined} aria-disabled={!!props.disabled} data-color={props.color || 'primary'}
         mix={[bind, on('keydown', event => {
           if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
           const key = event.key
@@ -72,15 +76,15 @@ export function Calendar(handle: Handle<CalendarProps>) {
           }
         }), ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}>
         <div class="calendar-header">
-          <button type="button" class="calendar-nav-button" aria-label="Previous month" disabled={state.previousDisabled} mix={[on('click', () => page(-1))]}>‹</button>
+          <button type="button" class="calendar-nav-button" aria-label={resolvedI18n.t('calendar.previousMonth', 'Previous month')} disabled={state.previousDisabled} mix={[on('click', () => page(-1))]}>‹</button>
           <div class="calendar-title" aria-live="polite" aria-atomic="true">{months.map(month => month.title).join(' – ')}</div>
-          <button type="button" class="calendar-nav-button" aria-label="Next month" disabled={state.nextDisabled} mix={[on('click', () => page(1))]}>›</button>
+          <button type="button" class="calendar-nav-button" aria-label={resolvedI18n.t('calendar.nextMonth', 'Next month')} disabled={state.nextDisabled} mix={[on('click', () => page(1))]}>›</button>
         </div>
         {props.showMonthAndYearPickers && <div class="calendar-pickers">
-          <select aria-label="Month" disabled={props.disabled} value={String(state.month)} mix={[on('change', event => pick(Number(event.currentTarget.value), state!.year))]}>
+          <select aria-label={resolvedI18n.t('calendar.month', 'Month')} disabled={props.disabled} value={String(state.month)} mix={[on('change', event => pick(Number(event.currentTarget.value), state!.year))]}>
             {Array.from({ length: state.monthsInYear }, (_, index) => <option value={String(index + 1)}>{state!.monthLabel(index + 1)}</option>)}
           </select>
-          <input type="number" aria-label="Year" min={1} max={state.yearsInEra} value={String(state.year)} disabled={props.disabled}
+          <input type="number" aria-label={resolvedI18n.t('calendar.year', 'Year')} min={1} max={state.yearsInEra} value={String(state.year)} disabled={props.disabled}
             mix={[on('change', event => pick(state!.month, Number(event.currentTarget.value)))]} />
         </div>}
         <div class="calendar-months" mix={monthsClick}>{months.map(month => (

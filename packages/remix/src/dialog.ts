@@ -6,6 +6,7 @@ export type { DialogCloseDetails } from '@umstack/core'
 
 export interface DialogProps {
   id?: string
+  dir?: 'ltr' | 'rtl' | 'auto'
   open?: boolean
   defaultOpen?: boolean
   initialFocus?: DialogOptions['initialFocus']

@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, DateFieldState, dateSegmentKey, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type { DateFieldOptions, DateSegmentType, InputVariant, SemanticColor, Size, Radius, LabelPlacement, ValidationBehavior } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/date-input'
 
 export interface DateInputSetup {
@@ -30,6 +31,7 @@ export interface DateInputProps extends DateFieldOptions {
 
 export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSetup }>) {
   const setup = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   let props: DateInputProps = {}
   let state: DateFieldState | undefined
@@ -65,12 +67,13 @@ export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSet
 
   return () => {
     const next = handle.props
+    const resolvedI18n = next.i18n ?? contextI18n()
 
-    props = next
+    props = { ...next, locale: next.locale ?? resolvedI18n.locale, i18n: resolvedI18n }
     if (!state) state = new DateFieldState(props)
     else state.sync(props)
     const { variant, color, size, radius, clearable, fullWidth = true, labelPlacement = 'outside' } = setup
-    const name = props['aria-label'] || props.label || 'Date'
+    const name = props['aria-label'] || props.label || resolvedI18n.t('date.field', 'Date')
     const behavior = props.validationBehavior ?? (form?.noValidate ? 'aria' : 'native')
     const validation = props.errorMessage || state.validationMessage
     const error = props.errorMessage || (showValidation || behavior === 'aria' ? validation : '')
@@ -102,7 +105,7 @@ export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSet
                   value={editing?.type === segment.type ? editing.text : segment.text} placeholder={segment.placeholder}
                   size={Math.max(segment.placeholder?.length ?? 2, segment.text.length)} maxLength={segment.type === 'dayPeriod' ? 16 : String(segment.max).length}
                   disabled={props.disabled} readOnly={props.readOnly} aria-label={`${name} ${segment.label}`} aria-describedby={described}
-                  aria-invalid={!!error} aria-valuemin={segment.min} aria-valuemax={segment.max} aria-valuenow={segment.value} aria-valuetext={segment.valueText || 'Empty'}
+                  aria-invalid={!!error} aria-valuemin={segment.min} aria-valuemax={segment.max} aria-valuenow={segment.value} aria-valuetext={segment.valueText || resolvedI18n.t('date.empty', 'Empty')}
                   mix={[on('focus', event => event.currentTarget.select()), on('blur', () => { editing = undefined; update() }),
                     on('input', event => {
                       editing = { type: segment.type, text: event.currentTarget.value }
@@ -129,7 +132,7 @@ export function DateInput(handle: Handle<DateInputProps & { setup?: DateInputSet
                     })]} />
               ) : <span key={`${segment.type}-${index}`} aria-hidden="true">{segment.text}</span>)}
             </div>
-            {clearable && !state.empty && <button type="button" class="date-picker-clear-btn" aria-label="Clear date" disabled={props.disabled || props.readOnly}
+            {clearable && !state.empty && <button type="button" class="date-picker-clear-btn" aria-label={resolvedI18n.t('date.clear', 'Clear date')} disabled={props.disabled || props.readOnly}
               mix={[on('click', () => { editing = undefined; showValidation = true; update(state!.clear()); handle.queueTask(focus) })]}>
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d={xIcon} /></svg>
             </button>}

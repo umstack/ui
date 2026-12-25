@@ -2,6 +2,7 @@ import { on } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { NavbarMaxWidth } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/navbar'
 
 export interface NavbarSetup {
@@ -111,13 +112,14 @@ export interface NavbarMenuToggleProps {
 }
 
 export function NavbarMenuToggle(handle: Handle<NavbarMenuToggleProps & { setup?: NavbarMenuToggleSetup }>) {
+  const i18n = useI18n(handle)
   return () => {
     const { isOpen, menuId, onChange, class: className, children } = handle.props
     return (
     <button
       type="button"
       class={cls('navbar-toggle', className)}
-      aria-label="Toggle navigation"
+      aria-label={i18n().t('navbar.toggleNavigation', 'Toggle navigation')}
       aria-expanded={isOpen ? 'true' : 'false'}
       aria-controls={menuId}
       mix={on('click', () => onChange?.(!isOpen))}

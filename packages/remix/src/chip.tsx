@@ -2,6 +2,7 @@ import { on } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, xIcon } from '@umstack/core'
 import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chip'
 
 export interface ChipSetup {
@@ -25,6 +26,7 @@ export function Chip(handle: Handle<ChipProps & { setup?: ChipSetup }>) {
   const setup = handle.props.setup ?? {}
 
   const { variant, color, size, radius, disabled } = setup
+  const i18n = useI18n(handle)
 
   let currentOnClose: ChipProps['onClose']
 
@@ -67,7 +69,7 @@ export function Chip(handle: Handle<ChipProps & { setup?: ChipSetup }>) {
             type="button"
             class="chip-close"
             disabled={disabled || undefined}
-            aria-label="Close"
+            aria-label={i18n().t('chip.close', 'Close')}
             mix={[on('click', handleClose)]}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { CheckboxGroupState, cls } from '@umstack/core'
 import type { CheckboxGroupOptions, Orientation, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/checkbox-group'
 
 export interface CheckboxGroupProps extends CheckboxGroupOptions {
@@ -30,6 +31,7 @@ class CheckboxGroupContext extends EventTarget {
 
 export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: CheckboxGroupProps }, CheckboxGroupContext>) {
   const props = handle.props.setup ?? {}
+  const contextI18n = useI18n(handle)
 
   const context = new CheckboxGroupContext()
   let form: HTMLFormElement | null = null
@@ -46,7 +48,7 @@ export function CheckboxGroup(handle: Handle<CheckboxGroupProps & { setup?: Chec
   return () => {
     const current = { ...props, ...handle.props }
     const validationBehavior = current.validationBehavior ?? (form?.noValidate ? 'aria' : 'native')
-    context.props = { ...current, validationBehavior }
+    context.props = { ...current, validationBehavior, i18n: current.i18n ?? contextI18n() }
     context.state.update(context.props)
     const { state } = context
     const helper = state.invalid ? state.error : current.description

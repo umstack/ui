@@ -2,6 +2,7 @@ import { ref, on } from '@remix-run/component'
 import type { Handle, RemixNode, MixValue } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { SnippetVariant, SemanticColor, Size, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/snippet'
 
 export interface SnippetSetup {
@@ -22,6 +23,7 @@ export interface SnippetProps {
 
 export function Snippet(handle: Handle<SnippetProps & { setup?: SnippetSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   let {
     variant,
@@ -82,7 +84,7 @@ export function Snippet(handle: Handle<SnippetProps & { setup?: SnippetSetup }>)
         <button
           type="button"
           class="snippet-copy"
-          aria-label="Copy to clipboard"
+          aria-label={i18n().t('snippet.copy', 'Copy to clipboard')}
           mix={[
             bindCopyButton,
             on('click', copy),

@@ -2,6 +2,7 @@ import { on } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, CopyController } from '@umstack/core'
 import type { ButtonVariant, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
 
@@ -32,6 +33,7 @@ export interface CopyButtonProps {
 
 export function CopyButton(handle: Handle<CopyButtonProps & { setup?: CopyButtonSetup }>) {
   const setup = handle.props.setup ?? {}
+  const i18n = useI18n(handle)
 
   let props: CopyButtonProps = { text: '' }
   const statusId = `${handle.id}-copy-status`
@@ -39,6 +41,7 @@ export function CopyButton(handle: Handle<CopyButtonProps & { setup?: CopyButton
     text: () => props.text,
     disabled: () => !!props.disabled,
     resetDelay: () => setup.resetDelay ?? 2000,
+    i18n: () => i18n(),
     onStateChange: () => { void handle.update() },
     onCopy: (text) => props.onCopy?.(text),
     onCopyError: (error, text) => props.onCopyError?.(error, text),
@@ -50,10 +53,17 @@ export function CopyButton(handle: Handle<CopyButtonProps & { setup?: CopyButton
 
   return () => {
     const next = handle.props
+    const ctx = i18n()
 
     props = next
     const state = controller.sync(false)
-    const { label = 'Copy', pendingLabel = 'Copying…', copiedLabel = 'Copied', errorLabel = 'Copy failed', mix } = props
+    const {
+      label = ctx.t('copyButton.copy', 'Copy'),
+      pendingLabel = ctx.t('copyButton.copying', 'Copying…'),
+      copiedLabel = ctx.t('copyButton.copied', 'Copied'),
+      errorLabel = ctx.t('copyButton.error', 'Copy failed'),
+      mix,
+    } = props
     const feedback = state === 'pending' ? pendingLabel : state === 'copied' ? copiedLabel : state === 'error' ? errorLabel : ''
     return (
       <span class="copy-button-group">

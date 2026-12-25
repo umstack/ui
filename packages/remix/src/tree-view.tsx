@@ -3,6 +3,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { cls, TreeController, TreeState } from '@umstack/core'
 import type { TreeItem, TreeOptions, TreeRow } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TreeItem, TreeRow }
 
@@ -18,7 +19,8 @@ export interface TreeViewProps extends TreeOptions {
 }
 
 export function TreeView(handle: Handle<TreeViewProps>) {
-  const state = new TreeState(handle.props)
+  const contextI18n = useI18n(handle)
+  const state = new TreeState({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: TreeController | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     controller = new TreeController(state, node, () => { if (!handle.signal.aborted) void handle.update() })
@@ -28,7 +30,7 @@ export function TreeView(handle: Handle<TreeViewProps>) {
 
   return () => {
     const { props } = handle
-    state.sync(props)
+    state.sync({ ...props, i18n: props.i18n ?? contextI18n() })
     const { rows } = state
     handle.queueTask(() => controller?.paint())
     return (

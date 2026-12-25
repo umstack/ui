@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { cls, mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/select'
 
 export interface SelectSetup {
@@ -33,6 +34,7 @@ export function Select(handle: Handle<SelectProps & { setup?: SelectSetup }>) {
   const setup = handle.props.setup ?? {}
 
   const { variant, color, size, radius, labelPlacement = 'outside', clearable = false } = setup
+  const i18n = useI18n(handle)
   let current: SelectProps = {}
   let controller: NativeSelectController
   return () => {
@@ -76,7 +78,7 @@ export function Select(handle: Handle<SelectProps & { setup?: SelectSetup }>) {
                 {options.filter(option => option.value !== '').map(option =>
                   <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
               </select>
-              {clearable && !disabled && <button type="button" class="select-clear-btn" aria-label="Clear selection"
+              {clearable && !disabled && <button type="button" class="select-clear-btn" aria-label={i18n().t('select.clear', 'Clear selection')}
                 mix={[on('click', () => controller.clear())]}>×</button>}
             </div>
           </div>

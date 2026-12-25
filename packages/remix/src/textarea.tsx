@@ -2,6 +2,7 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls, xIcon } from '@umstack/core'
 import type { InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/textarea'
 
 export interface TextareaSetup {
@@ -45,6 +46,7 @@ export function Textarea(handle: Handle<TextareaProps & { setup?: TextareaSetup 
     clearable = true,
   } = setup
 
+  const i18n = useI18n(handle)
   let textareaEl: HTMLTextAreaElement | undefined
   let controlledValue: string | undefined
 
@@ -141,7 +143,7 @@ export function Textarea(handle: Handle<TextareaProps & { setup?: TextareaSetup 
               <button
                 class="clear-button"
                 type="button"
-                aria-label="Clear"
+                aria-label={i18n().t('textarea.clear', 'Clear textarea')}
                 tabIndex={-1}
                 mix={[on('click', clear)]}
               >

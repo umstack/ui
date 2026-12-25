@@ -1,6 +1,7 @@
 import type { Handle, RemixNode } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/breadcrumbs'
 
 export interface BreadcrumbsSetup {
@@ -20,11 +21,12 @@ export function Breadcrumbs(handle: Handle<BreadcrumbsProps & { setup?: Breadcru
   const setup = handle.props.setup ?? {}
 
   const { size, radius, color, underline } = setup
+  const i18n = useI18n(handle)
 
   return () => {
     const { disabled, class: className, children } = handle.props
     return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         class={cls('breadcrumbs', className)}
         data-size={size}

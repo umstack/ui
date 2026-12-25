@@ -3,12 +3,14 @@ import '@umstack/core/css/tree-select'
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, TreeSelectController, TreeSelectState } from '@umstack/core'
-import type { AccessibilityProps, InputVariant, Radius, Size, TreeSelectOptions } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, InputVariant, Radius, Size, TreeSelectOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export type { TreeSelectLabels } from '@umstack/core'
 
 export interface TreeSelectProps
   extends AccessibilityProps, Omit<TreeSelectOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'> {
+  dir?: 'ltr' | 'rtl' | 'auto'
   variant?: InputVariant
   size?: Size
   radius?: Radius
@@ -21,16 +23,22 @@ export interface TreeSelectProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: TreeSelectProps): TreeSelectOptions => ({
-  ...props,
-  ariaLabel: props['aria-label'],
-  ariaLabelledby: props['aria-labelledby'],
-  ariaDescribedby: props['aria-describedby'],
-})
+const fieldOptions = (props: TreeSelectProps, contextI18n: I18nContextValue): TreeSelectOptions => {
+  const i18n = props.i18n ?? contextI18n
+  return {
+    ...props,
+    i18n,
+    locale: props.locale ?? i18n.locale,
+    ariaLabel: props['aria-label'],
+    ariaLabelledby: props['aria-labelledby'],
+    ariaDescribedby: props['aria-describedby'],
+  }
+}
 
 export function TreeSelect(handle: Handle<TreeSelectProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-tree-select`
-  const state = new TreeSelectState(id, fieldOptions(handle.props))
+  const state = new TreeSelectState(id, fieldOptions(handle.props, contextI18n()))
   let controller: TreeSelectController | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     controller = new TreeSelectController(node, state, {
@@ -43,8 +51,9 @@ export function TreeSelect(handle: Handle<TreeSelectProps>) {
 
   return () => {
     const props = handle.props
+    const resolvedI18n = props.i18n ?? contextI18n()
     const { variant = 'flat', size = 'md', radius, fullWidth = true } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, resolvedI18n))
     const view = state.view
     handle.queueTask(() => controller?.paint())
     return (
@@ -65,7 +74,7 @@ export function TreeSelect(handle: Handle<TreeSelectProps>) {
           {view.showClear && <button type="button" class="tree-select-clear" aria-label={view.labels.clear}>×</button>}
           <select class="tree-select-native" name={props.name} disabled={props.disabled} required={view.required} tabIndex={-1} aria-hidden="true" />
         </div>
-        <div id={`${id}-popover`} class="tree-select-popover" popover="auto" role="dialog" tabIndex={-1}
+        <div id={`${id}-popover`} dir={props.dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} class="tree-select-popover" popover="auto" role="dialog" tabIndex={-1}
           aria-label={view.ariaLabel} aria-labelledby={view.ariaLabelledby}>
           {props.searchable && (
             <input type="search" class="tree-select-search" autoComplete="off" enterKeyHint="search"

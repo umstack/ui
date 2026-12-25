@@ -1,6 +1,7 @@
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls } from '@umstack/core'
 import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/spinner'
 
 export interface SpinnerSetup {
@@ -20,6 +21,7 @@ export function Spinner(handle: Handle<SpinnerProps & { setup?: SpinnerSetup }>)
   const setup = handle.props.setup ?? {}
 
   let { variant = 'default', color, size, disableAnimation } = setup
+  const i18n = useI18n(handle)
 
   return () => {
     const { label, class: className, mix } = handle.props
@@ -30,7 +32,7 @@ export function Spinner(handle: Handle<SpinnerProps & { setup?: SpinnerSetup }>)
       <div
         class={cls('spinner', className)}
         role="status"
-        aria-label={label || 'Loading'}
+        aria-label={label || i18n().t('spinner.label', 'Loading')}
         data-variant={variant !== 'default' ? variant : undefined}
         data-color={color}
         data-size={size}

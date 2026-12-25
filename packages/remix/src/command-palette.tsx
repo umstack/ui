@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import { CommandPaletteController, CommandPaletteState, cls, xIcon } from '@umstack/core'
 import type { CommandItem, CommandPaletteOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/modal'
 import '@umstack/core/css/spinner'
 import '@umstack/core/css/kbd'
@@ -10,6 +11,7 @@ import '@umstack/core/css/command-palette'
 export type { CommandItem }
 
 export interface CommandPaletteProps extends CommandPaletteOptions {
+  dir?: 'ltr' | 'rtl' | 'auto'
   defaultOpen?: boolean
   /** Replaces the icon drawn from `item.icon`. */
   renderIcon?: (item: CommandItem) => RemixNode
@@ -19,6 +21,7 @@ export interface CommandPaletteProps extends CommandPaletteOptions {
 }
 
 export function CommandPalette(handle: Handle<CommandPaletteProps>) {
+  const contextI18n = useI18n(handle)
   const state = new CommandPaletteState(`${handle.id}-command-palette`, handle.props.defaultOpen)
   let controller: CommandPaletteController | undefined
   let options: CommandPaletteOptions = handle.props
@@ -33,13 +36,14 @@ export function CommandPalette(handle: Handle<CommandPaletteProps>) {
   })
 
   return () => {
-    const { renderIcon, disableAnimation, class: className, mix } = handle.props
+    const { dir, renderIcon, disableAnimation, class: className, mix } = handle.props
+    const resolvedI18n = handle.props.i18n ?? contextI18n()
     // A new object per render: items may have been edited in place.
-    options = { ...handle.props }
+    options = { ...handle.props, i18n: resolvedI18n, locale: handle.props.locale ?? resolvedI18n.locale }
     const view = state.view(options)
     handle.queueTask(() => { controller?.commit(options) })
     return (
-      <dialog class={cls('modal command-palette', className)} data-size="xl" data-radius="lg" data-placement="top" data-shadow="lg"
+      <dialog dir={dir ?? (resolvedI18n.hasProvider ? resolvedI18n.direction : undefined)} class={cls('modal command-palette', className)} data-size="xl" data-radius="lg" data-placement="top" data-shadow="lg"
         data-backdrop="opaque" data-scroll-behavior="inside" {...(disableAnimation ? { 'data-disable-animation': '' } : {})}
         mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]}>
         <div class="command-palette-header">

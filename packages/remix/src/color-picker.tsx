@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, ColorPickerState, connectColorPicker, syncColorPicker } from '@umstack/core'
-import type { AccessibilityProps, ColorPickerOptions, InputVariant, Radius, Size } from '@umstack/core'
+import type { AccessibilityProps, ColorPickerOptions, I18nContextValue, InputVariant, Radius, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/color-picker'
 
 export type { ColorPickerLabels, ColorSwatch } from '@umstack/core'
@@ -20,16 +21,18 @@ export interface ColorPickerProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: ColorPickerProps): ColorPickerOptions => ({
+const fieldOptions = (props: ColorPickerProps, contextI18n: I18nContextValue): ColorPickerOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
 })
 
 export function ColorPicker(handle: Handle<ColorPickerProps>) {
+  const contextI18n = useI18n(handle)
   const id = `${handle.id}-color-picker`
-  const state = new ColorPickerState(id, fieldOptions(handle.props))
+  const state = new ColorPickerState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -46,7 +49,7 @@ export function ColorPicker(handle: Handle<ColorPickerProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', size = 'md', radius, fullWidth = true } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncColorPicker(root, view) })
     return (

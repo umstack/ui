@@ -8,6 +8,7 @@ import type {
   Radius,
   LabelPlacement,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 
 export interface NumberInputSetup {
@@ -26,6 +27,7 @@ export interface NumberInputProps {
   name?: string
   value?: string
   defaultValue?: string
+  locale?: string
   min?: number
   max?: number
   step?: number
@@ -70,12 +72,14 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
     labelPlacement = 'outside',
     hideStepper = false,
     fullWidth = true,
-    incrementAriaLabel = 'Increase value',
-    decrementAriaLabel = 'Decrease value',
+    incrementAriaLabel,
+    decrementAriaLabel,
   } = setup
 
+  const i18n = useI18n(handle)
   let inputEl: HTMLInputElement | undefined
   let controlledValue: string | undefined
+  let currentLocale: string | undefined
 
   function syncControlledValue() {
     if (inputEl && controlledValue !== undefined) inputEl.value = controlledValue
@@ -94,16 +98,18 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
       const value = inputEl!.getAttribute(name)
       return value ? Number(value) : undefined
     }
-    inputEl.value = stepNumberValue(inputEl.value, direction, { step: attribute('step'), min: attribute('min'), max: attribute('max') })
+    inputEl.value = stepNumberValue(inputEl.value, direction, { step: attribute('step'), min: attribute('min'), max: attribute('max'), locale: currentLocale })
     inputEl.focus()
     dispatchUpdateEvents()
   }
 
   return () => {
+    const ctx = i18n()
     const {
     name,
     value,
     defaultValue,
+    locale,
     min,
     max,
     step = 1,
@@ -121,6 +127,7 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
   } = handle.props
 
     controlledValue = value
+    currentLocale = locale ?? ctx.locale
     handle.queueTask(syncControlledValue)
     const isInvalid = !!errorMessage
     const resolvedLabelPlacement = label ? labelPlacement : 'outside'
@@ -152,7 +159,7 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
               class="number-input"
               id={`${handle.id}-input`}
               aria-describedby={description || errorMessage ? `${handle.id}-helper` : undefined}
-              type="number"
+              type="text"
               inputMode="decimal"
               name={name}
               {...(value !== undefined ? { value } : {})}
@@ -192,7 +199,7 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
                 <button
                   type="button"
                   class="number-input-stepper"
-                  aria-label={incrementAriaLabel}
+                  aria-label={incrementAriaLabel ?? ctx.t('numberInput.increase', 'Increase value')}
                   disabled={disabled}
                   mix={[on('click', () => stepInput(1))]}
                 >
@@ -201,7 +208,7 @@ export function NumberInput(handle: Handle<NumberInputProps & { setup?: NumberIn
                 <button
                   type="button"
                   class="number-input-stepper"
-                  aria-label={decrementAriaLabel}
+                  aria-label={decrementAriaLabel ?? ctx.t('numberInput.decrease', 'Decrease value')}
                   disabled={disabled}
                   mix={[on('click', () => stepInput(-1))]}
                 >

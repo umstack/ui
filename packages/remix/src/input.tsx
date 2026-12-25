@@ -9,6 +9,7 @@ import type {
   Size,
   ValidationState,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 
 export interface InputSetup {
@@ -58,6 +59,7 @@ export function Input(handle: Handle<InputProps & { setup?: InputSetup }>) {
     clearable = true,
   } = setup
 
+  const i18n = useI18n(handle)
   let inputEl: HTMLInputElement | undefined
   let controlledValue: string | undefined
 
@@ -163,7 +165,7 @@ export function Input(handle: Handle<InputProps & { setup?: InputSetup }>) {
               <button
                 class="input-clear-btn"
                 type="button"
-                aria-label="Clear"
+                aria-label={i18n().t('input.clear', 'Clear input')}
                 tabIndex={-1}
                 mix={[on('click', clear)]}
               >
