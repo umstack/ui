@@ -1,8 +1,8 @@
 import { safeLink } from './safe-link.js'
 import type { SemanticColor } from './types.js'
-import { view } from './view.js'
-import type { ViewContent, ViewElement } from './view.js'
-import { eventElement, ViewController } from './view-controller.js'
+import { view } from './element-view.js'
+import type { ViewContent, ViewElement } from './element-view.js'
+import { eventElement, ViewController } from './element-view-controller.js'
 
 export type ActivityGroupBy = 'none' | 'type' | 'actor' | 'target' | 'type-target' | 'type-actor'
 

@@ -75,7 +75,7 @@ the Web Components and framework adapters.
   `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
   has a `*View()` function that adapters render on the server; the controller takes over
   those elements by class name, so change both together.
-- `src/view.ts` and `src/view-controller.ts`: a description of native elements that becomes
+- `src/element-view.ts` and `src/element-view-controller.ts`: a description of native elements that becomes
   server markup and is patched into the live element, and the base class on top of it.
   Focus, typed text, and scroll position survive an update. Build the next component whose
   content core owns on them; never set `innerHTML` or replace children after a render.

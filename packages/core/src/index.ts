@@ -700,7 +700,7 @@ export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerVie
 export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
 export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'
 
-export type { ServerView } from './view-controller.js'
+export type { ServerView } from './element-view-controller.js'
 export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
 export type {
   OrgChartEntry,

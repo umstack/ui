@@ -1,6 +1,6 @@
-import { view } from './view.js'
-import type { ViewContent, ViewElement } from './view.js'
-import { eventElement, ViewController } from './view-controller.js'
+import { view } from './element-view.js'
+import type { ViewContent, ViewElement } from './element-view.js'
+import { eventElement, ViewController } from './element-view-controller.js'
 
 export type PivotAggregatorName = 'sum' | 'count' | 'avg' | 'min' | 'max'
 export type PivotAggregatorFn = (values: readonly number[], rows: readonly Record<string, unknown>[]) => number

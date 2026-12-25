@@ -1,8 +1,8 @@
 import { shortInitials } from './avatar.js'
 import { safeLink } from './safe-link.js'
-import { view } from './view.js'
-import type { ViewContent, ViewElement } from './view.js'
-import { eventElement, isPlainKey, ViewController } from './view-controller.js'
+import { view } from './element-view.js'
+import type { ViewContent, ViewElement } from './element-view.js'
+import { eventElement, isPlainKey, ViewController } from './element-view-controller.js'
 
 export interface CommentItem {
   id: string
