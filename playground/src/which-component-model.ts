@@ -139,6 +139,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('dropdown', 'The list opens from a button.', 'Список відкривається з кнопки.'),
             choice('menu', 'The list is always visible or stands inside your own panel.', 'Список видно завжди або він стоїть у вашій власній панелі.'),
+            choice('swipe-actions', 'People use a list on a phone and expect to swipe a row.', 'Списком користуються на телефоні, де рядок звично змахують.'),
           ],
           tip: text('Keep the most common action outside the list as a normal button.', 'Найчастішу дію залиште поза списком звичайною кнопкою.'),
         },
@@ -152,6 +153,27 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('copy-button', 'The text itself does not need to be visible.', 'Сам текст показувати не обов’язково.'),
             choice('snippet', 'People should read the command before they copy it.', 'Команду варто прочитати, перш ніж копіювати.'),
           ],
+        },
+      },
+      {
+        id: 'rows',
+        label: text('The same thing happens to several rows', 'Те саме станеться з кількома рядками'),
+        hint: text('Archive five selected letters', 'Архівувати п’ять вибраних листів'),
+        next: {
+          choices: [
+            choice('selection-bar', 'People first select rows and then need the actions close at hand.', 'Спершу вибирають рядки, а тоді дії мають бути під рукою.'),
+          ],
+        },
+      },
+      {
+        id: 'refresh',
+        label: text('The newest data loads', 'Завантажаться найновіші дані'),
+        hint: text('New messages, fresh results', 'Нові повідомлення, свіжі результати'),
+        next: {
+          choices: [
+            choice('pull-to-refresh', 'It is a list that people read on a phone. A button does the same for everyone else.', 'Це список, який читають на телефоні. Для решти є кнопка, що робить те саме.'),
+          ],
+          tip: text('Load new data on your own when you can, and tell people that there is more.', 'Якщо можна, завантажуйте нове самі й кажіть, що воно з’явилося.'),
         },
       },
       {
@@ -512,6 +534,8 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('alert', 'It is about this part of the page.', 'Це стосується цієї частини сторінки.'),
             choice('banner', 'It is important for everyone on the site.', 'Це важливо для всіх на сайті.'),
+            choice('unsaved-changes-bar', 'A long form has changes that are not saved yet.', 'У довгій формі є ще не збережені зміни.'),
+            choice('connection-bar', 'The device or your server lost the connection.', 'Пристрій або ваш сервер втратив зв’язок.'),
           ],
           tip: text('Say what happened and what to do next. Show errors of a field next to that field.', 'Напишіть, що сталося і що робити далі. Помилку поля показуйте біля самого поля.'),
         },
@@ -525,6 +549,16 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('spinner', 'The wait is short, and its length is unknown.', 'Чекати недовго, а скільки саме — невідомо.'),
             choice('progress', 'You know how much is done.', 'Відомо, скільки вже виконано.'),
             choice('skeleton', 'You know what the content will look like.', 'Відомо, який вигляд матиме вміст.'),
+          ],
+        },
+      },
+      {
+        id: 'news',
+        label: text('Something new happened to this person', 'У цієї людини сталося щось нове'),
+        hint: text('A comment, a grade, an invitation', 'Коментар, оцінка, запрошення'),
+        next: {
+          choices: [
+            choice('notification-center', 'People come back to the list later and mark messages as read.', 'Людина повертається до списку пізніше й позначає прочитане.'),
           ],
         },
       },
@@ -551,6 +585,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         next: {
           choices: [
             choice('alert-dialog', 'People must answer before they continue.', 'Людина має відповісти, перш ніж продовжити.'),
+            choice('confirm-popover', 'The loss is small, and the question fits next to the button.', 'Втрата невелика, а запитання вміщується біля кнопки.'),
           ],
           tip: text('Repeat the action on the button: “Delete the course”, not “Yes”.', 'Повторіть дію на кнопці: «Видалити курс», а не «Так».'),
         },
@@ -600,12 +635,24 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
         },
       },
       {
+        id: 'site',
+        label: text('A message from the site itself', 'Повідомлення від самого сайту'),
+        hint: text('Cookies, a session that ends soon', 'Файли кукі, сеанс, що скоро закінчиться'),
+        next: {
+          choices: [
+            choice('cookie-consent', 'You ask before you store optional cookies.', 'Ви питаєте, перш ніж зберегти необов’язкові файли кукі.'),
+            choice('session-warning', 'People will be signed out soon and may lose their work.', 'Людину скоро виведе з системи, і вона може втратити роботу.'),
+          ],
+        },
+      },
+      {
         id: 'command',
         label: text('A search over all commands and pages', 'Пошук серед усіх команд і сторінок'),
         hint: text('Opened with Ctrl+K', 'Відкривається через Ctrl+K'),
         next: {
           choices: [
             choice('command-palette', 'People use the app often and prefer the keyboard.', 'Люди часто працюють у застосунку й люблять клавіатуру.'),
+            choice('shortcut-sheet', 'People only want to look up which keys exist.', 'Людині треба лише подивитися, які є сполучення клавіш.'),
           ],
           tip: text('Add a visible button too: there are no shortcuts on a phone.', 'Додайте ще й видиму кнопку: на телефоні немає сполучень клавіш.'),
         },

@@ -1229,6 +1229,137 @@ stop()`,
   showSidebar(event.matches)
 })`,
   ),
+
+  'confirm-popover': pair(
+    'Ask next to the button and name the loss', 'Запитайте біля кнопки й назвіть, що зникне',
+    'The eyes stay in place, and the answer repeats the action, so nobody has to guess what “Yes” means.', 'Погляд лишається на місці, а відповідь повторює дію, тож не треба вгадувати, що означає «Так».',
+    `<um-confirm-popover title="Delete the draft?" description="The text cannot be restored." confirm-label="Delete draft" color="danger">
+  <button type="button">Delete</button>
+</um-confirm-popover>`,
+    'Ask about everything, with the same two words', 'Питати про все тими самими двома словами',
+    'People learn to press “OK” without reading, so the bubble no longer protects the action that matters.', 'Люди звикають натискати «ОК» не читаючи, і бульбашка вже не захищає справді важливу дію.',
+    `<um-confirm-popover title="Are you sure?" confirm-label="OK">
+  <button type="button">Sort by name</button>
+</um-confirm-popover>`,
+  ),
+
+  'selection-bar': pair(
+    'Show the actions once rows are selected', 'Покажіть дії, щойно вибрано рядки',
+    'The bar says how many rows will change and can clear the selection in one step.', 'Панель каже, скільки рядків зміниться, і дає скасувати вибір одним натисканням.',
+    `<um-selection-bar id="letters-bar" count="3" total="24" label="Selected letters"></um-selection-bar>
+<script>
+  document.getElementById('letters-bar').actions = [{ id: 'archive', label: 'Archive' }]
+</script>`,
+    'Keep a row of disabled buttons above the table', 'Тримати над таблицею ряд вимкнених кнопок',
+    'People see buttons that do nothing and are not told that they must select a row first.', 'Людина бачить кнопки, які не працюють, і не знає, що спершу треба вибрати рядок.',
+    `<um-button-group aria-label="Letters">
+  <um-button disabled>Archive</um-button>
+  <um-button disabled>Delete</um-button>
+</um-button-group>`,
+  ),
+
+  'unsaved-changes-bar': pair(
+    'Remind people while they can still save', 'Нагадайте, поки ще можна зберегти',
+    'In a long settings page the Save button stays in view, and the message disappears after saving.', 'На довгій сторінці налаштувань кнопка збереження лишається на виду, а після збереження нагадування зникає.',
+    `<um-unsaved-changes-bar dirty message="Course settings are not saved" save-label="Save settings"></um-unsaved-changes-bar>`,
+    'Clear the message and hope that saving worked', 'Прибрати повідомлення й сподіватися, що збереглося',
+    'Without an error text people leave the page and lose their work. Return a promise from onSave or set error.', 'Без тексту помилки людина піде зі сторінки й втратить роботу. Поверніть promise з onSave або задайте error.',
+    `<um-unsaved-changes-bar id="settings-bar" dirty></um-unsaved-changes-bar>
+<script>
+  document.getElementById('settings-bar').onSave = () => { void fetch('/settings', { method: 'POST' }) }
+</script>`,
+  ),
+
+  'connection-bar': pair(
+    'Ask your own server before you say “offline”', 'Запитайте свій сервер, перш ніж казати «немає зв’язку»',
+    'A browser only knows about the network of the device. checkConnection finds out whether your site answers.', 'Браузер знає лише про мережу пристрою. checkConnection з’ясовує, чи відповідає ваш сайт.',
+    `<um-connection-bar id="network" offline-message="No connection. We will send your answers later."></um-connection-bar>
+<script>
+  document.getElementById('network').checkConnection = async () => (await fetch('/health', { method: 'HEAD' })).ok
+</script>`,
+    'Block the whole page when the connection is lost', 'Блокувати всю сторінку, коли зв’язок зник',
+    'People can still read and write without a connection, but a dialog takes that away from them.', 'Без зв’язку все ще можна читати й писати, а діалог забирає навіть це.',
+    `<um-modal open no-dismiss>
+  <um-modal-header>You are offline</um-modal-header>
+</um-modal>`,
+  ),
+
+  'shortcut-sheet': pair(
+    'Give the list a visible button as well as “?”', 'Дайте списку видиму кнопку, а не лише «?»',
+    'Someone who does not know about shortcuts will not guess the key that explains them.', 'Хто не знає про сполучення клавіш, той не вгадає й клавішу, яка про них розповідає.',
+    `<um-button onclick="document.getElementById('keys').open = true">Keyboard shortcuts</um-button>
+<um-shortcut-sheet id="keys" label="Keyboard shortcuts"></um-shortcut-sheet>`,
+    'Open the list with a letter that people type', 'Відкривати список літерою, яку люди набирають',
+    'A single letter is easy to press by accident and gets in the way of voice control.', 'Одну літеру легко натиснути випадково, і вона заважає голосовому керуванню.',
+    `<um-shortcut-sheet hotkey="k" label="Help"></um-shortcut-sheet>`,
+  ),
+
+  'session-warning': pair(
+    'Warn early and let people stay with one press', 'Попередьте завчасно й дайте лишитися одним натисканням',
+    'Two minutes are enough to notice the window, and unsaved answers are not lost.', 'Двох хвилин досить, щоб помітити вікно, і незбережені відповіді не зникнуть.',
+    `<um-session-warning open remaining-seconds="120" description="Your answers are kept if you stay."></um-session-warning>`,
+    'Give ten seconds and no reason', 'Дати десять секунд і нічого не пояснити',
+    'People who read slowly or use a screen reader are signed out before they understand the question.', 'Хто читає повільно або слухає програму зчитування з екрана, того виведе раніше, ніж він зрозуміє запитання.',
+    `<um-session-warning open remaining-seconds="10" title="Attention" description="Wait."></um-session-warning>`,
+  ),
+
+  'cookie-consent': pair(
+    'Give “accept” and “reject” the same weight', 'Зробіть «прийняти» й «відхилити» рівноцінними',
+    'Both answers take one press and look the same, and optional cookies stay off until someone agrees.', 'Обидві відповіді — це одне натискання й однаковий вигляд, а необов’язкові файли кукі вимкнено, доки людина не погодиться.',
+    `<um-cookie-consent default-open storage-key="cookie-choice" policy-href="/privacy" policy-label="Cookie policy"></um-cookie-consent>`,
+    'Hide the refusal behind a second screen', 'Сховати відмову за другим екраном',
+    'A choice that is harder to refuse than to accept is not free, and many countries do not allow it.', 'Якщо відмовитися важче, ніж погодитися, це не вільний вибір, і в багатьох країнах так робити не можна.',
+    `<um-banner>
+  We use cookies.
+  <um-button color="primary">Accept all</um-button>
+  <um-link href="/cookies/settings">More options</um-link>
+</um-banner>`,
+  ),
+
+  'notification-center': pair(
+    'Keep messages in a list that people can return to', 'Зберігайте повідомлення у списку, до якого можна повернутися',
+    'The button says how many are new, and people read and mark them when they have time.', 'Кнопка каже, скільки нових, а людина читає й позначає їх, коли має час.',
+    `<um-notification-center id="news" trigger-label="Messages" dismissible></um-notification-center>
+<script>
+  document.getElementById('news').items = [{ id: 'grade', title: 'New grade: Algebra', timestamp: '10:30' }]
+</script>`,
+    'Show a number that never goes away', 'Показувати число, яке ніколи не зникає',
+    'If messages cannot be marked as read, people stop looking at the number.', 'Якщо повідомлення не можна позначити прочитаними, на число перестають зважати.',
+    `<um-badge content="99+">
+  <um-button>Messages</um-button>
+</um-badge>`,
+  ),
+
+  'swipe-actions': pair(
+    'Name the menu after its row', 'Назвіть меню за його рядком',
+    'Every swipe action is also in the menu, and its name tells a screen reader which letter it changes.', 'Кожна дія змаху є й у меню, а його назва каже програмі зчитування з екрана, якого листа вона стосується.',
+    `<um-swipe-actions id="letter" menu-label="Actions for the letter from Olena">
+  <p>Olena: homework for Friday</p>
+</um-swipe-actions>
+<script>
+  document.getElementById('letter').trailingActions = [{ id: 'archive', label: 'Archive' }]
+</script>`,
+    'Let a swipe delete at once', 'Видаляти одразу після змаху',
+    'A swipe is easy to make by accident while scrolling, and with a mouse or a keyboard it is not possible at all.', 'Змахнути легко випадково, коли гортаєш, а мишею чи клавіатурою цього взагалі не зробити.',
+    `<li ontouchend="this.remove()">Olena: homework for Friday</li>`,
+  ),
+
+  'pull-to-refresh': pair(
+    'Offer a refresh button next to the gesture', 'Додайте до жесту кнопку оновлення',
+    'The button works with a keyboard, a mouse and a screen reader, and it says when the list is up to date.', 'Кнопка працює з клавіатурою, мишею та програмою зчитування з екрана й каже, коли список уже свіжий.',
+    `<um-pull-to-refresh show-refresh-button refresh-button-label="Refresh the messages">
+  <ul>
+    <li>New grade: Algebra</li>
+  </ul>
+</um-pull-to-refresh>`,
+    'Use the gesture on a page with a form', 'Вмикати жест на сторінці з формою',
+    'A pull near the top is easy to make by accident, and a reload can wipe what a person has typed.', 'Потягнути вгорі сторінки легко випадково, а оновлення може стерти введене.',
+    `<um-pull-to-refresh>
+  <form>
+    <um-textarea name="essay" label="Your essay"></um-textarea>
+  </form>
+</um-pull-to-refresh>`,
+  ),
 }
 
 export function getGoodBadExample(slug: string): GoodBadExample | undefined {

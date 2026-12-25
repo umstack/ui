@@ -18,6 +18,9 @@ export async function runSandboxFrame(userCode, options) {
       target.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
       target.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
       for (const name of ['showPopover', 'hidePopover', 'togglePopover', 'scrollIntoView']) target.HTMLElement.prototype[name] ??= () => {}
+      // The preview of a window that is open from the start. A real `<dialog>` has these.
+      for (const name of ['show', 'showModal']) target.HTMLDialogElement.prototype[name] ??= function () { this.open = true }
+      target.HTMLDialogElement.prototype.close ??= function () { this.open = false }
     },
   })
   await new Promise(resolve => setTimeout(resolve, 20))
