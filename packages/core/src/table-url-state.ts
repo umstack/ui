@@ -131,6 +131,9 @@ export function parseTableUrlState(
         direction: rawDir === 'desc' ? 'desc' : 'asc',
       }
     }
+  } else if (params.has(names.sort)) {
+    // `sort=` records that the default sort was switched off.
+    sort = null
   }
 
   // Page
@@ -153,6 +156,10 @@ export function parseTableUrlState(
   for (const [paramKey, paramValue] of params.entries()) {
     if (!paramKey.startsWith(prefix)) continue
     const filterKey = paramKey.slice(prefix.length)
+    if (paramValue === '') {
+      delete filters[filterKey]
+      continue
+    }
     if (!isAllowedFilter(filterKey, paramValue, allowedFilters, schema.validateFilter)) continue
     filters[filterKey] = paramValue
   }
@@ -162,7 +169,8 @@ export function parseTableUrlState(
 
 /**
  * Serialize table state back into a query string (without leading `?`),
- * preserving unrelated query parameters and omitting default values.
+ * preserving unrelated query parameters and omitting default values. A default sort or filter that
+ * was switched off is written as an empty parameter, so it stays off after a reload.
  */
 export function serializeTableUrlState(
   state: TableUrlState,
@@ -197,6 +205,8 @@ export function serializeTableUrlState(
       params.set(names.sort, state.sort.column)
       params.set(names.dir, state.sort.direction)
     }
+  } else if (defaults.sort !== null) {
+    params.set(names.sort, '')
   }
 
   if (state.page !== defaults.page) {
@@ -211,6 +221,9 @@ export function serializeTableUrlState(
     if (!isAllowedFilter(key, value, allowedFilters, schema.validateFilter)) continue
     if (defaults.filters[key] === value) continue
     params.set(`${prefix}${key}`, value)
+  }
+  for (const key of Object.keys(defaults.filters)) {
+    if (!state.filters[key]) params.set(`${prefix}${key}`, '')
   }
 
   return params.toString()
@@ -276,7 +289,8 @@ export class TableUrlStateController {
       if (this.historyMode === 'push') {
         this.host.history.pushState(null, '', nextUrl)
       } else {
-        this.host.history.replaceState(null, '', nextUrl)
+        // Routers keep their own data in the current entry; replacing it with null breaks their back button.
+        this.host.history.replaceState(this.host.history.state, '', nextUrl)
       }
     } catch {
       // Ignore history restrictions in sandboxed origins.
@@ -294,6 +308,7 @@ export class TableUrlStateController {
     return this.state
   }
 
+  /** Read the address again, for example after a client-side router changed it without `popstate`. */
   syncFromLocation(): void {
     if (this.disposed || !this.host) return
     const parsed = parseTableUrlState(this.host.location.search, this.schema)
