@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkCode } from '../../packages/mcp/src/code-checker.ts'
+import { checkCode } from './source-checker.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const TASKS_PATH = resolve(root, 'evals/agent-screens/tasks.json')
