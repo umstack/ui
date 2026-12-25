@@ -11,14 +11,23 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   return node
 }
 
+/** Steps from markup, so a static page needs no script. */
+function readSteps(source: string | null): FormWizardStep[] {
+  let value: unknown
+  try { value = JSON.parse(source ?? '[]') } catch { return [] }
+  if (!Array.isArray(value)) return []
+  return value.filter((step: Partial<FormWizardStep> | null): step is FormWizardStep =>
+    typeof step?.id === 'string' && typeof step.title === 'string')
+}
+
 /** Multi-step form with per-step errors and saved drafts. Emits `um-step-change`, `um-values-change`, `um-complete`, `um-draft-restore`, and `um-draft-discard`. */
 export class UmFormWizard extends HTMLElement {
-  static observedAttributes = ['active-step', 'default-active-step', 'draft-key', 'draft-max-age-days', 'draft-exclude', 'action', 'method', 'enctype', 'linear', 'label', 'disabled', 'readonly']
+  static observedAttributes = ['steps', 'active-step', 'default-active-step', 'draft-key', 'draft-max-age-days', 'draft-exclude', 'action', 'method', 'enctype', 'linear', 'label', 'disabled', 'readonly']
   private static _counter = 0
   private readonly _baseId = `um-form-wizard-${++UmFormWizard._counter}`
   private _state: FormWizardState | undefined
   private _disconnect: (() => void) | undefined
-  private _steps: readonly FormWizardStep[] = []
+  private _steps: readonly FormWizardStep[] | undefined
   private _defaultValues: Readonly<FormWizardValues> | undefined
   private _stepErrors: Readonly<Record<string, readonly string[]>> | undefined
   private _validateStep: FormWizardOptions['validateStep']
@@ -74,7 +83,7 @@ export class UmFormWizard extends HTMLElement {
     this._render()
   }
 
-  get steps(): readonly FormWizardStep[] { return this._steps }
+  get steps(): readonly FormWizardStep[] { return this._steps ?? readSteps(this.getAttribute('steps')) }
   set steps(steps: readonly FormWizardStep[]) {
     this._steps = steps
     this._render()
@@ -131,7 +140,7 @@ export class UmFormWizard extends HTMLElement {
     const linearAttr = attr('linear')
     const maxAge = Number.parseFloat(attr('draft-max-age-days') ?? '')
     return {
-      steps: this._steps,
+      steps: this.steps,
       defaultActiveStep: attr('active-step') ?? attr('default-active-step'),
       defaultValues: this._defaultValues,
       stepErrors: this._stepErrors,

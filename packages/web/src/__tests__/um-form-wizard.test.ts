@@ -1,4 +1,4 @@
-import { afterEach, beforeAll } from 'vitest'
+import { afterEach, beforeAll, expect, it } from 'vitest'
 import { defaultWizardSteps, formWizardContract, type FormWizardContractProps } from '../../../core/test-support/form-wizard-contract.js'
 import { UmFormWizard } from '../elements/um-form-wizard.js'
 import type { FormWizardDraft, FormWizardValues } from '@umstack/core'
@@ -66,3 +66,30 @@ formWizardContract('Web', (host, initial) => {
     destroy: () => host.replaceChildren(),
   }
 }, { controlled: false })
+
+it('reads its steps from markup, and takes values, storage, and a step after it is on the page', () => {
+  document.body.innerHTML = `<um-form-wizard steps='[{"id":"account","title":"Account"},{"id":"details","title":"Details"}]'>
+    <div data-wizard-step="account"><input name="fullName"></div><div data-wizard-step="details"><input name="city"></div></um-form-wizard>`
+  const el = document.querySelector('um-form-wizard') as UmFormWizard
+  expect(el.querySelectorAll('.form-wizard-step')).toHaveLength(2)
+  const field = el.querySelector<HTMLInputElement>('[name="fullName"]')!
+  el.defaultValues = { fullName: 'Олена' }
+  expect(field.value).toBe('Олена')
+  el.values = { fullName: 'Ірина', city: 'Київ' }
+  expect(field.value).toBe('Ірина')
+
+  // The attribute moves the form, and its buttons still work afterwards.
+  el.setAttribute('active-step', 'details')
+  expect(el.activeStep).toBe('details')
+  el.querySelector<HTMLButtonElement>('[data-wizard-action="previous"]')!.click()
+  expect(el.activeStep).toBe('account')
+
+  // Moving the element in the page keeps the answers, and connects its events once.
+  const seen: unknown[] = []
+  el.addEventListener('um-values-change', event => seen.push((event as CustomEvent).detail.values))
+  document.body.append(document.createElement('section'))
+  document.querySelector('section')!.append(el)
+  field.value = 'Марія'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  expect(seen).toEqual([{ fullName: 'Марія', city: 'Київ' }])
+})

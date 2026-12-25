@@ -11,11 +11,20 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   return node
 }
 
+/** Problems from markup, for example those that a server found. */
+function readDiagnostics(source: string | null): CodeFieldDiagnostic[] {
+  let value: unknown
+  try { value = JSON.parse(source ?? '[]') } catch { return [] }
+  if (!Array.isArray(value)) return []
+  return value.filter((item: Partial<CodeFieldDiagnostic> | null): item is CodeFieldDiagnostic =>
+    typeof item?.line === 'number' && typeof item.message === 'string')
+}
+
 /** Code editor field with synced line numbers, line diagnostics, and jump-to-error support. Emits `um-value-change`. */
 export class UmCodeField extends HTMLElement {
   static observedAttributes = [
     ...accessibilityAttributes,
-    'value', 'default-value', 'language', 'name', 'placeholder', 'rows', 'tab-size', 'indent-with-tab',
+    'value', 'default-value', 'diagnostics', 'language', 'name', 'placeholder', 'rows', 'tab-size', 'indent-with-tab',
     'label', 'description', 'error-message', 'required', 'disabled', 'readonly', 'validation-behavior',
   ]
   private static _counter = 0
@@ -77,7 +86,7 @@ export class UmCodeField extends HTMLElement {
     this._render()
   }
 
-  get diagnostics(): readonly CodeFieldDiagnostic[] { return this._diagnostics ?? [] }
+  get diagnostics(): readonly CodeFieldDiagnostic[] { return this._diagnostics ?? readDiagnostics(this.getAttribute('diagnostics')) }
   set diagnostics(diagnostics: readonly CodeFieldDiagnostic[] | undefined) {
     this._diagnostics = diagnostics
     this._render()
@@ -102,7 +111,7 @@ export class UmCodeField extends HTMLElement {
     return {
       defaultValue: attr('value') ?? attr('default-value') ?? '',
       language: attr('language'),
-      diagnostics: this._diagnostics,
+      diagnostics: this.diagnostics,
       rows: Number.isFinite(rows) ? rows : undefined,
       tabSize: Number.isFinite(tabSize) ? tabSize : undefined,
       indentWithTab: this.hasAttribute('indent-with-tab'),

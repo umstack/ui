@@ -1,4 +1,4 @@
-import { afterEach, beforeAll } from 'vitest'
+import { afterEach, beforeAll, expect, it } from 'vitest'
 import { codeFieldContract, type CodeFieldContractProps } from '../../../core/test-support/code-field-contract.js'
 import { UmCodeField } from '../elements/um-code-field.js'
 
@@ -47,3 +47,15 @@ codeFieldContract('Web', (host, initial) => {
     destroy: () => host.replaceChildren(),
   }
 }, { controlled: false })
+
+it('reads problems from markup, and keeps a problem button in place while the caret moves', () => {
+  document.body.innerHTML = `<um-code-field default-value="a" diagnostics='[{"line":1,"message":"Зайва кома"},{"no":"line"}]'></um-code-field>`
+  const button = document.querySelector<HTMLButtonElement>('.code-field-diagnostic-button')!
+  expect(button.textContent).toContain('Зайва кома')
+  const textarea = document.querySelector('textarea')!
+  textarea.focus()
+  textarea.setSelectionRange(1, 1)
+  // This comes between the press and the release of a mouse button.
+  document.dispatchEvent(new Event('selectionchange'))
+  expect(button.isConnected).toBe(true)
+})
