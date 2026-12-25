@@ -3,6 +3,7 @@ import type { SemanticColor } from './types.js'
 
 export interface EmailTheme {
   readonly scheme: 'light' | 'dark'
+  readonly dir: 'ltr' | 'rtl'
   readonly background: string
   readonly surface: string
   readonly surfaceMuted: string
@@ -27,9 +28,13 @@ export interface EmailThemeOptions {
   readonly scheme?: 'light' | 'dark'
   /** Optional `--um-*` token map (e.g. `theme.light` or `theme.dark` from `generateThemeFromBrand`). */
   readonly tokens?: Readonly<Record<string, string>>
+  /** Font names separated by commas. Names with other characters than letters, digits, spaces, `-` and `_` are left out. */
   readonly fontFamily?: string
+  /** Reading direction. Email clients do not know logical properties such as `text-align: start`. */
+  readonly dir?: 'ltr' | 'rtl'
 }
 
+// Copied from `theme.css`, because an email is rendered where there is no stylesheet. A test compares the two.
 const DEFAULT_LIGHT_TOKENS: Readonly<Record<string, string>> = {
   background: 'hsl(0 0% 100%)',
   content1: 'hsl(0 0% 100%)',
@@ -57,8 +62,8 @@ const DEFAULT_LIGHT_TOKENS: Readonly<Record<string, string>> = {
   'warning-foreground': 'hsl(0 0% 0%)',
   'warning-50': 'hsl(54.55 91.67% 95.29%)',
   'warning-800': 'hsl(37.14 75% 21.96%)',
-  danger: 'hsl(339 86.54% 40.78%)',
-  'danger-foreground': 'hsl(0 0% 100%)',
+  'danger-solid': 'hsl(339 86.54% 40.78%)',
+  'danger-solid-foreground': 'hsl(0 0% 100%)',
   'danger-50': 'hsl(339.13 92% 95.1%)',
   'danger-700': 'hsl(339.11 85.99% 30.78%)',
   'font-size-tiny': '0.75rem',
@@ -100,8 +105,8 @@ const DEFAULT_DARK_TOKENS: Readonly<Record<string, string>> = {
   'warning-foreground': 'hsl(0 0% 0%)',
   'warning-50': 'hsl(37.14 75% 10.98%)',
   'warning-800': 'hsl(37.14 91.3% 90.98%)',
-  danger: 'hsl(339 86.54% 40.78%)',
-  'danger-foreground': 'hsl(0 0% 100%)',
+  'danger-solid': 'hsl(339 86.54% 40.78%)',
+  'danger-solid-foreground': 'hsl(0 0% 100%)',
   'danger-50': 'hsl(340 84.91% 10.39%)',
   'danger-700': 'hsl(339.33 90% 80.39%)',
   'font-size-tiny': '0.75rem',
@@ -116,7 +121,15 @@ const DEFAULT_DARK_TOKENS: Readonly<Record<string, string>> = {
   'radius-large': '14px',
 }
 
-const DEFAULT_EMAIL_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+const DEFAULT_EMAIL_FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+
+/** Keeps the names that are safe in a `style` attribute, with single quotes, because the attribute has double ones. */
+function emailFontFamily(input: string | undefined): string {
+  const names = (input ?? '').split(',')
+    .map(name => name.trim().replace(/^(["'])(.*)\1$/, '$2'))
+    .filter(name => /^[\p{L}\p{N}-][\p{L}\p{N} _-]{0,59}$/u.test(name))
+  return names.length > 0 ? names.map(name => name.includes(' ') ? `'${name}'` : name).join(', ') : DEFAULT_EMAIL_FONT
+}
 
 function compositeOnBackground(fg: RgbaColor, bg: RgbaColor): RgbaColor {
   if (fg.alpha >= 1) return fg
@@ -177,21 +190,25 @@ export function resolveEmailTheme(options: EmailThemeOptions = {}): EmailTheme {
   const border = resolveColorHex(merged, 'default-200', base['default-200']!, bgRgba)
 
   const pair = (color: SemanticColor, labelStep: string, subtleStep: string, bgKey: string = color) => ({
-    bg: resolveColorHex(merged, bgKey, base[color]!, bgRgba),
-    fg: resolveColorHex(merged, `${color}-foreground`, base[`${color}-foreground`]!, bgRgba),
+    bg: resolveColorHex(merged, bgKey, base[bgKey] ?? base[`${color}-solid`]!, bgRgba),
+    fg: resolveColorHex(merged, `${bgKey}-foreground`, base[`${bgKey}-foreground`] ?? base[`${color}-solid-foreground`]!, bgRgba),
     subtleBg: resolveColorHex(merged, `${color}-${subtleStep}`, base[`${color}-${subtleStep}`]!, bgRgba),
     label: resolveColorHex(merged, `${color}-${labelStep}`, base[`${color}-${labelStep}`]!, bgRgba),
   })
+  // Solid danger has its own token, because white text on plain danger is hard to read.
+  const dangerKey = normalizedOverrides.danger && !normalizedOverrides['danger-solid'] ? 'danger' : 'danger-solid'
 
   return {
     scheme,
+    // rtl: the caller names the direction; an email has no document to read it from.
+    dir: options.dir === 'rtl' ? 'rtl' : 'ltr',
     background,
     surface,
     surfaceMuted,
     foreground,
     mutedForeground,
     border,
-    fontFamily: options.fontFamily ?? DEFAULT_EMAIL_FONT,
+    fontFamily: emailFontFamily(options.fontFamily),
     fontSizeTiny: toPx(merged['font-size-tiny'], 12),
     fontSizeSmall: toPx(merged['font-size-small'], 14),
     fontSizeMedium: toPx(merged['font-size-medium'], 16),
@@ -208,20 +225,23 @@ export function resolveEmailTheme(options: EmailThemeOptions = {}): EmailTheme {
       secondary: pair('secondary', '700', '50'),
       success: pair('success', '800', '50'),
       warning: pair('warning', '800', '50'),
-      danger: pair('danger', '700', '50', merged['danger-solid'] ? 'danger-solid' : 'danger'),
+      danger: pair('danger', '700', '50', dangerKey),
     },
   }
 }
 
 export type InlineStyleMap = Readonly<Record<string, string>>
 
-/** Convert a camelCase or kebab-case style object into a deterministic inline `style` attribute value. */
+/**
+ * Convert a camelCase or kebab-case style object into a deterministic inline `style` attribute value.
+ * The result is safe between double quotes; a value that could start another declaration or tag is left out.
+ */
 export function formatInlineStyle(styles: InlineStyleMap): string {
   return Object.entries(styles)
-    .filter(([, value]) => value !== '')
+    .filter(([prop, value]) => value !== '' && /^[\w-]+$/.test(prop) && !/[;{}<>]/.test(value))
     .map(([prop, value]) => {
       const cssProp = prop.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`)
-      return `${cssProp}:${value}`
+      return `${cssProp}:${value.replaceAll('"', "'")}`
     })
     .join(';')
 }
@@ -229,6 +249,8 @@ export function formatInlineStyle(styles: InlineStyleMap): string {
 export interface EmailStyleKit {
   readonly theme: EmailTheme
   readonly body: InlineStyleMap
+  /** For the cell of a full-width table around the email. Some clients drop the styles of `<body>`. */
+  readonly wrapper: InlineStyleMap
   readonly container: InlineStyleMap
   readonly card: InlineStyleMap
   readonly cardHeader: InlineStyleMap
@@ -253,17 +275,24 @@ export function createEmailStyles(themeOrOptions?: EmailTheme | EmailThemeOption
   const theme: EmailTheme = themeOrOptions && 'colors' in themeOrOptions
     ? themeOrOptions
     : resolveEmailTheme(themeOrOptions)
+  // rtl: an email has no logical properties, so the side follows the direction of the theme.
+  const startSide = theme.dir === 'rtl' ? 'right' : 'left'
 
   return {
     theme,
     body: {
       margin: '0',
-      padding: '24px 12px',
+      padding: '0',
       backgroundColor: theme.surfaceMuted,
       color: theme.foreground,
       fontFamily: theme.fontFamily,
       fontSize: theme.fontSizeMedium,
       lineHeight: theme.lineHeightMedium,
+    },
+    wrapper: {
+      padding: '24px 12px',
+      backgroundColor: theme.surfaceMuted,
+      color: theme.foreground,
     },
     container: {
       width: '100%',
@@ -337,7 +366,7 @@ export function createEmailStyles(themeOrOptions?: EmailTheme | EmailThemeOption
     },
     th: {
       padding: '8px 12px',
-      textAlign: 'left',
+      textAlign: startSide,
       color: theme.mutedForeground,
       backgroundColor: theme.surfaceMuted,
       borderBottom: `1px solid ${theme.border}`,
@@ -355,7 +384,8 @@ export function createEmailStyles(themeOrOptions?: EmailTheme | EmailThemeOption
         return {
           display: 'inline-block',
           padding: '10px 18px',
-          backgroundColor: 'transparent',
+          // A client with a dark mode changes text and background together only when both are set.
+          backgroundColor: theme.surface,
           color: palette.label,
           border: `2px solid ${palette.bg}`,
           borderRadius: theme.radiusMedium,
@@ -437,18 +467,22 @@ function safeHref(url: string): string {
   return '#'
 }
 
+const tableAttributes = 'role="presentation" cellpadding="0" cellspacing="0" border="0"'
+
 /**
  * Render a complete, table-based HTML email using only inline styles derived from umstack
- * design values (no `<style>` CSS variables). Safe for Gmail, Outlook, and Apple Mail.
+ * design values: no `<style>`, CSS variables, flexbox or grid. Outlook for Windows shows square
+ * corners and a badge without inner space. Clients with a dark mode can still change the colors.
  */
 export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: EmailTheme | EmailThemeOptions): string {
-  const styles = createEmailStyles(themeOrOptions)
   // rtl: email HTML is rendered from explicit template direction without browser DOM.
-  const dir = content.dir === 'rtl' ? 'rtl' : 'ltr'
+  const dir = (content.dir ?? themeOrOptions?.dir) === 'rtl' ? 'rtl' : 'ltr'
+  const styles = createEmailStyles({ ...themeOrOptions, dir })
+  const { theme } = styles
   const lang = content.lang && /^[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*$/.test(content.lang) ? content.lang : 'en'
 
   const preheader = content.preheader
-    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(content.preheader)}</div>`
+    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${escapeHtml(content.preheader)}</div>`
     : ''
   const badge = content.badge
     ? `<div style="margin:0 0 8px 0"><span style="${formatInlineStyle(styles.badge(content.badge.color))}">${escapeHtml(content.badge.text)}</span></div>`
@@ -456,32 +490,45 @@ export function renderEmailHtml(content: EmailTemplateContent, themeOrOptions?: 
   const paragraphs = content.paragraphs
     .map(p => `<p style="${formatInlineStyle(styles.text)}">${escapeHtml(p)}</p>`)
     .join('')
+  // Outlook for Windows ignores padding on `<div>` and `<a>`, so both boxes are table cells.
+  const alertColors = theme.colors[content.alert?.color ?? 'primary']
   const alert = content.alert
-    ? `<div style="margin:12px 0;${formatInlineStyle(styles.alert(content.alert.color))}">${escapeHtml(content.alert.text)}</div>`
+    ? `<table ${tableAttributes} width="100%" style="margin:0 0 12px 0"><tr><td bgcolor="${alertColors.subtleBg}" style="${formatInlineStyle(styles.alert(content.alert.color))}">${escapeHtml(content.alert.text)}</td></tr></table>`
     : ''
+  const buttonStyle = styles.button(content.action?.color)
   const action = content.action
-    ? `<div style="margin:16px 0 4px 0"><a href="${safeHref(content.action.href)}" style="${formatInlineStyle(styles.button(content.action.color))}">${escapeHtml(content.action.label)}</a></div>`
+    ? `<table ${tableAttributes}><tr><td bgcolor="${buttonStyle.backgroundColor}" style="border-radius:${theme.radiusMedium};mso-padding-alt:${buttonStyle.padding}"><a href="${safeHref(content.action.href)}" style="${formatInlineStyle(buttonStyle)}">${escapeHtml(content.action.label)}</a></td></tr></table>`
     : ''
   const footer = content.footer
     ? `<tr><td style="${formatInlineStyle(styles.cardFooter)}"><p style="${formatInlineStyle(styles.mutedText)}">${escapeHtml(content.footer)}</p></td></tr>`
     : ''
 
+  // `lang` and `dir` are on the table too, because webmail keeps only the content of `<body>`.
+  // Outlook for Windows does not know `max-width`, so it gets its own table of 600px.
   return `<!doctype html>
 <html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="${theme.scheme}">
+<meta name="supported-color-schemes" content="${theme.scheme}">
 <title>${escapeHtml(content.title)}</title>
 </head>
 <body style="${formatInlineStyle(styles.body)}">
 ${preheader}
-<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="${formatInlineStyle(styles.container)}">
-<tr><td>
-<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="${formatInlineStyle(styles.card)}">
+<table ${tableAttributes} width="100%" bgcolor="${theme.surfaceMuted}" lang="${lang}" dir="${dir}" style="background-color:${theme.surfaceMuted}">
+<tr><td align="center" style="${formatInlineStyle(styles.wrapper)}">
+<!--[if mso]><table ${tableAttributes} width="600" align="center"><tr><td><![endif]-->
+<table ${tableAttributes} width="100%" align="center" dir="${dir}" style="${formatInlineStyle(styles.container)}">
+<tr><td align="${styles.th.textAlign}">
+<table ${tableAttributes} width="100%" bgcolor="${theme.surface}" style="${formatInlineStyle(styles.card)}">
 <tr><td style="${formatInlineStyle(styles.cardHeader)}">${badge}<h1 style="${formatInlineStyle(styles.heading)}">${escapeHtml(content.heading)}</h1></td></tr>
 <tr><td style="${formatInlineStyle(styles.cardBody)}">${paragraphs}${alert}${action}</td></tr>
 ${footer}
 </table>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr>
 </table>
 </body>

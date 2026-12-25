@@ -1,9 +1,10 @@
 // @vitest-environment node
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createEmailStyles, formatInlineStyle, renderEmailHtml, resolveEmailTheme } from '../email-styles.js'
 import { generateThemeFromBrand } from '../theme-generator.js'
 
-describe('inline email styles from design values (item 684)', () => {
+describe('inline email styles from design values', () => {
   it('resolves all email tokens to hex colors and px units with zero CSS variables or hsl()', () => {
     for (const scheme of ['light', 'dark'] as const) {
       const theme = resolveEmailTheme({ scheme })
@@ -52,5 +53,64 @@ describe('inline email styles from design values (item 684)', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
     expect(html).not.toContain('javascript:alert(1)')
     expect(html).toContain('href="#"')
+  })
+
+  const content = {
+    title: 'Order', heading: 'Order 42', paragraphs: ['Your order is ready.'], preheader: 'Ready',
+    badge: { text: 'New' }, alert: { text: 'Pay today.', color: 'warning' as const },
+    action: { label: 'Open', href: 'https://example.com/?a=1&b="2"', color: 'danger' as const }, footer: 'Shop',
+  }
+  /** Every start tag with its attributes, read the way a mail client reads them. */
+  const tags = (html: string) => [...html.matchAll(/<([a-z][\w]*)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*>/g)]
+    .map(match => ({ name: match[1]!, attributes: Object.fromEntries([...match[2]!.matchAll(/([\w-]+)="([^"]*)"/g)].map(a => [a[1], a[2]!])) }))
+
+  it('keeps every style attribute whole, whatever the font is', () => {
+    for (const fontFamily of [undefined, '"Segoe UI", Inter', 'x" onload="alert(1)', "a'b, </style><b>, url(x), Ubuntu"]) {
+      const html = renderEmailHtml(content, { fontFamily })
+      // Nothing is left over when all well-formed tags, comments and texts are taken out.
+      const rest = html.replace(/<!--.*?-->|<!doctype html>/g, '').replace(/<\/?[a-z][\w]*(?:\s+[\w-]+(?:="[^"<>]*")?)*\s*>/g, '')
+      expect(rest).not.toMatch(/[<>"]/)
+      expect(html).not.toMatch(/onload|url\(/)
+      const link = tags(html).find(tag => tag.name === 'a')!
+      expect(link.attributes.style).toMatch(/font-family:[^;"]+;font-size:14px;.*text-decoration:none$/)
+    }
+    expect(resolveEmailTheme({ fontFamily: '"Segoe UI", a<b, Inter' }).fontFamily).toBe("'Segoe UI', Inter")
+    expect(formatInlineStyle({ color: 'red;background:url(x)', margin: '0' })).toBe('margin:0')
+  })
+
+  it('has the values of theme.css in both themes', () => {
+    const css = readFileSync(new URL('../css/theme.css', import.meta.url), 'utf8')
+    const [light, dark] = css.split(':where([data-theme="dark"], .dark) {') as [string, string]
+    for (const [scheme, block] of [['light', light], ['dark', dark]] as const) {
+      const tokens = Object.fromEntries([...block.matchAll(/--um-([\w-]+):\s*([^;]+);/g)].map(match => [match[1]!, match[2]!]))
+      expect(resolveEmailTheme({ scheme })).toEqual(resolveEmailTheme({ scheme, tokens }))
+    }
+  })
+
+  it('uses the readable danger color and its own text color for a solid danger button', () => {
+    const tokens = { danger: '#ff8888', 'danger-foreground': '#000000', 'danger-solid': '#990022', 'danger-solid-foreground': '#ffffff' }
+    expect(createEmailStyles({ tokens }).button('danger')).toMatchObject({ backgroundColor: '#990022', color: '#ffffff' })
+    expect(createEmailStyles({ tokens: { danger: '#ff8888', 'danger-foreground': '#000000' } }).button('danger')).toMatchObject({ backgroundColor: '#ff8888', color: '#000000' })
+  })
+
+  it('works without what mail clients leave out', () => {
+    const html = renderEmailHtml(content, { scheme: 'dark' })
+    expect(html).not.toMatch(/display:(?:flex|grid)|var\(|<style|<link|position:|calc\(/)
+    // Outlook for Windows: fixed width without max-width, and padding on cells.
+    expect(html).toMatch(/<!--\[if mso\]><table [^>]*width="600"[^>]*><tr><td><!\[endif\]-->/)
+    expect(html).toMatch(/<td bgcolor="#[\da-f]{6}" style="[^"]*mso-padding-alt:10px 18px"><a /)
+    expect(html).toMatch(/<td bgcolor="#[\da-f]{6}" style="padding:12px 16px;[^"]*">Pay today\./)
+    // Dark mode: the email says which scheme it has, and no text relies on a color from the client.
+    expect(html).toContain('<meta name="color-scheme" content="dark">')
+    expect(createEmailStyles().button('primary', 'bordered').backgroundColor).toMatch(/^#/)
+    // Webmail drops <html> and <body>.
+    const wrapper = tags(html).find(tag => tag.name === 'table')!
+    expect(wrapper.attributes).toMatchObject({ lang: 'en', dir: 'ltr', bgcolor: resolveEmailTheme({ scheme: 'dark' }).surfaceMuted })
+  })
+
+  it('puts table headings on the side where reading starts', () => {
+    expect(createEmailStyles().th.textAlign).toBe('left')
+    expect(createEmailStyles({ dir: 'rtl' }).th.textAlign).toBe('right')
+    expect(renderEmailHtml({ ...content, dir: 'rtl' })).toContain('<tr><td align="right">')
   })
 })
