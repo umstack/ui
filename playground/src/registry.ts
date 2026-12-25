@@ -2052,35 +2052,47 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'useElementSize / injectElementSize', type: '(target) => { width, height }', default: 'observeElementSize (0x0)', description: 'Observe an element border-box size with ResizeObserver.' },
       { name: 'useAnnouncer / injectAnnouncer', type: '() => { announce(message, politeness?) }', default: 'Announcer (polite)', description: 'Announce screen-reader status messages, relocating into open modal dialogs.' },
       { name: 'useMediaQuery / useReducedMotion', type: '(query, fallback?) => boolean', default: 'createMediaQuery', description: 'Track CSS media queries and prefers-reduced-motion safely during SSR.' },
-      { name: 'useRowSelection / injectRowSelection', type: '(options) => { selectedKeys, selectAllState, toggle, toggleAll, selectRange, clear }', default: 'RowSelection', description: 'Multi-row selection with Shift ranges, select-all/indeterminate state, disabled rows, and changing data.' },
+      { name: 'useRowSelection / injectRowSelection', type: '(options) => { selectedKeys, selectedCount, selectAllState, isSelected, isDisabled, toggle, toggleAll, selectRange, clear }', default: 'RowSelection', description: 'Multi-row selection with Shift ranges, select-all/indeterminate state, disabled rows, and changing data.' },
       { name: 'useRovingFocus / injectRovingFocus', type: '(target, { orientation?, loop?, columns?, selector? }) => void', default: 'observeRovingFocus', description: 'Move focus with arrow keys inside a single-Tab-stop group, supporting both axes, RTL, and disabled items.' },
       { name: 'useFocusTrap / injectFocusTrap', type: '(target, { active?, initialFocus?, restoreFocus?, onEscape? }) => void', default: 'trapFocus', description: 'Keep Tab focus inside a non-modal area with stacked traps and automatic focus restoration.' },
       { name: 'useScrollLock / injectScrollLock', type: '(locked, { strategy?, reserveScrollbarGap? }) => void', default: 'lockScroll', description: 'Lock page scrolling without layout jump, reference-counted across stacked callers and safe on iOS Safari.' },
       { name: 'useVisualViewport / injectVisualViewport', type: '({ keyboardThreshold? }) => VisualViewportState', default: 'observeVisualViewport', description: 'Track the visible viewport rectangle and on-screen keyboard inset safely across SSR.' },
-      { name: 'useLongPress / injectLongPress', type: '(target, { delay?, threshold?, keyboard?, onLongPress }) => { pressing }', default: 'observeLongPress (500 ms)', description: 'Detect sustained pointer or keyboard holds, cancelling on movement and suppressing trailing clicks.' },
-      { name: 'useSwipe / injectSwipe', type: '(target, { axis?, threshold?, onSwipe }) => { swiping, direction }', default: 'observeSwipe (horizontal)', description: 'Detect swipe direction with passive listeners without breaking native scrolling.' },
+      { name: 'useLongPress / injectLongPress', type: '(target, { delay?, threshold?, keyboard?, onLongPress }) => { pressing }', default: 'observeLongPress (500 ms)', description: 'Detect a held pointer or key. Moving cancels it, and a completed press does not click.' },
+      { name: 'useSwipe / injectSwipe', type: '(target, { axis?, threshold?, onSwipe }) => { swiping, direction }', default: 'observeSwipe (horizontal)', description: 'Detect swipes along one axis while the page keeps scrolling along the other.' },
       { name: 'useDrag / injectDrag', type: '(target, { axis?, threshold?, keyboardStep?, label?, onMove, onEnd }) => DragState', default: 'observeDrag', description: 'Accessible dragging with mouse, touch, and keyboard (Space/Enter + arrows) with live-region announcements.' },
       { name: 'usePageDrop / injectPageDrop', type: '({ accept?, maxSize?, maxFiles?, onDrop, onReject }) => { dragging }', default: 'observePageDrop', description: 'Accept file drops anywhere on a page with type/size validation and visible drop target state.' },
       { name: 'usePasteImage / injectPasteImage', type: '({ accept?, maxSize?, ignoreInputs?, onPaste, onReject }) => void', default: 'observePasteImage', description: 'Extract pasted images from the clipboard while leaving plain-text paste untouched.' },
       { name: 'usePresence / injectPresence', type: '(open, target?, { onExitComplete? }) => { present, state }', default: 'PresenceController', description: 'Keep an element mounted until its closing animation ends, respecting reduced motion and interrupted closes.' },
     ],
     example: `import {
+  Announcer,
+  CopyController,
+  Debouncer,
   PresenceController,
   RowSelection,
+  bindHotkey,
+  createMediaQuery,
   lockScroll,
   observeDrag,
+  observeElementSize,
+  observeInteractOutside,
   observeLongPress,
   observePageDrop,
   observePasteImage,
   observeRovingFocus,
   observeSwipe,
   observeVisualViewport,
+  reducedMotionQuery,
   trapFocus,
 } from '@umstack/core'
 
-// Framework adapters export matching use* hooks (Angular uses inject*):
-// useRowSelection, useRovingFocus, useFocusTrap, useScrollLock, useVisualViewport,
-// useLongPress, useSwipe, useDrag, usePageDrop, usePasteImage, usePresence.`,
+const toolbar = document.querySelector('[role="toolbar"]')
+const stop = observeRovingFocus(toolbar, { orientation: 'horizontal' })
+// Every helper returns its cleanup or has dispose(). Call it when the element goes away.
+stop()
+
+// Framework packages expose matching hooks (e.g. useDisclosure, useHotkey, useRowSelection,
+// useRovingFocus, useFocusTrap, useDrag, usePresence; Angular uses inject* names).`,
   },
 ]
 

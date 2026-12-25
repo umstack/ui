@@ -84,6 +84,7 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
@@ -981,28 +982,6 @@ function HooksDemo() {
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
 
-  const [rovingEl, setRovingEl] = createSignal<HTMLDivElement | undefined>(undefined)
-  const [trapEl, setTrapEl] = createSignal<HTMLDivElement | undefined>(undefined)
-  const [longPressEl, setLongPressEl] = createSignal<HTMLButtonElement | undefined>(undefined)
-  const [swipeEl, setSwipeEl] = createSignal<HTMLDivElement | undefined>(undefined)
-  const [dragEl, setDragEl] = createSignal<HTMLButtonElement | undefined>(undefined)
-  const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
-  const [trapActive, setTrapActive] = createSignal(false)
-  const [scrollLocked, setScrollLocked] = createSignal(false)
-  const [noticeOpen, setNoticeOpen] = createSignal(false)
-  const rowKeys: string[] = ['Algebra', 'Biology', 'Chemistry']
-  const selection = useRowSelection<string>({ keys: rowKeys, disabledKeys: ['Biology'] })
-  useRovingFocus(rovingEl)
-  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
-  useScrollLock(scrollLocked)
-  const viewport = useVisualViewport()
-  const longPress = useLongPress(longPressEl, { delay: 400, onLongPress: () => setLastEvent('Solid long press fired') })
-  const swipe = useSwipe(swipeEl, { axis: 'horizontal', onSwipe: d => setLastEvent(`Solid swiped ${d.direction}`) })
-  const drag = useDrag(dragEl, { keyboardStep: 12, label: 'Solid card' })
-  const pageDrop = usePageDrop({ accept: 'image/*,.pdf', onDrop: files => setLastEvent(`Solid dropped ${files.length} file(s)`) })
-  usePasteImage({ onPaste: files => setLastEvent(`Solid pasted ${files.length} image(s)`) })
-  const presence = usePresence(noticeOpen, presenceEl)
-
   return (
     <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '30rem' }}>
       <p style={{ margin: 0, 'font-weight': 600 }}>Solid hooks panel</p>
@@ -1070,48 +1049,91 @@ function HooksDemo() {
         Debounced: {debouncedQuery() || '—'} | Wide (&ge;48rem): {isWide() ? 'yes' : 'no'} | Reduced motion: {reducedMotion() ? 'yes' : 'no'}
       </div>
 
-      <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.5rem', 'border-top': '1px solid var(--um-default-200,#e4e4e7)', 'padding-top': '0.75rem' }}>
-        <div style={{ display: 'flex', gap: '0.375rem', 'flex-wrap': 'wrap' }}>
-          <button type="button" onClick={() => selection.toggleAll()}>Select all ({selection.selectAllState()})</button>
-          <For each={rowKeys}>
-            {key => (
-              <button
-                type="button"
-                disabled={selection.isDisabled(key)}
-                aria-pressed={selection.isSelected(key) ? 'true' : 'false'}
-                onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
-              >
-                {selection.isSelected(key) ? '✓ ' : ''}{key}
-              </button>
-            )}
-          </For>
-        </div>
-        <div ref={setRovingEl} role="toolbar" aria-label="Solid roving toolbar" style={{ display: 'flex', gap: '0.375rem' }}>
-          <button type="button">Bold</button>
-          <button type="button" disabled>Italic</button>
-          <button type="button">Code</button>
-        </div>
-        <div ref={setTrapEl} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
-          <button type="button" onClick={() => setTrapActive(v => !v)}>{trapActive() ? 'Release trap (Esc)' : 'Trap focus'}</button>
-          <button type="button" onClick={() => setScrollLocked(v => !v)}>{scrollLocked() ? 'Unlock scroll' : 'Lock scroll'}</button>
-          <button ref={setLongPressEl} type="button">{longPress.pressing() ? 'Holding…' : 'Hold 400ms'}</button>
-          <button ref={setDragEl} type="button" style={{ translate: `${drag().delta.x}px ${drag().delta.y}px`, 'touch-action': 'none' }}>
-            Drag ({drag().delta.x},{drag().delta.y})
-          </button>
-        </div>
-        <div ref={setSwipeEl} style={{ ...frameStyle, 'touch-action': 'pan-y' }}>
-          Swipe horizontally (last: {swipe.direction() ?? 'none'}) · Viewport: {Math.round(viewport().width)}×{Math.round(viewport().height)} · Drop: {pageDrop.dragging() ? 'yes' : 'no'}
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
-          <button type="button" onClick={() => setNoticeOpen(v => !v)}>Toggle presence ({presence.state()})</button>
-          {presence.present() && (
-            <div ref={setPresenceEl} data-state={presence.state()} style={{ ...tileStyle, animation: presence.state() === 'closing' ? 'var(--um-animation-appearance-out)' : 'var(--um-animation-appearance-in)' }}>
-              Presence notice ({presence.state()})
-            </div>
-          )}
-        </div>
-      </div>
+      <output aria-live="polite">{lastEvent()}</output>
+    </div>
+  )
+}
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = createSignal(t.ready)
+  const [rootEl, setRootEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [rovingEl, setRovingEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapEl, setTrapEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [longPressEl, setLongPressEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [swipeEl, setSwipeEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [dragEl, setDragEl] = createSignal<HTMLButtonElement | undefined>(undefined)
+  const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
+  const [trapActive, setTrapActive] = createSignal(false)
+  const [scrollLocked, setScrollLocked] = createSignal(false)
+  const [noticeOpen, setNoticeOpen] = createSignal(false)
+  const [place, setPlace] = createSignal({ x: 0, y: 0 })
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingEl)
+  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressEl, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeEl, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragEl, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const translate = () => {
+    const { x, y } = drag().dragging ? drag().delta : { x: 0, y: 0 }
+    return `${place().x + x}px ${place().y + y}px`
+  }
+  // The page around this demo takes files too, so this one listens on its own element.
+  const files = () => ({ target: rootEl(), disabled: !rootEl() })
+  const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) }))
+  usePasteImage(() => ({ ...files(), onPaste: pasted => setLastEvent(t.filesPasted(pasted)) }))
+  const presence = usePresence(noticeOpen, presenceEl)
+
+  return (
+    <div ref={setRootEl} style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '30rem', 'margin-block-start': '1rem', 'padding-block-start': '1rem', 'border-block-start': '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', 'flex-wrap': 'wrap', 'align-items': 'center' }}>
+        <button type="button" onClick={() => selection.toggleAll()}>{t.selectAll}</button>
+        <For each={t.subjects}>
+          {key => (
+            <button
+              type="button"
+              disabled={selection.isDisabled(key)}
+              aria-pressed={selection.isSelected(key) ? 'true' : 'false'}
+              onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+            >
+              {selection.isSelected(key) ? '✓ ' : ''}{key}
+            </button>
+          )}
+        </For>
+        <span>{t.selected(selection.selectedCount())}</span>
+      </div>
+      <div ref={setRovingEl} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={setTrapEl} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive() ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked() ? t.lockOff : t.lockOn}</button>
+        <button ref={setLongPressEl} type="button">{longPress.pressing() ? t.holding : t.hold}</button>
+        <button ref={setDragEl} type="button" style={{ translate: translate() }}>{t.dragCard}</button>
+      </div>
+      <div ref={setSwipeEl} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging() ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen() ? t.noticeHide : t.noticeShow}</button>
+        {presence.present() && (
+          <div ref={setPresenceEl} data-state={presence.state()} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state() === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport().width, viewport().height)}</span>
       <output aria-live="polite">{lastEvent()}</output>
     </div>
   )
@@ -1144,7 +1166,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
-      <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
+      <Match when={props.kind === 'hooks'}><HooksDemo /><InteractionHooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
       <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>

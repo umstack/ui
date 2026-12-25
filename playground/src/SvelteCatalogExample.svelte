@@ -33,24 +33,14 @@
     useCopy,
     useDebouncedValue,
     useDisclosure,
-    useDrag,
     useElementSize,
-    useFocusTrap,
     useHotkey,
     useInteractOutside,
-    useLongPress,
     useMediaQuery,
-    usePageDrop,
-    usePasteImage,
-    usePresence,
     useReducedMotion,
-    useRovingFocus,
-    useRowSelection,
-    useScrollLock,
-    useSwipe,
-    useVisualViewport,
   } from '@umstack/svelte/hooks'
   import SvelteChatMessageExample from './SvelteChatMessageExample.svelte'
+  import SvelteInteractionHooksExample from './SvelteInteractionHooksExample.svelte'
   import {
     accentSwatches,
     calendarRange,
@@ -183,45 +173,6 @@
   const isWide = useMediaQuery('(min-width: 48rem)')
   const reducedMotion = useReducedMotion()
 
-  const hookRowKeys = ['Algebra', 'Biology', 'Chemistry']
-  let hookTrapActive = $state(false)
-  let hookScrollLocked = $state(false)
-  let hookNoticeOpen = $state(false)
-  const hookSelection = useRowSelection({ keys: hookRowKeys, disabledKeys: ['Biology'] })
-  const hookRoving = useRovingFocus()
-  const hookTrap = useFocusTrap(undefined, () => ({
-    active: kind === 'hooks' && hookTrapActive,
-    onEscape: () => { hookTrapActive = false },
-  }))
-  useScrollLock(() => kind === 'hooks' && hookScrollLocked)
-  const hookViewport = useVisualViewport()
-  const hookLongPress = useLongPress(undefined, () => ({
-    delay: 400,
-    disabled: kind !== 'hooks',
-    onLongPress: () => { hookStatus = 'Svelte long press fired' },
-  }))
-  const hookSwipe = useSwipe(undefined, () => ({
-    axis: 'horizontal',
-    disabled: kind !== 'hooks',
-    onSwipe: (d) => { hookStatus = `Svelte swiped ${d.direction}` },
-  }))
-  const hookDrag = useDrag(undefined, () => ({
-    keyboardStep: 12,
-    disabled: kind !== 'hooks',
-    label: 'Svelte card',
-  }))
-  const hookPageDrop = usePageDrop(() => ({
-    accept: 'image/*,.pdf',
-    disabled: kind !== 'hooks',
-    onDrop: (files) => { hookStatus = `Svelte dropped ${files.length} file(s)` },
-  }))
-  usePasteImage(() => ({
-    disabled: kind !== 'hooks',
-    onPaste: (files) => { hookStatus = `Svelte pasted ${files.length} image(s)` },
-  }))
-  const hookPresence = usePresence(() => hookNoticeOpen)
-  const hookPresencePresent = hookPresence.present
-  const hookPresenceState = hookPresence.state
 
   function selectSection(name: string) {
     return (event: MouseEvent) => {
@@ -882,43 +833,7 @@
     <div style="font-size:0.875rem">
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
-    <div style="display:grid;gap:0.5rem;border-top:1px solid var(--um-default-200,#e4e4e7);padding-top:0.75rem">
-      <div style="display:flex;gap:0.375rem;flex-wrap:wrap">
-        <button type="button" onclick={() => hookSelection.toggleAll()}>Select all ({$hookSelection.selectAllState})</button>
-        {#each hookRowKeys as key (key)}
-          <button
-            type="button"
-            disabled={hookSelection.isDisabled(key)}
-            aria-pressed={$hookSelection.selectedSet.has(key)}
-            onclick={(event) => hookSelection.toggle(key, { shiftKey: event.shiftKey })}
-          >{$hookSelection.selectedSet.has(key) ? '✓ ' : ''}{key}</button>
-        {/each}
-      </div>
-      <div role="toolbar" aria-label="Svelte roving toolbar" {@attach hookRoving.attach} style="display:flex;gap:0.375rem">
-        <button type="button">Bold</button>
-        <button type="button" disabled>Italic</button>
-        <button type="button">Code</button>
-      </div>
-      <div {@attach hookTrap.attach} style={`${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap`}>
-        <button type="button" onclick={() => { hookTrapActive = !hookTrapActive }}>{hookTrapActive ? 'Release trap (Esc)' : 'Trap focus'}</button>
-        <button type="button" onclick={() => { hookScrollLocked = !hookScrollLocked }}>{hookScrollLocked ? 'Unlock scroll' : 'Lock scroll'}</button>
-        <button type="button" {@attach hookLongPress.attach}>{$hookLongPress ? 'Holding…' : 'Hold 400ms'}</button>
-        <button type="button" {@attach hookDrag.attach} style={`translate:${$hookDrag.delta.x}px ${$hookDrag.delta.y}px;touch-action:none`}>
-          Drag ({$hookDrag.delta.x},{$hookDrag.delta.y})
-        </button>
-      </div>
-      <div {@attach hookSwipe.attach} style={`${frameStyle};touch-action:pan-y`}>
-        Swipe horizontally (last: {$hookSwipe.direction ?? 'none'}) · Viewport: {Math.round($hookViewport.width)}×{Math.round($hookViewport.height)} · Drop: {$hookPageDrop ? 'yes' : 'no'}
-      </div>
-      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
-        <button type="button" onclick={() => { hookNoticeOpen = !hookNoticeOpen }}>Toggle presence ({$hookPresenceState})</button>
-        {#if $hookPresencePresent}
-          <div {@attach hookPresence.attach} data-state={$hookPresenceState} style={tileStyle}>
-            Presence notice ({$hookPresenceState})
-          </div>
-        {/if}
-      </div>
-    </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+  <SvelteInteractionHooksExample />
 {/if}

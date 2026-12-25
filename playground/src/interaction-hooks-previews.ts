@@ -1,6 +1,7 @@
 import {
   PresenceController,
   RowSelection,
+  isScrollLocked,
   lockScroll,
   observeDrag,
   observeLongPress,
@@ -9,476 +10,333 @@ import {
   observeRovingFocus,
   observeSwipe,
   observeVisualViewport,
+  selectUploadFiles,
   trapFocus,
 } from '@umstack/core'
-import { getLocale } from './i18n'
+import { interactionHooksCopy, type InteractionHooksCopy } from './interaction-hooks-copy'
 import { section, showcase } from './showcase'
 
-const COPY = {
-  en: {
-    rowTitle: 'Multi-row selection with Shift ranges (RowSelection)',
-    rowSelectAll: 'Select all',
-    rowFilter: 'Toggle filter',
-    rowClear: 'Clear',
-    rowHint: 'Click a row, then Shift+click another row to select or deselect a range. Row 3 is disabled.',
-    rovingTitle: 'Roving focus toolbar & RTL (observeRovingFocus)',
-    rovingHint: 'Tab enters once; use Arrow keys, Home, and End to move focus while skipping disabled buttons.',
-    rovingRtl: 'Toggle RTL',
-    trapTitle: 'Non-modal focus trap (trapFocus)',
-    trapToggle: 'Activate focus trap',
-    trapRelease: 'Release trap (Esc)',
-    trapHint: 'Tab wraps inside this panel and Escape returns focus to the toggle button.',
-    lockTitle: 'Scroll lock without layout jump (lockScroll)',
-    lockBtn: 'Lock page scroll',
-    lockUnlock: 'Unlock page scroll',
-    lockSecond: 'Stack second lock',
-    lockReleaseSecond: 'Release second lock',
-    viewportTitle: 'Visual viewport & mobile keyboard (observeVisualViewport)',
-    longPressTitle: 'Long press with move cancel & keyboard (observeLongPress)',
-    longPressBtn: 'Hold 500 ms (pointer or Space/Enter)',
-    swipeTitle: 'Swipe direction without breaking scroll (observeSwipe)',
-    swipeHint: 'Swipe left or right inside the card. Vertical scrolling stays native.',
-    dragTitle: 'Accessible mouse, touch & keyboard drag (observeDrag)',
-    dragBtn: 'Drag card (pointer or Space/Enter + arrows)',
-    dragReset: 'Reset offset',
-    dropTitle: 'Page file drop & clipboard image paste (observePageDrop, observePasteImage)',
-    dropHint: 'Drag image or PDF files anywhere onto this page, or paste an image from the clipboard (Ctrl/Cmd+V).',
-    dropOverlay: 'Drop image or PDF files anywhere to upload',
-    presenceTitle: 'Closing animation presence (PresenceController)',
-    presenceToggle: 'Toggle animated notice',
-    presenceNotice: 'Notice stays mounted until its closing animation ends (instant under reduced motion).',
-  },
-  uk: {
-    rowTitle: 'Вибір багатьох рядків із діапазонами Shift (RowSelection)',
-    rowSelectAll: 'Вибрати всі',
-    rowFilter: 'Перемкнути фільтр',
-    rowClear: 'Очистити',
-    rowHint: 'Натисніть рядок, а потім Shift+клік на інший для діапазону. Рядок 3 вимкнено.',
-    rovingTitle: 'Переміщення фокусу стрілками та RTL (observeRovingFocus)',
-    rovingHint: 'Одна зупинка Tab на групу; стрілки, Home і End пропускають вимкнені кнопки.',
-    rovingRtl: 'Перемкнути RTL',
-    trapTitle: 'Утримання фокусу в немодальній ділянці (trapFocus)',
-    trapToggle: 'Увімкнути пастку фокусу',
-    trapRelease: 'Звільнити фокус (Esc)',
-    trapHint: 'Tab замикається всередині панелі, а Escape повертає фокус на кнопку.',
-    lockTitle: 'Блокування прокручування без стрибка (lockScroll)',
-    lockBtn: 'Заблокувати прокручування',
-    lockUnlock: 'Розблокувати прокручування',
-    lockSecond: 'Додати друге блокування',
-    lockReleaseSecond: 'Зняти друге блокування',
-    viewportTitle: 'Видима область і мобільна клавіатура (observeVisualViewport)',
-    longPressTitle: 'Довге натискання зі скасуванням рухом і клавіатурою (observeLongPress)',
-    longPressBtn: 'Утримуйте 500 мс (вказівник або Space/Enter)',
-    swipeTitle: 'Напрямок свайпу без ламання прокручування (observeSwipe)',
-    swipeHint: 'Проведіть ліворуч або праворуч по картці. Вертикальне прокручування залишається нативним.',
-    dragTitle: 'Перетягування мишею, дотиком і клавіатурою (observeDrag)',
-    dragBtn: 'Перетягніть картку (вказівник або Space/Enter + стрілки)',
-    dragReset: 'Скинути зсув',
-    dropTitle: 'Перетягування файлів на сторінку та вставка фото (observePageDrop, observePasteImage)',
-    dropHint: 'Перетягніть зображення або PDF на сторінку чи вставте картинку з буфера (Ctrl/Cmd+V).',
-    dropOverlay: 'Відпустіть зображення або PDF-файли для завантаження',
-    presenceTitle: 'Утримання елемента до кінця анімації закриття (PresenceController)',
-    presenceToggle: 'Перемкнути анімоване повідомлення',
-    presenceNotice: 'Елемент залишається в DOM до завершення анімації закриття (миттєво при reduced motion).',
-  },
-} as const
+type RowId = keyof InteractionHooksCopy['rows']['items']
 
-interface DemoRow {
-  id: string
-  title: string
-  disabled?: boolean
-}
-
-const ALL_ROWS: DemoRow[] = [
-  { id: 'syllabus', title: 'Algebra syllabus' },
-  { id: 'lab-1', title: 'Lab 1: Vectors' },
-  { id: 'archived', title: 'Archived midterm (disabled)', disabled: true },
-  { id: 'lab-2', title: 'Lab 2: Matrices' },
-  { id: 'exam', title: 'Final exam rubric' },
+const ROWS: { id: RowId; lab?: boolean; disabled?: boolean }[] = [
+  { id: 'syllabus' },
+  { id: 'lab-1', lab: true },
+  { id: 'archived', disabled: true },
+  { id: 'lab-2', lab: true },
+  { id: 'exam' },
 ]
+const ACCEPTED_FILES = 'image/*,.pdf'
+
+const column = (content: string) =>
+  `<div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">${content}</div>`
+const hint = (text: string) => `<p style="margin:0;font-size:0.875rem;color:var(--um-default-600,#52525b)">${text}</p>`
+const row = (content: string) => `<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">${content}</div>`
+const button = (id: string, text: string, variant = 'bordered', extra = '') =>
+  `<button id="${id}" type="button" class="btn" data-variant="${variant}" data-size="sm" ${extra}>${text}</button>`
+const status = (id: string, text: string, live = true) =>
+  `<output id="${id}" ${live ? 'aria-live="polite"' : 'aria-live="off"'} style="font-size:0.875rem">${text}</output>`
+const panelStyle = 'border:1px solid var(--um-default-300,#d4d4d8);border-radius:10px;background:var(--um-content1,#ffffff)'
 
 export function interactionHooksPreview(c: HTMLElement): () => void {
-  const t = COPY[getLocale() === 'uk' ? 'uk' : 'en']
-  const cleanups: (() => void)[] = []
+  const t = interactionHooksCopy()
+  const events = new AbortController()
+  const { signal } = events
+  const cleanups: (() => void)[] = [() => events.abort()]
+  const get = <T extends HTMLElement>(id: string) => c.querySelector<T>(`#${id}`)!
+  const onClick = (id: string, listener: () => void) => get(id).addEventListener('click', listener, { signal })
 
   c.innerHTML = showcase(
-    section(t.rowTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <p style="margin:0;font-size:0.875rem;color:var(--um-default-600,#52525b)">${t.rowHint}</p>
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
-          <label style="display:inline-flex;align-items:center;gap:0.375rem;min-block-size:2rem;cursor:pointer">
-            <input id="ih-row-all" type="checkbox" />
-            <span>${t.rowSelectAll}</span>
-          </label>
-          <button id="ih-row-filter" type="button" class="btn" data-variant="bordered" data-size="sm">${t.rowFilter}</button>
-          <button id="ih-row-clear" type="button" class="btn" data-variant="flat" data-size="sm">${t.rowClear}</button>
+    section(t.rows.title, column(`
+      ${hint(t.rows.hint)}
+      ${row(`
+        <label style="display:inline-flex;align-items:center;gap:0.375rem;min-block-size:2rem;cursor:pointer">
+          <input id="ih-row-all" type="checkbox" />
+          <span>${t.selectAll}</span>
+        </label>
+        ${button('ih-row-filter', t.rows.hideLabs)}
+        ${button('ih-row-clear', t.rows.clear, 'flat')}
+      `)}
+      <div id="ih-row-list" role="group" aria-label="${t.rows.label}" style="display:flex;flex-direction:column;gap:0.25rem"></div>
+      ${status('ih-row-status', '')}
+    `)),
+    section(t.roving.title, column(`
+      ${hint(t.roving.hint)}
+      ${row(`
+        <div id="ih-roving-group" role="toolbar" aria-label="${t.toolbar}" style="display:flex;gap:0.375rem;flex-wrap:wrap;padding:0.5rem;${panelStyle}">
+          <button type="button" class="btn" data-variant="flat" data-size="sm">${t.bold}</button>
+          <button type="button" class="btn" data-variant="flat" data-size="sm" disabled>${t.italic}</button>
+          <button type="button" class="btn" data-variant="flat" data-size="sm">${t.underline}</button>
+          <button type="button" class="btn" data-variant="flat" data-size="sm">${t.code}</button>
         </div>
-        <div id="ih-row-list" role="group" aria-label="Course rows" style="display:flex;flex-direction:column;gap:0.25rem"></div>
-        <output id="ih-row-status" aria-live="polite" style="font-size:0.875rem">Selected: 0</output>
+        ${button('ih-roving-rtl', t.roving.direction)}
+      `)}
+      ${status('ih-roving-status', t.roving.status(t.bold, 'ltr'), false)}
+    `)),
+    section(t.trap.title, column(`
+      ${hint(t.trap.hint)}
+      <div>${button('ih-trap-toggle', t.trap.open, 'solid', 'data-color="primary"')}</div>
+      <div id="ih-trap-area" role="group" aria-label="${t.trap.filter}" style="padding:0.875rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;${panelStyle}">
+        <input id="ih-trap-input" type="text" placeholder="${t.trap.filter}" aria-label="${t.trap.filter}" style="min-block-size:2rem;padding-inline:0.5rem;border:1px solid var(--um-default-300,#d4d4d8);border-radius:8px;background:transparent;color:inherit" />
+        ${button('ih-trap-save', t.trap.apply, 'flat')}
+        ${button('ih-trap-release', t.trap.release)}
       </div>
-    `),
-    section(t.rovingTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <p style="margin:0;font-size:0.875rem;color:var(--um-default-600,#52525b)">${t.rovingHint}</p>
-        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
-          <div id="ih-roving-group" role="toolbar" aria-label="Formatting" style="display:flex;gap:0.375rem;flex-wrap:wrap;padding:0.5rem;border:1px solid var(--um-default-300,#d4d4d8);border-radius:10px;background:var(--um-content1,#ffffff)">
-            <button type="button" class="btn" data-variant="flat" data-size="sm">Bold</button>
-            <button type="button" class="btn" data-variant="flat" data-size="sm" disabled>Italic</button>
-            <button type="button" class="btn" data-variant="flat" data-size="sm">Underline</button>
-            <button type="button" class="btn" data-variant="flat" data-size="sm">Code</button>
-          </div>
-          <button id="ih-roving-rtl" type="button" class="btn" data-variant="bordered" data-size="sm">${t.rovingRtl}</button>
-        </div>
-        <output id="ih-roving-status" style="font-size:0.875rem">Active: Bold (dir=ltr)</output>
+      ${status('ih-trap-status', t.trap.inactive)}
+    `)),
+    section(t.lock.title, column(`
+      ${row(button('ih-lock-a', t.lockOn, 'solid', 'data-color="primary"') + button('ih-lock-b', t.lock.second))}
+      ${status('ih-lock-status', t.lock.status(0))}
+    `)),
+    section(t.visualViewport.title, column(`
+      <div style="padding:0.75rem;font-size:0.875rem;${panelStyle}">${status('ih-viewport-status', t.visualViewport.measuring, false)}</div>
+    `)),
+    section(t.press.title, column(`
+      ${hint(t.press.hint)}
+      <div>${button('ih-longpress-btn', t.press.button, 'flat', 'data-color="warning"')}</div>
+      ${status('ih-longpress-status', t.press.status(0))}
+    `)),
+    section(t.swipeCard.title, column(`
+      <div id="ih-swipe-card" style="padding:1.25rem;border-radius:12px;border:1px dashed var(--um-primary,#006fee);background:var(--um-content1,#ffffff);user-select:none">
+        ${t.swipeCard.hint}
       </div>
-    `),
-    section(t.trapTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <p style="margin:0;font-size:0.875rem;color:var(--um-default-600,#52525b)">${t.trapHint}</p>
-        <div>
-          <button id="ih-trap-toggle" type="button" class="btn" data-variant="solid" data-color="primary" data-size="sm">${t.trapToggle}</button>
-        </div>
-        <div id="ih-trap-area" style="padding:0.875rem;border-radius:10px;border:1px dashed var(--um-default-300,#d4d4d8);background:var(--um-content1,#ffffff);display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
-          <input id="ih-trap-input" type="text" placeholder="Filter notes…" aria-label="Filter notes" style="min-block-size:2rem;padding-inline:0.5rem;border:1px solid var(--um-default-300,#d4d4d8);border-radius:8px;background:transparent;color:inherit" />
-          <button id="ih-trap-save" type="button" class="btn" data-variant="flat" data-size="sm">Apply</button>
-          <button id="ih-trap-release" type="button" class="btn" data-variant="bordered" data-size="sm">${t.trapRelease}</button>
-        </div>
-        <output id="ih-trap-status" aria-live="polite" style="font-size:0.875rem">Trap inactive</output>
+      ${status('ih-swipe-status', t.swipeCard.none)}
+    `)),
+    section(t.drag.title, column(`
+      ${hint(t.drag.hint)}
+      ${row(button('ih-drag-card', t.drag.button) + button('ih-drag-reset', t.drag.reset, 'flat'))}
+      ${status('ih-drag-status', t.drag.status({ x: 0, y: 0 }), false)}
+    `)),
+    section(t.files.title, column(`
+      ${hint(t.files.hint)}
+      <div>
+        ${button('ih-file-choose', t.files.choose)}
+        <input id="ih-file-input" type="file" multiple accept="${ACCEPTED_FILES}" hidden />
       </div>
-    `),
-    section(t.lockTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-          <button id="ih-lock-a" type="button" class="btn" data-variant="solid" data-color="primary" data-size="sm">${t.lockBtn}</button>
-          <button id="ih-lock-b" type="button" class="btn" data-variant="bordered" data-size="sm">${t.lockSecond}</button>
-        </div>
-        <output id="ih-lock-status" aria-live="polite" style="font-size:0.875rem">Active locks: 0</output>
-      </div>
-    `),
-    section(t.viewportTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.5rem">
-        <div style="padding:0.75rem;border-radius:10px;border:1px solid var(--um-default-300,#d4d4d8);background:var(--um-content1,#ffffff);font-size:0.875rem">
-          <output id="ih-viewport-status">Measuring viewport…</output>
-        </div>
-      </div>
-    `),
-    section(t.longPressTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <div>
-          <button id="ih-longpress-btn" type="button" class="btn" data-variant="flat" data-color="warning" data-size="sm">${t.longPressBtn}</button>
-        </div>
-        <output id="ih-longpress-status" aria-live="polite" style="font-size:0.875rem">Long presses: 0</output>
-      </div>
-    `),
-    section(t.swipeTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <div id="ih-swipe-card" style="padding:1.25rem;border-radius:12px;border:1px dashed var(--um-primary,#006fee);background:var(--um-content1,#ffffff);user-select:none;touch-action:pan-y">
-          ${t.swipeHint}
-        </div>
-        <output id="ih-swipe-status" aria-live="polite" style="font-size:0.875rem">Last swipe: none</output>
-      </div>
-    `),
-    section(t.dragTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap">
-          <button id="ih-drag-card" type="button" class="btn" data-variant="bordered" data-size="md" style="touch-action:none">${t.dragBtn}</button>
-          <button id="ih-drag-reset" type="button" class="btn" data-variant="flat" data-size="sm">${t.dragReset}</button>
-        </div>
-        <output id="ih-drag-status" aria-live="polite" style="font-size:0.875rem">Offset: 0, 0 px</output>
-      </div>
-    `),
-    section(t.dropTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <p style="margin:0;font-size:0.875rem;color:var(--um-default-600,#52525b)">${t.dropHint}</p>
-        <output id="ih-drop-status" aria-live="polite" style="font-size:0.875rem">No files dropped or images pasted yet.</output>
-        <div id="ih-paste-preview" style="display:flex;gap:0.5rem;flex-wrap:wrap"></div>
-      </div>
-    `),
-    section(t.presenceTitle, `
-      <div style="inline-size:100%;max-inline-size:32rem;display:flex;flex-direction:column;gap:0.625rem">
-        <div>
-          <button id="ih-presence-toggle" type="button" class="btn" data-variant="solid" data-color="primary" data-size="sm">${t.presenceToggle}</button>
-        </div>
-        <div id="ih-presence-slot" style="min-block-size:3.5rem"></div>
-        <output id="ih-presence-status" aria-live="polite" style="font-size:0.875rem">Presence: closed (unmounted)</output>
-      </div>
-    `),
+      ${status('ih-drop-status', t.files.empty)}
+      <div id="ih-paste-preview" style="display:flex;gap:0.5rem;flex-wrap:wrap"></div>
+    `)),
+    section(t.presence.title, column(`
+      <div>${button('ih-presence-toggle', t.noticeShow, 'solid', 'data-color="primary"')}</div>
+      <div id="ih-presence-slot" style="min-block-size:3.5rem"></div>
+      ${status('ih-presence-status', t.presence.states.closed)}
+    `)),
+    section('Remix', column('<div id="ih-remix"></div>')),
   )
 
-  // 1. RowSelection (625)
-  const rowAll = c.querySelector<HTMLInputElement>('#ih-row-all')!
-  const rowFilterBtn = c.querySelector<HTMLButtonElement>('#ih-row-filter')!
-  const rowClearBtn = c.querySelector<HTMLButtonElement>('#ih-row-clear')!
-  const rowList = c.querySelector<HTMLElement>('#ih-row-list')!
-  const rowStatus = c.querySelector<HTMLOutputElement>('#ih-row-status')!
-  let filtered = false
-  const visibleRows = () => (filtered ? ALL_ROWS.filter(r => r.id !== 'lab-1') : ALL_ROWS)
-  const rowSelection = new RowSelection<string>({
-    keys: ALL_ROWS.map(r => r.id),
-    disabledKeys: ALL_ROWS.filter(r => r.disabled).map(r => r.id),
+  // Row selection. The row buttons stay in place, so a click or Space keeps keyboard focus.
+  const rowAll = get<HTMLInputElement>('ih-row-all')
+  const rowFilter = get('ih-row-filter')
+  let labsHidden = false
+  const visibleRows = () => ROWS.filter(({ lab }) => !(lab && labsHidden))
+  const rowOptions = () => ({
+    keys: visibleRows().map(({ id }) => id),
+    disabledKeys: ROWS.filter(({ disabled }) => disabled).map(({ id }) => id),
+  })
+  const rowSelection = new RowSelection<RowId>(rowOptions())
+  const rowButtons = ROWS.map(({ id, disabled }) => {
+    const element = document.createElement('button')
+    element.type = 'button'
+    element.disabled = Boolean(disabled)
+    element.style.cssText = 'min-block-size:2.25rem;padding-inline:0.75rem;border-radius:8px;border:1px solid;color:inherit;text-align:start'
+    element.addEventListener('click', event => rowSelection.toggle(id, { shiftKey: event.shiftKey }), { signal })
+    get('ih-row-list').append(element)
+    return { id, element }
   })
   const renderRows = () => {
-    const rows = visibleRows()
-    rowSelection.sync({
-      keys: rows.map(r => r.id),
-      disabledKeys: rows.filter(r => r.disabled).map(r => r.id),
-    })
-    const snap = rowSelection.snapshot
-    rowAll.checked = snap.isAllSelected
-    rowAll.indeterminate = snap.isIndeterminate
-    rowList.replaceChildren(...rows.map(row => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.disabled = Boolean(row.disabled)
-      const selected = snap.selectedSet.has(row.id)
-      btn.setAttribute('aria-pressed', String(selected))
-      btn.style.cssText = `display:flex;justify-content:space-between;align-items:center;min-block-size:2.25rem;padding-inline:0.75rem;border-radius:8px;border:1px solid ${selected ? 'var(--um-primary,#006fee)' : 'var(--um-default-300,#d4d4d8)'};background:${selected ? 'color-mix(in srgb, var(--um-primary,#006fee) 12%, transparent)' : 'var(--um-content1,#ffffff)'};color:inherit;text-align:start;cursor:${row.disabled ? 'not-allowed' : 'pointer'}`
-      btn.textContent = `${selected ? '✓ ' : ''}${row.title}`
-      btn.addEventListener('click', event => {
-        rowSelection.toggle(row.id, { shiftKey: event.shiftKey })
-        renderRows()
-      })
-      return btn
-    }))
-    rowStatus.textContent = `Selected (${snap.selectAllState}): ${snap.selectedKeys.join(', ') || 'none'}`
+    const { selectedKeys, selectedSet, isAllSelected, isIndeterminate } = rowSelection.snapshot
+    const visible = visibleRows()
+    rowAll.checked = isAllSelected
+    rowAll.indeterminate = isIndeterminate
+    rowFilter.textContent = labsHidden ? t.rows.showLabs : t.rows.hideLabs
+    for (const { id, element } of rowButtons) {
+      const selected = selectedSet.has(id)
+      element.hidden = !visible.some(item => item.id === id)
+      element.setAttribute('aria-pressed', String(selected))
+      element.textContent = `${selected ? '✓ ' : ''}${t.rows.items[id]}`
+      element.style.borderColor = selected ? 'var(--um-primary,#006fee)' : 'var(--um-default-300,#d4d4d8)'
+      element.style.background = selected ? 'color-mix(in srgb, var(--um-primary,#006fee) 12%, transparent)' : 'var(--um-content1,#ffffff)'
+      element.style.cursor = element.disabled ? 'not-allowed' : 'pointer'
+      element.style.opacity = element.disabled ? '0.6' : ''
+    }
+    get('ih-row-status').textContent = t.rows.status(
+      selectedKeys.length,
+      visible.filter(({ disabled }) => !disabled).length,
+      selectedKeys.map(id => t.rows.items[id]).join(', '),
+    )
   }
-  const onRowAllChange = () => { rowSelection.toggleAll(); renderRows() }
-  const onRowFilter = () => { filtered = !filtered; renderRows() }
-  const onRowClear = () => { rowSelection.clear(); renderRows() }
-  rowAll.addEventListener('change', onRowAllChange)
-  rowFilterBtn.addEventListener('click', onRowFilter)
-  rowClearBtn.addEventListener('click', onRowClear)
-  cleanups.push(() => {
-    rowAll.removeEventListener('change', onRowAllChange)
-    rowFilterBtn.removeEventListener('click', onRowFilter)
-    rowClearBtn.removeEventListener('click', onRowClear)
+  cleanups.push(rowSelection.subscribe(renderRows))
+  rowAll.addEventListener('change', () => rowSelection.toggleAll(), { signal })
+  onClick('ih-row-clear', () => rowSelection.clear())
+  onClick('ih-row-filter', () => {
+    labsHidden = !labsHidden
+    rowSelection.sync(rowOptions())
+    renderRows()
   })
   renderRows()
 
-  // 2. observeRovingFocus (626)
-  const rovingGroup = c.querySelector<HTMLElement>('#ih-roving-group')!
-  const rovingRtlBtn = c.querySelector<HTMLButtonElement>('#ih-roving-rtl')!
-  const rovingStatus = c.querySelector<HTMLOutputElement>('#ih-roving-status')!
-  let rovingRtl = false
+  // Roving focus
+  const rovingGroup = get('ih-roving-group')
+  let tabStop: string = t.bold
+  const renderRoving = () => { get('ih-roving-status').textContent = t.roving.status(tabStop, rovingGroup.dir || 'ltr') }
   cleanups.push(observeRovingFocus(rovingGroup, {
-    orientation: 'both',
-    onActiveChange: el => {
-      rovingStatus.textContent = `Active: ${el.textContent} (dir=${rovingRtl ? 'rtl' : 'ltr'})`
+    orientation: 'horizontal',
+    onActiveChange: item => {
+      tabStop = item.textContent ?? ''
+      renderRoving()
     },
   }))
-  const onRovingRtl = () => {
-    rovingRtl = !rovingRtl
-    rovingGroup.dir = rovingRtl ? 'rtl' : 'ltr'
-    rovingStatus.textContent = `Direction: ${rovingRtl ? 'rtl' : 'ltr'}`
-  }
-  rovingRtlBtn.addEventListener('click', onRovingRtl)
-  cleanups.push(() => rovingRtlBtn.removeEventListener('click', onRovingRtl))
+  onClick('ih-roving-rtl', () => {
+    rovingGroup.dir = rovingGroup.dir === 'rtl' ? 'ltr' : 'rtl'
+    renderRoving()
+  })
 
-  // 3. trapFocus (627)
-  const trapToggle = c.querySelector<HTMLButtonElement>('#ih-trap-toggle')!
-  const trapArea = c.querySelector<HTMLElement>('#ih-trap-area')!
-  const trapReleaseBtn = c.querySelector<HTMLButtonElement>('#ih-trap-release')!
-  const trapStatus = c.querySelector<HTMLOutputElement>('#ih-trap-status')!
+  // Focus trap
+  const trapArea = get('ih-trap-area')
   let releaseTrap: (() => void) | undefined
-  const setTrap = (active: boolean) => {
+  const leaveTrap = () => {
     releaseTrap?.()
     releaseTrap = undefined
-    if (active) {
-      releaseTrap = trapFocus(trapArea, { onEscape: () => setTrap(false) })
-      trapArea.style.borderColor = 'var(--um-primary, #006fee)'
-      trapStatus.textContent = 'Trap active — press Tab or Escape'
-    } else {
-      trapArea.style.borderColor = 'var(--um-default-300, #d4d4d8)'
-      trapStatus.textContent = 'Trap inactive (focus restored)'
-    }
+    trapArea.style.borderColor = 'var(--um-default-300,#d4d4d8)'
+    get('ih-trap-status').textContent = t.trap.inactive
   }
-  const onTrapToggle = () => setTrap(!releaseTrap)
-  const onTrapRelease = () => setTrap(false)
-  trapToggle.addEventListener('click', onTrapToggle)
-  trapReleaseBtn.addEventListener('click', onTrapRelease)
-  cleanups.push(() => {
-    trapToggle.removeEventListener('click', onTrapToggle)
-    trapReleaseBtn.removeEventListener('click', onTrapRelease)
-    releaseTrap?.()
+  onClick('ih-trap-toggle', () => {
+    if (releaseTrap) return leaveTrap()
+    releaseTrap = trapFocus(trapArea, { onEscape: leaveTrap })
+    trapArea.style.borderColor = 'var(--um-primary,#006fee)'
+    get('ih-trap-status').textContent = t.trap.active
   })
+  onClick('ih-trap-save', leaveTrap)
+  onClick('ih-trap-release', leaveTrap)
+  cleanups.push(() => releaseTrap?.())
 
-  // 4. lockScroll (631)
-  const lockBtnA = c.querySelector<HTMLButtonElement>('#ih-lock-a')!
-  const lockBtnB = c.querySelector<HTMLButtonElement>('#ih-lock-b')!
-  const lockStatus = c.querySelector<HTMLOutputElement>('#ih-lock-status')!
-  let unlockA: (() => void) | undefined
-  let unlockB: (() => void) | undefined
-  const renderLock = () => {
-    const count = Number(Boolean(unlockA)) + Number(Boolean(unlockB))
-    lockBtnA.textContent = unlockA ? t.lockUnlock : t.lockBtn
-    lockBtnB.textContent = unlockB ? t.lockReleaseSecond : t.lockSecond
-    lockStatus.textContent = `Active locks: ${count} (${count > 0 ? 'locked' : 'unlocked'})`
+  // Scroll lock: two independent owners
+  const locks = [
+    { id: 'ih-lock-a', on: t.lockOn, off: t.lockOff, unlock: undefined as (() => void) | undefined },
+    { id: 'ih-lock-b', on: t.lock.second, off: t.lock.releaseSecond, unlock: undefined as (() => void) | undefined },
+  ]
+  for (const lock of locks) {
+    onClick(lock.id, () => {
+      lock.unlock?.()
+      lock.unlock = lock.unlock ? undefined : lockScroll()
+      get(lock.id).textContent = lock.unlock ? lock.off : lock.on
+      get('ih-lock-status').textContent = t.lock.status(isScrollLocked() ? locks.filter(({ unlock }) => unlock).length : 0)
+    })
+    cleanups.push(() => lock.unlock?.())
   }
-  const onLockA = () => {
-    if (unlockA) { unlockA(); unlockA = undefined } else { unlockA = lockScroll() }
-    renderLock()
-  }
-  const onLockB = () => {
-    if (unlockB) { unlockB(); unlockB = undefined } else { unlockB = lockScroll() }
-    renderLock()
-  }
-  lockBtnA.addEventListener('click', onLockA)
-  lockBtnB.addEventListener('click', onLockB)
-  cleanups.push(() => {
-    lockBtnA.removeEventListener('click', onLockA)
-    lockBtnB.removeEventListener('click', onLockB)
-    unlockA?.()
-    unlockB?.()
-  })
 
-  // 5. observeVisualViewport (632)
-  const viewportStatus = c.querySelector<HTMLOutputElement>('#ih-viewport-status')!
-  cleanups.push(observeVisualViewport(vp => {
-    viewportStatus.textContent = `${Math.round(vp.width)} × ${Math.round(vp.height)} px · scale ${vp.scale.toFixed(2)} · keyboard ${vp.keyboardOpen ? `open (${vp.keyboardInset}px)` : 'closed'}`
+  // Visual viewport
+  cleanups.push(observeVisualViewport(({ width, height, scale, keyboardOpen, keyboardInset }) => {
+    get('ih-viewport-status').textContent = t.visualViewport.status(width, height, scale, keyboardOpen ? keyboardInset : 0)
   }))
 
-  // 6. observeLongPress (633)
-  const lpBtn = c.querySelector<HTMLButtonElement>('#ih-longpress-btn')!
-  const lpStatus = c.querySelector<HTMLOutputElement>('#ih-longpress-status')!
-  let lpCount = 0
-  cleanups.push(observeLongPress(lpBtn, {
-    delay: 500,
-    onPressingChange: pressing => {
-      lpBtn.style.outline = pressing ? '2px solid var(--um-warning, #f5a524)' : ''
-    },
-    onLongPress: detail => {
-      lpCount++
-      lpStatus.textContent = `Long presses: ${lpCount} (via ${detail.source})`
-    },
-    onCancel: detail => {
-      lpStatus.textContent = `Cancelled (${detail.reason}) — total: ${lpCount}`
-    },
+  // Long press
+  const pressButton = get('ih-longpress-btn')
+  let presses = 0
+  cleanups.push(observeLongPress(pressButton, {
+    onPressingChange: pressing => { pressButton.style.outline = pressing ? '2px solid var(--um-warning,#f5a524)' : '' },
+    onLongPress: () => { get('ih-longpress-status').textContent = t.press.status(++presses) },
+    onCancel: () => { get('ih-longpress-status').textContent = t.press.cancelled(presses) },
   }))
 
-  // 7. observeSwipe (634)
-  const swipeCard = c.querySelector<HTMLElement>('#ih-swipe-card')!
-  const swipeStatus = c.querySelector<HTMLOutputElement>('#ih-swipe-status')!
-  cleanups.push(observeSwipe(swipeCard, {
+  // Swipe
+  cleanups.push(observeSwipe(get('ih-swipe-card'), {
     axis: 'horizontal',
     threshold: 40,
-    onSwipe: detail => {
-      swipeStatus.textContent = `Last swipe: ${detail.direction} (${Math.round(detail.distance)} px)`
+    onSwipe: ({ direction, distance }) => {
+      get('ih-swipe-status').textContent = t.swipeCard.status(t.directions[direction], distance)
     },
   }))
 
-  // 8. observeDrag (635)
-  const dragCard = c.querySelector<HTMLButtonElement>('#ih-drag-card')!
-  const dragResetBtn = c.querySelector<HTMLButtonElement>('#ih-drag-reset')!
-  const dragStatus = c.querySelector<HTMLOutputElement>('#ih-drag-status')!
-  let committed = { x: 0, y: 0 }
-  const paintDrag = (x: number, y: number, label = '') => {
+  // Drag
+  const dragCard = get('ih-drag-card')
+  let place = { x: 0, y: 0 }
+  const paintCard = (x: number, y: number) => {
     dragCard.style.translate = `${x}px ${y}px`
-    dragStatus.textContent = `Offset: ${Math.round(x)}, ${Math.round(y)} px${label ? ` (${label})` : ''}`
+    get('ih-drag-status').textContent = t.drag.status({ x, y })
   }
   cleanups.push(observeDrag(dragCard, {
-    label: 'Demo card',
-    keyboardStep: 16,
-    onMove: state => paintDrag(committed.x + state.delta.x, committed.y + state.delta.y, state.mode ?? ''),
-    onEnd: state => {
-      committed = { x: committed.x + state.delta.x, y: committed.y + state.delta.y }
-      paintDrag(committed.x, committed.y, 'dropped')
-    },
-    onCancel: () => paintDrag(committed.x, committed.y, 'cancelled'),
+    label: t.drag.button,
+    labels: t.dragLabels,
+    onMove: ({ delta }) => paintCard(place.x + delta.x, place.y + delta.y),
+    onEnd: ({ delta }) => { place = { x: place.x + delta.x, y: place.y + delta.y } },
+    onCancel: () => paintCard(place.x, place.y),
   }))
-  const onDragReset = () => {
-    committed = { x: 0, y: 0 }
-    paintDrag(0, 0)
-  }
-  dragResetBtn.addEventListener('click', onDragReset)
-  cleanups.push(() => dragResetBtn.removeEventListener('click', onDragReset))
+  onClick('ih-drag-reset', () => {
+    place = { x: 0, y: 0 }
+    paintCard(0, 0)
+  })
 
-  // 9 & 10. observePageDrop (636) & observePasteImage (637)
-  const dropStatus = c.querySelector<HTMLOutputElement>('#ih-drop-status')!
-  const pastePreview = c.querySelector<HTMLElement>('#ih-paste-preview')!
+  // Files: dropped, pasted, or chosen with the button for people who do not drag
+  const fileInput = get<HTMLInputElement>('ih-file-input')
   const objectUrls: string[] = []
-  const dropOverlay = document.createElement('div')
-  dropOverlay.hidden = true
-  dropOverlay.setAttribute('role', 'status')
-  dropOverlay.setAttribute('aria-live', 'polite')
-  dropOverlay.style.cssText = 'position:fixed;inset:1rem;z-index:9999;display:flex;align-items:center;justify-content:center;border-radius:16px;border:2px dashed var(--um-primary,#006fee);background:color-mix(in srgb, var(--um-background,#ffffff) 88%, transparent);font-weight:600;pointer-events:none'
-  dropOverlay.textContent = t.dropOverlay
-  document.body.append(dropOverlay)
-
-  const showFiles = (source: string, files: File[]) => {
-    dropStatus.textContent = `${source}: ${files.map(f => f.name || f.type).join(', ')}`
+  const overlay = document.createElement('div')
+  overlay.hidden = true
+  overlay.style.cssText = 'position:fixed;inset:1rem;z-index:9999;display:grid;place-items:center;border-radius:16px;border:2px dashed var(--um-primary,#006fee);background:color-mix(in srgb, var(--um-background,#ffffff) 88%, transparent);font-weight:600;pointer-events:none'
+  overlay.textContent = t.files.overlay
+  document.body.append(overlay)
+  const showFiles = (message: string, files: File[]) => {
+    get('ih-drop-status').textContent = message
     for (const file of files) {
       if (!file.type.startsWith('image/')) continue
-      const url = URL.createObjectURL(file)
-      objectUrls.push(url)
-      const img = document.createElement('img')
-      img.src = url
-      img.alt = file.name || 'Pasted image'
-      img.style.cssText = 'inline-size:4.5rem;block-size:4.5rem;object-fit:cover;border-radius:8px;border:1px solid var(--um-default-300,#d4d4d8)'
-      pastePreview.append(img)
+      const image = document.createElement('img')
+      image.src = URL.createObjectURL(file)
+      objectUrls.push(image.src)
+      image.alt = file.name || t.files.image
+      image.style.cssText = 'inline-size:4.5rem;block-size:4.5rem;object-fit:cover;border-radius:8px;border:1px solid var(--um-default-300,#d4d4d8)'
+      get('ih-paste-preview').append(image)
     }
   }
+  const onReject = (rejected: { file: File }[]) => {
+    get('ih-drop-status').textContent = t.files.rejected(rejected.map(({ file }) => file.name || file.type).join(', '))
+  }
   cleanups.push(observePageDrop({
-    accept: 'image/*,.pdf',
-    onDraggingChange: dragging => {
-      dropOverlay.hidden = !dragging
-    },
-    onDrop: files => showFiles('Dropped', files),
-    onReject: rejected => {
-      dropStatus.textContent = `Rejected: ${rejected.map(r => `${r.file.name} (${r.reason})`).join(', ')}`
-    },
+    accept: ACCEPTED_FILES,
+    onDraggingChange: dragging => { overlay.hidden = !dragging },
+    onDrop: files => showFiles(t.filesDropped(files), files),
+    onReject,
   }))
-  cleanups.push(observePasteImage({
-    onPaste: files => showFiles('Pasted image', files),
-    onReject: rejected => {
-      dropStatus.textContent = `Rejected paste: ${rejected.map(r => r.reason).join(', ')}`
-    },
-  }))
+  cleanups.push(observePasteImage({ onPaste: files => showFiles(t.filesPasted(files), files), onReject }))
+  onClick('ih-file-choose', () => fileInput.click())
+  fileInput.addEventListener('change', () => {
+    const { files, rejected } = selectUploadFiles([], [...fileInput.files ?? []], { accept: ACCEPTED_FILES, multiple: true })
+    fileInput.value = ''
+    if (files.length) showFiles(t.filesDropped(files), files)
+    if (rejected.length) onReject(rejected)
+  }, { signal })
   cleanups.push(() => {
-    dropOverlay.remove()
+    overlay.remove()
     for (const url of objectUrls) URL.revokeObjectURL(url)
   })
 
-  // 11. PresenceController (649)
-  const presenceBtn = c.querySelector<HTMLButtonElement>('#ih-presence-toggle')!
-  const presenceSlot = c.querySelector<HTMLElement>('#ih-presence-slot')!
-  const presenceStatus = c.querySelector<HTMLOutputElement>('#ih-presence-status')!
-  let presenceOpen = false
-  let noticeEl: HTMLDivElement | null = null
+  // Presence
+  const notice = document.createElement('div')
+  notice.textContent = t.presence.notice
+  let noticeOpen = false
   const presence = new PresenceController({
-    open: false,
-    onChange: snap => {
-      presenceStatus.textContent = `Presence: ${snap.state} (${snap.present ? 'mounted' : 'unmounted'})`
-      if (snap.present && !noticeEl) {
-        noticeEl = document.createElement('div')
-        noticeEl.style.cssText = 'padding:0.75rem 1rem;border-radius:10px;border:1px solid var(--um-primary,#006fee);background:var(--um-content1,#ffffff);font-size:0.875rem'
-        noticeEl.textContent = t.presenceNotice
-        presenceSlot.replaceChildren(noticeEl)
-        presence.setElement(noticeEl)
-      }
-      if (noticeEl) {
-        noticeEl.dataset.state = snap.state
-        noticeEl.style.animation = snap.state === 'closing'
-          ? 'var(--um-animation-appearance-out, um-appearance-out 180ms ease-in both)'
-          : 'var(--um-animation-appearance-in, um-appearance-in 200ms ease-out both)'
-      }
-      if (!snap.present && noticeEl) {
-        noticeEl.remove()
-        noticeEl = null
-        presence.setElement(null)
-      }
+    open: noticeOpen,
+    onChange: ({ present, state }) => {
+      get('ih-presence-status').textContent = t.presence.states[state]
+      notice.dataset.state = state
+      notice.style.cssText = `padding:0.75rem 1rem;font-size:0.875rem;${panelStyle};animation:${state === 'closing' ? 'um-appearance-out 180ms ease-in both' : 'var(--um-animation-appearance-in)'}`
+      if (present) get('ih-presence-slot').append(notice)
+      else notice.remove()
     },
   })
-  const onPresenceToggle = () => {
-    presenceOpen = !presenceOpen
-    presence.setOpen(presenceOpen)
-  }
-  presenceBtn.addEventListener('click', onPresenceToggle)
-  cleanups.push(() => {
-    presenceBtn.removeEventListener('click', onPresenceToggle)
-    presence.dispose()
+  presence.setElement(notice)
+  onClick('ih-presence-toggle', () => {
+    noticeOpen = !noticeOpen
+    get('ih-presence-toggle').textContent = noticeOpen ? t.noticeHide : t.noticeShow
+    presence.setOpen(noticeOpen)
+  })
+  cleanups.push(() => presence.dispose())
+
+  // Remix
+  let disposed = false
+  void import('./remix-interaction-hooks').then(({ mountRemixInteractionHooks }) => {
+    if (!disposed) cleanups.push(mountRemixInteractionHooks(get('ih-remix')))
   })
 
   return () => {
+    disposed = true
     for (const cleanup of cleanups) cleanup()
   }
 }
