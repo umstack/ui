@@ -121,6 +121,13 @@ export function monthPickerContract(
       expect(submitted()).toBe('2026-06')
     })
 
+    it('moves focus from the hidden validation input to the grid, and marks the month the owner calls current', async () => {
+      await start({ name: 'billingMonth', locale: 'en-US', required: true, today: '2024-02-29' })
+      expect(cell('2024-02').getAttribute('aria-current')).toBe('date')
+      host.querySelector<HTMLInputElement>('.month-picker-proxy')!.focus()
+      expect((document.activeElement as HTMLElement).dataset.month).toBe('2024-02')
+    })
+
     it.runIf(controlled)('respects controlled value until owner updates it', async () => {
       const onValueChange = vi.fn()
       const props = { name: 'billingMonth', locale: 'en-US', value: '2026-03', onValueChange }

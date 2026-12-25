@@ -94,6 +94,7 @@ export class UmMonthPicker {
   readonly unavailableMonths = input<readonly string[] | undefined>(undefined)
   readonly isMonthUnavailable = input<((value: string) => boolean) | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
+  readonly today = input<string | undefined>(undefined)
   readonly clearable = input<boolean | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -131,6 +132,7 @@ export class UmMonthPicker {
       unavailableMonths: this.unavailableMonths(),
       isMonthUnavailable: this.isMonthUnavailable(),
       locale: this.locale(),
+      today: this.today(),
       clearable: this.clearable(),
       required: this.required(),
       disabled: this.disabled(),

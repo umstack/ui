@@ -3,7 +3,7 @@ import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
 import { calendarDate, compareIsoWeeks, currentDate, dateLocale, dateToIsoWeek, isoWeekDates, isoWeekdayIndex, isoWeekStart, parseIsoWeek } from './date.js'
 import { isRtl } from './direction.js'
-import { connectFieldLifecycle } from './field-lifecycle.js'
+import { connectFieldLifecycle, redirectProxyFocus } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the week picker adds. Replace them to translate the control. */
@@ -37,7 +37,13 @@ export interface WeekPickerOptions {
   max?: string
   unavailableWeeks?: readonly string[]
   isWeekUnavailable?: (week: string) => boolean
+  /** Today as `YYYY-MM-DD`. Pass the same date on the server and the client when the picker opens without a value. */
+  today?: string
   locale?: string
+  /**
+   * First column of the grid. Monday by default for every locale, because ISO weeks start on Monday and then a row
+   * is exactly one week. With another day a week covers parts of two rows.
+   */
   firstDayOfWeek?: DayOfWeek
   fixedWeeks?: boolean
   clearable?: boolean
@@ -137,13 +143,16 @@ interface WeekFormatters {
   fullDate: DateFormatter
 }
 
-/** ISO 8601 week picker with locale-ordered calendar rows shared by every adapter. */
+/** ISO 8601 week picker shared by every adapter. */
 export class WeekPickerState {
   noValidate = false
+  /** Set on connect. Before that today is not marked, because the date on the server may be another one. */
+  connected = false
   private readonly id: string
   private options: WeekPickerOptions
   private internalValue: string
   private lastValue: string
+  private requested: string | undefined
   private focusDate: CalendarDate
   private viewMonth: CalendarDate
   private unavailable = new Set<string>()
@@ -157,7 +166,7 @@ export class WeekPickerState {
     this.internalValue = this.normalizeWeek(options.defaultValue)
     this.lastValue = this.rawValue
     const initial = this.parseFocus(options.focusedValue ?? options.defaultFocusedValue ?? this.rawValue)
-      ?? currentDate(options.locale, 'gregory')
+      ?? calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale, 'gregory')
     this.focusDate = this.clampDate(initial)
     this.viewMonth = startOfMonth(this.focusDate)
     this.sync(options)
@@ -167,6 +176,7 @@ export class WeekPickerState {
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
   private get labels(): WeekPickerLabels { return { ...defaultLabels, ...this.options.labels } }
   get locale() { return dateLocale(this.options.locale) }
+  private get firstDay(): DayOfWeek { return this.options.firstDayOfWeek ?? 'mon' }
   get value() { return this.rawValue }
   get focusedValue() { return this.focusDate.toString() }
 
@@ -176,12 +186,13 @@ export class WeekPickerState {
     const controlledFocus = this.parseFocus(options.focusedValue)
     if (controlledFocus) {
       this.focusDate = this.clampDate(controlledFocus)
-    } else if (this.rawValue !== this.lastValue) {
+    } else if (this.rawValue !== this.lastValue && this.rawValue !== this.requested) {
       const start = this.parseFocus(this.rawValue)
       if (start) this.focusDate = this.clampDate(start)
     } else {
       this.focusDate = this.clampDate(this.focusDate)
     }
+    if (this.rawValue !== this.lastValue) this.requested = undefined
     this.lastValue = this.rawValue
     this.ensureVisible()
   }
@@ -215,14 +226,15 @@ export class WeekPickerState {
   selectWeek(weekValue: string, anchorDate?: string): string | undefined {
     const parsed = parseIsoWeek(weekValue)
     if (!parsed || this.locked || this.isOutOfRange(parsed.value) || this.isUnavailable(parsed.value)) return
-    const focusTarget = (anchorDate ? calendarDate(anchorDate, 'en-US', 'gregory') : undefined)
-      ?? isoWeekStart(parsed.isoYear, parsed.week)!
-    this.focusDate = focusTarget
+    const days = isoWeekDates(parsed.isoYear, parsed.week)
+    // A week can start in the previous month. Stay on a day of the month in view, so the grid does not jump.
+    this.focusDate = days.find(day => day.toString() === anchorDate)
+      ?? days.find(day => isSameMonth(day, this.viewMonth)) ?? days[3]!
     this.touched = true
     if (this.options.value === undefined) {
       this.internalValue = parsed.value
       this.lastValue = parsed.value
-    }
+    } else this.requested = parsed.value
     this.ensureVisible()
     this.status = fill(this.labels.selected, { summary: this.weekSummary(parsed.value) })
     return parsed.value
@@ -246,8 +258,8 @@ export class WeekPickerState {
     else if (key === 'ArrowRight') date = date.add({ days: rtl ? -1 : 1 })
     else if (key === 'ArrowUp') date = date.subtract({ days: 7 })
     else if (key === 'ArrowDown') date = date.add({ days: 7 })
-    else if (key === 'Home') date = startOfWeek(date, this.locale, this.options.firstDayOfWeek)
-    else if (key === 'End') date = endOfWeek(date, this.locale, this.options.firstDayOfWeek)
+    else if (key === 'Home') date = startOfWeek(date, this.locale, this.firstDay)
+    else if (key === 'End') date = endOfWeek(date, this.locale, this.firstDay)
     else if (key === 'PageUp') date = date.subtract(shift ? { years: 1 } : { months: 1 })
     else if (key === 'PageDown') date = date.add(shift ? { years: 1 } : { months: 1 })
     else return false
@@ -285,11 +297,12 @@ export class WeekPickerState {
     const locale = this.locale
     const labels = this.labels
     const fmt = this.formatters()
-    const todayIso = currentDate(locale, 'gregory').toString()
+    const today = calendarDate(this.options.today, 'en-US', 'gregory') ?? (this.connected ? currentDate(locale, 'gregory') : undefined)
+    const todayIso = today?.toString()
     const focusedIso = this.focusDate.toString()
     const month = this.viewMonth
-    const first = startOfWeek(month, locale, this.options.firstDayOfWeek)
-    const count = this.options.fixedWeeks ? 6 : getWeeksInMonth(month, locale, this.options.firstDayOfWeek)
+    const first = startOfWeek(month, locale, this.firstDay)
+    const count = this.options.fixedWeeks ? 6 : getWeeksInMonth(month, locale, this.firstDay)
     const weekdays = Array.from({ length: 7 }, (_, index) => {
       const utc = first.add({ days: index }).toDate('UTC')
       return { short: fmt.weekdayShort.format(utc), long: fmt.weekdayLong.format(utc) }
@@ -297,7 +310,7 @@ export class WeekPickerState {
 
     const rows: WeekPickerRow[] = Array.from({ length: count }, (_, rowIndex) => {
       const rawDays = Array.from({ length: 7 }, (_, col) => first.add({ days: rowIndex * 7 + col }))
-      // A locale week starting on Sunday or Saturday shares its row with the ISO week of its Thursday.
+      // A row that does not start on Monday is numbered by its Thursday, like the ISO week it shares most days with.
       const thursday = rawDays.find(day => isoWeekdayIndex(day) === 3) ?? rawDays[3]!
       const rowIso = dateToIsoWeek(thursday)!
       const rowDisabled = !!this.options.disabled || this.isOutOfRange(rowIso.value)
@@ -542,6 +555,8 @@ export function connectWeekPicker(root: HTMLElement, state: WeekPickerState, bin
     }
   }, { signal })
 
+  redirectProxyFocus(root, '.week-picker-proxy', signal, () => root.querySelector<HTMLElement>('[data-week-date][tabindex="0"]'))
+
   connectFieldLifecycle(root, signal, {
     leave: () => {
       state.showValidation()
@@ -550,7 +565,6 @@ export function connectWeekPicker(root: HTMLElement, state: WeekPickerState, bin
     invalid: () => {
       state.showValidation()
       update()
-      focusActive()
     },
     reset: () => {
       state.reset()
@@ -562,6 +576,11 @@ export function connectWeekPicker(root: HTMLElement, state: WeekPickerState, bin
       update()
     },
   })
+
+  if (!state.connected) {
+    state.connected = true
+    binding.render()
+  }
 
   return () => events.abort()
 }

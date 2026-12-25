@@ -24,7 +24,7 @@ function parseJsonStrings(raw: string | null): string[] | undefined {
 export class UmMonthPicker extends HTMLElement {
   static observedAttributes = [
     ...accessibilityAttributes, 'value', 'default-value', 'focused-value', 'default-focused-value',
-    'min', 'max', 'unavailable-months', 'locale', 'clearable', 'name', 'label', 'description',
+    'min', 'max', 'unavailable-months', 'locale', 'today', 'clearable', 'name', 'label', 'description',
     'error-message', 'required', 'disabled', 'readonly', 'color', 'validation-behavior',
   ]
   private static _counter = 0
@@ -116,6 +116,7 @@ export class UmMonthPicker extends HTMLElement {
       unavailableMonths: parseJsonStrings(this.getAttribute('unavailable-months')),
       isMonthUnavailable: this._predicate,
       locale: attr('locale'),
+      today: attr('today'),
       clearable: this.hasAttribute('clearable'),
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),

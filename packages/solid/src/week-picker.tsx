@@ -27,6 +27,7 @@ const fieldOptions = (props: WeekPickerProps): WeekPickerOptions => ({
   unavailableWeeks: props.unavailableWeeks,
   isWeekUnavailable: props.isWeekUnavailable,
   locale: props.locale,
+  today: props.today,
   firstDayOfWeek: props.firstDayOfWeek,
   fixedWeeks: props.fixedWeeks,
   clearable: props.clearable,
@@ -47,7 +48,7 @@ export function WeekPicker(props: WeekPickerProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'focusedValue', 'defaultFocusedValue', 'min', 'max', 'unavailableWeeks', 'isWeekUnavailable',
-    'locale', 'firstDayOfWeek', 'fixedWeeks', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'locale', 'today', 'firstDayOfWeek', 'fixedWeeks', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'onFocusChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-week-picker`
@@ -62,11 +63,17 @@ export function WeekPicker(props: WeekPickerProps) {
   })
 
   createEffect(view, current => { if (root) syncWeekPicker(root, current) })
-  onSettled(() => connectWeekPicker(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    onFocusChange: date => props.onFocusChange?.(date),
-    render: () => { setVersion(v => v + 1); flush() },
-  }))
+  onSettled(() => {
+    // Connecting renders once itself, and Solid does not allow a flush inside this callback.
+    let connected = false
+    const disconnect = connectWeekPicker(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      onFocusChange: date => props.onFocusChange?.(date),
+      render: () => { setVersion(v => v + 1); if (connected) flush() },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -92,44 +99,45 @@ export function WeekPicker(props: WeekPickerProps) {
         <thead>
           <tr>
             <th scope="col" class="week-picker-week-col">{view().weekHeader}</th>
-            <For each={view().weekdays}>{wd => <th scope="col" abbr={wd.long}>{wd.short}</th>}</For>
+            <For each={view().weekdays} keyed={false}>{wd => <th scope="col" abbr={wd().long}>{wd().short}</th>}</For>
           </tr>
         </thead>
         <tbody>
-          <For each={view().rows}>{row => (
+          <For each={view().rows} keyed={false}>{row => (
             <tr>
               <th scope="row" class="week-picker-week-col">
                 <button
                   type="button"
                   class="week-picker-week-btn"
-                  data-week-row={row.week}
-                  aria-label={row.weekLabel}
-                  disabled={row.disabled}
-                  aria-disabled={row.disabled || row.unavailable ? 'true' : undefined}
-                  data-selected={row.selected ? 'true' : undefined}
-                  data-unavailable={row.unavailable ? 'true' : undefined}
+                  data-week-row={row().week}
+                  tabindex={-1}
+                  aria-label={row().weekLabel}
+                  disabled={row().disabled}
+                  aria-disabled={row().disabled || row().unavailable ? 'true' : undefined}
+                  data-selected={row().selected ? 'true' : undefined}
+                  data-unavailable={row().unavailable ? 'true' : undefined}
                 >
-                  {row.weekText}
+                  {row().weekText}
                 </button>
               </th>
-              <For each={row.days}>{day => (
-                <td aria-selected={day.selected ? 'true' : 'false'}>
+              <For each={row().days} keyed={false}>{day => (
+                <td aria-selected={day().selected ? 'true' : 'false'}>
                   <button
                     type="button"
                     class="week-picker-day"
-                    data-week-date={day.date}
-                    data-week={day.week}
-                    tabindex={day.focused && !day.disabled ? 0 : -1}
-                    disabled={day.disabled}
-                    aria-disabled={day.disabled || day.unavailable ? 'true' : undefined}
-                    aria-label={day.label}
-                    aria-current={day.today ? 'date' : undefined}
-                    data-selected={day.selected ? 'true' : undefined}
-                    data-today={day.today ? 'true' : undefined}
-                    data-outside={day.outside ? 'true' : undefined}
-                    data-unavailable={day.unavailable ? 'true' : undefined}
+                    data-week-date={day().date}
+                    data-week={day().week}
+                    tabindex={day().focused && !day().disabled ? 0 : -1}
+                    disabled={day().disabled}
+                    aria-disabled={day().disabled || day().unavailable ? 'true' : undefined}
+                    aria-label={day().label}
+                    aria-current={day().today ? 'date' : undefined}
+                    data-selected={day().selected ? 'true' : undefined}
+                    data-today={day().today ? 'true' : undefined}
+                    data-outside={day().outside ? 'true' : undefined}
+                    data-unavailable={day().unavailable ? 'true' : undefined}
                   >
-                    {day.text}
+                    {day().text}
                   </button>
                 </td>
               )}</For>

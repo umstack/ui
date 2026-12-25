@@ -61,6 +61,7 @@ let nextWeekPickerId = 0
                   type="button"
                   class="week-picker-week-btn"
                   [attr.data-week-row]="row.week"
+                  tabindex="-1"
                   [attr.aria-label]="row.weekLabel"
                   [disabled]="row.disabled"
                   [attr.aria-disabled]="row.disabled || row.unavailable ? 'true' : null"
@@ -119,6 +120,7 @@ export class UmWeekPicker {
   readonly unavailableWeeks = input<readonly string[] | undefined>(undefined)
   readonly isWeekUnavailable = input<((week: string) => boolean) | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
+  readonly today = input<string | undefined>(undefined)
   readonly firstDayOfWeek = input<DayOfWeek | undefined>(undefined)
   readonly fixedWeeks = input<boolean | undefined>(undefined)
   readonly clearable = input<boolean | undefined>(undefined)
@@ -158,6 +160,7 @@ export class UmWeekPicker {
       unavailableWeeks: this.unavailableWeeks(),
       isWeekUnavailable: this.isWeekUnavailable(),
       locale: this.locale(),
+      today: this.today(),
       firstDayOfWeek: this.firstDayOfWeek(),
       fixedWeeks: this.fixedWeeks(),
       clearable: this.clearable(),

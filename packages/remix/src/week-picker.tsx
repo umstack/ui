@@ -79,6 +79,7 @@ export function WeekPicker(handle: Handle<WeekPickerProps>) {
                     type="button"
                     class="week-picker-week-btn"
                     data-week-row={row.week}
+                    tabindex={-1}
                     aria-label={row.weekLabel}
                     disabled={row.disabled}
                     aria-disabled={row.disabled || row.unavailable ? 'true' : undefined}

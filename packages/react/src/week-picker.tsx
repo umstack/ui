@@ -86,6 +86,7 @@ export function WeekPicker({
                   type="button"
                   className="week-picker-week-btn"
                   data-week-row={row.week}
+                  tabIndex={-1}
                   aria-label={row.weekLabel}
                   disabled={row.disabled}
                   aria-disabled={row.disabled || row.unavailable || undefined}

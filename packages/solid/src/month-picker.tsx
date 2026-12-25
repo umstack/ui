@@ -27,6 +27,7 @@ const fieldOptions = (props: MonthPickerProps): MonthPickerOptions => ({
   unavailableMonths: props.unavailableMonths,
   isMonthUnavailable: props.isMonthUnavailable,
   locale: props.locale,
+  today: props.today,
   clearable: props.clearable,
   required: props.required,
   disabled: props.disabled,
@@ -45,7 +46,7 @@ export function MonthPicker(props: MonthPickerProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'focusedValue', 'defaultFocusedValue', 'min', 'max', 'unavailableMonths', 'isMonthUnavailable',
-    'locale', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'locale', 'today', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'onFocusChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-month-picker`
@@ -60,11 +61,17 @@ export function MonthPicker(props: MonthPickerProps) {
   })
 
   createEffect(view, current => { if (root) syncMonthPicker(root, current) })
-  onSettled(() => connectMonthPicker(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    onFocusChange: value => props.onFocusChange?.(value),
-    render: () => { setVersion(v => v + 1); flush() },
-  }))
+  onSettled(() => {
+    // Connecting renders once itself, and Solid does not allow a flush inside this callback.
+    let connected = false
+    const disconnect = connectMonthPicker(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      onFocusChange: value => props.onFocusChange?.(value),
+      render: () => { setVersion(v => v + 1); if (connected) flush() },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -88,24 +95,24 @@ export function MonthPicker(props: MonthPickerProps) {
       </div>
       <table class="month-picker-grid" role="grid" aria-label={view().gridLabel} aria-readonly={props.readOnly ? 'true' : undefined}>
         <tbody>
-          <For each={view().rows}>{row => (
+          <For each={view().rows} keyed={false}>{row => (
             <tr>
-              <For each={row}>{cell => (
-                <td aria-selected={cell.selected ? 'true' : 'false'}>
+              <For each={row()} keyed={false}>{cell => (
+                <td aria-selected={cell().selected ? 'true' : 'false'}>
                   <button
                     type="button"
                     class="month-picker-cell"
-                    data-month={cell.value}
-                    tabindex={cell.focused && !cell.disabled ? 0 : -1}
-                    disabled={cell.disabled}
-                    aria-disabled={cell.disabled || cell.unavailable ? 'true' : undefined}
-                    aria-label={cell.label}
-                    aria-current={cell.current ? 'date' : undefined}
-                    data-selected={cell.selected ? 'true' : undefined}
-                    data-current={cell.current ? 'true' : undefined}
-                    data-unavailable={cell.unavailable ? 'true' : undefined}
+                    data-month={cell().value}
+                    tabindex={cell().focused && !cell().disabled ? 0 : -1}
+                    disabled={cell().disabled}
+                    aria-disabled={cell().disabled || cell().unavailable ? 'true' : undefined}
+                    aria-label={cell().label}
+                    aria-current={cell().current ? 'date' : undefined}
+                    data-selected={cell().selected ? 'true' : undefined}
+                    data-current={cell().current ? 'true' : undefined}
+                    data-unavailable={cell().unavailable ? 'true' : undefined}
                   >
-                    {cell.text}
+                    {cell().text}
                   </button>
                 </td>
               )}</For>

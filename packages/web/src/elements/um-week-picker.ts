@@ -31,7 +31,7 @@ interface WeekRowDom {
 export class UmWeekPicker extends HTMLElement {
   static observedAttributes = [
     ...accessibilityAttributes, 'value', 'default-value', 'focused-value', 'default-focused-value',
-    'min', 'max', 'unavailable-weeks', 'locale', 'first-day-of-week', 'fixed-weeks', 'clearable',
+    'min', 'max', 'unavailable-weeks', 'locale', 'today', 'first-day-of-week', 'fixed-weeks', 'clearable',
     'name', 'label', 'description', 'error-message', 'required', 'disabled', 'readonly', 'color', 'validation-behavior',
   ]
   private static _counter = 0
@@ -127,6 +127,7 @@ export class UmWeekPicker extends HTMLElement {
       unavailableWeeks: parseJsonStrings(this.getAttribute('unavailable-weeks')),
       isWeekUnavailable: this._predicate,
       locale: attr('locale'),
+      today: attr('today'),
       firstDayOfWeek: attr('first-day-of-week') as DayOfWeek | undefined,
       fixedWeeks: this.hasAttribute('fixed-weeks'),
       clearable: this.hasAttribute('clearable'),
@@ -191,6 +192,7 @@ export class UmWeekPicker extends HTMLElement {
       weekTh.className = 'week-picker-week-col'
       const weekButton = el('button', 'week-picker-week-btn')
       weekButton.type = 'button'
+      weekButton.tabIndex = -1
       weekTh.append(weekButton)
       tr.append(weekTh)
       const days: { td: HTMLTableCellElement; button: HTMLButtonElement }[] = []

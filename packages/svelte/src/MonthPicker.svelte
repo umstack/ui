@@ -15,6 +15,7 @@
     unavailableMonths,
     isMonthUnavailable,
     locale,
+    today,
     clearable,
     required,
     disabled,
@@ -40,7 +41,7 @@
   function fieldOptions(): MonthPickerOptions {
     return {
       value, defaultValue, focusedValue, defaultFocusedValue, min, max, unavailableMonths, isMonthUnavailable,
-      locale, clearable, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels,
+      locale, today, clearable, required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }

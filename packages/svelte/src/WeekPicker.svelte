@@ -15,6 +15,7 @@
     unavailableWeeks,
     isWeekUnavailable,
     locale,
+    today,
     firstDayOfWeek,
     fixedWeeks,
     clearable,
@@ -42,7 +43,7 @@
   function fieldOptions(): WeekPickerOptions {
     return {
       value, defaultValue, focusedValue, defaultFocusedValue, min, max, unavailableWeeks, isWeekUnavailable,
-      locale, firstDayOfWeek, fixedWeeks, clearable, required, disabled, readOnly, label, description, errorMessage,
+      locale, today, firstDayOfWeek, fixedWeeks, clearable, required, disabled, readOnly, label, description, errorMessage,
       validationBehavior, labels,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
@@ -102,6 +103,7 @@
               type="button"
               class="week-picker-week-btn"
               data-week-row={row.week}
+              tabindex={-1}
               aria-label={row.weekLabel}
               disabled={row.disabled}
               aria-disabled={row.disabled || row.unavailable || undefined}

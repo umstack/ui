@@ -1,8 +1,8 @@
 import { CalendarDate, DateFormatter } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
-import { addYearMonths, compareYearMonth, currentDate, dateLocale, formatYearMonth, parseYearMonth } from './date.js'
+import { addYearMonths, calendarDate, compareYearMonth, currentDate, dateLocale, formatYearMonth, parseYearMonth } from './date.js'
 import { isRtl } from './direction.js'
-import { connectFieldLifecycle } from './field-lifecycle.js'
+import { connectFieldLifecycle, redirectProxyFocus } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the month picker adds. Replace them to translate the control. */
@@ -34,6 +34,8 @@ export interface MonthPickerOptions {
   max?: string
   unavailableMonths?: readonly string[]
   isMonthUnavailable?: (value: string) => boolean
+  /** Today as `YYYY-MM-DD`. Pass the same date on the server and the client when the picker opens without a value. */
+  today?: string
   locale?: string
   clearable?: boolean
   required?: boolean
@@ -118,6 +120,8 @@ interface MonthFormatters {
 /** Month-and-year grid state, keyboard navigation, and form validation shared by every adapter. */
 export class MonthPickerState {
   noValidate = false
+  /** Set on connect. Before that the current month is not marked, because the date on the server may be another one. */
+  connected = false
   private readonly id: string
   private options: MonthPickerOptions
   private internalValue: string
@@ -134,7 +138,7 @@ export class MonthPickerState {
     this.options = options
     this.internalValue = this.normalize(options.defaultValue)
     this.lastValue = this.rawValue
-    const today = currentDate(options.locale, 'gregory')
+    const today = calendarDate(options.today, 'en-US', 'gregory') ?? currentDate(options.locale, 'gregory')
     const todayYm = formatYearMonth(today.year, today.month)
     const initialFocus = this.normalize(options.focusedValue ?? options.defaultFocusedValue ?? this.rawValue) || todayYm
     this.focused = this.clamp(initialFocus)
@@ -277,8 +281,8 @@ export class MonthPickerState {
     const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required, clearable } = this.options
     const labels = this.labels
     const fmt = this.formatters()
-    const today = currentDate(this.locale, 'gregory')
-    const currentYm = formatYearMonth(today.year, today.month)
+    const today = calendarDate(this.options.today, 'en-US', 'gregory') ?? (this.connected ? currentDate(this.locale, 'gregory') : undefined)
+    const currentYm = today && formatYearMonth(today.year, today.month)
     const minYm = this.minYm
     const maxYm = this.maxYm
     const minYear = minYm ? parseYearMonth(minYm)!.year : 1
@@ -485,6 +489,8 @@ export function connectMonthPicker(root: HTMLElement, state: MonthPickerState, b
     }
   }, { signal })
 
+  redirectProxyFocus(root, '.month-picker-proxy', signal, () => root.querySelector<HTMLElement>('[data-month][tabindex="0"]'))
+
   connectFieldLifecycle(root, signal, {
     leave: () => {
       state.showValidation()
@@ -493,7 +499,6 @@ export function connectMonthPicker(root: HTMLElement, state: MonthPickerState, b
     invalid: () => {
       state.showValidation()
       update()
-      focusActive()
     },
     reset: () => {
       state.reset()
@@ -505,6 +510,11 @@ export function connectMonthPicker(root: HTMLElement, state: MonthPickerState, b
       update()
     },
   })
+
+  if (!state.connected) {
+    state.connected = true
+    binding.render()
+  }
 
   return () => events.abort()
 }
