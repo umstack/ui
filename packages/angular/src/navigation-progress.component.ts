@@ -101,11 +101,15 @@ export class UmNavigationProgress {
     })
     afterRenderEffect(() => {
       const opts = this.readOptions()
-      const val = this.snapshot().value
       untracked(() => {
         this.controller?.update(opts)
         if (this.controller) this.snapshot.set(this.controller.snapshot)
-        this.barEl().nativeElement.style.setProperty('--navigation-progress-scale', String((this.controller?.snapshot.value ?? val) / 100))
+      })
+    })
+    afterRenderEffect(() => {
+      const val = this.snapshot().value
+      untracked(() => {
+        this.barEl().nativeElement.style.setProperty('--navigation-progress-scale', String(val / 100))
       })
     })
   }
