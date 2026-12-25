@@ -958,8 +958,8 @@ function ConfirmPopoverDemo() {
         description="Draft changes cannot be recovered."
         confirmLabel="Delete"
         cancelLabel="Keep"
-        onConfirm={() => setStatus('Confirmed deletion')}
-        onCancel={() => setStatus('Cancelled')}
+        onConfirm={() => { setStatus('Confirmed deletion') }}
+        onCancel={() => { setStatus('Cancelled') }}
       >
         <button type="button">Delete draft (Solid)</button>
       </ConfirmPopover>
@@ -1133,7 +1133,7 @@ function PullToRefreshDemo() {
   const [count, setCount] = createSignal(0)
   return (
     <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}>
-      <PullToRefresh showRefreshButton onRefresh={() => setCount(c => c + 1)}>
+      <PullToRefresh showRefreshButton onRefresh={() => { setCount(c => c + 1) }}>
         <div style={tileStyle}>
           Solid feed — refreshed {count()} time(s). Pull down or press Refresh.
         </div>
