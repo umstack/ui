@@ -96,7 +96,7 @@ export function MarkdownEditor(handle: Handle<MarkdownEditorProps>) {
                 class="markdown-editor-textarea"
                 name={props.name}
                 rows={view.rows}
-                defaultValue={view.value}
+                defaultValue={state.initialValue}
                 placeholder={view.placeholder}
                 disabled={view.disabled}
                 readOnly={view.readOnly}

@@ -128,7 +128,43 @@ export function markdownEditorContract(
       expect(document.activeElement).toBe(italic)
     })
 
+    it('shows half-typed Markdown without hanging, and never holds the Tab key', async () => {
+      await start({ name: 'content', label: 'Notes', defaultMode: 'split', defaultValue: '' })
+      for (const text of ['# ', '```c++\nint a;', '**', '[a](', '- [ ] Здати *роботу*']) {
+        textarea().value = text
+        textarea().dispatchEvent(new Event('input', { bubbles: true }))
+        await settle()
+      }
+      const task = preview().querySelector<HTMLInputElement>('li input[type="checkbox"]')!
+      expect(task.checked).toBe(false)
+      const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+      textarea().dispatchEvent(tab)
+      expect(tab.defaultPrevented).toBe(false)
+    })
+
+    it('opens the text again when a hidden required field stops the submit', async () => {
+      await start({ name: 'content', label: 'Notes', required: true, defaultMode: 'preview' })
+      expect(host.querySelector<HTMLElement>('.markdown-editor-write-pane')!.hidden).toBe(true)
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      expect(host.querySelector<HTMLElement>('.markdown-editor-write-pane')!.hidden).toBe(false)
+    })
+
     if (controlled) {
+      it('keeps the caret when the owner accepts an edit later, also with Windows line ends', async () => {
+        let requested = ''
+        const props = { name: 'content', label: 'Notes', onValueChange: (value: string) => { requested = value } }
+        await start({ ...props, value: 'один\r\nдва' })
+        textarea().focus()
+        textarea().value = 'одХин\nдва'
+        textarea().setSelectionRange(3, 3)
+        textarea().dispatchEvent(new Event('input', { bubbles: true }))
+        await app!.update({ ...props, value: requested.replace('\n', '\r\n') })
+        await settle()
+        expect(textarea().value).toBe('одХин\nдва')
+        expect(textarea().selectionStart).toBe(3)
+      })
+
       it('preserves controlled value when owner does not update it', async () => {
         const requested: string[] = []
         await start({ name: 'content', label: 'Controlled', value: 'Locked', onValueChange: v => requested.push(v) })

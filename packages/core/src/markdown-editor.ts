@@ -1,7 +1,11 @@
 import { mergeAriaIds } from './a11y.js'
-import { inlineArrowStep } from './direction.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { isApple } from './hotkey.js'
+import { matchesShortcut, shortcutText } from './shortcut.js'
 import { escapeHtmlAttr, escapeHtmlText, isExternalHttpUrl, sanitizeEditorUrl } from './text-editor-html.js'
+import { editTextarea, normalizeLineEnds, readTyped, writeTextarea } from './textarea.js'
+import type { TypedText } from './textarea.js'
+import { moveToolbarFocus } from './toolbar.js'
 import type { ValidationBehavior } from './types.js'
 
 export type MarkdownEditorMode = 'write' | 'preview' | 'split'
@@ -24,6 +28,9 @@ export interface MarkdownEditorLabels {
   orderedList: string
   quote: string
   code: string
+  /** Inserted by a button when no text is selected. */
+  sampleText: string
+  sampleLinkText: string
   required: string
   modeChanged: (modeLabel: string) => string
 }
@@ -111,15 +118,17 @@ const DEFAULT_LABELS: MarkdownEditorLabels = {
   orderedList: 'Numbered list',
   quote: 'Quote',
   code: 'Code',
+  sampleText: 'text',
+  sampleLinkText: 'link text',
   required: 'Enter Markdown content.',
   modeChanged: modeLabel => `${modeLabel} view.`,
 }
 
 const TOOL_SPECS: readonly { action: MarkdownEditorAction; shortText: string; shortcut: string }[] = [
-  { action: 'bold', shortText: 'B', shortcut: 'Ctrl+B' },
-  { action: 'italic', shortText: 'I', shortcut: 'Ctrl+I' },
+  { action: 'bold', shortText: 'B', shortcut: 'mod+b' },
+  { action: 'italic', shortText: 'I', shortcut: 'mod+i' },
   { action: 'heading', shortText: 'H', shortcut: '' },
-  { action: 'link', shortText: 'Link', shortcut: 'Ctrl+K' },
+  { action: 'link', shortText: 'Link', shortcut: 'mod+k' },
   { action: 'bulletList', shortText: '•', shortcut: '' },
   { action: 'orderedList', shortText: '1.', shortcut: '' },
   { action: 'quote', shortText: '“', shortcut: '' },
@@ -130,40 +139,179 @@ const MODES: readonly MarkdownEditorMode[] = ['write', 'preview', 'split']
 
 /* ── Safe Markdown-to-HTML renderer (zero external deps, escapes all raw HTML) ── */
 
-function renderInlineMarkdown(raw: string): string {
-  // Split out inline code spans first so formatting inside backticks stays literal.
-  const segments: string[] = []
-  let cursor = 0
-  const codePattern = /`([^`\n]+)`/g
-  let match: RegExpExecArray | null
+const MAX_INLINE_DEPTH = 8
+/** Longer labels and addresses are no links. The limit keeps text with many open brackets fast. */
+const MAX_LINK_PART = 1000
+const INLINE_STYLES = [['**', 'strong'], ['__', 'strong'], ['~~', 'del'], ['*', 'em'], ['_', 'em']] as const
+const WORD = /[\p{L}\p{N}]/u
 
-  const formatPlain = (chunk: string): string => {
-    let html = escapeHtmlText(chunk)
-    // Links: [label](url) — strictly validated with sanitizeEditorUrl.
-    html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label: string, url: string) => {
-      const safe = sanitizeEditorUrl(url)
-      if (!safe) return label
-      const rel = isExternalHttpUrl(safe) ? ' rel="noopener noreferrer"' : ''
-      return `<a href="${escapeHtmlAttr(safe)}"${rel}>${label}</a>`
-    })
-    // Bold (**text** or __text__)
-    html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
-    html = html.replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
-    // Italic (*text* or _text_)
-    html = html.replace(/(^|[^\w])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-    html = html.replace(/(^|[^\w])_([^_\n]+)_/g, '$1<em>$2</em>')
-    // Strikethrough (~~text~~)
-    html = html.replace(/~~([^~\n]+)~~/g, '<del>$1</del>')
-    return html
+function readLink(text: string, start: number): { label: string; url: string; end: number } | undefined {
+  let depth = 0
+  const limit = Math.min(text.length, start + MAX_LINK_PART)
+  for (let index = start; index < limit; index++) {
+    const char = text[index]
+    if (char === '\\') index++
+    else if (char === '[') depth++
+    else if (char === ']' && --depth === 0) {
+      if (text[index + 1] !== '(') return
+      let parentheses = 0
+      const from = index + 2
+      for (let end = from; end < Math.min(text.length, from + MAX_LINK_PART); end++) {
+        if (text[end] === '(') parentheses++
+        else if (text[end] === ')' && parentheses-- === 0) {
+          // An optional title follows the address: [label](/page "Title").
+          const url = /^\s*<?([^\s<>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*$/.exec(text.slice(from, end))?.[1]
+          return url === undefined ? undefined : { label: text.slice(start + 1, index), url, end: end + 1 }
+        }
+      }
+      return
+    }
   }
+  return undefined
+}
 
-  while ((match = codePattern.exec(raw)) !== null) {
-    if (match.index > cursor) segments.push(formatPlain(raw.slice(cursor, match.index)))
-    segments.push(`<code>${escapeHtmlText(match[1]!)}</code>`)
-    cursor = match.index + match[0].length
+function renderInlineMarkdown(text: string, depth = 0, insideLink = false): string {
+  let out = ''
+  /** Markers with no closing partner further on, so the rest of the text is not searched again for each of them. */
+  const unmatched = new Set<string>()
+  let index = 0
+  while (index < text.length) {
+    const char = text[index]!
+    if (char === '\\' && /[!-/:-@[-`{-~]/.test(text[index + 1] ?? '')) {
+      out += escapeHtmlText(text[index + 1]!)
+      index += 2
+      continue
+    }
+    if (char === '`') {
+      const fence = /`+/y
+      fence.lastIndex = index
+      const marker = fence.exec(text)![0]
+      const from = index + marker.length
+      let end = unmatched.has(marker) ? -1 : text.indexOf(marker, from)
+      while (end >= 0 && text[end + marker.length] === '`') {
+        while (text[end] === '`') end++
+        end = text.indexOf(marker, end)
+      }
+      if (end < 0) {
+        unmatched.add(marker)
+        out += marker
+        index = from
+      } else {
+        const code = text.slice(from, end)
+        // One space at each end lets code start or end with a backtick.
+        const padded = code.startsWith(' ') && code.endsWith(' ') && code.trim()
+        out += `<code>${escapeHtmlText(padded ? code.slice(1, -1) : code)}</code>`
+        index = end + marker.length
+      }
+      continue
+    }
+    if (char === '[' || (char === '!' && text[index + 1] === '[')) {
+      const link = depth < MAX_INLINE_DEPTH && !insideLink ? readLink(text, char === '!' ? index + 1 : index) : undefined
+      if (link) {
+        const label = renderInlineMarkdown(link.label, depth + 1, true)
+        const url = sanitizeEditorUrl(link.url)
+        const rel = url && isExternalHttpUrl(url) ? ' rel="noopener noreferrer"' : ''
+        // A picture is a link to it, so a preview never loads something by itself.
+        out += url ? `<a href="${escapeHtmlAttr(url)}"${rel}>${label || escapeHtmlText(url)}</a>` : label
+        index = link.end
+        continue
+      }
+    }
+    const style = depth < MAX_INLINE_DEPTH && INLINE_STYLES.find(([marker]) => text.startsWith(marker, index))
+    if (style) {
+      const [marker, tag] = style
+      const from = index + marker.length
+      // Underscores inside a word, as in file_name, are text. This holds for Ukrainian words too.
+      const opens = /\S/.test(text[from] ?? '') && !(char === '_' && WORD.test(text[index - 1] ?? ''))
+      let end = opens && !unmatched.has(marker) ? text.indexOf(marker, from + 1) : -1
+      while (end >= 0) {
+        const doubled = marker.length === 1 && (text[end + 1] === marker || text[end - 1] === marker)
+        if (!doubled && /\S/.test(text[end - 1]!) && !(char === '_' && WORD.test(text[end + marker.length] ?? ''))) break
+        end = text.indexOf(marker, end + 1)
+      }
+      if (end >= 0) {
+        // For ***both***, the longer marker closes last.
+        while (marker.length === 2 && text[end + 2] === char) end++
+        out += `<${tag}>${renderInlineMarkdown(text.slice(from, end), depth + 1, insideLink)}</${tag}>`
+        index = end + marker.length
+        continue
+      }
+      if (opens) unmatched.add(marker)
+      out += marker
+      index = from
+      continue
+    }
+    out += escapeHtmlText(char)
+    index++
   }
-  if (cursor < raw.length) segments.push(formatPlain(raw.slice(cursor)))
-  return segments.join('')
+  return out
+}
+
+const FENCE = /^ {0,3}(`{3,}(?!.*`)|~{3,})\s*(\S*)/
+const RULE = /^ {0,3}(?:-(?:\s*-){2,}|\*(?:\s*\*){2,}|_(?:\s*_){2,})\s*$/
+const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*))?$/
+const QUOTE = /^ {0,3}>\s?/
+const ITEM = /^(\s*)([-*+]|\d{1,9}[.)])(?:\s+(.*))?$/
+
+const startsBlock = (line: string): boolean =>
+  FENCE.test(line) || RULE.test(line) || HEADING.test(line) || QUOTE.test(line) || (ITEM.test(line) && /\S/.test(ITEM.exec(line)![3] ?? ''))
+
+function renderItem(body: string): string {
+  const task = /^\[([ xX])\]\s+(.+)$/s.exec(body)
+  const content = (text: string) => text.split('\n').map(line => renderInlineMarkdown(line)).join('<br>')
+  if (!task) return `<li>${content(body)}`
+  const done = task[1] !== ' '
+  return `<li data-task="${done ? 'done' : 'open'}"><label><input type="checkbox" disabled${done ? ' checked' : ''}> ${content(task[2]!)}</label>`
+}
+
+/** Renders the list that starts at `start` and returns the index of the line after it. */
+function renderList(lines: readonly string[], start: number): [html: string, next: number] {
+  const items: { indent: number; tag: 'ul' | 'ol'; first: number; body: string }[] = []
+  let index = start
+  for (; index < lines.length; index++) {
+    const line = lines[index]!
+    const item = RULE.test(line) ? undefined : ITEM.exec(line)
+    if (item) {
+      const ordered = /\d/.test(item[2]!)
+      items.push({
+        indent: item[1]!.replaceAll('\t', '    ').length,
+        tag: ordered ? 'ol' : 'ul',
+        first: ordered ? Number.parseInt(item[2]!, 10) : 1,
+        body: item[3] ?? '',
+      })
+    } else if (!line.trim()) {
+      // One empty line may separate items.
+      if (!ITEM.test(lines[index + 1] ?? '')) break
+    } else if (/^\s/.test(line) || !startsBlock(line)) {
+      if (!lines[index - 1]!.trim()) break
+      items[items.length - 1]!.body += `\n${line.trim()}`
+    } else {
+      break
+    }
+  }
+  let html = ''
+  const open: { indent: number; tag: 'ul' | 'ol' }[] = []
+  for (const item of items) {
+    // Two spaces more than the parent start a nested list.
+    while (open.length > 1 && item.indent < open[open.length - 1]!.indent) html += `</li></${open.pop()!.tag}>`
+    let current = open[open.length - 1]
+    if (current && item.indent < current.indent + 2) {
+      html += '</li>'
+      if (current.tag !== item.tag) {
+        html += `</${open.pop()!.tag}>`
+        current = undefined
+      }
+    } else {
+      current = undefined
+    }
+    if (!current) {
+      html += item.tag === 'ol' && item.first !== 1 ? `<ol start="${item.first}">` : `<${item.tag}>`
+      open.push({ indent: item.indent, tag: item.tag })
+    }
+    html += renderItem(item.body)
+  }
+  while (open.length) html += `</li></${open.pop()!.tag}>`
+  return [html, index]
 }
 
 /**
@@ -171,163 +319,136 @@ function renderInlineMarkdown(raw: string): string {
  * and link targets are checked against the safe URL allowlist.
  */
 export function renderMarkdownToSafeHtml(markdown: string): string {
-  const normalized = markdown.replace(/\r\n?/g, '\n')
-  if (!normalized.trim()) return ''
-  const lines = normalized.split('\n')
-  const blocks: string[] = []
+  const lines = normalizeLineEnds(markdown).split('\n')
+  let html = ''
   let index = 0
-
   while (index < lines.length) {
     const line = lines[index]!
     if (!line.trim()) {
       index++
       continue
     }
-
-    // Fenced code block
-    const fence = /^```([a-zA-Z0-9_-]*)\s*$/.exec(line)
+    const fence = FENCE.exec(line)
     if (fence) {
-      const lang = fence[1] ? ` data-language="${escapeHtmlAttr(fence[1])}"` : ''
-      const codeLines: string[] = []
+      const code: string[] = []
+      const marker = fence[1]!
       index++
-      while (index < lines.length && !/^```\s*$/.test(lines[index]!)) {
-        codeLines.push(lines[index]!)
-        index++
+      while (index < lines.length && !(lines[index]!.trim().startsWith(marker) && !lines[index]!.trim().replaceAll(marker[0]!, ''))) {
+        code.push(lines[index++]!)
       }
-      if (index < lines.length) index++
-      blocks.push(`<pre><code${lang}>${escapeHtmlText(codeLines.join('\n'))}</code></pre>`)
+      index++
+      const language = fence[2] ? ` data-language="${escapeHtmlAttr(fence[2])}"` : ''
+      html += `<pre><code${language}>${escapeHtmlText(code.join('\n'))}</code></pre>`
       continue
     }
-
-    // Horizontal rule
-    if (/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)) {
-      blocks.push('<hr>')
+    if (RULE.test(line)) {
+      html += '<hr>'
       index++
       continue
     }
-
-    // Heading (# .. ######)
-    const heading = /^(#{1,6})\s+(.+)$/.exec(line)
+    const heading = HEADING.exec(line)
     if (heading) {
       const level = heading[1]!.length
-      blocks.push(`<h${level}>${renderInlineMarkdown(heading[2]!.trim())}</h${level}>`)
+      html += `<h${level}>${renderInlineMarkdown((heading[2] ?? '').trim())}</h${level}>`
       index++
       continue
     }
-
-    // Blockquote
-    if (/^>\s?/.test(line)) {
-      const quoteLines: string[] = []
-      while (index < lines.length && /^>\s?/.test(lines[index]!)) {
-        quoteLines.push(lines[index]!.replace(/^>\s?/, ''))
-        index++
-      }
-      blocks.push(`<blockquote><p>${quoteLines.map(renderInlineMarkdown).join('<br>')}</p></blockquote>`)
+    if (QUOTE.test(line)) {
+      const quoted: string[] = []
+      while (index < lines.length && QUOTE.test(lines[index]!)) quoted.push(lines[index++]!.replace(QUOTE, ''))
+      const paragraphs = quoted.join('\n').split(/\n\s*\n/).filter(part => part.trim())
+      html += `<blockquote>${paragraphs.map(part => `<p>${part.split('\n').map(text => renderInlineMarkdown(text)).join('<br>')}</p>`).join('')}</blockquote>`
       continue
     }
-
-    // Unordered or task list
-    if (/^[-*+]\s+/.test(line)) {
-      const items: string[] = []
-      while (index < lines.length && /^[-*+]\s+/.test(lines[index]!)) {
-        const body = lines[index]!.replace(/^[-*+]\s+/, '')
-        const task = /^\[([ xX])\]\s+(.+)$/.exec(body)
-        if (task) {
-          const checked = task[1]!.toLowerCase() === 'x'
-          items.push(`<li data-task="${checked ? 'done' : 'open'}"><span aria-hidden="true">${checked ? '☑' : '☐'}</span> ${renderInlineMarkdown(task[2]!)}</li>`)
-        } else {
-          items.push(`<li>${renderInlineMarkdown(body)}</li>`)
-        }
-        index++
-      }
-      blocks.push(`<ul>${items.join('')}</ul>`)
+    if (ITEM.test(line)) {
+      const [list, next] = renderList(lines, index)
+      html += list
+      index = next
       continue
     }
-
-    // Ordered list
-    if (/^\d+\.\s+/.test(line)) {
-      const items: string[] = []
-      while (index < lines.length && /^\d+\.\s+/.test(lines[index]!)) {
-        const body = lines[index]!.replace(/^\d+\.\s+/, '')
-        items.push(`<li>${renderInlineMarkdown(body)}</li>`)
-        index++
-      }
-      blocks.push(`<ol>${items.join('')}</ol>`)
-      continue
-    }
-
-    // Paragraph (consecutive non-block lines)
-    const paragraph: string[] = []
-    while (
-      index < lines.length
-      && lines[index]!.trim()
-      && !lines[index]!.startsWith('```')
-      && !/^#{1,6}\s+/.test(lines[index]!)
-      && !/^>\s?/.test(lines[index]!)
-      && !/^[-*+]\s+/.test(lines[index]!)
-      && !/^\d+\.\s+/.test(lines[index]!)
-      && !/^\s*(?:---+|\*\*\*+|___+)\s*$/.test(lines[index]!)
-    ) {
-      paragraph.push(lines[index]!)
-      index++
-    }
-    blocks.push(`<p>${paragraph.map(renderInlineMarkdown).join('<br>')}</p>`)
+    // Always takes the first line, so every line of the text is used up exactly once.
+    const paragraph = [line]
+    index++
+    while (index < lines.length && lines[index]!.trim() && !startsBlock(lines[index]!)) paragraph.push(lines[index++]!)
+    html += `<p>${paragraph.map(text => renderInlineMarkdown(text)).join('<br>')}</p>`
   }
-
-  return blocks.join('')
+  return html
 }
 
-/** Pure selection transform for Markdown toolbar buttons and shortcuts. */
+const LINE_PREFIX: Readonly<Partial<Record<MarkdownEditorAction, { matches: RegExp; make: (index: number) => string }>>> = {
+  heading: { matches: /^#{1,6}\s+/, make: () => '## ' },
+  bulletList: { matches: /^[-*+]\s+/, make: () => '- ' },
+  orderedList: { matches: /^\d+[.)]\s+/, make: index => `${index + 1}. ` },
+  quote: { matches: /^>\s?/, make: () => '> ' },
+}
+
+/** Pure selection transform for Markdown toolbar buttons and shortcuts. A second use takes the format back. */
 export function applyMarkdownAction(
   text: string,
   start: number,
   end: number,
   action: MarkdownEditorAction,
+  samples: Pick<MarkdownEditorLabels, 'sampleText' | 'sampleLinkText'> = DEFAULT_LABELS,
 ): { value: string; selectionStart: number; selectionEnd: number } {
-  const safeStart = Math.max(0, Math.min(start, text.length))
-  const safeEnd = Math.max(safeStart, Math.min(end, text.length))
-  const before = text.slice(0, safeStart)
-  const selected = text.slice(safeStart, safeEnd)
-  const after = text.slice(safeEnd)
+  let from = Math.max(0, Math.min(start, text.length))
+  let to = Math.max(from, Math.min(end, text.length))
 
-  const wrap = (prefix: string, suffix: string, fallback: string) => {
-    const inner = selected || fallback
-    const value = `${before}${prefix}${inner}${suffix}${after}`
+  const line = LINE_PREFIX[action]
+  if (line) {
+    // These formats belong to whole lines, wherever in the line the selection is.
+    from = text.lastIndexOf('\n', from - 1) + 1
+    if (to > from && text[to - 1] === '\n') to--
+    const lineEnd = text.indexOf('\n', to)
+    to = lineEnd < 0 ? text.length : lineEnd
+    const lines = (text.slice(from, to) || samples.sampleText).split('\n')
+    const remove = lines.every(item => line.matches.test(item))
+    const listed = action === 'bulletList' || action === 'orderedList'
+    const changed = lines.map((item, index) => {
+      if (remove) return item.replace(line.matches, '')
+      return line.make(index) + item.replace(listed ? /^(?:[-*+]|\d+[.)])\s+/ : line.matches, '')
+    }).join('\n')
+    return { value: text.slice(0, from) + changed + text.slice(to), selectionStart: from, selectionEnd: from + changed.length }
+  }
+
+  // Markdown does not read `**word **` as bold, so spaces at the ends of the selection stay outside.
+  while (from < to && /\s/.test(text[from]!)) from++
+  while (to > from && /\s/.test(text[to - 1]!)) to--
+  const selected = text.slice(from, to)
+
+  if (action === 'link') {
+    const prefix = `[${selected || samples.sampleLinkText}](`
+    const url = 'https://example.com'
     return {
-      value,
-      selectionStart: safeStart + prefix.length,
-      selectionEnd: safeStart + prefix.length + inner.length,
+      value: `${text.slice(0, from)}${prefix}${url})${text.slice(to)}`,
+      selectionStart: from + prefix.length,
+      selectionEnd: from + prefix.length + url.length,
     }
   }
 
-  const prefixLines = (makePrefix: (index: number) => string, fallback: string) => {
-    const source = selected || fallback
-    const lines = source.split('\n').map((line, i) => `${makePrefix(i)}${line}`).join('\n')
-    const needsLead = before.length > 0 && !before.endsWith('\n') ? '\n' : ''
-    const value = `${before}${needsLead}${lines}${after}`
-    const offset = safeStart + needsLead.length
-    return { value, selectionStart: offset, selectionEnd: offset + lines.length }
+  const block = action === 'code' && selected.includes('\n')
+  const lead = block && from > 0 && text[from - 1] !== '\n' ? '\n' : ''
+  const tail = block && to < text.length && text[to] !== '\n' ? '\n' : ''
+  const [prefix, suffix] = block
+    ? [`${lead}\`\`\`\n`, `\n\`\`\`${tail}`]
+    : action === 'bold' ? ['**', '**'] : action === 'italic' ? ['*', '*'] : ['`', '`']
+  const size = prefix.length
+  const stars = (value: string) => /^\**/.exec(value)![0].length
+  const has = (before: string, after: string) => before.endsWith(prefix) && after.startsWith(suffix)
+    // One star of a bold marker is not italic.
+    && (action !== 'italic' || stars(after) % 2 === 1)
+  if (!block && has(text.slice(0, from), text.slice(to))) {
+    return { value: text.slice(0, from - size) + selected + text.slice(to + size), selectionStart: from - size, selectionEnd: to - size }
   }
-
-  switch (action) {
-    case 'bold': return wrap('**', '**', 'bold text')
-    case 'italic': return wrap('*', '*', 'italic text')
-    case 'code': return selected.includes('\n') ? wrap('\n```\n', '\n```\n', 'code') : wrap('`', '`', 'code')
-    case 'link': {
-      const label = selected || 'link text'
-      const prefix = `[${label}](`
-      const url = 'https://example.com'
-      const value = `${before}${prefix}${url})${after}`
-      return {
-        value,
-        selectionStart: safeStart + prefix.length,
-        selectionEnd: safeStart + prefix.length + url.length,
-      }
-    }
-    case 'heading': return prefixLines(() => '## ', 'Heading')
-    case 'bulletList': return prefixLines(() => '- ', 'List item')
-    case 'orderedList': return prefixLines(i => `${i + 1}. `, 'List item')
-    case 'quote': return prefixLines(() => '> ', 'Quote')
+  if (!block && selected.length > size * 2 && has(selected.slice(0, size), selected.slice(-size))
+    && (action !== 'italic' || stars(selected) % 2 === 1)) {
+    const inner = selected.slice(size, -size)
+    return { value: text.slice(0, from) + inner + text.slice(to), selectionStart: from, selectionEnd: from + inner.length }
+  }
+  const inner = selected || samples.sampleText
+  return {
+    value: text.slice(0, from) + prefix + inner + suffix + text.slice(to),
+    selectionStart: from + size,
+    selectionEnd: from + size + inner.length,
   }
 }
 
@@ -335,10 +456,15 @@ export function applyMarkdownAction(
 export class MarkdownEditorState {
   noValidate = false
   composing = false
+  /** Set in the browser, where the shortcut names of the platform are known. */
+  live = false
+  typed: TypedText | undefined
+  /** The preview that the page shows now. */
+  shownPreview: { element: Element; html: string } | undefined
   private readonly id: string
   private options: MarkdownEditorOptions
   private internalValue: string
-  private readonly initialValue: string
+  readonly initialValue: string
   private internalMode: MarkdownEditorMode
   private toolbarFocusIndex = 0
   private touched = false
@@ -347,7 +473,7 @@ export class MarkdownEditorState {
   constructor(id: string, options: MarkdownEditorOptions = {}) {
     this.id = id
     this.options = options
-    this.initialValue = options.value ?? options.defaultValue ?? ''
+    this.initialValue = normalizeLineEnds(options.value ?? options.defaultValue ?? '')
     this.internalValue = this.initialValue
     this.internalMode = options.mode ?? options.defaultMode ?? 'split'
   }
@@ -359,7 +485,7 @@ export class MarkdownEditorState {
   get controlledValue(): boolean { return this.options.value !== undefined }
   get controlledMode(): boolean { return this.options.mode !== undefined }
   get locked(): boolean { return Boolean(this.options.disabled || this.options.readOnly) }
-  get value(): string { return this.controlledValue ? (this.options.value ?? '') : this.internalValue }
+  get value(): string { return this.options.value === undefined ? this.internalValue : normalizeLineEnds(this.options.value) }
   get mode(): MarkdownEditorMode { return this.controlledMode ? this.options.mode! : this.internalMode }
 
   sync(options: MarkdownEditorOptions): void {
@@ -367,15 +493,15 @@ export class MarkdownEditorState {
   }
 
   setValue(next: string): void {
-    this.internalValue = next
+    this.internalValue = normalizeLineEnds(next)
   }
 
   setMode(next: MarkdownEditorMode): void {
     this.internalMode = next
   }
 
+  /** The problem that blocks a native submit. An `errorMessage` from the owner is only shown. */
   get validationMessage(): string {
-    if (this.options.errorMessage) return this.options.errorMessage
     if (this.options.required && !this.value.trim()) return this.labels.required
     return ''
   }
@@ -398,7 +524,7 @@ export class MarkdownEditorState {
       action: spec.action,
       label: labels[spec.action],
       shortText: spec.shortText,
-      shortcut: spec.shortcut,
+      shortcut: shortcutText(spec.shortcut, this.live),
       disabled: this.locked || mode === 'preview',
       tabIndex: index === this.toolbarFocusIndex ? 0 : -1,
     }))
@@ -412,7 +538,7 @@ export class MarkdownEditorState {
     return {
       value,
       mode,
-      previewHtml: renderMarkdownToSafeHtml(value),
+      previewHtml: mode === 'write' ? '' : renderMarkdownToSafeHtml(value),
       showWrite: mode !== 'preview',
       showPreview: mode !== 'write',
       tools,
@@ -449,8 +575,7 @@ export class MarkdownEditorState {
   }
 
   setToolbarFocusIndex(index: number): void {
-    const count = TOOL_SPECS.length
-    this.toolbarFocusIndex = ((index % count) + count) % count
+    this.toolbarFocusIndex = index
   }
 
   markTouched(): void { this.touched = true }
@@ -465,154 +590,125 @@ export class MarkdownEditorState {
   }
 }
 
-/** Sync live textarea value, preview HTML, and native validity without clobbering active typing. */
-export function syncMarkdownEditor(root: HTMLElement, view: MarkdownEditorView, state?: MarkdownEditorState): void {
+/** Sync live textarea value, preview HTML, and native validity without moving the caret. */
+export function syncMarkdownEditor(root: HTMLElement, view: MarkdownEditorView, state: MarkdownEditorState): void {
   const textarea = root.querySelector<HTMLTextAreaElement>('.markdown-editor-textarea')
   if (textarea) {
-    if (textarea.value !== view.value && !state?.composing) {
-      textarea.value = view.value
-    }
-    textarea.setCustomValidity(view.behavior === 'native' ? (state?.validationMessage ?? view.error) : '')
+    if (!state.composing) writeTextarea(textarea, view.value, state.typed)
+    textarea.setCustomValidity(view.behavior === 'native' ? state.validationMessage : '')
   }
   const preview = root.querySelector<HTMLElement>('.markdown-editor-preview-content')
-  if (preview) {
-    preview.innerHTML = view.previewHtml || `<p class="markdown-editor-empty">${escapeHtmlText(view.labels.emptyPreview)}</p>`
-  }
+  if (!preview || !view.showPreview) return
+  const html = view.previewHtml || `<p class="markdown-editor-empty">${escapeHtmlText(view.labels.emptyPreview)}</p>`
+  // Writing the same content again would drop a selection or the focus of a link in it.
+  if (state.shownPreview?.element === preview && state.shownPreview.html === html) return
+  preview.innerHTML = html
+  state.shownPreview = { element: preview, html }
 }
 
 /** Connect DOM events, formatting toolbar, view-mode switches, keyboard shortcuts, and form lifecycle. */
 export function connectMarkdownEditor(root: HTMLElement, state: MarkdownEditorState, binding: MarkdownEditorBinding): () => void {
   const controller = new AbortController()
   const { signal } = controller
-
   const getTextarea = () => root.querySelector<HTMLTextAreaElement>('.markdown-editor-textarea')
+  const isTextarea = (target: EventTarget | null): target is HTMLTextAreaElement =>
+    target instanceof HTMLTextAreaElement && target.classList.contains('markdown-editor-textarea')
+
+  state.composing = false
+  if (!state.live) {
+    state.live = true
+    if (isApple()) binding.render()
+  }
+
+  const readInput = (textarea: HTMLTextAreaElement) => {
+    state.typed = readTyped(textarea)
+    const next = state.input(textarea.value)
+    if (next !== undefined) binding.onValueChange?.(next)
+    binding.render()
+  }
 
   const runAction = (action: MarkdownEditorAction) => {
     const textarea = getTextarea()
     if (!textarea || state.locked || state.mode === 'preview') return
-    const result = applyMarkdownAction(textarea.value, textarea.selectionStart, textarea.selectionEnd, action)
-    const next = state.input(result.value)
-    if (next !== undefined) {
-      textarea.value = next
-      binding.onValueChange?.(next)
-    }
-    binding.render()
-    syncMarkdownEditor(root, state.view, state)
-    textarea.focus()
-    textarea.setSelectionRange(result.selectionStart, result.selectionEnd)
+    const result = applyMarkdownAction(textarea.value, textarea.selectionStart, textarea.selectionEnd, action, state.view.labels)
+    editTextarea(textarea, result.value, result.selectionStart, result.selectionEnd)
+    state.typed = readTyped(textarea)
   }
 
+  const changeMode = (mode: MarkdownEditorMode) => {
+    const next = state.changeMode(mode)
+    if (next !== undefined) binding.onModeChange?.(next)
+    binding.render()
+  }
+
+  root.addEventListener('mousedown', event => {
+    // Keep the selection visible while the pointer uses the toolbar.
+    if ((event.target as Element | null)?.closest('[data-markdown-action]')) event.preventDefault()
+  }, { signal })
+
   root.addEventListener('click', event => {
-    const target = event.target as Element | null
-    if (!target) return
-
-    const modeButton = target.closest<HTMLButtonElement>('[data-markdown-mode]')
-    if (modeButton && !modeButton.disabled && root.contains(modeButton)) {
-      event.preventDefault()
-      const next = state.changeMode(modeButton.dataset.markdownMode as MarkdownEditorMode)
-      if (next !== undefined) binding.onModeChange?.(next)
-      binding.render()
-      syncMarkdownEditor(root, state.view, state)
-      return
-    }
-
-    const toolButton = target.closest<HTMLButtonElement>('[data-markdown-action]')
-    if (toolButton && !toolButton.disabled && root.contains(toolButton)) {
-      event.preventDefault()
-      runAction(toolButton.dataset.markdownAction as MarkdownEditorAction)
-    }
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-markdown-mode], [data-markdown-action]')
+    if (!button || button.disabled) return
+    const { markdownMode, markdownAction } = button.dataset
+    if (markdownMode) changeMode(markdownMode as MarkdownEditorMode)
+    else runAction(markdownAction as MarkdownEditorAction)
   }, { signal })
 
   root.addEventListener('keydown', event => {
-    const target = event.target as HTMLElement | null
-    if (!target) return
-
-    const toolButton = target.closest<HTMLButtonElement>('[data-markdown-action]')
-    if (toolButton) {
-      const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-markdown-action]')]
-      const index = buttons.indexOf(toolButton)
-      if (index < 0) return
-      const step = inlineArrowStep(event.key, root)
-      let nextIndex: number | undefined
-      if (event.key === 'Home') nextIndex = 0
-      else if (event.key === 'End') nextIndex = buttons.length - 1
-      else if (step !== undefined) nextIndex = (index + step + buttons.length) % buttons.length
-      if (nextIndex !== undefined && buttons[nextIndex]) {
-        event.preventDefault()
-        state.setToolbarFocusIndex(nextIndex)
+    const target = event.target as Element | null
+    if (event.isComposing || state.composing) return
+    if (target?.closest('[data-markdown-action]')) {
+      moveToolbarFocus(event, root, [...root.querySelectorAll<HTMLButtonElement>('[data-markdown-action]')], index => {
+        state.setToolbarFocusIndex(index)
         binding.render()
-        buttons[nextIndex]!.focus()
-      }
+      })
       return
     }
-
-    if (target.classList.contains('markdown-editor-textarea')) {
-      if (state.locked || state.composing || event.isComposing) return
-      const mod = event.ctrlKey || event.metaKey
-      if (!mod || event.altKey || event.shiftKey) return
-      const key = event.key.toLowerCase()
-      const code = event.code
-      if (code === 'KeyB' || key === 'b') {
-        event.preventDefault()
-        runAction('bold')
-      } else if (code === 'KeyI' || key === 'i') {
-        event.preventDefault()
-        runAction('italic')
-      } else if (code === 'KeyK' || key === 'k') {
-        event.preventDefault()
-        runAction('link')
-      }
-    }
+    if (!isTextarea(target) || state.locked) return
+    const spec = TOOL_SPECS.find(({ shortcut }) => shortcut && matchesShortcut(event, shortcut))
+    if (!spec) return
+    event.preventDefault()
+    runAction(spec.action)
   }, { signal })
 
   root.addEventListener('compositionstart', event => {
-    if ((event.target as Element | null)?.classList.contains('markdown-editor-textarea')) {
-      state.composing = true
-    }
+    if (isTextarea(event.target)) state.composing = true
   }, { signal })
 
   root.addEventListener('compositionend', event => {
-    const textarea = event.target as HTMLTextAreaElement | null
-    if (!textarea?.classList.contains('markdown-editor-textarea')) return
+    if (!isTextarea(event.target)) return
     state.composing = false
-    const next = state.input(textarea.value)
-    if (next !== undefined) binding.onValueChange?.(next)
-    binding.render()
-    syncMarkdownEditor(root, state.view, state)
+    readInput(event.target)
   }, { signal })
 
   root.addEventListener('input', event => {
-    const textarea = event.target as HTMLTextAreaElement | null
-    if (!textarea?.classList.contains('markdown-editor-textarea')) return
-    if (state.composing || (event as InputEvent).isComposing) return
-    const next = state.input(textarea.value)
-    if (next !== undefined) binding.onValueChange?.(next)
-    binding.render()
-    syncMarkdownEditor(root, state.view, state)
+    if (isTextarea(event.target) && !state.composing && !(event as InputEvent).isComposing) readInput(event.target)
   }, { signal })
 
   connectFieldLifecycle(root, signal, {
     leave() {
       state.markTouched()
       binding.render()
-      syncMarkdownEditor(root, state.view, state)
     },
     invalid() {
       state.markTouched()
+      if (state.mode === 'preview') {
+        // A browser cannot focus a hidden field and would refuse the submit without a word.
+        root.querySelector<HTMLElement>('.markdown-editor-write-pane')!.hidden = false
+        changeMode('write')
+        return
+      }
       binding.render()
-      syncMarkdownEditor(root, state.view, state)
     },
     reset() {
       const next = state.reset()
       if (next !== undefined) binding.onValueChange?.(next)
       binding.render()
-      syncMarkdownEditor(root, state.view, state)
     },
     noValidateChange(noValidate) {
       if (state.noValidate === noValidate) return
       state.noValidate = noValidate
       binding.render()
-      syncMarkdownEditor(root, state.view, state)
     },
   })
 

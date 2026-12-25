@@ -93,7 +93,6 @@ onUnmounted(() => disconnect())
             class="markdown-editor-textarea"
             :name="name"
             :rows="view.rows"
-            :value="view.value"
             :placeholder="view.placeholder"
             :disabled="view.disabled"
             :readonly="view.readOnly"
@@ -104,7 +103,7 @@ onUnmounted(() => disconnect())
             :aria-describedby="view.describedBy"
             :aria-required="view.behavior === 'aria' && view.required ? 'true' : undefined"
             :aria-invalid="view.error ? 'true' : undefined"
-          />
+          >{{ state.initialValue }}</textarea>
         </div>
         <div class="markdown-editor-pane markdown-editor-preview-pane" role="region" :aria-label="view.labels.previewRegion" :hidden="!view.showPreview">
           <div class="markdown-editor-preview-content" />

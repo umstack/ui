@@ -163,7 +163,7 @@ export class UmMarkdownEditor {
 
   constructor() {
     const destroyRef = inject(DestroyRef)
-    afterRenderEffect(() => syncMarkdownEditor(this.rootEl().nativeElement, this.view(), this.state))
+    afterRenderEffect(() => syncMarkdownEditor(this.rootEl().nativeElement, this.view(), this.state!))
     afterNextRender(() => {
       destroyRef.onDestroy(connectMarkdownEditor(this.rootEl().nativeElement, this.state!, {
         onValueChange: value => this.valueChange.emit(value),
