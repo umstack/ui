@@ -472,6 +472,26 @@
     "./expandable-text": {
       "types": "./dist/elements/um-expandable-text.d.ts",
       "import": "./dist/elements/um-expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/elements/um-event-calendar.d.ts",
+      "import": "./dist/elements/um-event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/elements/um-timetable.d.ts",
+      "import": "./dist/elements/um-timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/elements/um-agenda-list.d.ts",
+      "import": "./dist/elements/um-agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/elements/um-gantt-chart.d.ts",
+      "import": "./dist/elements/um-gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/elements/um-resource-planner.d.ts",
+      "import": "./dist/elements/um-resource-planner.js"
     }
   },
   "sideEffects": [

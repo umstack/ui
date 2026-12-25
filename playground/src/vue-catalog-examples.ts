@@ -45,6 +45,20 @@ import {
   sampleLongTextEn,
   sampleMarkdownContent,
 } from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/vue/event-calendar'
+import { Timetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/vue/timetable'
+import { AgendaList, type AgendaListMoveEvent } from '@umstack/vue/agenda-list'
+import { GanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/vue/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/vue/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -420,6 +434,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const fabCount = ref(0)
   const slideIndex = ref(0)
   const diffView = ref<DiffViewerView>('split')
+  const locale = getLocale()
+  const scheduleEvents = shallowRef(sampleScheduleEvents(locale))
+  const ttData = sampleTimetableData(locale)
+  const ttEntries = shallowRef(ttData.entries)
+  const ganttData = sampleGanttData(locale)
+  const ganttTasks = shallowRef(ganttData.tasks)
+  const plannerData = samplePlannerData(locale)
+  const plannerAllocations = shallowRef(plannerData.allocations)
   const fileIndex = ref(0)
   const sampleFiles = kind === 'file-viewer' ? createSampleFiles() : []
   const qrDownloads = ref(0)
@@ -785,6 +807,83 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       if (kind === 'markdown-viewer') return h(MarkdownViewer, { label: 'Vue safe Markdown', content: sampleMarkdownContent, headingOffset: 2, openLinksInNewTab: true })
       if (kind === 'formula-viewer') return h(FormulaViewer, { label: 'Vue quadratic formula', formula: sampleFormulaQuadratic, showCopyButton: true, showSourceToggle: true })
       if (kind === 'expandable-text') return h(ExpandableText, { label: 'Vue syllabus', text: sampleLongTextEn, maxChars: 140 })
+
+      if (kind === 'event-calendar') {
+        return h(EventCalendar, {
+          label: 'Vue event calendar',
+          events: scheduleEvents.value,
+          defaultView: 'week',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 24,
+          labels: eventCalendarLocaleLabels(locale),
+          onEventMove: (move: EventCalendarMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'timetable') {
+        return h(Timetable, {
+          label: 'Vue timetable',
+          days: ttData.days,
+          periods: ttData.periods,
+          entries: ttEntries.value,
+          labels: ttData.labels,
+          onEntryMove: (move: TimetableMoveEvent) => {
+            ttEntries.value = moveTimetableEntry(ttEntries.value, move)
+          },
+        })
+      }
+
+      if (kind === 'agenda-list') {
+        return h(AgendaList, {
+          label: 'Vue agenda list',
+          events: scheduleEvents.value,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          labels: agendaLocaleLabels(locale),
+          onEventMove: (move: AgendaListMoveEvent) => {
+            scheduleEvents.value = moveScheduleEvent(scheduleEvents.value, move.eventId, move)
+          },
+        })
+      }
+
+      if (kind === 'gantt-chart') {
+        return h(GanttChart, {
+          label: 'Vue Gantt chart',
+          tasks: ganttTasks.value,
+          today: '2026-09-08',
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          labels: ganttData.labels,
+          onTaskChange: (change: GanttTaskChangeEvent) => {
+            ganttTasks.value = updateGanttTask(ganttTasks.value, change)
+          },
+        })
+      }
+
+      if (kind === 'resource-planner') {
+        return h(ResourcePlanner, {
+          label: 'Vue resource planner',
+          resources: plannerData.resources,
+          allocations: plannerAllocations.value,
+          defaultView: 'day',
+          defaultDate: scheduleAnchorDate,
+          today: scheduleAnchorDate,
+          locale: locale === 'uk' ? 'uk-UA' : 'en-US',
+          timeZone: 'Europe/Kyiv',
+          startHour: 8,
+          endHour: 18,
+          labels: plannerData.labels,
+          onAllocationMove: (move: ResourceAllocationMoveEvent) => {
+            plannerAllocations.value = moveResourceAllocation(plannerAllocations.value, move)
+          },
+        })
+      }
 
       if (kind === 'floating-action') {
         return h('div', { style: 'display:grid;gap:0.75rem' }, [

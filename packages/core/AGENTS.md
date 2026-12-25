@@ -93,6 +93,14 @@ the Web Components and framework adapters.
   `src/markdown-viewer.ts`, `src/formula-viewer.ts`, and `src/expandable-text.ts`:
   a `…View()` function for servers and a controller for browsers. Never use
   `innerHTML`. See [Code and text](../../docs/components/code-and-text.md).
+- `src/event-layout.ts`: shared schedule event layout (overlapping lanes, all-day tracks,
+  overnight splits, DST-aware hour grids, week starts, month ends, agenda grouping, and
+  resource conflict layout).
+- `src/event-calendar.ts`, `src/timetable.ts`, `src/agenda-list.ts`, `src/gantt-chart.ts`,
+  and `src/resource-planner.ts`: scheduling controllers. `src/schedule-controller.ts` has what they share:
+  focus, keyboard, pointer, menu, server HTML, and telling the reader what became of a move.
+- `src/view-node.ts`: a description of elements that is HTML on the server and updates live elements in the
+  browser, for a controller that owns the inside of its element in every adapter.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

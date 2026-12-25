@@ -43,6 +43,20 @@
     sampleLongTextEn,
     sampleMarkdownContent,
   } from './code-and-text-example-data'
+  import { EventCalendar, moveScheduleEvent } from '@umstack/svelte/event-calendar'
+  import { Timetable, moveTimetableEntry } from '@umstack/svelte/timetable'
+  import { AgendaList } from '@umstack/svelte/agenda-list'
+  import { GanttChart, updateGanttTask } from '@umstack/svelte/gantt-chart'
+  import { ResourcePlanner, moveResourceAllocation } from '@umstack/svelte/resource-planner'
+  import {
+    agendaLocaleLabels,
+    eventCalendarLocaleLabels,
+    sampleGanttData,
+    samplePlannerData,
+    sampleScheduleEvents,
+    sampleTimetableData,
+    scheduleAnchorDate,
+  } from './schedules-example-data'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -166,6 +180,14 @@
   const diff = diffExample()
   let fileIndex = $state(0)
   const sampleFiles = createSampleFiles()
+  const scheduleLocale = getLocale()
+  let scheduleEvents = $state(sampleScheduleEvents(scheduleLocale))
+  const ttData = sampleTimetableData(scheduleLocale)
+  let ttEntries = $state(ttData.entries)
+  const ganttData = sampleGanttData(scheduleLocale)
+  let ganttTasks = $state(ganttData.tasks)
+  const plannerData = samplePlannerData(scheduleLocale)
+  let plannerAllocations = $state(plannerData.allocations)
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
@@ -526,6 +548,63 @@
   <FormulaViewer label="Svelte quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
 {:else if kind === 'expandable-text'}
   <ExpandableText label="Svelte syllabus" text={sampleLongTextEn} maxChars={140} />
+{:else if kind === 'event-calendar'}
+  <EventCalendar
+    label="Svelte event calendar"
+    events={scheduleEvents}
+    defaultView="week"
+    defaultDate={scheduleAnchorDate}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    startHour={8}
+    endHour={24}
+    labels={eventCalendarLocaleLabels(scheduleLocale)}
+    onEventMove={(move) => { scheduleEvents = moveScheduleEvent(scheduleEvents, move.eventId, move) }}
+  />
+{:else if kind === 'timetable'}
+  <Timetable
+    label="Svelte timetable"
+    days={ttData.days}
+    periods={ttData.periods}
+    entries={ttEntries}
+    labels={ttData.labels}
+    onEntryMove={(move) => { ttEntries = moveTimetableEntry(ttEntries, move) }}
+  />
+{:else if kind === 'agenda-list'}
+  <AgendaList
+    label="Svelte agenda list"
+    events={scheduleEvents}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    labels={agendaLocaleLabels(scheduleLocale)}
+    onEventMove={(move) => { scheduleEvents = moveScheduleEvent(scheduleEvents, move.eventId, move) }}
+  />
+{:else if kind === 'gantt-chart'}
+  <GanttChart
+    label="Svelte Gantt chart"
+    tasks={ganttTasks}
+    today="2026-09-08"
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    labels={ganttData.labels}
+    onTaskChange={(change) => { ganttTasks = updateGanttTask(ganttTasks, change) }}
+  />
+{:else if kind === 'resource-planner'}
+  <ResourcePlanner
+    label="Svelte resource planner"
+    resources={plannerData.resources}
+    allocations={plannerAllocations}
+    defaultView="day"
+    defaultDate={scheduleAnchorDate}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    startHour={8}
+    endHour={18}
+    labels={plannerData.labels}
+    onAllocationMove={(move) => { plannerAllocations = moveResourceAllocation(plannerAllocations, move) }}
+  />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>

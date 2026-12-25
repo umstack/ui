@@ -62,6 +62,11 @@ export default defineConfig({
         'markdown-viewer': resolve(import.meta.dirname, 'src/markdown-viewer.ts'),
         'formula-viewer': resolve(import.meta.dirname, 'src/formula-viewer.ts'),
         'expandable-text': resolve(import.meta.dirname, 'src/expandable-text.ts'),
+        'event-calendar': resolve(import.meta.dirname, 'src/event-calendar.ts'),
+        timetable: resolve(import.meta.dirname, 'src/timetable.ts'),
+        'agenda-list': resolve(import.meta.dirname, 'src/agenda-list.ts'),
+        'gantt-chart': resolve(import.meta.dirname, 'src/gantt-chart.ts'),
+        'resource-planner': resolve(import.meta.dirname, 'src/resource-planner.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 

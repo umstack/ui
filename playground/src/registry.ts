@@ -1934,6 +1934,102 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 
 // <um-expandable-text lines="2" text="Long announcement text..."></um-expandable-text>`,
   },
+  {
+    name: 'EventCalendar',
+    slug: 'event-calendar',
+    category: 'Data Display',
+    description: 'Month, week, and day event calendar with overlapping lanes, all-day tracks, overnight splits, DST-aware grids, and keyboard, menu, and drag rescheduling.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Events with id, title, ISO start/end, optional allDay, color, location, and locked flags.' },
+      { name: 'view / default-view', type: "'month' | 'week' | 'day'", default: "'week'", description: 'Active calendar view. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'first-day-of-week / locale / time-zone', type: 'DayOfWeek / string', description: 'Controls week start, formatting locale, and IANA time zone for DST grids.' },
+      { name: 'start-hour / end-hour / step-minutes', type: 'number', default: '0 / 24 / 30', description: 'Visible hour window, which grows for events outside it, and rescheduling step in minutes.' },
+      { name: 'show-week-numbers', type: 'boolean', default: 'false', description: 'Shows ISO 8601 week numbers. Framework adapters: showWeekNumbers.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and rescheduling menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<EventCalendarLabels>', description: 'Localized strings for toolbar buttons, menu actions, and announcements.' },
+      { name: 'um-event-move', type: 'CustomEvent<EventCalendarMoveEvent>', description: 'Requested reschedule from drag, keyboard, or menu. Leave events as they are to refuse it, or call detail.waitUntil(promise) to answer later. Framework adapters: onEventMove, which can return the promise.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-event-calendar label="Faculty calendar" default-view="week" default-date="2026-09-15"></um-event-calendar>`,
+  },
+  {
+    name: 'Timetable',
+    slug: 'timetable',
+    category: 'Data Display',
+    description: 'Lesson timetable grid by days, lesson numbers, and rooms with room filtering, conflict detection, and keyboard, menu, and drag moves.',
+    status: 'stable',
+    props: [
+      { name: 'days / periods / entries', type: 'TimetableDay[] / TimetablePeriod[] / TimetableEntry[]', description: 'Column days, numbered lesson rows with time ranges, and scheduled lessons.' },
+      { name: 'room / default-room', type: 'string', description: 'Selected room filter; empty string shows all rooms. Framework adapters: room / defaultRoom.' },
+      { name: 'hide-room-filter', type: 'boolean', default: 'false', description: 'Hides the native room filter select. Framework adapters: hideRoomFilter.' },
+      { name: 'week / default-week / hide-week-filter', type: "'' | 'odd' | 'even'", description: 'Week filter, shown when an entry has a week. Framework adapters: week / defaultWeek / hideWeekFilter / onWeekChange.' },
+      { name: 'layout', type: "'auto' | 'table' | 'list'", default: "'auto'", description: 'A table, or a list by day where the table does not fit.' },
+      { name: 'today', type: 'string', description: 'The id of the day that is marked as today.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and action menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<TimetableLabels>', description: 'Localized strings for headers, filters, conflict badges, and announcements.' },
+      { name: 'um-entry-move', type: 'CustomEvent<TimetableMoveEvent>', description: 'Requested cell change from drag, keyboard, or menu. Framework adapters: onEntryMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-timetable label="Group CS-21 timetable"></um-timetable>`,
+  },
+  {
+    name: 'AgendaList',
+    slug: 'agenda-list',
+    category: 'Data Display',
+    description: 'Chronological agenda list grouped by day with all-day events first, overnight continuation notices, keyboard navigation, and optional day-shift actions.',
+    status: 'stable',
+    props: [
+      { name: 'events', type: 'ScheduleEvent[]', description: 'Schedule events grouped chronologically by calendar day.' },
+      { name: 'start-date / end-date / show-empty-days', type: 'string / boolean', description: 'Optional visible date window and toggle to render days with no events.' },
+      { name: 'today / locale / time-zone', type: 'string', description: 'Reference date for the Today badge, formatting locale, and IANA time zone.' },
+      { name: 'heading-level', type: 'number', default: '3', description: 'ARIA heading level for day headers (2 to 6). Framework adapters: headingLevel.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides day-shift action buttons. Framework adapters: readOnly.' },
+      { name: 'um-event-move', type: 'CustomEvent<AgendaListMoveEvent>', description: 'Dispatched when shifting an event to the previous or next day. Framework adapters: onEventMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-agenda-list label="Upcoming agenda" today="2026-09-15"></um-agenda-list>`,
+  },
+  {
+    name: 'GanttChart',
+    slug: 'gantt-chart',
+    category: 'Data Display',
+    description: 'Project and course Gantt chart with date bars, milestones, progress, dependency links, conflict warnings, and keyboard, menu, and drag date adjustments.',
+    status: 'stable',
+    props: [
+      { name: 'tasks / links', type: 'GanttTask[] / GanttLink[]', description: 'Tasks with start/end ISO dates, progress, milestone flag, and dependency links.' },
+      { name: 'scale / default-scale', type: "'day' | 'week' | 'month'", default: "'day'", description: 'Timeline granularity. Framework adapters: scale / defaultScale.' },
+      { name: 'today / locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Today marker line date, formatting locale, and week start.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides keyboard handles, resize edges, and date menus. Framework adapters: readOnly.' },
+      { name: 'labels', type: 'Partial<GanttChartLabels>', description: 'Localized strings for columns, scales, dependency notices, and announcements.' },
+      { name: 'um-task-change', type: 'CustomEvent<GanttTaskChangeEvent>', description: 'Requested start/end update from drag, keyboard, or menu. Framework adapters: onTaskChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-gantt-chart label="Course launch plan" today="2026-09-08"></um-gantt-chart>`,
+  },
+  {
+    name: 'ResourcePlanner',
+    slug: 'resource-planner',
+    category: 'Data Display',
+    description: 'Room and people resource planner with one row per resource, day and week timelines, double-booking conflict lanes, and keyboard, menu, and drag reassignment.',
+    status: 'stable',
+    props: [
+      { name: 'resources / allocations', type: 'PlannerResource[] / ResourceAllocation[]', description: 'Resource rows (rooms, people, equipment) and scheduled allocations assigned by resourceId.' },
+      { name: 'view / default-view', type: "'day' | 'week'", default: "'day'", description: 'Timeline mode. Framework adapters: view / defaultView.' },
+      { name: 'date / default-date', type: 'string', description: 'Anchor ISO date (YYYY-MM-DD). Framework adapters: date / defaultDate.' },
+      { name: 'group / default-group', type: 'string', description: 'Selected resource group filter. Framework adapters: group / defaultGroup.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hides move handles and reassignment menus. Framework adapters: readOnly.' },
+      { name: 'um-allocation-move', type: 'CustomEvent<ResourceAllocationMoveEvent>', description: 'Requested resource or time change from drag, keyboard, or menu. Framework adapters: onAllocationMove.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-resource-planner label="Room and faculty planner" default-view="day" default-date="2026-09-15"></um-resource-planner>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

@@ -577,6 +577,31 @@
       "types": "./dist/expandable-text.d.ts",
       "svelte": "./dist/expandable-text.js",
       "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.d.ts",
+      "svelte": "./dist/event-calendar.js",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.d.ts",
+      "svelte": "./dist/timetable.js",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.d.ts",
+      "svelte": "./dist/agenda-list.js",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.d.ts",
+      "svelte": "./dist/gantt-chart.js",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.d.ts",
+      "svelte": "./dist/resource-planner.js",
+      "import": "./dist/resource-planner.js"
     }
   },
   "files": [
