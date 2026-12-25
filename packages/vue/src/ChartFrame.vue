@@ -73,6 +73,7 @@ onBeforeUnmount(() => controller?.dispose())
           :x="label.x"
           :y="label.y"
           :text-anchor="label.anchor"
+          :data-role="label.role"
         >{{ label.text }}</text>
       </svg>
       <p v-if="view.empty" class="chart-empty">{{ view.empty }}</p>

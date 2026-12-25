@@ -91,6 +91,7 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.tsx'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         i18n: resolve(import.meta.dirname, 'src/i18n.tsx'),
       },

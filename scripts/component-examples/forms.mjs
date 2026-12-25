@@ -158,6 +158,11 @@ export const examples = [
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',
   },
   {
+    components: ['natural-date-input'],
+    notes: 'Use NaturalDateInput when users type phrases such as "завтра", "вчора", "15 січня", or "tomorrow". The component previews the resolved date and ISO value before the user accepts it with Enter or the Accept button, and submits the canonical ISO date.',
+    markup: '<NaturalDateInput label="Deadline" name="deadline" locale="uk-UA" placeholder="завтра, 15 січня…" clearable required></NaturalDateInput>',
+  },
+  {
     components: ['date-picker'],
     notes: 'Use ISO strings for dates and bounds. Give the field a persistent label and preserve the calendar’s keyboard dismissal and focus behavior. Check the adapter before using Web and Remix segmented-field features in another framework.',
     markup: '<DatePicker label="Booking date" name="booking" min="2026-09-10" max="2026-10-20" required></DatePicker>',

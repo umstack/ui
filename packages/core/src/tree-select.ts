@@ -1,6 +1,6 @@
 import { mergeAriaIds } from './a11y.js'
 import type { I18nContextValue } from './i18n/context.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchWords, foldSearchText } from './search-text.js'
 import { TreeController, TreeState } from './tree.js'
 import type { TreeItem, TreeNode, TreeOptions, TreeRow } from './tree.js'
 import type { SelectionMode, ValidationBehavior } from './types.js'
@@ -316,10 +316,16 @@ export class TreeSelectState {
     const locale = this.options.locale ?? this.options.i18n?.locale
     const words = foldSearchText(this.query, locale).split(/\s+/).filter(Boolean)
     this.sync(this.options)
-    this.tree.setFilter(words.length ? ({ label, textValue }) => {
+    const filter = (wanted: readonly (readonly string[])[]) => this.tree.setFilter(({ label, textValue }) => {
       const text = foldSearchText(`${label} ${textValue ?? ''}`, locale)
-      return words.every(word => text.includes(word))
-    } : undefined)
+      return wanted.every(spellings => spellings.some(word => text.includes(word)))
+    })
+    if (words.length) filter(words.map(word => [word]))
+    else this.tree.setFilter(undefined)
+    if (words.length && !this.tree.matchedKeys.length) {
+      const alternate = alternateSearchWords(this.query)
+      if (alternate) filter(alternate)
+    }
     // The tree itself announces that nothing is left.
     const count = this.tree.matchedKeys.length
     this.searchStatus = count ? this.labels.matches(count) : ''

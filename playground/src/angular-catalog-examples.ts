@@ -13,7 +13,7 @@ import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
-import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
+import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart, UmHeatmap, UmLineChart, UmSmallMultiples, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmCheckbox } from '@umstack/angular/checkbox'
@@ -25,6 +25,7 @@ import { UmMaskedInput } from '@umstack/angular/masked-input'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmPhoneField } from '@umstack/angular/phone-field'
 import { UmMoneyField } from '@umstack/angular/money-field'
+import { UmNaturalDateInput } from '@umstack/angular/natural-date-input'
 import { UmCopyButton } from '@umstack/angular/copy-button'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmDiffViewer, type DiffViewerView } from '@umstack/angular/diff-viewer'
@@ -71,7 +72,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   exportHint,
   tourSteps,
@@ -82,8 +89,9 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { moneyExample } from './money-example'
+import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
@@ -656,7 +664,7 @@ Component({
 })(SignaturePadHost)
 
 class PhoneFieldHost {
-  readonly example = phoneExamples[getLocale()]
+  readonly example = phoneExamples[getContentLocale()]
   readonly value = signal('')
   readonly country = signal<string | undefined>('UA')
   readonly submitted = signal('')
@@ -753,6 +761,52 @@ Component({
     </form>
   `,
 })(MoneyFieldHost)
+
+class NaturalDateInputHost {
+  readonly example = naturalDateExample()
+  readonly value = signal(this.example.defaultValue)
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
+  }
+
+  onReset(): void {
+    this.value.set(this.example.defaultValue)
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmNaturalDateInput],
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:26rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <um-natural-date-input
+        name="deadline"
+        [label]="'Angular: ' + example.label"
+        [placeholder]="example.placeholder"
+        [description]="example.description"
+        [locale]="example.locale"
+        [referenceDate]="example.referenceDate"
+        [labels]="example.labels"
+        [clearable]="true"
+        [required]="true"
+        [value]="value()"
+        (valueChange)="value.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ example.submit }}</button>
+        <button type="reset">{{ example.reset }}</button>
+      </div>
+      <p role="status" style="margin:0">{{ submitted() || example.describe(value()) }}</p>
+    </form>
+  `,
+})(NaturalDateInputHost)
 
 class DateInputHost {
   readonly range = calendarRange
@@ -1212,6 +1266,71 @@ Component({
   `,
 })(HooksHost)
 
+class LineChartHost {
+  readonly enrollment = enrollment
+  readonly change = enrollmentChange
+}
+Component({
+  selector: 'catalog-line-chart',
+  standalone: true,
+  imports: [UmLineChart],
+  template: `
+    <div style="display:grid;gap:2rem">
+      <um-line-chart
+        [label]="enrollment.label"
+        [description]="enrollment.description"
+        [categories]="enrollment.categories"
+        [series]="enrollment.series"
+      />
+      <um-line-chart
+        [label]="change.label"
+        [description]="change.description"
+        [categories]="change.categories"
+        [series]="change.series"
+        [comparison]="change.comparison"
+        [targets]="change.targets"
+        [ranges]="change.ranges"
+      />
+    </div>
+  `,
+})(LineChartHost)
+
+class BarChartHost {
+  readonly revenue = revenue
+  readonly stacked = revenueStacked
+  readonly share = revenueShare
+}
+Component({
+  selector: 'catalog-bar-chart',
+  standalone: true,
+  imports: [UmBarChart],
+  template: `
+    <div style="display:grid;gap:2rem">
+      <um-bar-chart
+        [label]="revenue.label"
+        [description]="revenue.description"
+        [categories]="revenue.categories"
+        [series]="revenue.series"
+      />
+      <um-bar-chart
+        [label]="stacked.label"
+        [description]="stacked.description"
+        [categories]="stacked.categories"
+        [series]="stacked.series"
+        [layout]="stacked.layout"
+        [targets]="stacked.targets"
+      />
+      <um-bar-chart
+        [label]="share.label"
+        [description]="share.description"
+        [categories]="share.categories"
+        [series]="share.series"
+        [layout]="share.layout"
+      />
+    </div>
+  `,
+})(BarChartHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   stack: StackHost,
   grid: GridHost,
@@ -1240,8 +1359,11 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   hooks: HooksHost,
   carousel: CarouselHost,
   'diff-viewer': DiffViewerHost,
-  'line-chart': UmLineChart,
-  'bar-chart': UmBarChart,
+  'line-chart': LineChartHost,
+  'bar-chart': BarChartHost,
+  'area-chart': UmAreaChart,
+  'combo-chart': UmComboChart,
+  'small-multiples': UmSmallMultiples,
   'donut-chart': UmDonutChart,
   'product-tour': ProductTourHost,
   'feature-hint': FeatureHintHost,
@@ -1250,13 +1372,15 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'natural-date-input': NaturalDateInputHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
 
 const chartInputs: Partial<Record<CatalogKind, object>> = {
-  'line-chart': enrollment,
-  'bar-chart': revenue,
+  'area-chart': trafficArea,
+  'combo-chart': ordersCombo,
+  'small-multiples': regionalMultiples,
   'donut-chart': workload,
   sparkline: { ...applications, dataTable: true },
   heatmap: roomLoad,

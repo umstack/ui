@@ -55,6 +55,8 @@ Every word of the query must match the label, a keyword or the description. Resu
 
 Matching ignores letter case, accents, stress marks and the apostrophe in all its forms, so `обʼєднати`, `об'єднати` and `обєднати` are the same query. `г` also finds `ґ`. The letters `й` and `ї` stay distinct from `и` and `і`.
 
+When nothing matches, the palette reads the query as typed on the other English or Ukrainian keyboard layout: `ghbdsn` finds `привіт`, and `руддщ` finds `hello`. This needs letters and at least three keys that differ between the layouts, so punctuation, numbers, and one or two letters never match by chance. Autocomplete, TreeSelect, TransferList, and PhoneField do the same.
+
 `commandMatches(item, query, locale)` from `@umstack/core` is the same rule for use inside a custom `filter`, for example to always keep one command visible. A custom filter keeps the authored order.
 
 ## Results from a server

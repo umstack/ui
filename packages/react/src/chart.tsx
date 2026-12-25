@@ -1,24 +1,64 @@
-import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react'
-import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
+import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react'
+import {
+  ChartController,
+  areaChartView,
+  barChartView,
+  calendarHeatmapView,
+  cls,
+  comboChartView,
+  donutChartView,
+  heatmapView,
+  initialChartState,
+  lineChartView,
+  smallMultiplesView,
+  sparklineView,
+} from '@umstack/core'
 import type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapOptions,
+  ChartAxis,
+  ChartComparison,
   ChartKey,
   ChartMark,
+  ChartMarkedRange,
   ChartOptions,
   ChartTable,
+  ChartTargetLine,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 import { useI18n } from './i18n.js'
 import '@umstack/core/css/chart'
 
+export type {
+  AreaChartOptions,
+  BarChartLayout,
+  BarChartOptions,
+  ChartAxis,
+  ChartComparison,
+  ChartMarkedRange,
+  ChartTargetLine,
+  ComboChartOptions,
+  ComboChartSeries,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
+}
+
 type FigureProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'color' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'>
 export interface LineChartProps extends LineChartOptions, FigureProps {}
 export interface BarChartProps extends BarChartOptions, FigureProps {}
+export interface AreaChartProps extends AreaChartOptions, FigureProps {}
+export interface ComboChartProps extends ComboChartOptions, FigureProps {}
+export interface SmallMultiplesProps extends SmallMultiplesOptions, FigureProps {}
 export interface DonutChartProps extends DonutChartOptions, FigureProps {}
 export interface HeatmapProps extends HeatmapOptions, FigureProps {}
 export interface CalendarHeatmapProps extends CalendarHeatmapOptions, FigureProps {}
@@ -28,14 +68,80 @@ type CreateView<Options> = (options: Options, id: string, width?: number) => Cha
 
 /** Lines over ordered categories. */
 export function LineChart(props: LineChartProps) {
-  const { categories, series, height, zeroBaseline, ...rest } = props
+  const { categories, series, height, zeroBaseline, min, max, targets, ranges, comparison, hideLegend, ...rest } = props
   return <ChartFrame options={props} create={lineChartView} rest={rest} />
 }
 
-/** Grouped columns that compare series per category. */
+/** Grouped, stacked, or 100%-stacked columns that compare series per category. */
 export function BarChart(props: BarChartProps) {
-  const { categories, series, height, ...rest } = props
+  const { categories, series, height, layout, min, max, targets, ranges, comparison, hideLegend, ...rest } = props
   return <ChartFrame options={props} create={barChartView} rest={rest} />
+}
+
+/** Single or stacked areas over ordered categories. */
+export function AreaChart(props: AreaChartProps) {
+  const { categories, series, height, stacked, zeroBaseline, min, max, targets, ranges, comparison, hideLegend, ...rest } = props
+  return <ChartFrame options={props} create={areaChartView} rest={rest} />
+}
+
+/** Bars and lines in one chart, with one axis by default and an optional clearly labelled second axis. */
+export function ComboChart(props: ComboChartProps) {
+  const {
+    categories, series, height, barLayout, zeroBaseline, secondaryZeroBaseline,
+    primaryAxisLabel, secondaryAxisLabel, formatSecondaryValue, min, max, secondaryMin, secondaryMax,
+    targets, ranges, comparison, hideLegend, ...rest
+  } = props
+  return <ChartFrame options={props} create={comboChartView} rest={rest} />
+}
+
+/** Several small charts sharing one value scale. */
+export function SmallMultiples(props: SmallMultiplesProps) {
+  const {
+    type, categories, panels, layout, stacked, zeroBaseline, height, minPanelWidth, min, max, targets, ranges,
+    label, description, hideLabel, locale, formatValue, labels, className, style, ...attributes
+  } = props
+  const id = useId()
+  const view = useMemo(() => smallMultiplesView(props, id), [props, id])
+  const gridStyle = { '--chart-panel-min': `${view.minPanelWidth}px` } as CSSProperties
+  return (
+    <section
+      {...attributes}
+      className={cls('chart-multiples', className)}
+      style={style}
+      aria-labelledby={view.titleId}
+      aria-describedby={view.description ? view.descriptionId : undefined}
+    >
+      <div className="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
+        <span className="chart-title" id={view.titleId}>{view.label}</span>
+        {view.description && <span className="chart-description" id={view.descriptionId}>{view.description}</span>}
+      </div>
+      {view.patterns.length > 0 && (
+        <svg className="chart-defs" aria-hidden="true">
+          <defs>
+            {view.patterns.map(({ id: patternId, size, d }) => (
+              <pattern key={patternId} id={patternId} width={size} height={size} patternUnits="userSpaceOnUse">
+                <path className="chart-texture" d={d} />
+              </pattern>
+            ))}
+          </defs>
+        </svg>
+      )}
+      {view.legend.length > 0 && <Legend items={view.legend} />}
+      {view.empty
+        ? <p className="chart-multiples-empty">{view.empty}</p>
+        : (
+          <div className="chart-multiples-grid" style={gridStyle}>
+            {view.panels.map(panel => (
+              <ChartPanel key={panel.key} create={panel.create} />
+            ))}
+          </div>
+        )}
+    </section>
+  )
+}
+
+function ChartPanel({ create }: { create: (id: string, width?: number) => ChartView }) {
+  return <ChartFrame options={{ label: '' }} create={(_options, panelId, width) => create(panelId, width)} rest={{ label: '' }} />
 }
 
 /** Shares of a total. */
@@ -145,8 +251,8 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
           ))}
           <Marks marks={view.marks} />
           {active && <Marks marks={point.marks} />}
-          {view.axis.map(({ key, x, y, text, anchor }) => (
-            <text key={key} className="chart-axis" x={x} y={y} textAnchor={anchor}>{text}</text>
+          {view.axis.map(({ key, x, y, text, anchor, role }) => (
+            <text key={key} className="chart-axis" x={x} y={y} textAnchor={anchor} data-role={role}>{text}</text>
           ))}
         </svg>
         {view.empty && <p className="chart-empty">{view.empty}</p>}

@@ -281,28 +281,41 @@ export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
 export { TransferList } from './transfer-list.js'
 export type { TransferListProps, TransferListItem, TransferListLabels } from './transfer-list.js'
-export { LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
+export { LineChart, BarChart, AreaChart, ComboChart, SmallMultiples, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
 export type {
   LineChartProps,
   BarChartProps,
+  AreaChartProps,
+  ComboChartProps,
+  SmallMultiplesProps,
   DonutChartProps,
   HeatmapProps,
   CalendarHeatmapProps,
   SparklineProps,
 } from './chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapItem,
   CalendarHeatmapOptions,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
   ChartLabels,
+  ChartMarkedRange,
   ChartSeries,
   ChartSummary,
+  ChartTargetLine,
   ChartValue,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 
@@ -369,3 +382,5 @@ export {
   useFilter,
 } from './i18n.js'
 export type { I18nProviderProps, I18nConfig, I18nContextValue, LocaleInfo, LocaleFilter, TextDirection } from './i18n.js'
+export { NaturalDateInput } from './natural-date-input.js'
+export type { NaturalDateInputProps, NaturalDateInputLabels } from './natural-date-input.js'

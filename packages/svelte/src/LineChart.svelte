@@ -6,13 +6,14 @@
 
   let {
     label, description, hideLabel, locale, formatValue, labels, i18n: propsI18n,
-    categories, series, height, zeroBaseline,
+    categories, series, height, zeroBaseline, min, max, targets, ranges, comparison, hideLegend,
     ...rest
   }: LineChartProps = $props()
   const contextI18n = useI18n()
   const resolvedI18n = $derived(propsI18n ?? contextI18n.current)
   const create = (id: string, width?: number) => lineChartView({
-    label, description, hideLabel, locale: locale ?? resolvedI18n.locale, i18n: resolvedI18n, formatValue, labels, categories, series, height, zeroBaseline,
+    label, description, hideLabel, locale: locale ?? resolvedI18n.locale, i18n: resolvedI18n, formatValue, labels,
+    categories, series, height, zeroBaseline, min, max, targets, ranges, comparison, hideLegend,
   }, id, width)
 </script>
 
