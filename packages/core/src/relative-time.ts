@@ -1,14 +1,20 @@
+import { DEFAULT_LOCALE } from './number-format.js'
+
 export type TimestampInput = Date | number | string
 export type RelativeTimeStyle = 'long' | 'short' | 'narrow'
 export type RelativeTimeNumeric = 'auto' | 'always'
 
 export interface RelativeTimeFormatOptions {
+  /** Defaults to `en-US` on both server and client, so hydration matches. */
   locale?: string
+  /** Fixed reference clock. The text then never changes by itself. */
   now?: TimestampInput
-  style?: RelativeTimeStyle
+  /** Length of the unit names. Not the CSS `style`. */
+  styleFormat?: RelativeTimeStyle
   numeric?: RelativeTimeNumeric
   dateStyle?: Intl.DateTimeFormatOptions['dateStyle']
   timeStyle?: Intl.DateTimeFormatOptions['timeStyle']
+  /** Defaults to the time zone of the browser. Server HTML uses UTC and says so. */
   timeZone?: string
   exactFormat?: Intl.DateTimeFormatOptions
   invalidLabel?: string
@@ -16,7 +22,9 @@ export interface RelativeTimeFormatOptions {
 
 export interface RelativeTimeOptions extends RelativeTimeFormatOptions {
   value: TimestampInput
+  /** Keeps the text up to date while time passes. Defaults to true. */
   live?: boolean
+  /** Removes the tooltip and the tab stop, for example in a long table. The date stays as a native hover title. */
   disableTooltip?: boolean
 }
 
@@ -38,15 +46,14 @@ const SECOND = 1000
 const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-const MAX_TIMER_MS = 2_147_483_647
 
 let rtfCache: Map<string, Intl.RelativeTimeFormat> | undefined
 let dtfCache: Map<string, Intl.DateTimeFormat> | undefined
 const MAX_FORMATTER_CACHE = 32
 
-function getRelativeFormatter(locale: string | undefined, style: RelativeTimeStyle, numeric: RelativeTimeNumeric): Intl.RelativeTimeFormat {
+function getRelativeFormatter(locale: string, style: RelativeTimeStyle, numeric: RelativeTimeNumeric): Intl.RelativeTimeFormat {
   const cache = rtfCache ??= new Map()
-  const key = `${locale ?? ''}|${style}|${numeric}`
+  const key = `${locale}|${style}|${numeric}`
   const cached = cache.get(key)
   if (cached) return cached
   let formatter: Intl.RelativeTimeFormat
@@ -60,32 +67,32 @@ function getRelativeFormatter(locale: string | undefined, style: RelativeTimeSty
   return formatter
 }
 
-function getDateFormatter(
-  locale: string | undefined,
-  dateStyle: Intl.DateTimeFormatOptions['dateStyle'],
-  timeStyle: Intl.DateTimeFormatOptions['timeStyle'],
-  timeZone: string | undefined,
-  exactFormat: Intl.DateTimeFormatOptions | undefined,
-): Intl.DateTimeFormat {
+function getDateFormatter(options: RelativeTimeFormatOptions, timeZone = options.timeZone): Intl.DateTimeFormat {
   const cache = dtfCache ??= new Map()
-  const options: Intl.DateTimeFormatOptions = exactFormat
-    ? (timeZone ? { timeZone, ...exactFormat } : exactFormat)
-    : { dateStyle: dateStyle ?? 'medium', timeStyle: timeStyle ?? 'short', ...(timeZone ? { timeZone } : {}) }
-  const key = `${locale ?? ''}|${JSON.stringify(options)}`
+  const locale = options.locale || DEFAULT_LOCALE
+  const format: Intl.DateTimeFormatOptions = {
+    timeZone,
+    ...(options.exactFormat ?? { dateStyle: options.dateStyle ?? 'medium', timeStyle: options.timeStyle ?? 'short' }),
+  }
+  const key = `${locale}|${JSON.stringify(format)}`
   const cached = cache.get(key)
   if (cached) return cached
-  let formatter: Intl.DateTimeFormat
-  try {
-    formatter = new Intl.DateTimeFormat(locale, options)
-  } catch {
-    const fallback: Intl.DateTimeFormatOptions = exactFormat
-      ? { ...exactFormat, timeZone: undefined }
-      : { dateStyle: dateStyle ?? 'medium', timeStyle: timeStyle ?? 'short' }
-    formatter = new Intl.DateTimeFormat('en', fallback)
-  }
+  // An unknown time zone must not cost the language, and an unknown language must not cost the time zone.
+  const formatter = createDateFormatter(locale, format)
+    ?? createDateFormatter(locale, { ...format, timeZone: undefined })
+    ?? createDateFormatter('en', format)
+    ?? new Intl.DateTimeFormat('en', { ...format, timeZone: undefined })
   if (cache.size >= MAX_FORMATTER_CACHE) cache.clear()
   cache.set(key, formatter)
   return formatter
+}
+
+function createDateFormatter(locale: string, format: Intl.DateTimeFormatOptions): Intl.DateTimeFormat | undefined {
+  try {
+    return new Intl.DateTimeFormat(locale, format)
+  } catch {
+    return undefined
+  }
 }
 
 /** Parse a Date, epoch milliseconds, or ISO/date string into a valid Date, or null. */
@@ -120,47 +127,53 @@ function calendarMonthsDiff(target: Date, reference: Date): number {
   return months
 }
 
-function normalizeZero(value: number): number {
-  return value === 0 ? 0 : value
+/** Rounds half towards the future, so a value holds for exactly one unit while time passes. */
+function roundUnits(diffMs: number, unit: number): number {
+  return Math.round(diffMs / unit) || 0
 }
 
-/** Choose the most readable unit and the millisecond delay until the label could next change. */
+/** Choose the most readable unit and the delay until the number or the unit changes. */
 export function selectRelativeTimeUnit(diffMs: number, target?: Date, reference?: Date): RelativeTimeUnitSelection {
   const abs = Math.abs(diffMs)
-  if (abs < 45 * SECOND) {
-    const value = normalizeZero(Math.round(diffMs / SECOND))
-    const remainder = abs % SECOND
-    const nextUpdateMs = Math.max(50, SECOND - remainder)
-    return { value, unit: 'second', nextUpdateMs }
+  // `diffMs` only gets smaller while time passes, for past and future dates alike.
+  const inUnits = (unit: Intl.RelativeTimeFormatUnit, size: number, from: number, to: number): RelativeTimeUnitSelection => {
+    const value = roundUnits(diffMs, size)
+    const nextValue = diffMs - (value - 0.5) * size
+    const nextUnit = diffMs > 0 ? diffMs - from : to + diffMs
+    // One more millisecond: at the exact boundary the old value still holds.
+    return { value, unit, nextUpdateMs: Math.floor(Math.min(nextValue, nextUnit)) + 1 }
   }
-  if (abs < 45 * MINUTE) {
-    const value = normalizeZero(Math.round(diffMs / MINUTE))
-    const remainder = abs % MINUTE
-    const nextUpdateMs = Math.max(SECOND, MINUTE - remainder)
-    return { value, unit: 'minute', nextUpdateMs }
-  }
-  if (abs < 22 * HOUR) {
-    const value = normalizeZero(Math.round(diffMs / HOUR))
-    const remainder = abs % HOUR
-    const nextUpdateMs = Math.max(MINUTE, HOUR - remainder)
-    return { value, unit: 'hour', nextUpdateMs }
-  }
-  if (abs < 26 * DAY) {
-    const value = normalizeZero(Math.round(diffMs / DAY))
-    const remainder = abs % DAY
-    const nextUpdateMs = Math.min(MAX_TIMER_MS, Math.max(HOUR, DAY - remainder))
-    return { value, unit: 'day', nextUpdateMs }
-  }
+  if (abs < 45 * SECOND) return inUnits('second', SECOND, -45 * SECOND, 45 * SECOND)
+  if (abs < 45 * MINUTE) return inUnits('minute', MINUTE, 45 * SECOND, 45 * MINUTE)
+  if (abs < 22 * HOUR) return inUnits('hour', HOUR, 45 * MINUTE, 22 * HOUR)
+  if (abs < 26 * DAY) return inUnits('day', DAY, 22 * HOUR, 26 * DAY)
   const months = target && reference
     ? calendarMonthsDiff(target, reference)
     : Math.round(diffMs / (30.436875 * DAY))
-  if (Math.abs(months) < 11) {
-    const clamped = months === 0 ? (diffMs < 0 ? -1 : 1) : months
-    return { value: normalizeZero(clamped), unit: 'month', nextUpdateMs: Math.min(MAX_TIMER_MS, DAY) }
-  }
-  const years = Math.round(months / 12)
-  const clampedYears = years === 0 ? (diffMs < 0 ? -1 : 1) : years
-  return { value: normalizeZero(clampedYears), unit: 'year', nextUpdateMs: Math.min(MAX_TIMER_MS, DAY) }
+  const sign = diffMs < 0 ? -1 : 1
+  // Months have no fixed length, so the text is checked again every hour.
+  if (Math.abs(months) < 11) return { value: months || sign, unit: 'month', nextUpdateMs: HOUR }
+  return { value: Math.round(months / 12) || sign, unit: 'year', nextUpdateMs: HOUR }
+}
+
+/** Year, month, and day of a moment as they read on a calendar in the displayed time zone. */
+function calendarDay(date: Date, timeZone: string | undefined): [year: number, month: number, day: number] {
+  const parts = getDateFormatter({
+    locale: 'en-US-u-ca-gregory-nu-latn',
+    timeZone,
+    exactFormat: { year: 'numeric', month: 'numeric', day: 'numeric' },
+  }).formatToParts(date)
+  const read = (type: string) => Number(parts.find(part => part.type === type)?.value)
+  return [read('year'), read('month') - 1, read('day')]
+}
+
+/** Words such as "yesterday" and "last year" name calendar units, so a rounded number is not enough for them. */
+function matchesCalendar({ value, unit }: RelativeTimeUnitSelection, target: Date, reference: Date, timeZone: string | undefined): boolean {
+  const [year, month, day] = calendarDay(target, timeZone)
+  const [nowYear, nowMonth, nowDay] = calendarDay(reference, timeZone)
+  if (unit === 'year') return year - nowYear === value
+  if (unit === 'month') return (year - nowYear) * 12 + month - nowMonth === value
+  return Math.round((Date.UTC(year, month, day) - Date.UTC(nowYear, nowMonth, nowDay)) / DAY) === value
 }
 
 /** Format a timestamp into a locale-aware relative string and an exact date string. */
@@ -170,24 +183,44 @@ export function formatRelativeTime(
 ): RelativeTimeSnapshot {
   const invalidLabel = options.invalidLabel ?? 'Invalid date'
   const target = parseTimestamp(value)
-  if (!target) {
-    return { valid: false, iso: '', relative: invalidLabel, exact: invalidLabel, nextUpdateMs: null }
-  }
   const reference = options.now !== undefined ? parseTimestamp(options.now) : new Date()
-  if (!reference) {
-    return { valid: false, iso: target.toISOString(), relative: invalidLabel, exact: invalidLabel, nextUpdateMs: null }
+  if (!target || !reference) {
+    return { valid: false, iso: target?.toISOString() ?? '', relative: invalidLabel, exact: invalidLabel, nextUpdateMs: null }
   }
-  const diffMs = target.getTime() - reference.getTime()
-  const selection = selectRelativeTimeUnit(diffMs, target, reference)
-  const rtf = getRelativeFormatter(options.locale, options.style ?? 'long', options.numeric ?? 'auto')
-  const dtf = getDateFormatter(options.locale, options.dateStyle, options.timeStyle, options.timeZone, options.exactFormat)
+  const selection = selectRelativeTimeUnit(target.getTime() - reference.getTime(), target, reference)
+  const { unit } = selection
+  let numeric = options.numeric ?? 'auto'
+  let nextUpdateMs = selection.nextUpdateMs
+  if (numeric === 'auto' && (unit === 'day' || unit === 'month' || unit === 'year')) {
+    if (!matchesCalendar(selection, target, reference, options.timeZone)) numeric = 'always'
+    // Every time zone starts a new day on a quarter of an hour.
+    const quarter = 15 * MINUTE
+    nextUpdateMs = Math.min(nextUpdateMs ?? quarter, quarter - reference.getTime() % quarter)
+  }
   return {
     valid: true,
     iso: target.toISOString(),
-    relative: rtf.format(selection.value, selection.unit),
-    exact: dtf.format(target),
-    nextUpdateMs: selection.nextUpdateMs,
+    relative: getRelativeFormatter(options.locale || DEFAULT_LOCALE, options.styleFormat ?? 'long', numeric).format(selection.value, unit),
+    exact: getDateFormatter(options).format(target),
+    nextUpdateMs,
   }
+}
+
+/**
+ * What the server and the first browser render show. Both clocks and time zones differ, so without `now` this is the
+ * exact date, in UTC unless a time zone is set. The controller replaces it as soon as it connects.
+ */
+export function initialRelativeTime(
+  value: TimestampInput | null | undefined,
+  options: RelativeTimeFormatOptions = {},
+): RelativeTimeSnapshot {
+  const target = parseTimestamp(value)
+  if (!target) return formatRelativeTime(value, options)
+  const exact = options.timeZone
+    ? getDateFormatter(options).format(target)
+    : `${getDateFormatter(options, 'UTC').format(target)} UTC`
+  if (options.now !== undefined) return { ...formatRelativeTime(value, { ...options, timeZone: options.timeZone ?? 'UTC' }), exact }
+  return { valid: true, iso: target.toISOString(), relative: exact, exact, nextUpdateMs: null }
 }
 
 export interface RelativeTimeControllerCallbacks {
@@ -209,9 +242,7 @@ export class RelativeTimeController {
   }
 
   private readonly onVisibilityChange = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      this.sync()
-    }
+    if (document.visibilityState === 'visible' && this.callbacks.getOptions().live !== false) this.sync()
   }
 
   connect(): RelativeTimeSnapshot {

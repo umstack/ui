@@ -7,6 +7,7 @@ import {
   type RelativeTimeStyle,
   type TimestampInput,
 } from '@umstack/core'
+import { setAttr, setData, setText } from './dom.js'
 
 let relativeTimeId = 0
 
@@ -51,12 +52,11 @@ export class UmRelativeTime extends HTMLElement {
       this.wrapper.className = 'relative-time-wrapper'
       this.timeEl = document.createElement('time')
       this.timeEl.className = 'relative-time'
-      this.timeEl.tabIndex = 0
       this.tooltipEl = document.createElement('span')
       this.tooltipEl.className = 'relative-time-tooltip'
       this.tooltipEl.id = this.tipId
       this.tooltipEl.setAttribute('role', 'tooltip')
-      this.wrapper.append(this.timeEl, this.tooltipEl)
+      this.wrapper.append(this.timeEl)
       this.append(this.wrapper)
     }
     this.timeEl!.addEventListener('keydown', this.onKeyDown)
@@ -88,7 +88,7 @@ export class UmRelativeTime extends HTMLElement {
       value: this.value,
       now: this.now,
       locale: this.getAttribute('locale') ?? undefined,
-      style: style === 'short' || style === 'narrow' ? style : 'long',
+      styleFormat: style === 'short' || style === 'narrow' ? style : 'long',
       numeric: numeric === 'always' ? 'always' : 'auto',
       dateStyle: (this.getAttribute('date-style') as Intl.DateTimeFormatOptions['dateStyle']) ?? undefined,
       timeStyle: (this.getAttribute('time-style') as Intl.DateTimeFormatOptions['timeStyle']) ?? undefined,
@@ -103,26 +103,17 @@ export class UmRelativeTime extends HTMLElement {
   private applySnapshot(snapshot: RelativeTimeSnapshot) {
     const time = this.timeEl!
     const tip = this.tooltipEl!
-    const disableTooltip = this.hasAttribute('disable-tooltip') || !snapshot.valid
+    const disabled = this.hasAttribute('disable-tooltip')
+    const showTooltip = !disabled && snapshot.valid
 
-    time.textContent = snapshot.relative
-    if (snapshot.iso) time.setAttribute('datetime', snapshot.iso)
-    else time.removeAttribute('datetime')
-
-    if (snapshot.valid) {
-      delete time.dataset.invalid
-      time.title = snapshot.exact
-    } else {
-      time.dataset.invalid = ''
-      time.removeAttribute('title')
-    }
-
-    tip.textContent = snapshot.exact
-    tip.hidden = disableTooltip
-    if (!disableTooltip) {
-      time.setAttribute('aria-describedby', this.tipId)
-    } else {
-      time.removeAttribute('aria-describedby')
-    }
+    setText(time, snapshot.relative)
+    setAttr(time, 'datetime', snapshot.iso || null)
+    setData(time, 'invalid', snapshot.valid ? null : '')
+    setAttr(time, 'title', disabled && snapshot.valid ? snapshot.exact : null)
+    setAttr(time, 'tabindex', showTooltip ? '0' : null)
+    setAttr(time, 'aria-describedby', showTooltip ? this.tipId : null)
+    setText(tip, snapshot.exact)
+    if (!showTooltip) tip.remove()
+    else if (!tip.isConnected) this.wrapper!.append(tip)
   }
 }

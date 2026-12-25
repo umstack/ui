@@ -1,5 +1,6 @@
+import { createNumberFormat } from './number-format.js'
 import type { SemanticColor, Size } from './types.js'
-import { parseTimestamp, type TimestampInput } from './relative-time.js'
+import { initialRelativeTime, parseTimestamp, type TimestampInput } from './relative-time.js'
 
 export type CountdownVariant = 'default' | 'compact' | 'cards'
 export type CountdownUnit = 'days' | 'hours' | 'minutes' | 'seconds'
@@ -21,20 +22,25 @@ export interface CountdownSegment {
   label: string
 }
 
+/** Every string the component adds. Unit names follow `locale` by themselves; replace them only for other wording. */
 export interface CountdownLabels {
   days?: string | ((count: number) => string)
   hours?: string | ((count: number) => string)
   minutes?: string | ((count: number) => string)
   seconds?: string | ((count: number) => string)
+  /** Shown at the end. */
   completed?: string
+  /** Read by screen readers once, at the end. Defaults to the shown text after `ariaLabel`. */
   completedAnnouncement?: string
   invalid?: string
+  /** What the countdown is for. Read before the remaining time. */
   ariaLabel?: string
 }
 
 export interface CountdownOptions {
   target: TimestampInput
   now?: TimestampInput
+  /** Language of numbers and units. Defaults to `en-US` on both server and client, so hydration matches. */
   locale?: string
   variant?: CountdownVariant
   size?: Size
@@ -42,10 +48,12 @@ export interface CountdownOptions {
   showDays?: boolean | 'auto'
   showSeconds?: boolean
   padZero?: boolean
+  /** Freezes the shown time. The deadline does not move, so the countdown jumps ahead when it continues. */
   paused?: boolean
   urgentThresholdMs?: number
   labels?: CountdownLabels
   onTick?: (parts: CountdownParts) => void
+  /** Called once for each deadline, also when it had already passed on mount. */
   onComplete?: () => void
 }
 
@@ -59,41 +67,11 @@ export interface CountdownView {
   nextTickMs: number | null
 }
 
-const DEFAULT_ENGLISH_UNITS: Record<CountdownUnit, { one: string; other: string }> = {
-  days: { one: 'day', other: 'days' },
-  hours: { one: 'hour', other: 'hours' },
-  minutes: { one: 'minute', other: 'minutes' },
-  seconds: { one: 'second', other: 'seconds' },
+function unitFormat(unit: CountdownUnit, locale: string | undefined, unitDisplay: 'long' | 'narrow') {
+  return createNumberFormat(locale, { style: 'unit', unit: unit.slice(0, -1), unitDisplay })
 }
 
-const COMPACT_UNITS: Record<CountdownUnit, string> = {
-  days: 'd',
-  hours: 'h',
-  minutes: 'm',
-  seconds: 's',
-}
-
-function pluralCategory(count: number, locale: string | undefined): Intl.LDMLPluralRule {
-  try {
-    return new Intl.PluralRules(locale).select(count)
-  } catch {
-    return new Intl.PluralRules('en').select(count)
-  }
-}
-
-function formatNumber(value: number, padZero: boolean, locale: string | undefined): string {
-  try {
-    return new Intl.NumberFormat(locale, {
-      minimumIntegerDigits: padZero ? 2 : 1,
-      useGrouping: false,
-    }).format(value)
-  } catch {
-    const raw = String(value)
-    return padZero ? raw.padStart(2, '0') : raw
-  }
-}
-
-/** Resolve the unit label using custom labels or Intl.PluralRules directly. */
+/** Resolve the unit name for a count. Without a label, `Intl` supplies it with the plural form of the language. */
 export function resolveCountdownUnitLabel(
   unit: CountdownUnit,
   count: number,
@@ -102,10 +80,11 @@ export function resolveCountdownUnitLabel(
   const custom = options.labels?.[unit]
   if (typeof custom === 'function') return custom(count)
   if (typeof custom === 'string') return custom
-  if (options.compact) return COMPACT_UNITS[unit]
-  const rule = pluralCategory(count, options.locale)
-  const forms = DEFAULT_ENGLISH_UNITS[unit]
-  return rule === 'one' ? forms.one : forms.other
+  return unitFormat(unit, options.locale, options.compact ? 'narrow' : 'long')
+    .formatToParts(count)
+    .filter(part => part.type === 'unit')
+    .map(part => part.value)
+    .join('')
 }
 
 /** Compute remaining days, hours, minutes, and seconds relative to `now` (wall-clock safe after sleep). */
@@ -125,12 +104,15 @@ export function computeCountdown(
   if (diffMs <= 0) {
     return { totalMs: 0, days: 0, hours: 0, minutes: 0, seconds: 0, completed: true, invalid: false }
   }
-  const totalSeconds = Math.ceil(diffMs / 1000)
+  return { ...splitSeconds(Math.ceil(diffMs / 1000)), totalMs: diffMs, completed: false, invalid: false }
+}
+
+function splitSeconds(totalSeconds: number) {
   const days = Math.floor(totalSeconds / 86_400)
   const hours = Math.floor((totalSeconds % 86_400) / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-  return { totalMs: diffMs, days, hours, minutes, seconds, completed: false, invalid: false }
+  return { days, hours, minutes, seconds }
 }
 
 /** Format remaining countdown parts as an ISO 8601 duration for <time datetime="...">. */
@@ -141,94 +123,121 @@ export function formatCountdownDuration(parts: CountdownParts): string {
   return `P${datePart}T${parts.hours}H${parts.minutes}M${parts.seconds}S`
 }
 
+function withName(labels: CountdownLabels | undefined, text: string): string {
+  return labels?.ariaLabel ? `${labels.ariaLabel}: ${text}` : text
+}
+
 /** Build the complete countdown view model (segments, display text, ARIA label, urgency, next tick). */
 export function formatCountdown(options: CountdownOptions): CountdownView {
   const parts = computeCountdown(options.target, options.now)
-  const labels = options.labels
-  const padZero = options.padZero !== false
+  const { labels, locale } = options
+
+  if (parts.invalid || parts.completed) {
+    const text = parts.invalid ? labels?.invalid ?? 'Invalid deadline' : labels?.completed ?? 'Time is up'
+    return {
+      parts,
+      segments: [],
+      isoDuration: formatCountdownDuration(parts),
+      text,
+      ariaLabel: withName(labels, text),
+      urgent: false,
+      nextTickMs: null,
+    }
+  }
+
   const showSeconds = options.showSeconds !== false
-  const compact = options.variant === 'compact'
-
-  if (parts.invalid) {
-    const invalidText = labels?.invalid ?? 'Invalid deadline'
-    return {
-      parts,
-      segments: [],
-      isoDuration: '',
-      text: invalidText,
-      ariaLabel: labels?.ariaLabel ? `${labels.ariaLabel}: ${invalidText}` : invalidText,
-      urgent: false,
-      nextTickMs: null,
-    }
-  }
-
-  if (parts.completed) {
-    const completedText = labels?.completed ?? 'Time is up'
-    return {
-      parts,
-      segments: [],
-      isoDuration: 'PT0S',
-      text: completedText,
-      ariaLabel: labels?.ariaLabel ? `${labels.ariaLabel}: ${completedText}` : completedText,
-      urgent: false,
-      nextTickMs: null,
-    }
-  }
-
-  const includeDays = options.showDays === true || (options.showDays !== false && parts.days > 0)
-  const displayHours = includeDays ? parts.hours : parts.days * 24 + parts.hours
-  const rawUnits: Array<{ unit: CountdownUnit; value: number; pad: boolean }> = []
-  if (includeDays) rawUnits.push({ unit: 'days', value: parts.days, pad: false })
-  rawUnits.push({ unit: 'hours', value: displayHours, pad: padZero })
-  rawUnits.push({ unit: 'minutes', value: parts.minutes, pad: padZero })
-  if (showSeconds) rawUnits.push({ unit: 'seconds', value: parts.seconds, pad: padZero })
-
-  const segments: CountdownSegment[] = rawUnits.map(({ unit, value, pad }) => ({
-    unit,
-    value,
-    formatted: formatNumber(value, pad, options.locale),
-    label: resolveCountdownUnitLabel(unit, value, { locale: options.locale, compact, labels }),
-  }))
-
-  const spokenSegments = rawUnits.map(({ unit, value }) =>
-    `${value} ${resolveCountdownUnitLabel(unit, value, { locale: options.locale, compact: false, labels })}`)
-
-  const text = compact
-    ? segments.map(segment => `${segment.formatted}${segment.label}`).join(' ')
-    : segments.map(segment => segment.formatted).join(':')
-
-  const spoken = spokenSegments.join(', ')
-  const ariaLabel = labels?.ariaLabel ? `${labels.ariaLabel}: ${spoken}` : spoken
-  const urgent = options.urgentThresholdMs !== undefined && parts.totalMs > 0 && parts.totalMs <= options.urgentThresholdMs
-
   const stepMs = showSeconds ? 1000 : 60_000
-  const remainder = ((parts.totalMs - 1) % stepMs) + 1
-  const nextTickMs = Math.max(50, remainder)
+  // Without seconds, a started minute counts as a whole one, so nothing shows 00:00 before the end.
+  const shown = showSeconds ? parts : { ...parts, ...splitSeconds(Math.ceil(parts.totalMs / stepMs) * 60) }
+  const segments = buildSegments(options, shown, (value, pad) =>
+    createNumberFormat(locale, { minimumIntegerDigits: pad ? 2 : 1, useGrouping: false }).format(value))
+  const spoken = segments.map(({ unit, value }) => labels?.[unit] === undefined
+    ? unitFormat(unit, locale, 'long').format(value)
+    : `${createNumberFormat(locale, { useGrouping: false }).format(value)} ${resolveCountdownUnitLabel(unit, value, { locale, labels })}`)
+
+  const threshold = options.urgentThresholdMs
+  const urgent = threshold !== undefined && parts.totalMs <= threshold
+  const untilStep = ((parts.totalMs - 1) % stepMs) + 1
+  const untilUrgent = threshold !== undefined && !urgent ? parts.totalMs - threshold : Infinity
 
   return {
     parts,
     segments,
-    isoDuration: formatCountdownDuration(parts),
-    text,
-    ariaLabel,
+    isoDuration: formatCountdownDuration(shown),
+    text: segmentText(options, segments),
+    ariaLabel: withName(labels, spoken.join(', ')),
     urgent,
-    nextTickMs,
+    nextTickMs: Math.max(1, Math.ceil(Math.min(untilStep, untilUrgent))),
+  }
+}
+
+function buildSegments(
+  options: CountdownOptions,
+  parts: Pick<CountdownParts, CountdownUnit>,
+  format: (value: number, pad: boolean) => string,
+): CountdownSegment[] {
+  const padded = options.padZero !== false
+  const includeDays = options.showDays === true || (options.showDays !== false && parts.days > 0)
+  const units: Array<[unit: CountdownUnit, value: number, pad: boolean]> = [
+    ['hours', includeDays ? parts.hours : parts.days * 24 + parts.hours, padded],
+    ['minutes', parts.minutes, padded],
+  ]
+  if (includeDays) units.unshift(['days', parts.days, false])
+  if (options.showSeconds !== false) units.push(['seconds', parts.seconds, padded])
+  return units.map(([unit, value, pad]) => ({
+    unit,
+    value,
+    formatted: format(value, pad),
+    label: resolveCountdownUnitLabel(unit, value, {
+      locale: options.locale, compact: options.variant === 'compact', labels: options.labels,
+    }),
+  }))
+}
+
+function segmentText(options: CountdownOptions, segments: readonly CountdownSegment[]): string {
+  return options.variant === 'compact'
+    ? segments.map(segment => `${segment.formatted}${segment.label}`).join(' ')
+    : segments.map(segment => segment.formatted).join(':')
+}
+
+/**
+ * What the server and the first browser render show. Their clocks differ, so without `now` the numbers are dashes and
+ * the accessible name is the deadline itself. The controller replaces it as soon as it connects.
+ */
+export function initialCountdown(options: CountdownOptions): CountdownView {
+  const target = parseTimestamp(options.target)
+  if (options.now !== undefined || !target) return formatCountdown(options)
+  const segments = buildSegments(options, { days: 0, hours: 0, minutes: 0, seconds: 0 }, (_, pad) => pad ? '--' : '-')
+  return {
+    parts: { totalMs: 0, days: 0, hours: 0, minutes: 0, seconds: 0, completed: false, invalid: false },
+    segments,
+    isoDuration: '',
+    text: segmentText(options, segments),
+    ariaLabel: withName(options.labels, initialRelativeTime(target, { locale: options.locale }).exact),
+    urgent: false,
+    nextTickMs: null,
   }
 }
 
 export interface CountdownControllerCallbacks {
   getOptions: () => CountdownOptions
-  onUpdate: (view: CountdownView, announcedCompletion: boolean) => void
+  /** `announcement` goes into a polite live region. It stays empty until a running countdown ends. */
+  onUpdate: (view: CountdownView, announcement: string) => void
 }
 
 /**
  * Wall-clock countdown scheduler that stays accurate after device sleep or hidden tabs
- * and notifies `onComplete` at most once per deadline.
+ * and notifies `onComplete` at most once per deadline. Keep one instance for the life of the
+ * component: it remembers the deadline that was already reported.
  */
 export class CountdownController {
   private timer: ReturnType<typeof setTimeout> | undefined
   private connected = false
-  private completedForTarget: string | null = null
+  private target: number | undefined
+  private reported = false
+  private ran = false
+  private announcement = ''
+  private pausedAt: number | undefined
   private readonly callbacks: CountdownControllerCallbacks
 
   constructor(callbacks: CountdownControllerCallbacks) {
@@ -236,9 +245,8 @@ export class CountdownController {
   }
 
   private readonly onVisibilityChange = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-      this.sync(true)
-    }
+    const { paused, now } = this.callbacks.getOptions()
+    if (document.visibilityState === 'visible' && !paused && now === undefined) this.sync(true)
   }
 
   connect(): CountdownView {
@@ -254,34 +262,34 @@ export class CountdownController {
   sync(fromTick = false): CountdownView {
     this.clearTimer()
     const options = this.callbacks.getOptions()
-    const targetDate = parseTimestamp(options.target)
-    const targetKey = targetDate ? String(targetDate.getTime()) : null
-    if (targetKey !== this.completedForTarget && targetKey !== null) {
-      this.completedForTarget = null
+    const target = parseTimestamp(options.target)?.getTime()
+    if (target !== this.target) {
+      this.target = target
+      this.reported = false
+      this.ran = false
+      this.announcement = ''
+      this.pausedAt = undefined
     }
+    this.pausedAt = options.paused ? this.pausedAt ?? Date.now() : undefined
 
-    const view = formatCountdown(options)
-    let announcedCompletion = false
-    if (fromTick && !view.parts.invalid) {
-      options.onTick?.(view.parts)
+    const view = formatCountdown(this.pausedAt !== undefined && options.now === undefined ? { ...options, now: this.pausedAt } : options)
+    const { completed, invalid } = view.parts
+    const finished = completed && !this.reported
+    if (finished) {
+      this.reported = true
+      // A deadline that had passed before the page opened is plain content, not news.
+      if (this.ran) this.announcement = options.labels?.completedAnnouncement ?? view.ariaLabel
+    } else if (!completed && !invalid) {
+      this.ran = true
     }
-    if (view.parts.completed && targetKey !== null && this.completedForTarget !== targetKey) {
-      this.completedForTarget = targetKey
-      announcedCompletion = true
-      options.onComplete?.()
-    }
-    this.callbacks.onUpdate(view, announcedCompletion)
+    this.callbacks.onUpdate(view, this.announcement)
 
-    const shouldTick = this.connected
-      && !options.paused
-      && options.now === undefined
-      && !view.parts.invalid
-      && !view.parts.completed
-      && view.nextTickMs !== null
-
-    if (shouldTick && view.nextTickMs !== null) {
+    if (this.connected && !options.paused && options.now === undefined && view.nextTickMs !== null) {
       this.timer = setTimeout(() => this.sync(true), view.nextTickMs)
     }
+    // Last, because the application may unmount the component or submit a form here.
+    if (fromTick && !invalid) options.onTick?.(view.parts)
+    if (finished) options.onComplete?.()
     return view
   }
 

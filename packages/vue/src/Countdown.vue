@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CountdownController, formatCountdown, type CountdownParts, type CountdownView } from '@umstack/core'
+import { CountdownController, initialCountdown, type CountdownParts, type CountdownView } from '@umstack/core'
 import type { CountdownProps } from './small-display-types.js'
 import '@umstack/core/css/countdown'
 
@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<CountdownProps>(), {
   padZero: true,
 })
 const emit = defineEmits<{ tick: [parts: CountdownParts]; complete: [] }>()
-const view = ref<CountdownView>(formatCountdown(props))
+const view = ref<CountdownView>(initialCountdown(props))
 const announcement = ref('')
 let controller: CountdownController | undefined
 
@@ -22,11 +22,9 @@ onMounted(() => {
       onTick: parts => emit('tick', parts),
       onComplete: () => emit('complete'),
     }),
-    onUpdate: (next, announced) => {
+    onUpdate: (next, text) => {
       view.value = next
-      if (announced) {
-        announcement.value = props.labels?.completedAnnouncement ?? props.labels?.completed ?? 'Countdown finished'
-      }
+      announcement.value = text
     },
   })
   controller.connect()

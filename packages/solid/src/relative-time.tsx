@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, createUniqueId, omit, onSettled
 import type { JSX } from '@solidjs/web'
 import {
   RelativeTimeController,
-  formatRelativeTime,
+  initialRelativeTime,
   type RelativeTimeOptions,
   type RelativeTimeSnapshot,
 } from '@umstack/core'
@@ -26,13 +26,13 @@ export interface RelativeTimeProps
 export function RelativeTime(props: RelativeTimeProps) {
   const rest = omit(
     props,
-    'value', 'now', 'locale', 'style', 'numeric', 'dateStyle', 'timeStyle',
+    'value', 'now', 'locale', 'styleFormat', 'numeric', 'dateStyle', 'timeStyle',
     'timeZone', 'exactFormat', 'invalidLabel', 'live', 'disableTooltip', 'class', 'ref',
   )
   const tipId = createUniqueId()
   const [dismissed, setDismissed] = createSignal(false)
   const [snapshot, setSnapshot] = createSignal<RelativeTimeSnapshot>(
-    untrack(() => formatRelativeTime(props.value, props)),
+    untrack(() => initialRelativeTime(props.value, props)),
   )
   let controller: RelativeTimeController | undefined
 
@@ -46,11 +46,11 @@ export function RelativeTime(props: RelativeTimeProps) {
   })
 
   createEffect(
-    () => [props.value, props.now, props.locale, props.style, props.numeric, props.dateStyle, props.timeStyle, props.timeZone, props.exactFormat, props.invalidLabel, props.live],
+    () => [props.value, props.now, props.locale, props.styleFormat, props.numeric, props.dateStyle, props.timeStyle, props.timeZone, props.exactFormat, props.invalidLabel, props.live],
     () => { untrack(() => controller?.sync()) },
   )
 
-  const hideTooltip = createMemo(() => Boolean(props.disableTooltip) || !snapshot().valid)
+  const showTooltip = createMemo(() => !props.disableTooltip && snapshot().valid)
 
   return (
     <span
@@ -62,17 +62,17 @@ export function RelativeTime(props: RelativeTimeProps) {
     >
       <time
         class="relative-time"
-        tabindex={0}
+        tabindex={showTooltip() ? 0 : undefined}
         datetime={snapshot().iso || undefined}
-        title={snapshot().valid ? snapshot().exact : undefined}
-        aria-describedby={hideTooltip() ? undefined : tipId}
+        title={props.disableTooltip && snapshot().valid ? snapshot().exact : undefined}
+        aria-describedby={showTooltip() ? tipId : undefined}
         data-invalid={snapshot().valid ? undefined : ''}
         onKeyDown={event => { if (event.key === 'Escape') setDismissed(true) }}
         onBlur={() => setDismissed(false)}
       >
         {snapshot().relative}
       </time>
-      {!hideTooltip() && (
+      {showTooltip() && (
         <span id={tipId} role="tooltip" class="relative-time-tooltip">
           {snapshot().exact}
         </span>

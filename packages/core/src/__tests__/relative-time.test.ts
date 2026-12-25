@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   RelativeTimeController,
   formatRelativeTime,
+  initialRelativeTime,
   parseTimestamp,
   selectRelativeTimeUnit,
 } from '../relative-time.js'
@@ -86,7 +87,87 @@ describe('formatRelativeTime and selectRelativeTimeUnit', () => {
   })
 })
 
+describe('calendar words', () => {
+  const relative = (value: string, now: string, timeZone = 'UTC', locale = 'en') =>
+    formatRelativeTime(value, { now, locale, timeZone }).relative
+
+  it('says yesterday, last month, and last year only when the calendar agrees', () => {
+    // 22.5 hours earlier, but still the same day.
+    expect(relative('2026-12-25T00:30:00Z', '2026-12-25T23:00:00Z')).toBe('1 day ago')
+    expect(relative('2026-12-24T00:30:00Z', '2026-12-25T00:15:00Z')).toBe('yesterday')
+    expect(relative('2026-12-23T20:00:00Z', '2026-12-25T10:00:00Z', 'UTC', 'uk')).toBe('позавчора')
+    expect(relative('2026-12-01T10:00:00Z', '2026-12-28T10:00:00Z')).toBe('1 month ago')
+    expect(relative('2026-11-20T10:00:00Z', '2026-12-28T10:00:00Z')).toBe('last month')
+    expect(relative('2026-01-10T10:00:00Z', '2026-12-20T10:00:00Z')).toBe('1 year ago')
+  })
+
+  it('reads the calendar in the displayed time zone', () => {
+    // 23:30 on the 24th in London is already the 25th in Kyiv.
+    expect(relative('2026-12-24T23:30:00Z', '2026-12-25T21:45:00Z', 'Europe/London')).toBe('yesterday')
+    expect(relative('2026-12-24T23:30:00Z', '2026-12-25T21:45:00Z', 'Europe/Kyiv')).toBe('1 day ago')
+  })
+})
+
+describe('initialRelativeTime', () => {
+  it('depends on neither the clock nor the time zone, so the server and the browser agree', () => {
+    const value = '2026-12-25T22:30:00Z'
+    const first = initialRelativeTime(value)
+    expect(first).toMatchObject({ valid: true, iso: '2026-12-25T22:30:00.000Z', nextUpdateMs: null })
+    expect(first.relative.replace(/\s+/g, ' ')).toBe('Dec 25, 2026, 10:30 PM UTC')
+    expect(initialRelativeTime(value, { timeZone: 'Europe/Kyiv' }).relative).toContain('Dec 26, 2026')
+    expect(initialRelativeTime(value, { now: '2026-12-25T22:35:00Z' }).relative).toBe('5 minutes ago')
+    expect(initialRelativeTime('nope').relative).toBe('Invalid date')
+  })
+
+  it('keeps the language when the time zone is unknown', () => {
+    expect(initialRelativeTime('2026-12-25T10:30:00Z', { locale: 'uk', timeZone: 'Mars/Olympus' }).exact).toContain('груд')
+  })
+})
+
 describe('RelativeTimeController', () => {
+  const start = Date.UTC(2026, 11, 25, 12, 0, 0)
+  const SECOND = 1000
+  const MINUTE = 60 * SECOND
+  const HOUR = 60 * MINUTE
+
+  it.each([
+    ['past minutes', -60 * SECOND, 5 * SECOND, 40],
+    ['past hours', -HOUR, MINUTE, 60],
+    ['future seconds', 40 * SECOND, SECOND, 60],
+    ['future minutes', 5 * MINUTE, 5 * SECOND, 70],
+    ['future hours', 3 * HOUR, MINUTE, 200],
+    ['minutes to hours', -44 * MINUTE, 10 * SECOND, 20],
+    ['hours to days', -21 * HOUR, 5 * MINUTE, 40],
+    ['months', -40 * 24 * HOUR, 12 * HOUR, 60],
+  ])('never shows a text that is out of date: %s', (_name, offset, step, steps) => {
+    vi.useFakeTimers()
+    vi.setSystemTime(start)
+    const value = start + offset
+    const options = { value, locale: 'en', timeZone: 'UTC' }
+    let shown = ''
+    const controller = new RelativeTimeController({ getOptions: () => options, onUpdate: next => { shown = next.relative } })
+    controller.connect()
+    const stale: string[] = []
+    for (let index = 0; index < steps; index++) {
+      vi.advanceTimersByTime(step)
+      // On the exact boundary both texts are right.
+      const right = [0, 2].map(late => formatRelativeTime(value, { ...options, now: Date.now() - late }).relative)
+      // Month lengths differ, so months are checked once an hour.
+      if (!right.includes(shown)) stale.push(`${(Date.now() - start) / SECOND}s: ${shown} instead of ${right[0]}`)
+    }
+    controller.disconnect()
+    expect(stale).toEqual([])
+  })
+
+  it('does not wake up a text that is not live', () => {
+    const onUpdate = vi.fn()
+    const controller = new RelativeTimeController({ getOptions: () => ({ value: start, live: false }), onUpdate })
+    controller.connect()
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(onUpdate).toHaveBeenCalledTimes(1)
+    controller.disconnect()
+  })
+
   it('ticks on boundaries, resyncs on visibilitychange, and cleans up on disconnect', () => {
     vi.useFakeTimers()
     const start = Date.UTC(2026, 11, 25, 12, 0, 0)

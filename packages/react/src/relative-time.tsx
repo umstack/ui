@@ -1,9 +1,9 @@
 import '@umstack/core/css/relative-time'
-import { useEffect, useId, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import {
   RelativeTimeController,
   cls,
-  formatRelativeTime,
+  initialRelativeTime,
   type RelativeTimeOptions,
   type RelativeTimeSnapshot,
 } from '@umstack/core'
@@ -24,32 +24,32 @@ export interface RelativeTimeProps
   ref?: Ref<HTMLSpanElement>
 }
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
 export function RelativeTime(props: RelativeTimeProps) {
   const {
-    value, now, locale, style, numeric, dateStyle, timeStyle, timeZone,
+    value, now, locale, styleFormat, numeric, dateStyle, timeStyle, timeZone,
     exactFormat, invalidLabel, live, disableTooltip, className, ref, ...rest
   } = props
   const tipId = useId()
   const wrapperRef = useRef<HTMLSpanElement>(null)
   const mergedRef = useMergedRef(wrapperRef, ref)
   const latest = useRef(props)
-  latest.current = props
 
   const [dismissed, setDismissed] = useState(false)
-  const [snapshot, setSnapshot] = useState<RelativeTimeSnapshot>(() => formatRelativeTime(value, {
-    now, locale, style, numeric, dateStyle, timeStyle, timeZone, exactFormat, invalidLabel,
+  const [snapshot, setSnapshot] = useState<RelativeTimeSnapshot>(() => initialRelativeTime(value, props))
+  const [controller] = useState(() => new RelativeTimeController({
+    getOptions: () => latest.current,
+    onUpdate: setSnapshot,
   }))
 
-  useEffect(() => {
-    const controller = new RelativeTimeController({
-      getOptions: () => latest.current,
-      onUpdate: next => setSnapshot(next),
-    })
+  useIsomorphicLayoutEffect(() => { latest.current = props })
+  useIsomorphicLayoutEffect(() => {
     controller.connect()
-    return () => controller.disconnect()
-  }, [value, now, locale, style, numeric, dateStyle, timeStyle, timeZone, exactFormat, invalidLabel, live])
+  }, [value, now, locale, styleFormat, numeric, dateStyle, timeStyle, timeZone, exactFormat, invalidLabel, live])
+  useIsomorphicLayoutEffect(() => () => controller.disconnect(), [controller])
 
-  const hideTooltip = Boolean(disableTooltip) || !snapshot.valid
+  const showTooltip = !disableTooltip && snapshot.valid
 
   return (
     <span
@@ -61,10 +61,10 @@ export function RelativeTime(props: RelativeTimeProps) {
     >
       <time
         className="relative-time"
-        tabIndex={0}
+        tabIndex={showTooltip ? 0 : undefined}
         dateTime={snapshot.iso || undefined}
-        title={snapshot.valid ? snapshot.exact : undefined}
-        aria-describedby={hideTooltip ? undefined : tipId}
+        title={disableTooltip && snapshot.valid ? snapshot.exact : undefined}
+        aria-describedby={showTooltip ? tipId : undefined}
         data-invalid={snapshot.valid ? undefined : ''}
         onKeyDown={event => {
           if (event.key === 'Escape') setDismissed(true)
@@ -73,7 +73,7 @@ export function RelativeTime(props: RelativeTimeProps) {
       >
         {snapshot.relative}
       </time>
-      {!hideTooltip && (
+      {showTooltip && (
         <span id={tipId} role="tooltip" className="relative-time-tooltip">
           {snapshot.exact}
         </span>

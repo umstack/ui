@@ -4,7 +4,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import {
   RelativeTimeController,
   cls,
-  formatRelativeTime,
+  initialRelativeTime,
   type RelativeTimeOptions,
   type RelativeTimeSnapshot,
 } from '@umstack/core'
@@ -27,19 +27,17 @@ export interface RelativeTimeProps extends RelativeTimeOptions {
 export function RelativeTime(handle: Handle<RelativeTimeProps>) {
   const tipId = `${handle.id}-relative-time-tip`
   let dismissed = false
-  let snapshot: RelativeTimeSnapshot = formatRelativeTime(handle.props.value, handle.props)
+  let snapshot: RelativeTimeSnapshot = initialRelativeTime(handle.props.value, handle.props)
   let controller: RelativeTimeController | undefined
 
   const bind = ref((_node: HTMLSpanElement, signal: AbortSignal) => {
     const current = controller = new RelativeTimeController({
       getOptions: () => handle.props,
       onUpdate: next => {
-        if (next.relative !== snapshot.relative || next.exact !== snapshot.exact || next.iso !== snapshot.iso || next.valid !== snapshot.valid) {
-          snapshot = next
-          handle.update()
-        } else {
-          snapshot = next
-        }
+        const changed = next.relative !== snapshot.relative || next.exact !== snapshot.exact
+          || next.iso !== snapshot.iso || next.valid !== snapshot.valid
+        snapshot = next
+        if (changed) void handle.update()
       },
     })
     current.connect()
@@ -51,9 +49,10 @@ export function RelativeTime(handle: Handle<RelativeTimeProps>) {
 
   return () => {
     const { id, class: className, mix, disableTooltip } = handle.props
-    snapshot = formatRelativeTime(handle.props.value, handle.props)
+    // Without a controller yet, the server and the first client render must agree.
+    if (!controller) snapshot = initialRelativeTime(handle.props.value, handle.props)
     handle.queueTask(() => controller?.sync())
-    const hideTooltip = Boolean(disableTooltip) || !snapshot.valid
+    const showTooltip = !disableTooltip && snapshot.valid
 
     return (
       <span
@@ -70,10 +69,10 @@ export function RelativeTime(handle: Handle<RelativeTimeProps>) {
       >
         <time
           class="relative-time"
-          tabIndex={0}
+          tabIndex={showTooltip ? 0 : undefined}
           dateTime={snapshot.iso || undefined}
-          title={snapshot.valid ? snapshot.exact : undefined}
-          aria-describedby={hideTooltip ? undefined : tipId}
+          title={disableTooltip && snapshot.valid ? snapshot.exact : undefined}
+          aria-describedby={showTooltip ? tipId : undefined}
           data-invalid={snapshot.valid ? undefined : ''}
           mix={[
             on('keydown', event => {
@@ -89,7 +88,7 @@ export function RelativeTime(handle: Handle<RelativeTimeProps>) {
         >
           {snapshot.relative}
         </time>
-        {!hideTooltip && (
+        {showTooltip && (
           <span id={tipId} role="tooltip" class="relative-time-tooltip">
             {snapshot.exact}
           </span>

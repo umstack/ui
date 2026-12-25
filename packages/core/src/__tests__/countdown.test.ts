@@ -4,6 +4,8 @@ import {
   computeCountdown,
   formatCountdown,
   formatCountdownDuration,
+  initialCountdown,
+  type CountdownOptions,
 } from '../countdown.js'
 
 afterEach(() => {
@@ -72,7 +74,102 @@ describe('computeCountdown and formatCountdown', () => {
   })
 })
 
+describe('countdown texts', () => {
+  const now = Date.UTC(2026, 11, 25, 12, 0, 0)
+  const label = (seconds: number, locale: string) => formatCountdown({ target: now + seconds * 1000, now, locale }).ariaLabel
+
+  it('takes the plural form of the units from the language', () => {
+    expect(label(21, 'uk')).toBe('0 годин, 0 хвилин, 21 секунда')
+    expect(label(3 * 3600 + 62, 'uk')).toBe('3 години, 1 хвилина, 2 секунди')
+    expect(label(21, 'en')).toBe('0 hours, 0 minutes, 21 seconds')
+    expect(formatCountdown({ target: now + 125_000, now, locale: 'uk', variant: 'compact' }).text).toBe('00г 02х 05с')
+  })
+
+  it('counts a started minute when seconds are hidden, so 00:00 never shows before the end', () => {
+    const text = (ms: number) => formatCountdown({ target: now + ms, now, showSeconds: false }).text
+    expect([text(120_000), text(60_001), text(60_000), text(1)]).toEqual(['00:02', '00:02', '00:01', '00:01'])
+  })
+
+  it('starts from the deadline alone, so the server and the browser agree', () => {
+    const view = initialCountdown({ target: now, labels: { ariaLabel: 'Enrollment closes' } })
+    expect(view.text).toBe('--:--:--')
+    expect(view.ariaLabel.replace(/\s+/g, ' ')).toBe('Enrollment closes: Dec 25, 2026, 12:00 PM UTC')
+    expect(view.parts.completed).toBe(false)
+    expect(initialCountdown({ target: now, now: now - 1000 }).text).toBe('00:00:01')
+  })
+})
+
 describe('CountdownController', () => {
+  const start = Date.UTC(2026, 11, 25, 12, 0, 0)
+
+  function run(options: () => Omit<CountdownOptions, 'locale'>) {
+    vi.useFakeTimers()
+    vi.setSystemTime(start)
+    const shown = { text: '', urgent: false, announcement: '' }
+    const controller = new CountdownController({
+      getOptions: options,
+      onUpdate: (view, announcement) => Object.assign(shown, { text: view.text, urgent: view.urgent, announcement }),
+    })
+    controller.connect()
+    return { controller, shown }
+  }
+
+  it('is silent while it runs and announces the end of each deadline once', () => {
+    let target = start + 2000
+    const onComplete = vi.fn()
+    const { controller, shown } = run(() => ({ target, onComplete, labels: { ariaLabel: 'Quiz' } }))
+    vi.advanceTimersByTime(1000)
+    expect(shown.announcement).toBe('')
+    vi.advanceTimersByTime(1000)
+    expect(shown.announcement).toBe('Quiz: Time is up')
+
+    target = start + 5000
+    controller.sync()
+    expect(shown).toMatchObject({ text: '00:00:03', announcement: '' })
+    vi.advanceTimersByTime(3000)
+    expect(onComplete).toHaveBeenCalledTimes(2)
+    controller.disconnect()
+  })
+
+  it('does not announce a deadline that had already passed, but still reports it once after a reconnection', () => {
+    const onComplete = vi.fn()
+    const { controller, shown } = run(() => ({ target: start - 1000, onComplete }))
+    controller.disconnect()
+    controller.connect()
+    controller.sync()
+    expect(shown).toMatchObject({ text: 'Time is up', announcement: '' })
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    controller.disconnect()
+  })
+
+  it('freezes the shown time while paused, also when the tab comes back', () => {
+    let paused = false
+    const onComplete = vi.fn()
+    const { controller, shown } = run(() => ({ target: start + 3000, paused, onComplete }))
+    vi.advanceTimersByTime(1000)
+    paused = true
+    controller.sync()
+    vi.advanceTimersByTime(10_000)
+    document.dispatchEvent(new Event('visibilitychange'))
+    controller.sync()
+    expect(shown.text).toBe('00:00:02')
+    expect(onComplete).not.toHaveBeenCalled()
+    controller.disconnect()
+  })
+
+  it('updates on time without seconds and at the urgency threshold', () => {
+    const { controller, shown } = run(() => ({ target: start + 120_000, showSeconds: false, urgentThresholdMs: 90_000 }))
+    vi.advanceTimersByTime(29_000)
+    expect(shown).toMatchObject({ text: '00:02', urgent: false })
+    vi.advanceTimersByTime(1000)
+    expect(shown).toMatchObject({ text: '00:02', urgent: true })
+    vi.advanceTimersByTime(30_000)
+    expect(shown.text).toBe('00:01')
+    vi.advanceTimersByTime(60_000)
+    expect(shown.text).toBe('Time is up')
+    controller.disconnect()
+  })
+
   it('ticks every second, catches up after sleep, fires onComplete once, and cleans up', () => {
     vi.useFakeTimers()
     const start = Date.UTC(2026, 11, 25, 12, 0, 0)

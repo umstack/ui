@@ -12,14 +12,17 @@
     font-size: inherit;
     line-height: inherit;
     border-radius: var(--um-radius-small);
+    cursor: default;
+  }
+
+  /* The dotted line promises more on focus, so plain text does not have it. */
+  .relative-time[tabindex] {
     text-decoration: underline dotted color-mix(in oklch, var(--um-default-500) 70%, transparent);
     text-underline-offset: 0.18em;
-    cursor: default;
   }
 
   .relative-time[data-invalid] {
     color: var(--um-default-500);
-    text-decoration: none;
   }
 
   .relative-time-tooltip {

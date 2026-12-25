@@ -1,9 +1,9 @@
 import '@umstack/core/css/countdown'
-import { Fragment, useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import {
   CountdownController,
   cls,
-  formatCountdown,
+  initialCountdown,
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
@@ -24,30 +24,30 @@ export interface CountdownProps
   ref?: Ref<HTMLDivElement>
 }
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
 export function Countdown(props: CountdownProps) {
   const {
     target, now, locale, variant = 'default', size, color, showDays, showSeconds,
     padZero, paused, urgentThresholdMs, labels, onTick, onComplete, className, ref, ...rest
   } = props
   const latest = useRef(props)
-  latest.current = props
 
-  const [view, setView] = useState<CountdownView>(() => formatCountdown(props))
-  const [announcement, setAnnouncement] = useState('')
+  const [{ view, announcement }, setShown] = useState<{ view: CountdownView; announcement: string }>(() => ({
+    view: initialCountdown(props),
+    announcement: '',
+  }))
+  // One controller for the life of the component: it remembers which deadline it has already reported.
+  const [controller] = useState(() => new CountdownController({
+    getOptions: () => latest.current,
+    onUpdate: (next, text) => setShown({ view: next, announcement: text }),
+  }))
 
-  useEffect(() => {
-    const controller = new CountdownController({
-      getOptions: () => latest.current,
-      onUpdate: (nextView, announced) => {
-        setView(nextView)
-        if (announced) {
-          setAnnouncement(latest.current.labels?.completedAnnouncement ?? latest.current.labels?.completed ?? 'Countdown finished')
-        }
-      },
-    })
+  useIsomorphicLayoutEffect(() => { latest.current = props })
+  useIsomorphicLayoutEffect(() => {
     controller.connect()
-    return () => controller.disconnect()
   }, [target, now, locale, variant, showDays, showSeconds, padZero, paused, urgentThresholdMs, labels])
+  useIsomorphicLayoutEffect(() => () => controller.disconnect(), [controller])
 
   return (
     <div

@@ -13,7 +13,7 @@ import {
 import {
   RelativeTimeController,
   cls,
-  formatRelativeTime,
+  initialRelativeTime,
   type RelativeTimeFormatOptions,
   type RelativeTimeNumeric,
   type RelativeTimeOptions,
@@ -46,15 +46,15 @@ let nextRelativeTimeId = 0
     >
       <time
         class="relative-time"
-        tabindex="0"
+        [attr.tabindex]="showTooltip() ? 0 : null"
         [attr.datetime]="snapshot().iso || null"
-        [attr.title]="snapshot().valid ? snapshot().exact : null"
-        [attr.aria-describedby]="hideTooltip() ? null : tipId"
+        [attr.title]="disableTooltip() && snapshot().valid ? snapshot().exact : null"
+        [attr.aria-describedby]="showTooltip() ? tipId : null"
         [attr.data-invalid]="snapshot().valid ? null : ''"
         (keydown)="onKeyDown($event)"
         (blur)="dismissed.set(false)"
       >{{ snapshot().relative }}</time>
-      @if (!hideTooltip()) {
+      @if (showTooltip()) {
         <span [id]="tipId" role="tooltip" class="relative-time-tooltip">{{ snapshot().exact }}</span>
       }
     </span>
@@ -64,7 +64,7 @@ export class UmRelativeTime {
   readonly value = input.required<TimestampInput>()
   readonly now = input<TimestampInput | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
-  readonly style = input<RelativeTimeStyle | undefined>(undefined)
+  readonly styleFormat = input<RelativeTimeStyle | undefined>(undefined)
   readonly numeric = input<RelativeTimeNumeric | undefined>(undefined)
   readonly dateStyle = input<Intl.DateTimeFormatOptions['dateStyle'] | undefined>(undefined)
   readonly timeStyle = input<Intl.DateTimeFormatOptions['timeStyle'] | undefined>(undefined)
@@ -84,7 +84,7 @@ export class UmRelativeTime {
     value: this.value(),
     now: this.now(),
     locale: this.locale(),
-    style: this.style(),
+    styleFormat: this.styleFormat(),
     numeric: this.numeric(),
     dateStyle: this.dateStyle(),
     timeStyle: this.timeStyle(),
@@ -97,10 +97,10 @@ export class UmRelativeTime {
 
   protected readonly snapshot = computed<RelativeTimeSnapshot>(() => {
     const opts = this.options()
-    return this.liveSnapshot() ?? formatRelativeTime(opts.value, opts)
+    return this.liveSnapshot() ?? initialRelativeTime(opts.value, opts)
   })
 
-  protected readonly hideTooltip = computed(() => Boolean(this.disableTooltip()) || !this.snapshot().valid)
+  protected readonly showTooltip = computed(() => !this.disableTooltip() && this.snapshot().valid)
   private controller: RelativeTimeController | undefined
 
   constructor() {

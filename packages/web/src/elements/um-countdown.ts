@@ -9,6 +9,7 @@ import {
   type Size,
   type TimestampInput,
 } from '@umstack/core'
+import { setText } from './dom.js'
 
 export class UmCountdown extends HTMLElement {
   static observedAttributes = [
@@ -58,7 +59,7 @@ export class UmCountdown extends HTMLElement {
     }
     this.controller ??= new CountdownController({
       getOptions: () => this.readOptions(),
-      onUpdate: (view, announced) => this.applyView(view, announced),
+      onUpdate: (view, announcement) => this.applyView(view, announcement),
     })
     this.controller.connect()
   }
@@ -108,10 +109,9 @@ export class UmCountdown extends HTMLElement {
     }
   }
 
-  private applyView(view: CountdownView, announcedCompletion: boolean) {
+  private applyView(view: CountdownView, announcement: string) {
     const root = this.root!
     const time = this.timeEl!
-    const live = this.liveEl!
     const variant = this.getAttribute('variant') ?? 'default'
     const size = this.getAttribute('size')
     const color = this.getAttribute('color')
@@ -165,15 +165,6 @@ export class UmCountdown extends HTMLElement {
       time.replaceChildren(...nodes)
     }
 
-    if (announcedCompletion) {
-      const labels = this._labels
-      const message = labels?.completedAnnouncement
-        ?? this.getAttribute('completed-announcement')
-        ?? labels?.completed
-        ?? this.getAttribute('completed-label')
-        ?? 'Countdown finished'
-      live.textContent = ''
-      live.textContent = message
-    }
+    setText(this.liveEl!, announcement)
   }
 }

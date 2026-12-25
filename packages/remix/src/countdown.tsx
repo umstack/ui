@@ -4,7 +4,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import {
   CountdownController,
   cls,
-  formatCountdown,
+  initialCountdown,
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
@@ -26,23 +26,23 @@ export interface CountdownProps extends CountdownOptions {
 }
 
 export function Countdown(handle: Handle<CountdownProps>) {
-  let view: CountdownView = formatCountdown(handle.props)
+  let view: CountdownView = initialCountdown(handle.props)
   let announcement = ''
   let controller: CountdownController | undefined
 
   const bind = ref((_node: HTMLDivElement, signal: AbortSignal) => {
     const current = controller = new CountdownController({
       getOptions: () => handle.props,
-      onUpdate: (next, announced) => {
+      onUpdate: (next, text) => {
         const changed = next.text !== view.text
           || next.urgent !== view.urgent
           || next.parts.completed !== view.parts.completed
           || next.parts.invalid !== view.parts.invalid
+          || next.ariaLabel !== view.ariaLabel
+          || text !== announcement
         view = next
-        if (announced) {
-          announcement = handle.props.labels?.completedAnnouncement ?? handle.props.labels?.completed ?? 'Countdown finished'
-        }
-        if (changed || announced) handle.update()
+        announcement = text
+        if (changed) void handle.update()
       },
     })
     current.connect()
@@ -54,7 +54,7 @@ export function Countdown(handle: Handle<CountdownProps>) {
 
   return () => {
     const { id, class: className, mix, variant = 'default', size, color } = handle.props
-    view = formatCountdown(handle.props)
+    if (!controller) view = initialCountdown(handle.props)
     handle.queueTask(() => controller?.sync())
 
     return (

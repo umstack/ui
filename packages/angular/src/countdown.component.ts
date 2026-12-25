@@ -14,7 +14,7 @@ import {
 import {
   CountdownController,
   cls,
-  formatCountdown,
+  initialCountdown,
   type CountdownLabels,
   type CountdownOptions,
   type CountdownParts,
@@ -119,7 +119,7 @@ export class UmCountdown {
 
   protected readonly view = computed<CountdownView>(() => {
     const opts = this.options()
-    return this.liveView() ?? formatCountdown(opts)
+    return this.liveView() ?? initialCountdown(opts)
   })
 
   private controller: CountdownController | undefined
@@ -134,12 +134,9 @@ export class UmCountdown {
         }
         this.controller = new CountdownController({
           getOptions: () => untracked(this.options),
-          onUpdate: (next, announced) => {
+          onUpdate: (next, text) => {
             this.liveView.set(next)
-            if (announced) {
-              const labels = untracked(this.labels)
-              this.announcement.set(labels?.completedAnnouncement ?? labels?.completed ?? 'Countdown finished')
-            }
+            this.announcement.set(text)
           },
         })
         this.controller.connect()

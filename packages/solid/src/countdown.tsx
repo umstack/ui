@@ -3,7 +3,7 @@ import { createEffect, createSignal, For, omit, onSettled, untrack } from 'solid
 import type { JSX } from '@solidjs/web'
 import {
   CountdownController,
-  formatCountdown,
+  initialCountdown,
   type CountdownOptions,
   type CountdownView,
 } from '@umstack/core'
@@ -30,18 +30,16 @@ export function Countdown(props: CountdownProps) {
     'target', 'now', 'locale', 'variant', 'size', 'color', 'showDays', 'showSeconds',
     'padZero', 'paused', 'urgentThresholdMs', 'labels', 'onTick', 'onComplete', 'class', 'ref',
   )
-  const [view, setView] = createSignal<CountdownView>(untrack(() => formatCountdown(props)))
+  const [view, setView] = createSignal<CountdownView>(untrack(() => initialCountdown(props)))
   const [announcement, setAnnouncement] = createSignal('')
   let controller: CountdownController | undefined
 
   onSettled(() => {
     const current = controller = new CountdownController({
       getOptions: () => props,
-      onUpdate: (next, announced) => {
+      onUpdate: (next, text) => {
         setView(next)
-        if (announced) {
-          setAnnouncement(props.labels?.completedAnnouncement ?? props.labels?.completed ?? 'Countdown finished')
-        }
+        setAnnouncement(text)
       },
     })
     untrack(() => current.connect())

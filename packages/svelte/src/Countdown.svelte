@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte'
   import {
     CountdownController,
-    formatCountdown,
+    initialCountdown,
     type CountdownOptions,
     type CountdownView,
   } from '@umstack/core'
@@ -19,18 +19,16 @@
     target, now, locale, variant, size, color, showDays, showSeconds,
     padZero, paused, urgentThresholdMs, labels, onTick, onComplete,
   })
-  let view = $state<CountdownView>(untrack(() => formatCountdown(options)))
+  let view = $state.raw<CountdownView>(untrack(() => initialCountdown(options)))
   let announcement = $state('')
   let controller: CountdownController | undefined
 
   onMount(() => {
     controller = new CountdownController({
       getOptions: () => options,
-      onUpdate: (next, announced) => {
+      onUpdate: (next, text) => {
         view = next
-        if (announced) {
-          announcement = options.labels?.completedAnnouncement ?? options.labels?.completed ?? 'Countdown finished'
-        }
+        announcement = text
       },
     })
     controller.connect()
