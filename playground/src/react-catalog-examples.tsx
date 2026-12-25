@@ -60,10 +60,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
   ordersCombo,
   regionalMultiples,
   trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -1085,8 +1088,19 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
-    case 'line-chart': return <LineChart {...enrollment} />
-    case 'bar-chart': return <BarChart {...revenue} />
+    case 'line-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <LineChart {...enrollment} />
+        <LineChart {...enrollmentChange} />
+      </div>
+    )
+    case 'bar-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <BarChart {...revenue} />
+        <BarChart {...revenueStacked} />
+        <BarChart {...revenueShare} />
+      </div>
+    )
     case 'area-chart': return <AreaChart {...trafficArea} />
     case 'combo-chart': return <ComboChart {...ordersCombo} />
     case 'small-multiples': return <SmallMultiples {...regionalMultiples} />

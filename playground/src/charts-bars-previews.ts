@@ -1,4 +1,4 @@
-import type { ChartLabels } from '@umstack/core'
+import type { ChartLabels, ChartSummary } from '@umstack/core'
 import type { UmAreaChart, UmComboChart, UmSmallMultiples } from '@umstack/web'
 import { ordersCombo, regionalMultiples, trafficArea } from './catalog-example-data'
 import type { ChartsBarsKind } from './remix-charts-bars'
@@ -6,15 +6,22 @@ import { section, showcase } from './showcase'
 
 const json = (value: unknown) => JSON.stringify(value).replaceAll('&', '&amp;').replaceAll("'", '&#39;')
 const frame = (content: string) => `<div style="inline-size:100%;max-inline-size:44rem">${content}</div>`
-const remixSection = section('Remix', frame('<div data-remix-demo></div>'))
+export const remixSection = section('Remix', frame('<div data-remix-demo></div>'))
 
-function mountRemix(container: HTMLElement, kind: ChartsBarsKind) {
+export function mountRemix(container: HTMLElement, kind: ChartsBarsKind) {
   let disposed = false
   let dispose: (() => void) | undefined
   void import('./remix-charts-bars').then(({ mountRemixChartsBars }) => {
     if (!disposed) dispose = mountRemixChartsBars(container.querySelector<HTMLElement>('[data-remix-demo]')!, kind)
   })
   return () => { disposed = true; dispose?.() }
+}
+
+const plural = new Intl.PluralRules('uk')
+const count = (value: number, one: string, few: string, many: string) =>
+  `${value} ${{ one, few }[plural.select(value) as 'one' | 'few'] ?? many}`
+const kindsUk: Partial<Record<ChartSummary['type'], string>> = {
+  line: 'Лінійна діаграма', bar: 'Стовпчикова діаграма', area: 'Діаграма з областями', combo: 'Комбінована діаграма',
 }
 
 const ukLabels: Partial<ChartLabels> = {
@@ -28,7 +35,12 @@ const ukLabels: Partial<ChartLabels> = {
   change: 'Зміна',
   primaryAxis: 'Основна вісь',
   secondaryAxis: 'Додаткова вісь',
-  compareTitle: (current, previous) => `${current} проти ${previous}`,
+  compareTitle: (current, previous) => `${current} і ${previous}`,
+  summary: ({ type, series, points, min, max, primaryAxisLabel, secondaryAxisLabel, secondaryMin, secondaryMax }) => [
+    `${kindsUk[type]}: ${count(series, 'ряд', 'ряди', 'рядів')}, ${count(points, 'період', 'періоди', 'періодів')}`,
+    min === undefined ? '' : `${primaryAxisLabel ?? 'значення'} від ${min} до ${max}`,
+    secondaryMin === undefined ? '' : `${secondaryAxisLabel} від ${secondaryMin} до ${secondaryMax}`,
+  ].filter(Boolean).join(', '),
 }
 
 export function extendedLineSections(): string[] {

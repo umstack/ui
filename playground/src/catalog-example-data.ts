@@ -1,10 +1,12 @@
 import type {
   AreaChartOptions,
   AutocompleteItem,
+  BarChartOptions,
   CalendarHeatmapItem,
   ComboChartOptions,
   CommandItem,
   DonutChartItem,
+  LineChartOptions,
   SemanticColor,
   SmallMultiplesOptions,
   TourStep,
@@ -189,6 +191,41 @@ export const libraryVisits: { label: string; description: string; year: number; 
     const closed = date.getUTCDay() === 0 || (day >= '2026-07-01' && day <= '2026-08-24')
     return { date: day, value: closed ? 0 : 20 + ((index * 37) % 61) + (date.getUTCDay() === 6 ? 0 : 60) }
   }),
+}
+
+export const enrollmentChange: LineChartOptions = {
+  label: 'Applications compared with last year',
+  description: 'Each month next to the same month of the previous year',
+  categories: ['September', 'October', 'November', 'December'],
+  series: [{ name: 'Applications', values: [320, 342, 338, 390] }],
+  comparison: { label: 'Last year', series: [{ name: 'Applications', values: [290, 315, 352, 340] }] },
+  targets: [{ label: 'Target', value: 400 }],
+  ranges: [{ label: 'Usual range', from: 300, to: 360 }],
+}
+
+export const revenueStacked: BarChartOptions = {
+  label: 'Net revenue by channel',
+  description: 'Thousands of hryvnias; refunds go below zero, and online sales of Q3 are missing',
+  layout: 'stacked',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  series: [
+    { name: 'Online', values: [120, 150, null, 170] },
+    { name: 'Campus', values: [80, -25, 110, 95] },
+    { name: 'Corporate', values: [60, 75, 90, -20] },
+  ],
+  targets: [{ label: 'Quarterly target', value: 220 }],
+}
+
+export const revenueShare: BarChartOptions = {
+  label: 'Share of each channel',
+  description: 'Every quarter adds up to 100%',
+  layout: 'percent',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  series: [
+    { name: 'Online', values: [120, 150, 90, 180] },
+    { name: 'Campus', values: [80, 60, 60, 90] },
+    { name: 'Corporate', values: [50, 50, 75, 30] },
+  ],
 }
 
 export const trafficArea: AreaChartOptions = {

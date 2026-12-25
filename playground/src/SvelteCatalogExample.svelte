@@ -57,10 +57,13 @@
     milestones,
     phoneExamples,
     enrollment,
+    enrollmentChange,
     ordersCombo,
     regionalMultiples,
     trafficArea,
     revenue,
+    revenueShare,
+    revenueStacked,
     workload,
     applications,
     libraryVisits,
@@ -267,9 +270,16 @@
     <output aria-live="polite">Current milestone: {milestones[1].title}</output>
   </div>
 {:else if kind === 'line-chart'}
-  <LineChart {...enrollment} />
+  <div style="display:grid;gap:2rem">
+    <LineChart {...enrollment} />
+    <LineChart {...enrollmentChange} />
+  </div>
 {:else if kind === 'bar-chart'}
-  <BarChart {...revenue} />
+  <div style="display:grid;gap:2rem">
+    <BarChart {...revenue} />
+    <BarChart {...revenueStacked} />
+    <BarChart {...revenueShare} />
+  </div>
 {:else if kind === 'area-chart'}
   <AreaChart {...trafficArea} />
 {:else if kind === 'combo-chart'}

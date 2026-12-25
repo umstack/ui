@@ -58,10 +58,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
   ordersCombo,
   regionalMultiples,
   trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -396,8 +399,12 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         ])
       }
 
-      if (kind === 'line-chart') return h(LineChart, enrollment)
-      if (kind === 'bar-chart') return h(BarChart, revenue)
+      if (kind === 'line-chart') {
+        return h('div', { style: 'display:grid;gap:2rem' }, [h(LineChart, enrollment), h(LineChart, enrollmentChange)])
+      }
+      if (kind === 'bar-chart') {
+        return h('div', { style: 'display:grid;gap:2rem' }, [h(BarChart, revenue), h(BarChart, revenueStacked), h(BarChart, revenueShare)])
+      }
       if (kind === 'area-chart') return h(AreaChart, trafficArea)
       if (kind === 'combo-chart') return h(ComboChart, ordersCombo)
       if (kind === 'small-multiples') return h(SmallMultiples, regionalMultiples)

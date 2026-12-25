@@ -12,7 +12,7 @@ test.describe('Charts (bars, area, combo, annotations, small multiples, period c
     await page.keyboard.press('ArrowRight')
     await expect(cursor).toHaveAttribute('aria-valuetext', /Q2.*Online 150.*Campus -25.*Corporate 75.*Total 200/)
     await expect(stacked.locator('.chart-tooltip')).toBeVisible()
-    await expect(stacked.locator('.chart-mark[data-kind="target"]')).toHaveCount(2) // plot + legend
+    await expect(stacked.locator('.chart-image .chart-mark[data-kind="target"]')).toHaveCount(1)
 
     const percent = preview.section('100%-stacked bars (positive shares)')
     const percentBox = await percent.locator('.chart-image').boundingBox()
