@@ -118,6 +118,9 @@ function getSpeechSynthesis(): SpeechSynthesis | null {
 export class SpeechSynthesisController {
   private lang: string | undefined
   private preferredVoiceURI: string | undefined
+  /** Last values from options. Frameworks repeat them on every render; only a change replaces `setLang`/`setVoice`. */
+  private optionLang: string | undefined
+  private optionVoiceURI: string | undefined
   private rate: number
   private pitch: number
   private volume: number
@@ -137,6 +140,8 @@ export class SpeechSynthesisController {
   constructor(options: SpeechSynthesisOptions = {}) {
     this.lang = options.lang
     this.preferredVoiceURI = options.voiceURI
+    this.optionLang = options.lang
+    this.optionVoiceURI = options.voiceURI
     this.rate = options.rate ?? 1
     this.pitch = options.pitch ?? 1
     this.volume = options.volume ?? 1
@@ -193,16 +198,17 @@ export class SpeechSynthesisController {
   }
 
   setOptions(options: SpeechSynthesisOptions): void {
-    const voiceChanged = options.lang !== this.lang || options.voiceURI !== this.preferredVoiceURI
-    this.lang = options.lang
-    this.preferredVoiceURI = options.voiceURI
+    const langChanged = options.lang !== this.optionLang
+    const voiceChanged = options.voiceURI !== this.optionVoiceURI
+    if (langChanged) this.lang = this.optionLang = options.lang
+    if (voiceChanged) this.preferredVoiceURI = this.optionVoiceURI = options.voiceURI
     if (options.rate !== undefined) this.rate = options.rate
     if (options.pitch !== undefined) this.pitch = options.pitch
     if (options.volume !== undefined) this.volume = options.volume
     this.onStart = options.onStart
     this.onEnd = options.onEnd
     this.onError = options.onError
-    if (voiceChanged && !this.disposed) this.emit()
+    if ((langChanged || voiceChanged) && !this.disposed) this.emit()
   }
 
   setLang(lang: string | undefined): void {
@@ -236,6 +242,8 @@ export class SpeechSynthesisController {
 
     if (options.interrupt !== false) {
       this.synth.cancel()
+      // The pause belongs to the page, not to the text: without this the new text stays silent.
+      this.synth.resume()
     }
 
     // Refresh voices in case the browser populated them lazily without firing voiceschanged.
@@ -341,16 +349,17 @@ export class SpeechSynthesisController {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
+    // The speech queue is shared by the page: stop only our own text.
+    const wasSpeaking = this.activeUtterance !== null
     this.activeUtterance = null
     if (this.synth) {
       if (this.voicesBound && typeof this.synth.removeEventListener === 'function') {
         this.synth.removeEventListener('voiceschanged', this.handleVoicesChanged)
         this.voicesBound = false
       }
-      try {
+      if (wasSpeaking) {
         this.synth.cancel()
-      } catch {
-        // Ignore teardown cancellation errors.
+        this.synth.resume()
       }
     }
     this.listeners.clear()

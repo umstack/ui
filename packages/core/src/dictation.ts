@@ -90,6 +90,13 @@ function getSpeechRecognitionCtor(): SpeechRecognitionConstructorLike | null {
   return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null
 }
 
+/** The language the browser itself would use, so that the availability check and the recording agree. */
+function resolveLanguage(lang: string | undefined): string {
+  if (lang) return lang
+  return (typeof document !== 'undefined' && document.documentElement.lang) ||
+    (typeof navigator !== 'undefined' && navigator.language) || 'en-US'
+}
+
 function detectInitialLocation(ctor: SpeechRecognitionConstructorLike | null): DictationProcessingLocation {
   if (!ctor) return 'unknown'
   try {
@@ -110,6 +117,7 @@ function detectInitialLocation(ctor: SpeechRecognitionConstructorLike | null): D
  * - Never starts audio capture when recognition is not confirmed on-device unless
  *   the user has acknowledged disclosure (`acknowledgeDisclosure()` or `disclosureAcknowledged: true`).
  * - Supports `onDeviceOnly` to refuse cloud recognition completely.
+ * - Opens the microphone only from `start()` during a click, tap or key press.
  */
 export class DictationController {
   private lang: string | undefined
@@ -117,12 +125,16 @@ export class DictationController {
   private interimResults: boolean
   private onDeviceOnly: boolean
   private disclosureAcknowledged: boolean
+  /** Last values from options. Frameworks repeat them on every render; only a change replaces the person's choice. */
+  private optionLang: string | undefined
+  private optionDisclosure: boolean | undefined
   private onTranscript: ((transcript: string, isFinal: boolean) => void) | undefined
   private onDisclosureRequired: ((location: DictationProcessingLocation) => void) | undefined
   private onError: ((error: string) => void) | undefined
 
   private readonly ctor: SpeechRecognitionConstructorLike | null
   private recognition: SpeechRecognitionLike | null = null
+  private probe = 0
   private processingLocation: DictationProcessingLocation
   private status: DictationStatus
   private transcript = ''
@@ -138,6 +150,8 @@ export class DictationController {
     this.interimResults = options.interimResults ?? true
     this.onDeviceOnly = Boolean(options.onDeviceOnly)
     this.disclosureAcknowledged = Boolean(options.disclosureAcknowledged)
+    this.optionLang = options.lang
+    this.optionDisclosure = options.disclosureAcknowledged
     this.onTranscript = options.onTranscript
     this.onDisclosureRequired = options.onDisclosureRequired
     this.onError = options.onError
@@ -147,24 +161,33 @@ export class DictationController {
     this.status = this.ctor ? 'idle' : 'unavailable'
     this.snapshot = this.buildSnapshot()
 
-    if (this.ctor && typeof this.ctor.available === 'function') {
-      void this.probeOnDeviceAvailability()
-    }
+    void this.probeOnDeviceAvailability()
   }
 
   private async probeOnDeviceAvailability(): Promise<void> {
     if (!this.ctor?.available || this.disposed) return
-    const targetLang = this.lang || (typeof navigator !== 'undefined' ? navigator.language : 'en-US') || 'en-US'
+    const probe = ++this.probe
+    let availability: string
     try {
-      const availability = await this.ctor.available({ langs: [targetLang], processLocally: true })
-      if (this.disposed) return
-      if (availability === 'available') {
-        this.processingLocation = 'on-device'
-        this.emit()
-      }
+      availability = await this.ctor.available({ langs: [resolveLanguage(this.lang)], processLocally: true })
     } catch {
       // Keep honest non-on-device classification if capability probing fails.
+      return
     }
+    if (this.disposed || probe !== this.probe || availability !== 'available') return
+    this.processingLocation = 'on-device'
+    if (this.status === 'consent-required' || this.error === 'on-device-unavailable') {
+      this.status = 'idle'
+      this.error = null
+    }
+    this.emit()
+  }
+
+  /** An answer about one language says nothing about another: assume the cloud until it is checked. */
+  private changeLang(lang: string | undefined): void {
+    this.lang = lang
+    if (this.ctor?.available) this.processingLocation = detectInitialLocation(this.ctor)
+    void this.probeOnDeviceAvailability()
   }
 
   private buildSnapshot(): DictationSnapshot {
@@ -191,32 +214,28 @@ export class DictationController {
   }
 
   setOptions(options: DictationOptions): void {
-    const langChanged = options.lang !== this.lang
-    const nextDisclosure = options.disclosureAcknowledged !== undefined
-      ? Boolean(options.disclosureAcknowledged)
-      : this.disclosureAcknowledged
-    const disclosureChanged = nextDisclosure !== this.disclosureAcknowledged
-    this.lang = options.lang
+    const langChanged = options.lang !== this.optionLang
+    const disclosureChanged = options.disclosureAcknowledged !== this.optionDisclosure
+    this.optionLang = options.lang
+    this.optionDisclosure = options.disclosureAcknowledged
     if (options.continuous !== undefined) this.continuous = Boolean(options.continuous)
     if (options.interimResults !== undefined) this.interimResults = options.interimResults
     if (options.onDeviceOnly !== undefined) this.onDeviceOnly = Boolean(options.onDeviceOnly)
-    this.disclosureAcknowledged = nextDisclosure
     this.onTranscript = options.onTranscript
     this.onDisclosureRequired = options.onDisclosureRequired
     this.onError = options.onError
-    if (disclosureChanged && !this.disposed) this.emit()
-    if (langChanged && this.ctor?.available) {
-      void this.probeOnDeviceAvailability()
-    }
+    if (this.disposed) return
+    if (langChanged) this.changeLang(options.lang)
+    if (disclosureChanged && options.disclosureAcknowledged) this.acknowledgeDisclosure()
+    else if (disclosureChanged) this.revokeDisclosure()
+    else if (langChanged) this.emit()
   }
 
   setLang(lang: string | undefined): void {
     if (this.lang === lang) return
-    this.lang = lang
-    if (!this.disposed) this.emit()
-    if (this.ctor?.available) {
-      void this.probeOnDeviceAvailability()
-    }
+    if (this.disposed) return
+    this.changeLang(lang)
+    this.emit()
   }
 
   /** Record that the user was shown and accepted the audio-processing notice. */
@@ -248,7 +267,7 @@ export class DictationController {
   /**
    * Start dictation if supported and privacy requirements are met.
    * Returns `false` without opening the microphone if disclosure is still required
-   * or `onDeviceOnly` cannot be satisfied.
+   * or `onDeviceOnly` cannot be satisfied. Call it from a click, tap or key press.
    */
   start(options: DictationStartOptions = {}): boolean {
     if (this.disposed) return false
@@ -284,24 +303,27 @@ export class DictationController {
 
     if (this.status === 'listening') return true
 
+    if (typeof navigator !== 'undefined' && navigator.userActivation?.isActive === false) {
+      this.status = 'error'
+      this.error = 'user-action-required'
+      this.emit()
+      this.onError?.(this.error)
+      return false
+    }
+
+    // The previous recording may still be delivering its last words after `stop()`.
+    this.release()
+
     try {
       const recognition = new this.ctor()
       recognition.continuous = this.continuous
       recognition.interimResults = this.interimResults
-      if (this.lang) recognition.lang = this.lang
-      if (onDevice && 'processLocally' in recognition) {
-        recognition.processLocally = true
-      }
+      recognition.lang = resolveLanguage(this.lang)
+      if (onDevice) recognition.processLocally = true
 
       this.recognition = recognition
       this.error = null
       this.interimTranscript = ''
-
-      recognition.onstart = () => {
-        if (this.disposed || this.recognition !== recognition) return
-        this.status = 'listening'
-        this.emit()
-      }
 
       recognition.onresult = (event) => {
         if (this.disposed || this.recognition !== recognition) return
@@ -328,7 +350,7 @@ export class DictationController {
         const code = event.error || 'recognition-error'
         this.recognition = null
         this.interimTranscript = ''
-        if (code === 'aborted') {
+        if (code === 'aborted' || this.status !== 'listening') {
           this.status = 'idle'
           this.error = null
           this.emit()
@@ -344,10 +366,8 @@ export class DictationController {
         if (this.disposed || this.recognition !== recognition) return
         this.recognition = null
         this.interimTranscript = ''
-        if (this.status === 'listening') {
-          this.status = 'idle'
-          this.emit()
-        }
+        if (this.status === 'listening') this.status = 'idle'
+        this.emit()
       }
 
       this.status = 'listening'
@@ -364,36 +384,31 @@ export class DictationController {
     }
   }
 
+  /** Close the microphone. The browser may still deliver the last words, so results stay connected. */
   stop(): void {
-    if (this.disposed || !this.recognition) return
-    const current = this.recognition
-    try {
-      current.stop()
-    } catch {
-      // Ignore stop errors if already stopped.
-    }
-    this.recognition = null
-    this.interimTranscript = ''
-    if (this.status === 'listening') {
-      this.status = 'idle'
-      this.emit()
-    }
+    if (this.disposed || !this.recognition || this.status !== 'listening') return
+    this.status = 'idle'
+    this.recognition.stop()
+    this.emit()
   }
 
+  /** Close the microphone and drop words that were not final yet. */
   abort(): void {
     if (this.disposed || !this.recognition) return
-    const current = this.recognition
-    this.recognition = null
-    try {
-      current.abort()
-    } catch {
-      // Ignore abort errors.
-    }
+    this.release()
     this.interimTranscript = ''
-    if (this.status === 'listening') {
-      this.status = 'idle'
-      this.emit()
-    }
+    if (this.status === 'listening') this.status = 'idle'
+    this.emit()
+  }
+
+  private release(): void {
+    const current = this.recognition
+    if (!current) return
+    this.recognition = null
+    current.onend = null
+    current.onresult = null
+    current.onerror = null
+    current.abort()
   }
 
   reset(): void {
@@ -415,19 +430,7 @@ export class DictationController {
   dispose(): void {
     if (this.disposed) return
     this.disposed = true
-    const current = this.recognition
-    this.recognition = null
-    if (current) {
-      current.onstart = null
-      current.onend = null
-      current.onresult = null
-      current.onerror = null
-      try {
-        current.abort()
-      } catch {
-        // Ignore teardown abort errors.
-      }
-    }
+    this.release()
     this.listeners.clear()
   }
 }
