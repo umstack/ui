@@ -51,6 +51,18 @@ const FORMULA = /^[\s\u0000-\u001f]*[=+\-@＝＋－＠]|^[\t\r\n]/
 /** A number that was formatted for people. It holds no operator, so a leading minus is safe. */
 const FORMATTED_NUMBER = /^-\d[\d\s.,]*%?$/
 
+/**
+ * Prefix everything that can start a formula. A spreadsheet with another list separator splits the text of a cell
+ * again, also between quotes, so a formula behind such a separator counts as well.
+ */
+function neutralizeFormula(text: string, delimiter: string): string {
+  const inner = text.replace(/([,;\t\r\n])([\s"]*)(?=[=+\-@＝＋－＠])/g, (match, separator: string, gap: string, index: number) => {
+    const rest = /^[^;\t\r\n"]*/.exec(text.slice(index + match.length))![0]
+    return separator === delimiter || FORMATTED_NUMBER.test(rest) ? match : `${separator}${gap}'`
+  })
+  return FORMULA.test(text) && !FORMATTED_NUMBER.test(text) ? `'${inner}` : inner
+}
+
 /** Convert raw chart data, or the formatted table of a chart, into RFC 4180 CSV text. */
 export function chartTableToCsv(table: ChartCsvData | ChartTable, options: ChartCsvOptions = {}): string {
   const decimal = options.decimalSeparator
@@ -64,7 +76,7 @@ export function chartTableToCsv(table: ChartCsvData | ChartTable, options: Chart
       // Fifteen digits drop the noise of binary fractions, such as 0.30000000000000004.
       value = Number.isFinite(raw) ? String(Number(raw.toPrecision(15))).replace('.', decimal) : ''
     } else {
-      value = neutralize && FORMULA.test(raw) && !FORMATTED_NUMBER.test(raw) ? `'${raw}` : raw
+      value = neutralize ? neutralizeFormula(raw, delimiter) : raw
     }
     return value.includes(delimiter) || /["\r\n\t]/.test(value)
       ? `"${value.replaceAll('"', '""')}"`

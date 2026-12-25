@@ -35,6 +35,21 @@ describe('CSV for spreadsheets', () => {
     expect(rows(chartTableToCsv({ columns: ['-15,5', '-5%', '-1 000'], rows: [] }, { delimiter: ';' }))).toEqual(['-15,5;-5%;-1 000'])
   })
 
+  it('neutralizes a formula behind the separator of another spreadsheet setting', () => {
+    const cell = (text: string, delimiter: string) => chartTableToCsv({ columns: [text], rows: [] }, { includeBom: false, delimiter })
+    // A Ukrainian Excel splits a comma file at the semicolons, and quotes in the middle of a cell do not stop it.
+    expect(cell('x;=1+1', ',')).toBe("x;'=1+1")
+    expect(cell('x,=1+1', ';')).toBe("x,'=1+1")
+    expect(cell('x; "=1+1', ',')).toBe('"x; ""\'=1+1"')
+    expect(cell('x\t@SUM(A1)', ',')).toBe('"x\t\'@SUM(A1)"')
+    expect(cell('x\n=1+1', ';')).toBe('"x\n\'=1+1"')
+    expect(cell('x;-2+3', ',')).toBe("x;'-2+3")
+    // Ordinary text and numbers stay as they are.
+    expect(cell('A; B, C', ',')).toBe('"A; B, C"')
+    expect(cell('Low; -5', ',')).toBe('Low; -5')
+    expect(cell('x;=1+1', ';')).toBe('"x;=1+1"')
+  })
+
   it('gives every shape raw numbers for its CSV', () => {
     const histogram = histogramView({ label: 'A', values: [1, 2, 3, 4], bins: 2 }, 'x')
     expect(histogram.csv!.rows.map(row => row.slice(1))).toEqual([[2, 0.5], [2, 0.5]])
