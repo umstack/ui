@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { build } from 'vite'
 
@@ -29,10 +29,3 @@ await build({
     },
   },
 })
-
-// Verify the emitted CJS schematic entry exists and exports `ngAdd`.
-const emitted = readFileSync(resolve(outDir, 'index.cjs'), 'utf8')
-if (!emitted.includes('ngAdd')) {
-  throw new Error('Failed to emit ngAdd export in dist/schematics/ng-add/index.cjs')
-}
-writeFileSync(resolve(outDir, 'index.cjs'), emitted)

@@ -49,6 +49,7 @@ function createWorkspaceFiles(extraProjects: Record<string, unknown> = {}) {
               },
             },
             test: {
+              builder: '@angular/build:karma',
               options: {
                 styles: ['src/styles.css'],
               },
@@ -118,7 +119,9 @@ describe('@umstack/angular ng-add schematic (Item 711)', () => {
     })
 
     const ambiguousTree = createMemoryTree(multiFiles)
-    expect(() => ngAdd()(ambiguousTree)).toThrow(/--project=/)
+    const before = ambiguousTree.readText('angular.json')
+    expect(() => ngAdd()(ambiguousTree)).toThrow(/web, admin.*--project=/)
+    expect(ambiguousTree.readText('angular.json')).toBe(before)
 
     const unknownTree = createMemoryTree(multiFiles)
     expect(() => ngAdd({ project: 'missing' })(unknownTree)).toThrow(/not found/)
@@ -128,6 +131,54 @@ describe('@umstack/angular ng-add schematic (Item 711)', () => {
     const angularJson = JSON.parse(targetedTree.readText('angular.json'))
     expect(angularJson.projects.admin.architect.build.options.styles[0]).toBe(UMSTACK_CORE_STYLESHEET)
     expect(angularJson.projects.web.architect.build.options.styles).toEqual(['src/styles.css'])
+  })
+
+  it('changes only targets whose builder accepts global styles', () => {
+    const files = createWorkspaceFiles({
+      shared: {
+        projectType: 'library',
+        root: 'projects/shared',
+        architect: { build: { builder: '@angular/build:ng-packagr', options: { tsConfig: 'projects/shared/tsconfig.lib.json' } } },
+      },
+    })
+    const workspace = JSON.parse(files['angular.json'])
+    workspace.projects.web.architect.test = { builder: '@angular/build:unit-test', options: { tsConfig: 'tsconfig.spec.json' } }
+    files['angular.json'] = JSON.stringify(workspace)
+
+    // One application next to a library is not ambiguous.
+    const tree = createMemoryTree(files)
+    ngAdd()(tree)
+    const { projects } = JSON.parse(tree.readText('angular.json'))
+    expect(projects.web.architect.build.options.styles).toEqual([UMSTACK_CORE_STYLESHEET, 'src/styles.css'])
+    expect(projects.web.architect.test.options).toEqual({ tsConfig: 'tsconfig.spec.json' })
+    expect(projects.shared).toEqual(workspace.projects.shared)
+
+    expect(() => ngAdd({ project: 'shared' })(createMemoryTree(files))).toThrow(/library.*Applications: web/)
+  })
+
+  it('supports the "targets" spelling and says what to do when an application has no build target', () => {
+    const workspace = JSON.parse(createWorkspaceFiles()['angular.json'])
+    const { architect, ...web } = workspace.projects.web
+    const tree = createMemoryTree({ 'angular.json': JSON.stringify({ projects: { web: { ...web, targets: architect } } }) })
+    ngAdd()(tree)
+    expect(JSON.parse(tree.readText('angular.json')).projects.web.targets.build.options.styles[0]).toBe(UMSTACK_CORE_STYLESHEET)
+
+    const empty = createMemoryTree({ 'angular.json': JSON.stringify({ projects: { web } }) })
+    expect(() => ngAdd()(empty)).toThrow(/no build target.*--skip-css/)
+  })
+
+  it('does not delete the comments of angular.json', () => {
+    const text = `{ // our workspace\n${createWorkspaceFiles()['angular.json'].slice(1)}`
+    const tree = createMemoryTree({ 'angular.json': text })
+    expect(() => ngAdd()(tree)).toThrow(/comments.*--skip-css/)
+    expect(tree.readText('angular.json')).toBe(text)
+  })
+
+  it('lets the Angular CLI find the schematics through package.json', () => {
+    // The CLI resolves `@umstack/angular/package.json`, which `exports` hides unless it is listed.
+    const manifestPath = createRequire(import.meta.url).resolve('@umstack/angular/package.json')
+    const { schematics } = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    expect(existsSync(resolve(manifestPath, '..', schematics))).toBe(true)
   })
 
   it('respects skipCss, skipPackageJson, skipInstall and fails clearly when angular.json is absent', () => {

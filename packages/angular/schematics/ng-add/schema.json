@@ -6,7 +6,7 @@
   "properties": {
     "project": {
       "type": "string",
-      "description": "Name of the Angular workspace project to configure.",
+      "description": "Name of the application to configure.",
       "$default": {
         "$source": "projectName"
       }
