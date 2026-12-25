@@ -448,6 +448,30 @@
     "./seat-map": {
       "types": "./dist/elements/um-seat-map.d.ts",
       "import": "./dist/elements/um-seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/elements/um-json-viewer.d.ts",
+      "import": "./dist/elements/um-json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/elements/um-log-viewer.d.ts",
+      "import": "./dist/elements/um-log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/elements/um-code-block.d.ts",
+      "import": "./dist/elements/um-code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/elements/um-markdown-viewer.d.ts",
+      "import": "./dist/elements/um-markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/elements/um-formula-viewer.d.ts",
+      "import": "./dist/elements/um-formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/elements/um-expandable-text.d.ts",
+      "import": "./dist/elements/um-expandable-text.js"
     }
   },
   "sideEffects": [

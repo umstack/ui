@@ -25,6 +25,7 @@ export type CatalogKind =
   | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
   | 'qr-code' | 'image-gallery' | 'image-compare' | 'audio-player' | 'video-player'
   | 'org-chart' | 'flow-diagram' | 'comparison-table' | 'pivot-table' | 'comment-thread' | 'activity-feed' | 'seat-map'
+  | 'json-viewer' | 'log-viewer' | 'code-block' | 'markdown-viewer' | 'formula-viewer' | 'expandable-text'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

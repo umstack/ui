@@ -1799,6 +1799,133 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
   items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available' }]}
 />`,
   },
+  {
+    name: 'JsonViewer',
+    slug: 'json-viewer',
+    category: 'Data Display',
+    description: 'Collapsible JSON tree viewer with keyboard navigation, Ukrainian-aware search, copy, and cycle-safe untrusted rendering.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'unknown', description: 'Any JavaScript value. Cycles and BigInt are shown safely. Pass a new object when the data changes.' },
+      { name: 'source', type: 'string', description: 'Untrusted JSON text. Numbers and key order stay as written. A mistake shows a message.' },
+      { name: 'default-expand-depth', type: 'number', default: '2', description: 'Initial expansion depth when uncontrolled. Framework adapters: defaultExpandDepth.' },
+      { name: 'expandedPaths / defaultExpandedPaths', type: 'string[]', description: 'Controlled or initial list of expanded JSON paths (e.g. ["$", "$.stats"]).' },
+      { name: 'searchable / copyable / sort-keys', type: 'boolean', default: 'true / true / false', description: 'Toggle search input, Copy JSON button, or alphabetical key sorting. Framework adapters: sortKeys.' },
+      { name: 'root-name / max-nodes', type: 'string / number', default: '— / 10000', description: 'Name of the root entry, and the most entries to show (outer levels first). Framework adapters: rootName, maxNodes.' },
+      { name: 'label', type: 'string', default: "'JSON data'", description: 'Accessible name of the viewer and the tree.' },
+      { name: 'labels', type: 'Partial<JsonViewerLabels>', description: 'Property only. Translations for buttons, counts, errors, and announcements.' },
+      { name: 'um-expanded-paths-change', type: 'CustomEvent<{ expandedPaths: string[] }>', description: 'Dispatched when expanded paths change. Framework adapters: onExpandedPathsChange.' },
+      { name: 'um-copy', type: 'CustomEvent<{ json: string }>', description: 'Dispatched after the JSON was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-json-viewer id="payload" label="API response" default-expand-depth="2"></um-json-viewer>
+// document.querySelector('#payload').value = { service: 'umstack', active: true }`,
+  },
+  {
+    name: 'LogViewer',
+    slug: 'log-viewer',
+    category: 'Data Display',
+    description: 'Streaming log viewer with level filters, highlighted search, expandable details, and follow-the-end tailing.',
+    status: 'stable',
+    props: [
+      { name: 'entries', type: 'LogEntry[]', description: 'Log entries with level, message, and optional id, timestamp, source, and details. An id keeps the row when older entries are removed.' },
+      { name: 'text', type: 'string', description: 'Plain multi-line log text parsed automatically when entries is omitted.' },
+      { name: 'levels / defaultLevels', type: 'LogLevel[]', default: "['debug', 'info', 'warn', 'error']", description: 'Controlled or initial visible log levels.' },
+      { name: 'query / default-query', type: 'string', default: "''", description: 'Controlled or initial search query with Ukrainian-aware matching.' },
+      { name: 'follow / default-follow', type: 'boolean', default: 'true', description: 'Follow new entries. Scrolling up pauses it, and scrolling back to the end continues it.' },
+      { name: 'show-line-numbers / show-timestamps / wrap-lines', type: 'boolean', default: 'true', description: 'Configure line numbers, timestamps, and line wrapping.' },
+      { name: 'labels', type: 'Partial<LogViewerLabels>', description: 'Property only. Translations for levels, controls, and announcements.' },
+      { name: 'um-levels-change / um-query-change / um-follow-change / um-copy', type: 'CustomEvent', description: 'Emitted when the filters or following change, and after copying. Framework adapters: onLevelsChange, onQueryChange, onFollowChange, onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-log-viewer id="logs" label="Server logs"></um-log-viewer>
+// document.querySelector('#logs').entries = [{ level: 'info', message: 'Ready' }]`,
+  },
+  {
+    name: 'CodeBlock',
+    slug: 'code-block',
+    category: 'Data Display',
+    description: 'Syntax-highlighted code block with line numbers, marked lines, safe text-node rendering, and clipboard copy.',
+    status: 'stable',
+    props: [
+      { name: 'code', type: 'string', description: 'Source code, treated as untrusted text. It can also be the text inside the Web Component.' },
+      { name: 'language', type: 'string', default: "'plain'", description: 'Language name or alias (ts, js, json, html, css, py, bash, sql, yaml, md).' },
+      { name: 'title', type: 'string', description: 'Optional filename or heading displayed in the header bar.' },
+      { name: 'show-line-numbers / start-line', type: 'boolean / number', default: 'true / 1', description: 'Line numbers, which are not copied or read aloud, and the first number. Framework adapters: showLineNumbers, startLine.' },
+      { name: 'marked-lines', type: 'number[] | string', description: 'Line numbers to mark, such as [2, 5] or "2, 4-6". Framework adapters: markedLines.' },
+      { name: 'wrap-lines / hide-copy-button', type: 'boolean', default: 'false', description: 'Wrap long lines or hide the copy button.' },
+      { name: 'labels', type: 'Partial<CodeBlockLabels>', description: 'Property only. Translations for copy button, marked line cue, and announcements.' },
+      { name: 'um-copy', type: 'CustomEvent<{ code: string }>', description: 'Emitted after the code was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-code-block title="demo.ts" language="ts" marked-lines="2">
+//   const x = 1
+//   const y = 2
+// </um-code-block>`,
+  },
+  {
+    name: 'MarkdownViewer',
+    slug: 'markdown-viewer',
+    category: 'Data Display',
+    description: 'Markdown viewer for untrusted text, with tables, task lists, and colored code. HTML in the text stays text.',
+    status: 'stable',
+    props: [
+      { name: 'content', type: 'string', description: 'Untrusted Markdown. It follows CommonMark, except that HTML stays text and only http, https, mailto, and tel links work.' },
+      { name: 'heading-offset', type: 'number', default: '0', description: 'Shifts heading levels down (0-5) to preserve page document outline. Framework adapters: headingOffset.' },
+      { name: 'open-links-in-new-tab', type: 'boolean', default: 'false', description: 'Opens external links with target="_blank" and rel="noopener noreferrer".' },
+      { name: 'allow-images / allow-mailto / allow-tel', type: 'boolean', default: 'true', description: 'Control safe http/https/relative images and mailto/tel links; javascript/data URLs are always blocked.' },
+      { name: 'max-length', type: 'number', default: '500000', description: 'Maximum character length parsed before refusing oversized untrusted input.' },
+      { name: 'labels', type: 'Partial<MarkdownViewerLabels>', description: 'Property only. Translations for code copy, external link hint, and limit message.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-markdown-viewer label="Notes" heading-offset="2">
+//   # Hello
+//
+//   Safe **Markdown**.
+// </um-markdown-viewer>`,
+  },
+  {
+    name: 'FormulaViewer',
+    slug: 'formula-viewer',
+    category: 'Data Display',
+    description: 'Shows a documented part of LaTeX math as native MathML, and the source text of everything else.',
+    status: 'stable',
+    props: [
+      { name: 'formula', type: 'string', description: 'Untrusted formula in a part of LaTeX math. A mistake or an unsupported command shows a message and the source text.' },
+      { name: 'display', type: "'block' | 'inline'", default: "'block'", description: 'Block display equation or inline formula inside prose.' },
+      { name: 'label', type: 'string', description: 'Accessible name. The default is a spoken description in English, so set it in other languages.' },
+      { name: 'show-copy-button / show-source-toggle', type: 'boolean', default: 'false', description: 'Show Copy TeX and Show/Hide TeX source buttons in block mode.' },
+      { name: 'max-length', type: 'number', default: '10000', description: 'Maximum characters parsed before reporting an error.' },
+      { name: 'labels', type: 'Partial<FormulaViewerLabels>', description: 'Property only. Translations for controls, errors, and announcements.' },
+      { name: 'um-copy', type: 'CustomEvent<{ formula: string }>', description: 'Emitted after the formula was copied. Framework adapters: onCopy.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-formula-viewer formula="x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}" show-copy-button></um-formula-viewer>`,
+  },
+  {
+    name: 'ExpandableText',
+    slug: 'expandable-text',
+    category: 'Data Display',
+    description: 'Long plain text behind a "Show more" button, limited by lines or characters. Find-in-page still finds all of it.',
+    status: 'stable',
+    props: [
+      { name: 'text', type: 'string', description: 'Untrusted plain text. All of it is in the page, also when it is closed.' },
+      { name: 'lines', type: 'number', default: '3', description: 'Number of visible lines when closed.' },
+      { name: 'max-chars', type: 'number', description: 'Limit in characters instead of lines. The cut is at the end of a word. Framework adapters: maxChars.' },
+      { name: 'expanded / default-expanded', type: 'boolean', default: 'false', description: 'Controlled or initial expanded state.' },
+      { name: 'label', type: 'string', description: 'Optional context appended to the toggle button accessible name.' },
+      { name: 'labels', type: 'Partial<ExpandableTextLabels>', description: 'Property only. Custom Show more / Show less button texts.' },
+      { name: 'um-expanded-change', type: 'CustomEvent<{ expanded: boolean }>', description: 'Emitted when toggled. Framework adapters: onExpandedChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-expandable-text lines="2" text="Long announcement text..."></um-expandable-text>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

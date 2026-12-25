@@ -31,6 +31,20 @@ import { PivotTable } from '@umstack/react/pivot-table'
 import { CommentThread } from '@umstack/react/comment-thread'
 import { ActivityFeed } from '@umstack/react/activity-feed'
 import { SeatMap } from '@umstack/react/seat-map'
+import { JsonViewer } from '@umstack/react/json-viewer'
+import { LogViewer } from '@umstack/react/log-viewer'
+import { CodeBlock } from '@umstack/react/code-block'
+import { MarkdownViewer } from '@umstack/react/markdown-viewer'
+import { FormulaViewer } from '@umstack/react/formula-viewer'
+import { ExpandableText } from '@umstack/react/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -1402,6 +1416,12 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'comment-thread': return <CommentExample />
     case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
     case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'json-viewer': return <JsonViewer label="React API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+    case 'log-viewer': return <LogViewer label="React server logs" entries={sampleLogEntries} />
+    case 'code-block': return <CodeBlock label="React code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+    case 'markdown-viewer': return <MarkdownViewer label="React safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+    case 'formula-viewer': return <FormulaViewer label="React quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+    case 'expandable-text': return <ExpandableText label="React syllabus" text={sampleLongTextEn} maxChars={140} />
   }
 }
 

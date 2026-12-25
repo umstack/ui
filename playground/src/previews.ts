@@ -22,6 +22,14 @@ import {
   seatMapPreview,
 } from './diagrams-and-tables-previews'
 import {
+  codeBlockPreview,
+  expandableTextPreview,
+  formulaViewerPreview,
+  jsonViewerPreview,
+  logViewerPreview,
+  markdownViewerPreview,
+} from './code-and-text-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -275,6 +283,12 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'comment-thread': withCatalogPreview(commentThreadPreview, 'comment-thread'),
   'activity-feed': withCatalogPreview(activityFeedPreview, 'activity-feed'),
   'seat-map': withCatalogPreview(seatMapPreview, 'seat-map'),
+  'json-viewer': withCatalogPreview(jsonViewerPreview, 'json-viewer'),
+  'log-viewer': withCatalogPreview(logViewerPreview, 'log-viewer'),
+  'code-block': withCatalogPreview(codeBlockPreview, 'code-block'),
+  'markdown-viewer': withCatalogPreview(markdownViewerPreview, 'markdown-viewer'),
+  'formula-viewer': withCatalogPreview(formulaViewerPreview, 'formula-viewer'),
+  'expandable-text': withCatalogPreview(expandableTextPreview, 'expandable-text'),
 }
 
 let activeCleanup: (() => void) | undefined

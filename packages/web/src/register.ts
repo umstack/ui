@@ -209,6 +209,12 @@ import { UmPivotTable } from './elements/um-pivot-table.js'
 import { UmCommentThread } from './elements/um-comment-thread.js'
 import { UmActivityFeed } from './elements/um-activity-feed.js'
 import { UmSeatMap } from './elements/um-seat-map.js'
+import { UmJsonViewer } from './elements/um-json-viewer.js'
+import { UmLogViewer } from './elements/um-log-viewer.js'
+import { UmCodeBlock } from './elements/um-code-block.js'
+import { UmMarkdownViewer } from './elements/um-markdown-viewer.js'
+import { UmFormulaViewer } from './elements/um-formula-viewer.js'
+import { UmExpandableText } from './elements/um-expandable-text.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -274,3 +280,9 @@ customElements.define('um-pivot-table', UmPivotTable)
 customElements.define('um-comment-thread', UmCommentThread)
 customElements.define('um-activity-feed', UmActivityFeed)
 customElements.define('um-seat-map', UmSeatMap)
+customElements.define('um-json-viewer', UmJsonViewer)
+customElements.define('um-log-viewer', UmLogViewer)
+customElements.define('um-code-block', UmCodeBlock)
+customElements.define('um-markdown-viewer', UmMarkdownViewer)
+customElements.define('um-formula-viewer', UmFormulaViewer)
+customElements.define('um-expandable-text', UmExpandableText)
