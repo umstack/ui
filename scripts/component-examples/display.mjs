@@ -466,7 +466,7 @@ export const examples = [
   },
   {
     components: ['histogram'],
-    notes: 'Pass raw numeric observations in values; automatic Freedman-Diaconis binning (with Sturges fallback) or explicit bins/binEdges groups them into frequency or density bars with a native data table. Enable zoomable and exportable for interactive exploration and SVG/PNG/CSV export.',
+    notes: 'Pass raw numeric observations in values; automatic Freedman-Diaconis binning (with Sturges fallback) or explicit bins/binEdges groups them into frequency or density bars with a native data table. zoomable adds zoom and moving, and exportable saves SVG, PNG, or CSV with the raw numbers.',
     markup: `<Histogram
   label="Exam score distribution"
   values={[52, 58, 63, 67, 71, 74, 78, 82, 86, 91, 95]}
@@ -490,7 +490,7 @@ export const examples = [
   },
   {
     components: ['scatter-chart'],
-    notes: 'Each series receives a distinct marker shape in addition to color, so identity never depends on color alone. Optional size scales bubble radius; zoomable adds mouse wheel, touch pinch, drag pan, keyboard (+, -, 0, Shift+Arrows), and button zoom controls; exportable saves SVG, PNG, or CSV.',
+    notes: 'Each series receives a distinct marker shape in addition to color, so identity never depends on color alone. Optional size scales bubble radius; zoomable adds zoom with Ctrl or ⌘ and the wheel, a two-finger pinch, a drag, the keys +, -, 0 and Shift+Arrows, and buttons; the plain wheel and one finger still scroll the page. exportable saves SVG, PNG, or CSV with the raw numbers; locale sets the decimal and list separators of the file.',
     markup: `<ScatterChart
   label="Study hours vs exam score"
   xLabel="Hours"
@@ -554,7 +554,7 @@ export const examples = [
   },
   {
     components: ['treemap'],
-    notes: 'Squarifies proportional tiles with group textures, in-tile labels, 2D spatial arrow-key navigation, optional viewBox zoom, and a native data table that preserves zero or missing entries.',
+    notes: 'Squarifies proportional tiles with group textures, in-tile labels, 2D spatial arrow-key navigation, optional zoom, and a native data table that preserves zero or missing entries.',
     markup: `<Treemap
   label="Faculty budget"
   zoomable
@@ -572,7 +572,7 @@ export const examples = [
   },
   {
     components: ['live-chart'],
-    notes: 'Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume toolbar control works with LiveChartBuffer from @umstack/core.',
+    notes: 'Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume button stops the picture while the reader looks. Leave paused out to let the chart keep that state, or control it with paused and onPausedChange. LiveChartBuffer from @umstack/core keeps a rolling window; pass the time of a sample to push() when samples can arrive late or twice.',
     markup: `<LiveChart
   label="API latency stream"
   categories={['10:00', '10:05', '10:10']}
@@ -590,6 +590,28 @@ export const examples = [
   zoomable
   exportable
 ></LiveChart>`,
+    },
+  },
+  {
+    components: ['interactive-chart'],
+    notes: 'The options of LineChart, BarChart, AreaChart, ComboChart, and DonutChart behind one type, with zoomable and exportable. Use those components when a page needs no zoom or export: they load less code. Zoom moves along the categories and keeps the value axis, so heights stay comparable; the data table and the CSV always hold the whole chart. A donut can be exported, but it does not zoom.',
+    markup: `<InteractiveChart
+  type="bar"
+  label="Applications by month"
+  zoomable
+  exportable
+  categories={['September', 'October', 'November', 'December']}
+  series={[{ name: 'Applications', values: [320, 180, 150, 110] }]}
+/>`,
+    variants: {
+      web: `<InteractiveChart
+  type="bar"
+  label="Applications by month"
+  zoomable
+  exportable
+  categories='["September","October","November","December"]'
+  series='[{"name":"Applications","values":[320,180,150,110]}]'
+></InteractiveChart>`,
     },
   },
   {

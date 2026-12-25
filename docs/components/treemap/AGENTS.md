@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Squarifies proportional tiles with group textures, in-tile labels, 2D spatial arrow-key navigation, optional viewBox zoom, and a native data table that preserves zero or missing entries.
+Squarifies proportional tiles with group textures, in-tile labels, 2D spatial arrow-key navigation, optional zoom, and a native data table that preserves zero or missing entries.
 
 ## Web Components
 

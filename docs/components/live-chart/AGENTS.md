@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume toolbar control works with LiveChartBuffer from @umstack/core.
+Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume button stops the picture while the reader looks. Leave paused out to let the chart keep that state, or control it with paused and onPausedChange. LiveChartBuffer from @umstack/core keeps a rolling window; pass the time of a sample to push() when samples can arrive late or twice.
 
 ## Web Components
 

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass raw numeric observations in values; automatic Freedman-Diaconis binning (with Sturges fallback) or explicit bins/binEdges groups them into frequency or density bars with a native data table. Enable zoomable and exportable for interactive exploration and SVG/PNG/CSV export.
+Pass raw numeric observations in values; automatic Freedman-Diaconis binning (with Sturges fallback) or explicit bins/binEdges groups them into frequency or density bars with a native data table. zoomable adds zoom and moving, and exportable saves SVG, PNG, or CSV with the raw numbers.
 
 ## Web Components
 

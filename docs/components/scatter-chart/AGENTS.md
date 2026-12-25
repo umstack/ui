@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Each series receives a distinct marker shape in addition to color, so identity never depends on color alone. Optional size scales bubble radius; zoomable adds mouse wheel, touch pinch, drag pan, keyboard (+, -, 0, Shift+Arrows), and button zoom controls; exportable saves SVG, PNG, or CSV.
+Each series receives a distinct marker shape in addition to color, so identity never depends on color alone. Optional size scales bubble radius; zoomable adds zoom with Ctrl or ⌘ and the wheel, a two-finger pinch, a drag, the keys +, -, 0 and Shift+Arrows, and buttons; the plain wheel and one finger still scroll the page. exportable saves SVG, PNG, or CSV with the raw numbers; locale sets the decimal and list separators of the file.
 
 ## Web Components
 

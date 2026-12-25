@@ -41,6 +41,10 @@ the Web Components and framework adapters.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
   `src/chart-controller.ts` (pointer, keyboard, and size). `src/heatmap.ts` and
   `src/sparkline.ts` build on the same helpers. Adapters only render them.
+- `src/histogram.ts`, `src/scatter-chart.ts`, `src/gauge.ts`, `src/funnel-chart.ts`, `src/treemap.ts`,
+  `src/live-chart.ts`, and `src/interactive-chart.ts`: pure `ChartShapeView` functions. `src/chart-shapes-base.ts`
+  holds their toolbar, labels, and controller, `src/chart-zoom.ts` the zoom math and gestures, and
+  `src/chart-export.ts` the CSV and picture files. Treat names in a CSV as untrusted: a spreadsheet runs formulas.
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
   the text direction. Use them for every horizontal arrow key.
 - `src/signature.ts` and `src/signature-pad.ts`: the signature value (reading,
