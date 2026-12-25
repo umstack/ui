@@ -10,7 +10,7 @@ Tree-shakeable 24x24 stroke icon set containing only the icons needed by the ums
 - **Vue (`@umstack/icons/vue`)**: `<UmIcon :icon="iconCheck" :size="20" />`
 - **Remix (`@umstack/icons/remix`)**: `<UmIcon icon={iconCheck} size={20} />`
 - **Solid (`@umstack/icons/solid`)**: `<UmIcon icon={iconCheck} size={20} />`
-- **Svelte (`@umstack/icons/svelte`)**: `<span use:umIcon={{ icon: iconCheck, size: 20 }}></span>`
+- **Svelte (`@umstack/icons/svelte`)**: `<span {@attach umIcon({ icon: iconCheck, size: 20 })}></span>`
 - **Angular (`@umstack/icons/angular`)**: `mountUmIcon(hostElement, iconCheck, { size: 20 })`
 
 An icon without `label` is decoration and hidden from screen readers. Give `label` when the icon alone carries the meaning.

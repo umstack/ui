@@ -23,7 +23,7 @@ import { mountUmIcon } from '../angular.js'
 import { UmIcon as ReactIcon } from '../react.js'
 import { UmIcon as RemixIcon } from '../remix.js'
 import { UmIcon as SolidIcon } from '../solid.js'
-import { umIcon as svelteIconAction } from '../svelte.js'
+import { umIcon as svelteIcon } from '../svelte.js'
 import { UmIcon as VueIcon } from '../vue.js'
 import { registerIcons, registerUmIcon, UmIcon as WebUmIcon } from '../web.js'
 
@@ -119,21 +119,20 @@ describe('@umstack/icons catalog and licensing', () => {
 
     // 5. Solid runs the returned function again when a prop changes
     const solidProps: { icon: IconDefinition; size: number } = { icon: iconSearch, size: 22 }
-    const solidIcon = SolidIcon(solidProps)
+    const solidIcon = SolidIcon(solidProps) as unknown as () => Element
     const solidSvg = solidIcon()
     expect(solidSvg.tagName.toLowerCase()).toBe('svg')
     expect(solidSvg.getAttribute('width')).toBe('22')
     solidProps.size = 30
     expect(solidIcon().getAttribute('width')).toBe('30')
 
-    // 6. Svelte action
+    // 6. Svelte attachment
     const svelteHost = document.createElement('span')
     document.body.append(svelteHost)
-    const action = svelteIconAction(svelteHost, { icon: iconCheck, size: 16 })
+    const detach = svelteIcon({ icon: iconCheck, size: 16 })(svelteHost)
     expect(svelteHost.querySelector('svg path')?.getAttribute('d')).toBe(iconCheck.nodes[0]!.attrs.d)
-    action.update({ icon: iconX, size: 24 })
-    expect(svelteHost.querySelector('svg')?.getAttribute('width')).toBe('24')
-    action.destroy()
+    expect(svelteHost.querySelector('svg')?.getAttribute('width')).toBe('16')
+    detach()
     expect(svelteHost.children.length).toBe(0)
 
     // 7. Angular mount helper

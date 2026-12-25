@@ -13,7 +13,8 @@ describe('icons on a server', () => {
 
   it('gives Solid finished markup that its server renderer does not escape', async () => {
     const { UmIcon } = await import('../solid.js')
-    expect(UmIcon({ icon: iconCheck, label: 'Done "now"' })()).toEqual({
+    const icon = UmIcon({ icon: iconCheck, label: 'Done "now"' }) as unknown as () => Element
+    expect(icon()).toEqual({
       t: renderIconSvg(iconCheck, { label: 'Done "now"' }),
       $: Symbol.for('solid.ssrNode'),
     })

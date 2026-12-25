@@ -14,10 +14,11 @@ interface SolidServerNode {
 
 /**
  * Solid component without a build step or a runtime import. It returns a function, which Solid runs
- * again when a prop changes. On the server it gives the same icon as markup.
+ * again when a prop changes. On the server it gives the same icon as markup. Solid's JSX types accept
+ * an element and not a function, so the declared result is the element.
  */
-export function UmIcon(props: SolidIconProps): () => Element {
-  return () => {
+export function UmIcon(props: SolidIconProps): Element {
+  const render = () => {
     const options: IconRenderOptions = {
       size: props.size,
       strokeWidth: props.strokeWidth,
@@ -29,4 +30,5 @@ export function UmIcon(props: SolidIconProps): () => Element {
     const markup: SolidServerNode = { t: renderIconSvg(props.icon, options), $: Symbol.for('solid.ssrNode') }
     return markup as unknown as Element
   }
+  return render as unknown as Element
 }
