@@ -18,6 +18,7 @@ Read [repository instructions](../AGENTS.md) first. This directory owns CI verif
 - **Keep least-privilege defaults:** Keep `permissions: contents: read` at workflow level and `persist-credentials: false` on `actions/checkout`. Grant `id-token: write` only to `publish-npm` and `packages: write` only to `publish-github-packages`; npm uses OIDC Trusted Publishing, so do not add an `NPM_TOKEN` secret.
 - **Keep the approval step:** `publish.yml` must pass `--stage`, and its npm trusted publisher must not allow direct publishing. Only `nightly.yml` publishes directly, from the `npm-nightly` environment. Renaming either file, that environment, or the repository breaks npm's trust in it.
 - **Share gates through `actions/verify`:** Do not duplicate build/typecheck/test/E2E steps inline across workflows; keep CI and release workflows aligned via the composite action.
+- **Browser tests:** CI runs one Playwright worker per vCPU and installs only the Chromium headless shell. See [the decision](../docs/decisions/2026-12-25-ci-browser-test-speed.md).
 - **Match `package.json` `engines`:** Keep the Node matrix in `ci.yml` and default in `actions/setup/action.yml` aligned with the root `package.json` `engines.node` floor (`>=24.15.0`).
 - **Frozen strict-peer install:** Always keep `--frozen-lockfile --strict-peer-dependencies` and `pnpm peers check` ahead of verification.
 
