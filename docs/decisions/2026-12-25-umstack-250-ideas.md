@@ -60,6 +60,12 @@ built-in texts, formatters, number and date input by language, right-to-left), n
 priority over the built-in ones. Built-in texts start with English, Ukrainian, Polish and German; an application can add
 any other language. The new components of the other groups are connected in a second pass.
 
+Later the same day the owner asked: "add more lang for playground". The coordinating agent chose the languages and the
+steps, the owner did not name them: the playground interface gets Polish, German, French, Spanish and Arabic next to
+English and Ukrainian. The library still ships four languages; French, Spanish and Arabic are added in the playground
+the way an application adds its own language. The long component descriptions are translated in the second pass, when
+the groups no longer change them.
+
 ## Limits
 
 - Browser, Playwright and visual runs need the owner's permission. Until then their specs are written but not run.
