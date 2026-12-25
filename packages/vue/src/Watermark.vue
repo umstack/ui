@@ -1,30 +1,26 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { buildWatermarkTile, observeWatermarkProtection } from '@umstack/core'
 import type { WatermarkProps } from './small-display-types.js'
 import '@umstack/core/css/watermark'
 
 const props = defineProps<WatermarkProps>()
-const host = ref<HTMLDivElement>()
-const overlay = ref<HTMLDivElement>()
-const version = ref(0)
+const host = ref<HTMLDivElement | null>(null)
+const overlay = ref<HTMLDivElement | null>(null)
 let stopProtection: (() => void) | undefined
 
 const tile = computed(() => buildWatermarkTile(props))
 
 function bindProtection() {
   stopProtection?.()
-  stopProtection = undefined
-  if (props.protect && !tile.value.isEmpty && host.value) {
-    stopProtection = observeWatermarkProtection(host.value, () => overlay.value ?? null, () => {
-      version.value += 1
-    })
-  }
+  stopProtection = props.protect && !tile.value.isEmpty
+    ? observeWatermarkProtection(host.value!, () => overlay.value, () => tile.value.styleVars)
+    : undefined
 }
 
 onMounted(bindProtection)
-watch([() => props.protect, () => tile.value.isEmpty, version], bindProtection, { flush: 'post' })
-onBeforeUnmount(() => stopProtection?.())
+watch([() => props.protect, () => tile.value.isEmpty], bindProtection, { flush: 'post' })
+onUnmounted(() => stopProtection?.())
 </script>
 
 <template>
@@ -32,7 +28,6 @@ onBeforeUnmount(() => stopProtection?.())
     <div class="watermark-content"><slot /></div>
     <div
       v-if="!tile.isEmpty"
-      :key="version"
       ref="overlay"
       class="watermark-overlay"
       aria-hidden="true"

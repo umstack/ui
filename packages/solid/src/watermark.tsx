@@ -1,5 +1,5 @@
 import '@umstack/core/css/watermark'
-import { createEffect, createMemo, createSignal, omit, untrack } from 'solid-js'
+import { createEffect, createMemo, omit, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { buildWatermarkTile, observeWatermarkProtection, type WatermarkOptions } from '@umstack/core'
 
@@ -20,16 +20,13 @@ export function Watermark(props: WatermarkProps) {
   )
   let host!: HTMLDivElement
   let overlay: HTMLDivElement | null = null
-  const [version, setVersion] = createSignal(0)
   const tile = createMemo(() => buildWatermarkTile(props))
 
-  createEffect(
-    () => [props.protect, tile().isEmpty, version()] as const,
-    ([protect, empty]) => {
-      if (!protect || empty || !host) return
-      return observeWatermarkProtection(host, () => overlay, () => setVersion(v => v + 1))
-    },
-  )
+  const watched = createMemo(() => !!props.protect && !tile().isEmpty)
+  createEffect(watched, active => {
+    if (!active) return
+    return observeWatermarkProtection(host, () => overlay, () => untrack(() => tile().styleVars))
+  })
 
   return (
     <div
@@ -44,7 +41,6 @@ export function Watermark(props: WatermarkProps) {
           ref={node => { overlay = node }}
           class="watermark-overlay"
           aria-hidden="true"
-          data-version={version()}
           style={tile().styleVars}
         />
       )}

@@ -13,39 +13,38 @@ export interface WatermarkProps extends WatermarkOptions {
 }
 
 export function Watermark(handle: Handle<WatermarkProps>) {
-  let hostEl: HTMLDivElement | null = null
-  let overlayEl: HTMLDivElement | null = null
+  let hostEl: HTMLDivElement | undefined
+  let overlayEl: HTMLDivElement | undefined
+  let styles = buildWatermarkTile(handle.props).styleVars
   let stopProtection: (() => void) | undefined
 
-  const syncProtection = () => {
+  const syncProtection = (wanted: boolean) => {
+    if (wanted === Boolean(stopProtection)) return
     stopProtection?.()
-    stopProtection = undefined
-    const tile = buildWatermarkTile(handle.props)
-    if (handle.props.protect && !tile.isEmpty && hostEl) {
-      stopProtection = observeWatermarkProtection(hostEl, () => overlayEl, () => handle.update())
-    }
+    stopProtection = wanted && hostEl
+      ? observeWatermarkProtection(hostEl, () => overlayEl, () => styles)
+      : undefined
   }
 
   const bindHost = ref((node: HTMLDivElement, signal: AbortSignal) => {
     hostEl = node
-    syncProtection()
     signal.addEventListener('abort', () => {
-      stopProtection?.()
-      stopProtection = undefined
-      hostEl = null
+      syncProtection(false)
+      hostEl = undefined
     }, { once: true })
   })
 
   const bindOverlay = ref((node: HTMLDivElement, signal: AbortSignal) => {
     overlayEl = node
-    signal.addEventListener('abort', () => { overlayEl = null }, { once: true })
+    signal.addEventListener('abort', () => { overlayEl = undefined }, { once: true })
   })
 
   return () => {
-    const { id, fullPage, children, class: className, mix } = handle.props
+    const { id, fullPage, protect, children, class: className, mix } = handle.props
     const tile = buildWatermarkTile(handle.props)
+    styles = tile.styleVars
     const styleStr = Object.entries(tile.styleVars).map(([k, v]) => `${k}: ${v}`).join('; ')
-    handle.queueTask(syncProtection)
+    handle.queueTask(() => syncProtection(Boolean(protect && !tile.isEmpty && hostEl)))
 
     return (
       <div

@@ -9,8 +9,7 @@
   }: WatermarkProps = $props()
 
   let host: HTMLDivElement
-  let overlay = $state<HTMLDivElement | null>(null)
-  let version = $state(0)
+  let overlay = $state<HTMLDivElement>()
 
   const tile = $derived(buildWatermarkTile({
     text, rotate, gap, offset, fontSize, fontWeight, fontFamily, color, opacity, zIndex, fullPage, protect,
@@ -21,17 +20,14 @@
   )
 
   $effect(() => {
-    version
-    if (!protect || tile.isEmpty || !host) return
-    return observeWatermarkProtection(host, () => overlay, () => { version += 1 })
+    if (!protect || tile.isEmpty) return
+    return observeWatermarkProtection(host, () => overlay, () => tile.styleVars)
   })
 </script>
 
 <div {...rest} bind:this={host} class={['watermark', className]} data-full-page={fullPage ? '' : undefined}>
   <div class="watermark-content">{#if children}{@render children()}{/if}</div>
   {#if !tile.isEmpty}
-    {#key version}
-      <div bind:this={overlay} class="watermark-overlay" aria-hidden="true" style={overlayStyle}></div>
-    {/key}
+    <div bind:this={overlay} class="watermark-overlay" aria-hidden="true" style={overlayStyle}></div>
   {/if}
 </div>

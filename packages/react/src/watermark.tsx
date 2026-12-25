@@ -1,5 +1,5 @@
 import '@umstack/core/css/watermark'
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { buildWatermarkTile, cls, observeWatermarkProtection, type WatermarkOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 
@@ -12,6 +12,8 @@ export interface WatermarkProps
   ref?: Ref<HTMLDivElement>
 }
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
 export function Watermark(props: WatermarkProps) {
   const {
     text, rotate, gap, offset, fontSize, fontWeight, fontFamily, color, opacity,
@@ -20,16 +22,19 @@ export function Watermark(props: WatermarkProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(hostRef, ref)
-  const [version, setVersion] = useState(0)
 
   const tile = buildWatermarkTile({
     text, rotate, gap, offset, fontSize, fontWeight, fontFamily, color, opacity, zIndex, fullPage, protect,
   })
 
-  useEffect(() => {
-    if (!protect || tile.isEmpty || !hostRef.current) return
-    return observeWatermarkProtection(hostRef.current, () => overlayRef.current, () => setVersion(v => v + 1))
-  }, [protect, tile.isEmpty, version])
+  const styles = useRef(tile.styleVars)
+
+  // Before the observer reports the framework's own changes.
+  useIsomorphicLayoutEffect(() => { styles.current = tile.styleVars })
+  useIsomorphicLayoutEffect(() => {
+    if (!protect || tile.isEmpty) return
+    return observeWatermarkProtection(hostRef.current!, () => overlayRef.current, () => styles.current)
+  }, [protect, tile.isEmpty])
 
   return (
     <div
@@ -41,7 +46,6 @@ export function Watermark(props: WatermarkProps) {
       <div className="watermark-content">{children}</div>
       {!tile.isEmpty && (
         <div
-          key={version}
           ref={overlayRef}
           className="watermark-overlay"
           aria-hidden="true"

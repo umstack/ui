@@ -8,7 +8,6 @@ import {
   ElementRef,
   inject,
   input,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core'
@@ -35,7 +34,6 @@ export type { WatermarkOptions, WatermarkTile }
           #overlayEl
           class="watermark-overlay"
           aria-hidden="true"
-          [attr.data-version]="version()"
           [style]="tile().styleVars"
         ></div>
       }
@@ -58,7 +56,6 @@ export class UmWatermark {
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls
-  protected readonly version = signal(0)
   private readonly hostEl = viewChild.required<ElementRef<HTMLDivElement>>('hostEl')
   private readonly overlayEl = viewChild<ElementRef<HTMLDivElement>>('overlayEl')
   private stopProtection: (() => void) | undefined
@@ -78,23 +75,19 @@ export class UmWatermark {
     protect: this.protect(),
   }))
 
+  private readonly watched = computed(() => !!this.protect() && !this.tile().isEmpty)
+
   constructor() {
     afterRenderEffect(() => {
-      const protect = this.protect()
-      const empty = this.tile().isEmpty
-      this.version()
-      const host = this.hostEl().nativeElement
-      untracked(() => {
-        this.stopProtection?.()
-        this.stopProtection = undefined
-        if (protect && !empty) {
-          this.stopProtection = observeWatermarkProtection(
-            host,
-            () => this.overlayEl()?.nativeElement ?? null,
-            () => this.version.update(v => v + 1),
-          )
-        }
-      })
+      const watched = this.watched()
+      this.stopProtection?.()
+      this.stopProtection = watched
+        ? untracked(() => observeWatermarkProtection(
+            this.hostEl().nativeElement,
+            () => this.overlayEl()?.nativeElement,
+            () => this.tile().styleVars,
+          ))
+        : undefined
     })
     inject(DestroyRef).onDestroy(() => this.stopProtection?.())
   }

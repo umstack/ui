@@ -11,6 +11,7 @@ export class UmWatermark extends HTMLElement {
   private wrapper: HTMLDivElement | undefined
   private contentEl: HTMLDivElement | undefined
   private overlayEl: HTMLDivElement | undefined
+  private styles: Record<string, string> = {}
   private stopProtection: (() => void) | undefined
   private childObserver: MutationObserver | undefined
 
@@ -26,7 +27,7 @@ export class UmWatermark extends HTMLElement {
       this.overlayEl = document.createElement('div')
       this.overlayEl.className = 'watermark-overlay'
       this.overlayEl.setAttribute('aria-hidden', 'true')
-      this.wrapper.append(this.contentEl, this.overlayEl)
+      this.wrapper.append(this.contentEl)
       this.append(this.wrapper)
     }
     this.childObserver?.disconnect()
@@ -99,22 +100,19 @@ export class UmWatermark extends HTMLElement {
     else delete wrapper.dataset.fullPage
 
     if (tile.isEmpty) {
-      overlay.hidden = true
+      overlay.remove()
     } else {
-      overlay.hidden = false
-      overlay.className = 'watermark-overlay'
-      overlay.setAttribute('aria-hidden', 'true')
       overlay.removeAttribute('style')
-      for (const [key, value] of Object.entries(tile.styleVars)) {
-        overlay.style.setProperty(key, value)
-      }
-      if (!wrapper.contains(overlay)) wrapper.append(overlay)
+      for (const [name, value] of Object.entries(tile.styleVars)) overlay.style.setProperty(name, value)
+      if (overlay.parentNode !== wrapper) wrapper.append(overlay)
     }
+    this.styles = tile.styleVars
 
+    const watched = protect && !tile.isEmpty
+    if (watched === Boolean(this.stopProtection)) return
     this.stopProtection?.()
-    this.stopProtection = undefined
-    if (protect && !tile.isEmpty) {
-      this.stopProtection = observeWatermarkProtection(wrapper, () => this.overlayEl ?? null, () => this.patch())
-    }
+    this.stopProtection = watched
+      ? observeWatermarkProtection(wrapper, () => this.overlayEl, () => this.styles)
+      : undefined
   }
 }
