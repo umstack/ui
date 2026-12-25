@@ -8,6 +8,7 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 // Register @umstack/web elements used inside the live preview.
 await import('@umstack/web')
 const { browserFeaturesPreview } = await import('../src/browser-features-previews.ts')
+const { runScopedRegistryTrial } = await import('../src/scoped-registry-trial.ts')
 const { setLocale } = await import('../src/i18n.ts')
 const main = document.querySelector('main')
 let dispose
@@ -41,7 +42,8 @@ test('renders all 10 live browser-feature demos and clearly indicates fallback u
   assert.equal(summaryItems.length, 10)
   for (const item of summaryItems) {
     assert.equal(item.querySelector('.bf-pill').dataset.mode, 'fallback')
-    assert.match(item.textContent, /Using fallback/)
+    assert.match(item.textContent, /Fallback/)
+    assert.match(item.textContent, /Chrome \d+ · /)
   }
 
   // 686: fallback mirrors parent variant/color onto data-um-style-*.
@@ -54,10 +56,18 @@ test('renders all 10 live browser-feature demos and clearly indicates fallback u
   assert.ok(passage.querySelectorAll('mark.um-search-mark').length >= 2)
   assert.match(main.querySelector('#bf-hl-status').textContent, /fallback/)
 
-  // 688: command button exists with commandfor/command.
+  // 688: the button opens and closes the dialog without a script of the page.
   const cmdBtn = main.querySelector('#bf-cmd-open')
   assert.equal(cmdBtn.getAttribute('commandfor'), 'bf-command-modal-dialog')
   assert.equal(cmdBtn.getAttribute('command'), 'show-modal')
+  const cmdDialog = main.querySelector('#bf-command-modal-dialog')
+  cmdDialog.showModal = () => { cmdDialog.open = true }
+  cmdDialog.close = value => { cmdDialog.returnValue = value; cmdDialog.open = false }
+  cmdBtn.click()
+  assert.equal(cmdDialog.open, true)
+  cmdDialog.querySelector('[command="close"]').click()
+  assert.equal(cmdDialog.open, false)
+  assert.equal(cmdDialog.returnValue, 'done')
 
   // 690: three buttons target the shared popover.
   const pop = main.querySelector('#bf-shared-popover')
@@ -71,8 +81,8 @@ test('renders all 10 live browser-feature demos and clearly indicates fallback u
   // 691: Trusted Types fallback escapes HTML payloads.
   assert.match(main.querySelector('#bf-csp-output').textContent, /&lt;img/)
 
-  // 692: Scoped element registry trial renders fallback finding.
-  assert.ok(main.querySelector('.bf-trial-fallback'))
+  // 692: the trial shows the error that a second version causes today.
+  assert.match(main.querySelector('.bf-trial-error').textContent, /already|registered|used/i)
 
   // 693: Base select comparison renders standard and styled-picker selects.
   assert.ok(main.querySelector('#bf-select-standard'))
@@ -118,16 +128,34 @@ test('renders native badges when browser features are supported and translates t
   setLocale('uk')
   dispose = browserFeaturesPreview(main, { env: supportedEnv })
 
-  assert.match(main.querySelector('#bf-summary').textContent, /Стан підтримки у вашому браузері/)
+  assert.match(main.querySelector('#bf-summary').textContent, /Що підтримує ваш браузер/)
   const pills = [...main.querySelectorAll('[data-feature-summary] .bf-pill')]
   assert.equal(pills.length, 10)
   for (const pill of pills) {
     assert.equal(pill.dataset.mode, 'native')
-    assert.equal(pill.textContent, 'Нативно')
+    assert.equal(pill.textContent, 'Підтримується')
   }
   // 687 native mode inserts zero <mark> nodes even though Ukrainian matches exist.
   assert.equal(main.querySelectorAll('#bf-hl-passage mark').length, 0)
   assert.match(main.querySelector('#bf-hl-status').textContent, /Збігів: 2/)
-  // 692 native trial mounts both v1.0 and v2.0 shadow hosts.
-  assert.equal(main.querySelectorAll('[data-trial-version]').length, 2)
+  // 692: jsdom ignores the registry option, and the trial must say so instead of showing two versions.
+  assert.equal(main.querySelectorAll('[data-trial-version]').length, 0)
+  assert.match(main.querySelector('.bf-trial-error').textContent, /not created from its own registry/)
+})
+
+test('mounts two versions of one element, each from its own registry', t => {
+  const registries = new Map()
+  class Registry {
+    define(name, ctor) { registries.set(this, { name, ctor }) }
+  }
+  // What a browser with scoped registries does: the option decides which class the element gets.
+  const createElement = document.createElement
+  t.mock.method(document, 'createElement', function (name, options) {
+    const element = createElement.call(this, name)
+    const scoped = registries.get(options?.customElementRegistry)
+    return scoped?.name === name ? Object.setPrototypeOf(element, scoped.ctor.prototype) : element
+  })
+  const result = runScopedRegistryTrial(main, { env: { CustomElementRegistry: Registry } })
+  assert.deepEqual(result, { mode: 'native', versionsMounted: ['1.0', '2.0'] })
+  assert.deepEqual([...main.querySelectorAll('um-trial-pill')].map(pill => pill.textContent), ['<um-trial-pill> 1.0', '<um-trial-pill> 2.0'])
 })

@@ -1,6 +1,5 @@
 import {
   AdoptedStyleManager,
-  BROWSER_FEATURE_CATALOG,
   HistoryDirectionTracker,
   PopoverSourceTracker,
   SearchHighlightController,
@@ -12,6 +11,7 @@ import {
   syncContainerStyleFallback,
   type BrowserFeatureEnv,
 } from '@umstack/core'
+import { browserFeatureCatalog } from './browser-feature-catalog'
 import { getLocale } from './i18n'
 import { runScopedRegistryTrial } from './scoped-registry-trial'
 import { el } from './ui'
@@ -35,22 +35,22 @@ interface FeatureCopy {
 function getCopy(uk: boolean): FeatureCopy {
   return uk
     ? {
-        nativeBadge: 'Нативно',
+        nativeBadge: 'Підтримується',
         fallbackBadge: 'Запасний варіант',
-        summaryTitle: 'Стан підтримки у вашому браузері (685–694)',
-        summaryIntro: 'Кожен блок нижче працює наживо та повідомляє, чи використовує ваш браузер нову можливість напряму, чи запасний варіант.',
-        usingNative: name => `Ваш браузер підтримує ${name} нативно.`,
-        usingFallback: name => `Ваш браузер використовує запасний варіант для ${name}.`,
-        forceFallbackLabel: 'Примусово перевірити запасний варіант',
+        summaryTitle: 'Що підтримує ваш браузер',
+        summaryIntro: 'Кожен приклад нижче працює у вашому браузері й показує, чи є в ньому потрібна можливість. Поруч указано перші версії браузерів, де вона доступна повністю.',
+        usingNative: name => `Ваш браузер підтримує ${name}.`,
+        usingFallback: name => `Ваш браузер не підтримує ${name}, тому працює запасний варіант.`,
+        forceFallbackLabel: 'Показати запасний варіант',
       }
     : {
-        nativeBadge: 'Native',
-        fallbackBadge: 'Using fallback',
-        summaryTitle: 'Live browser support status (685–694)',
-        summaryIntro: 'Every demo below runs live and reports whether your browser uses the native feature or its fallback.',
-        usingNative: name => `Your browser supports ${name} natively.`,
-        usingFallback: name => `Your browser is using the fallback for ${name}.`,
-        forceFallbackLabel: 'Force fallback mode to compare',
+        nativeBadge: 'Supported',
+        fallbackBadge: 'Fallback',
+        summaryTitle: 'What your browser supports',
+        summaryIntro: 'Every example below runs in your browser and shows whether it has the feature. The versions are the first ones with the whole feature.',
+        usingNative: name => `Your browser supports ${name}.`,
+        usingFallback: name => `Your browser does not support ${name}, so the fallback runs.`,
+        forceFallbackLabel: 'Show the fallback',
       }
 }
 
@@ -93,9 +93,9 @@ export function browserFeaturesPreview(
   const root = el('div', { className: 'showcase bf-grid' })
 
   // ── Summary matrix ────────────────────────────────────────────────────────
-  const summaryCards = BROWSER_FEATURE_CATALOG.map(item =>
+  const summaryCards = browserFeatureCatalog.map(item =>
     el('div', { className: 'bf-summary-item', 'data-feature-summary': item.id },
-      el('span', null, `${item.itemNumber}. ${item.name}`),
+      el('span', { className: 'bf-summary-name' }, item.name, el('small', null, item.support)),
       statusPill(support[item.id], copy),
     ),
   )
@@ -117,12 +117,12 @@ export function browserFeaturesPreview(
         el('div', { className: 'card-header' }, uk ? 'Вкладена картка (radius="lg")' : 'Nested Card (radius="lg")'),
         el('div', { className: 'card-body' },
           uk
-            ? 'Завдяки @scope (.card) to (.card, [data-um-scope-stop]) радіуси зовнішньої картки не протікають у вкладену.'
-            : 'With @scope (.card) to (.card, [data-um-scope-stop]), outer card radius rules stop at nested cards.',
+            ? 'Вкладена картка зберігає власний радіус, хоч який радіус має зовнішня.'
+            : 'The nested card keeps its own radius, whatever the outer card uses.',
         ),
         el('div', { className: 'card-footer' },
           el('div', { className: 'bf-scope-stop-zone', 'data-um-scope-stop': '' },
-            uk ? 'Користувацький слот [data-um-scope-stop]' : 'User content boundary [data-um-scope-stop]',
+            uk ? 'Вміст застосунку з data-um-scope-stop: правила вкладеної картки сюди не діють' : 'Application content with data-um-scope-stop: the rules for nested cards stop here',
           ),
         ),
       ),
@@ -143,7 +143,7 @@ export function browserFeaturesPreview(
   radiusSelect.value = 'none'
 
   root.append(
-    demoSection('685', uk ? '685 · Ізоляція стилів через @scope' : '685 · Component isolation with @scope', support['css-scope'], '@scope', copy,
+    demoSection('685', uk ? 'Ізоляція стилів через @scope' : 'Component isolation with @scope', support['css-scope'], '@scope', copy,
       el('div', { className: 'bf-controls' },
         el('label', { className: 'bf-select-label' }, uk ? 'Радіус зовнішньої картки:' : 'Outer card radius:', radiusSelect),
       ),
@@ -158,20 +158,19 @@ export function browserFeaturesPreview(
   const sqModeOut = el('output', { className: 'bf-output', id: 'bf-sq-mode' })
 
   const sqChildren = el('div', { className: 'bf-row' },
-    el('span', { className: 'chip' }, el('span', { className: 'chip-content' }, uk ? 'Успадкований Chip' : 'Inherited Chip')),
+    el('span', { className: 'chip' }, el('span', { className: 'chip-content' }, uk ? 'Від контейнера' : 'From the container')),
     el('span', { className: 'chip', 'data-color': 'danger', 'data-variant': 'solid' },
-      el('span', { className: 'chip-content' }, uk ? 'Явне перевизначення (danger)' : 'Explicit override (danger)'),
+      el('span', { className: 'chip-content' }, uk ? 'Власний колір' : 'Own color'),
     ),
   )
-  const sqAlert = el('div', { className: 'alert', role: 'status' },
-    el('div', { className: 'alert-body' },
-      el('span', { className: 'alert-title' }, uk ? 'Варіант від батьківського контейнера' : 'Parent-driven variant'),
-      el('span', { className: 'alert-description' }, uk
-        ? 'Цей Alert і перший Chip не мають власних data-variant/data-color.'
-        : 'This Alert and the first Chip carry no local data-variant or data-color attributes.'),
-    ),
+  const sqBadge = el('div', { className: 'badge-wrapper' },
+    el('span', { className: 'bf-badge-anchor' }, uk ? 'Повідомлення' : 'Messages'),
+    el('span', { className: 'badge', 'data-size': 'md', 'data-placement': 'top-right' }, '12'),
   )
-  sqZone.append(sqChildren, sqAlert)
+  sqChildren.append(sqBadge)
+  sqZone.append(sqChildren, el('p', { className: 'bf-feature-note' }, uk
+    ? 'Перший чип і лічильник беруть варіант і колір від контейнера. Другий чип має власні.'
+    : 'The first chip and the badge take their variant and color from the container. The second chip has its own.'))
 
   let sqHandle = syncContainerStyleFallback(sqZone, { env: options.env })
   const updateSqStatus = () => {
@@ -218,7 +217,7 @@ export function browserFeaturesPreview(
   cleanups.push(() => sqHandle.dispose())
 
   root.append(
-    demoSection('686', uk ? '686 · Варіанти від батька (Container Style Queries)' : '686 · Parent variants via container style queries', support['container-style-queries'], 'container style queries', copy,
+    demoSection('686', uk ? 'Варіанти від батька (Container Style Queries)' : 'Parent variants via container style queries', support['container-style-queries'], 'container style queries', copy,
       el('div', { className: 'bf-controls' },
         el('label', { className: 'bf-select-label' }, '--um-variant:', sqVariantSel),
         el('label', { className: 'bf-select-label' }, '--um-color:', sqColorSel),
@@ -265,7 +264,7 @@ export function browserFeaturesPreview(
   cleanups.push(() => hlController.dispose())
 
   root.append(
-    demoSection('687', uk ? '687 · Підсвічування пошуку через CSS.highlights' : '687 · Search highlights with CSS.highlights', support['custom-highlights'], 'CSS.highlights', copy,
+    demoSection('687', uk ? 'Підсвічування пошуку через CSS.highlights' : 'Search highlights with CSS.highlights', support['custom-highlights'], 'CSS.highlights', copy,
       el('div', { className: 'bf-controls' },
         hlInput,
         el('label', { className: 'bf-checkbox-label' }, hlForceCb, copy.forceFallbackLabel),
@@ -287,13 +286,13 @@ export function browserFeaturesPreview(
     'data-size': 'sm',
     commandfor: cmdDialogId,
     command: 'show-modal',
-  }, uk ? 'Відкрити діалог без скрипту (command="show-modal")' : 'Open dialog with command="show-modal"')
+  }, uk ? 'Відкрити діалог' : 'Open dialog')
   const cmdModal = el('um-modal', { 'dialog-id': cmdDialogId, size: 'sm' },
-    el('um-modal-header', null, uk ? 'Діалог через commandfor' : 'Dialog opened via commandfor'),
+    el('um-modal-header', null, uk ? 'Діалог без власного скрипту' : 'Dialog without a script of its own'),
     el('um-modal-body', null,
       el('p', null, uk
-        ? 'Цей діалог відкрито декларативною кнопкою commandfor + command. Кнопка закриття теж використовує command="request-close".'
-        : 'Opened by a declarative commandfor + command button. The close button also uses command="request-close".'),
+        ? 'Кнопка відкрила його через commandfor і command="show-modal". «Готово» закриває його через command="close".'
+        : 'A button opened it with commandfor and command="show-modal". Done closes it with command="close".'),
     ),
     el('um-modal-footer', null,
       el('button', {
@@ -302,16 +301,16 @@ export function browserFeaturesPreview(
         'data-variant': 'flat',
         'data-size': 'sm',
         commandfor: cmdDialogId,
-        command: 'request-close',
-        'data-dialog-close': 'done',
+        command: 'close',
+        value: 'done',
       }, uk ? 'Готово' : 'Done'),
     ),
   )
   const cmdStatus = el('output', { className: 'bf-output', id: 'bf-cmd-status', 'aria-live': 'polite' })
   const cmdFallback = connectCommandInvokerFallback(cmdZone, { env: options.env })
   cmdStatus.textContent = cmdFallback.mode === 'native'
-    ? (uk ? 'Активний режим: нативний Invoker Commands (0 обробників кліку).' : 'Active mode: native Invoker Commands (0 click handlers).')
-    : (uk ? 'Активний режим: запасний делегований обробник commandfor.' : 'Active mode: fallback delegated commandfor listener.')
+    ? (uk ? 'Команди виконує сам браузер.' : 'The browser runs the commands itself.')
+    : (uk ? 'Команди виконує connectCommandInvokerFallback().' : 'connectCommandInvokerFallback() runs the commands.')
   cmdModal.addEventListener('um-open-change', event => {
     const detail = (event as CustomEvent<{ open: boolean; source?: Element | null }>).detail
     const sourceId = detail.source?.id || detail.source?.tagName.toLowerCase() || '—'
@@ -323,7 +322,7 @@ export function browserFeaturesPreview(
   cleanups.push(() => cmdFallback.dispose())
 
   root.append(
-    demoSection('688', uk ? '688 · Кнопки command для діалогів без скрипту' : '688 · Script-free dialog triggers via command buttons', support['command-invoker'], 'commandfor / command', copy,
+    demoSection('688', uk ? 'Відкриття діалогу кнопкою без скрипту' : 'Open a dialog from a button without a script', support['command-invoker'], 'commandfor / command', copy,
       cmdZone,
     ),
   )
@@ -332,18 +331,18 @@ export function browserFeaturesPreview(
   const openDetails = el('details', { className: 'accordion-item', id: 'bf-open-details' },
     el('summary', { className: 'accordion-trigger' },
       el('span', { className: 'accordion-title-wrapper' },
-        el('span', { className: 'accordion-title' }, uk ? 'Розкрити деталі (:is(:open, [open]))' : 'Toggle details (:is(:open, [open]))'),
+        el('span', { className: 'accordion-title' }, uk ? 'Докладніше' : 'Details'),
       ),
       el('span', { className: 'accordion-trigger-icon', 'aria-hidden': 'true' }, '‹'),
     ),
     el('div', { className: 'accordion-content' },
       uk
-        ? 'Стрілка обертається і контент відкривається через селектор :is(:open, [open]), який безпечно відступає до [open] у старіших браузерах.'
-        : 'The chevron rotates and content expands via :is(:open, [open]), gracefully falling back to [open] in older browsers.',
+        ? 'Стрілку повертає селектор :is(:open, [open]). Старіший браузер пропускає :open і використовує [open].'
+        : 'The selector :is(:open, [open]) turns the arrow. An older browser skips :open and uses [open].',
     ),
   )
   root.append(
-    demoSection('689', uk ? '689 · Псевдоклас :open замість власних класів' : '689 · Native :open pseudo-class with [open] fallback', support['open-pseudo'], ':open', copy,
+    demoSection('689', uk ? 'Стан :open' : 'The :open state', support['open-pseudo'], ':open', copy,
       el('div', { className: 'accordion', 'data-variant': 'bordered' }, openDetails),
     ),
   )
@@ -392,7 +391,7 @@ export function browserFeaturesPreview(
   cleanups.push(sourceTracker.connect(popWrap))
 
   root.append(
-    demoSection('690', uk ? '690 · Визначення кнопки відкриття через ToggleEvent.source' : '690 · Identifying popover trigger via ToggleEvent.source', support['toggle-event-source'], 'ToggleEvent.source', copy,
+    demoSection('690', uk ? 'Визначення кнопки відкриття через ToggleEvent.source' : 'Identifying popover trigger via ToggleEvent.source', support['toggle-event-source'], 'ToggleEvent.source', copy,
       popWrap,
     ),
   )
@@ -428,13 +427,13 @@ export function browserFeaturesPreview(
   cleanups.push(() => adoptedManager.dispose())
 
   root.append(
-    demoSection('691', uk ? '691 · Сувора CSP: без inline-стилів та Trusted Types' : '691 · Strict CSP: no inline styles and Trusted Types', support['trusted-types'], 'Trusted Types', copy,
+    demoSection('691', uk ? 'Сувора CSP і Trusted Types' : 'Strict CSP and Trusted Types', support['trusted-types'], 'Trusted Types', copy,
       el('div', { className: 'bf-csp-preview' },
         cspSvg,
         el('span', { className: 'bf-csp-adopted-badge' },
           uk
-            ? `createSvgIcon (0 innerHTML, 0 style="") · AdoptedStyleSheets: ${adoptedRes.mode} · pnpm check:csp: 0 небезпечних HTML-точок`
-            : `createSvgIcon (0 innerHTML, 0 style="") · AdoptedStyleSheets: ${adoptedRes.mode} · pnpm check:csp: 0 unsafe HTML sinks`,
+            ? `createSvgIcon (0 innerHTML, 0 style="") · AdoptedStyleSheets: ${adoptedRes.mode} · pnpm check:csp: жодного HTML з рядка`
+            : `createSvgIcon (0 innerHTML, 0 style="") · AdoptedStyleSheets: ${adoptedRes.mode} · pnpm check:csp: no HTML from strings`,
         ),
       ),
       el('div', { className: 'bf-controls' }, cspInput),
@@ -446,7 +445,7 @@ export function browserFeaturesPreview(
   const trialMount = el('div', { id: 'bf-scoped-registry-trial' })
   const trialRes = runScopedRegistryTrial(trialMount, { locale: uk ? 'uk' : 'en', env: options.env })
   root.append(
-    demoSection('692', uk ? '692 · Проба локальних реєстрів елементів (дві версії um-*)' : '692 · Scoped element registries trial (two um-* versions)', trialRes.mode === 'native', 'Scoped CustomElementRegistry', copy,
+    demoSection('692', uk ? 'Дві версії одного елемента на сторінці (експеримент)' : 'Two versions of one element on a page (trial)', trialRes.mode === 'native', 'new CustomElementRegistry()', copy,
       trialMount,
     ),
   )
@@ -474,7 +473,7 @@ export function browserFeaturesPreview(
   })
 
   root.append(
-    demoSection('693', uk ? '693 · Нативний стилізований Select (appearance: base-select)' : '693 · Native styled Select (appearance: base-select)', support['base-select'], 'appearance: base-select', copy,
+    demoSection('693', uk ? 'Нативний стилізований Select (appearance: base-select)' : 'Native styled Select (appearance: base-select)', support['base-select'], 'appearance: base-select', copy,
       el('div', { className: 'bf-select-compare' }, standardSelect, baseSelect),
     ),
   )
@@ -548,7 +547,7 @@ export function browserFeaturesPreview(
     : `Initial step · View Transition Types support: ${support['view-transition-types'] ? 'native' : 'fallback'}`
 
   root.append(
-    demoSection('694', uk ? '694 · Різні переходи вперед і назад (View Transition Types)' : '694 · Forward and back transitions with View Transition Types', support['view-transition-types'], 'View Transition Types', copy,
+    demoSection('694', uk ? 'Різні переходи вперед і назад (View Transition Types)' : 'Forward and back transitions with View Transition Types', support['view-transition-types'], 'View Transition Types', copy,
       el('div', { className: 'bf-row' }, prevBtn, nextBtn),
       vtPanel,
       vtStatus,

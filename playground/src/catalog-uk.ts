@@ -710,17 +710,18 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
   "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
-  "Progressive modern browser platform features (items 685-694) with live detection, fallbacks, and strict CSP utilities.": "Сучасні можливості браузерів (пункти 685–694) із живою перевіркою підтримки, запасними варіантами та утилітами для суворої CSP.",
-  "Donut-scoped component CSS that stops nested components and slotted content from inheriting outer modifiers.": "Кільцева ізоляція CSS через @scope, яка не дає зовнішнім модифікаторам протікати у вкладені компоненти й слоти.",
-  "Cascade variant and color defaults from a parent container with automatic attribute fallback.": "Успадкування типових варіантів і кольорів від батьківського контейнера з автоматичним запасним варіантом через атрибути.",
-  "Highlight search words including Ukrainian apostrophes without extra DOM nodes, falling back cleanly to mark elements.": "Підсвічування пошукових слів (включно з українськими апострофами) без зайвих вузлів DOM із чистим запасним варіантом через mark.",
-  "Open and close dialogs without script through command buttons, with delegated click fallback in older browsers.": "Відкриття й закриття діалогів без скрипту через кнопки command із запасним делегованим обробником кліку.",
-  "Adopt native :open styling while keeping [open] and focus fallbacks intact.": "Використання нативного псевдокласу :open зі збереженням запасних правил [open] і фокуса.",
-  "Identify which trigger button opened a shared popover and restore focus to that exact trigger.": "Визначення кнопки, яка відкрила спільний поповер, та повернення фокуса саме на неї.",
-  "Build SVG icons via DOM APIs without unsafe HTML sinks, verify all packages with check:csp, and adopt stylesheets safely.": "Створення SVG-піктограм через DOM API без небезпечних HTML-точок, перевірка всіх пакетів через check:csp і безпечні таблиці стилів.",
-  "Experiment testing two custom element versions on one page; documented finding while Firefox support matures.": "Експеримент із двома версіями вебкомпонентів на одній сторінці та зафіксований висновок до готовності підтримки у Firefox.",
-  "Progressive customizable native select picker with the standard OS select picker as fallback.": "Прогресивне стилізування нативного списку select із системним вибором як запасним варіантом.",
-  "Direction-aware forward and back page transitions with reduced-motion and attribute fallbacks.": "Переходи сторінок із урахуванням напрямку вперед/назад, підтримкою prefers-reduced-motion та запасними атрибутами."
+  "New browser features used by the library, with a live check of your browser and a fallback for each one.": "Нові можливості браузерів, які використовує бібліотека: перевірка вашого браузера й запасний варіант для кожної.",
+  "A card or accordion inside another one keeps its own radius and spacing.": "Картка або акордеон усередині іншого зберігає власний радіус і відступи.",
+  "Set the variant and color of every chip and badge on their container. The function covers browsers without style queries.": "Задайте варіант і колір усіх чипів та лічильників на їхньому контейнері. Функція потрібна для браузерів без підтримки @container style().",
+  "Highlight search words without extra elements. Ukrainian apostrophes and ґ match their variants. Older browsers get <mark> elements.": "Підсвічує слова пошуку без додаткових елементів. Різні апострофи та літери ґ і г вважаються однаковими. У старіших браузерах використовуються елементи <mark>.",
+  "Open and close a dialog from a button without a script. The function covers browsers without command buttons.": "Відкриває й закриває діалог кнопкою без скрипту. Функція потрібна для браузерів, які не підтримують такі кнопки.",
+  "Style open elements by their native state.": "Стилізує відкриті елементи за їхнім нативним станом.",
+  "Find out which of several buttons opened a shared popover, and return focus to it.": "Визначає, яка з кількох кнопок відкрила спільне спливне вікно, і повертає на неї фокус.",
+  "Build icons and add styles without inline HTML or CSS. Read docs/strict-csp.md for what works under a strict policy.": "Створює піктограми й додає стилі без вбудованого HTML чи CSS. Що працює із суворою політикою, описано в docs/strict-csp.md.",
+  "A trial with two versions of one element on a page. The Web Components package does not support this yet.": "Експеримент із двома версіями одного елемента на сторінці. Пакет вебкомпонентів цього поки не підтримує.",
+  "Style the native list of options in browsers with appearance: base-select. Others keep the system list.": "Стилізує нативний список варіантів у браузерах з appearance: base-select. В інших залишається системний список.",
+  "Animate a page change differently for forward and back. It respects reduced motion.": "Анімує перехід між сторінками по-різному для руху вперед і назад. Враховує налаштування зменшеного руху.",
+  "Id of the native dialog for buttons with commandfor and command=\"show-modal\". Angular: dialogId. Web: dialog-id.": "Ідентифікатор нативного діалогу для кнопок із commandfor і command=\"show-modal\". Angular: dialogId. Web: dialog-id."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

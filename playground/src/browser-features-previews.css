@@ -25,6 +25,25 @@
     font-size: var(--um-font-size-tiny);
   }
 
+  .bf-summary-name {
+    display: grid;
+    min-inline-size: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .bf-summary-name small {
+    font-weight: 400;
+    color: var(--um-foreground-600);
+  }
+
+  .bf-badge-anchor {
+    padding: 0.5rem 1rem;
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content3);
+    font-size: var(--um-font-size-small);
+  }
+
   .bf-pill {
     display: inline-flex;
     align-items: center;
