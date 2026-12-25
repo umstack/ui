@@ -306,6 +306,26 @@ export type {
   ChatMessageStatus,
   ChatMessageView,
 } from './chat-message.js'
+export { ConfirmPopoverController } from './confirm-popover.js'
+export type { ConfirmPopoverOptions } from './confirm-popover.js'
+export { SelectionBarController } from './selection-bar.js'
+export type { SelectionBarAction, SelectionBarOptions } from './selection-bar.js'
+export { UnsavedChangesBarController } from './unsaved-changes-bar.js'
+export type { UnsavedChangesBarOptions } from './unsaved-changes-bar.js'
+export { ConnectionBarController } from './connection-bar.js'
+export type { ConnectionBarOptions, ConnectionStatus } from './connection-bar.js'
+export { ShortcutSheetController } from './shortcut-sheet.js'
+export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions } from './shortcut-sheet.js'
+export { SessionWarningController, formatSessionCountdown } from './session-warning.js'
+export type { SessionWarningOptions } from './session-warning.js'
+export { CookieConsentController, defaultCookieCategories } from './cookie-consent.js'
+export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from './cookie-consent.js'
+export { NotificationCenterController } from './notification-center.js'
+export type { NotificationCenterOptions, NotificationFilter, NotificationItem } from './notification-center.js'
+export { SwipeActionsController } from './swipe-actions.js'
+export type { SwipeActionItem, SwipeActionsOptions } from './swipe-actions.js'
+export { PullToRefreshController } from './pull-to-refresh.js'
+export type { PullToRefreshOptions, PullToRefreshState } from './pull-to-refresh.js'
 export { FileViewerController, fileViewerDownloadIcon, fileViewerKind } from './file-viewer.js'
 export type {
   FileViewerAction,

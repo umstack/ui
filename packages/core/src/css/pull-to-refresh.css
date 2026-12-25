@@ -1,0 +1,96 @@
+@layer components {
+  um-pull-to-refresh { display: block; }
+
+  .pull-to-refresh {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pull-to-refresh-button {
+    align-self: center;
+    margin-block-end: 0.5rem;
+    min-block-size: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 500;
+    cursor: pointer;
+
+    &[data-always-visible="false"]:not(:focus-visible) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    &:hover:not(:disabled) { background-color: var(--um-default-100); }
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .pull-to-refresh-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    block-size: var(--pull-offset, 0px);
+    overflow: hidden;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+    transition: block-size var(--um-transition-duration) var(--um-transition-easing);
+
+    .pull-to-refresh[data-state="pulling"] &,
+    .pull-to-refresh[data-state="ready"] &,
+    .pull-to-refresh[data-disable-animation] & {
+      transition: none;
+    }
+  }
+
+  .pull-to-refresh-spinner {
+    inline-size: 1rem;
+    block-size: 1rem;
+    border-radius: var(--um-radius-full);
+    border: 2px solid var(--um-default-300);
+    border-block-start-color: var(--um-primary);
+    box-sizing: border-box;
+
+    .pull-to-refresh[data-state="refreshing"] & {
+      animation: var(--um-animation-spinner-linear);
+    }
+  }
+
+  .pull-to-refresh-content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+  }
+
+  .pull-to-refresh-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .pull-to-refresh-button { min-block-size: 2.75rem; padding-inline: 1rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pull-to-refresh-indicator { transition: none; }
+    .pull-to-refresh[data-state="refreshing"] .pull-to-refresh-spinner { animation: none; }
+  }
+}

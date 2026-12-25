@@ -81,3 +81,13 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/confirm-popover' {}
+declare module '@umstack/core/css/selection-bar' {}
+declare module '@umstack/core/css/unsaved-changes-bar' {}
+declare module '@umstack/core/css/connection-bar' {}
+declare module '@umstack/core/css/shortcut-sheet' {}
+declare module '@umstack/core/css/session-warning' {}
+declare module '@umstack/core/css/cookie-consent' {}
+declare module '@umstack/core/css/notification-center' {}
+declare module '@umstack/core/css/swipe-actions' {}
+declare module '@umstack/core/css/pull-to-refresh' {}

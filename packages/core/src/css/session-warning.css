@@ -1,0 +1,109 @@
+@layer components {
+  um-session-warning { display: contents; }
+
+  .session-warning-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .session-warning-description {
+    margin: 0;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+    line-height: 1.5;
+  }
+
+  .session-warning-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .session-warning-countdown {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--um-warning);
+  }
+
+  .session-warning-progress {
+    inline-size: 100%;
+    block-size: 0.5rem;
+    border: 0;
+    border-radius: var(--um-radius-full);
+    overflow: hidden;
+    appearance: none;
+    background-color: var(--um-default-200);
+    accent-color: var(--um-warning);
+
+    &::-webkit-progress-bar {
+      background-color: var(--um-default-200);
+      border-radius: var(--um-radius-full);
+    }
+
+    &::-webkit-progress-value {
+      background-color: var(--um-warning);
+      border-radius: var(--um-radius-full);
+      transition: inline-size var(--um-transition-duration) linear;
+    }
+
+    &::-moz-progress-bar {
+      background-color: var(--um-warning);
+      border-radius: var(--um-radius-full);
+    }
+  }
+
+  .session-warning-signout,
+  .session-warning-stay {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2.25rem;
+    padding: 0.5rem 1rem;
+    border-radius: var(--um-radius-small);
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    cursor: pointer;
+
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .session-warning-signout {
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    &:hover:not(:disabled) { background-color: var(--um-default-200); }
+  }
+
+  .session-warning-stay {
+    background-color: var(--um-primary);
+    color: var(--um-primary-foreground);
+    &:hover:not(:disabled) { opacity: var(--um-opacity-hover); }
+  }
+
+  .session-warning-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .session-warning-signout,
+    .session-warning-stay { min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .session-warning-signout,
+    .session-warning-stay { border: 1px solid ButtonText; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .session-warning-progress::-webkit-progress-value { transition: none; }
+  }
+}

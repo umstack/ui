@@ -122,7 +122,17 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/confirm-popover": "./dist/confirm-popover.css",
+    "./css/selection-bar": "./dist/selection-bar.css",
+    "./css/unsaved-changes-bar": "./dist/unsaved-changes-bar.css",
+    "./css/connection-bar": "./dist/connection-bar.css",
+    "./css/shortcut-sheet": "./dist/shortcut-sheet.css",
+    "./css/session-warning": "./dist/session-warning.css",
+    "./css/cookie-consent": "./dist/cookie-consent.css",
+    "./css/notification-center": "./dist/notification-center.css",
+    "./css/swipe-actions": "./dist/swipe-actions.css",
+    "./css/pull-to-refresh": "./dist/pull-to-refresh.css"
   },
   "sideEffects": [
     "*.css"
