@@ -109,6 +109,14 @@
     .accordion[data-compact="true"] &.accordion-content, .accordion-item[data-compact="true"] &.accordion-content {
       padding-block: calc(0.25rem * var(--um-density-space-y));
     }
+    @scope (.accordion) to (:scope .accordion, :scope [data-um-scope-stop]) {
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-trigger {
+        padding-block: calc(1rem * var(--um-density-space-y));
+      }
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-content {
+        padding-block: calc(0.5rem * var(--um-density-space-y));
+      }
+    }
     &.accordion-content {
       padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
     }
@@ -1016,6 +1024,19 @@
         min-block-size: 2.75rem;
       }
     }
+    @supports (appearance: base-select) {
+      .select-wrapper[data-styled-picker="true"] &.select-native {
+        gap: calc(0.5rem * var(--um-density-scale));
+        padding-block: 0.125rem;
+      }
+      .select-wrapper[data-styled-picker="true"] &.select-native::picker(select) {
+        padding: calc(0.25rem * var(--um-density-space-y)) calc(0.25rem * var(--um-density-space-x));
+      }
+      .select-wrapper[data-styled-picker="true"] .select-native &:is(option:not([hidden])) {
+        gap: calc(0.5rem * var(--um-density-scale));
+        padding: calc(0.5rem * var(--um-density-space-y)) calc(0.75rem * var(--um-density-space-x));
+      }
+    }
     /* signature-pad.css */
     &.signature-pad {
       gap: calc(0.5rem * var(--um-density-scale));
@@ -1734,6 +1755,15 @@
         padding: calc(0.375rem * var(--um-density-space-y)) calc(0.5rem * var(--um-density-space-x));
       }
     }
+    &.chart-multiples {
+      gap: calc(0.75rem * var(--um-density-scale));
+    }
+    &.chart-multiples-grid {
+      gap: calc(1rem * var(--um-density-scale));
+    }
+    &.chart-multiples-empty {
+      padding: calc(1.5rem * var(--um-density-space-y)) calc(1rem * var(--um-density-space-x));
+    }
     &.sparkline {
       gap: calc(0.5rem * var(--um-density-scale));
     }
@@ -1884,6 +1914,55 @@
         min-inline-size: 2.75rem;
         block-size: 2.75rem;
       }
+    }
+    /* natural-date-input.css */
+    &.natural-date-input {
+      gap: calc(0.375rem * var(--um-density-scale));
+    }
+    &.natural-date-input-frame {
+      gap: calc(0.375rem * var(--um-density-scale));
+      padding-inline: calc(0.75rem * var(--um-density-space-x));
+      .natural-date-input[data-variant="underlined"] & {
+        padding-inline: calc(0.25rem * var(--um-density-space-x));
+      }
+      .natural-date-input[data-size="sm"] & {
+        padding-inline: calc(0.625rem * var(--um-density-space-x));
+      }
+      .natural-date-input[data-size="lg"] & {
+        padding-inline: calc(0.875rem * var(--um-density-space-x));
+      }
+    }
+    &.natural-date-input-field {
+      padding-block: calc(0.375rem * var(--um-density-space-y));
+    }
+    &.natural-date-input-clear {
+      padding: 0;
+    }
+    &.natural-date-input-preview {
+      gap: calc(0.5rem * var(--um-density-scale));
+      padding-block: calc(0.5rem * var(--um-density-space-y));
+      padding-inline: calc(0.75rem * var(--um-density-space-x));
+    }
+    &.natural-date-input-preview-body {
+      gap: 0.125rem;
+    }
+    &.natural-date-input-preview-meta {
+      gap: calc(0.5rem * var(--um-density-scale));
+    }
+    &.natural-date-input-preview-iso {
+      padding-block: 0.0625rem;
+      padding-inline: calc(0.375rem * var(--um-density-space-x));
+    }
+    &.natural-date-input-accept {
+      padding-block: calc(0.25rem * var(--um-density-space-y));
+      padding-inline: calc(0.75rem * var(--um-density-space-x));
+    }
+    &.natural-date-input-helper {
+      padding-inline: calc(0.25rem * var(--um-density-space-x));
+    }
+    /* search-highlight.css */
+    &.um-search-mark {
+      padding-inline: 0.0625rem;
     }
   }
 }

@@ -647,6 +647,11 @@
         font-size: max(1rem * var(--um-text-scale), 16px);
       }
     }
+    @supports (appearance: base-select) {
+      .select-wrapper[data-styled-picker="true"] .select-native &:is(option:not([hidden])) {
+        font-size: var(--um-font-size-small);
+      }
+    }
     /* signature-pad.css */
     &.signature-pad-label, &.signature-pad-type {
       font-size: var(--um-font-size-small);
@@ -1011,6 +1016,9 @@
         font-size: var(--um-font-size-large);
       }
     }
+    &.chart-multiples {
+      font-size: var(--um-font-size-small);
+    }
     &.sparkline {
       font-size: var(--um-font-size-small);
     }
@@ -1054,6 +1062,30 @@
       &.file-viewer-tool, &.file-viewer-retry {
         min-inline-size: 2.75rem;
         block-size: 2.75rem;
+      }
+    }
+    /* natural-date-input.css */
+    &.natural-date-input-label {
+      font-size: var(--um-font-size-small);
+    }
+    &.natural-date-input-field {
+      font-size: var(--um-font-size-small);
+    }
+    &.natural-date-input-preview {
+      font-size: var(--um-font-size-small);
+    }
+    &.natural-date-input-preview-meta {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.natural-date-input-accept {
+      font-size: var(--um-font-size-tiny);
+    }
+    &.natural-date-input-helper {
+      font-size: var(--um-font-size-tiny);
+    }
+    @media (pointer: coarse) {
+      &.natural-date-input-field {
+        font-size: max(1rem * var(--um-text-scale), 16px);
       }
     }
   }
