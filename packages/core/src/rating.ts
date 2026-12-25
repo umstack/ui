@@ -57,7 +57,7 @@ export interface RatingView {
   describedBy: string | undefined
   error: string
   behavior: ValidationBehavior
-  /** False for a read-only rating: nobody could meet the requirement. */
+  /** For the native attribute. False for a read-only rating, and when the application validates the field itself. */
   required: boolean
   locked: boolean
   status: string
@@ -182,7 +182,7 @@ export class RatingState {
       ),
       error,
       behavior,
-      required: !!required && !this.locked,
+      required: !!required && !this.locked && behavior === 'native',
       locked: this.locked,
       status: this.status,
     }

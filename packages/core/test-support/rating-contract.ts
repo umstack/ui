@@ -46,6 +46,12 @@ export function ratingContract(
       vi.useRealTimers()
     })
 
+    it('shows the missing rating without blocking the form when the application validates it', async () => {
+      await start({ name: 'score', label: 'Rating', max: 5, required: true, validationBehavior: 'aria' })
+      expect(host.querySelector('.rating-error')?.textContent).toBe('Choose a rating.')
+      expect(form().checkValidity()).toBe(true)
+    })
+
     it('uses native radio buttons, submits selected rating, clears when allowed, and resets', async () => {
       await start({ name: 'score', label: 'Course rating', max: 5, allowClear: true, required: true })
       expect(host.querySelectorAll('.rating-input')).toHaveLength(5)

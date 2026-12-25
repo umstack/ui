@@ -120,6 +120,12 @@ export function choiceCardsContract(
       expect([inputFor('online') === card, document.activeElement === card, card.checked]).toEqual([true, true, true])
     })
 
+    it('shows the missing choice without blocking the form when the application validates it', async () => {
+      await start({ name: 'format', label: 'Format', options: sampleOptions, required: true, validationBehavior: 'aria' })
+      expect(host.querySelector('.choice-cards-error')?.textContent).toBe('Select at least one option.')
+      expect(form().checkValidity()).toBe(true)
+    })
+
     it('needs one card, not every card, when several can be chosen', async () => {
       await start({ name: 'format', label: 'Format', options: sampleOptions, selectionMode: 'multiple', required: true })
       expect(form().checkValidity()).toBe(false)
