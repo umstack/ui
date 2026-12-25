@@ -443,6 +443,9 @@ describe('TableUrlStateController (624)', () => {
       pageSize: 20,
     })
 
+    // Valid direction with disallowed column must still be ignored
+    expect(parseTableUrlState('?sort=evil&dir=asc', schema).sort).toBeNull()
+
     const valid = parseTableUrlState('?sort=credits&dir=desc&page=3&pageSize=50&filter_q=%D0%9A%D0%B8%D1%97%D0%B2&filter_status=active', schema)
     expect(valid).toEqual({
       sort: { column: 'credits', direction: 'desc' },
