@@ -80,7 +80,7 @@ export function BreadcrumbItem(handle: Handle<BreadcrumbItemProps & { setup?: Br
       {!isCurrent && (
         <span class="breadcrumb-separator" aria-hidden="true">
           {separator ?? (
-            <svg
+            <svg class="um-mirror-rtl"
               viewBox="0 0 24 24"
               width="1em"
               height="1em"

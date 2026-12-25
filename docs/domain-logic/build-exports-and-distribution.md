@@ -40,6 +40,7 @@
 | `@umstack/angular` | `ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs` (`packages/angular/package.json:276`) | `tsc --noEmit` | `ngc` partial `.d.ts` copied from `.angular-build/` |
 | `@umstack/cli` | `vite build && tsc --emitDeclarationOnly` (`packages/cli/package.json:14`) | `tsc --noEmit` | `tsc` |
 | `@umstack/mcp` | `vite build && tsc --emitDeclarationOnly && node --experimental-strip-types scripts/generate-catalog.ts` (`packages/mcp/package.json:24`) | `tsc -p tsconfig.check.json --noEmit` | `tsc` + consumer `NodeNext` check in `test` |
+| `@umstack/oxlint-plugin` | `vite build && tsc --emitDeclarationOnly` (`packages/oxlint-plugin/package.json`) | `tsc --emitDeclarationOnly && tsc -p tsconfig.check.json` | `tsc` |
 | `playground` | `pnpm typecheck && vite build` (`playground/package.json:7`) | `tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings` | None (app bundle) |
 
 ## Export, Guide & Release Verification Gates
@@ -47,9 +48,10 @@
 | Script / Action | Code Anchor | Contract Enforced |
 | --- | --- | --- |
 | `scripts/workspace-packages.mjs` | `scripts/workspace-packages.mjs:4-18` | Shared package discovery across `packages/*`; skips non-package dirs, throws on malformed `package.json`. |
-| `scripts/check-package-exports.mjs` | `scripts/check-package-exports.mjs:6-24` | Runs at end of `pnpm build` (`package.json:10`). Verifies every `./`-prefixed `exports` target and every unprefixed `main`, `module`, `types`, `svelte`, `bin` path resolves to an existing **file** on disk (**1053 entry targets** across the 10 public packages; [2026-12-02-verify-package-entry-files.md](../decisions/2026-12-02-verify-package-entry-files.md)). |
-| `scripts/generate-component-guides.mjs` + `scripts/component-exports.ts` | `scripts/generate-component-guides.mjs:19-120`, `scripts/component-exports.ts:34-54` | Parses all 7 adapter `src/index.ts` barrels as plain text (supporting wildcard barrels), checks 100% coverage against `scripts/component-examples/*.mjs`, and verifies that one `docs/components/<slug>/AGENTS.md` per component (112 on disk) matches generated output (`pnpm docs:components --check`). |
-| `scripts/check-release.mjs` | `scripts/check-release.mjs:9-26` | Validates `vMAJOR.MINOR.PATCH[-prerelease]` tag (rejects build metadata / leading zeros), requires all **10** non-private packages to share that exact version (lockstep versioning), and outputs `dist-tag` (`latest` for stable, `next` for prerelease). Also requires a `CHANGELOG.md` section for the version and no unreleased notes in `.changeset/` (`scripts/release-notes.mjs`; warnings in a dry run, skipped with `--metadata-only`). |
+| `scripts/check-package-exports.mjs` | `scripts/check-package-exports.mjs:6-24` | Runs at end of `pnpm build` (`package.json:10`). Verifies every `./`-prefixed `exports` target and every unprefixed `main`, `module`, `types`, `svelte`, `bin` path resolves to an existing **file** on disk (**1178 entry targets** across the 11 public packages; [2026-12-02-verify-package-entry-files.md](../decisions/2026-12-02-verify-package-entry-files.md)). |
+| `scripts/generate-component-guides.mjs` + `scripts/component-exports.ts` | `scripts/generate-component-guides.mjs:19-120`, `scripts/component-exports.ts:34-54` | Parses all 7 adapter `src/index.ts` barrels as plain text (supporting wildcard barrels), checks 100% coverage against `scripts/component-examples/*.mjs`, and verifies that one `docs/components/<slug>/AGENTS.md` per component (121 on disk) matches generated output (`pnpm docs:components --check`). |
+| `scripts/bench/bundle-size.mjs` | `scripts/bench/measure-bundles.mjs`, `scripts/bench/compare-sizes.mjs` | `pnpm size`: every public entry of core and the 7 adapters, bundled as a consumer would, must stay within 5% or 150 B (whichever is larger) of `scripts/bench/bundle-sizes.json` and load no new component or stylesheet ([2026-12-24-component-bundle-size-limits.md](../decisions/2026-12-24-component-bundle-size-limits.md)). |
+| `scripts/check-release.mjs` | `scripts/check-release.mjs:9-26` | Validates `vMAJOR.MINOR.PATCH[-prerelease]` tag (rejects build metadata / leading zeros), requires all **11** non-private packages to share that exact version (lockstep versioning), and outputs `dist-tag` (`latest` for stable, `next` for prerelease). Also requires a `CHANGELOG.md` section for the version and no unreleased notes in `.changeset/` (`scripts/release-notes.mjs`; warnings in a dry run, skipped with `--metadata-only`). |
 | `scripts/version-packages.mjs` | `versionPackages` | `pnpm version:packages`: Changesets calculates one version for the fixed `@umstack/*` group from the notes in `.changeset/`; the script writes the root `CHANGELOG.md` and the version mentions, or nothing if a check fails ([2026-12-24-release-notes-and-changelog.md](../decisions/2026-12-24-release-notes-and-changelog.md)). |
 | `scripts/prepare-nightly.mjs` | `scripts/prepare-nightly.mjs:11-87` | Plans & rewrites disposable CI checkout manifests to `<base>-nightly.<UTC YYYYMMDDHHmmss>.<runId>.<attempt>`, rewriting internal `workspace:*` specs to `workspace:<version>` so published nightlies pin matching internal versions without touching Git or the lockfile. |
 
@@ -57,7 +59,7 @@
 
 All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
 `pnpm/action-setup`) and `.github/actions/verify/action.yml:1-40` (order:
-`scripts/tests/*.test.mjs` → `pnpm docs:components --check` → `pnpm build` → `pnpm typecheck` →
+`scripts/tests/*.test.mjs` → `pnpm docs:components --check` → `pnpm build` → `pnpm size` → `pnpm typecheck` →
 `pnpm test` → Playwright Chromium `pnpm test:e2e`, uploading `playwright-report/` +
 `test-results/` for 7 days):
 
@@ -118,6 +120,13 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   `packages/cli/src/migrations/index.ts` to files Git does not ignore. Writes only with
   `--write`, refuses uncommitted work without `--allow-dirty`, and leaves a file alone when a
   second pass over the result would still change it.
+
+### `@umstack/oxlint-plugin` (`packages/oxlint-plugin/`)
+- Seven rules for applications that import `@umstack/react`, `@umstack/remix` or `@umstack/solid`; no
+  Vue, Svelte, Angular or `um-*` coverage. Rules stay silent when a file does not show enough.
+- Depends on adapter contracts: dialog title parts, close callbacks, `Button`'s default type and Remix
+  construction-time `setup`. Change the matching rule when one of them changes
+  ([2026-12-24-oxlint-plugin.md](../decisions/2026-12-24-oxlint-plugin.md)).
 
 ### `playground` (`playground/`)
 - Private Vite 8 multi-framework demo & EN/UK documentation site (`pnpm dev`, port `3000`;

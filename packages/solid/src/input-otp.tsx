@@ -165,6 +165,7 @@ export function InputOTP(props: InputOTPProps) {
       }
       inputRefs[target]?.focus()
     } else if (e.key === 'ArrowLeft' && index > 0) {
+      // rtl: codes are laid out left to right on every page, so arrows stay physical.
       e.preventDefault()
       inputRefs[index - 1]?.focus()
     } else if (e.key === 'ArrowRight' && index < len - 1) {

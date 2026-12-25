@@ -1,5 +1,6 @@
 import '@umstack/core/css/scroll-shadow'
 import { cls } from './cls.js'
+import { scrollShadowState } from '@umstack/core'
 import type { Orientation, Size } from '@umstack/core'
 import { useRef, useCallback, useEffect, useState, type ReactNode, type Ref } from 'react'
 import { useMergedRef } from './merge-refs.js'
@@ -27,28 +28,7 @@ export function ScrollShadow({
   const updateScroll = useCallback(() => {
     const el = innerRef.current
     if (!el) return
-
-    const isVertical = orientation === 'vertical'
-    let atStart: boolean
-    let atEnd: boolean
-
-    if (isVertical) {
-      atStart = el.scrollTop <= 1
-      atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-    } else {
-      atStart = el.scrollLeft <= 1
-      atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-    }
-
-    if (atStart && atEnd) {
-      setScroll(undefined)
-    } else if (atStart) {
-      setScroll('end')
-    } else if (atEnd) {
-      setScroll('start')
-    } else {
-      setScroll('both')
-    }
+    setScroll(scrollShadowState(el, orientation))
   }, [orientation])
 
   useEffect(() => {

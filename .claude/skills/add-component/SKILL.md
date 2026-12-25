@@ -32,12 +32,13 @@ Follow [AGENTS.md](../../../AGENTS.md) and each target package's `AGENTS.md`. Pr
      ```sh
      pnpm docs:components
      ```
+   - Add a screenshot scene in `playground/visual/scenes/<slug>.tsx` ([docs/visual-tests.md](../../../docs/visual-tests.md)).
    - Update `docs/heroui-parity.md` and record the architectural decision in `docs/decisions/YYYY-MM-DD-<slug>.md`.
 
 ## Finishing checks
 
 ```sh
-pnpm build
+pnpm size:update   # builds, then records the new entries in scripts/bench/bundle-sizes.json
 pnpm typecheck
 pnpm test
 pnpm docs:components --check

@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, merge, omit, onCleanup, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget } from '@umstack/core'
+import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import { callHandler } from './events.js'
 import '@umstack/core/css/pagination'
@@ -51,7 +51,7 @@ export function Pagination(props: PaginationProps) {
   const keydown: JSX.EventHandler<HTMLElement, KeyboardEvent> = event => {
     callHandler(props.onKeyDown, event)
     if (props.disabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-    const target = paginationKeyTarget(event.key, page(), total(), getComputedStyle(nav!).direction === 'rtl')
+    const target = paginationKeyTarget(event.key, page(), total(), isRtl(nav!))
     if (target === undefined) return
     event.preventDefault()
     select(target, true)

@@ -216,6 +216,7 @@ export class UmInputOtp {
       }
       els[target]?.nativeElement.focus()
     } else if (event.key === 'ArrowLeft' && index > 0) {
+      // rtl: codes are laid out left to right on every page, so arrows stay physical.
       event.preventDefault()
       els[index - 1]?.nativeElement.focus()
     } else if (event.key === 'ArrowRight' && index < len - 1) {

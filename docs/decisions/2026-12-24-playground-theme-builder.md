@@ -42,10 +42,10 @@ real Web Components in light and dark side by side, and gives CSS to paste into 
   page reports two pairs before anyone edits. Solid danger buttons use `--um-danger-solid` (6.06:1).
   Core colours were not changed here.
 - **Controls** are existing components (Input, Slider, Switch, Tabs, Button) and the native colour input.
-  The colour picker on `feat/color-picker-1224` can replace that input later.
-- **Sharing the token reader.** `readThemeTokens(cssText)` has no imports and returns
-  `{ name, light, dark }` in source order. The Figma export on `feat/figma-tokens-1224` can use the same
-  function with the file read from disk. If both land, move it to one place, such as `scripts/`.
+  The ColorPicker component can replace that input later.
+- **Two token readers.** The Figma export has its own reader in `scripts/theme-tokens.mjs`. It also reads
+  `animations.css` and lets dark inherit root values, while this one requires a value for both schemes.
+  Both leave out the reading-direction properties.
 - `jsdom`, already used by the packages, is a new development dependency of the playground.
 
 ## Verification

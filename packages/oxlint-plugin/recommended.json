@@ -1,0 +1,14 @@
+{
+  "jsPlugins": [
+    "@umstack/oxlint-plugin"
+  ],
+  "rules": {
+    "@umstack/button-accessible-name": "error",
+    "@umstack/dialog-accessible-name": "error",
+    "@umstack/dialog-open-change": "error",
+    "@umstack/field-accessible-name": "error",
+    "@umstack/form-submit-button": "error",
+    "@umstack/no-react-in-remix": "error",
+    "@umstack/remix-static-setup": "error"
+  }
+}

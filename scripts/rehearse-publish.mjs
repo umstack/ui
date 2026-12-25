@@ -372,6 +372,7 @@ async function verifyConsumerInstall({
     'vite',
     '@typescript/native',
     'typescript',
+    'oxlint',
   ]
   for (const { manifest } of publicPackages) {
     for (const field of ['devDependencies', 'peerDependencies']) {
@@ -444,7 +445,7 @@ async function verifyConsumerInstall({
 
   // 3. Verify CSS subpaths + runtime ESM imports for every non-Svelte package subpath inside the consumer.
   const cssSubpaths = allChecks.get('@umstack/core')?.cssSubpaths ?? []
-  const nodeOnlyPackages = new Set(['@umstack/core', '@umstack/mcp'])
+  const nodeOnlyPackages = new Set(['@umstack/core', '@umstack/mcp', '@umstack/oxlint-plugin'])
   const nodeImportSpecs = []
   const browserImportSpecs = []
   const svelteImportSpecs = []

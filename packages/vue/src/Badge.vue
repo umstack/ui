@@ -35,6 +35,6 @@ const isOneChar = computed(() => contentStr.value.length === 1)
       :data-dot="dot ? '' : undefined"
       :data-one-char="isOneChar && !dot ? '' : undefined"
       :data-disable-animation="disableAnimation ? '' : undefined"
-    >{{ dot ? '' : contentStr }}</span>
+    ><bdi v-if="!dot">{{ contentStr }}</bdi></span>
   </div>
 </template>

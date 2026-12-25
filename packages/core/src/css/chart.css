@@ -145,7 +145,7 @@
     font-size: var(--um-font-size-tiny);
     line-height: var(--um-line-height-tiny);
 
-    /* The plot is always left to right, like its axis. */
+    /* rtl: the plot is always left to right, like its axis. */
     &[data-side="end"] { margin-left: 0.75rem; }
     &[data-side="start"] { transform: translateX(calc(-100% - 0.75rem)); }
   }
@@ -209,7 +209,8 @@
     .chart[data-type="donut"] & { justify-content: center; }
   }
   .chart-legend-item { display: flex; align-items: center; gap: 0.375rem; min-width: 0; }
-  .chart-legend-value { color: var(--um-default-600); font-variant-numeric: tabular-nums; }
+  /* A leading minus moves behind the digits in right-to-left text. */
+  .chart-legend-value { color: var(--um-default-600); font-variant-numeric: tabular-nums; unicode-bidi: plaintext; }
 
   .chart-data-toggle {
     width: fit-content;
@@ -232,6 +233,8 @@
       text-align: end;
     }
     & thead th { color: var(--um-default-600); font-weight: 600; }
+    /* `plaintext` makes `end` follow the number, so name the side of the column heading. */
+    & td { text-align: var(--um-side-end); unicode-bidi: plaintext; }
     & :is(th, td):first-child { text-align: start; }
   }
 

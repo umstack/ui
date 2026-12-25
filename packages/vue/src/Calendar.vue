@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useAttrs, useId } from 'vue'
-import { CalendarState, mergeAriaIds } from '@umstack/core'
+import { CalendarState, mergeAriaIds, isRtl } from '@umstack/core'
 import type { CalendarProps } from './date-collection-types.js'
 import '@umstack/core/css/calendar'
 
@@ -91,7 +91,7 @@ function pick(month: number, year: number) {
 
 function onKeydown(event: KeyboardEvent) {
   if (!(event.target instanceof HTMLElement) || !event.target.hasAttribute('data-date')) return
-  const rtl = rootRef.value ? getComputedStyle(rootRef.value).direction === 'rtl' : false
+  const rtl = rootRef.value ? isRtl(rootRef.value) : false
   if (state.key(event.key, event.shiftKey, rtl)) {
     event.preventDefault()
     notifyFocus()

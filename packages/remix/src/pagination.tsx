@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, RemixNode } from '@remix-run/component'
-import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget } from '@umstack/core'
+import { clampPage, cls, pageCount, paginationControls, paginationKeyTarget, paginationTarget, isRtl } from '@umstack/core'
 import type { PaginationControl, PaginationOptions } from '@umstack/core'
 import '@umstack/core/css/pagination'
 
@@ -60,7 +60,7 @@ export function Pagination(handle: Handle<PaginationProps & { setup?: Partial<Pa
           signal.addEventListener('abort', () => { if (nav === node) nav = undefined }, { once: true })
         }), on('keydown', (event) => {
           if (current.disabled || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
-          const next = paginationKeyTarget(event.key, page, total, getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl')
+          const next = paginationKeyTarget(event.key, page, total, isRtl(event.currentTarget as HTMLElement))
           if (next === undefined) return
           event.preventDefault()
           select(next, true)

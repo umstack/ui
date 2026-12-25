@@ -1,0 +1,36 @@
+# Agent instructions for the Oxlint plugin
+
+## Scope and source map
+
+This guide covers `packages/oxlint-plugin/`, published as `@umstack/oxlint-plugin`. Read the [root guide](../../AGENTS.md) first. The [README](README.md) documents every rule for users.
+
+- [src/index.ts](src/index.ts) exports the plugin. `meta.name` is the rule prefix, `@umstack`.
+- [recommended.json](recommended.json) turns on every rule. Users extend it by path, so keep it at the package root.
+- [src/components.ts](src/components.ts) lists the component names the rules know. Keep it free of imports; a test loads it directly.
+- [src/jsx.ts](src/jsx.ts) resolves JSX tags to adapter imports and reads static props, Remix `setup` and rendered content.
+- [src/names.ts](src/names.ts) decides whether content can give a control its accessible name.
+- `src/rules/` has one file per rule.
+
+## Adding or changing a rule
+
+- Start from evidence: a documented contract, a fixed bug or a decision record. Confirm that `tsc` accepts the mistake and that it fails at run time.
+- **Stay silent when unsure.** Spread props, unknown components and unknown expressions must not produce a report. Add a `valid` case for each way the code could be correct.
+- Check React, Remix and Solid separately; defaults and callbacks differ between them. For example, `onClose` on `Drawer` is a close request in React and Solid but not in Remix.
+- Do not add an automatic `fix` that can change behavior. Use a suggestion.
+- Oxlint gives plugins no type information. Decide from the syntax and scopes of one file.
+- A new rule needs an entry in `src/index.ts` and `recommended.json`, a README section with the rule name as heading, and correct and incorrect cases in `test/<rule>.test.ts`.
+- When an adapter changes a default or renames a component used here, update the rule in the same change.
+
+## Traps
+
+- Tests import `dist/`, so the published bundle is what runs. `pnpm test` builds first; `typecheck` writes the declarations it needs.
+- `test/repository.test.ts` lints the playground, the generated component examples and the CLI templates. A finding there is either a real mistake in the example or a false alarm in the rule. Decide which before changing either.
+- Do not add ESLint. The owner chose Rust tools ([decision](../../docs/decisions/2026-12-24-oxlint-plugin.md)). Types come from `@oxlint/plugins`, which must stay out of `dist/index.js` and `dist/index.d.ts`.
+- Columns in Oxlint's `RuleTester` start at 0. Do not turn on its `eslintCompat` mode.
+
+## Verification
+
+```sh
+pnpm --filter @umstack/oxlint-plugin typecheck
+pnpm --filter @umstack/oxlint-plugin test
+```

@@ -15,7 +15,8 @@ export { progressPercent } from './progress.js'
 export { clickOnActivationKey } from './activation.js'
 export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
-export { cssLength, tooltipPlacementSide, updateScrollShadow, observeScrollShadow } from './layout.js'
+export { cssLength, tooltipPlacementSide, scrollShadowState, updateScrollShadow, observeScrollShadow } from './layout.js'
+export type { ScrollShadowState } from './layout.js'
 export { ToastTimer, bindToastTimer } from './toast-timer.js'
 export { restoreToastFocus } from './toast-focus.js'
 export { controlledDismiss } from './controlled-dismiss.js'
@@ -52,6 +53,7 @@ export function cls(...parts: (string | false | null | undefined)[]): string {
 }
 
 export { xIcon } from './icons.js'
+export { inlineArrowStep, isRtl } from './direction.js'
 export { triggerRipple, attachRipple } from './ripple.js'
 export type { RippleOptions } from './ripple.js'
 
