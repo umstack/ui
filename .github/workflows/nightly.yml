@@ -87,6 +87,9 @@ jobs:
     name: Publish nightly to npm (OIDC trusted publishing)
     needs: prepare-and-verify
     runs-on: ubuntu-latest
+    # Nightlies go live without approval, so npm trusts this workflow only from this
+    # environment, which the owner restricts to the default branch (docs/publishing.md).
+    environment: npm-nightly
     timeout-minutes: 15
     permissions:
       contents: read

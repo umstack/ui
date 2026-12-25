@@ -44,10 +44,13 @@ Publishing uses the same isolated three-job pipeline as tagged releases (see
 - `publish-npm` (`permissions: contents: read, id-token: write`) downloads the verified
   tarballs and publishes all 10 packages to npm under `--tag nightly` using npm OIDC
   Trusted Publishing and `--provenance`. No static `NPM_TOKEN` secret is required once
-  Trusted Publishing is configured for `nightly.yml` on npmjs.com.
+  Trusted Publishing is configured for `nightly.yml` on npmjs.com. Unlike tagged releases,
+  nightlies are not staged for approval. The job runs in the `npm-nightly` GitHub environment,
+  which must allow only `main`; npm trusts the workflow only from that environment.
 - `publish-github-packages` (`permissions: contents: read, packages: write`) downloads
   the same tarballs and publishes all `@umstack/*` packages to GitHub Packages under
-  `--tag nightly` using `GITHUB_TOKEN` when `github.repository_owner` matches `umstack`.
+  `--tag nightly` using `GITHUB_TOKEN` when `github.repository_owner` matches `umstack`. The
+  owner is `andrew-shpak`, so this job currently skips every package.
 
 Download `umstack-nightly-<version>` from the workflow run to inspect or install a build
 without the registry (supply both the core and adapter tarballs when installing locally).

@@ -6,7 +6,7 @@ import {
   findWorkspaceRanges,
   isAlreadyPublishedError,
   isLocalhostRegistry,
-  isVersionPublished,
+  lookupVersion,
   normalizeRegistryUrl,
   npmrcRegistryKey,
   orderPackagesTopologically,
@@ -95,23 +95,23 @@ test('registry version check handles 404, existing/missing version, auth header,
     return { status, ok: status >= 200 && status < 300, json: async () => body }
   }
 
-  assert.equal(await isVersionPublished('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
+  assert.equal(await lookupVersion('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
     fetchImpl: mockFetch(404, {}),
-  }), false)
+  }), 'missing-package')
   assert.equal(calls[0].url, 'http://127.0.0.1:4873/@umstack%2Fcore')
   assert.equal(calls[0].headers.authorization, undefined)
 
-  assert.equal(await isVersionPublished('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
+  assert.equal(await lookupVersion('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
     authToken: 'tok-123',
     fetchImpl: mockFetch(200, { versions: { '0.1.0': {} } }),
-  }), true)
+  }), 'published')
   assert.equal(calls[1].headers.authorization, 'Bearer tok-123')
 
-  assert.equal(await isVersionPublished('http://127.0.0.1:4873', '@umstack/core', '0.2.0', {
+  assert.equal(await lookupVersion('http://127.0.0.1:4873', '@umstack/core', '0.2.0', {
     fetchImpl: mockFetch(200, { versions: { '0.1.0': {} } }),
-  }), false)
+  }), 'missing-version')
 
-  await assert.rejects(isVersionPublished('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
+  await assert.rejects(lookupVersion('http://127.0.0.1:4873', '@umstack/core', '0.1.0', {
     fetchImpl: mockFetch(500, {}),
   }), /HTTP 500/)
 })

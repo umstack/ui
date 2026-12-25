@@ -1,5 +1,6 @@
-import { appendFile, chmod, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { appendFile, chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -147,23 +148,43 @@ export function orderPackagesTopologically(entries) {
   return ordered
 }
 
-/** Check whether a specific package version is already published on the target registry. */
-export async function isVersionPublished(registryUrl, name, version, { authToken, fetchImpl = fetch } = {}) {
+/** Look up whether a version is live. Staged versions are invisible here and report `missing-version`. */
+export async function lookupVersion(registryUrl, name, version, { authToken, fetchImpl = fetch } = {}) {
   const url = `${registryUrl}/${encodeRegistryPackageName(name)}`
   const headers = { accept: 'application/json' }
   if (authToken) headers.authorization = `Bearer ${authToken}`
   const response = await fetchImpl(url, { headers })
-  if (response.status === 404) return false
+  if (response.status === 404) return 'missing-package'
   if (!response.ok) {
     throw new Error(`Registry lookup failed for ${name}@${version} at ${url}: HTTP ${response.status}`)
   }
   const metadata = await response.json()
-  return Boolean(metadata?.versions && Object.prototype.hasOwnProperty.call(metadata.versions, version))
+  const isLive = Boolean(metadata?.versions && Object.prototype.hasOwnProperty.call(metadata.versions, version))
+  return isLive ? 'published' : 'missing-version'
+}
+
+/** Undo pnpm's error box, which wraps registry messages across lines and prefixes them with `│`. */
+function unwrapOutput(output) {
+  return (output ?? '').replace(/\u001b\[[\d;]*m/g, '').replace(/[\s│]+/g, ' ')
 }
 
 /** Recognize registry conflict messages when a version was already published concurrently. */
 export function isAlreadyPublishedError(output) {
-  return /(?:EPUBLISHCONFLICT|cannot publish over the previously published versions|already exists|version already present)/i.test(output ?? '')
+  return /(?:EPUBLISHCONFLICT|cannot publish over the previously published versions|already exists|version already present)/i.test(unwrapOutput(output))
+}
+
+/**
+ * Recognize a version the registry has accepted but not made public. npm reports this both for
+ * versions awaiting approval and for direct publishes it is still scanning. Match the wording,
+ * not the 409: npm also answers 409 to conflicting writes it did not accept.
+ */
+export function isPreviouslyStagedError(output) {
+  return /(?:cannot publish over previously staged version|is already staged)/i.test(unwrapOutput(output))
+}
+
+/** Read the stage id from `pnpm stage publish --json` output. */
+export function parseStageId(output) {
+  return /"stageId":\s*"([\da-f-]{36})"/i.exec(output ?? '')?.[1]
 }
 
 /** Inspect a packed tarball's manifest and verify required root files and resolved ranges. */
@@ -202,9 +223,10 @@ export function buildPublishArgs({
   provenance = false,
   dryRun = false,
   npmrcPath,
+  stage = false,
 }) {
   const args = [
-    'publish',
+    ...(stage ? ['stage', 'publish', '--json'] : ['publish']),
     tarballPath,
     '--registry',
     registryUrl,
@@ -219,7 +241,10 @@ export function buildPublishArgs({
   return args
 }
 
-/** Publish all inspected tarballs in topological order with isolated auth and partial-publish resume. */
+/**
+ * Publish or stage all inspected tarballs in topological order with isolated auth and
+ * partial-publish resume. Staged versions stay invisible to installs until a person approves them.
+ */
 export async function publishTarballDirectory({
   dir,
   registryUrl,
@@ -232,6 +257,7 @@ export async function publishTarballDirectory({
   requireAuth = false,
   localhostOnly = false,
   summaryPath,
+  stage = false,
 }) {
   const normalizedRegistry = normalizeRegistryUrl(registryUrl, { localhostOnly })
   if (requireAuth && !dryRun && !authToken) {
@@ -260,7 +286,12 @@ export async function publishTarballDirectory({
     registry: normalizedRegistry,
     tag,
     dryRun,
+    stage,
     published: [],
+    staged: [],
+    alreadyStaged: [],
+    processing: [],
+    failed: [],
     skipped: [],
     excluded: excluded.map(entry => ({
       name: entry.manifest.name,
@@ -277,6 +308,22 @@ export async function publishTarballDirectory({
     console.log(`No packages eligible for ${normalizedRegistry}; skipping publication.`)
     if (summaryPath) await writeSummary(summaryPath, results)
     return results
+  }
+
+  const liveStatus = new Map()
+  if (!dryRun) {
+    for (const { manifest: { name, version } } of ordered) {
+      liveStatus.set(name, await lookupVersion(normalizedRegistry, name, version, { authToken }))
+    }
+    // Without a token the upload relies on trusted publishing, which npm only accepts for
+    // existing packages. Stop before the first upload instead of releasing part of the set.
+    const missing = ordered.map(entry => entry.manifest.name).filter(name => liveStatus.get(name) === 'missing-package')
+    if (!authToken && missing.length) {
+      throw new Error(
+        `Trusted publishing cannot create new packages, and these do not exist on ${normalizedRegistry}: ${missing.join(', ')}. ` +
+        'Create them first: see "First release" in docs/publishing.md. Nothing was uploaded.',
+      )
+    }
   }
 
   const tempDir = await mkdtemp(join(tmpdir(), 'umstack-publish-rc-'))
@@ -297,13 +344,10 @@ export async function publishTarballDirectory({
 
     for (const entry of ordered) {
       const { name, version } = entry.manifest
-      if (!dryRun) {
-        const alreadyPublished = await isVersionPublished(normalizedRegistry, name, version, { authToken })
-        if (alreadyPublished) {
-          console.log(`Skipping ${name}@${version}: already published on ${normalizedRegistry}`)
-          results.skipped.push({ name, version })
-          continue
-        }
+      if (liveStatus.get(name) === 'published') {
+        console.log(`Skipping ${name}@${version}: already published on ${normalizedRegistry}`)
+        results.skipped.push({ name, version })
+        continue
       }
 
       const args = buildPublishArgs({
@@ -314,9 +358,11 @@ export async function publishTarballDirectory({
         provenance,
         dryRun,
         npmrcPath,
+        stage,
       })
+      const shasum = createHash('sha1').update(await readFile(entry.tarballPath)).digest('hex')
 
-      console.log(`${dryRun ? '[dry-run] ' : ''}Publishing ${name}@${version} to ${normalizedRegistry} (tag: ${tag})`)
+      console.log(`${dryRun ? '[dry-run] ' : ''}${stage ? 'Staging' : 'Publishing'} ${name}@${version} to ${normalizedRegistry} (tag: ${tag})`)
       const run = spawnSync('pnpm', args, {
         encoding: 'utf8',
         env: childEnv,
@@ -324,57 +370,84 @@ export async function publishTarballDirectory({
       if (run.stdout) process.stdout.write(run.stdout)
       if (run.stderr) process.stderr.write(run.stderr)
 
-      if (run.status !== 0) {
-        const combined = `${run.stdout ?? ''}\n${run.stderr ?? ''}`
-        if (!dryRun && isAlreadyPublishedError(combined)) {
-          console.log(`Skipping ${name}@${version}: registry reported version already published`)
-          results.skipped.push({ name, version })
-          continue
-        }
-        throw new Error(`Failed to publish ${name}@${version} to ${normalizedRegistry} (exit ${run.status})`)
+      if (run.status === 0) {
+        if (stage) results.staged.push({ name, version, shasum, stageId: parseStageId(run.stdout) })
+        else results.published.push({ name, version })
+        continue
       }
 
-      results.published.push({ name, version })
+      const combined = `${run.stdout ?? ''}\n${run.stderr ?? ''}`
+      if (!dryRun && isPreviouslyStagedError(combined)) {
+        console.log(`Skipping ${name}@${version}: ${stage ? 'already staged and waiting for approval' : 'already uploaded, but not public yet'}`)
+        results[stage ? 'alreadyStaged' : 'processing'].push({ name, version, shasum })
+        continue
+      }
+      if (!dryRun && isAlreadyPublishedError(combined)) {
+        console.log(`Skipping ${name}@${version}: registry reported version already published`)
+        results.skipped.push({ name, version })
+        continue
+      }
+      results.failed.push({ name, version })
+      throw new Error(`Failed to ${stage ? 'stage' : 'publish'} ${name}@${version} to ${normalizedRegistry} (exit ${run.status})`)
     }
   } finally {
     await rm(tempDir, { recursive: true, force: true })
+    // Also after a failure: this is the only place that lists the stage ids of what did upload.
+    if (summaryPath) await writeSummary(summaryPath, results)
   }
 
-  if (summaryPath) await writeSummary(summaryPath, results)
   return results
 }
 
-async function writeSummary(summaryPath, results) {
+/** Tell the approver how to release what is waiting, in dependency order. */
+function approvalInstructions({ staged, alreadyStaged, failed }) {
+  if (failed.length) {
+    return ['', '**This run did not finish. Do not approve anything yet:** use "Re-run failed jobs" first.']
+  }
+  const ids = staged.map(pkg => pkg.stageId)
   const lines = [
-    `### Publish summary (${results.registry}${results.dryRun ? ' — dry run' : ''})`,
+    '',
+    '#### Waiting for approval on npm',
+    '',
+    'Users cannot install these versions until a maintainer approves them with 2FA. Compare each',
+    'SHA-1 with the one npm shows, then follow "Approve a release" in `docs/publishing.md`.',
+  ]
+  if (alreadyStaged.length || ids.includes(undefined)) {
+    lines.push('', 'Some versions were staged by an earlier run. List every stage id with `pnpm stage list`.')
+  } else {
+    lines.push('', '```sh', `pnpm stage approve ${ids.join(' ')}`, '```')
+  }
+  return lines
+}
+
+async function writeSummary(summaryPath, results) {
+  const { stage, dryRun } = results
+  const groups = [
+    ['published', dryRun ? 'Verified (dry-run)' : 'Published', dryRun ? 'dry-run ok' : 'published'],
+    ['staged', dryRun ? 'Verified (staging dry-run)' : 'Staged', dryRun ? 'dry-run ok' : 'staged, needs approval'],
+    ['alreadyStaged', 'Already staged', 'already staged, needs approval'],
+    ['processing', 'Uploaded earlier, not public yet', 'uploaded earlier, npm has not made it public yet'],
+    ['skipped', 'Skipped (already published)', 'skipped (already published)'],
+    ['failed', 'Failed', 'failed'],
+    ['excluded', 'Excluded', 'excluded'],
+  ]
+  const lines = [
+    `### ${stage ? 'Staging' : 'Publish'} summary (${results.registry}${dryRun ? ' — dry run' : ''})`,
     '',
     `- Dist-tag: \`${results.tag}\``,
-    `- ${results.dryRun ? 'Verified (dry-run)' : 'Published'}: ${results.published.length}`,
-    `- Skipped (already published): ${results.skipped.length}`,
-    `- Excluded: ${results.excluded.length}`,
+    ...groups.filter(([key]) => results[key].length).map(([key, label]) => `- ${label}: ${results[key].length}`),
+    '',
+    '| Package | Version | Status | Tarball SHA-1 | Stage id |',
+    '| --- | --- | --- | --- | --- |',
   ]
-  if (results.published.length) {
-    lines.push('', '| Package | Version | Status |', '| --- | --- | --- |')
-    for (const pkg of results.published) {
-      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | ${results.dryRun ? 'dry-run ok' : 'published'} |`)
-    }
-    for (const pkg of results.skipped) {
-      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | skipped (already published) |`)
-    }
-    for (const pkg of results.excluded) {
-      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | excluded (${pkg.reason}) |`)
-    }
-  } else if (results.skipped.length || results.excluded.length) {
-    lines.push('', '| Package | Version | Status |', '| --- | --- | --- |')
-    for (const pkg of results.skipped) {
-      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | skipped (already published) |`)
-    }
-    for (const pkg of results.excluded) {
-      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | excluded (${pkg.reason}) |`)
+  for (const [key, , status] of groups) {
+    for (const pkg of results[key]) {
+      const detail = pkg.reason ? `${status} (${pkg.reason})` : status
+      lines.push(`| \`${pkg.name}\` | \`${pkg.version}\` | ${detail} | ${pkg.shasum ? `\`${pkg.shasum}\`` : ''} | ${pkg.stageId ? `\`${pkg.stageId}\`` : ''} |`)
     }
   }
-  lines.push('')
-  await appendFile(summaryPath, `${lines.join('\n')}\n`)
+  if (!dryRun && results.staged.length + results.alreadyStaged.length) lines.push(...approvalInstructions(results))
+  await appendFile(summaryPath, `${lines.join('\n')}\n\n`)
 }
 
 function parseCliArgs(argv) {
@@ -389,6 +462,7 @@ function parseCliArgs(argv) {
     authEnv: undefined,
     requireAuth: false,
     localhostOnly: false,
+    stage: false,
   }
   const requireValue = (flag, index) => {
     const value = argv[index + 1]
@@ -407,6 +481,7 @@ function parseCliArgs(argv) {
     else if (arg === '--dry-run') options.dryRun = true
     else if (arg === '--require-auth') options.requireAuth = true
     else if (arg === '--localhost-only') options.localhostOnly = true
+    else if (arg === '--stage') options.stage = true
     else throw new Error(`Unknown argument: ${arg}`)
   }
   if (!options.dir) throw new Error('--dir is required')
@@ -429,5 +504,6 @@ if (import.meta.main) {
     requireAuth: options.requireAuth,
     localhostOnly: options.localhostOnly,
     summaryPath: process.env.GITHUB_STEP_SUMMARY,
+    stage: options.stage,
   })
 }

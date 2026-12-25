@@ -64,17 +64,21 @@ All workflows share `.github/actions/setup` (SHA-pinned `actions/setup-node` +
   floor) and `26` (current LTS); `pnpm install --frozen-lockfile --strict-peer-dependencies`,
   `pnpm peers check`, then `verify`.
 - **Publish rehearsal (`rehearse-publish` job in `ci.yml`):** `scripts/rehearse-publish.mjs`
-  publishes every tarball to a throwaway localhost registry and installs them in a clean consumer.
+  stages and approves every tarball on one throwaway localhost registry, then publishes them directly
+  to another and installs them in a clean consumer.
 - **Tagged Publish (`.github/workflows/publish.yml`):** `v*` tags, or manual dispatch (dry run by
   default); serialized under `concurrency.group: npm-publish` (`queue: max`). Three jobs:
   `prepare-and-verify` runs `check-release.mjs`, install and `verify`, then uploads tarballs;
   `publish-npm` (OIDC Trusted Publishing, provenance) and `publish-github-packages`
   (`GITHUB_TOKEN`, only when the owner matches the package scope) upload those same tarballs with
-  `scripts/publish-tarballs.mjs`, which skips versions already published.
+  `scripts/publish-tarballs.mjs`, which skips versions already published or staged. On npm, stable
+  and `next` versions are staged and become installable only when a maintainer approves them with
+  2FA ([2026-12-24-staged-npm-publishing.md](../decisions/2026-12-24-staged-npm-publishing.md)).
 - **Nightly Builds (`.github/workflows/nightly.yml`):** Daily `02:17 UTC` cron +
   `workflow_dispatch` on the default branch only; same three jobs and concurrency group;
   `prepare-nightly.mjs` sets the version after the frozen install, tarballs are kept for 14 days as
-  `umstack-nightly-<version>`, then published under `--tag nightly`.
+  `umstack-nightly-<version>`, then published under `--tag nightly` without approval, from the
+  `npm-nightly` GitHub environment.
 
 ## Consumer Tooling: `@umstack/mcp`, `skills/`, `@umstack/cli`, `playground`
 

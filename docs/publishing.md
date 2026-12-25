@@ -9,8 +9,8 @@ published through GitHub Actions.
 
 | Registry | Status | Packages | Auth & Provenance |
 | --- | --- | --- | --- |
-| **npm** (`https://registry.npmjs.org`) | Supported | All 10 `@umstack/*` packages | npm OIDC Trusted Publishing (`id-token: write` scoped only to `publish-npm`) + `--provenance` |
-| **GitHub Packages** (`https://npm.pkg.github.com`) | Supported | All 10 `@umstack/*` packages (when repository owner is `umstack`) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
+| **npm** (`https://registry.npmjs.org`) | Supported; tagged releases need approval | All 10 `@umstack/*` packages | npm OIDC Trusted Publishing (`id-token: write` scoped only to `publish-npm`) + `--provenance` |
+| **GitHub Packages** (`https://npm.pkg.github.com`) | Skipped while the repository owner is `andrew-shpak` | None now; all 10 if the owner becomes `umstack` (see [Repository owner](#repository-owner)) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
 | **JSR** (`https://jsr.io`) | Not supported | None | Does not fit this distribution (see [JSR assessment](#jsr-assessment)) |
 
 ## Workflows
@@ -19,10 +19,11 @@ published through GitHub Actions.
   `rehearse-publish` job (`pnpm rehearse:publish`) on pull requests and pushes to `main`.
 - **Tagged Releases (`.github/workflows/publish.yml`):** Triggered by `v*` tags (stable
   `vMAJOR.MINOR.PATCH` -> `latest`, prerelease `vMAJOR.MINOR.PATCH-rc.1` -> `next`) or
-  manual `workflow_dispatch` (defaults to `dry_run: true`).
+  manual `workflow_dispatch` (defaults to `dry_run: true`). On npm these versions are only
+  **staged**: users cannot install them until a maintainer [approves them](#approve-a-release).
 - **Nightly Builds (`.github/workflows/nightly.yml`):** Triggered daily at `02:17 UTC` or
-  manual `workflow_dispatch` (optional `dry_run: true`) on the default branch. See
-  [Nightly builds](nightly-builds.md).
+  manual `workflow_dispatch` (optional `dry_run: true`) on the default branch. Nightlies go
+  live without approval. See [Nightly builds](nightly-builds.md).
 
 Both publishing workflows separate untrusted build/test execution from registry
 publication into three jobs:
@@ -33,8 +34,9 @@ publication into three jobs:
    (14-day retention).
 2. `publish-npm` (`permissions: contents: read, id-token: write`, pnpm store cache
    disabled): downloads the verified tarballs and runs `scripts/publish-tarballs.mjs`
-   against `https://registry.npmjs.org` with `--provenance` and `--access public`. No
-   static `NPM_TOKEN` secret or `.npmrc` token placeholder is used.
+   against `https://registry.npmjs.org` with `--provenance` and `--access public`. Tagged
+   releases add `--stage`, which uploads with `pnpm stage publish`. No static `NPM_TOKEN`
+   secret or `.npmrc` token placeholder is used.
 3. `publish-github-packages` (`permissions: contents: read, packages: write`, pnpm store
    cache disabled): downloads the same verified tarballs and publishes all `@umstack/*`
    packages matching `github.repository_owner` to `https://npm.pkg.github.com` using
@@ -42,75 +44,154 @@ publication into three jobs:
 
 ### Safe re-run after a partial publish
 
-`scripts/publish-tarballs.mjs` publishes packages in topological dependency order
-(`@umstack/core` first). Before uploading each tarball, it checks whether that exact
-`<name>@<version>` already exists on the target registry (and also treats registry
-already-published conflict responses as skipped). If a registry outage interrupts a
-release mid-way, click **Re-run failed jobs** in GitHub Actions: the job downloads the
-same verified tarball artifact, skips already-published packages, and finishes the rest.
+`scripts/publish-tarballs.mjs` uploads packages in dependency order (`@umstack/core` first).
+If a run stops midway, click **Re-run failed jobs** in GitHub Actions: the job downloads the
+same verified tarballs and finishes the rest. For each package it finds one of these states:
+
+| State on npm | What a re-run does |
+| --- | --- |
+| Live | Skips it. |
+| Staged, waiting for approval | Leaves it alone and lists it as waiting. |
+| Uploaded directly (nightly), still being scanned by npm | Leaves it alone and lists it as not public yet. |
+| Rejected, or never uploaded | Uploads it. So do not re-run a release you rejected on purpose. |
+| The package was never created on npm | Stops before uploading anything. See [First release](#first-release). |
+
+CI cannot look at the staging list: npm allows its short-lived token only to upload. The script
+therefore recognizes a staged version by npm's refusal, `Cannot publish over previously staged
+version`. The job summary shows each tarball's SHA-1 so the approver can confirm that the staged
+copy is the one this run verified. The summary is written even when the job fails, because it
+is where the stage ids are listed.
+
+## Approve a release
+
+Do this after every tagged release. Until then `npm install` keeps giving users the previous
+version.
+
+1. Open the finished **Publish packages** run on GitHub and read the summary of the **Stage on
+   npm** job. All ten packages must be listed as staged.
+2. Run `npm login` once on your computer, then `pnpm stage list`. Compare the versions, the tag
+   (`latest` or `next`) and each `shasum` with the summary. To look inside a package, run
+   `pnpm stage download <stage-id>`.
+3. In an up-to-date checkout of this repository, paste the `pnpm stage approve …` command from
+   the summary and enter your 2FA code. pnpm approves `@umstack/core` first and skips a package
+   if the core version it needs could not be approved.
+4. Check that all ten are live:
+
+   ```sh
+   for name in core web remix react vue svelte solid angular cli mcp; do
+     npm view "@umstack/$name@0.1.0" name version
+   done
+   ```
+
+If you sign in with a security key and have no code to type, use the **Staged Packages** tab in
+your npmjs.com account settings. Approve `@umstack/core` there first, wait until it is live, then
+approve the other nine. npm is rolling out **Add to batch**, which approves them with one 2FA
+check.
+
+**Only some packages were approved.** Approve the rest; nothing needs to be rebuilt. The seven
+adapters need the exact same version of `@umstack/core`, so an adapter approved before core
+cannot be installed. With core approved first, the remaining packages simply stay on their
+previous version.
+
+**You do not want the release.** Reject every waiting package with `pnpm stage reject <stage-id>`.
+If some are already live, reject the rest and release a fixed version: a live version cannot be
+replaced. Do not leave old releases waiting, because approving one later moves its tag back to
+the older version.
 
 ## Owner setup steps (required before first real release)
 
-This repository currently has no configured Git remote, so no repository URL has been
-guessed in package manifests. Complete these steps before pushing your first `v*` tag or
-running a non-dry-run nightly:
+The repository is public at <https://github.com/andrew-shpak/umstack>, and all ten manifests point
+to it. npm compares `repository.url` with the repository that runs the workflow, including letter
+case. `scripts/check-release.mjs` stops a real release when a manifest has no repository links, so
+add them to every new public package.
 
-1. **Create the GitHub repository and remote.**
-   - To publish all 10 `@umstack/*` packages to GitHub Packages automatically, host the
-     repository under the `umstack` GitHub organization so `github.repository_owner`
-     matches the `@umstack` scope.
-   - If the repository lives under a different owner, `publish-github-packages` logs the
-     scope mismatch in the job summary and skips cleanly without failing the npm release.
+Until this setup is done, the nightly workflow fails in its **Publish nightly to npm** job. To
+avoid a daily failure, open **Actions** -> **Nightly builds** -> **…** -> **Disable workflow**, and
+enable it again in step 7 below.
 
-2. **Add `repository`, `homepage`, and `bugs` to every `packages/*/package.json`.**
-   - npm provenance verification and GitHub Packages repository linking require an exact,
-     case-sensitive match between `repository.url` and the GitHub repository URL.
-   - `scripts/check-release.mjs` fails closed on real releases (and warns on `--dry-run`)
-     until all 10 public manifests include valid non-placeholder values:
+### First release
 
-   ```json
-   "repository": {
-     "type": "git",
-     "url": "git+https://github.com/<owner>/<repo>.git",
-     "directory": "packages/<dir>"
-   },
-   "homepage": "https://github.com/<owner>/<repo>#readme",
-   "bugs": {
-     "url": "https://github.com/<owner>/<repo>/issues"
-   }
+npm can stage the first version of a new package, but trusted publishing works only for packages
+that already exist. So each package is created once from your computer, and the real first version
+then comes from GitHub like every other release.
+
+Do steps 4 to 7 within two days: a trusted publisher expires if it has not completed a publish
+48 hours after you add it. If one expires, delete it and add it again.
+
+1. **Prepare the accounts.**
+   - On npmjs.com, turn on 2FA for your account and check that you own the `umstack`
+     organization (or create it at <https://www.npmjs.com/org/create>).
+   - On GitHub, open **Settings** -> **Environments** -> **New environment** and create
+     `npm-nightly`. Under **Deployment branches**, choose **Selected branches and tags** and add a
+     rule for the branch `main`.
+2. **Do a dry run.** Push `main`, then run **Actions** -> **Publish packages** -> **Run workflow**
+   with `dry_run` on. All three jobs must pass.
+3. **Create the ten packages.** You need npm 11.15 or newer (`npm --version`). This stages an empty
+   version of each package. npm publishes a public placeholder, `0.0.0-stage`, for each name.
+
+   ```sh
+   npm login
+   packages=(core web remix react vue svelte solid angular cli mcp)
+   work=$(mktemp -d) && cd "$work"
+   for name in "${packages[@]}"; do
+     mkdir "$name"
+     printf '{"name":"@umstack/%s","version":"0.0.0-setup.0","license":"MIT"}\n' "$name" > "$name/package.json"
+     (cd "$name" && npm stage publish --access public --tag setup)
+   done
    ```
 
-   Replace `<owner>/<repo>` with the real GitHub repository path and `<dir>` with each
-   package folder (`core`, `web`, `remix`, `react`, `vue`, `svelte`, `solid`, `angular`,
-   `cli`, `mcp`).
+4. **Trust the two workflows.** Run this in the same terminal. When npm asks for 2FA, choose to
+   skip further checks for five minutes.
 
-3. **Bootstrap each package once on npmjs.com and configure Trusted Publishing.**
-   - Ensure the `@umstack` npm organization/scope exists and you have publish rights.
-   - npm Trusted Publishers are configured per package on npmjs.com after the package
-     exists on the registry. Perform the initial bootstrap publish once (for example,
-     using a short-lived granular access token), or use npm org-level trusted publisher
-     controls if enabled for your organization.
-   - For each of the 10 packages on npmjs.com (`Settings` -> `Trusted Publishers`), add
-     **GitHub Actions** entries matching your exact GitHub owner, repository name, and
-     workflow filenames:
-     - `publish.yml`
-     - `nightly.yml`
-   - npm provenance needs a public repository. `publish.yml` and `nightly.yml` always pass
-     `--provenance`, so remove that flag if the repository stays private.
-   - Once Trusted Publishing is configured, do not store a long-lived `NPM_TOKEN` secret
-     for these workflows.
+   ```sh
+   for name in "${packages[@]}"; do
+     npm trust github "@umstack/$name" --repo andrew-shpak/umstack --file publish.yml --allow-stage-publish --yes
+     sleep 2
+     npm trust github "@umstack/$name" --repo andrew-shpak/umstack --file nightly.yml --env npm-nightly --allow-publish --yes
+     sleep 2
+   done
+   ```
 
-4. **Verify via manual dry run before tagging.**
-   - Run **Publish packages** (`publish.yml`) via **Run workflow** with `dry_run: true`.
-   - Confirm `prepare-and-verify`, `publish-npm` (dry-run), and
-     `publish-github-packages` (dry-run) all succeed and review the step summaries.
+   Never give `publish.yml` permission to publish directly: that would remove the approval step.
+   If npm refuses the second entry, add it on npmjs.com under the package's **Settings** ->
+   **Trusted publishing**. The website supports up to ten per package.
+5. **Release.** Push the tag `v0.1.0`. Start with a stable version, not a release candidate:
+   until one is approved, a plain `npm install @umstack/core` may get the empty placeholder.
+6. **Approve it** as described in [Approve a release](#approve-a-release). Then reject the ten
+   `0.0.0-setup.0` versions from step 3; `pnpm stage list` shows their ids. Never approve them.
+7. **Start nightlies.** Enable **Nightly builds** if you disabled it, and run it once by hand. This
+   confirms its trusted publisher before the two days are over.
+8. **Close the token route.** For each package open **Settings** -> **Publishing access** on
+   npmjs.com and select **Require two-factor authentication and disallow tokens**. Do not store an
+   `NPM_TOKEN` secret in GitHub.
 
-5. **Cut a release.**
-   - Align `"version"` across all 10 `packages/*/package.json` manifests (for example
-     `0.1.0` or `0.1.0-rc.1`), commit, and push the matching tag (`v0.1.0` or
-     `v0.1.0-rc.1`).
+A new public package added later needs steps 3, 4, 6, 7 and 8 for that package before the next tag
+or nightly. Otherwise the publish job stops and names it.
+
+### Later releases
+
+Align `"version"` across all public `packages/*/package.json` manifests (for example `0.2.0` or
+`0.2.0-rc.1`), commit, push the matching tag (`v0.2.0` or `v0.2.0-rc.1`), then
+[approve the release](#approve-a-release).
+
+### Repository owner
+
+The GitHub owner is the personal account `andrew-shpak`, not `umstack`:
+
+- **npm** does not mind. The npm organization and the GitHub owner may have different names; the
+  trusted publishers must name `andrew-shpak/umstack`.
+- **GitHub Packages** requires the package scope to equal the GitHub owner. `@umstack/*` packages
+  therefore cannot be published there from this repository, and `publish-github-packages` says so
+  in its summary and finishes without an error.
+
+Moving the repository to a GitHub organization named `umstack` would turn GitHub Packages on. Before
+that, change the links in every manifest and add all the trusted publishers again, because npm does
+not let you edit them. Also decide what to do about approval: GitHub Packages has no staging, so a
+tagged release would be installable there before you approve it on npm.
 
 ## Installing from GitHub Packages
+
+Not available while the repository belongs to `andrew-shpak` (see [Repository owner](#repository-owner)).
 
 Consumers installing `@umstack/*` from GitHub Packages configure the scope registry in
 their project `.npmrc` (GitHub Packages requires authentication even for public packages):
@@ -137,8 +218,11 @@ was just run. The script:
   never queried on any public registry).
 - Uses an isolated temporary `HOME` and `.npmrc` (`--npmrc-auth-file` /
   `npm_config_userconfig`), never reading or modifying `~/.npmrc`.
-- Publishes all 10 tarballs via `scripts/publish-tarballs.mjs` and re-runs to verify
-  idempotent partial-publish skipping.
+- Rehearses a tagged release on its own Verdaccio registry: stages all 10 tarballs, confirms none
+  can be installed, approves only `@umstack/core`, re-runs the job, then approves the rest and
+  compares the live files with the tarballs.
+- Publishes all 10 tarballs directly, as a nightly does, and re-runs to verify idempotent
+  partial-publish skipping.
 - Installs all 10 packages from Verdaccio into a fresh temp consumer and verifies:
   - zero `workspace:` ranges survive in published or installed manifests,
   - `LICENSE` and `README.md` are present at every package root,
@@ -151,6 +235,10 @@ was just run. The script:
   - the `library` CLI binary (`list` and `add counter`), `npx @umstack/cli list`, and
     the `umstack-mcp` stdio JSON-RPC `initialize` handshake all succeed.
 - Shuts down Verdaccio and deletes all temp directories on exit or signal.
+
+Verdaccio does not copy npm's trusted publishing, 2FA, `0.0.0-stage` placeholder, or exact error
+texts. `scripts/tests/staged-publishing.test.mjs` covers the token exchange and npm's wording with a
+fake registry.
 
 ## JSR assessment
 
@@ -172,3 +260,13 @@ this workspace:
 - **Lockstep coherence:** Publishing only JS utility helpers from `@umstack/core` to JSR
   without its CSS subpaths or any of the seven framework adapters would split the
   lockstep distribution across incompatible registries.
+
+## Sources
+
+npm: [staged publishing](https://docs.npmjs.com/staged-publishing/),
+[trusted publishing](https://docs.npmjs.com/trusted-publishers/),
+[`npm stage`](https://docs.npmjs.com/cli/v12/commands/npm-stage/) and
+[`npm trust`](https://docs.npmjs.com/cli/v12/commands/npm-trust/). pnpm:
+[`pnpm stage`](https://pnpm.io/cli/stage). GitHub:
+[environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
+and [the npm registry in GitHub Packages](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry).

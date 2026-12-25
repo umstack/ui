@@ -89,7 +89,7 @@ jobs:
           retention-days: 14
 
   publish-npm:
-    name: Publish to npm (OIDC trusted publishing)
+    name: Stage on npm (OIDC trusted publishing)
     needs: prepare-and-verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -112,7 +112,8 @@ jobs:
           name: umstack-release-${{ needs.prepare-and-verify.outputs.version }}
           path: ${{ runner.temp }}/release-packages
 
-      - name: Publish verified packages to npm
+      # Users can install these versions only after a maintainer approves them on npm.
+      - name: Stage verified packages on npm for approval
         env:
           NPM_DIST_TAG: ${{ needs.prepare-and-verify.outputs.dist-tag }}
           DRY_RUN: ${{ needs.prepare-and-verify.outputs.dry-run }}
@@ -123,6 +124,7 @@ jobs:
             --tag "$NPM_DIST_TAG"
             --access public
             --provenance
+            --stage
           )
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
