@@ -1,45 +1,33 @@
-# Connect Figma components with umstack code
+# Connect Figma components with the code
 
-This folder prepares [Figma Code Connect](https://help.figma.com/hc/en-us/articles/23920389749655-Code-Connect) so designers inspecting a Figma component in Dev Mode see the exact `@umstack/react` import, props, and JSX snippet.
+[Code Connect](https://developers.figma.com/docs/code-connect/) shows the `@umstack/react` code of a component when a developer selects it in Figma. The files here are ready, but nothing is connected yet: that needs a component library in Figma and access to it.
 
-## What is already prepared and tested
+## Steps for the owner
 
-- [figma.config.json](figma.config.json): Code Connect configuration for the React parser and `@umstack/react` import path mapping.
-- [code-connect.manifest.json](code-connect.manifest.json): generated from `packages/react/src/index.ts` and `packages/web/src/register.ts`, covering every exported umstack component (so new components are included automatically on regeneration) with variant/color/size/state prop bindings for core components.
-- [component-urls.json](component-urls.json): the single file where you paste your Figma file key and component node URLs.
-- `pnpm figma:connect`: regenerates the config and manifest from source; `--check` verifies they match source and validates every URL; `--emit` writes `.figma.tsx` files for every linked component (`--emit-all` previews all components with placeholder URLs).
-
-## What requires your Figma account
-
-Publishing Code Connect snippets to Figma cannot run without your Figma account and published Figma component library. Complete these steps once your Figma library is ready:
-
-1. **Check your Figma plan and access.** Figma Code Connect publishing requires a Figma **Organization** or **Enterprise** plan with Dev Mode enabled, plus a Personal Access Token with **Code Connect: Write** scope.
-2. **Import the design tokens** (if you have not already): follow [README.md](README.md) to import `light.tokens.json` and `dark.tokens.json`.
-3. **Copy each component's Figma node URL.** In Figma, right-click a published component (or component set) -> **Copy/Paste as** -> **Copy link to selection**. Paste the URL (for example `https://www.figma.com/design/<fileKey>/umstack?node-id=12-34`) into `docs/figma/component-urls.json` under `"components"` and set `"fileKey"`.
-4. **Generate the `.figma.tsx` files** from your URLs:
+1. **Check the access.** Figma allows Code Connect on the Organization and Enterprise plans, with a full Design or Dev Mode seat.
+2. **Have the components in Figma.** Create or import a library with components such as Button and Input, and publish it. The colors can come from [the token files](README.md).
+3. **Paste the links.** Select a component in Figma and choose **Copy link to selection**. Put the link after the name of the component in [component-urls.json](component-urls.json). It must hold `node-id`. Leave `null` where there is no component, and add other names from `@umstack/react` as you need them.
+4. **Create the files.**
 
    ```sh
-   pnpm figma:connect --emit
+   pnpm figma:connect
    ```
 
-5. **Dry-run locally with the Figma CLI** (without publishing):
+   This writes one file for each link into `docs/figma/code-connect/`. A file that exists is kept.
+5. **Compare the names.** Open each file. Names such as `Variant`, `Size` and `Label` are a proposal. They must be the same as the property names of your component in Figma, so change the file where they differ.
+6. **Create a token** in the Figma settings with the scope for writing Code Connect. Keep it out of the repository.
+7. **Try, then publish.** Run these in the root of the repository:
 
    ```sh
-   npx @figma/code-connect connect parse --config docs/figma/figma.config.json
+   export FIGMA_ACCESS_TOKEN=...
+   npx @figma/code-connect@2 connect publish --config docs/figma/figma.config.json --dry-run
+   npx @figma/code-connect@2 connect publish --config docs/figma/figma.config.json
    ```
 
-6. **Authenticate and publish** using an environment variable (never commit the token):
+8. Commit `component-urls.json` and the new files.
 
-   ```sh
-   export FIGMA_ACCESS_TOKEN="<your-figma-token>"
-   npx @figma/code-connect connect publish --config docs/figma/figma.config.json
-   ```
+## For contributors
 
-## Verification without a Figma account
-
-```sh
-pnpm figma:connect --check
-node --test scripts/tests/figma-code-connect.test.mjs
-```
-
-The test suite verifies 100% component coverage from `packages/react/src/index.ts`, URL validation, manifest freshness, and parses every generated `.figma.tsx` file with `@babel/parser` to ensure valid TypeScript/JSX syntax.
+- `scripts/figma-code-connect.mjs` holds the proposed properties for the most used components. Other components get an example without properties.
+- The files are Code Connect templates (`.figma.ts`). Version 2 of the Figma command line tool does not read the older `.figma.tsx` files.
+- `node --test scripts/tests/figma-code-connect.test.mjs` checks the links and compiles every example against `@umstack/react`. It does not contact Figma.

@@ -90,6 +90,6 @@ limited to what [Figma's import page](https://help.figma.com/hc/en-us/articles/1
 lists. Renaming a CSS property also renames the Figma variable, which breaks the match on the next
 update.
 
-## Connect Figma components with code
+## Connect components with the code
 
-To show `@umstack/react` JSX examples directly inside Figma Dev Mode, see [code-connect.md](code-connect.md) and run `pnpm figma:connect --check`.
+To show `@umstack/react` code for a selected component, follow [code-connect.md](code-connect.md).

@@ -1,18 +1,7 @@
 {
   "codeConnect": {
-    "include": [
-      "docs/figma/code-connect/**/*.figma.tsx"
-    ],
-    "exclude": [
-      "**/node_modules/**",
-      "**/dist/**"
-    ],
-    "parser": "react",
-    "importPaths": {
-      "packages/react/src/*": "@umstack/react"
-    },
-    "documentUrlSubstitutions": {
-      "<FIGMA_FILE_KEY>": "<FIGMA_FILE_KEY>"
-    }
+    "include": ["docs/figma/code-connect/*.figma.ts"],
+    "label": "React",
+    "language": "jsx"
   }
 }
