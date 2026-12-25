@@ -12,6 +12,7 @@
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
+    "check:html-parity": "node scripts/check-html-parity.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",
     "check:unused": "knip --no-progress",
     "dev": "pnpm --filter playground dev",
@@ -27,6 +28,7 @@
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:mutate": "node scripts/mutate-core.mjs",
+    "test:react-compiler": "pnpm --filter @umstack/react test:compiler",
     "test:e2e": "playwright test",
     "test:visual": "node scripts/visual-tests.mjs"
   },

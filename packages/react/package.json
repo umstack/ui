@@ -362,7 +362,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:compiler": "vitest run --config vitest.compiler.config.ts"
   },
   "dependencies": {
     "@umstack/core": "workspace:*"
@@ -372,15 +373,17 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@^7.1.2",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vite": "^8.4.5",
     "vite-plugin-dts": "^5.1.2",
-    "vitest": "^5.1.2",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "jsdom": "^31.3.0"
+    "vitest": "^5.1.2"
   }
 }

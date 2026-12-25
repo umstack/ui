@@ -28,6 +28,9 @@
       // Input and expected output of the migrations, compared as text.
       "ignore": ["tests/fixtures/**"]
     },
+    "packages/react": {
+      "entry": ["vitest.compiler.config.ts"]
+    },
     "packages/svelte": {
       "entry": ["benchmarks/*.bench.ts", "benchmarks/vitest.config.ts"]
     },
