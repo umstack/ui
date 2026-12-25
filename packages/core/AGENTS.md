@@ -43,6 +43,8 @@ the Web Components and framework adapters.
   wiring that every adapter binds.
 - `src/product-tour.ts`: product tour and feature hint state, target lookup, placement,
   focus, and end events.
+- `src/chat-message.ts`: message view model with safe source links, and the message list
+  controller that owns scroll position, unseen count, and announcements.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

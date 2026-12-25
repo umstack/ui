@@ -262,3 +262,15 @@ export type {
   TourStep,
   TourTarget,
 } from './product-tour.js'
+
+export { ChatMessageListController, chatLatestIcon, chatMessageListLabels, chatMessageView } from './chat-message.js'
+export type {
+  ChatMessageLabels,
+  ChatMessageListLabels,
+  ChatMessageListOptions,
+  ChatMessageOptions,
+  ChatMessageSource,
+  ChatMessageSourceView,
+  ChatMessageStatus,
+  ChatMessageView,
+} from './chat-message.js'

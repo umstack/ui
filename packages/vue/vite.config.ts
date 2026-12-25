@@ -38,6 +38,7 @@ export default defineConfig({
         chart: resolve(import.meta.dirname, 'src/chart.ts'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.ts'),
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
+        'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

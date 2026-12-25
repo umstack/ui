@@ -25,6 +25,7 @@ import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-pr
 import { calendarHeatmapPreview, heatmapPreview, sparklinePreview } from './small-chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
+import { chatMessagePreview } from './chat-message-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
 import {
   checkboxGroupPreview,
@@ -162,6 +163,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),
+  'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
 }
 
 let activeCleanup: (() => void) | undefined

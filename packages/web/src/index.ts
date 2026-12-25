@@ -148,6 +148,7 @@ export type {
 export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
 export type { KanbanCardRenderer } from './elements/um-kanban.js'
 export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from '@umstack/core'
+export { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 export type {
   LayoutAlign,
   LayoutJustify,
@@ -167,6 +168,12 @@ export type {
   CarouselLabels,
   CarouselOptions,
   CarouselSlideOptions,
+  ChatMessageLabels,
+  ChatMessageListLabels,
+  ChatMessageListOptions,
+  ChatMessageOptions,
+  ChatMessageSource,
+  ChatMessageStatus,
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'

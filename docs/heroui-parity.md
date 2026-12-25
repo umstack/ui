@@ -86,6 +86,7 @@ Names present only in Umstack relative to that local reference:
 - `carousel` (exported by all seven adapters; [contract](components/carousel.md))
 - `product-tour`, `feature-hint` (exported by all seven adapters; [contract](components/product-tour.md))
 - `kanban` (exported by all seven adapters; [contract](components/kanban.md))
+- `chat-message` (exported by all seven adapters, not part of HeroUI; [contract](components/chat-message.md))
 - `progress-circle`
 - `signature-pad`
 - `textarea`

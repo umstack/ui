@@ -1,11 +1,13 @@
 /** @jsxImportSource @solidjs/web */
-import { createSignal, For, Match, Show, Switch } from 'solid-js'
+import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
 import { Carousel, CarouselSlide } from '@umstack/solid/carousel'
+import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
+import { CopyButton } from '@umstack/solid/copy-button'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -68,6 +70,7 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
+import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -274,6 +277,53 @@ function CarouselDemo() {
         </For>
       </Carousel>
       <output>First visible course: {courses[index()]}</output>
+    </div>
+  )
+}
+
+function ChatMessageDemo() {
+  const chat = new ChatExample(next => { setState(next) })
+  const { text } = chat
+  const [state, setState] = createSignal(chat.state)
+  onCleanup(() => chat.dispose())
+
+  return (
+    <div class="chat-example">
+      <ChatMessageList label={`Solid: ${text.conversation}`} labels={text.list} hasOlder={state().hasOlder} loadingOlder={state().loadingOlder} followOwn onLoadOlder={() => chat.loadOlder()}>
+        <For each={state().messages} keyed={message => message.id}>
+          {message => (
+            <ChatMessage
+              author={message().author}
+              time={message().time}
+              side={message().side}
+              variant={message().variant}
+              status={message().status}
+              statusText={message().statusText}
+              continued={message().continued}
+              sources={message().sources}
+              labels={message().labels}
+              avatar={<span class="chat-example-avatar">{chatExampleInitials(message().author)}</span>}
+              actions={
+                <>
+                  <Show when={message().status === 'failed'}>
+                    <button type="button" class="chat-example-button" onClick={() => chat.retry(message().id)}>{text.retry}</button>
+                  </Show>
+                  <Show when={message().variant === 'plain' && !message().status}>
+                    <CopyButton text={message().text} label={text.copy} copiedLabel={text.copied} size="sm" variant="light" iconOnly />
+                  </Show>
+                </>
+              }
+            >
+              <p>{message().text}</p>
+            </ChatMessage>
+          )}
+        </For>
+      </ChatMessageList>
+      <form class="chat-example-form" onSubmit={event => { if (chat.state.busy) event.preventDefault(); else chat.send(takeChatInput(event, event.currentTarget)) }}>
+        <input name="message" required autocomplete="off" aria-label={text.input} placeholder={text.placeholder} />
+        <button type="submit" class="chat-example-button" disabled={state().busy}>{text.send}</button>
+        <button type="button" class="chat-example-button" onClick={() => chat.receive()}>{text.receive}</button>
+      </form>
     </div>
   )
 }
@@ -957,6 +1007,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
+      <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
     </Switch>
   )
 }

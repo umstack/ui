@@ -482,6 +482,12 @@
         "css/dropdown",
         "css/kanban"
       ]
+    },
+    "chat-message": {
+      "size": 4845,
+      "loads": [
+        "css/chat-message"
+      ]
     }
   },
   "@umstack/core": {
@@ -733,6 +739,9 @@
     },
     "css/kanban": {
       "size": 1097
+    },
+    "css/chat-message": {
+      "size": 1263
     }
   },
   "@umstack/react": {
@@ -1214,6 +1223,12 @@
       "loads": [
         "css/dropdown",
         "css/kanban"
+      ]
+    },
+    "chat-message": {
+      "size": 3908,
+      "loads": [
+        "css/chat-message"
       ]
     }
   },
@@ -1700,6 +1715,12 @@
         "css/dropdown",
         "css/kanban"
       ]
+    },
+    "chat-message": {
+      "size": 3703,
+      "loads": [
+        "css/chat-message"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2179,6 +2200,12 @@
         "css/dropdown",
         "css/kanban"
       ]
+    },
+    "chat-message": {
+      "size": 4348,
+      "loads": [
+        "css/chat-message"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2656,6 +2683,12 @@
       "loads": [
         "css/dropdown",
         "css/kanban"
+      ]
+    },
+    "chat-message": {
+      "size": 4522,
+      "loads": [
+        "css/chat-message"
       ]
     }
   },
@@ -3138,6 +3171,12 @@
       "loads": [
         "css/dropdown",
         "css/kanban"
+      ]
+    },
+    "chat-message": {
+      "size": 4188,
+      "loads": [
+        "css/chat-message"
       ]
     }
   },
@@ -3628,6 +3667,12 @@
       "loads": [
         "css/dropdown",
         "css/kanban"
+      ]
+    },
+    "chat-message": {
+      "size": 4498,
+      "loads": [
+        "css/chat-message"
       ]
     }
   }

@@ -36,6 +36,7 @@
     useMediaQuery,
     useReducedMotion,
   } from '@umstack/svelte/hooks'
+  import SvelteChatMessageExample from './SvelteChatMessageExample.svelte'
   import {
     accentSwatches,
     calendarRange,
@@ -309,6 +310,8 @@
     {/if}
     <output aria-live="polite">{result || 'Banner visible'}</output>
   </div>
+{:else if kind === 'chat-message'}
+  <SvelteChatMessageExample />
 {:else if kind === 'carousel'}
   <div style="display:grid;gap:0.75rem;inline-size:100%">
     <Carousel label="Svelte courses" slidesPerView={2} index={slideIndex} onIndexChange={(next) => { slideIndex = next }}>

@@ -29,6 +29,7 @@ export default defineConfig({
         chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.tsx'),
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
+        'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),

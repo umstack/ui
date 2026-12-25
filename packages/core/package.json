@@ -118,7 +118,8 @@
     "./css/carousel": "./dist/carousel.css",
     "./css/chart": "./dist/chart.css",
     "./css/product-tour": "./dist/product-tour.css",
-    "./css/kanban": "./dist/kanban.css"
+    "./css/kanban": "./dist/kanban.css",
+    "./css/chat-message": "./dist/chat-message.css"
   },
   "sideEffects": [
     "*.css"

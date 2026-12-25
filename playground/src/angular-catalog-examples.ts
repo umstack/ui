@@ -14,6 +14,7 @@ import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
 import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
+import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -22,6 +23,7 @@ import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmPhoneField } from '@umstack/angular/phone-field'
 import { UmMoneyField } from '@umstack/angular/money-field'
+import { UmCopyButton } from '@umstack/angular/copy-button'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -78,6 +80,7 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
 import { moneyExample } from './money-example'
+import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -325,6 +328,53 @@ Component({
     </div>
   `,
 })(CarouselHost)
+
+class ChatMessageHost {
+  readonly chat = new ChatExample(next => this.state.set(next))
+  readonly state = signal(this.chat.state)
+  readonly text = this.chat.text
+  readonly label = `Angular: ${this.text.conversation}`
+  readonly initials = chatExampleInitials
+  submit(event: Event) {
+    if (this.state().busy) event.preventDefault()
+    else this.chat.send(takeChatInput(event))
+  }
+  ngOnDestroy() { this.chat.dispose() }
+}
+Component({
+  standalone: true,
+  imports: [UmChatMessage, UmChatMessageList, UmCopyButton],
+  template: `
+    <div class="chat-example">
+      <um-chat-message-list
+        [label]="label" [labels]="text.list" [hasOlder]="state().hasOlder" [loadingOlder]="state().loadingOlder"
+        [followOwn]="true" (loadOlder)="chat.loadOlder()"
+      >
+        @for (message of state().messages; track message.id) {
+          <um-chat-message
+            [author]="message.author" [time]="message.time" [side]="message.side" [variant]="message.variant"
+            [status]="message.status" [statusText]="message.statusText" [continued]="message.continued"
+            [sources]="message.sources" [labels]="message.labels"
+          >
+            <span avatar class="chat-example-avatar">{{ initials(message.author) }}</span>
+            <p>{{ message.text }}</p>
+            @if (message.status === 'failed') {
+              <button actions type="button" class="chat-example-button" (click)="chat.retry(message.id)">{{ text.retry }}</button>
+            }
+            @if (message.variant === 'plain' && !message.status) {
+              <um-copy-button actions [text]="message.text" [label]="text.copy" [copiedLabel]="text.copied" size="sm" variant="light" [iconOnly]="true" />
+            }
+          </um-chat-message>
+        }
+      </um-chat-message-list>
+      <form class="chat-example-form" (submit)="submit($event)">
+        <input name="message" required autocomplete="off" [attr.aria-label]="text.input" [placeholder]="text.placeholder" />
+        <button type="submit" class="chat-example-button" [disabled]="state().busy">{{ text.send }}</button>
+        <button type="button" class="chat-example-button" (click)="chat.receive()">{{ text.receive }}</button>
+      </form>
+    </div>
+  `,
+})(ChatMessageHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1104,6 +1154,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   sparkline: UmSparkline,
   heatmap: UmHeatmap,
   'calendar-heatmap': UmCalendarHeatmap,
+  'chat-message': ChatMessageHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

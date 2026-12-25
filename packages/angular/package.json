@@ -331,6 +331,10 @@
       "types": "./dist/kanban.component.d.ts",
       "import": "./dist/kanban.js"
     },
+    "./chat-message": {
+      "types": "./dist/chat-message.component.d.ts",
+      "import": "./dist/chat-message.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
