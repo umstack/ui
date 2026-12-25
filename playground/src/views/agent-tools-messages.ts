@@ -1,0 +1,102 @@
+import { getLocale } from '../i18n'
+
+const en = {
+  title: 'Agent tools',
+  eyebrow: 'UMSTACK / AI & MCP TOOLS',
+  back: 'Back to catalog',
+  openManifest: 'Open props manifest',
+  intro: 'Interactive workbench for the read-only @umstack/mcp tools, framework consumer skills, and the 10-screen evaluation harness. Every check runs locally against the machine-readable props manifest.',
+  finderTitle: 'Find a component by need (find_component)',
+  finderLead: 'Describe what the user needs in English or Ukrainian. Ranking combines scale-aware intent rules with props extracted from all seven adapters.',
+  finderInputLabel: 'Describe your UI need',
+  finderInputPlaceholder: 'e.g. choose many from 500, confirm destructive delete, phone number…',
+  finderFrameworkLabel: 'Framework',
+  finderAllFrameworks: 'All frameworks',
+  finderPresetsLabel: 'Try an example need:',
+  finderResultsCount: '{count} matching components',
+  finderEmpty: 'No components matched this need. Try describing the interaction or data type.',
+  finderScore: 'Score {score}',
+  finderOpenComponent: 'Open {name}',
+  finderKeyProps: 'Key props',
+  checkerTitle: 'Check code against component rules (check_code)',
+  checkerLead: 'Validate component props, union values, Remix setup/render placement, accessibility names, controlled dialogs, form submit buttons, and framework boundaries.',
+  checkerFrameworkLabel: 'Target framework',
+  checkerCodeLabel: 'Component code snippet',
+  checkerLoadBad: 'Load broken example',
+  checkerLoadGood: 'Load valid example',
+  checkerPassed: 'All checks passed ({components} component(s) detected, 0 errors, {warnings} warning(s)).',
+  checkerFailed: 'Found {errors} error(s) and {warnings} warning(s) across {components} component(s).',
+  checkerDetected: 'Detected components',
+  checkerNoComponents: 'None detected yet',
+  checkerNoIssues: 'No rule violations detected for this snippet.',
+  checkerSuggestion: 'Fix:',
+  skillsTitle: 'Consumer skills (skills/umstack-*)',
+  skillsLead: 'Each framework now ships its own companion skill alongside the general umstack-components skill inside @umstack/mcp/dist/skills/.',
+  skillsInstallTitle: 'Copy skills into a consuming project',
+  evalTitle: '10-screen agent evaluation set (evals/agent-screens)',
+  evalLead: 'Ten realistic UI screen prompts across all seven frameworks with a 100-point deterministic local scorer. No paid API or external model is called automatically — run your own agent and score its output folder locally.',
+  evalHowToTitle: 'How to run the benchmark locally',
+  evalColTask: 'Task',
+  evalColFramework: 'Default framework',
+  evalColComponents: 'Required components',
+  evalColRules: 'Focus rules',
+  copy: 'Copy',
+  copied: 'Copied',
+} as const
+
+type Key = keyof typeof en
+
+const uk: Record<Key, string> = {
+  title: 'Інструменти для агентів',
+  eyebrow: 'UMSTACK / ІНСТРУМЕНТИ ШІ ТА MCP',
+  back: 'Повернутися до каталогу',
+  openManifest: 'Відкрити список властивостей',
+  intro: 'Інтерактивний майданчик для інструментів @umstack/mcp, навичок фреймворків та набору з 10 екранів оцінки. Усі перевірки працюють локально на основі машиночитного списку властивостей.',
+  finderTitle: 'Пошук компонента за потребою (find_component)',
+  finderLead: 'Опишіть задачу користувача українською або англійською. Рейтинг поєднує правила масштабу з властивостями, витягнутими з усіх семи адаптерів.',
+  finderInputLabel: 'Опишіть потребу інтерфейсу',
+  finderInputPlaceholder: 'напр. обрати кілька зі списку на 500, підтвердити видалення, номер телефону…',
+  finderFrameworkLabel: 'Фреймворк',
+  finderAllFrameworks: 'Усі фреймворки',
+  finderPresetsLabel: 'Приклади запитів:',
+  finderResultsCount: 'Знайдено компонентів: {count}',
+  finderEmpty: 'За цією потребою нічого не знайдено. Спробуйте описати взаємодію або тип даних.',
+  finderScore: 'Бал {score}',
+  finderOpenComponent: 'Відкрити {name}',
+  finderKeyProps: 'Основні властивості',
+  checkerTitle: 'Перевірка коду за правилами компонентів (check_code)',
+  checkerLead: 'Перевіряє властивості, допустимі значення, поділ setup/render у Remix, доступні назви, керовані діалоги, кнопки відправлення форм і межі фреймворків.',
+  checkerFrameworkLabel: 'Цільовий фреймворк',
+  checkerCodeLabel: 'Фрагмент коду компонента',
+  checkerLoadBad: 'Завантажити приклад із помилками',
+  checkerLoadGood: 'Завантажити коректний приклад',
+  checkerPassed: 'Усі перевірки пройдено (виявлено компонентів: {components}, помилок: 0, попереджень: {warnings}).',
+  checkerFailed: 'Знайдено помилок: {errors}, попереджень: {warnings} (компонентів: {components}).',
+  checkerDetected: 'Виявлені компоненти',
+  checkerNoComponents: 'Поки не виявлено',
+  checkerNoIssues: 'Порушень правил для цього фрагмента не знайдено.',
+  checkerSuggestion: 'Виправлення:',
+  skillsTitle: 'Навички для споживачів (skills/umstack-*)',
+  skillsLead: 'Кожен фреймворк тепер має власну навичку на додачу до загальної umstack-components усередині @umstack/mcp/dist/skills/.',
+  skillsInstallTitle: 'Копіювання навичок у проєкт-споживач',
+  evalTitle: 'Набір оцінки з 10 екранів (evals/agent-screens)',
+  evalLead: 'Десять реалістичних завдань для всіх семи фреймворків і локальний скрипт оцінки за 100-бальною шкалою. Жоден платний API чи інший агент не викликається автоматично.',
+  evalHowToTitle: 'Як запустити оцінку локально',
+  evalColTask: 'Завдання',
+  evalColFramework: 'Фреймворк',
+  evalColComponents: 'Обов’язкові компоненти',
+  evalColRules: 'Ключові правила',
+  copy: 'Копіювати',
+  copied: 'Скопійовано',
+}
+
+export function agentToolsLabel(): string {
+  return getLocale() === 'uk' ? uk.title : en.title
+}
+
+export function agentToolsText(key: Key, params: Record<string, string | number> = {}): string {
+  const raw = (getLocale() === 'uk' ? uk : en)[key]
+  return raw.replace(/\{(\w+)\}/g, (token, name: string) =>
+    params[name] === undefined ? token : String(params[name]),
+  )
+}

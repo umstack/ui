@@ -1,0 +1,335 @@
+.agent-tools {
+  max-inline-size: 980px;
+  min-inline-size: 0;
+  color: var(--text-1);
+}
+
+.agent-tools__top-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.agent-tools h1 {
+  margin-block: 10px 12px;
+  font: 700 clamp(1.8rem, 4vw, 2.4rem) / 1.2 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.agent-tools h2 {
+  margin-block-end: 8px;
+  font: 600 1.25rem / 1.35 var(--font-display);
+}
+
+.agent-tools h3 {
+  margin-block: 20px 8px;
+  font-size: 0.95rem;
+}
+
+.agent-tools__intro,
+.agent-tools__lead {
+  color: var(--text-2);
+  margin-block-end: 16px;
+  max-inline-size: 74ch;
+}
+
+.agent-tools__section {
+  margin-block-start: 36px;
+  padding-block-start: 28px;
+  border-block-start: 1px solid var(--border);
+}
+
+.agent-tools__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin-block-end: 12px;
+}
+
+.agent-tools__field {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 260px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.agent-tools__field--compact {
+  flex: 0 1 190px;
+}
+
+.agent-tools__input,
+.agent-tools__select,
+.agent-tools__textarea {
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-1);
+  font: inherit;
+}
+
+.agent-tools__textarea {
+  font: 0.84rem / 1.55 var(--font-mono);
+  resize: vertical;
+  tab-size: 2;
+}
+
+.agent-tools__presets,
+.agent-tools__btn-row,
+.agent-tools__prop-pills,
+.agent-tools__detected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.agent-tools__presets-label,
+.agent-tools__prop-label,
+.agent-tools__muted {
+  font-size: 0.82rem;
+  color: var(--text-2);
+}
+
+.agent-tools__chip-btn,
+.agent-tools__copy-btn {
+  min-block-size: 32px;
+  padding-block: 4px;
+  padding-inline: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-1);
+  font: 500 0.82rem / 1.3 inherit;
+  cursor: pointer;
+}
+
+.agent-tools__chip-btn:hover,
+.agent-tools__copy-btn:hover {
+  border-color: var(--accent);
+}
+
+.agent-tools__chip-btn:focus-visible,
+.agent-tools__copy-btn:focus-visible,
+.agent-tools__input:focus-visible,
+.agent-tools__select:focus-visible,
+.agent-tools__textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.agent-tools__status {
+  margin-block: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.agent-tools__matches,
+.agent-tools__skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 14px;
+}
+
+.agent-tools__match-card,
+.agent-tools__skill-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.agent-tools__match-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.agent-tools__match-title {
+  font-weight: 700;
+  color: var(--accent);
+  margin-inline-end: 8px;
+  text-underline-offset: 3px;
+}
+
+.agent-tools__match-desc,
+.agent-tools__skill-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+
+.agent-tools__reasons {
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: 0.84rem;
+  color: var(--text-1);
+}
+
+.agent-tools__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--bg-root);
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.agent-tools__pill,
+.agent-tools__score,
+.agent-tools__code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.agent-tools__code-pill {
+  font-family: var(--font-mono);
+  color: var(--text-1);
+}
+
+.agent-tools__banner {
+  margin-block-start: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.agent-tools__banner[data-state="ok"] {
+  border-color: var(--um-success, #17c964);
+}
+
+.agent-tools__banner[data-state="error"] {
+  border-color: var(--um-danger, #f31260);
+}
+
+.agent-tools__issues {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.agent-tools__issue {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.agent-tools__issue p {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+}
+
+.agent-tools__issue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-tools__sev {
+  padding-block: 2px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.agent-tools__sev--error {
+  background: color-mix(in srgb, var(--um-danger, #f31260) 16%, transparent);
+  color: var(--um-danger, #f31260);
+}
+
+.agent-tools__sev--warning {
+  background: color-mix(in srgb, var(--um-warning, #f5a524) 18%, transparent);
+  color: var(--um-warning, #b45309);
+}
+
+.agent-tools__loc {
+  font: 0.8rem / 1 var(--font-mono);
+  color: var(--text-2);
+}
+
+.agent-tools__suggestion {
+  color: var(--text-2);
+}
+
+.agent-tools__skill-name {
+  font: 600 0.9rem / 1.3 var(--font-mono);
+}
+
+.agent-tools__code-wrap {
+  position: relative;
+}
+
+.agent-tools__code-wrap pre {
+  margin: 10px 0;
+  padding: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.agent-tools__code-wrap code {
+  font: 0.83rem / 1.6 var(--font-mono);
+}
+
+.agent-tools__copy-btn {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+}
+
+.agent-tools__table-wrap {
+  overflow-x: auto;
+  margin-block: 14px;
+}
+
+.agent-tools__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.agent-tools__table th,
+.agent-tools__table td {
+  padding: 10px 12px;
+  border-block-end: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.agent-tools__task-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.agent-tools__task-id {
+  font: 0.78rem / 1.4 var(--font-mono);
+  color: var(--text-2);
+}

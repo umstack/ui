@@ -5,6 +5,10 @@ import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
 import { renderThemeBuilder } from './views/theme-builder'
 import { themeBuilderLabel } from './views/theme-builder-messages'
+import { renderAgentTools } from './views/agent-tools'
+import { agentToolsLabel } from './views/agent-tools-messages'
+import { renderPropsManifest } from './views/props-manifest'
+import { propsManifestLabel } from './views/props-manifest-messages'
 import { renderNotFound } from './views/not-found'
 import { createSearchPalette } from './views/search-palette'
 import { describeHotkey } from '@umstack/core'
@@ -239,6 +243,8 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       appTitle: t('app.title'),
       gettingStarted: gettingStartedLabel(),
       themeBuilder: themeBuilderLabel(),
+      agentTools: agentToolsLabel(),
+      propsManifest: propsManifestLabel(),
       notFound: t('notFound.title'),
       componentName: entry?.name,
     })
@@ -252,6 +258,14 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       announcedTitle = themeBuilderLabel()
       sidebar.setActive(null)
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
+    } else if (parsed.kind === 'agent-tools') {
+      announcedTitle = agentToolsLabel()
+      sidebar.setActive(null)
+      disposeView = renderAgentTools(mainEl)
+    } else if (parsed.kind === 'props-manifest') {
+      announcedTitle = propsManifestLabel()
+      sidebar.setActive(null)
+      disposeView = renderPropsManifest(mainEl)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
       sidebar.setActive(entry.slug, { scroll: scrollSidebar })

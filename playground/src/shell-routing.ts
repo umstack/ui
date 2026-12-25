@@ -2,6 +2,8 @@ export type ShellRoute =
   | { kind: 'home' }
   | { kind: 'getting-started' }
   | { kind: 'theme-builder'; theme?: string }
+  | { kind: 'agent-tools' }
+  | { kind: 'props-manifest' }
   | { kind: 'component'; slug: string; section?: string }
   | { kind: 'not-found'; slug: string }
 
@@ -9,6 +11,8 @@ export interface RouteTitleLabels {
   appTitle: string
   gettingStarted: string
   themeBuilder: string
+  agentTools: string
+  propsManifest: string
   notFound: string
   componentName?: string
 }
@@ -32,8 +36,15 @@ export function parseRoute(hash: string, hasComponent: (slug: string) => boolean
   const trimmed = decodeSlug(withoutHash).trim().replace(/^\/+|\/+$/g, '')
 
   if (!trimmed) return { kind: 'home' }
-  if (trimmed === 'getting-started' || trimmed.toLowerCase() === 'getting-started') {
+  const lower = trimmed.toLowerCase()
+  if (lower === 'getting-started') {
     return { kind: 'getting-started' }
+  }
+  if (lower === 'agent-tools') {
+    return { kind: 'agent-tools' }
+  }
+  if (lower === 'props-manifest') {
+    return { kind: 'props-manifest' }
   }
 
   // `#button/section-props` opens a section of the button page.
@@ -55,6 +66,10 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return `${labels.gettingStarted} — ${labels.appTitle}`
     case 'theme-builder':
       return `${labels.themeBuilder} — ${labels.appTitle}`
+    case 'agent-tools':
+      return `${labels.agentTools} — ${labels.appTitle}`
+    case 'props-manifest':
+      return `${labels.propsManifest} — ${labels.appTitle}`
     case 'component':
       return `${labels.componentName ?? route.slug} — ${labels.appTitle}`
     case 'not-found':

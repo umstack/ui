@@ -1,8 +1,10 @@
 import type { CommandItem, UmCommandPalette } from '@umstack/web'
 import { registry } from '../registry'
 import { catalogUk, categoryNamesUk } from '../catalog-uk'
-import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
+import { categoryLabel, componentCount, getLocale, t, translateDescription } from '../i18n'
 import { buildSearchIndex, searchComponents } from '../shell-search'
+import { agentToolsLabel } from './agent-tools-messages'
+import { propsManifestLabel } from './props-manifest-messages'
 
 export interface SearchPaletteOptions {
   hotkey: string
@@ -25,15 +27,45 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
 
   function renderResults() {
     const trimmed = query.trim()
+    const lower = trimmed.toLowerCase()
+    const isUk = getLocale() === 'uk'
+    const toolsSection = isUk ? 'Інструменти' : 'Tools'
+    const toolPages = [
+      {
+        value: 'agent-tools',
+        label: agentToolsLabel(),
+        description: isUk
+          ? 'Пошук за потребою, перевірка коду, навички та оцінка 10 екранів'
+          : 'Need-based finder, code rule checker, consumer skills, and 10-screen eval',
+        keywords: 'agent tools mcp find_component check_code skills eval агент перевірка пошук',
+      },
+      {
+        value: 'props-manifest',
+        label: propsManifestLabel(),
+        description: isUk
+          ? 'Машиночитний JSON усіх властивостей із типів TypeScript'
+          : 'Machine-readable JSON of all component props extracted from types',
+        keywords: 'props manifest json types schema властивості список типів',
+      },
+    ]
+    const matchedTools: CommandItem[] = toolPages
+      .filter(page => !lower || `${page.value} ${page.label} ${page.description} ${page.keywords}`.toLowerCase().includes(lower))
+      .map(page => trimmed
+        ? { value: page.value, label: page.label, description: `${toolsSection} · ${page.description}` }
+        : { value: page.value, label: page.label, description: page.description, section: toolsSection })
+
     palette.setAttribute('empty-content', `${t('search.emptyTitle', { query: trimmed })}. ${t('search.emptyHint')}`)
-    palette.items = searchComponents(index, query).map(({ entry }): CommandItem => {
-      const category = categoryLabel(entry.category)
-      const description = translateDescription(entry.description)
-      // Headings would regroup ranked results, so a search names the category in each row instead.
-      return trimmed
-        ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
-        : { value: entry.slug, label: entry.name, description, section: category }
-    })
+    palette.items = [
+      ...matchedTools,
+      ...searchComponents(index, query).map(({ entry }): CommandItem => {
+        const category = categoryLabel(entry.category)
+        const description = translateDescription(entry.description)
+        // Headings would regroup ranked results, so a search names the category in each row instead.
+        return trimmed
+          ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
+          : { value: entry.slug, label: entry.name, description, section: category }
+      }),
+    ]
   }
 
   function updateLocale() {
