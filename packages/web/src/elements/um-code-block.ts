@@ -20,12 +20,10 @@ export class UmCodeBlock extends HTMLElement {
   private _code: string | undefined
   private _markedLines: readonly number[] | string | undefined
   private _labels: Partial<CodeBlockLabels> | undefined
-  /** Text inside the element, used when nothing else sets the code. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: CodeBlockController | undefined
 
-  get code(): string { return this._code ?? this.getAttribute('code') ?? this.authored ?? '' }
+  get code(): string { return this._code ?? this.getAttribute('code') ?? '' }
   set code(next: string) { this._code = next; this.patch() }
 
   get markedLines(): readonly number[] | string | undefined { return this._markedLines ?? this.getAttribute('marked-lines') ?? undefined }
@@ -42,9 +40,7 @@ export class UmCodeBlock extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'section', 'code-block')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'code', 'section', 'code-block')
       this.controller = new CodeBlockController(this.root, () => this.options())
     }
     this.patch()

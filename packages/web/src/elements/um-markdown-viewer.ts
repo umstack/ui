@@ -18,12 +18,10 @@ export class UmMarkdownViewer extends HTMLElement {
 
   private _content: string | undefined
   private _labels: Partial<MarkdownViewerLabels> | undefined
-  /** Text inside the element, used when nothing else sets the Markdown. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: MarkdownViewerController | undefined
 
-  get content(): string { return this._content ?? this.getAttribute('content') ?? this.authored ?? '' }
+  get content(): string { return this._content ?? this.getAttribute('content') ?? '' }
   set content(next: string) { this._content = next; this.patch() }
 
   get labels(): Partial<MarkdownViewerLabels> | undefined { return this._labels }
@@ -37,9 +35,7 @@ export class UmMarkdownViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'article', 'markdown-viewer')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'content', 'article', 'markdown-viewer')
       this.controller = new MarkdownViewerController(this.root, () => this.options())
     }
     this.patch()

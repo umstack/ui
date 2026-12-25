@@ -18,12 +18,10 @@ export class UmExpandableText extends HTMLElement {
 
   private _text: string | undefined
   private _labels: Partial<ExpandableTextLabels> | undefined
-  /** Text inside the element, used when nothing else sets the text. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: ExpandableTextController | undefined
 
-  get text(): string { return this._text ?? this.getAttribute('text') ?? this.authored ?? '' }
+  get text(): string { return this._text ?? this.getAttribute('text') ?? '' }
   set text(next: string) { this._text = next; this.patch() }
 
   get labels(): Partial<ExpandableTextLabels> | undefined { return this._labels }
@@ -37,9 +35,7 @@ export class UmExpandableText extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'div', 'expandable-text')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'text', 'div', 'expandable-text')
       this.controller = new ExpandableTextController(this.root, () => this.options())
     }
     this.patch()

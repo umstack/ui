@@ -21,8 +21,6 @@ export class UmLogViewer extends HTMLElement {
   private _levels: readonly LogLevel[] | undefined
   private _defaultLevels: readonly LogLevel[] | undefined
   private _labels: Partial<LogViewerLabels> | undefined
-  /** Text inside the element, used when nothing else sets the log. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: LogViewerController | undefined
 
@@ -46,9 +44,7 @@ export class UmLogViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'section', 'log-viewer')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'text', 'section', 'log-viewer')
       this.controller = new LogViewerController(this.root, () => this.options())
     }
     this.patch()
@@ -68,7 +64,7 @@ export class UmLogViewer extends HTMLElement {
   private options(): LogViewerOptions {
     return {
       entries: this._entries,
-      text: this.getAttribute('text') ?? this.authored,
+      text: this.getAttribute('text') ?? undefined,
       label: this.getAttribute('label') ?? undefined,
       levels: this._levels,
       defaultLevels: this._defaultLevels,

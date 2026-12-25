@@ -22,8 +22,6 @@ export class UmJsonViewer extends HTMLElement {
   private _expandedPaths: readonly string[] | undefined
   private _defaultExpandedPaths: readonly string[] | undefined
   private _labels: Partial<JsonViewerLabels> | undefined
-  /** Text inside the element, used when nothing else sets the JSON. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: JsonViewerController | undefined
 
@@ -53,9 +51,7 @@ export class UmJsonViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'section', 'json-viewer')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'value', 'section', 'json-viewer')
       this.controller = new JsonViewerController(this.root, () => this.options())
     }
     this.patch()
@@ -82,7 +78,7 @@ export class UmJsonViewer extends HTMLElement {
   private options(): JsonViewerOptions {
     const sourceAttr = this.getAttribute('source')
     const valueAttr = this.getAttribute('value')
-    const resolvedSource = sourceAttr ?? (this._hasJsValue ? undefined : valueAttr ?? this.authored)
+    const resolvedSource = sourceAttr ?? (this._hasJsValue ? undefined : valueAttr ?? undefined)
     return {
       value: this._value,
       ...(resolvedSource !== undefined ? { source: resolvedSource } : {}),

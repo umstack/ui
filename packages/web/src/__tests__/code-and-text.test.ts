@@ -205,7 +205,7 @@ it.each([
   ['um-formula-viewer', 'math', 'formula', 'x^2'],
   ['um-expandable-text', '.expandable-text-content', 'text', 'Новина'],
   ['um-log-viewer', '.log-viewer-badge[data-level="warn"]', 'text', 'WARN disk'],
-  ['um-json-viewer', '[data-json-path="$.a"]', 'source', '{"a": 1}'],
+  ['um-json-viewer', '[data-json-path="$.a"]', 'value', '{"a": 1}'],
 ])('%s shows the text that the page has inside it, until something else is set', (tag, part, attribute, text) => {
   // As an indented page from a server has it.
   document.body.innerHTML = `<div>\n    <${tag}>\n${text.split('\n').map(line => `      ${line}`).join('\n')}\n    </${tag}>\n</div>`
@@ -218,11 +218,20 @@ it.each([
   expect(element.querySelector(part)?.textContent ?? '').toBe(tag === 'um-code-block' ? '1' : '')
 })
 
-it('uses the content that a clone brings instead of adding it twice', () => {
-  document.body.innerHTML = '<um-code-block code="let a" hide-copy-button></um-code-block>'
+it('keeps the content in a clone', () => {
+  document.body.innerHTML = '<um-code-block hide-copy-button>let a</um-code-block>'
   const copy = document.body.firstElementChild!.cloneNode(true) as HTMLElement
+  const root = copy.firstElementChild
   document.body.append(copy)
-  expect(copy.querySelectorAll('.code-block-code')).toHaveLength(1)
-  copy.setAttribute('code', 'let b')
-  expect(copy.querySelector('.code-block-code')!.textContent).toBe('1let b')
+  expect(copy.children).toHaveLength(1)
+  expect(copy.firstElementChild).toBe(root)
+  expect(copy.querySelector('.code-block-code')!.textContent).toBe('1let a')
+})
+
+it('prefers a value from JavaScript to the text inside', () => {
+  document.body.innerHTML = '<um-json-viewer>{"a": 1}</um-json-viewer>'
+  const element = document.body.firstElementChild as UmJsonViewer
+  element.value = { b: 2 }
+  expect(element.querySelector('[data-json-path="$.a"]')).toBeNull()
+  expect(element.querySelector('[data-json-path="$.b"]')).not.toBeNull()
 })

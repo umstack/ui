@@ -1,15 +1,16 @@
 /**
- * Text that a page, for example one from a server, has inside an element instead of in an attribute. It is there before
- * scripts run. The element that replaces it is found again when the page or a clone already has it.
+ * Makes the root of an element that shows text. A page, for example one from a server, can have the text inside the
+ * element, where it is there before scripts run. That text moves to `attribute`, unless the attribute is set already.
+ * A clone brings the root, which is used again.
  */
-export function takeContent(host: HTMLElement, tag: string, className: string): { root: HTMLElement; text: string | undefined } {
+export function takeContent(host: HTMLElement, attribute: string, tag: string, className: string): HTMLElement {
   const existing = [...host.children].find(child => child.localName === tag && child.classList.contains(className))
-  if (existing) return { root: existing as HTMLElement, text: undefined }
-  const text = host.textContent?.trim() ? withoutIndent(host.textContent) : undefined
+  if (existing) return existing as HTMLElement
+  if (!host.hasAttribute(attribute) && host.textContent?.trim()) host.setAttribute(attribute, withoutIndent(host.textContent))
   const root = document.createElement(tag)
   root.className = className
   host.replaceChildren(root)
-  return { root, text }
+  return root
 }
 
 /** The text starts on its own line in most pages, and has the indent of the page around it. */

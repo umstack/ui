@@ -18,12 +18,10 @@ export class UmFormulaViewer extends HTMLElement {
 
   private _formula: string | undefined
   private _labels: Partial<FormulaViewerLabels> | undefined
-  /** Text inside the element, used when nothing else sets the formula. */
-  private authored: string | undefined
   private root: HTMLElement | undefined
   private controller: FormulaViewerController | undefined
 
-  get formula(): string { return this._formula ?? this.getAttribute('formula') ?? this.authored ?? '' }
+  get formula(): string { return this._formula ?? this.getAttribute('formula') ?? '' }
   set formula(next: string) { this._formula = next; this.patch() }
 
   get labels(): Partial<FormulaViewerLabels> | undefined { return this._labels }
@@ -37,9 +35,7 @@ export class UmFormulaViewer extends HTMLElement {
         delete this[name]
         Object.assign(this, { [name]: own.value })
       }
-      const content = takeContent(this, 'span', 'formula-viewer')
-      this.root = content.root
-      this.authored = content.text
+      this.root = takeContent(this, 'formula', 'span', 'formula-viewer')
       this.controller = new FormulaViewerController(this.root, () => this.options())
     }
     this.patch()
