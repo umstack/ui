@@ -1,7 +1,104 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { encodeQrCode, qrCodeToSvgString } from '../qr-encode.js'
 
+/**
+ * Codes drawn by another encoder: Core Image (`CIQRCodeGenerator`) on macOS, for the text of `sampleText`.
+ * Version, level, text length, and the start of the SHA-256 of all modules row by row, "1" for a dark one.
+ * Versions 6 and 8 are missing: there the two encoders choose different masks, which the standard allows.
+ */
+const foreignCodes = [
+  [1, 'M', 7, '365ff498639bf6e0'],
+  [2, 'Q', 10, 'e952deeb5b1b7ff2'],
+  [3, 'H', 12, 'f7c990e41a82af8e'],
+  [4, 'L', 39, 'a87f3473b78907fc'],
+  [5, 'M', 42, '32c78b0f2469402d'],
+  [7, 'H', 32, '33234df42f50ebdc'],
+  [9, 'M', 90, '7f2825073d372c97'],
+  [10, 'Q', 75, '986b713d1079666d'],
+  [11, 'H', 68, 'ae428d42aded9ece'],
+  [12, 'L', 183, 'e2f01dedbed3e236'],
+  [13, 'M', 165, 'f0d7dd4c77fec474'],
+  [14, 'Q', 129, '2a9eda26e75d63cb'],
+  [15, 'H', 110, 'c14ec2944e88a7b2'],
+  [16, 'L', 293, '45a33806fdae1630'],
+  [17, 'M', 252, '4c3c2a890fd9fd6e'],
+  [18, 'Q', 197, '6c45b7868c1fe39b'],
+  [19, 'H', 169, '6ac9424abaf10529'],
+  [20, 'L', 429, '90bcfeec91116c67'],
+  [21, 'M', 355, 'a790c775b3bb452e'],
+  [22, 'Q', 282, '4f171346dc511f58'],
+  [23, 'H', 230, '244ba28da5064246'],
+  [24, 'L', 585, '5b27daf552a52ce7'],
+  [25, 'M', 498, 'dc45f0ae500fd8df'],
+  [26, 'Q', 375, 'c45ecfa9f475074a'],
+  [27, 'H', 312, '006ddd925fd95008'],
+  [28, 'L', 764, '23d7bdce2cb22815'],
+  [29, 'M', 632, 'b73d16bd9319f77e'],
+  [30, 'Q', 491, '3f4e5f59cf9bac10'],
+  [31, 'H', 395, 'e8a101457ab5b46b'],
+  [32, 'L', 976, '5ff0b15725c5dc1e'],
+  [33, 'M', 814, 'bc446682ec68c283'],
+  [34, 'Q', 614, 'bf881dec3a18fd02'],
+  [35, 'H', 491, 'ce6c48e786c86070'],
+  [36, 'L', 1215, 'a194b786f8c3c3df'],
+  [37, 'M', 994, 'd5e4cc55fc972836'],
+  [38, 'Q', 749, 'd1b8c3fc0446fd52'],
+  [39, 'H', 609, '72bad0de6a0537c0'],
+  [40, 'L', 1476, '7ee7ca691184d5b7'],
+] as const
+
+/** Ukrainian letters take two bytes each, so this always uses byte mode, as Core Image does. */
+function sampleText(version: number, length: number): string {
+  return Array.from({ length }, (_, index) => 'їжакґавщуєюя'[(index * 7 + version) % 12]).join('')
+}
+
 describe('encodeQrCode (ISO/IEC 18004)', () => {
+  it('draws the same version 1 code as another encoder', () => {
+    const result = encodeQrCode('жукюаїщ', { level: 'M' })
+    if (!result.ok) throw new Error(result.reason)
+    const rows = Array.from({ length: 21 }, (_, y) => (
+      Array.from(result.modules.slice(y * 21, y * 21 + 21), dark => dark ? '#' : '.').join('')
+    ))
+    expect(rows).toEqual([
+      '#######.#.#...#######',
+      '#.....#.##.#..#.....#',
+      '#.###.#.##.##.#.###.#',
+      '#.###.#...##..#.###.#',
+      '#.###.#.#####.#.###.#',
+      '#.....#...###.#.....#',
+      '#######.#.#.#.#######',
+      '..........###........',
+      '#..#######...#..#.###',
+      '###.##..###.##..####.',
+      '.....#####.#...###...',
+      '#..#.#.#....#####....',
+      '..##.##.##.##.###.###',
+      '........#..#####..#.#',
+      '#######.##.#.#...##.#',
+      '#.....#.#..#.........',
+      '#.###.#.#...##.#####.',
+      '#.###.#.###.#..#.##..',
+      '#.###.#...##.###...##',
+      '#.....#..#.##....#.##',
+      '#######.#...#..####..',
+    ])
+  })
+
+  it.each(foreignCodes)('draws the same version %i code at level %s as another encoder', (version, level, length, hash) => {
+    const result = encodeQrCode(sampleText(version, length), { level })
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.version).toBe(version)
+    expect(createHash('sha256').update(result.modules.join('')).digest('hex').slice(0, 16)).toBe(hash)
+  })
+
+  it('falls back to the standard quiet zone for a broken one', () => {
+    const result = encodeQrCode('A', { quietZone: Number.NaN })
+    if (!result.ok) throw new Error(result.reason)
+    expect(result.viewBoxSize).toBe(21 + 8)
+    expect(result.path).not.toContain('NaN')
+  })
+
   it('rejects empty input with reason empty', () => {
     const result = encodeQrCode('')
     expect(result.ok).toBe(false)
@@ -93,5 +190,15 @@ describe('encodeQrCode (ISO/IEC 18004)', () => {
     expect(svg).toContain('width="120" height="120"')
     expect(svg).toContain('aria-label="Link &quot;&lt;script&gt;&quot; &amp; more"')
     expect(svg).not.toContain('<script>')
+  })
+
+  it('keeps colors and control characters from breaking the downloaded file', () => {
+    const encoded = encodeQrCode('A')
+    if (!encoded.ok) throw new Error(encoded.reason)
+    const svg = qrCodeToSvgString(encoded, { label: 'Wi\u0000Fi\u000b', foreground: '"/><script>', background: 'red&' })
+    const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    expect(parsed.querySelector('parsererror')).toBeNull()
+    expect(parsed.querySelector('script')).toBeNull()
+    expect(parsed.documentElement.getAttribute('aria-label')).toBe('WiFi')
   })
 })

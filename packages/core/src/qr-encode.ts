@@ -402,7 +402,7 @@ export function encodeQrCode(
   const level: QrCodeLevel = options.level === 'L' || options.level === 'M' || options.level === 'Q' || options.level === 'H'
     ? options.level
     : 'M'
-  const quietZone = Math.max(0, Math.min(16, Math.round(options.quietZone ?? 4)))
+  const quietZone = Number.isFinite(options.quietZone) ? Math.max(0, Math.min(16, Math.round(options.quietZone!))) : 4
   const tables = qrTables()
   const maxBytes = dataCapacityBytes(40, level, tables)
 
@@ -460,13 +460,16 @@ export function qrCodeToSvgString(
   options: { size?: number; foreground?: string; background?: string; label?: string } = {},
 ): string {
   const px = Math.max(64, Math.round(options.size ?? 256))
-  const fg = options.foreground ?? '#11181c'
-  const bg = options.background ?? '#ffffff'
-  const escapedLabel = (options.label ?? 'QR code')
+  const escape = (text: string) => text
+    // XML has no way to write most control characters, not even as a reference.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+  const fg = escape(options.foreground ?? '#11181c')
+  const bg = escape(options.background ?? '#ffffff')
+  const escapedLabel = escape(options.label ?? 'QR code')
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${encoded.viewBoxSize} ${encoded.viewBoxSize}" role="img" aria-label="${escapedLabel}" shape-rendering="crispEdges">`,
     `<rect width="${encoded.viewBoxSize}" height="${encoded.viewBoxSize}" fill="${bg}"/>`,
