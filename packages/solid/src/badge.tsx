@@ -43,7 +43,7 @@ export function Badge(props: BadgeProps) {
         data-one-char={isOneChar() && !props.dot ? '' : undefined}
         data-disable-animation={props.disableAnimation ? '' : undefined}
       >
-        {props.dot ? null : contentStr()}
+        {props.dot ? null : <bdi>{contentStr()}</bdi>}
       </span>
     </div>
   )

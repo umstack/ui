@@ -40,6 +40,8 @@ interface TocItem {
 
 const COPY_FEEDBACK_MS = 2200
 let activePageCleanup: (() => void) | undefined
+/** Kept while browsing, so every component can be checked right to left in one pass. */
+let previewIsRtl = false
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' &&
@@ -398,9 +400,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   // Preview section
   if (hasPreviewSection) {
     previewMount = el('div', { className: 'preview__mount' })
-    const viewport = el('div', { className: 'preview__viewport', dir: 'ltr' }, previewMount)
+    const viewport = el('div', { className: 'preview__viewport', dir: previewIsRtl ? 'rtl' : 'ltr' }, previewMount)
     const feedback = el('p', { className: 'preview__feedback', role: 'status' })
-    let isRtl = false
 
     const remountPreview = () => {
       if (!previewMount) return
@@ -435,14 +436,14 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         className: 'preview__toggle',
         id: 'preview-rtl',
         type: 'button',
-        'aria-pressed': 'false',
+        'aria-pressed': String(previewIsRtl),
         'aria-label': t('preview.rtlLabel'),
         onClick() {
-          isRtl = !isRtl
-          rtlButton.setAttribute('aria-pressed', String(isRtl))
-          viewport.dir = isRtl ? 'rtl' : 'ltr'
+          previewIsRtl = !previewIsRtl
+          rtlButton.setAttribute('aria-pressed', String(previewIsRtl))
+          viewport.dir = previewIsRtl ? 'rtl' : 'ltr'
           remountPreview()
-          feedback.textContent = isRtl ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
+          feedback.textContent = previewIsRtl ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
         },
       },
       t('preview.rtl'),

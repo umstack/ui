@@ -77,7 +77,10 @@ export class UmBadge extends HTMLElement {
       badge.textContent = ''
     } else {
       delete badge.dataset.dot
-      badge.textContent = content || ''
+      // `bdi` keeps "99+" in order on right-to-left pages.
+      const text = badge.querySelector(':scope > bdi') ?? document.createElement('bdi')
+      text.textContent = content || ''
+      badge.replaceChildren(text)
       if (content && content.length === 1) {
         badge.dataset.oneChar = ''
       } else {

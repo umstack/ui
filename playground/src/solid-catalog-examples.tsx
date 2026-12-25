@@ -18,6 +18,7 @@ import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
+import { BarChart, DonutChart, LineChart } from '@umstack/solid/chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -42,6 +43,9 @@ import {
   createArchiveLoader,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -701,6 +705,9 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'command-palette'}><CommandPaletteDemo /></Match>
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
+      <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
+      <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
+      <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
     </Switch>

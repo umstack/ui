@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onCleanup, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon } from '@umstack/core'
+import { DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type {
   DateFieldOptions,
   DateSegment,
@@ -107,6 +107,7 @@ export function DateInput(props: DateInputProps) {
     return {
       segmentMap,
       segmentKeys,
+      segmentDirection: state.segmentDirection,
       firstEditable,
       empty: state.empty,
       serializedValue: state.serializedValue,
@@ -227,7 +228,7 @@ export function DateInput(props: DateInputProps) {
         <Show when={labelPlacement() === 'inside'}>{renderLabel()}</Show>
         <div class="date-picker-field">
           <span class="date-input-start">{props.startContent}</span>
-          <div class="date-input-segments" role="group" aria-label={fieldName()}>
+          <div class="date-input-segments" role="group" dir={snapshot().segmentDirection} aria-label={fieldName()}>
             <For each={snapshot().segmentKeys}>{key => {
               const segment = createMemo<DateSegment>(prev => snapshot().segmentMap.get(key) ?? prev!)
               const isEditable = untrack(() => segment().editable)
@@ -285,7 +286,7 @@ export function DateInput(props: DateInputProps) {
                   onKeyDown={event => {
                     if (event.altKey || event.ctrlKey || event.metaKey) return
                     snapshot()
-                    const result = dateSegmentKey(state, segType, event.key, getComputedStyle(event.currentTarget).direction === 'rtl')
+                    const result = dateSegmentKey(state, segType, event.key, isRtl(event.currentTarget))
                     if (!result.handled) return
                     event.preventDefault()
                     setEditing(undefined)

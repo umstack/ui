@@ -24,6 +24,7 @@ export default defineConfig({
         'elements/um-command-palette': resolve(import.meta.dirname, 'src/elements/um-command-palette.ts'),
         'elements/um-tree-view': resolve(import.meta.dirname, 'src/elements/um-tree-view.ts'),
         'elements/um-carousel': resolve(import.meta.dirname, 'src/elements/um-carousel.ts'),
+        'elements/um-chart': resolve(import.meta.dirname, 'src/elements/um-chart.ts'),
         'elements/um-product-tour': resolve(import.meta.dirname, 'src/elements/um-product-tour.ts'),
         'elements/um-multi-autocomplete': resolve(import.meta.dirname, 'src/elements/um-multi-autocomplete.ts'),
         'elements/um-calendar': resolve(import.meta.dirname, 'src/elements/um-calendar.ts'),

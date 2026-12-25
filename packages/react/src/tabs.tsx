@@ -1,5 +1,6 @@
 import '@umstack/core/css/tabs'
 import { cls } from './cls.js'
+import { inlineArrowStep } from '@umstack/core'
 import type { TabsVariant, SemanticColor, Size, Radius } from '@umstack/core'
 import {
   createContext,
@@ -120,6 +121,7 @@ export function Tabs({
       return
     }
     const place = () => {
+      // rtl: offsetLeft is physical, so the cursor's `left` is right in both directions.
       cursor.style.left = `${tab.offsetLeft}px`
       cursor.style.top = `${tab.offsetTop}px`
       cursor.style.width = `${tab.offsetWidth}px`
@@ -199,7 +201,8 @@ export function Tab({ id, disabled, className, children }: TabProps) {
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return
+    const step = inlineArrowStep(e.key, e.currentTarget)
+    if (!step && e.key !== 'Home' && e.key !== 'End') return
     const tablist = btnRef.current?.closest('[role="tablist"]')
     if (!tablist) return
     const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('button.tab[data-key]:not(:disabled)'))
@@ -208,8 +211,7 @@ export function Tab({ id, disabled, className, children }: TabProps) {
     if (currentIndex < 0) return
 
     let newIndex: number | undefined
-    if (e.key === 'ArrowRight') newIndex = (currentIndex + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') newIndex = (currentIndex - 1 + tabs.length) % tabs.length
+    if (step) newIndex = (currentIndex + step + tabs.length) % tabs.length
     else if (e.key === 'Home') newIndex = 0
     else if (e.key === 'End') newIndex = tabs.length - 1
 

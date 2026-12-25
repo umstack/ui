@@ -1,3 +1,4 @@
+import { inlineArrowStep, isRtl } from './direction.js'
 import { observeElementSize } from './element-size.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 
@@ -561,8 +562,8 @@ export class CarouselController {
   private keydown(event: KeyboardEvent): void {
     // Keys belong to the slide's own controls unless the viewport itself has focus.
     if (event.target !== this.viewport || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    const [back, forward] = this.vertical ? ['ArrowUp', 'ArrowDown'] : this.rtl ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight']
-    const step = event.key === forward ? 1 : event.key === back ? -1 : undefined
+    const step = !this.vertical ? inlineArrowStep(event.key, this.root)
+      : event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : undefined
     const target = step ? this.neighbor(step, this.endless)
       : event.key === 'Home' ? this.stops[0] : event.key === 'End' ? this.stops.at(-1) : undefined
     // At the end of a vertical carousel the arrows go on scrolling the page.
@@ -592,7 +593,7 @@ export class CarouselController {
     if (!(event.relatedTarget instanceof Node) || !this.root.contains(event.relatedTarget)) this.hold('focused', false)
   }
 
-  private get rtl(): boolean { return getComputedStyle(this.root).direction === 'rtl' }
+  private get rtl(): boolean { return isRtl(this.root) }
 
   /** Visible length of the viewport along the scrolling axis. */
   private get extent(): number { return this.vertical ? this.viewport.clientHeight : this.viewport.clientWidth }
@@ -611,6 +612,7 @@ export class CarouselController {
     const { viewport } = this
     if (instant) viewport.style.scrollBehavior = 'auto'
     if (this.vertical) viewport.scrollTop = offset
+    // rtl: scroll positions count down from zero there.
     else viewport.scrollLeft = this.rtl ? -offset : offset
     if (instant) viewport.style.scrollBehavior = ''
   }
@@ -620,6 +622,7 @@ export class CarouselController {
     const first = this.slides[this.endless ? this.start ?? 0 : 0]
     const slide = this.slides[index]
     if (!first || !slide) return 0
+    // rtl: a slide starts at its right edge there.
     const start = (node: HTMLElement) => this.vertical ? node.offsetTop : node.offsetLeft + (this.rtl ? node.offsetWidth : 0)
     return Math.abs(start(slide) - start(first))
   }

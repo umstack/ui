@@ -18,6 +18,7 @@ import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
+import { BarChart, DonutChart, LineChart } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -42,6 +43,9 @@ import {
   createArchiveLoader,
   inviteCode,
   milestones,
+  enrollment,
+  revenue,
+  workload,
   type CatalogKind,
   exportHint,
   tourSteps,
@@ -718,6 +722,9 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'line-chart': return <LineChart {...enrollment} />
+    case 'bar-chart': return <BarChart {...revenue} />
+    case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
   }

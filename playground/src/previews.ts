@@ -21,6 +21,7 @@ import {
   tagPreview,
   timelinePreview,
 } from './layout-previews'
+import { barChartPreview, donutChartPreview, lineChartPreview } from './chart-previews'
 import { hooksPreview } from './hooks-preview'
 import { featureHintPreview, productTourPreview } from './product-tour-previews'
 import { buttonGroupPreview, buttonPreview, iconButtonPreview, togglePreview } from './action-previews'
@@ -136,6 +137,9 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   banner: withCatalogPreview(bannerPreview, 'banner'),
   'sidebar-nav': withCatalogPreview(sidebarNavPreview, 'sidebar-nav'),
   'floating-action': withCatalogPreview(floatingActionPreview, 'floating-action'),
+  'line-chart': withCatalogPreview(lineChartPreview, 'line-chart'),
+  'bar-chart': withCatalogPreview(barChartPreview, 'bar-chart'),
+  'donut-chart': withCatalogPreview(donutChartPreview, 'donut-chart'),
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),

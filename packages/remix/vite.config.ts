@@ -24,6 +24,7 @@ export default defineConfig({
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.tsx'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
+        chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),

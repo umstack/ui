@@ -45,7 +45,7 @@
 
 @keyframes um-shimmer {
   100% {
-    transform: translateX(200%);
+    transform: translateX(calc(var(--um-inline-sign) * 200%));
   }
 }
 
@@ -104,11 +104,11 @@
 
 @keyframes um-indeterminate-bar {
   0% {
-    transform: translateX(-50%) scaleX(0.2);
+    transform: translateX(calc(var(--um-inline-sign) * -50%)) scaleX(0.2);
   }
 
   100% {
-    transform: translateX(100%) scaleX(1);
+    transform: translateX(calc(var(--um-inline-sign) * 100%)) scaleX(1);
   }
 }
 
@@ -305,7 +305,7 @@
   }
 }
 .um-toast-progress {
-  transform-origin: left;
+  transform-origin: var(--um-side-start);
   animation: um-toast-progress linear forwards;
 }
 @media (prefers-reduced-motion: reduce) {

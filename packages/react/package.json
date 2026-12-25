@@ -295,6 +295,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./product-tour": {
       "types": "./dist/product-tour.d.ts",
       "import": "./dist/product-tour.js"

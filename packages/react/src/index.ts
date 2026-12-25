@@ -276,6 +276,19 @@ export { CommandPalette } from './command-palette.js'
 export type { CommandPaletteProps, CommandItem } from './command-palette.js'
 export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
+export { LineChart, BarChart, DonutChart } from './chart.js'
+export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
+export type {
+  BarChartOptions,
+  ChartColor,
+  ChartLabels,
+  ChartSeries,
+  ChartSummary,
+  ChartValue,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from '@umstack/core'
 
 export {
   useMediaQuery,
