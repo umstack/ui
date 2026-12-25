@@ -143,14 +143,13 @@ export const examples = [
   },
   {
     components: ['barcode-scanner'],
-    notes: 'Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.',
+    notes: 'Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere, on the Web element as the detect property; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.',
     markup: '<BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>',
     variants: {
-      web: '<BarcodeScanner id="parcel" label="Parcel barcode" name="code" required></BarcodeScanner>',
+      web: '<BarcodeScanner label="Parcel barcode" name="code" required></BarcodeScanner>',
     },
     variantSetup: {
       ...Object.fromEntries(['remix', 'react', 'vue', 'svelte', 'solid'].map(id => [id, { imports: ["import { readCodes } from './read-codes'"] }])),
-      web: { imports: ["import { readCodes } from './read-codes.js'"], body: "document.getElementById('parcel').detect = readCodes" },
       angular: { imports: ["import { readCodes } from './read-codes'"], body: 'readonly readCodes = readCodes' },
     },
   },

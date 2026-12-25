@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.
+Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere, on the Web element as the detect property; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.
 
 ## Web Components
 
@@ -13,12 +13,9 @@ Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome o
 ```html
 <script type="module">
   import '@umstack/web'
-  import { readCodes } from './read-codes.js'
-
-  document.getElementById('parcel').detect = readCodes
 </script>
 
-<um-barcode-scanner id="parcel" label="Parcel barcode" name="code" required></um-barcode-scanner>
+<um-barcode-scanner label="Parcel barcode" name="code" required></um-barcode-scanner>
 ```
 
 ## Remix

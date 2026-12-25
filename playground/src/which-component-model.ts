@@ -215,6 +215,7 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
           choices: [
             choice('masked-input', 'The value is always written in the same way, such as an IBAN.', 'Значення завжди пишеться однаково, наприклад IBAN.'),
             choice('input-otp', 'It is a short one-time code from a message.', 'Це короткий одноразовий код із повідомлення.'),
+            choice('barcode-scanner', 'The code is printed as a barcode or a QR code.', 'Код надруковано як штрихкод або QR-код.'),
           ],
         },
       },
@@ -241,6 +242,20 @@ export const DECISION_QUESTIONS: Readonly<Record<string, DecisionQuestion>> = {
             choice('signature-pad', 'People sign with a finger, a mouse or a typed name.', 'Людина підписує пальцем, мишею або друкує ім’я.'),
             choice('color-picker', 'People choose a colour.', 'Людина обирає колір.'),
           ],
+        },
+      },
+      {
+        id: 'media',
+        label: text('A photo or a voice recording', 'Фото або голосовий запис'),
+        hint: text('A profile photo, a picture of damage, a spoken note', 'Фото профілю, знімок пошкодження, голосова нотатка'),
+        next: {
+          choices: [
+            choice('camera-capture', 'People take the photo right now.', 'Людина робить фото просто зараз.'),
+            choice('image-cropper', 'Only a part of the picture is needed, such as a face.', 'Потрібна лише частина зображення, наприклад обличчя.'),
+            choice('image-annotator', 'People point at something in the picture.', 'Людина показує щось на зображенні.'),
+            choice('voice-recorder', 'Speaking is easier than typing.', 'Сказати легше, ніж написати.'),
+          ],
+          tip: text('Each of them also accepts a ready file, so people without a camera or a microphone can continue.', 'Кожен із них приймає і готовий файл, тож можна продовжити й без камери чи мікрофона.'),
         },
       },
       {
