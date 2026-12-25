@@ -187,6 +187,18 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmTagInput } from './elements/um-tag-input.js'
+import { UmRepeatableRows } from './elements/um-repeatable-rows.js'
+import { UmCascadingSelect } from './elements/um-cascading-select.js'
+import { UmPasswordField } from './elements/um-password-field.js'
+import { UmChoiceCards } from './elements/um-choice-cards.js'
+import { UmSurveyGrid } from './elements/um-survey-grid.js'
+import { UmRating } from './elements/um-rating.js'
+import { UmUnitField } from './elements/um-unit-field.js'
+import { UmUkrainianNameField } from './elements/um-ukrainian-name-field.js'
+import { UmAddressField } from './elements/um-address-field.js'
+import { UmConsentField } from './elements/um-consent-field.js'
+import { UmSlugField } from './elements/um-slug-field.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +238,15 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-tag-input', UmTagInput)
+customElements.define('um-repeatable-rows', UmRepeatableRows)
+customElements.define('um-cascading-select', UmCascadingSelect)
+customElements.define('um-password-field', UmPasswordField)
+customElements.define('um-choice-cards', UmChoiceCards)
+customElements.define('um-survey-grid', UmSurveyGrid)
+customElements.define('um-rating', UmRating)
+customElements.define('um-unit-field', UmUnitField)
+customElements.define('um-ukrainian-name-field', UmUkrainianNameField)
+customElements.define('um-address-field', UmAddressField)
+customElements.define('um-consent-field', UmConsentField)
+customElements.define('um-slug-field', UmSlugField)

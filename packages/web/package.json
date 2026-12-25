@@ -358,6 +358,54 @@
     "./file-viewer": {
       "types": "./dist/elements/um-file-viewer.d.ts",
       "import": "./dist/elements/um-file-viewer.js"
+    },
+    "./tag-input": {
+      "types": "./dist/elements/um-tag-input.d.ts",
+      "import": "./dist/elements/um-tag-input.js"
+    },
+    "./repeatable-rows": {
+      "types": "./dist/elements/um-repeatable-rows.d.ts",
+      "import": "./dist/elements/um-repeatable-rows.js"
+    },
+    "./cascading-select": {
+      "types": "./dist/elements/um-cascading-select.d.ts",
+      "import": "./dist/elements/um-cascading-select.js"
+    },
+    "./password-field": {
+      "types": "./dist/elements/um-password-field.d.ts",
+      "import": "./dist/elements/um-password-field.js"
+    },
+    "./choice-cards": {
+      "types": "./dist/elements/um-choice-cards.d.ts",
+      "import": "./dist/elements/um-choice-cards.js"
+    },
+    "./survey-grid": {
+      "types": "./dist/elements/um-survey-grid.d.ts",
+      "import": "./dist/elements/um-survey-grid.js"
+    },
+    "./rating": {
+      "types": "./dist/elements/um-rating.d.ts",
+      "import": "./dist/elements/um-rating.js"
+    },
+    "./unit-field": {
+      "types": "./dist/elements/um-unit-field.d.ts",
+      "import": "./dist/elements/um-unit-field.js"
+    },
+    "./ukrainian-name-field": {
+      "types": "./dist/elements/um-ukrainian-name-field.d.ts",
+      "import": "./dist/elements/um-ukrainian-name-field.js"
+    },
+    "./address-field": {
+      "types": "./dist/elements/um-address-field.d.ts",
+      "import": "./dist/elements/um-address-field.js"
+    },
+    "./consent-field": {
+      "types": "./dist/elements/um-consent-field.d.ts",
+      "import": "./dist/elements/um-consent-field.js"
+    },
+    "./slug-field": {
+      "types": "./dist/elements/um-slug-field.d.ts",
+      "import": "./dist/elements/um-slug-field.js"
     }
   },
   "sideEffects": [

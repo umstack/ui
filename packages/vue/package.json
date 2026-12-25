@@ -344,6 +344,54 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./tag-input": {
+      "types": "./dist/tag-input.d.ts",
+      "import": "./dist/tag-input.js"
+    },
+    "./repeatable-rows": {
+      "types": "./dist/repeatable-rows.d.ts",
+      "import": "./dist/repeatable-rows.js"
+    },
+    "./cascading-select": {
+      "types": "./dist/cascading-select.d.ts",
+      "import": "./dist/cascading-select.js"
+    },
+    "./password-field": {
+      "types": "./dist/password-field.d.ts",
+      "import": "./dist/password-field.js"
+    },
+    "./choice-cards": {
+      "types": "./dist/choice-cards.d.ts",
+      "import": "./dist/choice-cards.js"
+    },
+    "./survey-grid": {
+      "types": "./dist/survey-grid.d.ts",
+      "import": "./dist/survey-grid.js"
+    },
+    "./rating": {
+      "types": "./dist/rating.d.ts",
+      "import": "./dist/rating.js"
+    },
+    "./unit-field": {
+      "types": "./dist/unit-field.d.ts",
+      "import": "./dist/unit-field.js"
+    },
+    "./ukrainian-name-field": {
+      "types": "./dist/ukrainian-name-field.d.ts",
+      "import": "./dist/ukrainian-name-field.js"
+    },
+    "./address-field": {
+      "types": "./dist/address-field.d.ts",
+      "import": "./dist/address-field.js"
+    },
+    "./consent-field": {
+      "types": "./dist/consent-field.d.ts",
+      "import": "./dist/consent-field.js"
+    },
+    "./slug-field": {
+      "types": "./dist/slug-field.d.ts",
+      "import": "./dist/slug-field.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"
