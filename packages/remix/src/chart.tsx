@@ -1,14 +1,17 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import { ChartController, barChartView, cls, donutChartView, initialChartState, lineChartView } from '@umstack/core'
+import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
 import type {
   BarChartOptions,
+  CalendarHeatmapOptions,
   ChartMark,
   ChartOptions,
   ChartTable,
   ChartView,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 import '@umstack/core/css/chart'
 
@@ -19,6 +22,12 @@ interface FigureProps {
 export interface LineChartProps extends LineChartOptions, FigureProps {}
 export interface BarChartProps extends BarChartOptions, FigureProps {}
 export interface DonutChartProps extends DonutChartOptions, FigureProps {}
+export interface HeatmapProps extends HeatmapOptions, FigureProps {}
+export interface CalendarHeatmapProps extends CalendarHeatmapOptions, FigureProps {}
+export interface SparklineProps extends SparklineOptions {
+  class?: string
+  mix?: MixValue<HTMLDivElement>
+}
 
 /** Lines over ordered categories. */
 export function LineChart(handle: Handle<LineChartProps>) {
@@ -33,6 +42,32 @@ export function BarChart(handle: Handle<BarChartProps>) {
 /** Shares of a total. */
 export function DonutChart(handle: Handle<DonutChartProps>) {
   return chart(handle, donutChartView)
+}
+
+/** Rows by columns colored by value, such as weekdays by hours. */
+export function Heatmap(handle: Handle<HeatmapProps>) {
+  return chart(handle, heatmapView)
+}
+
+/** Days of a year or another period colored by value. */
+export function CalendarHeatmap(handle: Handle<CalendarHeatmapProps>) {
+  return chart(handle, calendarHeatmapView)
+}
+
+/** Word-sized trend for a table cell or card. */
+export function Sparkline(handle: Handle<SparklineProps>) {
+  return () => {
+    const view = sparklineView(handle.props)
+    return (
+      <div class={cls('sparkline', handle.props.class)} mix={handle.props.mix}>
+        <svg class="sparkline-image" role="img" aria-label={view.imageLabel} viewBox={view.viewBox} preserveAspectRatio="none">
+          {renderMarks(view.marks)}
+        </svg>
+        {view.empty && <span class="sparkline-empty" aria-hidden="true">{view.empty}</span>}
+        {view.table && dataTable(view.tableLabel, view.table)}
+      </div>
+    )
+  }
 }
 
 function chart<Props extends ChartOptions & FigureProps>(
@@ -147,8 +182,8 @@ function chart<Props extends ChartOptions & FigureProps>(
 }
 
 function renderMarks(marks: ChartMark[], prefix = 'mark-') {
-  return marks.map(({ key, kind, color, d, fill }) => (
-    <path key={prefix + key} class="chart-mark" data-kind={kind} data-color={color} d={d} fill={fill} />
+  return marks.map(({ key, kind, color, d, fill, level }) => (
+    <path key={prefix + key} class="chart-mark" data-kind={kind} data-color={color} data-level={level} d={d} fill={fill} />
   ))
 }
 

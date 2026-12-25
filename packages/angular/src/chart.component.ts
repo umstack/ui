@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core'
-import { barChartView, donutChartView, lineChartView } from '@umstack/core'
-import type { ChartLabels, ChartSeries, DonutChartItem } from '@umstack/core'
-import { UmChartFrame } from './chart-frame.js'
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core'
+import { barChartView, calendarHeatmapView, donutChartView, heatmapView, lineChartView, sparklineView } from '@umstack/core'
+import type { CalendarHeatmapItem, ChartColor, ChartLabels, ChartSeries, ChartValue, DayOfWeek, DonutChartItem } from '@umstack/core'
+import { UmChartFrame, UmChartTable } from './chart-frame.js'
 
 export type {
   BarChartOptions,
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
   ChartColor,
   ChartLabels,
   ChartSeries,
@@ -12,7 +14,9 @@ export type {
   ChartValue,
   DonutChartItem,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 
 /** Read every input, inside the frame's computed view, which therefore follows all of them. */
@@ -121,4 +125,140 @@ export class UmDonutChart {
       size: this.size,
       hideTotal: this.hideTotal,
     }), id)
+}
+
+/** Rows by columns colored by value, such as weekdays by hours. */
+@Component({
+  selector: 'um-heatmap',
+  standalone: true,
+  imports: [UmChartFrame],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `<um-chart-frame [create]="create" />`,
+})
+export class UmHeatmap {
+  readonly label = input.required<string>()
+  readonly description = input<string | undefined>(undefined)
+  readonly hideLabel = input(false)
+  readonly locale = input<string | undefined>(undefined)
+  readonly formatValue = input<((value: number) => string) | undefined>(undefined)
+  readonly labels = input<Partial<ChartLabels> | undefined>(undefined)
+  readonly rows = input.required<readonly string[]>()
+  readonly columns = input.required<readonly string[]>()
+  readonly values = input.required<readonly (readonly ChartValue[])[]>()
+  readonly color = input<ChartColor | undefined>(undefined)
+  readonly min = input<number | undefined>(undefined)
+  readonly max = input<number | undefined>(undefined)
+  readonly rowHeight = input<number | undefined>(undefined)
+  protected readonly create = (id: string, width?: number) =>
+    heatmapView(read({
+      label: this.label,
+      description: this.description,
+      hideLabel: this.hideLabel,
+      locale: this.locale,
+      formatValue: this.formatValue,
+      labels: this.labels,
+      rows: this.rows,
+      columns: this.columns,
+      values: this.values,
+      color: this.color,
+      min: this.min,
+      max: this.max,
+      rowHeight: this.rowHeight,
+    }), id, width)
+}
+
+/** Days of a year or another period colored by value. */
+@Component({
+  selector: 'um-calendar-heatmap',
+  standalone: true,
+  imports: [UmChartFrame],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `<um-chart-frame [create]="create" />`,
+})
+export class UmCalendarHeatmap {
+  readonly label = input.required<string>()
+  readonly description = input<string | undefined>(undefined)
+  readonly hideLabel = input(false)
+  readonly locale = input<string | undefined>(undefined)
+  readonly formatValue = input<((value: number) => string) | undefined>(undefined)
+  readonly labels = input<Partial<ChartLabels> | undefined>(undefined)
+  readonly items = input.required<readonly CalendarHeatmapItem[]>()
+  readonly year = input<number | undefined>(undefined)
+  readonly start = input<string | undefined>(undefined)
+  readonly end = input<string | undefined>(undefined)
+  readonly firstDayOfWeek = input<DayOfWeek | undefined>(undefined)
+  readonly color = input<ChartColor | undefined>(undefined)
+  readonly min = input<number | undefined>(undefined)
+  readonly max = input<number | undefined>(undefined)
+  readonly rowHeight = input<number | undefined>(undefined)
+  protected readonly create = (id: string, width?: number) =>
+    calendarHeatmapView(read({
+      label: this.label,
+      description: this.description,
+      hideLabel: this.hideLabel,
+      locale: this.locale,
+      formatValue: this.formatValue,
+      labels: this.labels,
+      items: this.items,
+      year: this.year,
+      start: this.start,
+      end: this.end,
+      firstDayOfWeek: this.firstDayOfWeek,
+      color: this.color,
+      min: this.min,
+      max: this.max,
+      rowHeight: this.rowHeight,
+    }), id, width)
+}
+
+/** Word-sized trend for a table cell or card. */
+@Component({
+  selector: 'um-sparkline',
+  standalone: true,
+  imports: [UmChartTable],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `
+    <div class="sparkline">
+      <svg class="sparkline-image" role="img" [attr.aria-label]="view().imageLabel" [attr.viewBox]="view().viewBox" preserveAspectRatio="none">
+        @for (mark of view().marks; track mark.key) {
+          <path class="chart-mark" [attr.data-kind]="mark.kind" [attr.data-color]="mark.color" [attr.d]="mark.d" />
+        }
+      </svg>
+      @if (view().empty) {
+        <span class="sparkline-empty" aria-hidden="true">{{ view().empty }}</span>
+      }
+      @if (view().table; as table) {
+        <um-chart-table [label]="view().tableLabel" [table]="table" />
+      }
+    </div>
+  `,
+})
+export class UmSparkline {
+  readonly label = input.required<string>()
+  readonly values = input.required<readonly ChartValue[]>()
+  readonly categories = input<readonly string[] | undefined>(undefined)
+  readonly variant = input<'line' | 'bar'>('line')
+  readonly color = input<ChartColor | undefined>(undefined)
+  readonly min = input<number | undefined>(undefined)
+  readonly max = input<number | undefined>(undefined)
+  readonly dataTable = input(false)
+  readonly locale = input<string | undefined>(undefined)
+  readonly formatValue = input<((value: number) => string) | undefined>(undefined)
+  readonly labels = input<Partial<ChartLabels> | undefined>(undefined)
+  protected readonly view = computed(() => sparklineView(read({
+    label: this.label,
+    values: this.values,
+    categories: this.categories,
+    variant: this.variant,
+    color: this.color,
+    min: this.min,
+    max: this.max,
+    dataTable: this.dataTable,
+    locale: this.locale,
+    formatValue: this.formatValue,
+    labels: this.labels,
+  })))
 }

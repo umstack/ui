@@ -10,6 +10,7 @@ defineProps<{ marks: ChartMark[] }>()
     class="chart-mark"
     :data-kind="mark.kind"
     :data-color="mark.color"
+    :data-level="mark.level"
     :d="mark.d"
     :fill="mark.fill"
   />

@@ -18,7 +18,7 @@ import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
-import { BarChart, DonutChart, LineChart } from '@umstack/solid/chart'
+import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/solid/chart'
 import {
   useAnnouncer,
   useCopy,
@@ -45,6 +45,9 @@ import {
   enrollment,
   revenue,
   workload,
+  applications,
+  libraryVisits,
+  roomLoad,
   type CatalogKind,
 } from './catalog-example-data'
 
@@ -668,6 +671,9 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
       <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
+      <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
+      <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
+      <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
     </Switch>
   )
 }

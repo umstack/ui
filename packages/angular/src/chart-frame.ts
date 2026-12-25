@@ -14,7 +14,7 @@ import {
 } from '@angular/core'
 import { NgTemplateOutlet } from '@angular/common'
 import { ChartController, initialChartState } from '@umstack/core'
-import type { ChartState, ChartView } from '@umstack/core'
+import type { ChartState, ChartTable, ChartView } from '@umstack/core'
 import '@umstack/core/css/chart'
 
 @Injectable({ providedIn: 'root' })
@@ -26,17 +26,56 @@ class ChartIdGenerator {
   }
 }
 
+/** Native disclosure with every value; not part of the public API. */
+@Component({
+  selector: 'um-chart-table',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `
+    <details class="chart-data">
+      <summary class="chart-data-toggle">{{ label() }}</summary>
+      <div class="chart-data-scroll" role="group" [attr.aria-label]="table().caption" tabindex="0">
+        <table class="chart-table">
+          <caption>{{ table().caption }}</caption>
+          <thead>
+            <tr>
+              @for (column of table().columns; track $index) {
+                <th scope="col">{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of table().rows; track row.key) {
+              <tr>
+                <th scope="row">{{ row.header }}</th>
+                @for (cell of row.cells; track $index) {
+                  <td>{{ cell }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  `,
+})
+export class UmChartTable {
+  readonly label = input.required<string>()
+  readonly table = input.required<ChartTable>()
+}
+
 /** Shared rendering of the chart components; not part of the public API. */
 @Component({
   selector: 'um-chart-frame',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, UmChartTable],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
     <ng-template #paths let-marks>
       @for (mark of marks; track mark.key) {
-        <svg:path class="chart-mark" [attr.data-kind]="mark.kind" [attr.data-color]="mark.color" [attr.d]="mark.d" [attr.fill]="mark.fill ?? null" />
+        <svg:path class="chart-mark" [attr.data-kind]="mark.kind" [attr.data-color]="mark.color" [attr.data-level]="mark.level ?? null" [attr.d]="mark.d" [attr.fill]="mark.fill ?? null" />
       }
     </ng-template>
     <figure
@@ -134,31 +173,7 @@ class ChartIdGenerator {
         </ul>
       }
       @if (view().table; as table) {
-        <details class="chart-data">
-          <summary class="chart-data-toggle">{{ view().tableLabel }}</summary>
-          <div class="chart-data-scroll" role="group" [attr.aria-label]="table.caption" tabindex="0">
-            <table class="chart-table">
-              <caption>{{ table.caption }}</caption>
-              <thead>
-                <tr>
-                  @for (column of table.columns; track $index) {
-                    <th scope="col">{{ column }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of table.rows; track row.key) {
-                  <tr>
-                    <th scope="row">{{ row.header }}</th>
-                    @for (cell of row.cells; track $index) {
-                      <td>{{ cell }}</td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </details>
+        <um-chart-table [label]="view().tableLabel" [table]="table" />
       }
     </figure>
   `,

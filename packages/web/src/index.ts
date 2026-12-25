@@ -119,9 +119,11 @@ export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
-export { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+export { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 export type {
   BarChartOptions,
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
   ChartColor,
   ChartLabels,
   ChartSeries,
@@ -129,7 +131,9 @@ export type {
   ChartValue,
   DonutChartItem,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 export type {
   LayoutAlign,

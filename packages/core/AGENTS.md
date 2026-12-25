@@ -21,7 +21,8 @@ the Web Components and framework adapters.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
   state, render model, and DOM wiring that every adapter binds.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
-  `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
+  `src/chart-controller.ts` (pointer, keyboard, and size). `src/heatmap.ts` and
+  `src/sparkline.ts` build on the same helpers. Adapters only render them.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

@@ -274,10 +274,19 @@ export { CommandPalette } from './command-palette.js'
 export type { CommandPaletteProps, CommandItem } from './command-palette.js'
 export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
-export { LineChart, BarChart, DonutChart } from './chart.js'
-export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
+export { LineChart, BarChart, DonutChart, Heatmap, CalendarHeatmap, Sparkline } from './chart.js'
+export type {
+  LineChartProps,
+  BarChartProps,
+  DonutChartProps,
+  HeatmapProps,
+  CalendarHeatmapProps,
+  SparklineProps,
+} from './chart.js'
 export type {
   BarChartOptions,
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
   ChartColor,
   ChartLabels,
   ChartSeries,
@@ -285,7 +294,9 @@ export type {
   ChartValue,
   DonutChartItem,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 
 export type {

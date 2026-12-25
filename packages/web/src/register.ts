@@ -171,7 +171,7 @@ import { UmSidebarNav, UmSidebarNavGroup } from './elements/um-sidebar-nav.js'
 import { UmCommandPalette } from './elements/um-command-palette.js'
 import { UmTreeView } from './elements/um-tree-view.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
-import { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -199,3 +199,6 @@ customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
 customElements.define('um-donut-chart', UmDonutChart)
+customElements.define('um-heatmap', UmHeatmap)
+customElements.define('um-calendar-heatmap', UmCalendarHeatmap)
+customElements.define('um-sparkline', UmSparkline)

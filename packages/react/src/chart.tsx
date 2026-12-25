@@ -1,21 +1,27 @@
 import { memo, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react'
-import { ChartController, barChartView, cls, donutChartView, initialChartState, lineChartView } from '@umstack/core'
+import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
 import type {
   BarChartOptions,
+  CalendarHeatmapOptions,
   ChartKey,
   ChartMark,
   ChartOptions,
   ChartTable,
   ChartView,
   DonutChartOptions,
+  HeatmapOptions,
   LineChartOptions,
+  SparklineOptions,
 } from '@umstack/core'
 import '@umstack/core/css/chart'
 
-type FigureProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'>
+type FigureProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'color' | 'aria-label' | 'aria-labelledby' | 'aria-describedby'>
 export interface LineChartProps extends LineChartOptions, FigureProps {}
 export interface BarChartProps extends BarChartOptions, FigureProps {}
 export interface DonutChartProps extends DonutChartOptions, FigureProps {}
+export interface HeatmapProps extends HeatmapOptions, FigureProps {}
+export interface CalendarHeatmapProps extends CalendarHeatmapOptions, FigureProps {}
+export interface SparklineProps extends SparklineOptions, Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'color'> {}
 
 type CreateView<Options> = (options: Options, id: string, width?: number) => ChartView
 
@@ -35,6 +41,37 @@ export function BarChart(props: BarChartProps) {
 export function DonutChart(props: DonutChartProps) {
   const { items, size, hideTotal, ...rest } = props
   return <ChartFrame options={props} create={donutChartView} rest={rest} />
+}
+
+/** Rows by columns colored by value, such as weekdays by hours. */
+export function Heatmap(props: HeatmapProps) {
+  const { rows, columns, values, color, min, max, rowHeight, ...rest } = props
+  return <ChartFrame options={props} create={heatmapView} rest={rest} />
+}
+
+/** Days of a year or another period colored by value. */
+export function CalendarHeatmap(props: CalendarHeatmapProps) {
+  const { items, year, start, end, firstDayOfWeek, color, min, max, rowHeight, ...rest } = props
+  return <ChartFrame options={props} create={calendarHeatmapView} rest={rest} />
+}
+
+/** Word-sized trend for a table cell or card. */
+export function Sparkline(props: SparklineProps) {
+  const {
+    label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels, className, ...attributes
+  } = props
+  const view = useMemo(() => sparklineView({
+    label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels,
+  }), [label, values, categories, variant, color, min, max, dataTable, locale, formatValue, labels])
+  return (
+    <div {...attributes} className={cls('sparkline', className)}>
+      <svg className="sparkline-image" role="img" aria-label={view.imageLabel} viewBox={view.viewBox} preserveAspectRatio="none">
+        <Marks marks={view.marks} />
+      </svg>
+      {view.empty && <span className="sparkline-empty" aria-hidden="true">{view.empty}</span>}
+      {view.table && <DataTable label={view.tableLabel} table={view.table} />}
+    </div>
+  )
 }
 
 function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
@@ -146,8 +183,8 @@ function ChartFrame<Options extends ChartOptions>({ options, create, rest }: {
 const ownedByController = () => {}
 
 const Marks = memo(function Marks({ marks }: { marks: ChartMark[] }) {
-  return marks.map(({ key, kind, color, d, fill }) => (
-    <path key={key} className="chart-mark" data-kind={kind} data-color={color} d={d} fill={fill} />
+  return marks.map(({ key, kind, color, d, fill, level }) => (
+    <path key={key} className="chart-mark" data-kind={kind} data-color={color} data-level={level} d={d} fill={fill} />
   ))
 })
 

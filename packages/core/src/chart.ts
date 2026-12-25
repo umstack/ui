@@ -5,16 +5,21 @@ export type ChartColor = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
 export type ChartValue = number | null | undefined
 
 export interface ChartSummary {
-  type: 'line' | 'bar' | 'donut'
-  /** Number of plotted series; 1 for a donut. */
+  type: 'line' | 'bar' | 'donut' | 'sparkline' | 'heatmap' | 'calendar'
+  /** Number of plotted series, or rows of a heatmap; 1 for a donut, sparkline, and calendar. */
   series: number
-  /** Number of categories or donut items. */
+  /** Number of categories, donut items, sparkline values, heatmap columns, or calendar days. */
   points: number
   /** Formatted extremes; absent without values and in a donut. */
   min?: string
   max?: string
   /** Formatted total of a donut that shows it. */
   total?: string
+  /** Sparkline values, heatmap cells, or calendar days without data. */
+  missing?: number
+  /** Formatted first and last known value of a sparkline, or first and last day of a calendar. */
+  first?: string
+  last?: string
 }
 
 /** Every string a chart adds on its own. Override them to localize it. */
@@ -27,6 +32,10 @@ export interface ChartLabels {
   share: string
   total: string
   explore: string
+  /** Header of the day column in a calendar's data table. */
+  date: string
+  /** Legend text of a color step that covers several values. */
+  range: (from: string, to: string) => string
   summary: (summary: ChartSummary) => string
 }
 
@@ -81,16 +90,18 @@ export interface DonutChartOptions extends ChartOptions {
 
 export interface ChartMark {
   key: string
-  kind: 'line' | 'marker' | 'bar' | 'slice' | 'texture'
+  kind: 'line' | 'marker' | 'bar' | 'slice' | 'texture' | 'dot' | 'cell' | 'zero' | 'missing' | 'outline'
   /** `data-color` value: the palette slot, or `other` past the eighth series. */
   color: string
   d: string
   /** Reference to a texture pattern; other marks are painted by CSS. */
   fill?: string
+  /** `data-level` value of a heatmap cell: 1 (lightest) to 6 (full color). */
+  level?: number
 }
 
 export interface ChartPattern { id: string; size: number; d: string }
-export interface ChartText { key: string; x: number; y: number; text: string; anchor: 'middle' | 'end' }
+export interface ChartText { key: string; x: number; y: number; text: string; anchor: 'start' | 'middle' | 'end' }
 /** A key symbol (16×16) with its name, used by the legend and the value tooltip. */
 export interface ChartKey { key: string; label: string; value?: string; marks: ChartMark[] }
 export interface ChartTable {
@@ -146,6 +157,8 @@ export interface ChartView {
   point: (index: number) => ChartPoint
   /** Point under a position in view-box coordinates. `null` keeps the current one (a donut's hole, where it is described). */
   indexAt: (x: number, y: number) => number | null | undefined
+  /** Point that a key leads to in a two-dimensional drawing. `undefined` leaves the key to the range input. */
+  move?: (index: number, key: string, toEdge: boolean) => number | undefined
 }
 
 const defaultLabels: ChartLabels = {
@@ -157,13 +170,28 @@ const defaultLabels: ChartLabels = {
   share: 'Share',
   total: 'Total',
   explore: 'Explore values',
-  summary: ({ type, series, points, min, max, total }) => {
+  date: 'Date',
+  // Spaces keep a minus apart from the dash.
+  range: (from, to) => (/^[-−]/.test(from) || /^[-−]/.test(to) ? `${from} – ${to}` : `${from}–${to}`),
+  summary: ({ type, series, points, min, max, total, missing, first, last }) => {
     const count = (value: number, noun: string, plural: string) => `${value} ${value === 1 ? noun : plural}`
+    const values = min === undefined ? '' : `, values from ${min} to ${max}`
+    const gaps = (noun: string, plural: string) => (missing ? `, ${count(missing, noun, plural)} without data` : '')
+    if (type === 'sparkline') {
+      return `Trend of ${count(points, 'value', 'values')}${
+        min === undefined ? '' : ` from ${min} to ${max}, first ${first}, last ${last}`}${gaps('value', 'values')}`
+    }
+    if (type === 'heatmap') {
+      return `Heatmap with ${count(series, 'row', 'rows')} and ${count(points, 'column', 'columns')}${values}${gaps('cell', 'cells')}`
+    }
+    if (type === 'calendar') {
+      return `Calendar heatmap${first === undefined ? '' : ` from ${first} to ${last}`}${values}${gaps('day', 'days')}`
+    }
     if (type === 'donut') {
       return `Donut chart with ${count(points, 'item', 'items')}${total === undefined ? '' : `, total ${total}`}`
     }
     return `${type === 'line' ? 'Line' : 'Bar'} chart with ${count(series, 'series', 'series')} and ${
-      count(points, 'category', 'categories')}${min === undefined ? '' : `, values from ${min} to ${max}`}`
+      count(points, 'category', 'categories')}${values}`
   },
 }
 
@@ -171,23 +199,27 @@ const DEFAULT_WIDTH = 640
 const GLYPH_WIDTH = 6.6
 const KEY_CENTER = 8
 
-const isValue = (value: ChartValue): value is number => typeof value === 'number' && Number.isFinite(value)
-const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+export const isValue = (value: ChartValue): value is number => typeof value === 'number' && Number.isFinite(value)
+export const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 /** Two decimals keep server and browser markup identical and paths short. `+ 0` drops negative zero. */
-const round = (value: number) => Math.round(value * 100) / 100 + 0
-const dimension = (value: number | undefined, fallback: number, min: number) =>
+export const round = (value: number) => Math.round(value * 100) / 100 + 0
+export const dimension = (value: number | undefined, fallback: number, min: number) =>
   value !== undefined && Number.isFinite(value) && value > 0 ? Math.max(value, min) : fallback
+
+/** Palette slot of a chart with a single color. */
+export const singleColor = (color: ChartColor | undefined) =>
+  (Number.isInteger(color) && color! >= 1 && color! <= 8 ? String(color) : '1')
 
 // ── Text ───────────────────────────────────────────────────
 
 /** Estimated width at 12px. The server cannot measure text, and both renders must agree. */
-function textWidth(text: string): number {
+export function textWidth(text: string): number {
   let width = 0
   for (const character of text) width += character.codePointAt(0)! >= 0x2e80 ? 12 : GLYPH_WIDTH
   return width
 }
 
-function truncate(text: string, width: number): string {
+export function truncate(text: string, width: number): string {
   if (textWidth(text) <= width) return text
   let used = GLYPH_WIDTH
   let result = ''
@@ -228,7 +260,7 @@ export function chartTicks(min: number, max: number, target: number): { values: 
   return { values, step }
 }
 
-function numberFormats(options: ChartOptions) {
+export function numberFormats(options: ChartOptions) {
   if (options.formatValue) return { value: options.formatValue, tick: () => options.formatValue! }
   const locale = options.locale || 'en-US'
   const value = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15 })
@@ -347,7 +379,7 @@ class Textures {
 /** Framework ids may hold characters that `url(#…)` cannot. */
 const safeId = (id: string) => `chart-${id.replace(/[^\w-]/g, '_')}`
 
-function frame(options: ChartOptions, id: string, labels: ChartLabels, summary: ChartSummary) {
+export function frame(options: ChartOptions, id: string, labels: ChartLabels, summary: ChartSummary) {
   const base = safeId(id)
   return {
     type: summary.type,
@@ -362,7 +394,7 @@ function frame(options: ChartOptions, id: string, labels: ChartLabels, summary: 
   }
 }
 
-const resolveLabels = (options: ChartOptions): ChartLabels => {
+export const resolveLabels = (options: ChartOptions): ChartLabels => {
   const labels = { ...defaultLabels }
   for (const [key, value] of Object.entries(options.labels ?? {})) {
     if (value !== undefined) Object.assign(labels, { [key]: value })
@@ -370,11 +402,11 @@ const resolveLabels = (options: ChartOptions): ChartLabels => {
   return labels
 }
 
-const emptyPoint = (valueText: string): ChartPoint => ({ valueText, title: '', rows: [], highlight: '', marks: [], left: '0%', top: '0%', side: 'start' })
+export const emptyPoint = (valueText: string): ChartPoint => ({ valueText, title: '', rows: [], highlight: '', marks: [], left: '0%', top: '0%', side: 'start' })
 
 // ── Line and bar ───────────────────────────────────────────
 
-interface Plot {
+export interface Plot {
   left: number
   right: number
   top: number
@@ -389,7 +421,7 @@ interface Plot {
 
 interface Row { style: Identity; name: string; values: (number | undefined)[] }
 
-function categoryAxis(names: string[], plot: Plot, y: number): ChartText[] {
+export function categoryAxis(names: string[], plot: Pick<Plot, 'left' | 'right' | 'x' | 'step'>, y: number): ChartText[] {
   if (names.length === 0) return []
   const gap = 8
   // Long names share space by skipping categories first, then by shortening.

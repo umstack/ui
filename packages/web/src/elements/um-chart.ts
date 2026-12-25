@@ -1,5 +1,8 @@
-import { ChartController, barChartView, donutChartView, initialChartState, lineChartView } from '@umstack/core'
+import { ChartController, barChartView, calendarHeatmapView, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
 import type {
+  CalendarHeatmapItem,
+  CalendarHeatmapOptions,
+  ChartColor,
   ChartKey,
   ChartLabels,
   ChartMark,
@@ -7,6 +10,8 @@ import type {
   ChartPoint,
   ChartSeries,
   ChartState,
+  ChartTable,
+  ChartValue,
   ChartView,
   DonutChartItem,
 } from '@umstack/core'
@@ -28,8 +33,8 @@ const html = <K extends keyof HTMLElementTagNameMap>(tag: K, attributes: Attribu
 const svg = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Attributes = {}, ...children: Node[]) =>
   fill(document.createElementNS(SVG, tag), attributes, children)
 
-const markPaths = (marks: ChartMark[]) => marks.map(({ kind, color, d, fill: paint }) =>
-  svg('path', { class: 'chart-mark', 'data-kind': kind, 'data-color': color, d, fill: paint }))
+const markPaths = (marks: ChartMark[]) => marks.map(({ kind, color, d, fill: paint, level }) =>
+  svg('path', { class: 'chart-mark', 'data-kind': kind, 'data-color': color, 'data-level': level, d, fill: paint }))
 const keySymbol = (marks: ChartMark[]) =>
   svg('svg', { class: 'chart-key', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, ...markPaths(marks))
 
@@ -58,6 +63,45 @@ const parseItems = (raw: string | null): DonutChartItem[] => parseRecords(raw).m
   color: color(item.color),
 }))
 
+const parseValues = (raw: string | null) => parseArray(raw) as ChartValue[]
+/** Every row keeps its place, so that a malformed one is a row without data. */
+const parseMatrix = (raw: string | null) => parseArray(raw).map(row => (Array.isArray(row) ? row as ChartValue[] : []))
+const parseDays = (raw: string | null): CalendarHeatmapItem[] => parseRecords(raw).map(item => ({
+  date: String(item.date ?? ''),
+  value: item.value as ChartValue,
+}))
+
+const numberFrom = (element: Element, name: string) => {
+  const value = element.getAttribute(name)
+  return value === null ? undefined : Number(value)
+}
+const colorFrom = (element: Element) => numberFrom(element, 'color') as ChartColor | undefined
+
+/** The disclosure with every value. It stays in place across updates, so its open state survives. */
+class DataTable {
+  private readonly toggle = html('summary', { class: 'chart-data-toggle' })
+  private readonly scroll = html('div', { class: 'chart-data-scroll', role: 'group', tabindex: 0 })
+  private readonly element = html('details', { class: 'chart-data' }, this.toggle, this.scroll)
+
+  draw(root: HTMLElement, label: string, table: ChartTable | undefined) {
+    if (!table) { this.element.remove(); return }
+    this.toggle.textContent = label
+    setAttr(this.scroll, 'aria-label', table.caption)
+    // With the same shape only the text changes, which keeps a reading position and a selection.
+    const texts = [table.caption, ...table.columns, ...table.rows.flatMap(({ header, cells }) => [header, ...cells])]
+    const cells = [...this.scroll.querySelectorAll('caption, th, td')]
+    if (cells.length === texts.length && this.scroll.querySelectorAll('thead th').length === table.columns.length) {
+      cells.forEach((cell, index) => { if (cell.textContent !== texts[index]) cell.textContent = texts[index]! })
+    } else this.scroll.replaceChildren(html('table', { class: 'chart-table' },
+      html('caption', {}, table.caption),
+      html('thead', {}, html('tr', {}, ...table.columns.map(column => html('th', { scope: 'col' }, column)))),
+      html('tbody', {}, ...table.rows.map(({ header, cells }) =>
+        html('tr', {}, html('th', { scope: 'row' }, header), ...cells.map(cell => html('td', {}, cell))))),
+    ))
+    if (this.element.parentNode !== root) root.append(this.element)
+  }
+}
+
 /**
  * Shared element: static structure is redrawn when options or size change, while the range input
  * and the table disclosure stay in place so focus and the open state survive.
@@ -82,9 +126,7 @@ abstract class UmChartBase extends HTMLElement {
   // An empty form owner keeps the control out of submission, reset, and validation.
   private readonly cursor = html('input', { class: 'chart-cursor', type: 'range', form: '', min: 0, step: 1 })
   private readonly overlay: Element[] = []
-  private readonly toggle = html('summary', { class: 'chart-data-toggle' })
-  private readonly tableScroll = html('div', { class: 'chart-data-scroll', role: 'group', tabindex: 0 })
-  private readonly data = html('details', { class: 'chart-data' }, this.toggle, this.tableScroll)
+  private readonly data = new DataTable()
   private legend: HTMLElement | undefined
 
   protected abstract createView(id: string, width?: number): ChartView
@@ -141,10 +183,7 @@ abstract class UmChartBase extends HTMLElement {
     }
   }
 
-  protected numberAttribute(name: string) {
-    const value = this.getAttribute(name)
-    return value === null ? undefined : Number(value)
-  }
+  protected numberAttribute(name: string) { return numberFrom(this, name) }
 
   private draw() {
     const root = this.root!
@@ -181,7 +220,7 @@ abstract class UmChartBase extends HTMLElement {
     setAttr(this.cursor, 'aria-label', view.exploreLabel)
 
     this.drawLegend(view.legend)
-    this.drawTable(view)
+    this.data.draw(root, view.tableLabel, view.table)
     this.showPoint()
   }
 
@@ -193,24 +232,6 @@ abstract class UmChartBase extends HTMLElement {
       html('li', { class: 'chart-legend-item' }, keySymbol(marks), html('span', { class: 'chart-legend-label' }, label),
         ...(value === undefined ? [] : [' ', html('span', { class: 'chart-legend-value' }, value)]))))
     this.plot.after(this.legend)
-  }
-
-  private drawTable({ table, tableLabel }: ChartView) {
-    if (!table) { this.data.remove(); return }
-    this.toggle.textContent = tableLabel
-    setAttr(this.tableScroll, 'aria-label', table.caption)
-    // With the same shape only the text changes, which keeps a reading position and a selection.
-    const texts = [table.caption, ...table.columns, ...table.rows.flatMap(({ header, cells }) => [header, ...cells])]
-    const cells = [...this.tableScroll.querySelectorAll('caption, th, td')]
-    if (cells.length === texts.length && this.tableScroll.querySelectorAll('thead th').length === table.columns.length) {
-      cells.forEach((cell, index) => { if (cell.textContent !== texts[index]) cell.textContent = texts[index]! })
-    } else this.tableScroll.replaceChildren(html('table', { class: 'chart-table' },
-      html('caption', {}, table.caption),
-      html('thead', {}, html('tr', {}, ...table.columns.map(column => html('th', { scope: 'col' }, column)))),
-      html('tbody', {}, ...table.rows.map(({ header, cells }) =>
-        html('tr', {}, html('th', { scope: 'row' }, header), ...cells.map(cell => html('td', {}, cell))))),
-    ))
-    if (this.data.parentNode !== this.root) this.root!.append(this.data)
   }
 
   /** Update what depends on the explored point only. */
@@ -291,5 +312,127 @@ export class UmDonutChart extends UmChartBase {
     return donutChartView({
       ...this.baseOptions(), items: this.items, size: this.numberAttribute('size'), hideTotal: this.hasAttribute('hide-total'),
     }, id)
+  }
+}
+
+const heatmapAttributes = [...baseAttributes, 'color', 'min', 'max', 'row-height']
+
+abstract class UmHeatmapBase extends UmChartBase {
+  protected scaleOptions() {
+    return {
+      ...this.baseOptions(),
+      color: colorFrom(this),
+      min: this.numberAttribute('min'),
+      max: this.numberAttribute('max'),
+      rowHeight: this.numberAttribute('row-height'),
+    }
+  }
+}
+
+/** Rows by columns colored by value, such as weekdays by hours. */
+export class UmHeatmap extends UmHeatmapBase {
+  static observedAttributes = [...heatmapAttributes, 'rows', 'columns', 'values']
+
+  private rowList: readonly string[] | undefined
+  private columnList: readonly string[] | undefined
+  private matrix: readonly (readonly ChartValue[])[] | undefined
+
+  /** Properties take precedence over the JSON attributes; `undefined` returns to the attribute. */
+  get rows(): readonly string[] { return this.rowList ?? parseCategories(this.getAttribute('rows')) }
+  set rows(value: readonly string[] | undefined) { this.rowList = value; this.invalidate() }
+  get columns(): readonly string[] { return this.columnList ?? parseCategories(this.getAttribute('columns')) }
+  set columns(value: readonly string[] | undefined) { this.columnList = value; this.invalidate() }
+  get values(): readonly (readonly ChartValue[])[] { return this.matrix ?? parseMatrix(this.getAttribute('values')) }
+  set values(value: readonly (readonly ChartValue[])[] | undefined) { this.matrix = value; this.invalidate() }
+
+  protected override createView(id: string, width?: number) {
+    return heatmapView({ ...this.scaleOptions(), rows: this.rows, columns: this.columns, values: this.values }, id, width)
+  }
+}
+
+/** Days of a year or another period colored by value. */
+export class UmCalendarHeatmap extends UmHeatmapBase {
+  static observedAttributes = [...heatmapAttributes, 'items', 'year', 'start', 'end', 'first-day-of-week']
+
+  private itemList: readonly CalendarHeatmapItem[] | undefined
+
+  /** The property takes precedence over the JSON attribute; `undefined` returns to the attribute. */
+  get items(): readonly CalendarHeatmapItem[] { return this.itemList ?? parseDays(this.getAttribute('items')) }
+  set items(value: readonly CalendarHeatmapItem[] | undefined) { this.itemList = value; this.invalidate() }
+
+  protected override createView(id: string, width?: number) {
+    return calendarHeatmapView({
+      ...this.scaleOptions(),
+      items: this.items,
+      year: this.numberAttribute('year'),
+      start: this.getAttribute('start') ?? undefined,
+      end: this.getAttribute('end') ?? undefined,
+      firstDayOfWeek: (this.getAttribute('first-day-of-week') ?? undefined) as CalendarHeatmapOptions['firstDayOfWeek'],
+    }, id, width)
+  }
+}
+
+/** Word-sized trend for a table cell or card. */
+export class UmSparkline extends HTMLElement {
+  static observedAttributes = ['label', 'values', 'categories', 'variant', 'color', 'min', 'max', 'data-table', 'locale']
+
+  private valueList: readonly ChartValue[] | undefined
+  private categoryList: readonly string[] | undefined
+  private customLabels: Partial<ChartLabels> | undefined
+  private customFormat: ((value: number) => string) | undefined
+  private queued = false
+  private readonly image = svg('svg', { class: 'sparkline-image', role: 'img', preserveAspectRatio: 'none' })
+  private readonly empty = html('span', { class: 'sparkline-empty', 'aria-hidden': 'true' })
+  private readonly root = html('div', { class: 'sparkline' }, this.image)
+  private readonly data = new DataTable()
+
+  /** Properties take precedence over the JSON attributes; `undefined` returns to the attribute. */
+  get values(): readonly ChartValue[] { return this.valueList ?? parseValues(this.getAttribute('values')) }
+  set values(value: readonly ChartValue[] | undefined) { this.valueList = value; this.invalidate() }
+  get categories(): readonly string[] { return this.categoryList ?? parseCategories(this.getAttribute('categories')) }
+  set categories(value: readonly string[] | undefined) { this.categoryList = value; this.invalidate() }
+  get labels() { return this.customLabels }
+  set labels(value: Partial<ChartLabels> | undefined) { this.customLabels = value; this.invalidate() }
+  get formatValue() { return this.customFormat }
+  set formatValue(value: ((value: number) => string) | undefined) { this.customFormat = value; this.invalidate() }
+
+  connectedCallback() {
+    if (this.root.parentNode !== this) this.append(this.root)
+    this.draw()
+  }
+
+  attributeChangedCallback() { this.invalidate() }
+
+  /** Redraw once after a group of attribute and property changes. */
+  private invalidate() {
+    if (this.queued || !this.isConnected) return
+    this.queued = true
+    queueMicrotask(() => {
+      this.queued = false
+      if (this.isConnected) this.draw()
+    })
+  }
+
+  private draw() {
+    const view = sparklineView({
+      label: this.getAttribute('label') ?? '',
+      values: this.values,
+      categories: this.categories,
+      variant: this.getAttribute('variant') === 'bar' ? 'bar' : 'line',
+      color: colorFrom(this),
+      min: numberFrom(this, 'min'),
+      max: numberFrom(this, 'max'),
+      dataTable: this.hasAttribute('data-table'),
+      locale: this.getAttribute('locale') ?? undefined,
+      labels: this.customLabels,
+      formatValue: this.customFormat,
+    })
+    setAttr(this.image, 'aria-label', view.imageLabel)
+    setAttr(this.image, 'viewBox', view.viewBox)
+    this.image.replaceChildren(...markPaths(view.marks))
+    this.empty.textContent = view.empty ?? ''
+    if (view.empty) this.image.after(this.empty)
+    else this.empty.remove()
+    this.data.draw(this.root, view.tableLabel, view.table)
   }
 }

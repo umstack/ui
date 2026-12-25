@@ -3,6 +3,7 @@
   import type { HTMLAttributes } from 'svelte/elements'
   import { ChartController, cls, initialChartState } from '@umstack/core'
   import type { ChartMark, ChartState, ChartView } from '@umstack/core'
+  import ChartTable from './ChartTable.svelte'
   import '@umstack/core/css/chart'
 
   let { create, class: className, ...rest }: HTMLAttributes<HTMLElement> & {
@@ -23,14 +24,14 @@
 
 {#snippet paths(marks: ChartMark[])}
   {#each marks as mark (mark.key)}
-    <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} d={mark.d} fill={mark.fill} />
+    <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} data-level={mark.level} d={mark.d} fill={mark.fill} />
   {/each}
 {/snippet}
 
 {#snippet symbol(marks: ChartMark[])}
   <svg class="chart-key" viewBox="0 0 16 16" aria-hidden="true">
     {#each marks as mark (mark.key)}
-      <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} d={mark.d} fill={mark.fill} />
+      <path class="chart-mark" data-kind={mark.kind} data-color={mark.color} data-level={mark.level} d={mark.d} fill={mark.fill} />
     {/each}
   </svg>
 {/snippet}
@@ -119,26 +120,5 @@
       {/each}
     </ul>
   {/if}
-  {#if view.table}
-    <details class="chart-data">
-      <summary class="chart-data-toggle">{view.tableLabel}</summary>
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex (a scrollable table needs keyboard access) -->
-      <div class="chart-data-scroll" role="group" aria-label={view.table.caption} tabindex="0">
-        <table class="chart-table">
-          <caption>{view.table.caption}</caption>
-          <thead>
-            <tr>{#each view.table.columns as column, index (index)}<th scope="col">{column}</th>{/each}</tr>
-          </thead>
-          <tbody>
-            {#each view.table.rows as row (row.key)}
-              <tr>
-                <th scope="row">{row.header}</th>
-                {#each row.cells as cell, index (index)}<td>{cell}</td>{/each}
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  {/if}
+  {#if view.table}<ChartTable label={view.tableLabel} table={view.table} />{/if}
 </figure>
