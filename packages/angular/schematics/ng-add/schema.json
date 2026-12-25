@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "UmstackAngularNgAdd",
+  "title": "@umstack/angular ng-add options",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "string",
+      "description": "Name of the Angular workspace project to configure.",
+      "$default": {
+        "$source": "projectName"
+      }
+    },
+    "theme": {
+      "type": "string",
+      "description": "Default color theme applied to index.html.",
+      "enum": ["system", "light", "dark"],
+      "default": "system",
+      "x-prompt": {
+        "message": "Which default umstack color theme should be configured?",
+        "type": "list",
+        "items": [
+          { "value": "system", "label": "System (follow OS light/dark preference)" },
+          { "value": "light", "label": "Light (data-theme=\"light\")" },
+          { "value": "dark", "label": "Dark (data-theme=\"dark\")" }
+        ]
+      }
+    },
+    "skipCss": {
+      "type": "boolean",
+      "description": "Skip adding @umstack/core styles to angular.json.",
+      "default": false
+    },
+    "skipPackageJson": {
+      "type": "boolean",
+      "description": "Skip ensuring @umstack/core is listed in package.json.",
+      "default": false
+    },
+    "skipInstall": {
+      "type": "boolean",
+      "description": "Skip scheduling package installation after updating package.json.",
+      "default": false
+    }
+  }
+}

@@ -26,6 +26,7 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "schematics": "./dist/schematics/collection.json",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -364,7 +365,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs",
+    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs && node scripts/build-schematics.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
