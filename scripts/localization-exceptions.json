@@ -29,6 +29,11 @@
       "file": "packages/web/src/elements/um-date-picker.ts",
       "text": "Open calendar",
       "reason": "Initial DOM creation attribute immediately overwritten by _patch() with getElementI18n(this).t('date.openCalendar', 'Open calendar')."
+    },
+    {
+      "file": "packages/vue/src/nuxt.ts",
+      "text": "Um",
+      "reason": "Default prefix of the component names that the Nuxt module registers, not a text on the page."
     }
   ]
 }

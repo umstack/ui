@@ -11,6 +11,7 @@ import {
   type SplitTabsMode,
   type SplitTabsOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 
 export type { ContainerBreakpoint, SplitSide, SplitTabsMode, SplitTabsOptions } from '@umstack/core'
@@ -39,7 +40,7 @@ export interface SplitTabsProps extends SplitTabsOptions, Omit<HTMLAttributes<HT
 export function SplitTabs({
   startLabel,
   endLabel,
-  label = 'Panels',
+  label,
   breakpoint,
   ratio,
   gap,
@@ -55,6 +56,7 @@ export function SplitTabs({
   ...rest
 }: SplitTabsProps) {
   const uid = useId()
+  const i18n = useI18n()
   const internalRef = useRef<HTMLDivElement | null>(null)
   const mergedRef = useMergedRef(internalRef, ref)
   const startTabRef = useRef<HTMLButtonElement | null>(null)
@@ -108,7 +110,7 @@ export function SplitTabs({
       <div
         className="split-tabs-tablist"
         role="tablist"
-        aria-label={label}
+        aria-label={label ?? i18n.t('splitTabs.label', 'Panels')}
         onKeyDown={event => {
           const next = splitTabsNextSide(currentSide, event, event.currentTarget)
           if (!next) return

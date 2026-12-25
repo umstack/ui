@@ -223,7 +223,6 @@ export const esMessages: LocalizedMessages = {
   // Input
   'input.clear': 'Borrar entrada',
   'input.showPassword': 'Mostrar contraseña',
-  'input.hidePassword': 'Ocultar contraseña',
 
   // InputMask
   'inputMask.incomplete': 'Completa todos los caracteres.',
@@ -1019,6 +1018,11 @@ export const esMessages: LocalizedMessages = {
   'drag.dropped': 'Elemento soltado: {item}.',
   'drag.cancelled': 'Arrastre cancelado. Elemento devuelto a su sitio: {item}.',
   'drag.unnamed': 'Elemento',
+
+  // SplitTabs
+  'splitTabs.label': 'Paneles',
+  'splitTabs.start': 'Inicio',
+  'splitTabs.end': 'Fin',
 }
 
 export const es = defineLocale('es', esMessages)

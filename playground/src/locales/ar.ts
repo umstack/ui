@@ -343,7 +343,6 @@ export const arMessages: LocalizedMessages = {
   // Input
   'input.clear': 'مسح الإدخال',
   'input.showPassword': 'إظهار كلمة المرور',
-  'input.hidePassword': 'إخفاء كلمة المرور',
 
   // InputMask
   'inputMask.incomplete': 'أدخل جميع الأحرف المطلوبة.',
@@ -1186,6 +1185,11 @@ export const arMessages: LocalizedMessages = {
   'drag.dropped': 'تم الإفلات: {item}.',
   'drag.cancelled': 'أُلغي السحب. أُعيد إلى مكانه: {item}.',
   'drag.unnamed': 'عنصر',
+
+  // SplitTabs
+  'splitTabs.label': 'اللوحات',
+  'splitTabs.start': 'البداية',
+  'splitTabs.end': 'النهاية',
 }
 
 export const ar = defineLocale('ar', arMessages)

@@ -224,7 +224,6 @@ export const deMessages: LocalizedMessages = {
   // Input
   'input.clear': 'Eingabe löschen',
   'input.showPassword': 'Passwort anzeigen',
-  'input.hidePassword': 'Passwort verbergen',
 
   // InputMask
   'inputMask.incomplete': 'Geben Sie alle Zeichen ein.',
@@ -1020,6 +1019,11 @@ export const deMessages: LocalizedMessages = {
   'drag.dropped': '{item} abgelegt.',
   'drag.cancelled': 'Ziehen abgebrochen. Wieder an der alten Stelle: {item}.',
   'drag.unnamed': 'Element',
+
+  // SplitTabs
+  'splitTabs.label': 'Bereiche',
+  'splitTabs.start': 'Anfang',
+  'splitTabs.end': 'Ende',
 }
 
 /** Built-in German locale dictionary. */

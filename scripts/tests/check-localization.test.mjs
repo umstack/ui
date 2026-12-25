@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   checkLocalePacks,
+  checkMessageUse,
   findHardcodedTexts,
   parseLocalePack,
   parseMessageKeys,
@@ -55,4 +56,41 @@ test('accepts localized i18n.t(...) calls and non-text ARIA tokens', () => {
   assert.deepEqual(findHardcodedTexts('a.tsx', '<div role="dialog" aria-label=""></div>'), [])
   assert.deepEqual(findHardcodedTexts('a.ts', "input.setCustomValidity('')"), [])
   assert.deepEqual(findHardcodedTexts('a.vue', '<button :aria-label="closeLabel">x</button>'), [])
+})
+
+test('flags label tables and English fallbacks that no language can change', () => {
+  const table = "const defaultLabels: DemoLabels = {\n  open: 'Open menu',\n  count: n => `${n} items left`,\n}\n"
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', table).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'Open menu' }])
+  assert.deepEqual(findHardcodedTexts('packages/core/src/demo.ts', `${table}const open = i18n.t('demo.open', defaultLabels.open)`), [])
+  assert.equal(findHardcodedTexts('a.tsx', "export function A({\n  label = 'Panels',\n})").length, 1)
+  assert.equal(findHardcodedTexts('a.ts', "  readonly label = input('Panels')").length, 1)
+  assert.equal(findHardcodedTexts('a.vue', "<span>{{ labels?.closed ?? 'Closed' }}</span>").length, 1)
+  assert.equal(findHardcodedTexts('a.tsx', "const copyText = props.labels?.copy ?? 'Copy to other days'").length, 1)
+})
+
+test('accepts translated fallbacks, codes and developer errors', () => {
+  assert.deepEqual(findHardcodedTexts('a.ts', "const text = i18n?.t('demo.open', 'Open menu') ?? 'Open menu'"), [])
+  assert.deepEqual(findHardcodedTexts('a.ts', "const day = spec.weekday ?? 'MO'"), [])
+  assert.deepEqual(findHardcodedTexts('a.ts', "const unit = props.unit ?? 'px'"), [])
+})
+
+test('flags a fallback that differs from the English pack, an unknown key and an unused key', () => {
+  const english = parseLocalePack(`export const en = defineLocale('en', {
+    'demo.open': 'Open menu',
+    'demo.items': { one: '{count} item', other: '{count} items' },
+    'demo.old': 'Not used',
+  })`).entries
+  const use = (...sources) => checkMessageUse(english, sources.map((source, index) => ({ path: `f${index}.ts`, source })))
+  const all = "t('demo.open', 'Open menu'); i18n.t('demo.items', { one: '{count} item', other: '{count} items' }, { count }); raw('demo.old')"
+  assert.deepEqual(use(all), [])
+  assert.deepEqual(use("t('demo.open', 'Open menu'); t(`demo.${name}`, base[name])"), [])
+  assert.match(use(all, "t('demo.open', 'Open the menu')").join(), /f1\.ts:1: .*demo\.open.*differs/)
+  assert.match(use(all, "t('demo.items', { one: '{count} item', other: '{count} things' }, { count })").join(), /demo\.items.*differs/)
+  assert.match(use(all, "t('demo.missing', 'Missing')").join(), /demo\.missing.*not in LocalizedMessages/)
+  assert.match(use("t('demo.open', 'Open menu'); t('demo.items', texts)").join(), /demo\.old.*never used/)
+})
+
+test('keeps reading a file after a string that looks like the start of a comment', () => {
+  const source = "accept.endsWith('/*')\nconst closeLabel = props.closeLabel ?? 'Close'\n/* a real comment: ?? 'Ignored' */"
+  assert.deepEqual(findHardcodedTexts('a.ts', source).map(({ line, text }) => ({ line, text })), [{ line: 2, text: 'Close' }])
 })

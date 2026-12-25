@@ -223,7 +223,6 @@ export const enMessages: LocalizedMessages = {
   // Input
   'input.clear': 'Clear input',
   'input.showPassword': 'Show password',
-  'input.hidePassword': 'Hide password',
 
   // InputMask
   'inputMask.incomplete': 'Fill in every character.',
@@ -1019,6 +1018,11 @@ export const enMessages: LocalizedMessages = {
   'drag.dropped': 'Dropped {item}.',
   'drag.cancelled': 'Drag cancelled. {item} returned.',
   'drag.unnamed': 'Item',
+
+  // SplitTabs
+  'splitTabs.label': 'Panels',
+  'splitTabs.start': 'Start',
+  'splitTabs.end': 'End',
 }
 
 /** Built-in English locale dictionary. */

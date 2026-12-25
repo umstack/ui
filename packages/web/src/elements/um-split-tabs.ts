@@ -10,6 +10,7 @@ import {
   type SplitSide,
   type SplitTabsMode,
 } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ContainerBreakpoint, SplitSide, SplitTabsMode, SplitTabsOptions } from '@umstack/core'
 
@@ -39,6 +40,7 @@ export class UmSplitTabs extends HTMLElement {
   private panels: HTMLDivElement | undefined
   private startPanel: HTMLElement | undefined
   private endPanel: HTMLElement | undefined
+  private stopI18n: (() => void) | undefined
   private mutationObserver: MutationObserver | undefined
   private stopResize: (() => void) | undefined
   private internalSide: SplitSide = 'start'
@@ -100,6 +102,8 @@ export class UmSplitTabs extends HTMLElement {
     this.adopt()
     this.patch()
     this.observeMode(this.root)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.patch())
   }
 
   private observeMode(root: HTMLElement) {
@@ -122,6 +126,8 @@ export class UmSplitTabs extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.mutationObserver?.disconnect()
     this.stopResize?.()
     this.stopResize = undefined
@@ -188,9 +194,10 @@ export class UmSplitTabs extends HTMLElement {
   private patch() {
     if (!this.root || !this.tablist || !this.startTab || !this.endTab || !this.startPanel || !this.endPanel) return
     const activeSide = this.currentSide()
-    const startLabel = this.getAttribute('start-label') ?? 'Start'
-    const endLabel = this.getAttribute('end-label') ?? 'End'
-    const label = this.getAttribute('label') ?? 'Panels'
+    const i18n = getElementI18n(this)
+    const startLabel = this.getAttribute('start-label') ?? i18n.t('splitTabs.start', 'Start')
+    const endLabel = this.getAttribute('end-label') ?? i18n.t('splitTabs.end', 'End')
+    const label = this.getAttribute('label') ?? i18n.t('splitTabs.label', 'Panels')
     const preset = splitTabsPreset(this.parsedBreakpoint())
 
     if (preset) this.root.dataset.breakpoint = preset

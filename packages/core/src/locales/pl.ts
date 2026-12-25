@@ -308,7 +308,6 @@ export const plMessages: SlavicLocalizedMessages = {
   // Input
   'input.clear': 'Wyczyść pole',
   'input.showPassword': 'Pokaż hasło',
-  'input.hidePassword': 'Ukryj hasło',
 
   // InputMask
   'inputMask.incomplete': 'Wpisz wszystkie znaki.',
@@ -1135,6 +1134,11 @@ export const plMessages: SlavicLocalizedMessages = {
   'drag.dropped': 'Upuszczono: {item}.',
   'drag.cancelled': 'Anulowano przeciąganie. Z powrotem na miejscu: {item}.',
   'drag.unnamed': 'Element',
+
+  // SplitTabs
+  'splitTabs.label': 'Panele',
+  'splitTabs.start': 'Początek',
+  'splitTabs.end': 'Koniec',
 }
 
 /** Built-in Polish locale dictionary. */

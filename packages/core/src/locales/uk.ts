@@ -307,7 +307,6 @@ export const ukMessages: SlavicLocalizedMessages = {
   // Input
   'input.clear': 'Очистити поле',
   'input.showPassword': 'Показати пароль',
-  'input.hidePassword': 'Сховати пароль',
 
   // InputMask
   'inputMask.incomplete': 'Заповніть усі символи.',
@@ -1134,6 +1133,11 @@ export const ukMessages: SlavicLocalizedMessages = {
   'drag.dropped': 'Залишено: {item}.',
   'drag.cancelled': 'Перетягування скасовано. Повернено на місце: {item}.',
   'drag.unnamed': 'Елемент',
+
+  // SplitTabs
+  'splitTabs.label': 'Панелі',
+  'splitTabs.start': 'Початок',
+  'splitTabs.end': 'Кінець',
 }
 
 /** Built-in Ukrainian locale dictionary. */

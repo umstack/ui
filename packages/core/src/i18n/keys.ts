@@ -220,7 +220,6 @@ export interface LocalizedMessages {
   // Input
   readonly 'input.clear': string
   readonly 'input.showPassword': string
-  readonly 'input.hidePassword': string
 
   // InputMask
   readonly 'inputMask.incomplete': string
@@ -1007,6 +1006,11 @@ export interface LocalizedMessages {
   readonly 'drag.dropped': string
   readonly 'drag.cancelled': string
   readonly 'drag.unnamed': string
+
+  // SplitTabs
+  readonly 'splitTabs.label': string
+  readonly 'splitTabs.start': string
+  readonly 'splitTabs.end': string
 }
 
 export type MessageKey = keyof LocalizedMessages

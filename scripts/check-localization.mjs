@@ -5,10 +5,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const SLAVIC_LOCALES = new Set(['uk', 'pl'])
 const SLAVIC_FORMS = ['one', 'few', 'many', 'other']
 const BASE_PLURAL_FORMS = ['one', 'other']
-const COMPONENT_PACKAGES = ['web', 'react', 'vue', 'svelte', 'solid', 'angular', 'remix']
+const COMPONENT_PACKAGES = ['core', 'web', 'react', 'vue', 'svelte', 'solid', 'angular', 'remix']
 
 const lineAt = (source, index) => source.slice(0, index).split('\n').length
 const blank = text => text.replace(/[^\n]/g, ' ')
+/** Blank out comments and keep every line number. Strings are matched first, so `'image/*'` does not open a comment. */
+const withoutComments = source => source.replace(
+  /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|\/\*[\s\S]*?\*\/|(?<![:'"`\\])\/\/[^\n]*|<!--[\s\S]*?-->/g,
+  text => /^['"]/.test(text) ? text : blank(text),
+)
 
 /** Parse `LocalizedMessages` in `packages/core/src/i18n/keys.ts` into key -> kind ('string' | 'plural'). */
 export function parseMessageKeys(keysSource) {
@@ -38,7 +43,7 @@ function extractPlaceholders(text) {
 
 /** Parse a `defineLocale('xx', ...)` file (inline object or referenced `const xxMessages = { ... }`) into `{ locale, entries }`. */
 export function parseLocalePack(source) {
-  const code = source.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`\\])\/\/[^\n]*/g, blank)
+  const code = withoutComments(source)
   let locale
   let bodyStart
 
@@ -210,7 +215,7 @@ export async function checkLocalePacks(root) {
     }
   }
 
-  return { localesChecked: packs.size, keysChecked: keys.size, failures }
+  return { localesChecked: packs.size, keysChecked: keys.size, english: english?.entries ?? new Map(), failures }
 }
 
 const ENGLISH_WORD = /[A-Za-z]{2,}/
@@ -229,9 +234,10 @@ function isLikelyEnglishUiText(text) {
  * - Static `aria-label="..."` / `aria-roledescription="..."` / `setAttribute('aria-label', '...')`
  * - Static `setCustomValidity('...')`
  * - Unlocalized default fallbacks assigned to UI text labels (`ariaLabel = 'Close'`, `?? 'Dismiss'`, etc.)
+ * - Label tables (`const defaultLabels = { open: 'Open menu' }`) in a file that never looks a message up
  */
 export function findHardcodedTexts(filename, source) {
-  const code = source.replace(/\/\*[\s\S]*?\*\/|(?<![:'"`\\])\/\/[^\n]*|<!--[\s\S]*?-->/g, blank)
+  const code = withoutComments(source)
   const findings = []
   const seen = new Set()
 
@@ -290,7 +296,69 @@ export function findHardcodedTexts(filename, source) {
     record(match.index, match[0], text, `hard-coded aria-label fallback "${text}" — use i18n.t(...)`)
   }
 
+  // 6. Any other `?? 'Closed'`: a capitalized word or a sentence that is not the end of a `t(...)` call
+  for (const match of code.matchAll(/([^;\n]*?)(?:\?\?|\|\|)\s*(['"])([A-Z][a-z][^'"\n]*)\2/g)) {
+    if (/\bt\s*\(/.test(match[1])) continue
+    const text = match[3]
+    if (!isLikelyEnglishUiText(text)) continue
+    record(match.index + match[1].length, match[0], text, `hard-coded fallback "${text}" — use i18n.t(...)`)
+  }
+
+  // 7. A default for a label prop: `label = 'Panels'`, `label: 'Panels'` in `withDefaults`, `label = input('Panels')`
+  if (!/^packages\/core\//.test(filename)) {
+    for (const match of code.matchAll(/^\s*(?:readonly\s+)?(?:label|\w+Label)\s*[:=]\s*(?:input\()?(['"])([A-Z][a-z][^'"\n]*)\1\)?,?$/gm)) {
+      record(match.index + match[0].search(/\S/), match[0], match[2], `hard-coded default label "${match[2]}" — use i18n.t(...)`)
+    }
+  }
+
+  // 8. A table of default labels in a file without a single message lookup
+  if (!/\bt\s*\(/.test(code)) {
+    for (const table of code.matchAll(/\bconst\s+\w*[lL]abels\w*[^=\n]*=\s*\{\n([\s\S]*?)\n\}/g)) {
+      const start = table.index + table[0].indexOf('\n') + 1
+      for (const match of table[1].matchAll(/^\s*\w+:\s*(['"])([A-Z][^'"\n]*)\1/gm)) {
+        const text = match[2]
+        if (!isLikelyEnglishUiText(text)) continue
+        record(start + match.index + match[0].search(/\S/), match[0], text, `hard-coded label "${text}" — use labelTable(...) and i18n.t(...)`)
+      }
+    }
+  }
+
   return findings.toSorted((a, b) => a.line - b.line)
+}
+
+const STRING_LITERAL = String.raw`'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"`
+
+/** Compare the English text of every `t('key', 'Text')` call with the English pack, and find keys that nothing reads. */
+export function checkMessageUse(english, files) {
+  const failures = []
+  const used = new Set()
+  const prefixes = new Set()
+  for (const { path, source } of files) {
+    const code = withoutComments(source)
+    for (const match of code.matchAll(/['"]([a-z]\w*\.\w+)['"]/g)) used.add(match[1])
+    for (const match of code.matchAll(/`([a-z]\w*\.)\$\{/g)) prefixes.add(match[1])
+    const call = new RegExp(String.raw`\bt\(\s*['"]([a-z]\w*\.\w+)['"]\s*,\s*(${STRING_LITERAL}|\{[^{}]*(?:\{\w+\}[^{}]*)*\})`, 'g')
+    for (const [text, key, fallback] of [...code.matchAll(call)].map(match => [match, match[1], match[2]])) {
+      const at = `${path}:${lineAt(code, text.index)}`
+      const entry = english.get(key)
+      if (!entry) {
+        failures.push(`${at}: key "${key}" is not in LocalizedMessages`)
+        continue
+      }
+      const expected = entry.kind === 'string' ? entry.value : JSON.stringify([...entry.forms])
+      const forms = [...fallback.matchAll(new RegExp(String.raw`\b(zero|one|two|few|many|other)\s*:\s*(${STRING_LITERAL})`, 'g'))]
+      const actual = fallback.startsWith('{')
+        ? JSON.stringify(forms.map(([, form, literal]) => [form, unescapeJsString(literal.slice(1, -1))]))
+        : unescapeJsString(fallback.slice(1, -1))
+      if (actual !== expected) failures.push(`${at}: the English text of "${key}" differs from packages/core/src/locales/en.ts`)
+    }
+  }
+  for (const key of english.keys()) {
+    if (!used.has(key) && ![...prefixes].some(prefix => key.startsWith(prefix))) {
+      failures.push(`packages/core/src/locales/en.ts: key "${key}" is never used`)
+    }
+  }
+  return failures
 }
 
 export async function loadExceptions(root) {
@@ -325,11 +393,14 @@ export async function checkLocalization(root) {
       && !/__tests__|\.test\.|\.d\.ts$/.test(path)
       && !/\/i18n(?:\.svelte)?\.(?:ts|tsx|vue|svelte)$/.test(path)
       && !/\/I18nProvider\.(?:vue|svelte)$/.test(path)
-      && !path.endsWith('/um-locale.ts'))
+      && !path.endsWith('/um-locale.ts')
+      && !/^packages\/core\/src\/(?:i18n|locales)\//.test(path))
 
   const componentFailures = []
+  const sources = []
   await Promise.all(files.map(async ({ file, path }) => {
     const source = await readFile(file, 'utf8')
+    sources.push({ path, source })
     for (const finding of findHardcodedTexts(path, source)) {
       const exception = exceptions.find(item => item.file === path && item.text === finding.text)
       if (exception) {
@@ -340,6 +411,10 @@ export async function checkLocalization(root) {
     }
   }))
 
+  componentFailures.push(...checkMessageUse(packResult.english, sources))
+  for (const { file, text } of exceptions.filter(item => !usedExceptions.has(item))) {
+    componentFailures.push(`scripts/localization-exceptions.json: the exception for "${text}" in ${file} is not needed any more`)
+  }
   componentFailures.sort()
 
   return {

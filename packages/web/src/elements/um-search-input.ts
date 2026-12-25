@@ -311,7 +311,7 @@ export class UmSearchInput extends HTMLElement {
       const explicitTarget = labelText ?? this.getAttribute('aria-label')
       const defaultClear = explicitTarget
         ? i18n.t('searchInput.clear', 'Clear {label}', { label: explicitTarget })
-        : i18n.t('searchInput.clearDefault', 'Clear Search')
+        : i18n.t('searchInput.clearDefault', 'Clear search')
       setAttr(this._clear, 'aria-label', this.getAttribute('clear-label') ?? defaultClear)
       if (this._clear.parentNode !== inner) inner.append(this._clear)
     } else if (this._clear?.parentNode) {

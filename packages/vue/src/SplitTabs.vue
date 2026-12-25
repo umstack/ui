@@ -11,6 +11,7 @@ import {
   type SplitSide,
   type SplitTabsMode,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface SplitTabsProps {
   startLabel: string
@@ -24,7 +25,6 @@ export interface SplitTabsProps {
 }
 
 const props = withDefaults(defineProps<SplitTabsProps>(), {
-  label: 'Panels',
   defaultActiveSide: 'start',
 })
 
@@ -35,6 +35,7 @@ const emit = defineEmits<{
 }>()
 
 const uid = useId()
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const startTabRef = ref<HTMLButtonElement | null>(null)
 const endTabRef = ref<HTMLButtonElement | null>(null)
@@ -97,7 +98,7 @@ watch(() => props.breakpoint, bind)
     :data-mode="mode"
     :style="style"
   >
-    <div class="split-tabs-tablist" role="tablist" :aria-label="label" @keydown="onKeyDown">
+    <div class="split-tabs-tablist" role="tablist" :aria-label="label ?? i18n.t('splitTabs.label', 'Panels')" @keydown="onKeyDown">
       <button
         ref="startTabRef"
         :id="`${uid}-tab-start`"
