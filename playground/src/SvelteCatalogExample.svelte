@@ -180,7 +180,7 @@
   const diff = diffExample()
   let fileIndex = $state(0)
   const sampleFiles = createSampleFiles()
-  const scheduleLocale = getLocale()
+  const scheduleLocale = getContentLocale()
   let scheduleEvents = $state(sampleScheduleEvents(scheduleLocale))
   const ttData = sampleTimetableData(scheduleLocale)
   let ttEntries = $state(ttData.entries)

@@ -8,7 +8,7 @@ import {
 } from '@umstack/core'
 import type { AmountInWordsCurrency, AmountInWordsLocale } from '@umstack/core'
 import type { UmAutocomplete, UmNaturalDateInput } from '@umstack/web'
-import { getContentLocale, setLocale } from './i18n'
+import { getLocale, setLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
 import { grid, section, showcase } from './showcase'
 
@@ -45,7 +45,7 @@ const dateUk: typeof dateEn = {
 }
 
 export function naturalDateInputPreview(c: HTMLElement) {
-  const text = getContentLocale() === 'uk' ? dateUk : dateEn
+  const text = getLocale() === 'uk' ? dateUk : dateEn
   const example = naturalDateExample()
   const phrases = ['завтра', 'вчора', '15 січня', 'tomorrow', 'in 3 days', 'через тиждень', '2026-01-15']
   const attr = (value: string) => value.replaceAll('"', '&quot;')
@@ -178,7 +178,7 @@ const labUk: typeof labEn = {
 }
 
 export function languagesPreview(c: HTMLElement) {
-  const isUk = getContentLocale() === 'uk'
+  const isUk = getLocale() === 'uk'
   const text = isUk ? labUk : labEn
   const sampleNames = [
     'Ярослав', 'Ґалаґан', 'Галина', 'Євген', 'Едуард',
@@ -186,7 +186,7 @@ export function languagesPreview(c: HTMLElement) {
   ]
   const naiveSorted = [...sampleNames].sort()
   const ukSorted = sortUkrainian(sampleNames)
-  const isPseudo = getContentLocale() === 'pseudo'
+  const isPseudo = getLocale() === 'pseudo'
 
   c.innerHTML = showcase(
     section(text.searchTitle, `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
@@ -340,6 +340,6 @@ export function languagesPreview(c: HTMLElement) {
   renderPseudo()
 
   c.querySelector('#lang-pseudo-toggle')?.addEventListener('click', () => {
-    setLocale(getContentLocale() === 'pseudo' ? (isUk ? 'uk' : 'en') : 'pseudo')
+    setLocale(getLocale() === 'pseudo' ? (isUk ? 'uk' : 'en') : 'pseudo')
   })
 }

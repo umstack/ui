@@ -13,7 +13,7 @@ import {
   type UmResourcePlanner,
   type UmTimetable,
 } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import {
   agendaLocaleLabels,
   eventCalendarLocaleLabels,
@@ -26,7 +26,7 @@ import {
 import { section, showcase } from './showcase'
 
 const full = 'display:block;inline-size:100%;min-inline-size:0'
-const text = (en: string, uk: string) => (getLocale() === 'uk' ? uk : en)
+const text = (en: string, uk: string) => (getContentLocale() === 'uk' ? uk : en)
 
 function mountRemixAsync(
   target: HTMLElement,
@@ -44,7 +44,7 @@ function mountRemixAsync(
 }
 
 export function eventCalendarPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const lang = locale === 'uk' ? 'uk-UA' : 'en-US'
   c.innerHTML = showcase(
     section(
@@ -78,7 +78,7 @@ export function eventCalendarPreview(c: HTMLElement) {
 }
 
 export function timetablePreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const data = sampleTimetableData(locale)
   c.innerHTML = showcase(
     section(
@@ -113,7 +113,7 @@ export function timetablePreview(c: HTMLElement) {
 }
 
 export function agendaListPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const lang = locale === 'uk' ? 'uk-UA' : 'en-US'
   c.innerHTML = showcase(
     section(
@@ -146,7 +146,7 @@ export function agendaListPreview(c: HTMLElement) {
 }
 
 export function ganttChartPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const lang = locale === 'uk' ? 'uk-UA' : 'en-US'
   const data = sampleGanttData(locale)
   c.innerHTML = showcase(
@@ -180,7 +180,7 @@ export function ganttChartPreview(c: HTMLElement) {
 }
 
 export function resourcePlannerPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const lang = locale === 'uk' ? 'uk-UA' : 'en-US'
   const data = samplePlannerData(locale)
   c.innerHTML = showcase(
