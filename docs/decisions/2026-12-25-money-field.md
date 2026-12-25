@@ -31,4 +31,6 @@ Not included: conversion between currencies, separate limits per currency, custo
 
 Core tests cover parsing, a round trip through 13 locales and five currencies, amounts beyond safe integers, and ownership. The shared contract covers names, forms, reset, validation, disabled and read-only states, stepping, and announcements in jsdom. Web skips the controlled-owner case because it has no controlled mode.
 
+The visual scene `playground/visual/scenes/money-field.tsx` has no committed images yet, so the visual regression job fails until `pnpm test:visual --update -g money-field` is run and the images are reviewed.
+
 No browser was run. Layout, the native select popup, phone keyboards, right-to-left alignment, both themes, forced colors, and screen-reader output are unverified.
