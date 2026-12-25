@@ -12,6 +12,10 @@
     "uk": ["підтвердити видалення", "ви впевнені", "незворотна дія", "попередити перед втратою незбережених змін", "запитати перед скасуванням", "скасувати замовлення або підписку", "вийти на всіх пристроях", "остаточне рішення"],
     "note": "Prefer AlertDialog over Modal for destructive confirmations."
   },
+  "area-chart": {
+    "en": ["filled area under a line", "total split into parts over time"],
+    "uk": ["заповнена область під лінією", "частки загального обсягу в часі"]
+  },
   "aspect-ratio": {
     "en": ["keep 16:9 proportions of a video or map", "fixed width to height ratio"],
     "uk": ["зберегти пропорції відео або карти", "співвідношення сторін"]
@@ -97,6 +101,10 @@
   "color-picker": {
     "en": ["choose a color", "brand colour", "hex value", "swatches", "theme palette"],
     "uk": ["вибрати колір", "фірмовий колір", "палітра", "значення hex"]
+  },
+  "combo-chart": {
+    "en": ["columns and a line on the same chart", "two different units on one chart"],
+    "uk": ["стовпці й лінія на одному графіку", "дві різні одиниці на одній діаграмі"]
   },
   "command-palette": {
     "en": ["cmd+k", "ctrl+k", "quick search over commands", "jump to any page from the keyboard", "spotlight search", "global shortcut"],
@@ -229,6 +237,10 @@
     "choice": { "count": "many", "size": "large" },
     "note": "Prefer MultiAutocomplete over Select or CheckboxGroup for many options; use TreeSelect for a hierarchy or TransferList to compare two lists."
   },
+  "natural-date-input": {
+    "en": ["type tomorrow or next friday", "write a date in words", "in three days"],
+    "uk": ["написати завтра або післязавтра", "дата словами", "через три дні"]
+  },
   "nav-link": {
     "en": ["one item of a sidebar", "active page link"],
     "uk": ["пункт бокового меню", "посилання на активну сторінку"]
@@ -303,6 +315,10 @@
   "slider": {
     "en": ["volume or brightness", "drag to set a value", "price range", "choose a value between minimum and maximum", "zoom level", "radius or distance", "opacity"],
     "uk": ["повзунок", "гучність або яскравість", "перетягнути, щоб задати значення", "діапазон від і до", "масштаб", "радіус або відстань", "прозорість"]
+  },
+  "small-multiples": {
+    "en": ["many small charts side by side", "the same chart for every department"],
+    "uk": ["багато маленьких графіків поруч", "однаковий графік для кожного підрозділу"]
   },
   "snippet": {
     "en": ["terminal command to copy", "install command", "code block"],
