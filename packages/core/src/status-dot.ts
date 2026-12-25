@@ -45,11 +45,9 @@ export const statusDotPresets: Readonly<Record<StatusDotStatus, { label: string;
   info: { label: 'Info', tone: 'primary', shape: 'info' },
 }
 
-const VALID_STATUSES = new Set<string>(Object.keys(statusDotPresets))
-
 /** Resolve a status indicator so it always pairs a non-color shape and visible text with its tone. */
 export function resolveStatusDot(options: StatusDotOptions = {}): StatusDotView {
-  const status: StatusDotStatus = options.status && VALID_STATUSES.has(options.status)
+  const status: StatusDotStatus = options.status && Object.prototype.hasOwnProperty.call(statusDotPresets, options.status)
     ? options.status
     : 'default'
   const preset = statusDotPresets[status]

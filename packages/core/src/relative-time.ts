@@ -40,13 +40,14 @@ const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const MAX_TIMER_MS = 2_147_483_647
 
-const rtfCache = new Map<string, Intl.RelativeTimeFormat>()
-const dtfCache = new Map<string, Intl.DateTimeFormat>()
+let rtfCache: Map<string, Intl.RelativeTimeFormat> | undefined
+let dtfCache: Map<string, Intl.DateTimeFormat> | undefined
 const MAX_FORMATTER_CACHE = 32
 
 function getRelativeFormatter(locale: string | undefined, style: RelativeTimeStyle, numeric: RelativeTimeNumeric): Intl.RelativeTimeFormat {
+  const cache = rtfCache ??= new Map()
   const key = `${locale ?? ''}|${style}|${numeric}`
-  const cached = rtfCache.get(key)
+  const cached = cache.get(key)
   if (cached) return cached
   let formatter: Intl.RelativeTimeFormat
   try {
@@ -54,8 +55,8 @@ function getRelativeFormatter(locale: string | undefined, style: RelativeTimeSty
   } catch {
     formatter = new Intl.RelativeTimeFormat('en', { style, numeric })
   }
-  if (rtfCache.size >= MAX_FORMATTER_CACHE) rtfCache.clear()
-  rtfCache.set(key, formatter)
+  if (cache.size >= MAX_FORMATTER_CACHE) cache.clear()
+  cache.set(key, formatter)
   return formatter
 }
 
@@ -66,11 +67,12 @@ function getDateFormatter(
   timeZone: string | undefined,
   exactFormat: Intl.DateTimeFormatOptions | undefined,
 ): Intl.DateTimeFormat {
+  const cache = dtfCache ??= new Map()
   const options: Intl.DateTimeFormatOptions = exactFormat
     ? (timeZone ? { timeZone, ...exactFormat } : exactFormat)
     : { dateStyle: dateStyle ?? 'medium', timeStyle: timeStyle ?? 'short', ...(timeZone ? { timeZone } : {}) }
   const key = `${locale ?? ''}|${JSON.stringify(options)}`
-  const cached = dtfCache.get(key)
+  const cached = cache.get(key)
   if (cached) return cached
   let formatter: Intl.DateTimeFormat
   try {
@@ -81,8 +83,8 @@ function getDateFormatter(
       : { dateStyle: dateStyle ?? 'medium', timeStyle: timeStyle ?? 'short' }
     formatter = new Intl.DateTimeFormat('en', fallback)
   }
-  if (dtfCache.size >= MAX_FORMATTER_CACHE) dtfCache.clear()
-  dtfCache.set(key, formatter)
+  if (cache.size >= MAX_FORMATTER_CACHE) cache.clear()
+  cache.set(key, formatter)
   return formatter
 }
 

@@ -126,9 +126,6 @@ const errorIconPaths: Readonly<Record<ErrorPageCode, readonly string[]>> = {
   offline: ['M2 2l20 20', 'M8.5 16.5a5 5 0 0 1 7 0', 'M5 12.859a10 10 0 0 1 5.17-2.69', 'M19 12.859a10 10 0 0 0-2.007-1.523', 'M12 20h.01'],
 }
 
-const VALID_STATUSES = new Set<string>(Object.keys(resultStatusPresets))
-const VALID_ERROR_CODES = new Set<string>(Object.keys(errorPagePresets))
-
 function clampHeadingLevel(level: number | undefined, fallback: ResultHeadingLevel): ResultHeadingLevel {
   if (level === 1 || level === 2 || level === 3 || level === 4 || level === 5 || level === 6) return level
   return fallback
@@ -136,7 +133,7 @@ function clampHeadingLevel(level: number | undefined, fallback: ResultHeadingLev
 
 /** Resolve ResultPage options into a normalized render model. */
 export function resolveResultPage(options: ResultPageOptions = {}): ResultPageView {
-  const status: ResultStatus = options.status && VALID_STATUSES.has(options.status)
+  const status: ResultStatus = options.status && Object.prototype.hasOwnProperty.call(resultStatusPresets, options.status)
     ? options.status
     : 'info'
   const preset = resultStatusPresets[status]
@@ -157,7 +154,7 @@ export function resolveResultPage(options: ResultPageOptions = {}): ResultPageVi
 
 /** Resolve ErrorPage options (403, 404, 500, offline) into the shared ResultPage view model. */
 export function resolveErrorPage(options: ErrorPageOptions = {}): ResultPageView {
-  const code: ErrorPageCode = options.code && VALID_ERROR_CODES.has(options.code)
+  const code: ErrorPageCode = options.code && Object.prototype.hasOwnProperty.call(errorPagePresets, options.code)
     ? options.code
     : '404'
   const preset = errorPagePresets[code]
