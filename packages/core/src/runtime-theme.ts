@@ -177,25 +177,25 @@ function validateSection(
   const out: Record<string, string> = {}
   if (source === undefined || source === null) return out
   if (typeof source !== 'object' || Array.isArray(source)) {
-    errors.push({ path: sectionName, reason: 'Expected an object of token overrides.' })
+    errors.push({ path: sectionName, reason: 'This part holds no tokens. Use token names with their values.' })
     return out
   }
   for (const [rawKey, rawVal] of Object.entries(source as Record<string, unknown>)) {
     if (rawKey === '__proto__' || rawKey === 'constructor' || rawKey === 'prototype') {
-      errors.push({ path: `${sectionName}.${rawKey}`, reason: 'Forbidden property name.' })
+      errors.push({ path: `${sectionName}.${rawKey}`, reason: 'This name is reserved. Use another name.' })
       continue
     }
     const name = normalizeTokenName(rawKey)
     const validated = validateTokenValue(name, rawVal)
     if (validated === null) {
-      errors.push({ path: `${sectionName}.${rawKey}`, reason: `Unknown token or invalid value for "${name}".` })
+      errors.push({ path: `${sectionName}.${rawKey}`, reason: `"${name}" is not a known token, or its value is not valid. Check the name and the value.` })
       continue
     }
     out[name] = validated
   }
   for (const name of Object.keys(out)) {
     if (!referencesItself(name, out)) continue
-    errors.push({ path: `${sectionName}.${name}`, reason: `"${name}" refers back to itself.` })
+    errors.push({ path: `${sectionName}.${name}`, reason: `"${name}" leads back to itself. Use a value or another token.` })
     delete out[name]
   }
   return out
@@ -223,7 +223,7 @@ export function validateRuntimeTheme(input: unknown): RuntimeThemeValidationResu
     return {
       valid: false,
       theme: { id: undefined, light: {}, dark: {}, shared: {}, fontSans: [], density: undefined, textSize: undefined },
-      errors: [{ path: '', reason: 'Theme input must be a plain object.' }],
+      errors: [{ path: '', reason: 'This is not a theme. Use token names with their values.' }],
     }
   }
   const data = input as RuntimeThemeInput
@@ -232,7 +232,7 @@ export function validateRuntimeTheme(input: unknown): RuntimeThemeValidationResu
     if (typeof data.id === 'string' && SAFE_TENANT_ID.test(data.id)) {
       id = data.id
     } else {
-      errors.push({ path: 'id', reason: 'Tenant id must be 1–64 ASCII letters, digits, hyphens, or underscores.' })
+      errors.push({ path: 'id', reason: 'Use 1 to 64 Latin letters, digits, hyphens or underscores for the id.' })
     }
   }
 
@@ -244,7 +244,7 @@ export function validateRuntimeTheme(input: unknown): RuntimeThemeValidationResu
   if (data.fontSans !== undefined) {
     const parsed = validateFonts(data.fontSans)
     if (!parsed) {
-      errors.push({ path: 'fontSans', reason: 'Invalid font family list.' })
+      errors.push({ path: 'fontSans', reason: 'The list of fonts is not valid. Use font names separated by commas.' })
     } else {
       fontSans = parsed
       if (fontSans.length > 0) shared['font-sans'] = formatFontStack(fontSans)
@@ -254,13 +254,13 @@ export function validateRuntimeTheme(input: unknown): RuntimeThemeValidationResu
   let density: Density | undefined
   if (data.density !== undefined) {
     if (isDensity(data.density)) density = data.density
-    else errors.push({ path: 'density', reason: 'Density must be compact, default, or comfortable.' })
+    else errors.push({ path: 'density', reason: 'Use compact, default or comfortable for the density.' })
   }
 
   let textSize: TextSize | undefined
   if (data.textSize !== undefined) {
     if (isTextSize(data.textSize)) textSize = data.textSize
-    else errors.push({ path: 'textSize', reason: 'Text size must be sm, md, lg, or xl.' })
+    else errors.push({ path: 'textSize', reason: 'Use sm, md, lg or xl for the text size.' })
   }
 
   return {

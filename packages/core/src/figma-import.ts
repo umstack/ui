@@ -114,19 +114,19 @@ function flattenFigmaTokens(
 ): Map<string, { type: string; value: unknown; groupPath: string }> {
   const result = new Map<string, { type: string; value: unknown; groupPath: string }>()
   if (!isObject(document)) {
-    errors.push({ severity: 'error', scheme, token: '', message: 'Figma token file must be a JSON object.' })
+    errors.push({ severity: 'error', scheme, token: '', message: 'This is not a Figma token file. Export the tokens from Figma again.' })
     return result
   }
   for (const [groupName, groupBody] of Object.entries(document)) {
     if (groupName.startsWith('$')) continue
     if (!isObject(groupBody)) {
-      errors.push({ severity: 'error', scheme, token: groupName, message: `Group "${groupName}" must be an object.` })
+      errors.push({ severity: 'error', scheme, token: groupName, message: `Group "${groupName}" holds no tokens. Export the tokens from Figma again.` })
       continue
     }
     for (const [tokenName, entry] of Object.entries(groupBody)) {
       if (tokenName.startsWith('$')) continue
       if (!isObject(entry)) {
-        errors.push({ severity: 'error', scheme, token: `${groupName}.${tokenName}`, message: 'Token entry must be an object.' })
+        errors.push({ severity: 'error', scheme, token: `${groupName}.${tokenName}`, message: 'This token has no type and value. Export the tokens from Figma again.' })
         continue
       }
       const raw = entry as RawFigmaToken
@@ -154,16 +154,16 @@ function convertFigmaValue(
     if (alias) {
       const targetName = alias[2]!
       if (visited.has(name)) {
-        errors.push({ severity: 'error', scheme, token: name, message: `Circular alias reference "${value}".` })
+        errors.push({ severity: 'error', scheme, token: name, message: `The link "${value}" leads back to this token. Link it to another token.` })
         return null
       }
       const target = allTokens.get(targetName)
       if (!target) {
-        errors.push({ severity: 'error', scheme, token: name, message: `Alias "${value}" points to a missing token.` })
+        errors.push({ severity: 'error', scheme, token: name, message: `The link "${value}" leads to a token that is not in the file. Add that token or choose another one.` })
         return null
       }
       if (target.type !== type) {
-        errors.push({ severity: 'error', scheme, token: name, message: `Alias "${value}" has mismatched type "${target.type}".` })
+        errors.push({ severity: 'error', scheme, token: name, message: `The link "${value}" leads to a ${target.type}. Choose a token of the type ${type}.` })
         return null
       }
       visited.add(name)
@@ -180,13 +180,13 @@ function convertFigmaValue(
     } else if (isObject(value)) {
       const alpha = value.alpha === undefined ? 1 : Number(value.alpha)
       if (!Number.isFinite(alpha) || alpha < 0 || alpha > 1) {
-        errors.push({ severity: 'error', scheme, token: name, message: 'Color alpha must be between 0 and 1.' })
+        errors.push({ severity: 'error', scheme, token: name, message: 'Use a number from 0 to 1 for the alpha of the color.' })
         return null
       }
       if (Array.isArray(value.components) && value.components.length === 3) {
         const nums = value.components.map(Number)
         if (nums.some(n => !Number.isFinite(n) || n < 0 || n > 1)) {
-          errors.push({ severity: 'error', scheme, token: name, message: 'Color components must be 3 numbers in 0..1.' })
+          errors.push({ severity: 'error', scheme, token: name, message: 'Use three numbers from 0 to 1 for the color.' })
           return null
         }
         parsed = {
@@ -201,7 +201,7 @@ function convertFigmaValue(
       }
     }
     if (!parsed) {
-      errors.push({ severity: 'error', scheme, token: name, message: 'Invalid Figma color token value.' })
+      errors.push({ severity: 'error', scheme, token: name, message: 'This is not a color. Use a hex value such as #006fee.' })
       return null
     }
     // Preserve hex format for hex-native tokens (--um-white, --um-black), otherwise core HSL syntax.
@@ -211,12 +211,12 @@ function convertFigmaValue(
 
   if (type === 'dimension') {
     if (!isObject(value) || typeof value.value !== 'number' || !Number.isFinite(value.value) || value.value < 0) {
-      errors.push({ severity: 'error', scheme, token: name, message: 'Dimension value must have a non-negative numeric value.' })
+      errors.push({ severity: 'error', scheme, token: name, message: 'Use a size of 0 or more.' })
       return null
     }
     const unit = value.unit === 'rem' ? 'rem' : value.unit === 'px' ? 'px' : null
     if (!unit) {
-      errors.push({ severity: 'error', scheme, token: name, message: `Unsupported dimension unit: ${String(value.unit)}.` })
+      errors.push({ severity: 'error', scheme, token: name, message: `The unit "${String(value.unit)}" is not supported. Use px or rem.` })
       return null
     }
     if (value.value === 0 && currentValue === '0') {
@@ -233,12 +233,12 @@ function convertFigmaValue(
 
   if (type === 'duration') {
     if (!isObject(value) || typeof value.value !== 'number' || !Number.isFinite(value.value) || value.value < 0) {
-      errors.push({ severity: 'error', scheme, token: name, message: 'Duration value must have a non-negative numeric value.' })
+      errors.push({ severity: 'error', scheme, token: name, message: 'Use a time of 0 or more.' })
       return null
     }
     const unit = value.unit === 's' ? 's' : value.unit === 'ms' ? 'ms' : null
     if (!unit) {
-      errors.push({ severity: 'error', scheme, token: name, message: `Unsupported duration unit: ${String(value.unit)}.` })
+      errors.push({ severity: 'error', scheme, token: name, message: `The unit "${String(value.unit)}" is not supported. Use ms or s.` })
       return null
     }
     const ms = unit === 's' ? round(value.value * 1000, 2) : round(value.value, 2)
@@ -247,12 +247,12 @@ function convertFigmaValue(
 
   if (type === 'number') {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-      errors.push({ severity: 'error', scheme, token: name, message: 'Number token must have a finite numeric $value.' })
+      errors.push({ severity: 'error', scheme, token: name, message: 'Use a number.' })
       return null
     }
     if (name.startsWith('opacity-')) {
       if (value < 0 || value > 100) {
-        errors.push({ severity: 'error', scheme, token: name, message: 'Figma opacity number must be between 0 and 100.' })
+        errors.push({ severity: 'error', scheme, token: name, message: 'Use a number from 0 to 100 for the opacity.' })
         return null
       }
       const ratio = round(value / 100, 4)
@@ -261,7 +261,7 @@ function convertFigmaValue(
     return { cssValue: String(round(value, 4)), type: 'number' }
   }
 
-  errors.push({ severity: 'error', scheme, token: name, message: `Unsupported token $type "${type}".` })
+  errors.push({ severity: 'error', scheme, token: name, message: `The type "${type}" is not supported. Use color, dimension, duration or number.` })
   return null
 }
 
