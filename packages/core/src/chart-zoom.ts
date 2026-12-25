@@ -21,7 +21,7 @@ export interface ChartZoomOptions {
   step?: number
   /** Fraction of the visible span moved per keyboard pan step. Defaults to 0.15. */
   panStep?: number
-  /** Wheel zoom sensitivity per pixel of deltaY. Defaults to 0.002. */
+  /** Zoom per pixel of a wheel turn with Ctrl or Cmd, or of a touchpad pinch. Defaults to 0.01. */
   wheelFactor?: number
 }
 
@@ -128,6 +128,15 @@ export function zoomVisibleDomain(min: number, max: number, origin: number, scal
   return [min + safeOrigin * span, min + (safeOrigin + 1 / safeScale) * span]
 }
 
+/** Positions `[first, end)` of the items in a zoomed part, for items of equal width such as bars. */
+export function zoomVisibleItems(count: number, origin: number, scale: number): [number, number] {
+  if (count <= 1) return [0, count]
+  // Rounding first: 0.6 of ten items must not become eleven because of a binary fraction.
+  const [first, last] = zoomVisibleDomain(0, count, origin, scale).map(roundZoom) as [number, number]
+  const start = clamp(Math.floor(first), 0, count - 1)
+  return [start, clamp(Math.ceil(last), start + 1, count)]
+}
+
 /**
  * Map a numeric vertical domain `[min, max]` where SVG y=0 is `max` and y=height is `min`
  * to the visible `[visibleMin, visibleMax]` sub-range.
@@ -161,13 +170,42 @@ function viewportsEqual(a: ChartZoomViewport, b: ChartZoomViewport): boolean {
   return a.x === b.x && a.y === b.y && a.scaleX === b.scaleX && a.scaleY === b.scaleY
 }
 
+/** The smallest move of the visible part that shows the place, with a little room around it. */
+export function revealInViewport(viewport: ChartZoomViewport, place: { x: number; y: number }): ChartZoomViewport {
+  const along = (origin: number, scale: number, target: number) => {
+    const span = 1 / scale
+    const margin = span * 0.05
+    return target < origin ? target - margin : target > origin + span ? target - span + margin : origin
+  }
+  return clampZoomViewport({
+    ...viewport,
+    x: along(viewport.x, viewport.scaleX, place.x),
+    y: along(viewport.y, viewport.scaleY, place.y),
+  }, 1, Infinity)
+}
+
+/** Whether a place of the whole drawing, from 0 to 1 on both axes, lies in the visible part. */
+export function isInViewport(viewport: ChartZoomViewport, { x, y }: { x: number; y: number }): boolean {
+  const slack = 1e-6
+  return x >= viewport.x - slack && x <= viewport.x + 1 / viewport.scaleX + slack
+    && y >= viewport.y - slack && y <= viewport.y + 1 / viewport.scaleY + slack
+}
+
 function isInteractiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && Boolean(target.closest('button, a, summary, .chart-tooltip, .chart-toolbar'))
 }
 
+export interface ChartZoomControllerOptions extends ChartZoomOptions {
+  /** The part of the element that zooms, in client coordinates, for example without the axes. Defaults to the element. */
+  area?: () => { left: number; top: number; width: number; height: number } | undefined
+  /** Place that keyboard and button zoom keeps still, from 0 to 1 in the visible part. Defaults to the center. */
+  anchor?: () => { x: number; y: number } | undefined
+}
+
 /**
- * Mouse wheel, pointer drag, two-finger touch pinch, and keyboard zoom/pan controller.
- * Works on any chart plot element and cleans up completely on `dispose()`.
+ * Zoom and pan of a chart plot by wheel, pointer, touch, and keyboard. Scrolling the page always works:
+ * the wheel zooms only with Ctrl or Cmd (a touchpad pinch reports Ctrl as well), and one finger moves a zoomed chart
+ * sideways when the element has `touch-action: pan-y`. Two fingers zoom and move in every direction.
  */
 export class ChartZoomController {
   private readonly events = new AbortController()
@@ -177,8 +215,9 @@ export class ChartZoomController {
 
   constructor(
     private readonly element: HTMLElement,
-    private readonly onChange: (viewport: ChartZoomViewport) => void,
-    private readonly options: ChartZoomOptions = {},
+    /** `step` is a single key press or button; `gesture` repeats many times a second and should not be announced. */
+    private readonly onChange: (viewport: ChartZoomViewport, source: 'step' | 'gesture') => void,
+    private options: ChartZoomControllerOptions = {},
   ) {
     const listen = <K extends keyof HTMLElementEventMap>(
       type: K,
@@ -193,6 +232,9 @@ export class ChartZoomController {
     listen('pointermove', event => this.onPointerMove(event))
     listen('pointerup', event => this.onPointerEnd(event))
     listen('pointercancel', event => this.onPointerEnd(event))
+    listen('lostpointercapture', event => this.onPointerEnd(event))
+    // Without capture the release can happen elsewhere, and the pointer would count as pressed forever.
+    listen('pointerleave', event => { if (!this.dragging) this.onPointerEnd(event) })
     listen('keydown', event => this.onKeyDown(event))
   }
 
@@ -200,19 +242,28 @@ export class ChartZoomController {
     return this.viewport
   }
 
-  setViewport(next: ChartZoomViewport) {
+  /** Whether two or more fingers are on the chart. */
+  isPinching(): boolean {
+    return this.pointers.size >= 2
+  }
+
+  setOptions(options: ChartZoomControllerOptions) {
+    this.options = options
+  }
+
+  setViewport(next: ChartZoomViewport, source: 'step' | 'gesture' = 'step') {
     const clamped = clampZoomViewport(next, this.options.minScale, this.options.maxScale)
     if (viewportsEqual(clamped, this.viewport)) return
     this.viewport = clamped
-    this.onChange(clamped)
+    this.onChange(clamped, source)
   }
 
   zoomIn() {
-    this.setViewport(zoomByStep(this.viewport, 'in', this.options))
+    this.zoomStep('in')
   }
 
   zoomOut() {
-    this.setViewport(zoomByStep(this.viewport, 'out', this.options))
+    this.zoomStep('out')
   }
 
   pan(deltaX: number, deltaY: number) {
@@ -230,22 +281,28 @@ export class ChartZoomController {
     this.dragging = false
   }
 
+  private zoomStep(direction: 'in' | 'out') {
+    const step = Math.max(1.05, safeNumber(this.options.step ?? 1.5, 1.5))
+    const { x, y } = this.options.anchor?.() ?? { x: 0.5, y: 0.5 }
+    this.setViewport(zoomAround(this.viewport, direction === 'in' ? step : 1 / step, x, y, this.options))
+  }
+
+  private area() {
+    const area = this.options.area?.() ?? this.element.getBoundingClientRect()
+    return area.width > 0 && area.height > 0 ? area : undefined
+  }
+
   private onWheel(event: WheelEvent) {
-    if (isInteractiveTarget(event.target)) return
-    const rect = this.element.getBoundingClientRect()
-    if (!(rect.width > 0 && rect.height > 0)) return
-    const sensitivity = this.options.wheelFactor ?? 0.002
-    const delta = clamp(-event.deltaY * sensitivity, -0.5, 0.5)
-    if (delta === 0) return
-    const factor = Math.exp(delta)
-    const anchorX = clamp((event.clientX - rect.left) / rect.width, 0, 1)
-    const anchorY = clamp((event.clientY - rect.top) / rect.height, 0, 1)
-    const next = zoomAround(this.viewport, factor, anchorX, anchorY, this.options)
-    if (!viewportsEqual(next, this.viewport)) {
-      event.preventDefault()
-      this.viewport = next
-      this.onChange(next)
-    }
+    if (!event.ctrlKey && !event.metaKey) return
+    const area = this.area()
+    if (!area) return
+    // Also at a limit: the browser would zoom the whole page in the middle of a pinch.
+    event.preventDefault()
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? area.height : 1)
+    const factor = Math.exp(clamp(-pixels * (this.options.wheelFactor ?? 0.01), -0.5, 0.5))
+    const anchorX = clamp((event.clientX - area.left) / area.width, 0, 1)
+    const anchorY = clamp((event.clientY - area.top) / area.height, 0, 1)
+    this.setViewport(zoomAround(this.viewport, factor, anchorX, anchorY, this.options), 'gesture')
   }
 
   private onPointerDown(event: PointerEvent) {
@@ -261,8 +318,8 @@ export class ChartZoomController {
   private onPointerMove(event: PointerEvent) {
     const previous = this.pointers.get(event.pointerId)
     if (!previous) return
-    const rect = this.element.getBoundingClientRect()
-    if (!(rect.width > 0 && rect.height > 0)) return
+    const rect = this.area()
+    if (!rect) return
 
     if (this.pointers.size >= 2) {
       const entries = [...this.pointers.entries()]
@@ -286,7 +343,7 @@ export class ChartZoomController {
       const dx = (prevMidX - nextMidX) / rect.width
       const dy = (prevMidY - nextMidY) / rect.height
       next = panZoomViewport(next, dx, dy, this.options)
-      this.setViewport(next)
+      this.setViewport(next, 'gesture')
       return
     }
 
@@ -294,7 +351,7 @@ export class ChartZoomController {
     const dy = previous.y - event.clientY
     this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
     if (!this.dragging || !isZoomed(this.viewport)) return
-    this.setViewport(panZoomViewport(this.viewport, dx / rect.width, dy / rect.height, this.options))
+    this.setViewport(panZoomViewport(this.viewport, dx / rect.width, dy / rect.height, this.options), 'gesture')
   }
 
   private onPointerEnd(event: PointerEvent) {

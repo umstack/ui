@@ -74,22 +74,27 @@ describe('ChartZoomController', () => {
     return host
   }
 
-  it('handles mouse wheel zoom, drag pan, keyboard shortcuts, and does not hijack scroll at 100%', () => {
+  it('handles wheel zoom with Ctrl, drag pan, and keyboard shortcuts, and leaves a plain wheel to the page', () => {
     const host = createHost()
     const states: ReturnType<ChartZoomController['getViewport']>[] = []
     const controller = new ChartZoomController(host, next => states.push(next))
 
-    // Zooming out at 100% does not prevent page scrolling.
-    const scrollOut = new WheelEvent('wheel', { deltaY: 120, clientX: 300, clientY: 150, cancelable: true })
-    host.dispatchEvent(scrollOut)
-    expect(scrollOut.defaultPrevented).toBe(false)
+    // A plain wheel belongs to the page in both directions.
+    for (const deltaY of [120, -120]) {
+      const scroll = new WheelEvent('wheel', { deltaY, clientX: 300, clientY: 150, cancelable: true })
+      host.dispatchEvent(scroll)
+      expect(scroll.defaultPrevented).toBe(false)
+    }
     expect(states).toHaveLength(0)
 
-    // Zooming in via wheel prevents default and anchors on cursor.
-    const zoomIn = new WheelEvent('wheel', { deltaY: -200, clientX: 200, clientY: 100, cancelable: true })
+    // Ctrl with the wheel zooms, and the point under the pointer stays where it is.
+    const zoomIn = new WheelEvent('wheel', { deltaY: -40, ctrlKey: true, clientX: 200, clientY: 100, cancelable: true })
     host.dispatchEvent(zoomIn)
     expect(zoomIn.defaultPrevented).toBe(true)
-    expect(isZoomed(controller.getViewport())).toBe(true)
+    const zoomed = controller.getViewport()
+    expect(isZoomed(zoomed)).toBe(true)
+    expect(zoomed.x + 0.25 / zoomed.scaleX).toBeCloseTo(0.25)
+    expect(zoomed.y + 0.25 / zoomed.scaleY).toBeCloseTo(0.25)
 
     // Mouse drag pans when zoomed.
     const beforeDrag = controller.getViewport()
