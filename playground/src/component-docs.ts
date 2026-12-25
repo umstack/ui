@@ -21,6 +21,8 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   breadcrumb: 'breadcrumbs',
   radio: 'radio-group',
   hooks: null,
+  languages: null,
+  'browser-features': null,
   'umsystem-workflow': null,
 }
 
@@ -38,6 +40,8 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   grid: './layout',
   container: './layout',
   'aspect-ratio': './layout',
+  languages: null,
+  'browser-features': null,
   'umsystem-workflow': null,
 }
 
@@ -286,6 +290,10 @@ export function buildImportSnippet(
     if (framework === 'web') return "import { CopyController, createMediaQuery } from '@umstack/core'"
     if (framework === 'angular') return "import { injectDisclosure } from '@umstack/angular'"
     return `import { useDisclosure } from '${packageName}'`
+  }
+
+  if (slug === 'languages') {
+    return "import { amountInWords, convertKeyboardLayout, formatPlural, pseudolocalize, sortUkrainian, transliterateUkrainian } from '@umstack/core'"
   }
 
   const subpath = resolveExportSubpath(slug)

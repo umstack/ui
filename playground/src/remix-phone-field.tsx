@@ -2,10 +2,10 @@ import { createRoot, on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { PhoneField } from '@umstack/remix/phone-field'
 import { phoneExamples } from './catalog-example-data'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 function PhoneFieldExample(handle: Handle) {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   let value = ''
   let country: string | undefined = 'UA'
   let submitted = ''

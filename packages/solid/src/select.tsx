@@ -20,6 +20,8 @@ export interface SelectProps extends AccessibilityProps {
   disabled?: boolean
   required?: boolean
   clearable?: boolean
+  /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+  styledPicker?: boolean
   class?: string
   ref?: (el: HTMLElement) => void
   onSelectionChange?: (value: string, label: string) => void
@@ -48,7 +50,8 @@ export function Select(props: SelectProps) {
     <div ref={props.ref} class={cls('select-wrapper', props.class)} data-variant={props.variant} data-color={props.color}
       data-size={props.size} data-radius={props.radius} data-label-placement={props.labelPlacement ?? 'outside'}
       data-disabled={props.disabled ? 'true' : undefined} data-required={props.required ? 'true' : undefined}
-      data-invalid={props.errorMessage ? 'true' : undefined} data-has-value={value() ? 'true' : undefined}>
+      data-invalid={props.errorMessage ? 'true' : undefined} data-has-value={value() ? 'true' : undefined}
+      data-styled-picker={props.styledPicker ? 'true' : undefined}>
       <Show when={props.labelPlacement !== 'inside'}>{labelNode()}</Show>
       <div class="select-main-wrapper"><div class="select-field-wrapper">
         <Show when={props.labelPlacement === 'inside'}>{labelNode()}</Show>

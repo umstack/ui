@@ -1,6 +1,7 @@
+import { pseudolocalize } from '@umstack/core/pseudo-locale'
 import { catalogUk, categoryNamesUk } from './catalog-uk'
 
-export type Locale = 'en' | 'uk'
+export type Locale = 'en' | 'uk' | 'pseudo'
 
 const en = {
   'app.title': 'umstack — Component playground',
@@ -273,7 +274,7 @@ let locale = initialLocale()
 function initialLocale(): Locale {
   try {
     const saved = localStorage.getItem(storageKey)
-    if (saved === 'en' || saved === 'uk') return saved
+    if (saved === 'en' || saved === 'uk' || saved === 'pseudo') return saved
   } catch {
     // Storage can be disabled; language selection still works for this page.
   }
@@ -285,9 +286,16 @@ export function getLocale(): Locale {
   return locale
 }
 
+/** Returns `'uk'` or `'en'` for bilingual demo fixtures and `Intl` APIs when the test pseudo-locale is active. */
+export function getContentLocale(): 'en' | 'uk' {
+  return locale === 'uk' ? 'uk' : 'en'
+}
+
 export function setLocale(next: Locale): void {
-  if (next !== 'en' && next !== 'uk') return
-  if (typeof document !== 'undefined') document.documentElement.lang = next
+  if (next !== 'en' && next !== 'uk' && next !== 'pseudo') return
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = next === 'pseudo' ? 'qps-ploc' : next
+  }
   if (locale === next) return
   locale = next
   try {
@@ -304,23 +312,26 @@ export function subscribeLocale(listener: () => void): () => void {
 }
 
 export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
-  const message = (locale === 'uk' ? uk : en)[key]
-  return message.replace(/\{(\w+)\}/g, (token, name: string) =>
+  const template = locale === 'uk' ? uk[key] : locale === 'pseudo' ? pseudolocalize(en[key]) : en[key]
+  return template.replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
 }
 
 export function componentCount(count: number): string {
-  const form = new Intl.PluralRules(locale).select(count)
+  const intlLocale = locale === 'pseudo' ? 'en' : locale
+  const form = new Intl.PluralRules(intlLocale).select(count)
   const key = form === 'one' || form === 'few' || form === 'many' ? form : 'other'
-  return t(`catalog.components.${key}`, { count: new Intl.NumberFormat(locale).format(count) })
+  return t(`catalog.components.${key}`, { count: new Intl.NumberFormat(intlLocale).format(count) })
 }
 
 export function categoryLabel(category: string): string {
+  if (locale === 'pseudo') return pseudolocalize(category)
   return locale === 'uk' ? categoryNamesUk[category] ?? category : category
 }
 
 /** Catalog prose is localized; API identifiers and executable examples remain literal. */
 export function translateDescription(description: string): string {
+  if (locale === 'pseudo') return pseudolocalize(description)
   return locale === 'uk' ? catalogUk[description] ?? description : description
 }

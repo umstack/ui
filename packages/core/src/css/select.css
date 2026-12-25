@@ -469,4 +469,85 @@
   @media (pointer: coarse) {
     .select-native { min-block-size: 2.75rem; font-size: max(1rem, 16px); }
   }
+
+  /* Opt-in styled list of the native select (`styledPicker`). Other browsers keep the system list. */
+  @supports (appearance: base-select) {
+    .select-wrapper[data-styled-picker="true"] .select-native,
+    .select-wrapper[data-styled-picker="true"] .select-native::picker(select) {
+      appearance: base-select;
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-block: 0.125rem;
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native::picker-icon {
+      color: var(--um-default-400);
+      transition: rotate var(--um-transition-duration) var(--um-transition-easing);
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native:open::picker-icon {
+      rotate: 180deg;
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native::picker(select) {
+      border: 1px solid var(--um-divider);
+      border-radius: var(--um-radius-large);
+      background-color: var(--um-content1);
+      color: var(--um-foreground);
+      box-shadow: var(--um-shadow-medium);
+      padding: 0.25rem;
+      margin-block: 0.25rem;
+      min-inline-size: anchor-size(inline);
+      max-inline-size: calc(100dvw - 1rem);
+      max-block-size: min(16rem, 50dvb);
+      overflow-wrap: anywhere;
+    }
+
+    /* `display` would bring back an option with the hidden attribute. */
+    .select-wrapper[data-styled-picker="true"] .select-native option:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--um-radius-small);
+      font-size: var(--um-font-size-small);
+      color: var(--um-foreground);
+      cursor: pointer;
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native option:hover {
+      background-color: var(--um-default-100);
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native option:checked {
+      background-color: var(--um-primary);
+      color: var(--um-primary-foreground);
+    }
+
+    .select-wrapper[data-styled-picker="true"] .select-native option:disabled {
+      opacity: var(--um-opacity-disabled);
+      cursor: not-allowed;
+    }
+
+    @media (pointer: coarse) {
+      .select-wrapper[data-styled-picker="true"] .select-native option { min-block-size: 2.75rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .select-wrapper[data-styled-picker="true"] .select-native::picker-icon {
+        transition: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      .select-wrapper[data-styled-picker="true"] .select-native::picker(select) {
+        border: 1px solid CanvasText;
+      }
+    }
+  }
 }

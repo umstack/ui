@@ -5,11 +5,12 @@
 
   let {
     label, description, hideLabel, locale, formatValue, labels,
-    categories, series, height, zeroBaseline,
+    categories, series, height, zeroBaseline, min, max, targets, ranges, comparison, hideLegend,
     ...rest
   }: LineChartProps = $props()
   const create = (id: string, width?: number) => lineChartView({
-    label, description, hideLabel, locale, formatValue, labels, categories, series, height, zeroBaseline,
+    label, description, hideLabel, locale, formatValue, labels,
+    categories, series, height, zeroBaseline, min, max, targets, ranges, comparison, hideLegend,
   }, id, width)
 </script>
 

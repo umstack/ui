@@ -10,6 +10,7 @@
     "a11y:evidence": "node scripts/generate-a11y-evidence.mjs",
     "changeset": "changeset",
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
     "check:drag-alternatives": "node scripts/check-drag-alternatives.mjs",
