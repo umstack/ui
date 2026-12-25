@@ -173,6 +173,19 @@ stateHooksContract('React', async (host, env) => {
   }
 })
 
+it('renders the server state first and reads the browser only after mounting', () => {
+  localStorage.setItem('hydration', JSON.stringify({ version: 1, savedAt: Date.now(), data: { title: 'A' } }))
+  history.replaceState(null, '', '?page=3')
+  function Probe() {
+    return <p>{String(useFormDraft({ key: 'hydration' }).hasDraft)} {String(useTableUrlState().page)}</p>
+  }
+  // Rendering to a string never runs effects, like the first render of a page that hydrates.
+  const html = renderToString(<Probe />)
+  localStorage.clear()
+  history.replaceState(null, '', location.pathname)
+  expect(html.replaceAll('<!-- -->', '')).toBe('<p>false 1</p>')
+})
+
 it('renders all 20 state hooks safely during React SSR', () => {
   const html = renderToString(<StateHooksDemo env={{ runAsyncAction: async () => 'ok', navigate: () => {} }} />)
   expect(html).toContain('data-sh="dirty">false<')

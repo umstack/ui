@@ -148,6 +148,22 @@ stateHooksContract('Vue', (host, env) => {
   return { flush: nextTick, destroy: () => app.unmount() }
 })
 
+it('renders the server state first and reads the browser only after mounting', async () => {
+  localStorage.setItem('hydration', JSON.stringify({ version: 1, savedAt: Date.now(), data: { title: 'A' } }))
+  history.replaceState(null, '', '?page=3')
+  // Rendering to a string never runs `onMounted`, like the first render of a page that hydrates.
+  const html = await renderToString(createSSRApp({
+    setup() {
+      const draft = useFormDraft({ key: 'hydration' })
+      const table = useTableUrlState()
+      return () => h('p', `${draft.state.value.hasDraft} ${table.state.value.page}`)
+    },
+  }))
+  localStorage.clear()
+  history.replaceState(null, '', location.pathname)
+  expect(html).toBe('<p>false 1</p>')
+})
+
 it('renders all 20 state hooks safely during Vue SSR', async () => {
   const app = createSSRApp(createDemoComponent({ runAsyncAction: async () => 'ok', navigate: () => {} }))
   const html = await renderToString(app)
