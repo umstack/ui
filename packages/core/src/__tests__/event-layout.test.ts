@@ -4,15 +4,20 @@ import {
   addDaysIso,
   buildMonthGrid,
   buildWeekDays,
+  createTimeAxis,
+  describeScheduleTimes,
   getDayBounds,
   getDayHourSlots,
   groupEventsByDay,
+  isoWeekNumber,
   layoutAllDayEvents,
   layoutDayEvents,
   layoutResourceAllocations,
   moveScheduleEvent,
   normalizeScheduleEvents,
+  resizeScheduleEvent,
   shiftScheduleDate,
+  shiftScheduleEvent,
 } from '../event-layout.js'
 import type { ScheduleEvent } from '../event-layout.js'
 
@@ -247,5 +252,84 @@ describe('event-layout', () => {
       )
       expect(moved[0]).toMatchObject({ start: '2026-09-16T10:00', end: '2026-09-16T11:00', resourceId: 'b' })
     })
+  })
+
+  describe('moves and resizes', () => {
+    const kyiv = 'Europe/Kyiv'
+    const event = (start: string, end?: string): ScheduleEvent => ({ id: 'e', title: 'Подія', start, ...end && { end } })
+
+    it.each([
+      ['by a day into the short night keeps the length', event('2026-03-28T02:30', '2026-03-28T03:30'), { days: 1 }, '2026-03-29T02:30', '2026-03-29T04:30'],
+      ['by a day over midnight keeps the clock times', event('2026-03-27T22:00', '2026-03-28T06:00'), { days: 1 }, '2026-03-28T22:00', '2026-03-29T06:00'],
+      ['by a day over the long night keeps the clock times', event('2026-10-23T22:00', '2026-10-24T06:00'), { days: 1 }, '2026-10-24T22:00', '2026-10-25T06:00'],
+      ['by minutes over the missing hour', event('2026-03-29T02:30', '2026-03-29T04:30'), { minutes: 30 }, '2026-03-29T04:00', '2026-03-29T05:00'],
+      ['by minutes over the double hour', event('2026-10-25T03:30', '2026-10-25T05:00'), { minutes: 30 }, '2026-10-25T04:00', '2026-10-25T06:30'],
+      ['with an offset reaches the second of the double hours', event('2026-10-25T03:30:00+03:00'), { minutes: 30 }, '2026-10-25T01:00:00.000Z', undefined],
+      ['to 29 February', event('2028-02-28T09:00', '2028-02-28T10:00'), { days: 1 }, '2028-02-29T09:00', '2028-02-29T10:00'],
+      ['without a length stays without one', event('2026-09-15T09:00', '2026-09-15T09:00'), { days: 1, minutes: 30 }, '2026-09-16T09:30', '2026-09-16T09:30'],
+      ['of several weeks', event('2026-09-15', '2026-10-31'), { days: 7 }, '2026-09-22', '2026-11-07'],
+    ])('a move %s', (_, moved, shift, start, end) => {
+      expect(shiftScheduleEvent(moved, shift, kyiv)).toEqual({ start, end })
+    })
+
+    it('reaches every half hour of both days the clocks change, there and back', () => {
+      for (const day of ['2026-03-29', '2026-10-25']) {
+        for (const step of [30, -30]) {
+          const until = step > 0 ? `${day}T06:00` : `${day}T00:00`
+          let at = step > 0 ? `${day}T00:00` : `${day}T06:00`
+          const seen = [at]
+          while (at !== until && seen.length < 20) seen.push(at = shiftScheduleEvent(event(at), { minutes: step }, kyiv).start)
+          // The missing hour takes two steps away. The second of two equal hours cannot be written as a local time.
+          expect(seen).toHaveLength(day === '2026-03-29' ? 11 : 13)
+        }
+      }
+    })
+
+    it('resizes over a clock change, and never below the shortest length', () => {
+      expect(resizeScheduleEvent(event('2026-10-25T02:00', '2026-10-25T03:30'), { minutes: 30 }, kyiv)?.end).toBe('2026-10-25T04:00')
+      expect(resizeScheduleEvent(event('2026-03-29T02:00', '2026-03-29T02:30'), { minutes: 30 }, kyiv)?.end).toBe('2026-03-29T04:00')
+      expect(resizeScheduleEvent(event('2026-09-15T09:00', '2026-09-15T09:40'), { minutes: -30, minimum: 30 }, kyiv)?.end).toBe('2026-09-15T09:30')
+      expect(resizeScheduleEvent(event('2026-09-15T09:00', '2026-09-15T09:30'), { minutes: -30, minimum: 30 }, kyiv)).toBeUndefined()
+      expect(resizeScheduleEvent(event('2026-09-15', '2026-09-15'), { days: -1 }, kyiv)).toBeUndefined()
+      expect(resizeScheduleEvent(event('2028-02-28'), { days: 1 }, kyiv)?.end).toBe('2028-02-29')
+    })
+  })
+
+  it('keeps all-day events on their days in every time zone, however they are written', () => {
+    for (const timeZone of ['Pacific/Kiritimati', 'Pacific/Honolulu', 'Europe/Kyiv']) {
+      const [item] = normalizeScheduleEvents([{ id: 'a', title: 'Свято', start: '2026-09-15T00:00:00Z', end: '2026-09-17T00:00:00Z', allDay: true }], { timeZone })
+      expect([item!.startDate, item!.lastDate]).toEqual(['2026-09-15', '2026-09-16'])
+    }
+  })
+
+  it('reads an event again when its owner changes it in place', () => {
+    const event: ScheduleEvent = { id: 'e', title: 'Подія', start: '2026-09-15T09:00' }
+    const day = (timeZone: string) => normalizeScheduleEvents([event], { timeZone })[0]!.startEpochMs
+    const before = day('UTC')
+    event.start = '2026-09-15T10:00'
+    expect(day('UTC') - before).toBe(3_600_000)
+    expect(day('Europe/Kyiv')).toBe(before - 2 * 3_600_000)
+  })
+
+  it('counts ISO weeks over the end of a year', () => {
+    expect(['2024-12-30', '2026-12-31', '2027-01-03', '2027-01-04', '2028-02-29'].map(isoWeekNumber)).toEqual([1, 53, 53, 1, 9])
+  })
+
+  it('names the day and time in the language of the reader', () => {
+    const at = (start: string, end: string) => describeScheduleTimes({ start, end }, { locale: 'uk-UA', timeZone: 'Europe/Kyiv' })
+    expect(at('2026-09-15T09:00', '2026-09-15T10:30')).toBe('вівторок, 15 вересня, 09:00 – 10:30')
+    expect(at('2026-09-15T22:00', '2026-09-16T00:00')).toBe('вівторок, 15 вересня, 22:00 – 00:00')
+    expect(at('2026-09-15T22:00', '2026-09-16T01:00')).toBe('вівторок, 15 вересня, 22:00 – середа, 16 вересня, 01:00')
+    expect(at('2026-09-15', '2026-09-17')).toBe('вівторок, 15 вересня – четвер, 17 вересня')
+  })
+
+  it('puts both equal hours on the axis and finds the clock time of a place', () => {
+    const axis = createTimeAxis(['2026-10-24', '2026-10-25'], [], { timeZone: 'Europe/Kyiv', locale: 'uk-UA', startHour: 0, endHour: 24 })
+    expect(axis.rows).toHaveLength(25)
+    // 03:30 after the change is 4.5 real hours from midnight.
+    expect(axis.position('2026-10-25', 270)).toBe(4.5)
+    expect(axis.clockMinutes(4.5)).toBe(210)
+    expect(axis.position('2026-10-24', 240)).toBe(5)
+    expect(axis.has('2026-10-24', 4)).toBe(false)
   })
 })

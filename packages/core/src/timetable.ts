@@ -1,6 +1,9 @@
-import { Announcer } from './announcer.js'
-import { inlineArrowStep } from './direction.js'
+import { observeElementSize } from './element-size.js'
+import { elementAt, ScheduleController } from './schedule-controller.js'
+import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
 import type { SemanticColor } from './types.js'
+import { h } from './view-node.js'
+import type { ViewNode } from './view-node.js'
 
 export interface TimetableDay {
   id: string
@@ -17,6 +20,9 @@ export interface TimetablePeriod {
   endTime?: string
 }
 
+/** Lessons can be on the odd or the even weeks of a term only. */
+export type TimetableWeek = 'odd' | 'even'
+
 export interface TimetableEntry {
   id: string
   day: string
@@ -26,12 +32,15 @@ export interface TimetableEntry {
   title: string
   teacher?: string
   room?: string
-  group?: string
+  /** Several groups have the lesson together. */
+  group?: string | readonly string[]
+  /** Every week when it is left out. */
+  week?: TimetableWeek
   color?: SemanticColor
   locked?: boolean
 }
 
-export interface TimetableMoveEvent {
+export interface TimetableMoveEvent extends ScheduleMoveAnswer {
   entryId: string
   fromDay: string
   fromPeriod: string
@@ -43,7 +52,17 @@ export interface TimetableLabels {
   periodColumn: string
   roomFilter: string
   allRooms: string
+  weekFilter: string
+  bothWeeks: string
+  /** Names the lessons of one kind of week, on a lesson and in the filter. */
+  oddWeek: string
+  evenWeek: string
+  today: string
   emptyCell: string
+  /** A day without lessons in the list. */
+  emptyDay: string
+  /** The next lessons of an entry with a `span`. */
+  continued: (title: string) => string
   conflict: string
   moveHandle: (title: string) => string
   moveMenu: (title: string) => string
@@ -51,9 +70,16 @@ export interface TimetableLabels {
   nextPeriod: string
   previousDay: string
   nextDay: string
-  moveToCell: (day: string, period: string) => string
-  lifted: (title: string, day: string, period: string) => string
-  movedTo: (title: string, day: string, period: string) => string
+  /** A place in the timetable, used in the messages below. */
+  place: (day: string, period: string) => string
+  lifted: (title: string, place: string) => string
+  /** Shown on a lesson while it is being moved. */
+  target: (place: string) => string
+  /** The owner has not answered yet. */
+  moving: (title: string, place: string) => string
+  movedTo: (title: string, place: string) => string
+  /** The owner refused the move. */
+  returned: (title: string, place: string) => string
   cancelled: (title: string) => string
   keyboardInstructions: string
 }
@@ -68,10 +94,24 @@ export interface TimetableOptions {
   defaultRoom?: string
   onRoomChange?: (room: string) => void
   hideRoomFilter?: boolean
+  /** Controlled week filter (`''` = both weeks). A lesson of every week is always shown. */
+  week?: TimetableWeek | ''
+  /** Uncontrolled initial week filter. */
+  defaultWeek?: TimetableWeek | ''
+  onWeekChange?: (week: TimetableWeek | '') => void
+  /** The filter appears when an entry has a `week`. */
+  hideWeekFilter?: boolean
+  /** `auto` shows a list by day instead of the table where the table is too wide. Defaults to `auto`. */
+  layout?: 'auto' | 'table' | 'list'
+  /** The `id` of the day that is today. */
+  today?: string
+  /** Heading level for the days in the list (2..6). Defaults to 3. */
+  headingLevel?: number
   label?: string
   readOnly?: boolean
   onSelectEntry?: (entry: TimetableEntry) => void
-  onEntryMove?: (move: TimetableMoveEvent) => void
+  /** Update `entries` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
+  onEntryMove?: (move: TimetableMoveEvent) => unknown
   labels?: Partial<TimetableLabels>
 }
 
@@ -79,7 +119,14 @@ export const defaultTimetableLabels: TimetableLabels = {
   periodColumn: 'Lesson',
   roomFilter: 'Filter by room',
   allRooms: 'All rooms',
+  weekFilter: 'Filter by week',
+  bothWeeks: 'Both weeks',
+  oddWeek: 'Odd weeks',
+  evenWeek: 'Even weeks',
+  today: 'Today',
   emptyCell: 'Free slot',
+  emptyDay: 'No lessons on this day.',
+  continued: title => `${title} (continued)`,
   conflict: 'Room conflict',
   moveHandle: title => `Move ${title}`,
   moveMenu: title => `Move ${title} to…`,
@@ -87,9 +134,12 @@ export const defaultTimetableLabels: TimetableLabels = {
   nextPeriod: 'Move to next lesson',
   previousDay: 'Move to previous day',
   nextDay: 'Move to next day',
-  moveToCell: (day, period) => `Move to ${day}, lesson ${period}`,
-  lifted: (title, day, period) => `Picked up ${title}. Target: ${day}, lesson ${period}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  movedTo: (title, day, period) => `Requested move for ${title} to ${day}, lesson ${period}.`,
+  place: (day, period) => `${day}, lesson ${period}`,
+  lifted: (title, place) => `Picked up ${title}: ${place}. Use arrow keys, Enter to drop, Escape to cancel.`,
+  target: place => `New place: ${place}`,
+  moving: (title, place) => `Moving ${title} to ${place}…`,
+  movedTo: (title, place) => `${title} moved to ${place}.`,
+  returned: (title, place) => `${title} was not moved. It is back at ${place}.`,
   cancelled: title => `Move cancelled for ${title}.`,
   keyboardInstructions: 'Press Space or Enter to pick up, arrow keys to choose a day and lesson, Space or Enter to drop, Escape to cancel.',
 }
@@ -106,500 +156,286 @@ export function moveTimetableEntry(
   )
 }
 
-interface TimetableGrab {
-  entryId: string
-  dayIndex: number
-  periodIndex: number
-}
+type TimetableMove = Omit<TimetableMoveEvent, 'waitUntil'>
+interface Place { day: string; period: string }
 
-interface TimetablePointerDrag {
-  entryId: string
-  pointerId: number
-  startX: number
-  startY: number
-  active: boolean
-  targetDay?: string
-  targetPeriod?: string
-}
+/** Below this width, in pixels, a week of lessons does not fit next to each other. */
+const tableWidth = 640
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text !== undefined) node.textContent = text
-  return node
-}
+export class TimetableController extends ScheduleController<TimetableOptions, Place, TimetableMove> {
+  /** The content for server HTML. */
+  static html(options: TimetableOptions): string { return new TimetableController(undefined, () => options).html() }
 
-export class TimetableController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => TimetableOptions
-  private readonly announcer = new Announcer()
-  private abort: AbortController | undefined
   private internalRoom: string
-  private openMenuEntryId: string | undefined
-  private grab: TimetableGrab | undefined
-  private pointerDrag: TimetablePointerDrag | undefined
-  private restoreFocusSelector: string | undefined
+  private internalWeek: TimetableWeek | ''
+  private entries: readonly TimetableEntry[] = []
+  private byId = new Map<string, TimetableEntry>()
+  private dayIndex = new Map<string, number>()
+  private periodIndex = new Map<string, number>()
+  private narrow = false
 
-  constructor(root: HTMLElement, readOptions: () => TimetableOptions) {
-    this.root = root
-    this.readOptions = readOptions
-    const initial = readOptions()
-    this.internalRoom = initial.room ?? initial.defaultRoom ?? ''
+  constructor(root: HTMLElement | undefined, readOptions: () => TimetableOptions) {
+    super(root, readOptions, 'timetable')
+    this.internalRoom = this.options.room ?? this.options.defaultRoom ?? ''
+    this.internalWeek = this.options.week ?? this.options.defaultWeek ?? ''
   }
 
-  connect(): void {
-    this.disconnect()
-    this.abort = new AbortController()
-    const { signal } = this.abort
-    this.root.addEventListener('keydown', this.handleKeyDown, { signal })
-    this.root.addEventListener('pointerdown', this.handlePointerDown, { signal })
-    document.addEventListener('pointermove', this.handlePointerMove, { signal })
-    document.addEventListener('pointerup', this.handlePointerUp, { signal })
-    document.addEventListener('pointercancel', this.handlePointerCancel, { signal })
-    document.addEventListener('click', this.handleDocumentClick, { signal })
-    this.sync()
-  }
-
-  disconnect(): void {
-    this.abort?.abort()
-    this.abort = undefined
-    this.pointerDrag = undefined
-    this.announcer.dispose()
-  }
-
-  sync(): void {
-    const options = this.readOptions()
-    if (options.room !== undefined) this.internalRoom = options.room
-    if (options.readOnly) {
-      this.openMenuEntryId = undefined
-      this.grab = undefined
-      this.pointerDrag = undefined
+  protected override connected(signal: AbortSignal): void {
+    const root = this.root!
+    const measure = (width: number) => {
+      // No width means no layout, as in a hidden tab. The table stays until there is one.
+      const narrow = width > 0 && width < tableWidth
+      if (narrow === this.narrow) return
+      this.narrow = narrow
+      this.render()
     }
-    this.render(options)
+    this.narrow = false
+    const { width } = root.getBoundingClientRect()
+    this.narrow = width > 0 && width < tableWidth
+    signal.addEventListener('abort', observeElementSize(root, size => measure(size.width)))
+    root.addEventListener('change', event => {
+      const select = event.target
+      if (!(select instanceof HTMLSelectElement)) return
+      if (select.matches('.timetable-room-select')) {
+        if (this.options.room === undefined) this.internalRoom = select.value
+        this.options.onRoomChange?.(select.value)
+      } else if (select.matches('.timetable-week-select')) {
+        const week = select.value as TimetableWeek | ''
+        if (this.options.week === undefined) this.internalWeek = week
+        this.options.onWeekChange?.(week)
+      } else return
+      this.render()
+    }, { signal })
   }
 
-  private labels(options: TimetableOptions): TimetableLabels {
-    return { ...defaultTimetableLabels, ...options.labels }
+  protected prepare(): void {
+    const { options } = this
+    if (options.room !== undefined) this.internalRoom = options.room
+    if (options.week !== undefined) this.internalWeek = options.week
+    this.dayIndex = new Map(this.days.map(({ id }, index) => [id, index]))
+    this.periodIndex = new Map(this.periods.map(({ id }, index) => [id, index]))
+    this.entries = this.withPending(options.entries ?? [], moveTimetableEntry)
+    this.byId = new Map(this.entries.map(entry => [entry.id, entry]))
   }
 
-  private activeRoom(options: TimetableOptions): string {
-    return options.room ?? this.internalRoom
+  private get labels(): TimetableLabels { return { ...defaultTimetableLabels, ...this.options.labels } }
+  private get days() { return this.options.days ?? [] }
+  private get periods() { return this.options.periods ?? [] }
+  private entry(id: string) { return this.byId.get(id) }
+  private span(entry: TimetableEntry) { return Math.max(1, Math.floor(entry.span ?? 1)) }
+
+  protected itemTitle(id: string) { return this.entry(id)?.title }
+  protected isLocked(id: string) { return Boolean(this.entry(id)?.locked) }
+  protected placeKey(id: string) {
+    const entry = this.options.entries?.find(entry => entry.id === id)
+    return entry && JSON.stringify([entry.day, entry.period])
+  }
+  protected describe(id: string, target?: Place): string {
+    const place = target ?? this.options.entries?.find(entry => entry.id === id)
+    if (!place) return ''
+    const day = this.days.find(day => day.id === place.day)
+    const period = this.periods.find(period => period.id === place.period)
+    return this.labels.place(day?.label ?? place.day, String(period?.number ?? place.period))
+  }
+  protected messages() {
+    const { lifted, moving, movedTo, returned, cancelled, moveMenu: menu } = this.labels
+    return { lifted, moving, movedTo, returned, cancelled, menu }
+  }
+  protected initialTarget(id: string): Place | undefined {
+    const entry = this.entry(id)
+    return entry && { day: entry.day, period: entry.period }
   }
 
-  private setRoom(room: string): void {
-    const options = this.readOptions()
-    if (options.room === undefined) this.internalRoom = room
-    options.onRoomChange?.(room)
-    this.render(this.readOptions())
+  /** The place `days` and `periods` further, if the whole entry fits there. */
+  private shifted(id: string, from: Place, days: number, periods: number): Place | undefined {
+    const entry = this.entry(id)
+    const day = this.days[(this.dayIndex.get(from.day) ?? 0) + days]
+    const at = (this.periodIndex.get(from.period) ?? 0) + periods
+    const period = this.periods[at]
+    if (!entry || !day || !period || (periods > 0 && at + this.span(entry) > this.periods.length)) return undefined
+    return { day: day.id, period: period.id }
   }
 
-  private requestMove(entry: TimetableEntry, toDay: string, toPeriod: string): void {
-    const options = this.readOptions()
-    if (options.readOnly || entry.locked) return
-    if (entry.day === toDay && entry.period === toPeriod) return
-    const dayObj = (options.days ?? []).find(d => d.id === toDay)
-    const periodObj = (options.periods ?? []).find(p => p.id === toPeriod)
-    const labels = this.labels(options)
-    this.announcer.announce(labels.movedTo(entry.title, dayObj?.label ?? toDay, String(periodObj?.number ?? toPeriod)))
-    options.onEntryMove?.({
-      entryId: entry.id,
-      fromDay: entry.day,
-      fromPeriod: entry.period,
-      toDay,
-      toPeriod,
+  protected step(id: string, target: Place, { inline, block }: { inline: number; block: number }) { return this.shifted(id, target, inline, block) }
+
+  protected createMove(id: string, target: Place): TimetableMove | undefined {
+    const entry = this.entry(id)
+    if (!entry || (entry.day === target.day && entry.period === target.period)) return undefined
+    return { entryId: id, fromDay: entry.day, fromPeriod: entry.period, toDay: target.day, toPeriod: target.period }
+  }
+  protected notify(move: TimetableMove) { return this.options.onEntryMove?.(move as TimetableMoveEvent) }
+
+  private actions(id: string): (ScheduleMenuAction & { target: Place })[] {
+    const { labels } = this
+    const entry = this.entry(id)
+    if (!entry) return []
+    return ([
+      ['prev-period', labels.previousPeriod, 0, -1],
+      ['next-period', labels.nextPeriod, 0, 1],
+      ['prev-day', labels.previousDay, -1, 0],
+      ['next-day', labels.nextDay, 1, 0],
+    ] as const).flatMap(([key, label, days, periods]) => {
+      const target = this.shifted(id, entry, days, periods)
+      return target ? [{ key, label, target }] : []
     })
   }
+  protected override menuActions(id: string): ScheduleMenuAction[] { return this.actions(id) }
+  protected override chooseAction(id: string, action: string) { return this.actions(id).find(({ key }) => key === action)?.target }
 
-  private readonly handleDocumentClick = (event: MouseEvent): void => {
-    if (!this.openMenuEntryId) return
-    const target = event.target as HTMLElement | null
-    if (target && this.root.contains(target) && target.closest('.timetable-menu, [data-timetable-menu-trigger]')) {
-      return
-    }
-    this.openMenuEntryId = undefined
-    this.render(this.readOptions())
+  protected override pointerTarget(id: string, _origin: unknown, x: number, y: number): Place | undefined {
+    const cell = elementAt(this.root!.querySelectorAll<HTMLElement>('[data-cell-day][data-cell-period]'), x, y)
+    const entry = this.entry(id)
+    if (!cell || !entry) return undefined
+    // An entry of several lessons moves up when it would not end in time.
+    const at = Math.max(0, Math.min(this.periodIndex.get(cell.dataset.cellPeriod!)!, this.periods.length - this.span(entry)))
+    return { day: cell.dataset.cellDay!, period: this.periods[at]!.id }
   }
 
-  private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const options = this.readOptions()
-    const labels = this.labels(options)
-    const days = options.days ?? []
-    const periods = options.periods ?? []
-
-    if (this.openMenuEntryId && event.key === 'Escape') {
-      const id = this.openMenuEntryId
-      this.openMenuEntryId = undefined
-      event.preventDefault()
-      this.restoreFocusSelector = `[data-timetable-menu-trigger="${CSS.escape(id)}"]`
-      this.render(options)
-      return
-    }
-
-    if (this.openMenuEntryId && (event.target as HTMLElement | null)?.closest('.timetable-menu')) {
-      const items = [...this.root.querySelectorAll<HTMLButtonElement>('.timetable-menu [role="menuitem"]')]
-      const currentIdx = items.indexOf(event.target as HTMLButtonElement)
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        if (items.length > 0) {
-          const next = (currentIdx + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          items[next]?.focus()
-        }
-        return
-      }
-    }
-
-    if (!this.grab) return
-    const entry = (options.entries ?? []).find(e => e.id === this.grab!.entryId)
-    if (!entry) {
-      this.grab = undefined
-      return
-    }
-
-    const inlineStep = inlineArrowStep(event.key, this.root)
-    if (inlineStep !== undefined && days.length > 0) {
-      event.preventDefault()
-      this.grab.dayIndex = Math.max(0, Math.min(days.length - 1, this.grab.dayIndex + inlineStep))
-      const targetDay = days[this.grab.dayIndex]!
-      const targetPeriod = periods[this.grab.periodIndex]
-      this.announcer.announce(labels.lifted(entry.title, targetDay.label, String(targetPeriod?.number ?? '')))
-      this.render(options)
-      return
-    }
-    if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && periods.length > 0) {
-      event.preventDefault()
-      const delta = event.key === 'ArrowDown' ? 1 : -1
-      this.grab.periodIndex = Math.max(0, Math.min(periods.length - 1, this.grab.periodIndex + delta))
-      const targetDay = days[this.grab.dayIndex]
-      const targetPeriod = periods[this.grab.periodIndex]!
-      this.announcer.announce(labels.lifted(entry.title, targetDay?.label ?? '', String(targetPeriod.number)))
-      this.render(options)
-      return
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      const targetDay = days[this.grab.dayIndex]
-      const targetPeriod = periods[this.grab.periodIndex]
-      const id = this.grab.entryId
-      this.grab = undefined
-      this.restoreFocusSelector = `[data-timetable-handle="${CSS.escape(id)}"]`
-      if (targetDay && targetPeriod && (targetDay.id !== entry.day || targetPeriod.id !== entry.period)) {
-        this.requestMove(entry, targetDay.id, targetPeriod.id)
-      } else {
-        this.announcer.announce(labels.cancelled(entry.title))
-      }
-      this.render(this.readOptions())
-      return
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      const id = this.grab.entryId
-      this.grab = undefined
-      this.announcer.announce(labels.cancelled(entry.title))
-      this.restoreFocusSelector = `[data-timetable-handle="${CSS.escape(id)}"]`
-      this.render(options)
-    }
+  protected clicked(target: Element): void {
+    const id = target.closest('.timetable-entry-btn')?.closest<HTMLElement>('[data-entry-id]')?.dataset.entryId
+    const entry = id === undefined ? undefined : this.entry(id)
+    if (entry) this.options.onSelectEntry?.(entry)
   }
 
-  private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return
-    const options = this.readOptions()
-    if (options.readOnly) return
-    const target = event.target as HTMLElement | null
-    if (target?.closest('[data-timetable-menu-trigger], .timetable-menu')) return
-    const card = target?.closest<HTMLElement>('[data-entry-id]')
-    if (!card?.dataset.entryId) return
-    const entry = (options.entries ?? []).find(e => e.id === card.dataset.entryId)
-    if (!entry || entry.locked) return
+  private get list() { return this.options.layout === 'list' || (this.options.layout !== 'table' && this.narrow) }
+  protected rootData() { return { 'data-layout': this.list ? 'list' : 'table' } }
 
-    this.pointerDrag = {
-      entryId: entry.id,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      active: false,
-    }
-  }
-
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    if (!drag.active && Math.abs(event.clientX - drag.startX) < 4 && Math.abs(event.clientY - drag.startY) < 4) return
-    drag.active = true
-    this.root.dataset.dragging = 'true'
-
-    const under = document.elementFromPoint?.(event.clientX, event.clientY) as HTMLElement | null
-    const cell = under?.closest<HTMLElement>('[data-cell-day][data-cell-period]')
-    drag.targetDay = cell?.dataset.cellDay
-    drag.targetPeriod = cell?.dataset.cellPeriod
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-    if (cell) cell.dataset.dropOver = 'true'
-  }
-
-  private readonly handlePointerUp = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-    if (!drag.active || !drag.targetDay || !drag.targetPeriod) return
-
-    const options = this.readOptions()
-    const entry = (options.entries ?? []).find(e => e.id === drag.entryId)
-    if (entry) this.requestMove(entry, drag.targetDay, drag.targetPeriod)
-  }
-
-  private readonly handlePointerCancel = (): void => {
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-  }
-
-  private computeConflicts(
-    entries: readonly TimetableEntry[],
-    periods: readonly TimetablePeriod[],
-  ): Set<string> {
-    const periodIndex = new Map(periods.map((p, i) => [p.id, i]))
-    const occupied = new Map<string, string[]>()
+  /** Lessons that need one room at the same time. A lesson that several groups have together needs it once. */
+  private conflicts(): Set<string> {
+    const occupied = new Map<string, TimetableEntry[]>()
     const conflicted = new Set<string>()
-
-    for (const entry of entries) {
-      if (!entry.room) continue
-      const start = periodIndex.get(entry.period)
-      if (start === undefined) continue
-      const span = Math.max(1, entry.span ?? 1)
-      for (let offset = 0; offset < span; offset++) {
-        const key = `${entry.day}|${start + offset}|${entry.room}`
-        const list = occupied.get(key)
-        if (list) {
-          list.push(entry.id)
-          for (const id of list) conflicted.add(id)
-        } else {
-          occupied.set(key, [entry.id])
+    for (const entry of this.entries) {
+      const start = this.periodIndex.get(entry.period)
+      if (!entry.room || start === undefined) continue
+      for (let period = start; period < start + this.span(entry); period++) {
+        const key = JSON.stringify([entry.day, period, entry.room])
+        const others = occupied.get(key) ?? []
+        for (const other of others) {
+          if (entry.week && other.week && entry.week !== other.week) continue
+          if (entry.title === other.title && entry.teacher === other.teacher) continue
+          conflicted.add(entry.id)
+          conflicted.add(other.id)
         }
+        others.push(entry)
+        occupied.set(key, others)
       }
     }
     return conflicted
   }
 
-  private render(options: TimetableOptions): void {
-    const days = options.days ?? []
-    const periods = options.periods ?? []
-    const allEntries = options.entries ?? []
-    const labels = this.labels(options)
-    const activeRoom = this.activeRoom(options)
+  protected view(): ViewNode[] {
+    const { labels, options, days, periods, entries } = this
+    const rooms = [...new Set(entries.flatMap(({ room }) => room ? [room] : []))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    const room = rooms.includes(this.internalRoom) ? this.internalRoom : ''
+    const weeks = entries.some(({ week }) => week)
+    const week = weeks ? this.internalWeek : ''
+    const conflicts = this.conflicts()
 
-    if (options.readOnly) this.root.dataset.readOnly = 'true'
-    else delete this.root.dataset.readOnly
-
-    const rooms = [...new Set(allEntries.map(e => e.room).filter((r): r is string => Boolean(r)))].sort((a, b) => a.localeCompare(b))
-    const visibleEntries = activeRoom ? allEntries.filter(e => e.room === activeRoom) : allEntries
-    const conflicts = this.computeConflicts(allEntries, periods)
-
-    const fragment = document.createDocumentFragment()
-
-    // Toolbar with native room filter select
-    if (!options.hideRoomFilter && rooms.length > 0) {
-      const toolbar = el('div', 'timetable-toolbar')
-      const filterLabel = el('label', 'timetable-filter-label')
-      const labelSpan = el('span', 'timetable-filter-text', labels.roomFilter)
-      const select = el('select', 'timetable-room-select')
-      select.setAttribute('aria-label', labels.roomFilter)
-      const allOpt = el('option', undefined, labels.allRooms)
-      allOpt.value = ''
-      select.append(allOpt)
-      for (const room of rooms) {
-        const opt = el('option', undefined, room)
-        opt.value = room
-        select.append(opt)
-      }
-      select.value = rooms.includes(activeRoom) ? activeRoom : ''
-      select.addEventListener('change', () => this.setRoom(select.value))
-      filterLabel.append(labelSpan, select)
-      toolbar.append(filterLabel)
-      fragment.append(toolbar)
+    // Every period of a day: the lessons that start in it, and the ones that go on from an earlier one.
+    const cells = new Map<string, { starts: TimetableEntry[]; continued: TimetableEntry[] }>()
+    const cell = (day: string, period: number) => {
+      const key = JSON.stringify([day, period])
+      let found = cells.get(key)
+      if (!found) cells.set(key, found = { starts: [], continued: [] })
+      return found
     }
-
-    const scrollWrap = el('div', 'timetable-scroll')
-    const table = el('table', 'timetable-table')
-    if (options.label) table.setAttribute('aria-label', options.label)
-
-    const thead = el('thead')
-    const headRow = el('tr')
-    const corner = el('th', 'timetable-corner', labels.periodColumn)
-    corner.setAttribute('scope', 'col')
-    headRow.append(corner)
-
-    for (const day of days) {
-      const th = el('th', 'timetable-day-header', day.label)
-      th.setAttribute('scope', 'col')
-      th.dataset.dayId = day.id
-      headRow.append(th)
+    for (const entry of entries) {
+      const start = this.periodIndex.get(entry.period)
+      if (start === undefined || (room && entry.room !== room) || (week && entry.week && entry.week !== week)) continue
+      cell(entry.day, start).starts.push(entry)
+      for (let period = start + 1; period < Math.min(periods.length, start + this.span(entry)); period++) cell(entry.day, period).continued.push(entry)
     }
-    thead.append(headRow)
-    table.append(thead)
+    this.lines = days.map(day => periods.flatMap((_, index) => cell(day.id, index).starts.map(({ id }) => id)))
 
-    const tbody = el('tbody')
-    const periodIndex = new Map(periods.map((p, i) => [p.id, i]))
-    const dayIndex = new Map(days.map((d, i) => [d.id, i]))
-
-    for (let pIdx = 0; pIdx < periods.length; pIdx++) {
-      const period = periods[pIdx]!
-      const tr = el('tr')
-
-      const th = el('th', 'timetable-period-header')
-      th.setAttribute('scope', 'row')
-      th.append(el('span', 'timetable-period-number', String(period.number)))
-      if (period.startTime || period.endTime) {
-        const time = el('span', 'timetable-period-time', [period.startTime, period.endTime].filter(Boolean).join('–'))
-        th.append(time)
-      } else if (period.label) {
-        th.append(el('span', 'timetable-period-time', period.label))
-      }
-      tr.append(th)
-
-      for (let dIdx = 0; dIdx < days.length; dIdx++) {
-        const day = days[dIdx]!
-        const td = el('td', 'timetable-cell')
-        td.dataset.cellDay = day.id
-        td.dataset.cellPeriod = period.id
-        if (this.grab && this.grab.dayIndex === dIdx && this.grab.periodIndex === pIdx) {
-          td.dataset.dropOver = 'true'
-        }
-
-        const cellEntries = visibleEntries.filter(e => e.day === day.id && e.period === period.id)
-        if (cellEntries.length === 0) {
-          const empty = el('span', 'timetable-empty', labels.emptyCell)
-          td.append(empty)
-        } else {
-          const list = el('div', 'timetable-cell-entries')
-          for (const entry of cellEntries) {
-            const card = el('article', 'timetable-entry')
-            card.dataset.entryId = entry.id
-            card.dataset.color = entry.color ?? 'primary'
-            if (entry.span && entry.span > 1) card.dataset.span = String(entry.span)
-            const isConflicted = conflicts.has(entry.id)
-            if (isConflicted) card.dataset.conflict = 'true'
-            if (this.grab?.entryId === entry.id) card.dataset.lifted = 'true'
-
-            const mainBtn = el('button', 'timetable-entry-btn')
-            mainBtn.type = 'button'
-            mainBtn.append(el('span', 'timetable-entry-title', entry.title))
-            const metaParts = [entry.room, entry.teacher, entry.group].filter(Boolean)
-            if (metaParts.length > 0) {
-              mainBtn.append(el('span', 'timetable-entry-meta', metaParts.join(' · ')))
-            }
-            if (isConflicted) {
-              mainBtn.append(el('span', 'timetable-conflict-badge', labels.conflict))
-            }
-            mainBtn.addEventListener('click', () => options.onSelectEntry?.(entry))
-            card.append(mainBtn)
-
-            if (!options.readOnly) {
-              const controls = el('div', 'timetable-entry-controls')
-              const handleBtn = el('button', 'timetable-control timetable-handle', '↕')
-              handleBtn.type = 'button'
-              handleBtn.dataset.timetableHandle = entry.id
-              handleBtn.setAttribute('aria-label', labels.moveHandle(entry.title))
-              handleBtn.setAttribute('aria-description', labels.keyboardInstructions)
-              handleBtn.setAttribute('aria-pressed', String(this.grab?.entryId === entry.id))
-              if (entry.locked) {
-                handleBtn.disabled = true
-              } else {
-                handleBtn.addEventListener('click', ev => {
-                  ev.stopPropagation()
-                  if (this.grab?.entryId === entry.id) {
-                    const targetDay = days[this.grab.dayIndex]
-                    const targetPeriod = periods[this.grab.periodIndex]
-                    this.grab = undefined
-                    if (targetDay && targetPeriod) this.requestMove(entry, targetDay.id, targetPeriod.id)
-                  } else {
-                    this.openMenuEntryId = undefined
-                    const curD = dayIndex.get(entry.day) ?? 0
-                    const curP = periodIndex.get(entry.period) ?? 0
-                    this.grab = { entryId: entry.id, dayIndex: curD, periodIndex: curP }
-                    this.announcer.announce(labels.lifted(entry.title, day.label, String(period.number)))
-                  }
-                  this.restoreFocusSelector = `[data-timetable-handle="${CSS.escape(entry.id)}"]`
-                  this.render(this.readOptions())
-                })
-              }
-
-              const menuOpen = this.openMenuEntryId === entry.id
-              const menuBtn = el('button', 'timetable-control timetable-menu-btn', '⋯')
-              menuBtn.type = 'button'
-              menuBtn.dataset.timetableMenuTrigger = entry.id
-              menuBtn.setAttribute('aria-label', labels.moveMenu(entry.title))
-              menuBtn.setAttribute('aria-haspopup', 'menu')
-              menuBtn.setAttribute('aria-expanded', String(menuOpen))
-              if (entry.locked) {
-                menuBtn.disabled = true
-              } else {
-                menuBtn.addEventListener('click', ev => {
-                  ev.stopPropagation()
-                  this.grab = undefined
-                  this.openMenuEntryId = menuOpen ? undefined : entry.id
-                  this.restoreFocusSelector = menuOpen
-                    ? `[data-timetable-menu-trigger="${CSS.escape(entry.id)}"]`
-                    : '.timetable-menu [role="menuitem"]'
-                  this.render(this.readOptions())
-                })
-              }
-
-              controls.append(handleBtn, menuBtn)
-
-              if (menuOpen && !entry.locked) {
-                const menu = el('div', 'timetable-menu')
-                menu.setAttribute('role', 'menu')
-                menu.setAttribute('aria-label', labels.moveMenu(entry.title))
-
-                const actions: { key: string; label: string; toDay: string; toPeriod: string }[] = []
-                if (pIdx > 0) actions.push({ key: 'prev-period', label: labels.previousPeriod, toDay: day.id, toPeriod: periods[pIdx - 1]!.id })
-                if (pIdx < periods.length - 1) actions.push({ key: 'next-period', label: labels.nextPeriod, toDay: day.id, toPeriod: periods[pIdx + 1]!.id })
-                if (dIdx > 0) actions.push({ key: 'prev-day', label: labels.previousDay, toDay: days[dIdx - 1]!.id, toPeriod: period.id })
-                if (dIdx < days.length - 1) actions.push({ key: 'next-day', label: labels.nextDay, toDay: days[dIdx + 1]!.id, toPeriod: period.id })
-
-                for (const action of actions) {
-                  const itemBtn = el('button', 'timetable-menu-item', action.label)
-                  itemBtn.type = 'button'
-                  itemBtn.setAttribute('role', 'menuitem')
-                  itemBtn.dataset.action = action.key
-                  itemBtn.addEventListener('click', ev => {
-                    ev.stopPropagation()
-                    this.openMenuEntryId = undefined
-                    this.restoreFocusSelector = `[data-timetable-menu-trigger="${CSS.escape(entry.id)}"]`
-                    this.requestMove(entry, action.toDay, action.toPeriod)
-                    this.render(this.readOptions())
-                  })
-                  menu.append(itemBtn)
-                }
-                controls.append(menu)
-              }
-
-              card.append(controls)
-            }
-
-            list.append(card)
-          }
-          td.append(list)
-        }
-        tr.append(td)
-      }
-      tbody.append(tr)
+    const filter = (name: string, label: string, value: string, choices: [string, string][]) =>
+      h('label', { key: name, class: 'timetable-filter-label' },
+        h('span', { class: 'timetable-filter-text' }, label),
+        h('select', { class: `timetable-select timetable-${name}-select`, 'aria-label': label, value }, choices.map(([value, text]) => h('option', { key: value, value }, text))))
+    const filters = [
+      !options.hideRoomFilter && rooms.length > 0 && filter('room', labels.roomFilter, room, [['', labels.allRooms], ...rooms.map((room): [string, string] => [room, room])]),
+      !options.hideWeekFilter && weeks && filter('week', labels.weekFilter, week, [['', labels.bothWeeks], ['odd', labels.oddWeek], ['even', labels.evenWeek]]),
+    ]
+    const content = (day: TimetableDay, period: number): ViewNode => {
+      const { starts, continued } = cell(day.id, period)
+      if (!starts.length && !continued.length) return h('span', { key: 'empty', class: 'timetable-empty' }, labels.emptyCell)
+      return h('div', { key: 'entries', class: 'timetable-cell-entries' },
+        continued.map(entry => h('p', { key: `+${entry.id}`, class: 'timetable-continued', 'data-color': entry.color ?? 'primary' }, labels.continued(entry.title))),
+        starts.map(entry => this.entryNode(entry, day, periods[period]!, conflicts.has(entry.id))))
     }
+    const place = (day: TimetableDay, period: TimetablePeriod) => ({
+      'data-cell-day': day.id,
+      'data-cell-period': period.id,
+      'data-drop-over': this.drag?.target?.day === day.id && this.drag.target.period === period.id ? 'true' : undefined,
+    })
+    const today = (day: TimetableDay) => day.id === options.today && h('span', { class: 'timetable-today' }, ` ${labels.today}`)
+    return [
+      filters.some(Boolean) && h('div', { key: 'toolbar', class: 'timetable-toolbar' }, filters),
+      this.list ? this.listView(content, place, today, cell) : h('div', { key: 'table', class: 'timetable-scroll' },
+        h('table', { class: 'timetable-table', 'aria-label': options.label, style: `--timetable-days: ${days.length};` },
+          h('thead', {}, h('tr', {},
+            h('th', { class: 'timetable-corner', scope: 'col' }, labels.periodColumn),
+            days.map(day => h('th', { key: day.id, class: 'timetable-day-header', scope: 'col', 'data-day-id': day.id, 'data-today': day.id === options.today ? 'true' : undefined }, day.label, today(day))))),
+          h('tbody', {}, periods.map((period, index) => h('tr', { key: period.id },
+            h('th', { class: 'timetable-period-header', scope: 'row' }, this.periodHead(period)),
+            days.map(day => h('td', { key: day.id, class: 'timetable-cell', ...place(day, period) }, content(day, index)))))))),
+    ].filter(node => node !== false)
+  }
 
-    table.append(tbody)
-    scrollWrap.append(table)
-    fragment.append(scrollWrap)
-    this.root.replaceChildren(fragment)
+  private periodHead(period: TimetablePeriod): ViewNode[] {
+    const time = [period.startTime, period.endTime].filter(Boolean).join('–') || period.label
+    return [
+      h('span', { class: 'timetable-period-number' }, String(period.number)),
+      ...time ? [h('span', { class: 'timetable-period-time' }, time)] : [],
+    ]
+  }
 
-    if (this.restoreFocusSelector) {
-      const selector = this.restoreFocusSelector
-      this.restoreFocusSelector = undefined
-      this.root.querySelector<HTMLElement>(selector)?.focus()
-    }
+  /** A day under a day, with the free lessons between the first and the last one. */
+  private listView(
+    content: (day: TimetableDay, period: number) => ViewNode,
+    place: (day: TimetableDay, period: TimetablePeriod) => Record<string, string | undefined>,
+    today: (day: TimetableDay) => ViewNode | false,
+    cell: (day: string, period: number) => { starts: unknown[]; continued: unknown[] },
+  ): ViewNode {
+    const { labels, options, periods } = this
+    this.linesPerRow = 1
+    const level = Math.max(2, Math.min(6, Math.round(options.headingLevel ?? 3)))
+    return h('ol', { key: 'list', class: 'timetable-days', 'aria-label': options.label }, this.days.map(day => {
+      const taken = periods.map((_, index) => index).filter(index => cell(day.id, index).starts.length + cell(day.id, index).continued.length)
+      const [first = 0] = taken
+      return h('li', { key: day.id, class: 'timetable-day', 'data-day-id': day.id, 'data-today': day.id === options.today ? 'true' : undefined },
+        h('div', { class: 'timetable-day-heading', role: 'heading', 'aria-level': level }, day.label, today(day)),
+        taken.length === 0 ? h('p', { key: 'empty', class: 'timetable-empty' }, labels.emptyDay)
+          : h('ol', { key: 'lessons', class: 'timetable-lessons' }, periods.slice(first, taken.at(-1)! + 1).map((period, index) =>
+            h('li', { key: period.id, class: 'timetable-lesson', ...place(day, period) },
+              h('div', { class: 'timetable-lesson-period' }, this.periodHead(period)),
+              content(day, first + index)))))
+    }))
+  }
+
+  private entryNode(entry: TimetableEntry, day: TimetableDay, period: TimetablePeriod, conflict: boolean): ViewNode {
+    const { labels, options } = this
+    const drag = this.drag?.id === entry.id ? this.drag : undefined
+    const groups = typeof entry.group === 'string' ? entry.group : entry.group?.join(', ')
+    const week = entry.week && (entry.week === 'odd' ? labels.oddWeek : labels.evenWeek)
+    const last = this.periods[Math.min(this.periods.length, this.periodIndex.get(period.id)! + this.span(entry)) - 1]
+    const time = [period.startTime, (last ?? period).endTime].filter(Boolean).join('–')
+    const meta = [entry.room, entry.teacher, groups, week].filter(Boolean)
+    const open = h('button', {
+      class: 'timetable-entry-btn', type: 'button', 'data-schedule-part': 'open',
+      'aria-label': [entry.title, labels.place(day.label, String(period.number)), time, ...meta, conflict && labels.conflict].filter(Boolean).join(', '),
+    },
+      h('span', { class: 'timetable-entry-title' }, entry.title),
+      meta.length > 0 && h('span', { class: 'timetable-entry-meta' }, meta.join(' · ')),
+      conflict && h('span', { class: 'timetable-conflict-badge' }, labels.conflict),
+      drag?.target && h('span', { class: 'timetable-entry-target' }, labels.target(this.describe(entry.id, drag.target))))
+    const buttons = options.readOnly ? [] : this.controls(entry.id, '↕', {
+      handle: labels.moveHandle(entry.title), menu: labels.moveMenu(entry.title), instructions: labels.keyboardInstructions,
+    }, { handle: 'data-timetable-handle', menu: 'data-timetable-menu-trigger', className: 'timetable-control', prefix: 'timetable' })
+    this.stop(entry.id, entry.id, [open, ...buttons])
+    return h('article', {
+      key: entry.id, class: 'timetable-entry', 'data-entry-id': entry.id, 'data-schedule-stop': entry.id, 'data-color': entry.color ?? 'primary',
+      'data-span': this.span(entry) > 1 ? this.span(entry) : undefined, 'data-week': entry.week, 'data-conflict': conflict ? 'true' : undefined,
+      'data-lifted': drag ? 'true' : undefined, 'data-pending': this.isPending(entry.id) ? 'true' : undefined,
+    }, open, buttons.length > 0 && h('div', { class: 'timetable-entry-controls' }, buttons))
   }
 }

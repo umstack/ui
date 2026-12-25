@@ -56,7 +56,10 @@ the Web Components and framework adapters.
   overnight splits, DST-aware hour grids, week starts, month ends, agenda grouping, and
   resource conflict layout).
 - `src/event-calendar.ts`, `src/timetable.ts`, `src/agenda-list.ts`, `src/gantt-chart.ts`,
-  and `src/resource-planner.ts`: scheduling controllers with keyboard, pointer, and menu moves.
+  and `src/resource-planner.ts`: scheduling controllers. `src/schedule-controller.ts` has what they share:
+  focus, keyboard, pointer, menu, server HTML, and telling the reader what became of a move.
+- `src/view-node.ts`: a description of elements that is HTML on the server and updates live elements in the
+  browser, for a controller that owns the inside of its element in every adapter.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

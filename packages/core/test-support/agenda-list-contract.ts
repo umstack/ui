@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { AgendaListOptions } from '../src/agenda-list.js'
+import type { AgendaListMoveEvent, AgendaListOptions } from '../src/agenda-list.js'
 import type { ScheduleEvent } from '../src/event-layout.js'
+import { moveScheduleEvent } from '../src/event-layout.js'
+import { scheduleMovesContract } from './schedule-moves-contract.js'
 
 export interface AgendaListTestView {
   container: HTMLElement
@@ -87,6 +89,19 @@ export function agendaListContract(
 
       await view.update({ events: sampleAgendaEvents, readOnly: true, onEventMove: vi.fn() })
       expect(view.container.querySelector('[data-shift]')).toBeNull()
+    })
+
+    scheduleMovesContract<Partial<AgendaListOptions>, AgendaListMoveEvent>({
+      setup,
+      view: () => view,
+      onMove: onEventMove => ({ onEventMove }),
+      accept: move => ({ events: moveScheduleEvent(sampleAgendaEvents, move.eventId, move) }),
+      refresh: () => ({ events: [...sampleAgendaEvents.map(event => ({ ...event })), { id: 'new', title: 'New', start: '2026-09-18T12:00' }] }),
+      control: '[data-event-id="lec"] [data-shift="next"]',
+      keys: [],
+      title: 'Вступна лекція',
+      from: 'Tuesday, September 15, 10:00 AM – 11:30 AM',
+      to: 'Wednesday, September 16, 10:00 AM – 11:30 AM',
     })
   })
 }

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { PlannerResource, ResourceAllocation, ResourcePlannerOptions } from '../src/resource-planner.js'
+import { moveResourceAllocation } from '../src/resource-planner.js'
+import type { PlannerResource, ResourceAllocation, ResourceAllocationMoveEvent, ResourcePlannerOptions } from '../src/resource-planner.js'
+import { scheduleMovesContract } from './schedule-moves-contract.js'
 
 export interface ResourcePlannerTestView {
   container: HTMLElement
@@ -121,6 +123,20 @@ export function resourcePlannerContract(
       await view.update({ readOnly: true })
       expect(view.container.querySelector('[data-planner-handle]')).toBeNull()
       expect(view.container.querySelector('[data-planner-menu-trigger]')).toBeNull()
+    })
+
+    scheduleMovesContract<Partial<ResourcePlannerOptions>, ResourceAllocationMoveEvent>({
+      setup,
+      view: () => view,
+      onMove: onAllocationMove => ({ onAllocationMove }),
+      accept: move => ({ allocations: moveResourceAllocation(samplePlannerAllocations, move) }),
+      refresh: () => ({ allocations: [...samplePlannerAllocations.map(allocation => ({ ...allocation })), { id: 'new', title: 'New', resourceId: 'olena', start: '2026-09-15T08:00' }] }),
+      remove: () => ({ allocations: samplePlannerAllocations.filter(({ id }) => id !== 'a1') }),
+      control: '[data-planner-handle="a1"]',
+      keys: ['ArrowDown', 'ArrowRight'],
+      title: 'Алгебра',
+      from: 'Аудиторія 101, Tuesday, September 15, 09:00 AM – 11:00 AM',
+      to: 'Лабораторія 202, Tuesday, September 15, 09:30 AM – 11:30 AM',
     })
   })
 }

@@ -58,13 +58,28 @@
     border: 1px solid var(--um-divider);
     border-radius: var(--um-radius-large);
     background-color: var(--um-content1);
-    overflow: hidden;
+    overflow-x: auto;
   }
 
   .event-calendar-weekdays,
   .event-calendar-month-row {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-inline-size: 44rem;
+  }
+
+  .event-calendar-month[data-week-numbers="true"] :is(.event-calendar-weekdays, .event-calendar-month-row) {
+    grid-template-columns: 3rem repeat(7, minmax(0, 1fr));
+  }
+
+  .event-calendar-week-number {
+    padding: 0.5rem 0.25rem;
+    border-inline-end: 1px solid var(--um-divider);
+    border-block-end: 1px solid var(--um-divider);
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
   }
 
   .event-calendar-weekday {
@@ -112,6 +127,12 @@
     }
   }
 
+  .event-calendar-today-text {
+    margin-inline-start: 0.25rem;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+
   .event-calendar-day-events {
     display: flex;
     flex-direction: column;
@@ -140,6 +161,20 @@
     border-radius: var(--um-radius-large);
     background-color: var(--um-content1);
     overflow-x: auto;
+  }
+
+  .event-calendar-time-head,
+  .event-calendar-allday-row,
+  .event-calendar-time-body { min-inline-size: calc(4.5rem + var(--cal-days, 7) * 7rem); }
+
+  /* The hours stay visible while the days scroll. */
+  .event-calendar-gutter-head,
+  .event-calendar-allday-label,
+  .event-calendar-time-gutter {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 4;
+    background-color: var(--um-content1);
   }
 
   .event-calendar-time-head {
@@ -186,9 +221,18 @@
     display: grid;
     grid-template-columns: repeat(var(--cal-days, 7), minmax(7rem, 1fr));
     grid-auto-rows: minmax(1.75rem, auto);
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border-inline-start: 1px solid var(--um-divider);
+    row-gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+
+  .event-calendar-allday-event { margin-inline: 0.125rem; }
+
+  .event-calendar-empty {
+    position: sticky;
+    inset-inline-start: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    color: var(--um-default-600);
   }
 
   .event-calendar-time-body {
@@ -231,11 +275,29 @@
     border-block-end: 1px solid var(--um-divider);
   }
 
+  .event-calendar-slot[data-skipped="true"] {
+    background-image: repeating-linear-gradient(calc(45deg * var(--um-inline-sign)), var(--um-default-200) 0 1px, transparent 1px 6px);
+  }
+
   .event-calendar-events-layer {
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
+
+  .event-calendar-preview {
+    box-sizing: border-box;
+    padding: 0.125rem 0.375rem;
+    border: 2px dashed var(--um-primary);
+    border-radius: var(--um-radius-small);
+    background-color: color-mix(in srgb, var(--um-primary-100) 70%, transparent);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .event-calendar-day-column > .event-calendar-preview { position: absolute; inset-inline: 0; z-index: 3; }
 
   /* Event cards & semantic colors */
   .event-calendar-event {
@@ -262,12 +324,16 @@
     &[data-color="danger"] { border-color: var(--um-danger-200); border-inline-start-color: var(--um-danger); background-color: var(--um-danger-50); }
     &[data-color="default"] { border-color: var(--um-default-300); border-inline-start-color: var(--um-default-600); background-color: var(--um-default-100); }
     &[data-lifted="true"] { border-style: dashed; border-color: var(--um-primary); box-shadow: var(--um-shadow-medium); }
+    &[data-pending="true"] { opacity: 0.7; }
   }
 
   .event-calendar-timed-event {
     position: absolute;
     z-index: 1;
-    overflow: visible;
+    overflow: hidden;
+
+    &:is(:hover, :focus-within, [data-lifted="true"]) { z-index: 2; }
+    & button:focus-visible { outline-offset: -2px; }
   }
 
   .event-calendar-event-btn {
@@ -289,6 +355,8 @@
   .event-calendar-event-title { font-weight: 600; overflow-wrap: anywhere; }
   .event-calendar-event-time,
   .event-calendar-event-note { font-size: var(--um-font-size-tiny); color: var(--um-default-700); }
+
+  .event-calendar-event-target { color: var(--um-primary); font-size: var(--um-font-size-tiny); font-weight: 600; }
 
   .event-calendar-event-controls {
     position: relative;
@@ -313,33 +381,21 @@
     &:disabled { opacity: var(--um-opacity-disabled); cursor: default; }
   }
 
-  .event-calendar-menu {
-    position: absolute;
-    inset-block-start: 100%;
-    inset-inline-end: 0;
-    z-index: 20;
-    display: flex;
-    flex-direction: column;
-    min-inline-size: 12rem;
-    padding: 0.25rem;
-    border: 1px solid var(--um-divider);
-    border-radius: var(--um-radius-medium);
-    background-color: var(--um-content1);
-    box-shadow: var(--um-shadow-medium);
-  }
 
-  .event-calendar-menu-item {
-    min-block-size: 2rem;
-    padding: 0.375rem 0.625rem;
-    border: 0;
-    border-radius: var(--um-radius-small);
-    background: transparent;
-    color: var(--um-foreground);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
 
-    &:hover, &:focus-visible { background-color: var(--um-default-100); }
+  /* Touch scrolls the page from everywhere else on the item. */
+  .event-calendar-handle { touch-action: none; cursor: grab; }
+
+  /* A narrow event gives its room to the title until the pointer or the focus comes. */
+  @media (hover: hover) {
+    :is(.event-calendar-timed-event, .event-calendar-month-event) .event-calendar-event-controls {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      border-radius: var(--um-radius-small);
+      background-color: var(--um-content1);
+    }
+    :is(.event-calendar-timed-event, .event-calendar-month-event):not(:hover, :focus-within, [data-lifted="true"]) .event-calendar-event-controls { opacity: 0; }
   }
 
   @media (pointer: coarse) {
@@ -355,7 +411,7 @@
 
   @media (forced-colors: active) {
     .event-calendar-event,
-    .event-calendar-menu,
+    .event-calendar-preview,
     .event-calendar-nav-btn,
     .event-calendar-view-btn { border: 1px solid ButtonText; }
   }

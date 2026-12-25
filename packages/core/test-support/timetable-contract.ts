@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { TimetableDay, TimetableEntry, TimetableOptions, TimetablePeriod } from '../src/timetable.js'
+import { moveTimetableEntry } from '../src/timetable.js'
+import type { TimetableDay, TimetableEntry, TimetableMoveEvent, TimetableOptions, TimetablePeriod } from '../src/timetable.js'
+import { scheduleMovesContract } from './schedule-moves-contract.js'
 
 export interface TimetableTestView {
   container: HTMLElement
@@ -115,6 +117,55 @@ export function timetableContract(
       expect(view.container.querySelector('[data-timetable-menu-trigger]')).toBeNull()
       await view.destroy()
       expect(document.querySelector('[data-um-announcer]')).toBeNull()
+    })
+
+    scheduleMovesContract<Partial<TimetableOptions>, TimetableMoveEvent>({
+      setup,
+      view: () => view,
+      onMove: onEntryMove => ({ onEntryMove }),
+      accept: move => ({ entries: moveTimetableEntry(sampleTimetableEntries, move) }),
+      refresh: () => ({ entries: [...sampleTimetableEntries.map(entry => ({ ...entry })), { id: 'new', day: 'wed', period: 'p1', title: 'New' }] }),
+      remove: () => ({ entries: sampleTimetableEntries.filter(({ id }) => id !== 'alg') }),
+      control: '[data-timetable-handle="alg"]',
+      keys: ['ArrowRight', 'ArrowDown'],
+      title: 'Лінійна алгебра',
+      from: 'Monday, lesson 1',
+      to: 'Tuesday, lesson 2',
+    })
+
+    it('shows the lessons of one kind of week, and only then says which rooms are taken twice', async () => {
+      const onWeekChange = vi.fn()
+      await setup({
+        onWeekChange,
+        entries: [
+          { id: 'odd', day: 'mon', period: 'p1', title: 'Хімія', room: '1', week: 'odd' },
+          { id: 'even', day: 'mon', period: 'p1', title: 'Біологія', room: '1', week: 'even' },
+          { id: 'both', day: 'tue', period: 'p1', title: 'Історія', room: '1' },
+        ],
+      })
+      const titles = () => [...view.container.querySelectorAll('.timetable-entry-title')].map(node => node.textContent)
+      expect(titles()).toEqual(['Хімія', 'Біологія', 'Історія'])
+      expect(view.container.querySelector('.timetable-conflict-badge')).toBeNull()
+      const select = view.container.querySelector<HTMLSelectElement>('select.timetable-week-select')!
+      select.value = 'even'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await view.flush()
+      expect(onWeekChange).toHaveBeenCalledWith('even')
+      expect(titles()).toEqual(['Біологія', 'Історія'])
+      // The owner decides when the week is controlled.
+      await view.update({ week: 'odd' })
+      expect(titles()).toEqual(['Хімія', 'Історія'])
+      expect(view.container.querySelector<HTMLSelectElement>('select.timetable-week-select')!.value).toBe('odd')
+      await view.update({ hideWeekFilter: true })
+      expect(view.container.querySelector('select.timetable-week-select')).toBeNull()
+    })
+
+    it('shows a list by day', async () => {
+      await setup({ layout: 'list', today: 'tue', headingLevel: 4 })
+      expect(view.container.querySelector('table')).toBeNull()
+      const headings = [...view.container.querySelectorAll('.timetable-day-heading')]
+      expect(headings.map(node => node.textContent)).toEqual(['Monday', 'Tuesday Today', 'Wednesday'])
+      expect(headings[0]!.getAttribute('aria-level')).toBe('4')
     })
   })
 }

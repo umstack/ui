@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { GanttChartOptions, GanttTask } from '../src/gantt-chart.js'
+import { updateGanttTask } from '../src/gantt-chart.js'
+import type { GanttChartOptions, GanttTask, GanttTaskChangeEvent } from '../src/gantt-chart.js'
+import { scheduleMovesContract } from './schedule-moves-contract.js'
 
 export interface GanttChartTestView {
   container: HTMLElement
@@ -96,6 +98,23 @@ export function ganttChartContract(
 
       await view.update({ tasks: [] })
       expect(view.container.querySelector('.gantt-empty')!.textContent).toBe('No tasks planned.')
+    })
+
+    scheduleMovesContract<Partial<GanttChartOptions>, GanttTaskChangeEvent>({
+      setup,
+      view: () => view,
+      onMove: onTaskChange => ({ onTaskChange }),
+      accept: change => ({ tasks: updateGanttTask(sampleGanttTasks, change) }),
+      refresh: () => ({ tasks: [...sampleGanttTasks.map(task => ({ ...task })), { id: 'new', title: 'New', start: '2026-09-10' }] }),
+      remove: () => ({ tasks: sampleGanttTasks.filter(({ id }) => id !== 'build') }),
+      control: '[data-gantt-handle="build"]',
+      keys: ['ArrowRight', 'ArrowRight'],
+      title: 'Розробка матеріалів',
+      from: 'Sep 6 – 12, 2026',
+      to: 'Sep 8 – 14, 2026',
+      moved: 'Розробка матеріалів is now Sep 8 – 14, 2026.',
+      returned: 'Розробка матеріалів was not changed. It is still Sep 6 – 12, 2026.',
+      moving: 'Changing Розробка матеріалів to Sep 8 – 14, 2026…',
     })
   })
 }

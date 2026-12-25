@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { EventCalendarOptions } from '../src/event-calendar.js'
+import type { EventCalendarMoveEvent, EventCalendarOptions } from '../src/event-calendar.js'
 import type { ScheduleEvent } from '../src/event-layout.js'
+import { moveScheduleEvent } from '../src/event-layout.js'
+import { scheduleMovesContract } from './schedule-moves-contract.js'
 
 export interface EventCalendarTestView {
   container: HTMLElement
@@ -137,6 +139,20 @@ export function eventCalendarContract(
 
       await view.destroy()
       expect(document.querySelector('[data-um-announcer]')).toBeNull()
+    })
+
+    scheduleMovesContract<Partial<EventCalendarOptions>, EventCalendarMoveEvent>({
+      setup,
+      view: () => view,
+      onMove: onEventMove => ({ onEventMove }),
+      accept: move => ({ events: moveScheduleEvent(sampleCalendarEvents, move.eventId, move) }),
+      refresh: () => ({ events: [...sampleCalendarEvents.map(event => ({ ...event })), { id: 'new', title: 'New', start: '2026-09-18T12:00' }] }),
+      remove: () => ({ events: sampleCalendarEvents.filter(({ id }) => id !== 'lec') }),
+      control: '[data-calendar-handle="lec"]',
+      keys: ['ArrowRight', 'ArrowDown'],
+      title: 'Лекція з алгебри',
+      from: 'Tuesday, September 15, 09:00 AM – 11:00 AM',
+      to: 'Wednesday, September 16, 09:30 AM – 11:30 AM',
     })
   })
 }

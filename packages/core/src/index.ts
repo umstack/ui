@@ -339,6 +339,7 @@ export type {
   ScheduleEventPatch,
   ScheduleLayoutOptions,
 } from './event-layout.js'
+export type { ScheduleMoveAnswer } from './schedule-controller.js'
 export { EventCalendarController, defaultEventCalendarLabels } from './event-calendar.js'
 export type {
   EventCalendarLabels,
@@ -354,6 +355,7 @@ export type {
   TimetableMoveEvent,
   TimetableOptions,
   TimetablePeriod,
+  TimetableWeek,
 } from './timetable.js'
 export { AgendaListController, defaultAgendaListLabels } from './agenda-list.js'
 export type {

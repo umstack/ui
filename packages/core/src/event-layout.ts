@@ -10,11 +10,12 @@ import {
   startOfMonth,
   startOfWeek,
   toCalendarDate,
+  toCalendarDateTime,
   toTimeZone,
   toZoned,
   today as todayInZone,
 } from '@internationalized/date'
-import type { CalendarDate, DayOfWeek, ZonedDateTime } from '@internationalized/date'
+import type { CalendarDate, CalendarDateTime, DayOfWeek, ZonedDateTime } from '@internationalized/date'
 import { dateLocale } from './date.js'
 import type { SemanticColor } from './types.js'
 
@@ -26,7 +27,10 @@ export interface ScheduleEvent {
   start: string
   /** Optional end date/time. Defaults to `start` for all-day events or +60 minutes for timed events. */
   end?: string
-  /** Marks an event as spanning full calendar day(s). Inferred automatically for date-only `start`. */
+  /**
+   * Marks an event as spanning full calendar day(s). Inferred automatically for date-only `start`.
+   * Its days are the ones written in `start` and `end`, in every time zone.
+   */
   allDay?: boolean
   description?: string
   location?: string
@@ -44,6 +48,8 @@ export interface NormalizedScheduleEvent {
   startDate: string
   /** Inclusive calendar date (`YYYY-MM-DD`) for all-day events; end calendar date for timed events. */
   endDate: string
+  /** Last calendar date the event occupies. An event that ends at midnight does not occupy the next day. */
+  lastDate: string
   startEpochMs: number
   endEpochMs: number
   startZoned: ZonedDateTime
@@ -82,6 +88,8 @@ export interface DayTimeSegment {
   startMinute: number
   /** Elapsed minutes from local midnight of `day` (at most `dayDurationMinutes`). */
   endMinute: number
+  /** `endMinute`, or later for a short event that needs more room to be readable. */
+  visualEndMinute: number
   dayDurationMinutes: number
   /** 0..100 position within the configured visible day window. */
   startPercent: number
@@ -170,16 +178,27 @@ export interface ScheduleEventPatch {
 
 const MS_PER_MINUTE = 60_000
 const OFFSET_OR_Z_PATTERN = /(?:Z|[+-]\d{2}:\d{2})$/
+const MIDNIGHT_PATTERN = /T00:00(?::00(?:\.0+)?)?(?:$|[Z+[-])/
+
+/** Creating a formatter is slow, and every event asks. */
+const knownTimeZones = new Map<string, boolean>()
+
+function isTimeZone(timeZone: string): boolean {
+  let known = knownTimeZones.get(timeZone)
+  if (known === undefined) {
+    try {
+      known = Boolean(new Intl.DateTimeFormat('en-US', { timeZone }))
+    } catch {
+      known = false
+    }
+    knownTimeZones.set(timeZone, known)
+  }
+  return known
+}
 
 export function resolveTimeZone(timeZone?: string): string {
-  if (timeZone) {
-    try {
-      new Intl.DateTimeFormat('en-US', { timeZone })
-      return timeZone
-    } catch {
-      // Fall through to local/UTC when an invalid zone is passed.
-    }
-  }
+  // An invalid zone falls through to the local one.
+  if (timeZone && isTimeZone(timeZone)) return timeZone
   try {
     return getLocalTimeZone() || 'UTC'
   } catch {
@@ -356,7 +375,8 @@ export function getDayHourSlots(
   let index = 0
 
   while (cursor.toDate().getTime() < bounds.endMs && index < 30) {
-    const next = cursor.add({ hours: 1 })
+    // A clock change of half an hour starts a slot in the middle of an hour. The next one is on the hour again.
+    const next = cursor.add({ minutes: 60 - cursor.minute })
     const cursorMs = cursor.toDate().getTime()
     const nextMs = Math.min(next.toDate().getTime(), bounds.endMs)
     const offsetMinutes = Math.round((cursorMs - bounds.startMs) / MS_PER_MINUTE)
@@ -385,6 +405,76 @@ export function getDayHourSlots(
   return slots
 }
 
+interface NormalizedEntry { key: string; item: NormalizedScheduleEvent | undefined }
+
+/** Time zone arithmetic is slow, and most events are the same when one of them changes. */
+const normalizedEvents = new WeakMap<ScheduleEvent, NormalizedEntry>()
+
+function normalizeEvent(event: ScheduleEvent, tz: string, defaultDuration: number): NormalizedScheduleEvent | undefined {
+  // The owner may change the same object in place, as reactive state does.
+  const key = JSON.stringify([event.id, event.start, event.end, event.allDay, tz, defaultDuration])
+  const known = normalizedEvents.get(event)
+  if (known?.key === key) return known.item
+  const item = readEvent(event, tz, defaultDuration)
+  normalizedEvents.set(event, { key, item })
+  return item
+}
+
+function readEvent(event: ScheduleEvent, tz: string, defaultDuration: number): NormalizedScheduleEvent | undefined {
+  const parsedStart = parseScheduleInstant(event.start, tz)
+  if (!parsedStart) return undefined
+  const parsedEnd = event.end ? parseScheduleInstant(event.end, tz) : undefined
+  const allDay = event.allDay ?? (parsedStart.dateOnly && (!parsedEnd || parsedEnd.dateOnly))
+
+  if (allDay) {
+    // The written days, because midnight in one time zone is another day in the next one.
+    const startDate = parseCalendarDateSafe(event.start) ?? toCalendarDate(parsedStart.zoned)
+    let endDate = (parsedEnd && parseCalendarDateSafe(event.end)) || startDate
+    // If an all-day event was specified with a timed end at exact midnight of a later day, treat end as exclusive.
+    if (parsedEnd && MIDNIGHT_PATTERN.test(event.end!) && endDate.compare(startDate) > 0) {
+      endDate = endDate.subtract({ days: 1 })
+    }
+    if (endDate.compare(startDate) < 0) endDate = startDate
+    const startZoned = toZoned(startDate, tz)
+    const endZoned = toZoned(endDate.add({ days: 1 }), tz)
+    return {
+      event,
+      id: event.id,
+      allDay: true,
+      startDate: startDate.toString(),
+      endDate: endDate.toString(),
+      lastDate: endDate.toString(),
+      startEpochMs: startZoned.toDate().getTime(),
+      endEpochMs: endZoned.toDate().getTime(),
+      startZoned,
+      endZoned,
+      timeZone: tz,
+    }
+  }
+
+  const startZoned = parsedStart.zoned
+  const startEpochMs = startZoned.toDate().getTime()
+  let endZoned = parsedEnd ? parsedEnd.zoned : startZoned.add({ minutes: defaultDuration })
+  let endEpochMs = endZoned.toDate().getTime()
+  if (endEpochMs < startEpochMs) {
+    endZoned = startZoned
+    endEpochMs = startEpochMs
+  }
+  return {
+    event,
+    id: event.id,
+    allDay: false,
+    startDate: toCalendarDate(startZoned).toString(),
+    endDate: toCalendarDate(endZoned).toString(),
+    lastDate: toCalendarDate(endEpochMs > startEpochMs ? endZoned.subtract({ milliseconds: 1 }) : endZoned).toString(),
+    startEpochMs,
+    endEpochMs,
+    startZoned,
+    endZoned,
+    timeZone: tz,
+  }
+}
+
 export function normalizeScheduleEvents(
   events: readonly ScheduleEvent[],
   options: { timeZone?: string; defaultDurationMinutes?: number } = {},
@@ -393,62 +483,13 @@ export function normalizeScheduleEvents(
   const defaultDuration = Math.max(1, options.defaultDurationMinutes ?? 60)
   const seen = new Set<string>()
   const normalized: NormalizedScheduleEvent[] = []
-
   for (const event of events) {
     if (!event || !event.id || seen.has(event.id)) continue
-    const parsedStart = parseScheduleInstant(event.start, tz)
-    if (!parsedStart) continue
+    const item = normalizeEvent(event, tz, defaultDuration)
+    if (!item) continue
     seen.add(event.id)
-
-    const parsedEnd = event.end ? parseScheduleInstant(event.end, tz) : undefined
-    const allDay = event.allDay ?? (parsedStart.dateOnly && (!parsedEnd || parsedEnd.dateOnly))
-
-    if (allDay) {
-      const startDate = toCalendarDate(parsedStart.zoned)
-      let endDate = parsedEnd ? toCalendarDate(parsedEnd.zoned) : startDate
-      // If an all-day event was specified with a timed end at exact midnight of a later day, treat end as exclusive.
-      if (parsedEnd && !parsedEnd.dateOnly && parsedEnd.zoned.hour === 0 && parsedEnd.zoned.minute === 0 && parsedEnd.zoned.second === 0 && endDate.compare(startDate) > 0) {
-        endDate = endDate.subtract({ days: 1 })
-      }
-      if (endDate.compare(startDate) < 0) endDate = startDate
-      const startZoned = toZoned(startDate, tz)
-      const endZoned = toZoned(endDate.add({ days: 1 }), tz)
-      normalized.push({
-        event,
-        id: event.id,
-        allDay: true,
-        startDate: startDate.toString(),
-        endDate: endDate.toString(),
-        startEpochMs: startZoned.toDate().getTime(),
-        endEpochMs: endZoned.toDate().getTime(),
-        startZoned,
-        endZoned,
-        timeZone: tz,
-      })
-    } else {
-      const startZoned = parsedStart.zoned
-      const startEpochMs = startZoned.toDate().getTime()
-      let endZoned = parsedEnd ? parsedEnd.zoned : startZoned.add({ minutes: defaultDuration })
-      let endEpochMs = endZoned.toDate().getTime()
-      if (endEpochMs < startEpochMs) {
-        endZoned = startZoned
-        endEpochMs = startEpochMs
-      }
-      normalized.push({
-        event,
-        id: event.id,
-        allDay: false,
-        startDate: toCalendarDate(startZoned).toString(),
-        endDate: toCalendarDate(endZoned).toString(),
-        startEpochMs,
-        endEpochMs,
-        startZoned,
-        endZoned,
-        timeZone: tz,
-      })
-    }
+    normalized.push(item)
   }
-
   return normalized
 }
 
@@ -460,13 +501,18 @@ export function layoutAllDayEvents(
   rangeDays: readonly string[],
   options: { timeZone?: string } = {},
 ): AllDayLayout {
+  return layoutNormalizedAllDay(normalizeScheduleEvents(events, options), rangeDays)
+}
+
+/** `layoutAllDayEvents` for events that are normalized already. */
+export function layoutNormalizedAllDay(events: readonly NormalizedScheduleEvent[], rangeDays: readonly string[]): AllDayLayout {
   if (rangeDays.length === 0) return { spans: [], trackCount: 0 }
   const firstDay = rangeDays[0]!
   const lastDay = rangeDays[rangeDays.length - 1]!
   const dayIndex = new Map<string, number>()
   rangeDays.forEach((d, i) => dayIndex.set(d, i))
 
-  const normalized = normalizeScheduleEvents(events, options).filter(item => item.allDay)
+  const normalized = events.filter(item => item.allDay)
   const candidates: Omit<AllDaySpan, 'track'>[] = []
 
   for (const item of normalized) {
@@ -542,6 +588,15 @@ export function layoutDayEvents(
   dayIso: string,
   options: ScheduleLayoutOptions = {},
 ): DayTimeSegment[] {
+  return layoutNormalizedDay(normalizeScheduleEvents(events, options), dayIso, options)
+}
+
+/** `layoutDayEvents` for events that are normalized already. */
+export function layoutNormalizedDay(
+  events: readonly NormalizedScheduleEvent[],
+  dayIso: string,
+  options: ScheduleLayoutOptions = {},
+): DayTimeSegment[] {
   const tz = resolveTimeZone(options.timeZone)
   const loc = dateLocale(options.locale)
   const bounds = getDayBounds(dayIso, tz)
@@ -558,7 +613,7 @@ export function layoutDayEvents(
   const windowEndMin = lastSlot ? lastSlot.offsetMinutes + lastSlot.durationMinutes : bounds.durationMinutes
   const windowSpan = Math.max(1, windowEndMin - windowStartMin)
 
-  const normalized = normalizeScheduleEvents(events, options).filter(item => !item.allDay)
+  const normalized = events.filter(item => !item.allDay)
   const raw: RawSegment[] = []
 
   for (const item of normalized) {
@@ -589,8 +644,8 @@ export function layoutDayEvents(
       dayDurationMinutes: bounds.durationMinutes,
       continuesBefore,
       continuesAfter,
-      startLabel: continuesBefore ? '00:00' : formatTimeInZone(item.startEpochMs, loc, tz),
-      endLabel: continuesAfter ? '24:00' : formatTimeInZone(item.endEpochMs, loc, tz),
+      startLabel: formatTimeInZone(clampedStartMs, loc, tz),
+      endLabel: formatTimeInZone(clampedEndMs, loc, tz),
     })
   }
 
@@ -625,6 +680,7 @@ export function layoutDayEvents(
   clusters.forEach((cluster, clusterId) => {
     const laneEnds: number[] = []
     const placed: { seg: RawSegment; lane: number }[] = []
+    const byLane: RawSegment[][] = []
 
     for (const seg of cluster) {
       let lane = -1
@@ -640,6 +696,7 @@ export function layoutDayEvents(
         laneEnds.push(seg.effectiveEndMinute)
       }
       placed.push({ seg, lane })
+      ;(byLane[lane] ??= []).push(seg)
     }
 
     const laneCount = Math.max(1, laneEnds.length)
@@ -649,10 +706,9 @@ export function layoutDayEvents(
       let laneSpan = 1
       while (entry.lane + laneSpan < laneCount) {
         const targetLane = entry.lane + laneSpan
-        const blocked = placed.some(other =>
-          other.lane === targetLane
-          && other.seg.startMinute < entry.seg.effectiveEndMinute
-          && entry.seg.startMinute < other.seg.effectiveEndMinute,
+        const blocked = byLane[targetLane]!.some(other =>
+          other.startMinute < entry.seg.effectiveEndMinute
+          && entry.seg.startMinute < other.effectiveEndMinute,
         )
         if (blocked) break
         laneSpan++
@@ -669,6 +725,7 @@ export function layoutDayEvents(
         day: entry.seg.day,
         startMinute: entry.seg.startMinute,
         endMinute: entry.seg.endMinute,
+        visualEndMinute: entry.seg.effectiveEndMinute,
         dayDurationMinutes: entry.seg.dayDurationMinutes,
         startPercent,
         endPercent,
@@ -715,38 +772,29 @@ export function groupEventsByDay(
     for (const day of enumerateDays(rangeStart, rangeEnd)) daySet.add(day)
   }
 
+  const byDay = new Map<string, NormalizedScheduleEvent[]>()
   for (const item of normalized) {
-    let lastDay = item.endDate
-    // If a timed event ends at exact midnight of a later day, do not create an empty agenda entry on that day.
-    if (!item.allDay && item.endEpochMs > item.startEpochMs && item.endDate > item.startDate) {
-      const endBounds = getDayBounds(item.endDate, tz)
-      if (item.endEpochMs === endBounds.startMs) {
-        lastDay = addDaysIso(item.endDate, -1)
-      }
-    }
     const clampedStart = rangeStart && item.startDate < rangeStart ? rangeStart : item.startDate
-    const clampedEnd = rangeEnd && lastDay > rangeEnd ? rangeEnd : lastDay
-    if (clampedStart <= clampedEnd) {
-      for (const day of enumerateDays(clampedStart, clampedEnd)) daySet.add(day)
+    const clampedEnd = rangeEnd && item.lastDate > rangeEnd ? rangeEnd : item.lastDate
+    if (clampedStart > clampedEnd) continue
+    for (const day of enumerateDays(clampedStart, clampedEnd)) {
+      daySet.add(day)
+      const list = byDay.get(day)
+      if (list) list.push(item)
+      else byDay.set(day, [item])
     }
   }
 
-  const sortedDays = [...daySet].sort()
   const groups: AgendaDayGroup[] = []
-
-  for (const day of sortedDays) {
-    const allDay = normalized
-      .filter(item => item.allDay && item.startDate <= day && item.endDate >= day)
+  for (const day of [...daySet].sort()) {
+    const items = byDay.get(day) ?? []
+    const allDay = items
+      .filter(item => item.allDay)
       .map(item => item.event)
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-    const timed = layoutDayEvents(events, day, { timeZone: tz, locale: loc })
+    const timed = layoutNormalizedDay(items, day, { timeZone: tz, locale: loc })
     if (!options.showEmptyDays && allDay.length === 0 && timed.length === 0) continue
-    groups.push({
-      date: day,
-      isToday: day === todayStr,
-      allDay,
-      timed,
-    })
+    groups.push({ date: day, isToday: day === todayStr, allDay, timed })
   }
 
   return groups
@@ -760,7 +808,25 @@ export function layoutResourceAllocations(
   events: readonly ScheduleEvent[],
   rangeStartDay: string,
   rangeEndDay: string,
-  options: { timeZone?: string; startHour?: number; endHour?: number } = {},
+  options: {
+    timeZone?: string
+    startHour?: number
+    endHour?: number
+    /** Place bookings in whole day columns, for a range where hours are too narrow to read. */
+    wholeDays?: boolean
+    /** Bookings closer than this do not share a lane, because a short one is drawn wider than it is. */
+    minVisualMinutes?: number
+  } = {},
+): Map<string, ResourceLayoutGroup> {
+  return layoutNormalizedResources(normalizeScheduleEvents(events, options), rangeStartDay, rangeEndDay, options)
+}
+
+/** `layoutResourceAllocations` for events that are normalized already. */
+export function layoutNormalizedResources(
+  events: readonly NormalizedScheduleEvent[],
+  rangeStartDay: string,
+  rangeEndDay: string,
+  options: Parameters<typeof layoutResourceAllocations>[3] = {},
 ): Map<string, ResourceLayoutGroup> {
   const tz = resolveTimeZone(options.timeZone)
   const startBounds = getDayBounds(rangeStartDay, tz)
@@ -783,19 +849,19 @@ export function layoutResourceAllocations(
     }
   }
 
-  const totalMs = Math.max(MS_PER_MINUTE, windowEndMs - windowStartMs)
-  const normalized = normalizeScheduleEvents(events, { timeZone: tz })
+  const dayCount = diffDaysIso(startBounds.day, endBounds.day) + 1
+  const total = options.wholeDays ? dayCount : Math.max(MS_PER_MINUTE, windowEndMs - windowStartMs)
+  const minSize = options.wholeDays ? 1 : Math.max(1, options.minVisualMinutes ?? 1) * MS_PER_MINUTE
   const byResource = new Map<string, NormalizedScheduleEvent[]>()
-
-  for (const item of normalized) {
-    const resourceId = item.event.resourceId
+  for (const item of events) {
+    const { resourceId } = item.event
     if (!resourceId) continue
-    if (item.endEpochMs <= windowStartMs || item.startEpochMs >= windowEndMs) continue
     const list = byResource.get(resourceId)
     if (list) list.push(item)
     else byResource.set(resourceId, [item])
   }
 
+  const percent = (value: number) => Number(((value / total) * 100).toFixed(4))
   const result = new Map<string, ResourceLayoutGroup>()
   for (const [resourceId, list] of byResource) {
     list.sort((a, b) =>
@@ -803,36 +869,33 @@ export function layoutResourceAllocations(
       || (b.endEpochMs - b.startEpochMs) - (a.endEpochMs - a.startEpochMs)
       || a.id.localeCompare(b.id),
     )
+    // In start order an overlap is always with the booking that ends last so far. A booking without a length
+    // overlaps only what surrounds it.
+    const conflicts = new Set<string>()
+    let latest: NormalizedScheduleEvent | undefined
+    for (const item of list) {
+      if (latest && item.startEpochMs < latest.endEpochMs && latest.startEpochMs < item.endEpochMs) {
+        conflicts.add(item.id)
+        conflicts.add(latest.id)
+      }
+      if (!latest || item.endEpochMs > latest.endEpochMs) latest = item
+    }
 
     const laneEnds: number[] = []
     const items: ResourceLaneItem[] = []
-    let hasConflict = false
-
     for (const item of list) {
-      const conflict = list.some(other =>
-        other.id !== item.id
-        && item.startEpochMs < other.endEpochMs
-        && other.startEpochMs < item.endEpochMs,
-      )
-      if (conflict) hasConflict = true
-
-      let lane = -1
-      for (let i = 0; i < laneEnds.length; i++) {
-        if (laneEnds[i]! <= item.startEpochMs) {
-          lane = i
-          laneEnds[i] = Math.max(item.endEpochMs, item.startEpochMs + MS_PER_MINUTE)
-          break
-        }
-      }
-      if (lane === -1) {
-        lane = laneEnds.length
-        laneEnds.push(Math.max(item.endEpochMs, item.startEpochMs + MS_PER_MINUTE))
-      }
-
-      const clampedStart = Math.max(windowStartMs, item.startEpochMs)
-      const clampedEnd = Math.min(windowEndMs, Math.max(item.endEpochMs, clampedStart + MS_PER_MINUTE))
-      const startPercent = Number((((clampedStart - windowStartMs) / totalMs) * 100).toFixed(4))
-      const endPercent = Number((((clampedEnd - windowStartMs) / totalMs) * 100).toFixed(4))
+      const instant = item.startEpochMs === item.endEpochMs
+      if (instant ? item.startEpochMs < windowStartMs || item.startEpochMs >= windowEndMs
+        : item.endEpochMs <= windowStartMs || item.startEpochMs >= windowEndMs) continue
+      const start = options.wholeDays
+        ? Math.max(0, diffDaysIso(startBounds.day, item.startDate))
+        : Math.max(windowStartMs, item.startEpochMs) - windowStartMs
+      const end = options.wholeDays
+        ? Math.min(dayCount, diffDaysIso(startBounds.day, item.lastDate) + 1)
+        : Math.min(windowEndMs, Math.max(item.endEpochMs, windowStartMs + start + MS_PER_MINUTE)) - windowStartMs
+      let lane = laneEnds.findIndex(taken => taken <= start)
+      if (lane === -1) lane = laneEnds.length
+      laneEnds[lane] = Math.max(end, start + minSize)
 
       items.push({
         event: item.event,
@@ -840,35 +903,161 @@ export function layoutResourceAllocations(
         resourceId,
         startEpochMs: item.startEpochMs,
         endEpochMs: item.endEpochMs,
-        startPercent,
-        endPercent,
+        startPercent: percent(start),
+        endPercent: percent(end),
         continuesBefore: item.startEpochMs < windowStartMs,
         continuesAfter: item.endEpochMs > windowEndMs,
         lane,
         laneCount: 1,
-        conflict,
+        conflict: conflicts.has(item.id),
       })
     }
+    if (!items.length) continue
 
-    const laneCount = Math.max(1, laneEnds.length)
+    const laneCount = laneEnds.length
     for (const entry of items) entry.laneCount = laneCount
-    result.set(resourceId, { items, laneCount, hasConflict })
+    result.set(resourceId, { items, laneCount, hasConflict: items.some(({ conflict }) => conflict) })
   }
 
   return result
 }
 
-function pad2(n: number): string {
-  return String(n).padStart(2, '0')
+export interface TimeAxisRow {
+  key: string
+  hour: number
+  /** The second of two equal hours on the day the clocks go back. */
+  repeated: boolean
+  label: string
 }
 
-function formatZonedLocal(zoned: ZonedDateTime): string {
-  return `${zoned.year}-${pad2(zoned.month)}-${pad2(zoned.day)}T${pad2(zoned.hour)}:${pad2(zoned.minute)}`
+/**
+ * The hour rows shared by several days. A day on which the clocks change has an hour less or more than the
+ * others, so a row belongs to a clock hour and not to a number of minutes since midnight.
+ */
+export class TimeAxis {
+  readonly rows: TimeAxisRow[] = []
+  private readonly slots = new Map<string, { row: number; minute: number; from: number; to: number }[]>()
+
+  constructor(days: readonly string[], options: { timeZone?: string; locale?: string; startHour?: number; endHour?: number } = {}) {
+    const byDay = days.map(day => ({ day, slots: getDayHourSlots(day, options) }))
+    const rows = new Map<string, TimeAxisRow>()
+    const rowKey = (hour: number, repeated: boolean) => `${hour}${repeated ? 'r' : ''}`
+    for (const { slots } of byDay) {
+      for (const { hour, isRepeated, minute, label } of slots) {
+        const key = rowKey(hour, isRepeated)
+        if (!rows.has(key) || minute === 0) rows.set(key, { key, hour, repeated: isRepeated, label })
+      }
+    }
+    this.rows = [...rows.values()].sort((a, b) => a.hour - b.hour || Number(a.repeated) - Number(b.repeated))
+    const index = new Map(this.rows.map(({ key }, at) => [key, at]))
+    for (const { day, slots } of byDay) {
+      this.slots.set(day, slots.map(slot => ({
+        row: index.get(rowKey(slot.hour, slot.isRepeated))!,
+        minute: slot.minute,
+        from: slot.offsetMinutes,
+        to: slot.offsetMinutes + slot.durationMinutes,
+      })))
+    }
+  }
+
+  /** Position in rows of a minute since midnight. An end belongs to the row it closes, not to the one after it. */
+  position(day: string, minutes: number, end = false): number {
+    const slots = this.slots.get(day)
+    if (!slots?.length || minutes < slots[0]!.from) return 0
+    for (const { row, minute, from, to } of slots) {
+      if (end ? minutes <= to : minutes < to) return row + (minute + minutes - from) / 60
+    }
+    return this.rows.length
+  }
+
+  /** Clock time in minutes at a position in rows. */
+  clockMinutes(position: number): number {
+    const at = Math.max(0, Math.min(this.rows.length - 1, Math.floor(position)))
+    return ((this.rows[at]?.hour ?? 0) + Math.max(0, Math.min(1, position - at))) * 60
+  }
+
+  /** Whether a day has this row. The hour that is skipped in spring exists only on the other days. */
+  has(day: string, row: number): boolean {
+    return this.slots.get(day)?.some(slot => slot.row === row) ?? false
+  }
+}
+
+/** An axis for `startHour`..`endHour`, with more hours when a segment would lie completely outside them. */
+export function createTimeAxis(
+  days: readonly string[],
+  segments: readonly Pick<DayTimeSegment, 'day' | 'startMinute' | 'endMinute'>[],
+  options: { timeZone?: string; locale?: string; startHour: number; endHour: number },
+): TimeAxis {
+  let { startHour, endHour } = options
+  if (startHour > 0 || endHour < 24) {
+    const whole = new TimeAxis(days, { ...options, startHour: 0, endHour: 24 })
+    const first = startHour
+    const last = endHour
+    for (const { day, startMinute, endMinute } of segments) {
+      const from = whole.clockMinutes(whole.position(day, startMinute)) / 60
+      const to = whole.clockMinutes(whole.position(day, endMinute, endMinute > startMinute) - (endMinute > startMinute ? 1e-6 : 0)) / 60
+      if (to < first) startHour = Math.min(startHour, Math.floor(from))
+      if (from >= last) endHour = Math.max(endHour, Math.floor(to) + 1)
+    }
+  }
+  return new TimeAxis(days, { ...options, startHour, endHour })
+}
+
+/** ISO 8601 week number: week 1 holds the first Thursday of the year. */
+export function isoWeekNumber(dayIso: string): number {
+  const date = parseCalendarDateSafe(dayIso)
+  if (!date) return 0
+  const thursday = date.add({ days: 3 - getDayOfWeek(date, 'en-US', 'mon') })
+  return Math.floor(diffDaysIso(`${String(thursday.year).padStart(4, '0')}-01-01`, thursday.toString()) / 7) + 1
+}
+
+type ScheduleValueKind = 'date' | 'local' | 'offset' | 'zoned'
+
+function valueKind(value: string): ScheduleValueKind {
+  if (value.includes('[')) return 'zoned'
+  if (!value.includes('T')) return 'date'
+  return OFFSET_OR_Z_PATTERN.test(value) ? 'offset' : 'local'
+}
+
+/** Writes a time the way the owner wrote `like`, so the owner can store it in the same place. */
+function formatLike(like: string, zoned: ZonedDateTime): string {
+  const kind = valueKind(like)
+  if (kind === 'zoned') return toTimeZone(zoned, parseZonedDateTime(like.trim()).timeZone).toString()
+  if (kind === 'offset') return zoned.toAbsoluteString()
+  const local = toCalendarDateTime(zoned).toString()
+  return local.endsWith(':00') && !local.includes('.') ? local.slice(0, -3) : local
+}
+
+/** A local time names only the first of two equal hours, so this one would be read back as an earlier moment. */
+function isLost(like: string, zoned: ZonedDateTime): boolean {
+  const kind = valueKind(like)
+  return (kind === 'local' || kind === 'date') && toZoned(toCalendarDateTime(zoned), zoned.timeZone).compare(zoned) !== 0
+}
+
+function addClockTime(zoned: ZonedDateTime, days: number, milliseconds: number): ZonedDateTime {
+  const clock: CalendarDateTime = toCalendarDateTime(zoned).add({ days }).add({ milliseconds })
+  return toZoned(clock, zoned.timeZone)
+}
+
+/** Real minutes later or earlier. Where a local time cannot say which of two equal hours it means, clock minutes. */
+function addMinutes(like: string, zoned: ZonedDateTime, minutes: number): ZonedDateTime {
+  if (minutes === 0) return zoned
+  const moved = zoned.add({ minutes })
+  const kind = valueKind(like)
+  if (kind === 'zoned' || kind === 'offset') return moved
+  const crossedFallBack = minutes > 0 ? moved.offset < zoned.offset : moved.offset > zoned.offset
+  return crossedFallBack || isLost(like, moved) ? addClockTime(zoned, 0, minutes * MS_PER_MINUTE) : moved
+}
+
+function shiftDatePart(value: string, days: number): string {
+  const trimmed = value.trim()
+  return addDaysIso(trimmed.slice(0, 10), days) + trimmed.slice(10)
 }
 
 /**
  * Shifts an ISO date or datetime string by `deltaDays` and `deltaMinutes`,
  * preserving date-only vs timed format and handling DST transitions and month ends.
+ * Days keep the clock time; minutes are real minutes.
  */
 export function shiftScheduleDate(
   value: string,
@@ -876,16 +1065,96 @@ export function shiftScheduleDate(
   deltaMinutes = 0,
   timeZone?: string,
 ): string {
-  const tz = resolveTimeZone(timeZone)
-  const parsed = parseScheduleInstant(value, tz)
+  const parsed = parseScheduleInstant(value, resolveTimeZone(timeZone))
   if (!parsed) return value
   if (parsed.dateOnly && deltaMinutes === 0) {
     return toCalendarDate(parsed.zoned).add({ days: deltaDays }).toString()
   }
-  const shifted = parsed.zoned.add({ days: deltaDays, minutes: deltaMinutes })
-  if (value.includes('[')) return shifted.toString()
-  if (OFFSET_OR_Z_PATTERN.test(value)) return shifted.toAbsoluteString()
-  return formatZonedLocal(shifted)
+  if (deltaDays === 0 && deltaMinutes === 0) return value
+  return formatLike(value, addMinutes(value, deltaDays ? parsed.zoned.add({ days: deltaDays }) : parsed.zoned, deltaMinutes))
+}
+
+export interface ScheduleTimes {
+  start: string
+  end?: string
+}
+
+/** `days` keep the clock time. `minutes` are real minutes, or clock minutes with `clock`, as on an hour grid. */
+export interface ScheduleShift { days?: number; minutes?: number; clock?: boolean }
+
+const normalizeOne = (event: ScheduleEvent, timeZone?: string) => normalizeScheduleEvents([event], { timeZone })[0]
+
+/**
+ * New times of an event that starts later or earlier. An event within one day keeps its length, so an hour stays
+ * an hour on a day the clocks change. An event over midnight keeps its clock times. All-day events keep their days.
+ */
+export function shiftScheduleEvent(event: ScheduleEvent, shift: ScheduleShift, timeZone?: string): ScheduleTimes {
+  const { days = 0, minutes = 0 } = shift
+  const item = normalizeOne(event, timeZone)
+  if (!item || (!days && !minutes)) return { start: event.start, end: event.end }
+  if (item.allDay) return { start: shiftDatePart(event.start, days), end: event.end && shiftDatePart(event.end, days) }
+  const target = shift.clock
+    ? addClockTime(item.startZoned, days, minutes * MS_PER_MINUTE)
+    : addMinutes(event.start, days ? item.startZoned.add({ days }) : item.startZoned, minutes)
+  const start = valueKind(event.start) === 'date' && target.hour === 0 && target.minute === 0
+    ? toCalendarDate(target).toString()
+    : formatLike(event.start, target)
+  if (!event.end) return { start, end: undefined }
+  const length = item.endEpochMs - item.startEpochMs
+  let end = target.add({ milliseconds: length })
+  if (item.startDate !== item.lastDate || isLost(event.end, end)) {
+    const clockLength = toCalendarDateTime(item.endZoned).toDate('UTC').getTime() - toCalendarDateTime(item.startZoned).toDate('UTC').getTime()
+    const clockEnd = addClockTime(target, 0, clockLength)
+    if (length === 0 || clockEnd.compare(target) > 0) end = clockEnd
+  }
+  return { start, end: formatLike(event.end, end) }
+}
+
+/** New times of an event that ends later or earlier, or `undefined` when it cannot. It never gets shorter than `minimum`. */
+export function resizeScheduleEvent(
+  event: ScheduleEvent,
+  change: { days?: number; minutes?: number; minimum?: number },
+  timeZone?: string,
+): ScheduleTimes | undefined {
+  const item = normalizeOne(event, timeZone)
+  if (!item) return undefined
+  const { days = 0, minutes = 0, minimum = 0 } = change
+  if (item.allDay) {
+    if (!days || addDaysIso(item.endDate, days) < item.startDate) return undefined
+    return { start: event.start, end: shiftDatePart(event.end ?? event.start, days) }
+  }
+  const like = event.end ?? (valueKind(event.start) === 'date' ? `${event.start}T00:00` : event.start)
+  let end = addMinutes(like, item.endZoned, minutes)
+  const shortest = addMinutes(like, item.startZoned, minimum)
+  if (minutes < 0 && end.compare(shortest) < 0) end = shortest
+  if (minutes < 0 ? end.compare(item.endZoned) >= 0 : end.compare(item.endZoned) <= 0) return undefined
+  return { start: event.start, end: formatLike(like, end) }
+}
+
+/** The day and time of an event in the language of the reader, such as "Tuesday, September 15, 09:00 – 10:30". */
+export function describeScheduleTimes(
+  times: ScheduleTimes & { allDay?: boolean },
+  options: { locale?: string; timeZone?: string; allDayLabel?: string } = {},
+): string {
+  const item = normalizeOne({ id: 'times', title: '', ...times }, options.timeZone)
+  return item ? describeNormalizedTimes(item, options) : times.start
+}
+
+/** `describeScheduleTimes` for an event that is normalized already. */
+export function describeNormalizedTimes(item: NormalizedScheduleEvent, options: { locale?: string; allDayLabel?: string } = {}): string {
+  const { timeZone: tz } = item
+  const loc = dateLocale(options.locale)
+  const day = (iso: string) => formatDayHeading(iso, loc, { weekday: 'long', month: 'long' })
+  if (item.allDay) {
+    const days = item.startDate === item.endDate ? day(item.startDate) : `${day(item.startDate)} – ${day(item.endDate)}`
+    return options.allDayLabel ? `${days}, ${options.allDayLabel}` : days
+  }
+  const start = formatTimeInZone(item.startEpochMs, loc, tz)
+  const end = formatTimeInZone(item.endEpochMs, loc, tz)
+  if (item.startEpochMs === item.endEpochMs) return `${day(item.startDate)}, ${start}`
+  return item.startDate === item.lastDate
+    ? `${day(item.startDate)}, ${start} – ${end}`
+    : `${day(item.startDate)}, ${start} – ${day(item.endDate)}, ${end}`
 }
 
 /**

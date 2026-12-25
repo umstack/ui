@@ -95,6 +95,7 @@
     &[data-color="warning"] { border-inline-start-color: var(--um-warning); }
     &[data-color="danger"] { border-inline-start-color: var(--um-danger); }
     &[data-color="default"] { border-inline-start-color: var(--um-default-600); }
+    &[data-pending="true"] { opacity: 0.7; }
   }
 
   .agenda-list-item-btn {

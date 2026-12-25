@@ -1,19 +1,28 @@
 import { DateFormatter } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
-import { Announcer } from './announcer.js'
 import { dateLocale } from './date.js'
-import { inlineArrowStep } from './direction.js'
+import { isRtl } from './direction.js'
 import {
   buildWeekDays,
+  createTimeAxis,
+  describeNormalizedTimes,
+  diffDaysIso,
   formatDayHeading,
-  getDayHourSlots,
-  layoutResourceAllocations,
+  formatTimeInZone,
+  getDayBounds,
+  layoutNormalizedResources,
   moveScheduleEvent,
+  normalizeScheduleEvents,
   parseCalendarDateSafe,
-  shiftScheduleDate,
+  resolveTimeZone,
+  shiftScheduleEvent,
   todayIsoDate,
 } from './event-layout.js'
-import type { ScheduleEvent } from './event-layout.js'
+import type { DayBounds, NormalizedScheduleEvent, ResourceLaneItem, ScheduleEvent, ScheduleTimes, TimeAxis } from './event-layout.js'
+import { elementAt, ScheduleController } from './schedule-controller.js'
+import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
+import { h } from './view-node.js'
+import type { ViewNode } from './view-node.js'
 
 export type ResourcePlannerView = 'day' | 'week'
 
@@ -23,6 +32,7 @@ export interface PlannerResource {
   group?: string
   subtitle?: string
   capacity?: number
+  /** Takes no bookings. Its row says so. */
   disabled?: boolean
 }
 
@@ -30,7 +40,7 @@ export interface ResourceAllocation extends ScheduleEvent {
   resourceId: string
 }
 
-export interface ResourceAllocationMoveEvent {
+export interface ResourceAllocationMoveEvent extends ScheduleMoveAnswer {
   allocationId: string
   fromResourceId: string
   toResourceId: string
@@ -50,14 +60,27 @@ export interface ResourcePlannerLabels {
   allGroups: string
   empty: string
   conflict: string
+  /** A resource that is `disabled`. */
+  unavailable: string
+  allDay: string
+  /** The second of two equal hours on the day the clocks go back. */
+  repeatedHour: (time: string) => string
   capacity: (count: number) => string
   moveHandle: (title: string) => string
   moveMenu: (title: string) => string
   shiftEarlier: string
   shiftLater: string
   moveToResource: (name: string) => string
-  lifted: (title: string, resource: string, start: string) => string
-  movedTo: (title: string, resource: string, start: string) => string
+  /** A place in the planner, used in the messages below. */
+  place: (resource: string, time: string) => string
+  lifted: (title: string, place: string) => string
+  /** Shown on a booking while it is being moved. */
+  target: (place: string) => string
+  /** The owner has not answered yet. */
+  moving: (title: string, place: string) => string
+  movedTo: (title: string, place: string) => string
+  /** The owner refused the move. */
+  returned: (title: string, place: string) => string
   cancelled: (title: string) => string
   keyboardInstructions: string
 }
@@ -83,14 +106,17 @@ export interface ResourcePlannerOptions {
   locale?: string
   timeZone?: string
   firstDayOfWeek?: DayOfWeek
+  /** First visible hour in day view. Earlier hours appear when a booking needs them. Defaults to 8. */
   startHour?: number
+  /** Hour after the last visible one. Later hours appear when a booking needs them. Defaults to 18. */
   endHour?: number
   /** Step minutes when shifting in day view. Defaults to 30. */
   stepMinutes?: number
   label?: string
   readOnly?: boolean
   onSelectAllocation?: (allocation: ResourceAllocation) => void
-  onAllocationMove?: (move: ResourceAllocationMoveEvent) => void
+  /** Update `allocations` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
+  onAllocationMove?: (move: ResourceAllocationMoveEvent) => unknown
   labels?: Partial<ResourcePlannerLabels>
 }
 
@@ -106,14 +132,21 @@ export const defaultResourcePlannerLabels: ResourcePlannerLabels = {
   allGroups: 'All groups',
   empty: 'No resources configured.',
   conflict: 'Double-booked',
+  unavailable: 'Unavailable',
+  allDay: 'All day',
+  repeatedHour: time => `${time} (again)`,
   capacity: count => `Capacity ${count}`,
   moveHandle: title => `Move ${title}`,
   moveMenu: title => `Reassign ${title}`,
   shiftEarlier: 'Shift earlier',
   shiftLater: 'Shift later',
   moveToResource: name => `Assign to ${name}`,
-  lifted: (title, resource, start) => `Picked up ${title}. Target: ${resource}, ${start}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  movedTo: (title, resource, start) => `Requested move for ${title} to ${resource} at ${start}.`,
+  place: (resource, time) => `${resource}, ${time}`,
+  lifted: (title, place) => `Picked up ${title}: ${place}. Use arrow keys, Enter to drop, Escape to cancel.`,
+  target: place => `New place: ${place}`,
+  moving: (title, place) => `Moving ${title} to ${place}…`,
+  movedTo: (title, place) => `${title} moved to ${place}.`,
+  returned: (title, place) => `${title} was not moved. It is back at ${place}.`,
   cancelled: title => `Move cancelled for ${title}.`,
   keyboardInstructions: 'Press Space or Enter to pick up, Up/Down to change resource, Left/Right to shift time, Space or Enter to drop, Escape to cancel.',
 }
@@ -130,667 +163,306 @@ export function moveResourceAllocation(
   })
 }
 
-interface PlannerGrab {
-  allocationId: string
-  resourceIndex: number
-  deltaDays: number
-  deltaMinutes: number
-}
+type PlannerMove = Omit<ResourceAllocationMoveEvent, 'waitUntil'>
+interface Place extends ScheduleTimes { resourceId: string }
 
-interface PlannerPointerDrag {
-  allocationId: string
-  pointerId: number
-  startX: number
-  startY: number
-  active: boolean
-  targetResourceId?: string
-  targetDay?: string
-  targetMinute?: number
-}
+/** A booking in the day view is drawn at least this long, which is the width of one hour. */
+const shortestBooking = 60
+const laneHeight = 2.75
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text !== undefined) node.textContent = text
-  return node
-}
+export class ResourcePlannerController extends ScheduleController<ResourcePlannerOptions, Place, PlannerMove> {
+  /** The content for server HTML. */
+  static html(options: ResourcePlannerOptions): string { return new ResourcePlannerController(undefined, () => options).html() }
 
-export class ResourcePlannerController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => ResourcePlannerOptions
-  private readonly announcer = new Announcer()
-  private abort: AbortController | undefined
   private internalView: ResourcePlannerView
   private internalDate: string
   private internalGroup: string
-  private openMenuId: string | undefined
-  private grab: PlannerGrab | undefined
-  private pointerDrag: PlannerPointerDrag | undefined
-  private restoreFocusSelector: string | undefined
+  private normalized: NormalizedScheduleEvent[] = []
+  private byId = new Map<string, NormalizedScheduleEvent>()
+  private resources: readonly PlannerResource[] = []
+  private days: string[] = []
+  private axis: TimeAxis | undefined
 
-  constructor(root: HTMLElement, readOptions: () => ResourcePlannerOptions) {
-    this.root = root
-    this.readOptions = readOptions
-    const initial = readOptions()
-    this.internalView = initial.view ?? initial.defaultView ?? 'day'
-    this.internalDate = initial.date ?? initial.defaultDate ?? initial.today ?? todayIsoDate(initial.timeZone)
-    this.internalGroup = initial.group ?? initial.defaultGroup ?? ''
+  constructor(root: HTMLElement | undefined, readOptions: () => ResourcePlannerOptions) {
+    super(root, readOptions, 'planner')
+    const { options } = this
+    this.internalView = options.view ?? options.defaultView ?? 'day'
+    this.internalDate = options.date ?? options.defaultDate ?? options.today ?? todayIsoDate(options.timeZone)
+    this.internalGroup = options.group ?? options.defaultGroup ?? ''
   }
 
-  connect(): void {
-    this.disconnect()
-    this.abort = new AbortController()
-    const { signal } = this.abort
-    this.root.addEventListener('keydown', this.handleKeyDown, { signal })
-    this.root.addEventListener('pointerdown', this.handlePointerDown, { signal })
-    document.addEventListener('pointermove', this.handlePointerMove, { signal })
-    document.addEventListener('pointerup', this.handlePointerUp, { signal })
-    document.addEventListener('pointercancel', this.handlePointerCancel, { signal })
-    document.addEventListener('click', this.handleDocumentClick, { signal })
-    this.sync()
+  protected override connected(signal: AbortSignal): void {
+    this.root!.addEventListener('change', event => {
+      const select = event.target
+      if (!(select instanceof HTMLSelectElement) || !select.matches('.planner-group-select')) return
+      if (this.options.group === undefined) this.internalGroup = select.value
+      this.options.onGroupChange?.(select.value)
+      this.render()
+    }, { signal })
   }
 
-  disconnect(): void {
-    this.abort?.abort()
-    this.abort = undefined
-    this.pointerDrag = undefined
-    this.announcer.dispose()
-  }
-
-  sync(): void {
-    const options = this.readOptions()
+  protected prepare(): void {
+    const { options } = this
     if (options.view !== undefined) this.internalView = options.view
-    if (options.date !== undefined) this.internalDate = options.date
+    if (parseCalendarDateSafe(options.date)) this.internalDate = options.date!
     if (options.group !== undefined) this.internalGroup = options.group
-    if (options.readOnly) {
-      this.openMenuId = undefined
-      this.grab = undefined
-      this.pointerDrag = undefined
-    }
-    this.render(options)
+    const allocations = this.withPending(options.allocations ?? [], moveResourceAllocation)
+    this.normalized = normalizeScheduleEvents(allocations, { timeZone: options.timeZone })
+    this.byId = new Map(this.normalized.map(item => [item.id, item]))
   }
 
-  private labels(options: ResourcePlannerOptions): ResourcePlannerLabels {
-    return { ...defaultResourcePlannerLabels, ...options.labels }
-  }
-
-  private activeView(options: ResourcePlannerOptions): ResourcePlannerView {
-    return options.view ?? this.internalView
-  }
-
-  private activeDate(options: ResourcePlannerOptions): string {
-    return options.date ?? this.internalDate
-  }
-
-  private activeGroup(options: ResourcePlannerOptions): string {
-    return options.group ?? this.internalGroup
-  }
+  private get labels(): ResourcePlannerLabels { return { ...defaultResourcePlannerLabels, ...this.options.labels } }
+  private get today() { return this.options.today ?? todayIsoDate(this.options.timeZone) }
+  private get stepMinutes() { return Math.max(5, this.options.stepMinutes ?? 30) }
+  private get groups() { return [...new Set((this.options.resources ?? []).flatMap(({ group }) => group ? [group] : []))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })) }
+  private allocation(id: string) { return this.byId.get(id)?.event as ResourceAllocation | undefined }
 
   private setView(next: ResourcePlannerView): void {
-    const options = this.readOptions()
-    if (next === this.activeView(options)) return
-    if (options.view === undefined) this.internalView = next
-    this.openMenuId = undefined
-    this.grab = undefined
-    options.onViewChange?.(next)
-    this.render(this.readOptions())
+    if (next === this.internalView) return
+    if (this.options.view === undefined) this.internalView = next
+    this.options.onViewChange?.(next)
+    this.render()
   }
-
   private setDate(next: string): void {
-    const options = this.readOptions()
-    if (options.date === undefined) this.internalDate = next
-    this.openMenuId = undefined
-    this.grab = undefined
-    options.onDateChange?.(next)
-    this.render(this.readOptions())
+    if (next === this.internalDate) return
+    if (this.options.date === undefined) this.internalDate = next
+    this.options.onDateChange?.(next)
+    this.render()
   }
 
-  private setGroup(next: string): void {
-    const options = this.readOptions()
-    if (options.group === undefined) this.internalGroup = next
-    options.onGroupChange?.(next)
-    this.render(this.readOptions())
+  protected itemTitle(id: string) { return this.byId.get(id)?.event.title }
+  protected isLocked(id: string) { return Boolean(this.byId.get(id)?.event.locked) }
+  private owned(id: string) {
+    const allocation = this.options.allocations?.find(allocation => allocation.id === id)
+    return allocation && normalizeScheduleEvents([allocation], { timeZone: this.options.timeZone })[0]
+  }
+  protected placeKey(id: string) {
+    const item = this.owned(id)
+    return item && JSON.stringify([item.event.resourceId, item.allDay, item.startEpochMs, item.endEpochMs])
+  }
+  private resourceName(id: string | undefined) { return this.options.resources?.find(resource => resource.id === id)?.name ?? id ?? '' }
+  private times(item: NormalizedScheduleEvent, target?: ScheduleTimes): string {
+    const { locale, timeZone } = this.options
+    const shown = target ? normalizeScheduleEvents([{ ...item.event, start: target.start, end: target.end }], { timeZone })[0] ?? item : item
+    return describeNormalizedTimes(shown, { locale, allDayLabel: this.labels.allDay })
+  }
+  protected describe(id: string, target?: Place): string {
+    const item = target ? this.byId.get(id) : this.owned(id)
+    return item ? this.labels.place(this.resourceName(target?.resourceId ?? item.event.resourceId), this.times(item, target)) : ''
+  }
+  protected messages() {
+    const { lifted, moving, movedTo, returned, cancelled, moveMenu: menu } = this.labels
+    return { lifted, moving, movedTo, returned, cancelled, menu }
+  }
+  protected initialTarget(id: string): Place | undefined {
+    const allocation = this.allocation(id)
+    return allocation && { resourceId: allocation.resourceId, start: allocation.start, end: allocation.end }
   }
 
-  private stepPeriod(direction: -1 | 1): void {
-    const options = this.readOptions()
-    const current = parseCalendarDateSafe(this.activeDate(options))
-    if (!current) return
-    const delta = this.activeView(options) === 'week' ? direction * 7 : direction
-    this.setDate(current.add({ days: delta }).toString())
+  /** Days in the week view and for whole-day bookings, minutes in the day view. */
+  private shifted(id: string, from: Place, steps: number): Place | undefined {
+    const allocation = this.allocation(id)
+    if (!allocation) return undefined
+    const byDay = this.internalView === 'week' || this.byId.get(id)!.allDay
+    const { start, end } = shiftScheduleEvent({ ...allocation, start: from.start, end: from.end }, byDay ? { days: steps } : { minutes: steps * this.stepMinutes }, this.options.timeZone)
+    return { resourceId: from.resourceId, start, end }
   }
 
-  private visibleResources(options: ResourcePlannerOptions): PlannerResource[] {
-    const all = options.resources ?? []
-    const group = this.activeGroup(options)
-    return group ? all.filter(r => r.group === group) : [...all]
+  protected step(id: string, target: Place, { inline, block }: { inline: number; block: number }): Place | undefined {
+    if (inline) return this.shifted(id, target, inline)
+    let at = this.resources.findIndex(({ id }) => id === target.resourceId) + block
+    while (this.resources[at]?.disabled) at += block
+    const resource = this.resources[at]
+    return resource && { ...target, resourceId: resource.id }
   }
 
-  private requestMove(
-    allocation: ResourceAllocation,
-    toResourceId: string,
-    deltaDays: number,
-    deltaMinutes: number,
-  ): void {
-    const options = this.readOptions()
-    if (options.readOnly || allocation.locked) return
-    const targetResource = (options.resources ?? []).find(r => r.id === toResourceId)
-    if (!targetResource || targetResource.disabled) return
-    const nextStart = shiftScheduleDate(allocation.start, deltaDays, allocation.allDay ? 0 : deltaMinutes, options.timeZone)
-    const nextEnd = allocation.end
-      ? shiftScheduleDate(allocation.end, deltaDays, allocation.allDay ? 0 : deltaMinutes, options.timeZone)
-      : undefined
-    if (toResourceId === allocation.resourceId && nextStart === allocation.start && nextEnd === allocation.end) return
-
-    const labels = this.labels(options)
-    this.announcer.announce(labels.movedTo(allocation.title, targetResource.name, nextStart))
-    options.onAllocationMove?.({
-      allocationId: allocation.id,
-      fromResourceId: allocation.resourceId,
-      toResourceId,
-      start: nextStart,
-      end: nextEnd,
-    })
+  protected createMove(id: string, target: Place): PlannerMove | undefined {
+    const allocation = this.allocation(id)
+    if (!allocation || (allocation.resourceId === target.resourceId && allocation.start === target.start && allocation.end === target.end)) return undefined
+    return { allocationId: id, fromResourceId: allocation.resourceId, toResourceId: target.resourceId, start: target.start, end: target.end }
   }
+  protected notify(move: PlannerMove) { return this.options.onAllocationMove?.(move as ResourceAllocationMoveEvent) }
 
-  private readonly handleDocumentClick = (event: MouseEvent): void => {
-    if (!this.openMenuId) return
-    const target = event.target as HTMLElement | null
-    if (target && this.root.contains(target) && target.closest('.planner-menu, [data-planner-menu-trigger]')) return
-    this.openMenuId = undefined
-    this.render(this.readOptions())
-  }
-
-  private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const options = this.readOptions()
-    const labels = this.labels(options)
-    const resources = this.visibleResources(options)
-
-    if (this.openMenuId && event.key === 'Escape') {
-      const id = this.openMenuId
-      this.openMenuId = undefined
-      event.preventDefault()
-      this.restoreFocusSelector = `[data-planner-menu-trigger="${CSS.escape(id)}"]`
-      this.render(options)
-      return
-    }
-
-    if (this.openMenuId && (event.target as HTMLElement | null)?.closest('.planner-menu')) {
-      const items = [...this.root.querySelectorAll<HTMLButtonElement>('.planner-menu [role="menuitem"]')]
-      const currentIdx = items.indexOf(event.target as HTMLButtonElement)
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        if (items.length > 0) {
-          const next = (currentIdx + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          items[next]?.focus()
-        }
-        return
-      }
-    }
-
-    if (!this.grab) return
-    const allocation = (options.allocations ?? []).find(a => a.id === this.grab!.allocationId)
-    if (!allocation || resources.length === 0) {
-      this.grab = undefined
-      return
-    }
-
-    const view = this.activeView(options)
-    const step = Math.max(5, options.stepMinutes ?? 30)
-    const inlineStep = inlineArrowStep(event.key, this.root)
-    if (inlineStep !== undefined) {
-      event.preventDefault()
-      if (view === 'week') this.grab.deltaDays += inlineStep
-      else this.grab.deltaMinutes += inlineStep * step
-      const res = resources[this.grab.resourceIndex]!
-      const preview = shiftScheduleDate(allocation.start, this.grab.deltaDays, this.grab.deltaMinutes, options.timeZone)
-      this.announcer.announce(labels.lifted(allocation.title, res.name, preview))
-      this.render(options)
-      return
-    }
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      const delta = event.key === 'ArrowDown' ? 1 : -1
-      let nextIdx = this.grab.resourceIndex + delta
-      while (nextIdx >= 0 && nextIdx < resources.length && resources[nextIdx]!.disabled) nextIdx += delta
-      if (nextIdx >= 0 && nextIdx < resources.length) {
-        this.grab.resourceIndex = nextIdx
-        const res = resources[nextIdx]!
-        const preview = shiftScheduleDate(allocation.start, this.grab.deltaDays, this.grab.deltaMinutes, options.timeZone)
-        this.announcer.announce(labels.lifted(allocation.title, res.name, preview))
-        this.render(options)
-      }
-      return
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      const targetRes = resources[this.grab.resourceIndex]
-      const { allocationId, deltaDays, deltaMinutes } = this.grab
-      this.grab = undefined
-      this.restoreFocusSelector = `[data-planner-handle="${CSS.escape(allocationId)}"]`
-      if (targetRes && (targetRes.id !== allocation.resourceId || deltaDays !== 0 || deltaMinutes !== 0)) {
-        this.requestMove(allocation, targetRes.id, deltaDays, deltaMinutes)
-      } else {
-        this.announcer.announce(labels.cancelled(allocation.title))
-      }
-      this.render(this.readOptions())
-      return
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      const id = this.grab.allocationId
-      this.grab = undefined
-      this.announcer.announce(labels.cancelled(allocation.title))
-      this.restoreFocusSelector = `[data-planner-handle="${CSS.escape(id)}"]`
-      this.render(options)
-    }
-  }
-
-  private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return
-    const options = this.readOptions()
-    if (options.readOnly) return
-    const target = event.target as HTMLElement | null
-    if (target?.closest('[data-planner-menu-trigger], .planner-menu')) return
-    const card = target?.closest<HTMLElement>('[data-allocation-id]')
-    if (!card?.dataset.allocationId) return
-    const allocation = (options.allocations ?? []).find(a => a.id === card.dataset.allocationId)
-    if (!allocation || allocation.locked) return
-
-    this.pointerDrag = {
-      allocationId: allocation.id,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      active: false,
-    }
-  }
-
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    if (!drag.active && Math.abs(event.clientX - drag.startX) < 4 && Math.abs(event.clientY - drag.startY) < 4) return
-    drag.active = true
-    this.root.dataset.dragging = 'true'
-
-    const under = document.elementFromPoint?.(event.clientX, event.clientY) as HTMLElement | null
-    const row = under?.closest<HTMLElement>('[data-resource-row]')
-    const slot = under?.closest<HTMLElement>('[data-planner-slot]')
-    drag.targetResourceId = row?.dataset.resourceRow
-    drag.targetDay = slot?.dataset.slotDay
-    drag.targetMinute = slot?.dataset.slotMinute ? Number(slot.dataset.slotMinute) : undefined
-
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-    if (row) row.dataset.dropOver = 'true'
-  }
-
-  private readonly handlePointerUp = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-    if (!drag.active || !drag.targetResourceId) return
-
-    const options = this.readOptions()
-    const allocation = (options.allocations ?? []).find(a => a.id === drag.allocationId)
-    if (!allocation) return
-
-    let deltaDays = 0
-    if (drag.targetDay) {
-      const fromDay = parseCalendarDateSafe(allocation.start)
-      const toDay = parseCalendarDateSafe(drag.targetDay)
-      if (fromDay && toDay) {
-        deltaDays = Math.round((toDay.toDate('UTC').getTime() - fromDay.toDate('UTC').getTime()) / 86_400_000)
-      }
-    }
-    this.requestMove(allocation, drag.targetResourceId, deltaDays, 0)
-  }
-
-  private readonly handlePointerCancel = (): void => {
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) delete node.dataset.dropOver
-  }
-
-  private render(options: ResourcePlannerOptions): void {
-    const labels = this.labels(options)
-    const view = this.activeView(options)
-    const anchor = this.activeDate(options)
-    const loc = dateLocale(options.locale)
-    const tz = options.timeZone
-    const todayStr = options.today ?? todayIsoDate(tz)
-    const startHour = options.startHour ?? 8
-    const endHour = options.endHour ?? 18
-    const step = Math.max(5, options.stepMinutes ?? 30)
-
-    this.root.dataset.view = view
-    if (options.readOnly) this.root.dataset.readOnly = 'true'
-    else delete this.root.dataset.readOnly
-
-    const allResources = options.resources ?? []
-    const resources = this.visibleResources(options)
-    const allocations = options.allocations ?? []
-    const groups = [...new Set(allResources.map(r => r.group).filter((g): g is string => Boolean(g)))].sort((a, b) => a.localeCompare(b))
-
-    const days = view === 'week'
-      ? buildWeekDays(anchor, { locale: loc, firstDayOfWeek: options.firstDayOfWeek })
-      : [anchor]
-    const rangeStart = days[0]!
-    const rangeEnd = days[days.length - 1]!
-
-    const fragment = document.createDocumentFragment()
-
-    // Toolbar
-    const toolbar = el('div', 'planner-toolbar')
-    const nav = el('div', 'planner-nav')
-    const prevBtn = el('button', 'planner-nav-btn', '‹')
-    prevBtn.type = 'button'
-    prevBtn.dataset.nav = 'prev'
-    prevBtn.setAttribute('aria-label', labels.previous)
-    prevBtn.addEventListener('click', () => this.stepPeriod(-1))
-
-    const todayBtn = el('button', 'planner-nav-btn planner-today-btn', labels.today)
-    todayBtn.type = 'button'
-    todayBtn.dataset.nav = 'today'
-    todayBtn.addEventListener('click', () => this.setDate(todayStr))
-
-    const nextBtn = el('button', 'planner-nav-btn', '›')
-    nextBtn.type = 'button'
-    nextBtn.dataset.nav = 'next'
-    nextBtn.setAttribute('aria-label', labels.next)
-    nextBtn.addEventListener('click', () => this.stepPeriod(1))
-    nav.append(prevBtn, todayBtn, nextBtn)
-
-    const anchorDate = parseCalendarDateSafe(anchor)
-    const headingText = view === 'week'
-      ? `${formatDayHeading(rangeStart, loc)} – ${formatDayHeading(rangeEnd, loc)}`
-      : anchorDate
-        ? new DateFormatter(loc, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(anchorDate.toDate('UTC'))
-        : anchor
-    const heading = el('h2', 'planner-title', headingText)
-    heading.setAttribute('aria-live', 'polite')
-
-    const rightControls = el('div', 'planner-controls')
-    if (groups.length > 0) {
-      const filterLabel = el('label', 'planner-filter-label')
-      filterLabel.append(el('span', 'planner-filter-text', labels.groupFilter))
-      const select = el('select', 'planner-group-select')
-      select.setAttribute('aria-label', labels.groupFilter)
-      const allOpt = el('option', undefined, labels.allGroups)
-      allOpt.value = ''
-      select.append(allOpt)
-      for (const g of groups) {
-        const opt = el('option', undefined, g)
-        opt.value = g
-        select.append(opt)
-      }
-      select.value = groups.includes(this.activeGroup(options)) ? this.activeGroup(options) : ''
-      select.addEventListener('change', () => this.setGroup(select.value))
-      filterLabel.append(select)
-      rightControls.append(filterLabel)
-    }
-
-    const viewSwitch = el('div', 'planner-views')
-    viewSwitch.setAttribute('role', 'group')
-    viewSwitch.setAttribute('aria-label', labels.viewGroup)
-    const views: [ResourcePlannerView, string][] = [
-      ['day', labels.day],
-      ['week', labels.week],
+  protected override menuActions(id: string): ScheduleMenuAction[] {
+    const { labels } = this
+    const current = this.allocation(id)?.resourceId
+    return [
+      { key: 'earlier', label: labels.shiftEarlier },
+      { key: 'later', label: labels.shiftLater },
+      ...(this.options.resources ?? []).filter(resource => resource.id !== current && !resource.disabled)
+        .map(({ id, name }) => ({ key: `resource-${id}`, label: labels.moveToResource(name) })),
     ]
-    for (const [mode, text] of views) {
-      const btn = el('button', 'planner-view-btn', text)
-      btn.type = 'button'
-      btn.dataset.viewMode = mode
-      btn.setAttribute('aria-pressed', String(view === mode))
-      btn.addEventListener('click', () => this.setView(mode))
-      viewSwitch.append(btn)
-    }
-    rightControls.append(viewSwitch)
-    toolbar.append(nav, heading, rightControls)
-    fragment.append(toolbar)
+  }
+  protected override chooseAction(id: string, action: string): Place | undefined {
+    const from = this.initialTarget(id)!
+    if (action === 'earlier' || action === 'later') return this.shifted(id, from, action === 'later' ? 1 : -1)
+    return { ...from, resourceId: action.slice('resource-'.length) }
+  }
 
-    if (resources.length === 0) {
-      fragment.append(el('p', 'planner-empty', labels.empty))
-      this.root.replaceChildren(fragment)
-      return
-    }
+  /** Columns from the start of the row to the pointer. */
+  private column(x: number): number {
+    const track = this.root!.querySelector('.planner-slots-head')
+    if (!track) return 0
+    const { left, right, width } = track.getBoundingClientRect()
+    const columns = this.internalView === 'week' ? this.days.length : this.axis!.rows.length
+    return (isRtl(this.root!) ? right - x : x - left) / Math.max(1, width) * columns
+  }
+  protected override pointerOrigin(_id: string, _key: string, event: PointerEvent) { return this.column(event.clientX) }
+  protected override pointerTarget(id: string, origin: unknown, x: number, y: number): Place | undefined {
+    const allocation = this.allocation(id)
+    const row = elementAt(this.root!.querySelectorAll<HTMLElement>('[data-resource-row]'), x, y)?.dataset.resourceRow
+    const resource = this.resources.find(({ id }) => id === row)
+    if (!allocation || !resource || (resource.disabled && resource.id !== allocation.resourceId)) return undefined
+    const from = origin as number
+    const to = this.column(x)
+    const week = this.internalView === 'week'
+    const days = week ? Math.floor(to) - Math.floor(from) : 0
+    const minutes = week || this.byId.get(id)!.allDay ? 0
+      : Math.round((this.axis!.clockMinutes(to) - this.axis!.clockMinutes(from)) / this.stepMinutes) * this.stepMinutes
+    return { resourceId: resource.id, ...shiftScheduleEvent(allocation, { days, minutes, clock: true }, this.options.timeZone) }
+  }
 
-    const columns = view === 'day'
-      ? getDayHourSlots(anchor, { timeZone: tz, locale: loc, startHour, endHour }).map(slot => ({
-          key: String(slot.offsetMinutes),
-          label: slot.isRepeated ? `${slot.label} (2)` : slot.label,
-          day: anchor,
-          minute: slot.offsetMinutes,
-        }))
-      : days.map(day => ({
-          key: day,
-          label: formatDayHeading(day, loc),
-          day,
-          minute: undefined as number | undefined,
-        }))
+  protected clicked(target: Element): void {
+    const nav = target.closest<HTMLElement>('[data-nav]')?.dataset.nav
+    const current = parseCalendarDateSafe(this.internalDate)
+    if (nav === 'today') this.setDate(this.today)
+    else if (nav && current) this.setDate(current.add({ days: (nav === 'next' ? 1 : -1) * (this.internalView === 'week' ? 7 : 1) }).toString())
+    const view = target.closest<HTMLElement>('[data-view-mode]')?.dataset.viewMode
+    if (view) this.setView(view as ResourcePlannerView)
+    const id = target.closest('.planner-allocation-btn')?.closest<HTMLElement>('[data-allocation-id]')?.dataset.allocationId
+    const allocation = id === undefined ? undefined : this.allocation(id)
+    if (allocation) this.options.onSelectAllocation?.(allocation)
+  }
 
-    const layoutMap = layoutResourceAllocations(allocations, rangeStart, rangeEnd, {
-      timeZone: tz,
-      startHour: view === 'day' ? startHour : undefined,
-      endHour: view === 'day' ? endHour : undefined,
+  protected rootData() { return { 'data-view': this.internalView } }
+
+  protected view(): ViewNode[] {
+    const { labels, options, internalView: view, today } = this
+    const locale = dateLocale(options.locale)
+    const week = view === 'week'
+    const anchor = parseCalendarDateSafe(this.internalDate)?.toString() ?? today
+    const days = this.days = week ? buildWeekDays(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek }) : [anchor]
+    const { groups } = this
+    const group = groups.includes(this.internalGroup) ? this.internalGroup : ''
+    const resources = this.resources = (options.resources ?? []).filter(resource => !group || resource.group === group)
+
+    const nav = (action: string, text: string, label?: string) =>
+      h('button', { class: `planner-nav-btn${label ? '' : ' planner-today-btn'}`, type: 'button', 'data-nav': action, 'aria-label': label }, text)
+    const at = (day: string) => parseCalendarDateSafe(day)!.toDate('UTC')
+    const title = week
+      ? new DateFormatter(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatRange(at(days[0]!), at(days[6]!))
+      : new DateFormatter(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at(anchor)) + (anchor === today ? ` · ${labels.today}` : '')
+    const toolbar = h('div', { key: 'toolbar', class: 'planner-toolbar' },
+      h('div', { class: 'planner-nav' }, nav('prev', '‹', labels.previous), nav('today', labels.today), nav('next', '›', labels.next)),
+      h('h2', { class: 'planner-title', 'aria-live': 'polite' }, title),
+      h('div', { class: 'planner-controls' },
+        groups.length > 0 && h('label', { key: 'group', class: 'planner-filter-label' },
+          h('span', { class: 'planner-filter-text' }, labels.groupFilter),
+          h('select', { class: 'planner-group-select', 'aria-label': labels.groupFilter, value: group },
+            ['', ...groups].map(name => h('option', { key: name, value: name }, name || labels.allGroups)))),
+        h('div', { key: 'views', class: 'planner-views', role: 'group', 'aria-label': labels.viewGroup }, (['day', 'week'] as const).map(mode =>
+          h('button', { class: 'planner-view-btn', type: 'button', 'data-view-mode': mode, 'aria-pressed': String(view === mode) }, labels[mode])))))
+    if (resources.length === 0) return [toolbar, h('p', { key: 'empty', class: 'planner-empty' }, labels.empty)]
+
+    // The dragged booking at its new place, only to be drawn.
+    const target = this.drag?.target
+    const dragged = target && this.byId.get(this.drag!.id)
+    const preview = dragged && normalizeScheduleEvents([{ ...dragged.event, start: target.start, end: target.end }], { timeZone: options.timeZone })[0]
+
+    const columns = week
+      ? days.map(day => ({ key: day, today: day === today, label: formatDayHeading(day, locale) }))
+      : this.hours(anchor, locale).rows.map(row => ({ key: row.key, today: false, label: row.repeated ? labels.repeatedHour(row.label) : row.label }))
+    const bounds = getDayBounds(days[0]!, options.timeZone)
+    const place = (item: NormalizedScheduleEvent) => this.position(item, bounds, columns.length)
+    const layout = layoutNormalizedResources(this.normalized, days[0]!, days.at(-1)!, {
+      timeZone: options.timeZone,
+      ...week ? { wholeDays: true } : { startHour: this.axis!.rows[0]?.hour, endHour: (this.axis!.rows.at(-1)?.hour ?? 23) + 1, minVisualMinutes: shortestBooking },
     })
 
-    const scroll = el('div', 'planner-scroll')
-    const grid = el('div', 'planner-grid')
-    grid.setAttribute('role', 'grid')
-    if (options.label) grid.setAttribute('aria-label', options.label)
+    this.lineAxis = 'inline'
+    return [
+      toolbar,
+      h('div', { key: 'planner', class: 'planner-scroll' },
+        h('div', { class: 'planner-grid', style: `--planner-columns: ${columns.length};` },
+          h('div', { class: 'planner-header' },
+            h('div', { class: 'planner-resource-head' }, labels.resourceColumn),
+            h('div', { class: 'planner-slots-head' }, columns.map(({ key, label, today }) =>
+              h('div', { key, class: 'planner-slot-head', 'data-today': today ? 'true' : undefined }, label, today && h('span', { class: 'planner-today-text' }, ` ${labels.today}`))))),
+          h('div', { class: 'planner-body', role: 'list', 'aria-label': options.label }, resources.map(resource => {
+            const found = layout.get(resource.id)
+            const items = found?.items ?? []
+            this.lines.push(items.map(({ id }) => id))
+            const over = target?.resourceId === resource.id
+            const at = over && preview ? place(preview) : undefined
+            const meta = [resource.subtitle, resource.group, resource.capacity !== undefined && labels.capacity(resource.capacity), resource.disabled && labels.unavailable].filter(Boolean)
+            return h('div', {
+              key: resource.id, class: 'planner-row', role: 'listitem', 'data-resource-row': resource.id,
+              'data-disabled': resource.disabled ? 'true' : undefined, 'data-conflict': found?.hasConflict ? 'true' : undefined, 'data-drop-over': over ? 'true' : undefined,
+            },
+              h('div', { class: 'planner-resource-cell' },
+                h('span', { class: 'planner-resource-name' }, resource.name),
+                meta.length > 0 && h('span', { class: 'planner-resource-meta' }, meta.join(' · ')),
+                found?.hasConflict && h('span', { class: 'planner-conflict-badge' }, labels.conflict)),
+              h('div', { class: 'planner-track', style: `min-block-size: ${(found?.laneCount ?? 1) * laneHeight + 0.5}rem;` },
+                items.length > 0 && h('div', { key: 'items', class: 'planner-items-layer', role: 'list' }, items.map(item => this.allocationNode(item, resource, place(this.byId.get(item.id)!), locale))),
+                at && h('div', { key: 'preview', class: 'planner-preview', 'aria-hidden': 'true', style: at })))
+          })))),
+    ]
+  }
 
-    // Header row
-    const head = el('div', 'planner-header')
-    head.setAttribute('role', 'row')
-    const resColHead = el('div', 'planner-resource-head', labels.resourceColumn)
-    resColHead.setAttribute('role', 'columnheader')
-    head.append(resColHead)
+  private hours(day: string, locale: string): TimeAxis {
+    const { timeZone, startHour = 8, endHour = 18 } = this.options
+    const bounds = getDayBounds(day, timeZone)
+    const minute = (ms: number) => Math.max(0, Math.min(bounds.durationMinutes, (ms - bounds.startMs) / 60_000))
+    const shown = new Set(this.resources.map(({ id }) => id))
+    const segments = this.normalized
+      .filter(item => !item.allDay && item.startDate <= day && item.lastDate >= day && shown.has(item.event.resourceId ?? ''))
+      .map(item => ({ day, startMinute: minute(item.startEpochMs), endMinute: minute(item.endEpochMs) }))
+    return this.axis = createTimeAxis([day], segments, { timeZone, locale, startHour, endHour })
+  }
 
-    const slotsHead = el('div', 'planner-slots-head')
-    slotsHead.style.gridTemplateColumns = `repeat(${Math.max(1, columns.length)}, minmax(4.5rem, 1fr))`
-    for (const col of columns) {
-      const th = el('div', 'planner-slot-head', col.label)
-      th.setAttribute('role', 'columnheader')
-      if (view === 'week' && col.day === todayStr) th.dataset.today = 'true'
-      slotsHead.append(th)
+  /** Where a booking is in its row. */
+  private position(item: NormalizedScheduleEvent, bounds: DayBounds, columns: number): string {
+    let from: number
+    let to: number
+    if (this.internalView === 'week') {
+      from = Math.max(0, diffDaysIso(bounds.day, item.startDate))
+      to = Math.min(columns, diffDaysIso(bounds.day, item.lastDate) + 1)
+    } else {
+      const minute = (ms: number) => Math.max(0, Math.min(bounds.durationMinutes, (ms - bounds.startMs) / 60_000))
+      from = this.axis!.position(bounds.day, minute(item.startEpochMs))
+      to = this.axis!.position(bounds.day, minute(item.endEpochMs), true)
     }
-    head.append(slotsHead)
-    grid.append(head)
+    const percent = (value: number) => `${Number((value / columns * 100).toFixed(4))}%`
+    return `inset-inline-start: ${percent(from)}; inline-size: max(${percent(1)}, ${percent(Math.max(0, to - from))});`
+  }
 
-    // Resource rows
-    const body = el('div', 'planner-body')
-    for (let rIdx = 0; rIdx < resources.length; rIdx++) {
-      const resource = resources[rIdx]!
-      const groupLayout = layoutMap.get(resource.id)
-      const laneCount = Math.max(1, groupLayout?.laneCount ?? 1)
-
-      const row = el('div', 'planner-row')
-      row.setAttribute('role', 'row')
-      row.dataset.resourceRow = resource.id
-      if (resource.disabled) row.dataset.disabled = 'true'
-      if (groupLayout?.hasConflict) row.dataset.conflict = 'true'
-      if (this.grab && this.grab.resourceIndex === rIdx) row.dataset.dropOver = 'true'
-
-      const rowHead = el('div', 'planner-resource-cell')
-      rowHead.setAttribute('role', 'rowheader')
-      rowHead.append(el('span', 'planner-resource-name', resource.name))
-      const subBits = [
-        resource.subtitle,
-        resource.group,
-        resource.capacity !== undefined ? labels.capacity(resource.capacity) : undefined,
-      ].filter(Boolean)
-      if (subBits.length > 0) {
-        rowHead.append(el('span', 'planner-resource-meta', subBits.join(' · ')))
-      }
-      if (groupLayout?.hasConflict) {
-        rowHead.append(el('span', 'planner-conflict-badge', labels.conflict))
-      }
-
-      const track = el('div', 'planner-track')
-      track.setAttribute('role', 'gridcell')
-      track.style.minBlockSize = `${Math.max(48, laneCount * 42 + 8)}px`
-
-      const bgSlots = el('div', 'planner-bg-slots')
-      bgSlots.style.gridTemplateColumns = `repeat(${Math.max(1, columns.length)}, minmax(4.5rem, 1fr))`
-      for (const col of columns) {
-        const slotEl = el('div', 'planner-bg-slot')
-        slotEl.dataset.plannerSlot = col.key
-        slotEl.dataset.slotDay = col.day
-        if (col.minute !== undefined) slotEl.dataset.slotMinute = String(col.minute)
-        bgSlots.append(slotEl)
-      }
-      track.append(bgSlots)
-
-      const itemsLayer = el('div', 'planner-items-layer')
-      for (const item of groupLayout?.items ?? []) {
-        const allocation = item.event as ResourceAllocation
-        const card = el('article', 'planner-allocation')
-        card.dataset.allocationId = allocation.id
-        card.dataset.color = allocation.color ?? 'primary'
-        card.dataset.lane = String(item.lane)
-        if (item.conflict) card.dataset.conflict = 'true'
-        if (this.grab?.allocationId === allocation.id) card.dataset.lifted = 'true'
-
-        card.style.insetInlineStart = `${item.startPercent}%`
-        card.style.inlineSize = `max(3.5rem, ${Math.max(2, item.endPercent - item.startPercent)}%)`
-        card.style.insetBlockStart = `${item.lane * 42 + 4}px`
-
-        const btn = el('button', 'planner-allocation-btn')
-        btn.type = 'button'
-        btn.append(el('span', 'planner-allocation-title', allocation.title))
-        if (item.conflict) {
-          btn.append(el('span', 'planner-allocation-conflict', labels.conflict))
-        }
-        btn.addEventListener('click', () => options.onSelectAllocation?.(allocation))
-        card.append(btn)
-
-        if (!options.readOnly) {
-          const controls = el('div', 'planner-allocation-controls')
-          const handleBtn = el('button', 'planner-control planner-handle', '✥')
-          handleBtn.type = 'button'
-          handleBtn.dataset.plannerHandle = allocation.id
-          handleBtn.setAttribute('aria-label', labels.moveHandle(allocation.title))
-          handleBtn.setAttribute('aria-description', labels.keyboardInstructions)
-          handleBtn.setAttribute('aria-pressed', String(this.grab?.allocationId === allocation.id))
-          if (allocation.locked) {
-            handleBtn.disabled = true
-          } else {
-            handleBtn.addEventListener('click', ev => {
-              ev.stopPropagation()
-              if (this.grab?.allocationId === allocation.id) {
-                const targetRes = resources[this.grab.resourceIndex]
-                const { deltaDays, deltaMinutes } = this.grab
-                this.grab = undefined
-                if (targetRes) this.requestMove(allocation, targetRes.id, deltaDays, deltaMinutes)
-              } else {
-                this.openMenuId = undefined
-                this.grab = { allocationId: allocation.id, resourceIndex: rIdx, deltaDays: 0, deltaMinutes: 0 }
-                this.announcer.announce(labels.lifted(allocation.title, resource.name, allocation.start))
-              }
-              this.restoreFocusSelector = `[data-planner-handle="${CSS.escape(allocation.id)}"]`
-              this.render(this.readOptions())
-            })
-          }
-
-          const menuOpen = this.openMenuId === allocation.id
-          const menuBtn = el('button', 'planner-control planner-menu-btn', '⋯')
-          menuBtn.type = 'button'
-          menuBtn.dataset.plannerMenuTrigger = allocation.id
-          menuBtn.setAttribute('aria-label', labels.moveMenu(allocation.title))
-          menuBtn.setAttribute('aria-haspopup', 'menu')
-          menuBtn.setAttribute('aria-expanded', String(menuOpen))
-          if (allocation.locked) {
-            menuBtn.disabled = true
-          } else {
-            menuBtn.addEventListener('click', ev => {
-              ev.stopPropagation()
-              this.grab = undefined
-              this.openMenuId = menuOpen ? undefined : allocation.id
-              this.restoreFocusSelector = menuOpen
-                ? `[data-planner-menu-trigger="${CSS.escape(allocation.id)}"]`
-                : '.planner-menu [role="menuitem"]'
-              this.render(this.readOptions())
-            })
-          }
-
-          controls.append(handleBtn, menuBtn)
-
-          if (menuOpen && !allocation.locked) {
-            const menu = el('div', 'planner-menu')
-            menu.setAttribute('role', 'menu')
-            menu.setAttribute('aria-label', labels.moveMenu(allocation.title))
-
-            const actions: { key: string; label: string; toResource: string; dDays: number; dMin: number }[] = [
-              {
-                key: 'earlier',
-                label: labels.shiftEarlier,
-                toResource: allocation.resourceId,
-                dDays: view === 'week' ? -1 : 0,
-                dMin: view === 'day' ? -step : 0,
-              },
-              {
-                key: 'later',
-                label: labels.shiftLater,
-                toResource: allocation.resourceId,
-                dDays: view === 'week' ? 1 : 0,
-                dMin: view === 'day' ? step : 0,
-              },
-            ]
-
-            for (const other of allResources) {
-              if (other.id === allocation.resourceId || other.disabled) continue
-              actions.push({
-                key: `resource-${other.id}`,
-                label: labels.moveToResource(other.name),
-                toResource: other.id,
-                dDays: 0,
-                dMin: 0,
-              })
-            }
-
-            for (const action of actions) {
-              const itemBtn = el('button', 'planner-menu-item', action.label)
-              itemBtn.type = 'button'
-              itemBtn.setAttribute('role', 'menuitem')
-              itemBtn.dataset.action = action.key
-              itemBtn.addEventListener('click', ev => {
-                ev.stopPropagation()
-                this.openMenuId = undefined
-                this.restoreFocusSelector = `[data-planner-menu-trigger="${CSS.escape(allocation.id)}"]`
-                this.requestMove(allocation, action.toResource, action.dDays, action.dMin)
-                this.render(this.readOptions())
-              })
-              menu.append(itemBtn)
-            }
-            controls.append(menu)
-          }
-
-          card.append(controls)
-        }
-
-        itemsLayer.append(card)
-      }
-      track.append(itemsLayer)
-
-      row.append(rowHead, track)
-      body.append(row)
-    }
-
-    grid.append(body)
-    scroll.append(grid)
-    fragment.append(scroll)
-    this.root.replaceChildren(fragment)
-
-    if (this.restoreFocusSelector) {
-      const selector = this.restoreFocusSelector
-      this.restoreFocusSelector = undefined
-      this.root.querySelector<HTMLElement>(selector)?.focus()
-    }
+  private allocationNode(item: ResourceLaneItem, resource: PlannerResource, position: string, locale: string): ViewNode {
+    const { labels, options } = this
+    const { id, conflict } = item
+    const allocation = item.event as ResourceAllocation
+    const normalized = this.byId.get(id)!
+    const zone = resolveTimeZone(options.timeZone)
+    const clock = (ms: number) => formatTimeInZone(ms, locale, zone)
+    const time = normalized.allDay ? labels.allDay
+      : item.startEpochMs === item.endEpochMs ? clock(item.startEpochMs) : `${clock(item.startEpochMs)}–${clock(item.endEpochMs)}`
+    const drag = this.drag?.id === id ? this.drag : undefined
+    const open = h('button', {
+      class: 'planner-allocation-btn', type: 'button', 'data-schedule-part': 'open',
+      'aria-label': [allocation.title, resource.name, this.times(normalized), allocation.location, conflict && labels.conflict].filter(Boolean).join(', '),
+    },
+      h('span', { class: 'planner-allocation-title' }, allocation.title),
+      h('span', { class: 'planner-allocation-time' }, drag?.target ? labels.target(this.describe(id, drag.target)) : time),
+      conflict && h('span', { class: 'planner-allocation-conflict' }, labels.conflict))
+    const buttons = options.readOnly ? [] : this.controls(id, '✥', {
+      handle: labels.moveHandle(allocation.title), menu: labels.moveMenu(allocation.title), instructions: labels.keyboardInstructions,
+    }, { handle: 'data-planner-handle', menu: 'data-planner-menu-trigger', className: 'planner-control', prefix: 'planner' })
+    this.stop(id, id, [open, ...buttons])
+    return h('article', {
+      key: id, class: 'planner-allocation', role: 'listitem', style: `${position} inset-block-start: ${item.lane * laneHeight + 0.25}rem;`,
+      'data-allocation-id': id, 'data-schedule-stop': id, 'data-color': allocation.color ?? 'primary', 'data-lane': item.lane,
+      'data-continues-before': item.continuesBefore ? 'true' : undefined, 'data-continues-after': item.continuesAfter ? 'true' : undefined,
+      'data-conflict': conflict ? 'true' : undefined, 'data-lifted': drag ? 'true' : undefined, 'data-pending': this.isPending(id) ? 'true' : undefined,
+    }, open, buttons.length > 0 && h('div', { class: 'planner-allocation-controls' }, buttons))
   }
 }

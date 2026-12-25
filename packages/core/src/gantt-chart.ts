@@ -1,16 +1,13 @@
-import { DateFormatter } from '@internationalized/date'
-import type { DayOfWeek } from '@internationalized/date'
-import { Announcer } from './announcer.js'
+import { DateFormatter, startOfWeek } from '@internationalized/date'
+import type { CalendarDate, DayOfWeek } from '@internationalized/date'
 import { dateLocale } from './date.js'
-import { inlineArrowStep, isRtl } from './direction.js'
-import {
-  addDaysIso,
-  diffDaysIso,
-  enumerateDays,
-  parseCalendarDateSafe,
-  todayIsoDate,
-} from './event-layout.js'
+import { isRtl } from './direction.js'
+import { addDaysIso, diffDaysIso, parseCalendarDateSafe, todayIsoDate } from './event-layout.js'
+import { ScheduleController } from './schedule-controller.js'
+import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
 import type { SemanticColor } from './types.js'
+import { h } from './view-node.js'
+import type { ViewNode } from './view-node.js'
 
 export type GanttScale = 'day' | 'week' | 'month'
 
@@ -19,7 +16,7 @@ export interface GanttTask {
   title: string
   /** ISO date (`YYYY-MM-DD`). */
   start: string
-  /** Inclusive ISO end date (`YYYY-MM-DD`). Defaults to `start`. */
+  /** Inclusive ISO end date (`YYYY-MM-DD`). A task without one is shown on its first day, with an open end. */
   end?: string
   /** Completion percentage `0..100`. */
   progress?: number
@@ -37,23 +34,31 @@ export interface GanttLink {
   type?: 'finish-to-start' | 'start-to-start' | 'finish-to-finish'
 }
 
-export interface GanttTaskChangeEvent {
+export interface GanttTaskChangeEvent extends ScheduleMoveAnswer {
   taskId: string
   start: string
-  end: string
+  /** Left out when a task without an end was shifted. */
+  end?: string
 }
 
 export interface GanttChartLabels {
   taskColumn: string
-  datesColumn: string
   scaleGroup: string
   day: string
   week: string
   month: string
   empty: string
   milestone: string
+  /** The date of today in words, above the chart. */
+  today: (date: string) => string
+  /** A task without an end date. */
+  noEnd: (start: string) => string
   dependsOn: (names: string) => string
   dependencyConflict: string
+  /** The task depends on itself, directly or through other tasks. */
+  dependencyCycle: string
+  /** Links to tasks that are not in the chart. */
+  dependencyMissing: (ids: string) => string
   progress: (percent: number) => string
   moveHandle: (title: string) => string
   moveMenu: (title: string) => string
@@ -61,8 +66,12 @@ export interface GanttChartLabels {
   shiftLater: string
   extendTask: string
   shortenTask: string
-  lifted: (title: string, start: string, end: string) => string
-  movedTo: (title: string, start: string, end: string) => string
+  lifted: (title: string, dates: string) => string
+  /** The owner has not answered yet. */
+  moving: (title: string, dates: string) => string
+  movedTo: (title: string, dates: string) => string
+  /** The owner refused the change. */
+  returned: (title: string, dates: string) => string
   cancelled: (title: string) => string
   keyboardInstructions: string
 }
@@ -82,21 +91,25 @@ export interface GanttChartOptions {
   label?: string
   readOnly?: boolean
   onSelectTask?: (task: GanttTask) => void
-  onTaskChange?: (change: GanttTaskChangeEvent) => void
+  /** Update `tasks` to accept the change, or leave them as they are to refuse it. Return a promise to answer later. */
+  onTaskChange?: (change: GanttTaskChangeEvent) => unknown
   labels?: Partial<GanttChartLabels>
 }
 
 export const defaultGanttChartLabels: GanttChartLabels = {
   taskColumn: 'Task',
-  datesColumn: 'Dates',
   scaleGroup: 'Timeline scale',
   day: 'Day',
   week: 'Week',
   month: 'Month',
   empty: 'No tasks planned.',
   milestone: 'Milestone',
+  today: date => `Today: ${date}`,
+  noEnd: start => `${start}, no end date`,
   dependsOn: names => `Depends on ${names}`,
   dependencyConflict: 'Dependency overlap',
+  dependencyCycle: 'Circular dependency',
+  dependencyMissing: ids => `Missing task: ${ids}`,
   progress: percent => `${percent}% complete`,
   moveHandle: title => `Move or resize ${title}`,
   moveMenu: title => `Adjust dates for ${title}`,
@@ -104,8 +117,10 @@ export const defaultGanttChartLabels: GanttChartLabels = {
   shiftLater: 'Shift later (+1 day)',
   extendTask: 'Extend end (+1 day)',
   shortenTask: 'Shorten end (−1 day)',
-  lifted: (title, start, end) => `Picked up ${title}: ${start} to ${end}. Arrow keys shift, Shift+Arrow resizes, Enter confirms, Escape cancels.`,
-  movedTo: (title, start, end) => `Requested dates for ${title}: ${start} to ${end}.`,
+  lifted: (title, dates) => `Picked up ${title}: ${dates}. Arrow keys shift, Shift+Arrow resizes, Enter confirms, Escape cancels.`,
+  moving: (title, dates) => `Changing ${title} to ${dates}…`,
+  movedTo: (title, dates) => `${title} is now ${dates}.`,
+  returned: (title, dates) => `${title} was not changed. It is still ${dates}.`,
   cancelled: title => `Date change cancelled for ${title}.`,
   keyboardInstructions: 'Press Space or Enter to pick up, Left/Right arrows to shift days, Shift+Left/Right to resize, Space or Enter to confirm, Escape to cancel.',
 }
@@ -113,620 +128,389 @@ export const defaultGanttChartLabels: GanttChartLabels = {
 /** Pure helper for controlled owners applying a Gantt date change. */
 export function updateGanttTask(
   tasks: readonly GanttTask[],
-  change: GanttTaskChangeEvent,
+  change: Pick<GanttTaskChangeEvent, 'taskId' | 'start' | 'end'>,
 ): GanttTask[] {
   return tasks.map(task =>
     task.id === change.taskId
-      ? { ...task, start: change.start, end: change.end }
+      ? { ...task, start: change.start, ...(change.end !== undefined ? { end: change.end } : {}) }
       : task,
   )
 }
 
+type GanttChange = Omit<GanttTaskChangeEvent, 'waitUntil'>
+interface Dates { start: string; end: string | undefined }
 interface NormalizedTask {
   task: GanttTask
   start: string
+  /** The last day in the chart. */
   end: string
-  progress: number
+  openEnd: boolean
+}
+interface PointerOrigin { x: number; dayWidth: number; resize: boolean; from: Dates }
+type TickUnit = GanttScale | 'year'
+type LinkType = NonNullable<GanttLink['type']>
+
+const tickUnits: TickUnit[] = ['day', 'week', 'month', 'year']
+/** More ticks cannot be read and make the chart slow. A longer plan gets the next unit. */
+const mostTicks = 400
+
+function normalizeTask(task: GanttTask, target?: Dates): NormalizedTask | undefined {
+  const start = parseCalendarDateSafe(target?.start ?? task.start)?.toString()
+  if (!start) return undefined
+  const end = task.milestone ? undefined : parseCalendarDateSafe(target ? target.end : task.end)?.toString()
+  return { task, start, end: end !== undefined && end > start ? end : start, openEnd: end === undefined && !task.milestone }
 }
 
-interface GanttGrab {
-  taskId: string
-  deltaStart: number
-  deltaEnd: number
+/** The tasks that depend on themselves, directly or through others (Tarjan, without recursion). */
+function tasksInCycles(links: readonly GanttLink[]): Map<string, number> {
+  const next = new Map<string, string[]>()
+  for (const { from, to } of links) {
+    const list = next.get(from)
+    if (list) list.push(to)
+    else next.set(from, [to])
+  }
+  const order = new Map<string, number>()
+  const low = new Map<string, number>()
+  const stack: string[] = []
+  const onStack = new Set<string>()
+  const cycles = new Map<string, number>()
+  for (const root of next.keys()) {
+    if (order.has(root)) continue
+    const work = [{ id: root, at: 0 }]
+    while (work.length) {
+      const top = work.at(-1)!
+      if (top.at === 0) {
+        order.set(top.id, order.size)
+        low.set(top.id, order.get(top.id)!)
+        stack.push(top.id)
+        onStack.add(top.id)
+      }
+      const to = next.get(top.id)?.[top.at++]
+      if (to !== undefined) {
+        if (!order.has(to)) work.push({ id: to, at: 0 })
+        else if (onStack.has(to)) low.set(top.id, Math.min(low.get(top.id)!, order.get(to)!))
+        continue
+      }
+      work.pop()
+      const parent = work.at(-1)
+      if (parent) low.set(parent.id, Math.min(low.get(parent.id)!, low.get(top.id)!))
+      if (low.get(top.id) !== order.get(top.id)) continue
+      const members = stack.splice(stack.lastIndexOf(top.id))
+      for (const id of members) onStack.delete(id)
+      if (members.length > 1 || next.get(top.id)?.includes(top.id)) for (const id of members) cycles.set(id, order.get(top.id)!)
+    }
+  }
+  return cycles
 }
 
-interface GanttPointerDrag {
-  taskId: string
-  mode: 'move' | 'resize'
-  pointerId: number
-  startX: number
-  trackWidth: number
-  totalDays: number
-  active: boolean
-  deltaDays: number
-}
+export class GanttChartController extends ScheduleController<GanttChartOptions, Dates, GanttChange> {
+  /** The content for server HTML. */
+  static html(options: GanttChartOptions): string { return new GanttChartController(undefined, () => options).html() }
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text !== undefined) node.textContent = text
-  return node
-}
-
-const SVG_NS = 'http://www.w3.org/2000/svg'
-
-export class GanttChartController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => GanttChartOptions
-  private readonly announcer = new Announcer()
-  private abort: AbortController | undefined
   private internalScale: GanttScale
-  private openMenuTaskId: string | undefined
-  private grab: GanttGrab | undefined
-  private pointerDrag: GanttPointerDrag | undefined
-  private restoreFocusSelector: string | undefined
+  private tasks: NormalizedTask[] = []
+  private byId = new Map<string, NormalizedTask>()
+  private totalDays = 1
 
-  constructor(root: HTMLElement, readOptions: () => GanttChartOptions) {
-    this.root = root
-    this.readOptions = readOptions
-    const initial = readOptions()
-    this.internalScale = initial.scale ?? initial.defaultScale ?? 'day'
+  constructor(root: HTMLElement | undefined, readOptions: () => GanttChartOptions) {
+    super(root, readOptions, 'gantt')
+    this.internalScale = this.options.scale ?? this.options.defaultScale ?? 'day'
   }
 
-  connect(): void {
-    this.disconnect()
-    this.abort = new AbortController()
-    const { signal } = this.abort
-    this.root.addEventListener('keydown', this.handleKeyDown, { signal })
-    this.root.addEventListener('pointerdown', this.handlePointerDown, { signal })
-    document.addEventListener('pointermove', this.handlePointerMove, { signal })
-    document.addEventListener('pointerup', this.handlePointerUp, { signal })
-    document.addEventListener('pointercancel', this.handlePointerCancel, { signal })
-    document.addEventListener('click', this.handleDocumentClick, { signal })
-    this.sync()
-  }
-
-  disconnect(): void {
-    this.abort?.abort()
-    this.abort = undefined
-    this.pointerDrag = undefined
-    this.announcer.dispose()
-  }
-
-  sync(): void {
-    const options = this.readOptions()
+  protected prepare(): void {
+    const { options } = this
     if (options.scale !== undefined) this.internalScale = options.scale
-    if (options.readOnly) {
-      this.openMenuTaskId = undefined
-      this.grab = undefined
-      this.pointerDrag = undefined
+    this.byId = new Map()
+    for (const task of this.withPending(options.tasks ?? [], updateGanttTask)) {
+      const item = task.id && !this.byId.has(task.id) ? normalizeTask(task) : undefined
+      if (item) this.byId.set(task.id, item)
     }
-    this.render(options)
+    this.tasks = [...this.byId.values()]
   }
 
-  private labels(options: GanttChartOptions): GanttChartLabels {
-    return { ...defaultGanttChartLabels, ...options.labels }
+  private get labels(): GanttChartLabels { return { ...defaultGanttChartLabels, ...this.options.labels } }
+
+  protected itemTitle(id: string) { return this.byId.get(id)?.task.title }
+  protected isLocked(id: string) { return Boolean(this.byId.get(id)?.task.locked) }
+  private owned(id: string) {
+    const task = this.options.tasks?.find(task => task.id === id)
+    return task && normalizeTask(task)
+  }
+  protected placeKey(id: string) {
+    const item = this.owned(id)
+    return item && [item.start, item.end, item.openEnd].join()
+  }
+  protected describe(id: string, target?: Dates): string {
+    const task = this.byId.get(id)?.task
+    const item = target ? task && normalizeTask(task, target) : this.owned(id)
+    return item ? this.dates(item) : ''
+  }
+  private dates({ start, end, openEnd }: NormalizedTask): string {
+    const format = new DateFormatter(dateLocale(this.options.locale), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    const at = (day: string) => parseCalendarDateSafe(day)!.toDate('UTC')
+    if (openEnd) return this.labels.noEnd(format.format(at(start)))
+    return start === end ? format.format(at(start)) : format.formatRange(at(start), at(end))
   }
 
-  private activeScale(options: GanttChartOptions): GanttScale {
-    return options.scale ?? this.internalScale
+  protected messages() {
+    const { lifted, moving, movedTo, returned, cancelled, moveMenu: menu } = this.labels
+    return { lifted, moving, movedTo, returned, cancelled, menu }
+  }
+  protected initialTarget(id: string): Dates | undefined {
+    const item = this.byId.get(id)
+    return item && { start: item.start, end: item.openEnd ? undefined : item.end }
   }
 
-  private setScale(next: GanttScale): void {
-    const options = this.readOptions()
-    if (next === this.activeScale(options)) return
-    if (options.scale === undefined) this.internalScale = next
-    options.onScaleChange?.(next)
-    this.render(this.readOptions())
+  /** A task without an end keeps it open when it is shifted, and gets one when it is resized. */
+  private shifted(id: string, from: Dates, days: number, resize: boolean): Dates | undefined {
+    const task = this.byId.get(id)?.task
+    if (!task || !days || (resize && task.milestone)) return undefined
+    if (!resize) return { start: addDaysIso(from.start, days), end: from.end && addDaysIso(from.end, days) }
+    const end = addDaysIso(from.end ?? from.start, days)
+    return end < from.start ? undefined : { start: from.start, end }
   }
 
-  private normalizeTasks(tasks: readonly GanttTask[]): NormalizedTask[] {
-    const seen = new Set<string>()
-    const result: NormalizedTask[] = []
-    for (const task of tasks) {
-      if (!task.id || seen.has(task.id)) continue
-      const parsedStart = parseCalendarDateSafe(task.start)
-      if (!parsedStart) continue
-      seen.add(task.id)
-      const parsedEnd = task.milestone ? parsedStart : (parseCalendarDateSafe(task.end) ?? parsedStart)
-      const start = parsedStart.toString()
-      const end = parsedEnd.compare(parsedStart) < 0 ? start : parsedEnd.toString()
-      const progress = Math.max(0, Math.min(100, Math.round(task.progress ?? 0)))
-      result.push({ task, start, end, progress })
+  protected step(id: string, target: Dates, { inline, resize }: { inline: number; resize: boolean }) { return this.shifted(id, target, inline, resize) }
+
+  protected createMove(id: string, target: Dates): GanttChange | undefined {
+    const from = this.initialTarget(id)
+    if (!from || (from.start === target.start && from.end === target.end)) return undefined
+    return { taskId: id, start: target.start, ...(target.end !== undefined ? { end: target.end } : {}) }
+  }
+  protected notify(change: GanttChange) { return this.options.onTaskChange?.(change as GanttTaskChangeEvent) }
+
+  protected override menuActions(id: string): ScheduleMenuAction[] {
+    const { labels } = this
+    return [
+      { key: 'shift-earlier', label: labels.shiftEarlier },
+      { key: 'shift-later', label: labels.shiftLater },
+      ...this.byId.get(id)?.task.milestone ? [] : [{ key: 'extend', label: labels.extendTask }, { key: 'shorten', label: labels.shortenTask }],
+    ]
+  }
+  protected override chooseAction(id: string, action: string) {
+    return this.shifted(id, this.initialTarget(id)!, action === 'shift-later' || action === 'extend' ? 1 : -1, action === 'extend' || action === 'shorten')
+  }
+
+  protected override pointerOrigin(id: string, key: string, event: PointerEvent): PointerOrigin | false {
+    const target = event.target as Element
+    // The names of the tasks do not move with the pointer.
+    if (!target.closest('.gantt-bar, .gantt-handle')) return false
+    const track = [...this.root!.querySelectorAll<HTMLElement>('.gantt-row')].find(row => row.dataset.taskRow === key)!.querySelector('.gantt-track')!
+    const { width } = track.getBoundingClientRect()
+    return {
+      x: event.clientX,
+      dayWidth: Math.max(0.01, width / this.totalDays) * (isRtl(this.root!) ? -1 : 1),
+      resize: Boolean(target.closest('[data-gantt-resize]')),
+      from: this.initialTarget(id)!,
     }
-    return result
+  }
+  protected override pointerTarget(id: string, origin: unknown, x: number): Dates | undefined {
+    const { x: start, dayWidth, resize, from } = origin as PointerOrigin
+    const days = Math.round((x - start) / dayWidth)
+    if (!days) return from
+    return this.shifted(id, from, days, resize) ?? { start: from.start, end: from.start }
   }
 
-  private collectLinks(options: GanttChartOptions, tasks: readonly NormalizedTask[]): GanttLink[] {
-    const validIds = new Set(tasks.map(t => t.task.id))
+  protected clicked(target: Element): void {
+    const scale = target.closest<HTMLElement>('[data-scale-mode]')?.dataset.scaleMode as GanttScale | undefined
+    if (scale && scale !== this.internalScale) {
+      if (this.options.scale === undefined) this.internalScale = scale
+      this.options.onScaleChange?.(scale)
+      this.render()
+    }
+    const id = target.closest('.gantt-task-title, .gantt-bar')?.closest<HTMLElement>('[data-task-row]')?.dataset.taskRow
+    const item = id === undefined ? undefined : this.byId.get(id)
+    if (item) this.options.onSelectTask?.(item.task)
+  }
+
+  protected rootData() { return { 'data-scale': this.internalScale } }
+
+  private links(): { links: Required<GanttLink>[]; missing: Map<string, string[]> } {
     const seen = new Set<string>()
-    const links: GanttLink[] = []
-    const push = (from: string, to: string, type: GanttLink['type'] = 'finish-to-start') => {
-      if (from === to || !validIds.has(from) || !validIds.has(to)) return
-      const key = `${from}->${to}:${type}`
-      if (seen.has(key)) return
+    const links: Required<GanttLink>[] = []
+    const missing = new Map<string, string[]>()
+    const miss = (id: string, other: string) => {
+      const list = missing.get(id) ?? []
+      if (!list.includes(other)) list.push(other)
+      missing.set(id, list)
+    }
+    const add = (from: string, to: string, type: LinkType) => {
+      const hasFrom = this.byId.has(from)
+      const hasTo = this.byId.has(to)
+      if (hasTo && !hasFrom) miss(to, from)
+      if (hasFrom && !hasTo) miss(from, to)
+      const key = JSON.stringify([from, to, type])
+      if (!hasFrom || !hasTo || seen.has(key)) return
       seen.add(key)
       links.push({ from, to, type })
     }
-    for (const { task } of tasks) {
-      for (const dep of task.dependencies ?? []) push(dep, task.id, 'finish-to-start')
-    }
-    for (const link of options.links ?? []) push(link.from, link.to, link.type ?? 'finish-to-start')
-    return links
+    for (const { task } of this.tasks) for (const from of task.dependencies ?? []) add(from, task.id, 'finish-to-start')
+    for (const { from, to, type = 'finish-to-start' } of this.options.links ?? []) add(from, to, type)
+    return { links, missing }
   }
 
-  private requestChange(task: NormalizedTask, deltaStart: number, deltaEnd: number): void {
-    const options = this.readOptions()
-    if (options.readOnly || task.task.locked) return
-    const nextStart = addDaysIso(task.start, deltaStart)
-    let nextEnd = task.task.milestone ? nextStart : addDaysIso(task.end, deltaEnd)
-    if (nextEnd < nextStart) nextEnd = nextStart
-    if (nextStart === task.start && nextEnd === task.end) return
-    const labels = this.labels(options)
-    this.announcer.announce(labels.movedTo(task.task.title, nextStart, nextEnd))
-    options.onTaskChange?.({ taskId: task.task.id, start: nextStart, end: nextEnd })
+  /** Whether a task starts or ends too early for a link. A milestone is a moment, so it can share the day. */
+  private overlaps(from: NormalizedTask, to: NormalizedTask, type: LinkType): boolean {
+    if (type === 'start-to-start') return to.start < from.start
+    if (type === 'finish-to-finish') return to.end < from.end
+    return from.task.milestone || to.task.milestone ? to.start < from.end : to.start <= from.end
   }
 
-  private readonly handleDocumentClick = (event: MouseEvent): void => {
-    if (!this.openMenuTaskId) return
-    const target = event.target as HTMLElement | null
-    if (target && this.root.contains(target) && target.closest('.gantt-menu, [data-gantt-menu-trigger]')) return
-    this.openMenuTaskId = undefined
-    this.render(this.readOptions())
-  }
-
-  private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const options = this.readOptions()
-    const labels = this.labels(options)
-
-    if (this.openMenuTaskId && event.key === 'Escape') {
-      const id = this.openMenuTaskId
-      this.openMenuTaskId = undefined
-      event.preventDefault()
-      this.restoreFocusSelector = `[data-gantt-menu-trigger="${CSS.escape(id)}"]`
-      this.render(options)
-      return
-    }
-
-    if (this.openMenuTaskId && (event.target as HTMLElement | null)?.closest('.gantt-menu')) {
-      const items = [...this.root.querySelectorAll<HTMLButtonElement>('.gantt-menu [role="menuitem"]')]
-      const currentIdx = items.indexOf(event.target as HTMLButtonElement)
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        if (items.length > 0) {
-          const next = (currentIdx + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          items[next]?.focus()
-        }
-        return
-      }
-    }
-
-    if (!this.grab) return
-    const tasks = this.normalizeTasks(options.tasks ?? [])
-    const entry = tasks.find(t => t.task.id === this.grab!.taskId)
-    if (!entry) {
-      this.grab = undefined
-      return
-    }
-
-    const step = inlineArrowStep(event.key, this.root)
-    if (step !== undefined) {
-      event.preventDefault()
-      if (event.shiftKey && !entry.task.milestone) {
-        const candidateEnd = addDaysIso(entry.end, this.grab.deltaEnd + step)
-        const currentStart = addDaysIso(entry.start, this.grab.deltaStart)
-        if (candidateEnd >= currentStart) this.grab.deltaEnd += step
-      } else {
-        this.grab.deltaStart += step
-        this.grab.deltaEnd += step
-      }
-      const nextStart = addDaysIso(entry.start, this.grab.deltaStart)
-      const nextEnd = entry.task.milestone ? nextStart : addDaysIso(entry.end, this.grab.deltaEnd)
-      this.announcer.announce(labels.lifted(entry.task.title, nextStart, nextEnd))
-      this.render(options)
-      return
-    }
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      const { taskId, deltaStart, deltaEnd } = this.grab
-      this.grab = undefined
-      this.restoreFocusSelector = `[data-gantt-handle="${CSS.escape(taskId)}"]`
-      if (deltaStart !== 0 || deltaEnd !== 0) {
-        this.requestChange(entry, deltaStart, deltaEnd)
-      } else {
-        this.announcer.announce(labels.cancelled(entry.task.title))
-      }
-      this.render(this.readOptions())
-      return
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      const id = this.grab.taskId
-      this.grab = undefined
-      this.announcer.announce(labels.cancelled(entry.task.title))
-      this.restoreFocusSelector = `[data-gantt-handle="${CSS.escape(id)}"]`
-      this.render(options)
-    }
-  }
-
-  private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return
-    const options = this.readOptions()
-    if (options.readOnly) return
-    const target = event.target as HTMLElement | null
-    if (target?.closest('[data-gantt-menu-trigger], .gantt-menu')) return
-    const resizeHandle = target?.closest<HTMLElement>('[data-gantt-resize]')
-    const bar = target?.closest<HTMLElement>('[data-task-id]')
-    if (!bar?.dataset.taskId) return
-    const tasks = this.normalizeTasks(options.tasks ?? [])
-    const entry = tasks.find(t => t.task.id === bar.dataset.taskId)
-    if (!entry || entry.task.locked) return
-    const track = bar.closest<HTMLElement>('.gantt-track')
-    const totalDays = Number(track?.dataset.totalDays || 1)
-    const rect = track?.getBoundingClientRect()
-
-    this.pointerDrag = {
-      taskId: entry.task.id,
-      mode: resizeHandle && !entry.task.milestone ? 'resize' : 'move',
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      trackWidth: Math.max(100, rect?.width || 400),
-      totalDays: Math.max(1, totalDays),
-      active: false,
-      deltaDays: 0,
-    }
-  }
-
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const rawDx = event.clientX - drag.startX
-    if (!drag.active && Math.abs(rawDx) < 4) return
-    drag.active = true
-    this.root.dataset.dragging = 'true'
-    const dirSign = isRtl(this.root) ? -1 : 1
-    const dayWidth = drag.trackWidth / drag.totalDays
-    drag.deltaDays = Math.round((rawDx * dirSign) / Math.max(1, dayWidth))
-  }
-
-  private readonly handlePointerUp = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    if (!drag.active || drag.deltaDays === 0) return
-    const options = this.readOptions()
-    const tasks = this.normalizeTasks(options.tasks ?? [])
-    const entry = tasks.find(t => t.task.id === drag.taskId)
-    if (!entry) return
-    if (drag.mode === 'resize') this.requestChange(entry, 0, drag.deltaDays)
-    else this.requestChange(entry, drag.deltaDays, drag.deltaDays)
-  }
-
-  private readonly handlePointerCancel = (): void => {
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-  }
-
-  private render(options: GanttChartOptions): void {
-    const labels = this.labels(options)
-    const scale = this.activeScale(options)
-    const loc = dateLocale(options.locale)
-    const todayStr = options.today ?? todayIsoDate()
-    const tasks = this.normalizeTasks(options.tasks ?? [])
-    const links = this.collectLinks(options, tasks)
-
-    this.root.dataset.scale = scale
-    if (options.readOnly) this.root.dataset.readOnly = 'true'
-    else delete this.root.dataset.readOnly
-
-    const fragment = document.createDocumentFragment()
-
-    // Toolbar
-    const toolbar = el('div', 'gantt-toolbar')
-    const scaleGroup = el('div', 'gantt-scales')
-    scaleGroup.setAttribute('role', 'group')
-    scaleGroup.setAttribute('aria-label', labels.scaleGroup)
-    const scales: [GanttScale, string][] = [
-      ['day', labels.day],
-      ['week', labels.week],
-      ['month', labels.month],
-    ]
-    for (const [mode, text] of scales) {
-      const btn = el('button', 'gantt-scale-btn', text)
-      btn.type = 'button'
-      btn.dataset.scaleMode = mode
-      btn.setAttribute('aria-pressed', String(scale === mode))
-      btn.addEventListener('click', () => this.setScale(mode))
-      scaleGroup.append(btn)
-    }
-    toolbar.append(scaleGroup)
-    fragment.append(toolbar)
-
-    if (tasks.length === 0) {
-      fragment.append(el('p', 'gantt-empty', labels.empty))
-      this.root.replaceChildren(fragment)
-      return
-    }
-
-    let minDate = tasks[0]!.start
-    let maxDate = tasks[0]!.end
-    for (const t of tasks) {
-      if (t.start < minDate) minDate = t.start
-      if (t.end > maxDate) maxDate = t.end
-    }
-    // Add a small buffer at start/end so shifts and arrows have breathing room.
-    const rangeStart = addDaysIso(minDate, -1)
-    const rangeEnd = addDaysIso(maxDate, 2)
-    const days = enumerateDays(rangeStart, rangeEnd)
-    const totalDays = Math.max(1, days.length)
-    const taskMap = new Map(tasks.map((t, index) => [t.task.id, { entry: t, index }]))
-
-    // Timeline header ticks
-    const ticks: { label: string; span: number }[] = []
-    if (scale === 'day') {
-      const fmt = new DateFormatter(loc, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-      for (const d of days) {
-        const parsed = parseCalendarDateSafe(d)!
-        ticks.push({ label: fmt.format(parsed.toDate('UTC')), span: 1 })
-      }
-    } else if (scale === 'week') {
-      const fmt = new DateFormatter(loc, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-      for (let i = 0; i < days.length; i += 7) {
-        const parsed = parseCalendarDateSafe(days[i]!)!
-        ticks.push({ label: fmt.format(parsed.toDate('UTC')), span: Math.min(7, days.length - i) })
-      }
-    } else {
-      const fmt = new DateFormatter(loc, { month: 'short', year: 'numeric', timeZone: 'UTC' })
-      let i = 0
-      while (i < days.length) {
-        const parsed = parseCalendarDateSafe(days[i]!)!
-        const ym = `${parsed.year}-${parsed.month}`
-        let span = 1
-        while (i + span < days.length) {
-          const next = parseCalendarDateSafe(days[i + span]!)!
-          if (`${next.year}-${next.month}` !== ym) break
-          span++
-        }
-        ticks.push({ label: fmt.format(parsed.toDate('UTC')), span })
-        i += span
-      }
-    }
-
-    const scroll = el('div', 'gantt-scroll')
-    const grid = el('div', 'gantt-grid')
-
-    // Header row
-    const head = el('div', 'gantt-header')
-    head.append(el('div', 'gantt-col-task', labels.taskColumn))
-    const timelineHead = el('div', 'gantt-timeline-head')
-    timelineHead.style.gridTemplateColumns = `repeat(${totalDays}, minmax(2.25rem, 1fr))`
-    for (const tick of ticks) {
-      const cell = el('div', 'gantt-tick', tick.label)
-      cell.style.gridColumn = `span ${tick.span}`
-      timelineHead.append(cell)
-    }
-    head.append(timelineHead)
-    grid.append(head)
-
-    // Rows container
-    const body = el('div', 'gantt-body')
-    const rowsWrap = el('div', 'gantt-rows')
-    const barPositions = new Map<string, { startPct: number; endPct: number; rowIndex: number }>()
-    const ROW_HEIGHT = 44
-
-    for (let rowIndex = 0; rowIndex < tasks.length; rowIndex++) {
-      const item = tasks[rowIndex]!
-      const { task } = item
-      const isGrabbed = this.grab?.taskId === task.id
-      const displayStart = isGrabbed ? addDaysIso(item.start, this.grab!.deltaStart) : item.start
-      const displayEnd = isGrabbed
-        ? (task.milestone ? displayStart : addDaysIso(item.end, this.grab!.deltaEnd))
-        : item.end
-
-      const startOffset = diffDaysIso(rangeStart, displayStart)
-      const spanDays = Math.max(1, diffDaysIso(displayStart, displayEnd) + 1)
-      const startPct = Math.max(0, Math.min(100, (startOffset / totalDays) * 100))
-      const widthPct = Math.max(100 / totalDays, Math.min(100 - startPct, (spanDays / totalDays) * 100))
-      barPositions.set(task.id, { startPct, endPct: startPct + widthPct, rowIndex })
-
-      // Check finish-to-start dependency conflicts
-      const predecessors = links.filter(l => l.to === task.id)
-      const predNames = predecessors
-        .map(l => taskMap.get(l.from)?.entry.task.title)
-        .filter((n): n is string => Boolean(n))
-      const hasDepConflict = predecessors.some(l => {
-        if (l.type !== 'finish-to-start') return false
-        const pred = taskMap.get(l.from)?.entry
-        return pred ? displayStart < pred.end : false
+  private ticks(from: CalendarDate, totalDays: number, locale: string): { unit: TickUnit; ticks: { key: string; label: string; days: number; today: boolean }[] } {
+    const today = this.today
+    const first = from.toString()
+    let ticks: { key: string; label: string; days: number; today: boolean }[] = []
+    let unit: TickUnit = this.internalScale
+    for (const candidate of tickUnits.slice(tickUnits.indexOf(this.internalScale))) {
+      unit = candidate
+      const length = { day: 1, week: 7, month: 28, year: 365 }[unit]
+      if (unit !== 'year' && totalDays / length > mostTicks) continue
+      const years = Math.max(1, Math.ceil(totalDays / 365 / mostTicks))
+      const format = new DateFormatter(locale, {
+        timeZone: 'UTC',
+        ...unit === 'year' ? { year: 'numeric' } : unit === 'month' ? { month: 'short', year: 'numeric' } : { month: 'short', day: 'numeric' },
       })
-
-      const row = el('div', 'gantt-row')
-      row.dataset.taskRow = task.id
-      if (hasDepConflict) row.dataset.conflict = 'true'
-
-      const info = el('div', 'gantt-task-info')
-      const titleBtn = el('button', 'gantt-task-title', task.title)
-      titleBtn.type = 'button'
-      titleBtn.addEventListener('click', () => options.onSelectTask?.(task))
-      info.append(titleBtn)
-
-      const metaBits: string[] = [
-        task.milestone ? `${labels.milestone} · ${displayStart}` : `${displayStart} → ${displayEnd}`,
-      ]
-      if (!task.milestone && task.progress !== undefined) metaBits.push(`${item.progress}%`)
-      if (predNames.length > 0) metaBits.push(labels.dependsOn(predNames.join(', ')))
-      if (hasDepConflict) metaBits.push(labels.dependencyConflict)
-      info.append(el('span', 'gantt-task-meta', metaBits.join(' · ')))
-
-      if (!options.readOnly) {
-        const controls = el('div', 'gantt-row-controls')
-        const handleBtn = el('button', 'gantt-control gantt-handle', '↔')
-        handleBtn.type = 'button'
-        handleBtn.dataset.ganttHandle = task.id
-        handleBtn.setAttribute('aria-label', labels.moveHandle(task.title))
-        handleBtn.setAttribute('aria-description', labels.keyboardInstructions)
-        handleBtn.setAttribute('aria-pressed', String(isGrabbed))
-        if (task.locked) {
-          handleBtn.disabled = true
-        } else {
-          handleBtn.addEventListener('click', () => {
-            if (this.grab?.taskId === task.id) {
-              const { deltaStart, deltaEnd } = this.grab
-              this.grab = undefined
-              if (deltaStart !== 0 || deltaEnd !== 0) this.requestChange(item, deltaStart, deltaEnd)
-            } else {
-              this.openMenuTaskId = undefined
-              this.grab = { taskId: task.id, deltaStart: 0, deltaEnd: 0 }
-              this.announcer.announce(labels.lifted(task.title, item.start, item.end))
-            }
-            this.restoreFocusSelector = `[data-gantt-handle="${CSS.escape(task.id)}"]`
-            this.render(this.readOptions())
-          })
-        }
-
-        const menuOpen = this.openMenuTaskId === task.id
-        const menuBtn = el('button', 'gantt-control gantt-menu-btn', '⋯')
-        menuBtn.type = 'button'
-        menuBtn.dataset.ganttMenuTrigger = task.id
-        menuBtn.setAttribute('aria-label', labels.moveMenu(task.title))
-        menuBtn.setAttribute('aria-haspopup', 'menu')
-        menuBtn.setAttribute('aria-expanded', String(menuOpen))
-        if (task.locked) {
-          menuBtn.disabled = true
-        } else {
-          menuBtn.addEventListener('click', ev => {
-            ev.stopPropagation()
-            this.grab = undefined
-            this.openMenuTaskId = menuOpen ? undefined : task.id
-            this.restoreFocusSelector = menuOpen
-              ? `[data-gantt-menu-trigger="${CSS.escape(task.id)}"]`
-              : '.gantt-menu [role="menuitem"]'
-            this.render(this.readOptions())
-          })
-        }
-
-        controls.append(handleBtn, menuBtn)
-
-        if (menuOpen && !task.locked) {
-          const menu = el('div', 'gantt-menu')
-          menu.setAttribute('role', 'menu')
-          menu.setAttribute('aria-label', labels.moveMenu(task.title))
-
-          const actions: { key: string; label: string; dStart: number; dEnd: number }[] = [
-            { key: 'shift-earlier', label: labels.shiftEarlier, dStart: -1, dEnd: -1 },
-            { key: 'shift-later', label: labels.shiftLater, dStart: 1, dEnd: 1 },
-          ]
-          if (!task.milestone) {
-            actions.push(
-              { key: 'extend', label: labels.extendTask, dStart: 0, dEnd: 1 },
-              { key: 'shorten', label: labels.shortenTask, dStart: 0, dEnd: -1 },
-            )
-          }
-
-          for (const action of actions) {
-            const btn = el('button', 'gantt-menu-item', action.label)
-            btn.type = 'button'
-            btn.setAttribute('role', 'menuitem')
-            btn.dataset.action = action.key
-            btn.addEventListener('click', ev => {
-              ev.stopPropagation()
-              this.openMenuTaskId = undefined
-              this.restoreFocusSelector = `[data-gantt-menu-trigger="${CSS.escape(task.id)}"]`
-              this.requestChange(item, action.dStart, action.dEnd)
-              this.render(this.readOptions())
-            })
-            menu.append(btn)
-          }
-          controls.append(menu)
-        }
-        info.append(controls)
+      let day = from
+      let at = 0
+      ticks = []
+      while (at < totalDays) {
+        const next = unit === 'day' ? day.add({ days: 1 })
+          : unit === 'week' ? startOfWeek(day, locale, this.options.firstDayOfWeek).add({ days: 7 })
+          : unit === 'month' ? day.set({ day: 1 }).add({ months: 1 })
+          : day.set({ month: 1, day: 1 }).add({ years })
+        const end = Math.min(totalDays, diffDaysIso(first, next.toString()))
+        // The year 9999 has no next one.
+        const days = end > at ? end - at : totalDays - at
+        const key = day.toString()
+        ticks.push({ key, label: format.format(day.toDate('UTC')), days, today: key <= today && today < next.toString() })
+        at += days
+        day = next
       }
+      break
+    }
+    return { unit, ticks }
+  }
 
-      const track = el('div', 'gantt-track')
-      track.dataset.totalDays = String(totalDays)
+  private get today() { return this.options.today ?? todayIsoDate() }
 
-      // Today marker
-      const todayOffset = diffDaysIso(rangeStart, todayStr)
-      if (todayOffset >= 0 && todayOffset < totalDays) {
-        const marker = el('div', 'gantt-today-line')
-        marker.setAttribute('aria-hidden', 'true')
-        marker.style.insetInlineStart = `${((todayOffset + 0.5) / totalDays) * 100}%`
-        track.append(marker)
-      }
+  protected view(): ViewNode[] {
+    const { labels, options, internalScale: scale, today } = this
+    const locale = dateLocale(options.locale)
+    const todayDate = parseCalendarDateSafe(today)
+    const toolbar = h('div', { key: 'toolbar', class: 'gantt-toolbar' },
+      todayDate && h('span', { class: 'gantt-today-text' }, labels.today(new DateFormatter(locale, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(todayDate.toDate('UTC')))),
+      h('div', { class: 'gantt-scales', role: 'group', 'aria-label': labels.scaleGroup },
+        (['day', 'week', 'month'] as const).map(mode => h('button', { class: 'gantt-scale-btn', type: 'button', 'data-scale-mode': mode, 'aria-pressed': String(scale === mode) }, labels[mode]))))
+    if (this.tasks.length === 0) return [toolbar, h('p', { key: 'empty', class: 'gantt-empty' }, labels.empty)]
 
-      const bar = el('div', task.milestone ? 'gantt-bar gantt-milestone' : 'gantt-bar')
-      bar.dataset.taskId = task.id
-      bar.dataset.color = task.color ?? 'primary'
-      if (isGrabbed) bar.dataset.lifted = 'true'
-      if (hasDepConflict) bar.dataset.conflict = 'true'
-      bar.style.insetInlineStart = `${startPct}%`
-      bar.style.inlineSize = task.milestone ? '1.5rem' : `${widthPct}%`
+    const { drag } = this
+    const shown = new Map(this.byId)
+    const lifted = drag?.target && this.byId.get(drag.id)
+    if (lifted) shown.set(drag.id, normalizeTask(lifted.task, drag.target)!)
+    // The dates stay under the pointer during a drag, so the chart does not grow with the task then.
+    const ranged = drag?.mode === 'pointer' ? this.tasks : [...shown.values()]
+    let first = ranged[0]!.start
+    let last = ranged[0]!.end
+    for (const { start, end } of ranged) {
+      if (start < first) first = start
+      if (end > last) last = end
+    }
+    // Room around the first and the last task.
+    const from = parseCalendarDateSafe(addDaysIso(first, -1))!
+    const totalDays = this.totalDays = diffDaysIso(from.toString(), last) + 3
+    const { unit, ticks } = this.ticks(from, totalDays, locale)
+    const offset = (day: string) => diffDaysIso(from.toString(), day)
+    const percent = (days: number) => Number((days / totalDays * 100).toFixed(4))
 
-      if (!task.milestone && item.progress > 0) {
-        const fill = el('div', 'gantt-bar-progress')
-        fill.style.inlineSize = `${item.progress}%`
-        fill.setAttribute('aria-hidden', 'true')
-        bar.append(fill)
-      }
-
-      const barLabel = el('span', 'gantt-bar-label', task.milestone ? '◆' : task.title)
-      bar.append(barLabel)
-
-      if (!options.readOnly && !task.locked && !task.milestone) {
-        const resizer = el('span', 'gantt-resize-handle')
-        resizer.dataset.ganttResize = task.id
-        resizer.setAttribute('aria-hidden', 'true')
-        bar.append(resizer)
-      }
-
-      track.append(bar)
-      row.append(info, track)
-      rowsWrap.append(row)
+    const { links, missing } = this.links()
+    const cycles = tasksInCycles(links)
+    const inCycle = ({ from, to }: GanttLink) => cycles.has(from) && cycles.get(from) === cycles.get(to)
+    const incoming = new Map<string, Required<GanttLink>[]>()
+    for (const link of links) {
+      const list = incoming.get(link.to)
+      if (list) list.push(link)
+      else incoming.set(link.to, [link])
     }
 
-    body.append(rowsWrap)
+    const todayAt = offset(today)
+    const showToday = todayAt >= 0 && todayAt < totalDays
+    const rowIndex = new Map(this.tasks.map(({ task }, index) => [task.id, index]))
+    this.lines = [this.tasks.map(({ task }) => task.id)]
+    const rows = this.tasks.map(({ task }) => {
+      const item = shown.get(task.id)!
+      const before = incoming.get(task.id) ?? []
+      const conflict = before.some(link => !inCycle(link) && this.overlaps(shown.get(link.from)!, item, link.type))
+      // A milestone is drawn around the middle of its day.
+      const start = Math.max(0, offset(item.start)) + (task.milestone ? 0.5 : 0)
+      const days = Math.max(0, Math.min(totalDays, offset(item.end) + 1) - Math.floor(start))
+      return this.rowNode(item, {
+        notes: [
+          before.length > 0 && labels.dependsOn([...new Set(before.map(({ from }) => shown.get(from)!.task.title))].join(', ')),
+          cycles.has(task.id) && labels.dependencyCycle,
+          missing.has(task.id) && labels.dependencyMissing(missing.get(task.id)!.join(', ')),
+          conflict && labels.dependencyConflict,
+        ].filter(note => typeof note === 'string'),
+        conflict: conflict || cycles.has(task.id),
+        style: `inset-inline-start: ${percent(start)}%; inline-size: ${percent(days)}%;`,
+        marker: showToday && h('div', { key: 'today', class: 'gantt-today-line', 'aria-hidden': 'true', style: `inset-inline-start: ${percent(todayAt + 0.5)}%;` }),
+      })
+    })
 
-    // Decorative SVG dependency arrows (relationships are also exposed as text in `.gantt-task-meta`)
-    if (links.length > 0) {
-      const svg = document.createElementNS(SVG_NS, 'svg')
-      svg.setAttribute('class', 'gantt-links')
-      svg.setAttribute('aria-hidden', 'true')
-      svg.setAttribute('viewBox', `0 0 100 ${tasks.length * ROW_HEIGHT}`)
-      svg.setAttribute('preserveAspectRatio', 'none')
+    const paths = links.map(({ from, to, type }) => {
+      const source = shown.get(from)!
+      const target = shown.get(to)!
+      const middle = (item: NormalizedTask) => percent(offset(item.start) + 0.5)
+      const x1 = source.task.milestone ? middle(source) : percent(offset(type === 'start-to-start' ? source.start : source.end) + (type === 'start-to-start' ? 0 : 1))
+      const x2 = target.task.milestone ? middle(target) : percent(offset(type === 'finish-to-finish' ? target.end : target.start) + (type === 'finish-to-finish' ? 1 : 0))
+      const y1 = rowIndex.get(from)! + 0.5
+      const y2 = rowIndex.get(to)! + 0.5
+      const turn = Number(((x1 + x2) / 2).toFixed(4))
+      return h('path', { key: `${type}:${from}:${to}`, class: 'gantt-link-path', 'data-from': from, 'data-to': to, d: `M ${x1} ${y1} L ${turn} ${y1} L ${turn} ${y2} L ${x2} ${y2}` })
+    })
 
-      for (const link of links) {
-        const from = barPositions.get(link.from)
-        const to = barPositions.get(link.to)
-        if (!from || !to) continue
-        const x1 = link.type === 'start-to-start' ? from.startPct : from.endPct
-        const y1 = from.rowIndex * ROW_HEIGHT + ROW_HEIGHT / 2
-        const x2 = link.type === 'finish-to-finish' ? to.endPct : to.startPct
-        const y2 = to.rowIndex * ROW_HEIGHT + ROW_HEIGHT / 2
-        const midX = (x1 + x2) / 2
-        const path = document.createElementNS(SVG_NS, 'path')
-        path.setAttribute('class', 'gantt-link-path')
-        path.dataset.from = link.from
-        path.dataset.to = link.to
-        path.setAttribute('d', `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`)
-        svg.append(path)
-      }
-      body.append(svg)
-    }
+    return [
+      toolbar,
+      h('div', { key: 'chart', class: 'gantt-scroll' },
+        h('div', { class: 'gantt-grid', 'data-ticks': unit, style: `--gantt-days: ${totalDays};` },
+          h('div', { class: 'gantt-header', 'aria-hidden': 'true' },
+            h('div', { class: 'gantt-col-task' }, labels.taskColumn),
+            h('div', { class: 'gantt-timeline-head' }, ticks.map(tick =>
+              h('div', { key: tick.key, class: 'gantt-tick', 'data-today': tick.today ? 'true' : undefined, style: `flex: ${tick.days} 1 0;` }, tick.label)))),
+          h('div', { class: 'gantt-body' },
+            h('div', { class: 'gantt-rows', role: 'list', 'aria-label': options.label }, rows),
+            paths.length > 0 && h('svg', { key: 'links', class: 'gantt-links', 'aria-hidden': 'true', viewBox: `0 0 100 ${rows.length}`, preserveAspectRatio: 'none' }, paths)))),
+    ]
+  }
 
-    grid.append(body)
-    scroll.append(grid)
-    fragment.append(scroll)
-    this.root.replaceChildren(fragment)
-
-    if (this.restoreFocusSelector) {
-      const selector = this.restoreFocusSelector
-      this.restoreFocusSelector = undefined
-      this.root.querySelector<HTMLElement>(selector)?.focus()
-    }
+  private rowNode(item: NormalizedTask, look: { notes: string[]; conflict: boolean; style: string; marker: ViewNode | false }): ViewNode {
+    const { labels, options } = this
+    const { task } = item
+    const progress = task.progress === undefined || task.milestone ? undefined : Math.max(0, Math.min(100, Math.round(task.progress)))
+    const lifted = this.drag?.id === task.id ? 'true' : undefined
+    const pending = this.isPending(task.id) ? 'true' : undefined
+    const dates = this.dates(item)
+    const conflict = look.conflict ? 'true' : undefined
+    const open = h('button', {
+      class: 'gantt-task-title', type: 'button', 'data-schedule-part': 'open',
+      'aria-label': [task.title, task.milestone && labels.milestone, dates, task.group, progress !== undefined && labels.progress(progress), ...look.notes].filter(Boolean).join(', '),
+    }, task.title)
+    const buttons = options.readOnly ? [] : this.controls(task.id, '↔', {
+      handle: labels.moveHandle(task.title), menu: labels.moveMenu(task.title), instructions: labels.keyboardInstructions,
+    }, { handle: 'data-gantt-handle', menu: 'data-gantt-menu-trigger', className: 'gantt-control', prefix: 'gantt' })
+    this.stop(task.id, task.id, [open, ...buttons])
+    return h('div', { key: task.id, class: 'gantt-row', role: 'listitem', 'data-task-row': task.id, 'data-schedule-stop': task.id, 'data-conflict': conflict, 'data-lifted': lifted, 'data-pending': pending },
+      h('div', { class: 'gantt-task-info' },
+        open,
+        buttons.length > 0 && h('div', { class: 'gantt-row-controls' }, buttons),
+        h('span', { class: 'gantt-task-meta' }, [task.milestone && labels.milestone, dates, task.group, progress !== undefined && `${progress}%`, ...look.notes].filter(Boolean).join(' · '))),
+      h('div', { class: 'gantt-track' },
+        look.marker,
+        h('div', {
+          key: 'bar', class: `gantt-bar${task.milestone ? ' gantt-milestone' : ''}`, style: look.style, 'data-task-id': task.id, 'data-color': task.color ?? 'primary',
+          'data-lifted': lifted, 'data-conflict': conflict, 'data-open-end': item.openEnd ? 'true' : undefined, 'data-locked': options.readOnly || task.locked ? 'true' : undefined, 'aria-hidden': 'true',
+        },
+          Boolean(progress) && h('div', { key: 'progress', class: 'gantt-bar-progress', style: `inline-size: ${progress}%;` }),
+          h('span', { key: 'label', class: 'gantt-bar-label' }, task.milestone ? '◆' : task.title),
+          !options.readOnly && !task.locked && !task.milestone && h('span', { key: 'resize', class: 'gantt-resize-handle', 'data-gantt-resize': task.id }))))
   }
 }

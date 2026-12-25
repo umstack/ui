@@ -1,25 +1,32 @@
 import { DateFormatter } from '@internationalized/date'
 import type { DayOfWeek } from '@internationalized/date'
-import { Announcer } from './announcer.js'
 import { dateLocale } from './date.js'
-import { inlineArrowStep } from './direction.js'
 import {
   buildMonthGrid,
   buildWeekDays,
+  createTimeAxis,
+  describeScheduleTimes,
+  diffDaysIso,
   formatDayHeading,
-  getDayHourSlots,
-  layoutAllDayEvents,
-  layoutDayEvents,
+  isoWeekNumber,
+  layoutNormalizedAllDay,
+  layoutNormalizedDay,
+  moveScheduleEvent,
   normalizeScheduleEvents,
   parseCalendarDateSafe,
-  shiftScheduleDate,
+  resizeScheduleEvent,
+  shiftScheduleEvent,
   todayIsoDate,
 } from './event-layout.js'
-import type { ScheduleEvent } from './event-layout.js'
+import type { DayTimeSegment, NormalizedScheduleEvent, ScheduleEvent, ScheduleTimes, TimeAxis } from './event-layout.js'
+import { elementAt, ScheduleController } from './schedule-controller.js'
+import type { ScheduleMenuAction, ScheduleMoveAnswer } from './schedule-controller.js'
+import { h } from './view-node.js'
+import type { ViewNode } from './view-node.js'
 
 export type EventCalendarView = 'month' | 'week' | 'day'
 
-export interface EventCalendarMoveEvent {
+export interface EventCalendarMoveEvent extends ScheduleMoveAnswer {
   eventId: string
   start: string
   end?: string
@@ -48,10 +55,19 @@ export interface EventCalendarLabels {
   continuesBefore: string
   continuesAfter: string
   lifted: (title: string, target: string) => string
+  /** Shown on an event while it is being moved. */
+  target: (target: string) => string
+  /** The owner has not answered yet. */
+  moving: (title: string, target: string) => string
   movedTo: (title: string, target: string) => string
+  /** The owner refused the move. */
+  returned: (title: string, target: string) => string
   cancelled: (title: string) => string
   keyboardInstructions: string
   openDay: (dateLabel: string) => string
+  weekNumber: (week: number) => string
+  /** The second of two equal hours on the day the clocks go back. */
+  repeatedHour: (time: string) => string
 }
 
 export interface EventCalendarOptions {
@@ -71,7 +87,11 @@ export interface EventCalendarOptions {
   locale?: string
   timeZone?: string
   firstDayOfWeek?: DayOfWeek
+  /** Shows ISO 8601 week numbers in the month and week views. */
+  showWeekNumbers?: boolean
+  /** First visible hour in week/day view. Earlier hours appear when an event needs them. Defaults to 0. */
   startHour?: number
+  /** Hour after the last visible one. Later hours appear when an event needs them. Defaults to 24. */
   endHour?: number
   /** Minutes per move step in week/day view. Defaults to 30. */
   stepMinutes?: number
@@ -80,7 +100,8 @@ export interface EventCalendarOptions {
   /** Hides move handles and rescheduling menus. */
   readOnly?: boolean
   onSelectEvent?: (event: ScheduleEvent) => void
-  onEventMove?: (move: EventCalendarMoveEvent) => void
+  /** Update `events` to accept the move, or leave them as they are to refuse it. Return a promise to answer later. */
+  onEventMove?: (move: EventCalendarMoveEvent) => unknown
   labels?: Partial<EventCalendarLabels>
 }
 
@@ -106,808 +127,407 @@ export const defaultEventCalendarLabels: EventCalendarLabels = {
   continuesBefore: 'Continues from previous day',
   continuesAfter: 'Continues into next day',
   lifted: (title, target) => `Picked up ${title}. Target: ${target}. Use arrow keys, Enter to drop, Escape to cancel.`,
-  movedTo: (title, target) => `Requested move for ${title} to ${target}.`,
+  target: target => `New time: ${target}`,
+  moving: (title, target) => `Moving ${title} to ${target}…`,
+  movedTo: (title, target) => `${title} moved to ${target}.`,
+  returned: (title, target) => `${title} was not moved. It is back at ${target}.`,
   cancelled: title => `Move cancelled for ${title}.`,
   keyboardInstructions: 'Press Space or Enter to pick up, arrow keys to reschedule, Space or Enter to drop, Escape to cancel.',
   openDay: dateLabel => `Open day ${dateLabel}`,
+  weekNumber: week => `Week ${week}`,
+  repeatedHour: time => `${time} (again)`,
 }
 
-interface KeyboardGrab {
-  eventId: string
-  deltaDays: number
-  deltaMinutes: number
-}
+type CalendarMove = Omit<EventCalendarMoveEvent, 'waitUntil'>
+interface PointerOrigin { day: string; minutes: number | undefined }
 
-interface PointerDrag {
-  eventId: string
-  pointerId: number
-  startX: number
-  startY: number
-  active: boolean
-  targetDay?: string
-  targetMinuteOffset?: number
-}
+/** Events a day of the month shows before "more". */
+const monthEvents = 3
+/** An event is drawn at least this tall, which is 1.75rem of a 3rem hour. */
+const shortestEvent = 35
+const stopKey = (id: string, day: string) => `${id}@${day}`
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag)
-  if (className) node.className = className
-  if (text !== undefined) node.textContent = text
-  return node
-}
+export class EventCalendarController extends ScheduleController<EventCalendarOptions, ScheduleTimes, CalendarMove> {
+  /** The content for server HTML. */
+  static html(options: EventCalendarOptions): string { return new EventCalendarController(undefined, () => options).html() }
 
-export class EventCalendarController {
-  private readonly root: HTMLElement
-  private readonly readOptions: () => EventCalendarOptions
-  private readonly announcer = new Announcer()
-  private abort: AbortController | undefined
   private internalView: EventCalendarView
   private internalDate: string
-  private openMenuEventId: string | undefined
-  private grab: KeyboardGrab | undefined
-  private pointerDrag: PointerDrag | undefined
-  private restoreFocusSelector: string | undefined
+  private normalized: NormalizedScheduleEvent[] = []
+  private byId = new Map<string, NormalizedScheduleEvent>()
+  private axis: TimeAxis | undefined
 
-  constructor(root: HTMLElement, readOptions: () => EventCalendarOptions) {
-    this.root = root
-    this.readOptions = readOptions
-    const initial = readOptions()
-    this.internalView = initial.view ?? initial.defaultView ?? 'week'
-    this.internalDate = initial.date ?? initial.defaultDate ?? initial.today ?? todayIsoDate(initial.timeZone)
+  constructor(root: HTMLElement | undefined, readOptions: () => EventCalendarOptions) {
+    super(root, readOptions, 'event-calendar')
+    const { options } = this
+    this.internalView = options.view ?? options.defaultView ?? 'week'
+    this.internalDate = options.date ?? options.defaultDate ?? options.today ?? todayIsoDate(options.timeZone)
   }
 
-  connect(): void {
-    this.disconnect()
-    this.abort = new AbortController()
-    const { signal } = this.abort
-    this.root.addEventListener('keydown', this.handleKeyDown, { signal })
-    this.root.addEventListener('pointerdown', this.handlePointerDown, { signal })
-    document.addEventListener('pointermove', this.handlePointerMove, { signal })
-    document.addEventListener('pointerup', this.handlePointerUp, { signal })
-    document.addEventListener('pointercancel', this.handlePointerCancel, { signal })
-    document.addEventListener('click', this.handleDocumentClick, { signal })
-    this.sync()
-  }
-
-  disconnect(): void {
-    this.abort?.abort()
-    this.abort = undefined
-    this.pointerDrag = undefined
-    this.announcer.dispose()
-  }
-
-  sync(): void {
-    const options = this.readOptions()
+  protected prepare(): void {
+    const { options } = this
     if (options.view !== undefined) this.internalView = options.view
-    if (options.date !== undefined) this.internalDate = options.date
-    if (options.readOnly) {
-      this.openMenuEventId = undefined
-      this.grab = undefined
-      this.pointerDrag = undefined
-    }
-    this.render(options)
+    if (parseCalendarDateSafe(options.date)) this.internalDate = options.date!
+    const events = this.withPending(options.events ?? [], (events, move) => moveScheduleEvent(events, move.eventId, move))
+    this.normalized = normalizeScheduleEvents(events, { timeZone: options.timeZone })
+      .sort((a, b) => a.startEpochMs - b.startEpochMs || b.endEpochMs - a.endEpochMs || a.id.localeCompare(b.id))
+    this.byId = new Map(this.normalized.map(item => [item.id, item]))
   }
 
-  private labels(options: EventCalendarOptions): EventCalendarLabels {
-    return { ...defaultEventCalendarLabels, ...options.labels }
-  }
+  private get labels(): EventCalendarLabels { return { ...defaultEventCalendarLabels, ...this.options.labels } }
+  private get today() { return this.options.today ?? todayIsoDate(this.options.timeZone) }
+  private get stepMinutes() { return Math.max(5, this.options.stepMinutes ?? 30) }
+  private event(id: string) { return this.byId.get(id)?.event }
+  private item(id: string) { return this.byId.get(id) }
 
-  private activeView(options: EventCalendarOptions): EventCalendarView {
-    return options.view ?? this.internalView
-  }
-
-  private activeDate(options: EventCalendarOptions): string {
-    return options.date ?? this.internalDate
-  }
-
-  private setView(next: EventCalendarView): void {
-    const options = this.readOptions()
-    const current = this.activeView(options)
-    if (next === current) return
-    if (options.view === undefined) this.internalView = next
-    this.openMenuEventId = undefined
-    this.grab = undefined
-    options.onViewChange?.(next)
-    this.render(this.readOptions())
-  }
-
-  private setDate(next: string): void {
-    const options = this.readOptions()
-    if (options.date === undefined) this.internalDate = next
-    this.openMenuEventId = undefined
-    this.grab = undefined
-    options.onDateChange?.(next)
-    this.render(this.readOptions())
+  private setView(view: EventCalendarView, date?: string): void {
+    const { options } = this
+    const nextDate = date !== undefined && date !== this.internalDate ? date : undefined
+    const nextView = view !== this.internalView ? view : undefined
+    if (nextDate !== undefined && options.date === undefined) this.internalDate = nextDate
+    if (nextView !== undefined && options.view === undefined) this.internalView = nextView
+    if (nextDate !== undefined) options.onDateChange?.(nextDate)
+    if (nextView !== undefined) options.onViewChange?.(nextView)
+    this.render()
   }
 
   private stepPeriod(direction: -1 | 1): void {
-    const options = this.readOptions()
-    const view = this.activeView(options)
-    const current = parseCalendarDateSafe(this.activeDate(options))
+    const current = parseCalendarDateSafe(this.internalDate)
     if (!current) return
-    const next = view === 'month'
-      ? current.add({ months: direction }).toString()
-      : view === 'week'
-        ? current.add({ days: direction * 7 }).toString()
-        : current.add({ days: direction }).toString()
-    this.setDate(next)
+    const { internalView: view } = this
+    this.setView(view, current.add(view === 'month' ? { months: direction } : { days: view === 'week' ? direction * 7 : direction }).toString())
   }
 
-  private findEvent(options: EventCalendarOptions, eventId: string): ScheduleEvent | undefined {
-    return (options.events ?? []).find(e => e.id === eventId)
+  protected itemTitle(id: string) { return this.event(id)?.title }
+  protected isLocked(id: string) { return Boolean(this.event(id)?.locked) }
+  protected placeKey(id: string) {
+    const event = this.options.events?.find(event => event.id === id)
+    const item = event && normalizeScheduleEvents([event], { timeZone: this.options.timeZone })[0]
+    return item && [item.allDay, item.startEpochMs, item.endEpochMs].join()
   }
 
-  private requestShift(
-    eventId: string,
-    deltaDays: number,
-    deltaMinutes: number,
-    resizeDeltaMinutes = 0,
-  ): void {
-    const options = this.readOptions()
-    if (options.readOnly) return
-    const event = this.findEvent(options, eventId)
-    if (!event || event.locked) return
-    const normalized = normalizeScheduleEvents([event], { timeZone: options.timeZone })[0]
-    if (!normalized) return
+  protected describe(id: string, target?: ScheduleTimes): string {
+    const event = target ? this.event(id) : this.options.events?.find(event => event.id === id)
+    if (!event) return ''
+    const { locale, timeZone } = this.options
+    return describeScheduleTimes({ start: event.start, end: event.end, ...target, allDay: this.item(id)?.allDay }, { locale, timeZone })
+  }
 
-    let nextStart = event.start
-    let nextEnd = event.end
-    const step = Math.max(5, options.stepMinutes ?? 30)
+  protected messages() {
+    const { lifted, moving, movedTo, returned, cancelled, moveMenu: menu } = this.labels
+    return { lifted, moving, movedTo, returned, cancelled, menu }
+  }
 
-    if (resizeDeltaMinutes !== 0) {
-      if (normalized.allDay) {
-        const dayDelta = resizeDeltaMinutes > 0 ? 1 : -1
-        const currentEnd = event.end ?? event.start
-        const candidate = shiftScheduleDate(currentEnd, dayDelta, 0, options.timeZone)
-        nextEnd = candidate < event.start ? event.start : candidate
-      } else {
-        const baseEnd = event.end ?? shiftScheduleDate(event.start, 0, 60, options.timeZone)
-        const candidate = shiftScheduleDate(baseEnd, 0, resizeDeltaMinutes, options.timeZone)
-        const minEnd = shiftScheduleDate(event.start, 0, step, options.timeZone)
-        nextEnd = candidate < minEnd ? minEnd : candidate
-      }
-    } else {
-      const minuteShift = normalized.allDay ? 0 : deltaMinutes
-      nextStart = shiftScheduleDate(event.start, deltaDays, minuteShift, options.timeZone)
-      if (event.end) {
-        nextEnd = shiftScheduleDate(event.end, deltaDays, minuteShift, options.timeZone)
-      }
+  protected initialTarget(id: string): ScheduleTimes | undefined {
+    const event = this.event(id)
+    return event && { start: event.start, end: event.end }
+  }
+
+  /** Every step starts from the previous one, so a step over a clock change is not repeated or lost. */
+  protected step(id: string, target: ScheduleTimes, { inline, block, resize }: { inline: number; block: number; resize: boolean }) {
+    const event = this.event(id)
+    if (!event) return undefined
+    const { timeZone } = this.options
+    const moved = { ...event, ...target }
+    const month = this.internalView === 'month'
+    const allDay = Boolean(this.item(id)?.allDay)
+    if (resize) {
+      const forward = inline || block
+      return resizeScheduleEvent(moved, allDay || month ? { days: forward } : { minutes: forward * this.stepMinutes, minimum: this.stepMinutes }, timeZone)
     }
+    if (inline || month) return shiftScheduleEvent(moved, { days: inline + block * 7 }, timeZone)
+    return allDay ? undefined : shiftScheduleEvent(moved, { minutes: block * this.stepMinutes }, timeZone)
+  }
 
-    const labels = this.labels(options)
-    this.announcer.announce(labels.movedTo(event.title, nextStart))
-    options.onEventMove?.({
-      eventId: event.id,
-      start: nextStart,
-      end: nextEnd,
-      allDay: normalized.allDay,
+  protected createMove(id: string, target: ScheduleTimes): CalendarMove | undefined {
+    const event = this.event(id)
+    if (!event || (event.start === target.start && event.end === target.end)) return undefined
+    return { eventId: id, start: target.start, end: target.end, allDay: Boolean(this.item(id)?.allDay) }
+  }
+
+  protected notify(move: CalendarMove) { return this.options.onEventMove?.(move as EventCalendarMoveEvent) }
+
+  protected override menuActions(id: string): ScheduleMenuAction[] {
+    const { labels } = this
+    return [
+      ...this.item(id)?.allDay ? [] : [{ key: 'earlier', label: labels.moveEarlier }, { key: 'later', label: labels.moveLater }],
+      { key: 'prev-day', label: labels.movePreviousDay },
+      { key: 'next-day', label: labels.moveNextDay },
+      { key: 'extend', label: labels.extendDuration },
+      { key: 'shorten', label: labels.shortenDuration },
+    ]
+  }
+
+  protected override chooseAction(id: string, action: string): ScheduleTimes | undefined {
+    const event = this.event(id)
+    if (!event) return undefined
+    const { options: { timeZone }, stepMinutes } = this
+    if (action === 'earlier' || action === 'later') return shiftScheduleEvent(event, { minutes: action === 'later' ? stepMinutes : -stepMinutes }, timeZone)
+    if (action === 'prev-day' || action === 'next-day') return shiftScheduleEvent(event, { days: action === 'next-day' ? 1 : -1 }, timeZone)
+    const sign = action === 'extend' ? 1 : -1
+    return resizeScheduleEvent(event, this.item(id)?.allDay ? { days: sign } : { minutes: sign * stepMinutes, minimum: stepMinutes }, timeZone)
+  }
+
+  /** The day and clock time under the pointer. */
+  private placeAt(x: number, y: number, timed: boolean): PointerOrigin | undefined {
+    if (this.internalView === 'month') {
+      const day = elementAt(this.root!.querySelectorAll<HTMLElement>('.event-calendar-day-cell'), x, y)?.dataset.dropDay
+      return day === undefined ? undefined : { day, minutes: undefined }
+    }
+    const columns = [...this.root!.querySelectorAll<HTMLElement>('.event-calendar-day-column')]
+    const column = columns.find(node => {
+      const { left, right } = node.getBoundingClientRect()
+      return x >= left && x < right
     })
+    if (!column) return undefined
+    const day = column.dataset.dropDay!
+    if (!timed || !this.axis) return { day, minutes: undefined }
+    const { top, height } = column.getBoundingClientRect()
+    return { day, minutes: this.axis.clockMinutes((y - top) / Math.max(1, height) * this.axis.rows.length) }
   }
 
-  private readonly handleDocumentClick = (event: MouseEvent): void => {
-    if (!this.openMenuEventId) return
-    const target = event.target as Node | null
-    if (target && this.root.contains(target)) {
-      const insideMenu = (target as Element).closest?.('.event-calendar-menu, [data-calendar-menu-trigger]')
-      if (insideMenu) return
-    }
-    this.openMenuEventId = undefined
-    this.render(this.readOptions())
+  protected override pointerOrigin(id: string, _key: string, event: PointerEvent) {
+    return this.placeAt(event.clientX, event.clientY, !this.item(id)?.allDay)
   }
 
-  private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    const options = this.readOptions()
-    const labels = this.labels(options)
-    const target = event.target as HTMLElement | null
-
-    if (this.openMenuEventId && event.key === 'Escape') {
-      const id = this.openMenuEventId
-      this.openMenuEventId = undefined
-      event.preventDefault()
-      this.restoreFocusSelector = `[data-calendar-menu-trigger="${CSS.escape(id)}"]`
-      this.render(options)
-      return
-    }
-
-    if (this.openMenuEventId && target?.closest('.event-calendar-menu')) {
-      const items = [...this.root.querySelectorAll<HTMLButtonElement>('.event-calendar-menu [role="menuitem"]')]
-      const currentIdx = items.indexOf(target as HTMLButtonElement)
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        event.preventDefault()
-        if (items.length > 0) {
-          const nextIdx = (currentIdx + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          items[nextIdx]?.focus()
-        }
-        return
-      }
-    }
-
-    if (this.grab) {
-      const grabbedEvent = this.findEvent(options, this.grab.eventId)
-      if (!grabbedEvent) {
-        this.grab = undefined
-        return
-      }
-      const step = Math.max(5, options.stepMinutes ?? 30)
-      const inlineStep = inlineArrowStep(event.key, this.root)
-      if (inlineStep !== undefined) {
-        event.preventDefault()
-        this.grab.deltaDays += inlineStep
-        const preview = shiftScheduleDate(grabbedEvent.start, this.grab.deltaDays, this.grab.deltaMinutes, options.timeZone)
-        this.announcer.announce(labels.lifted(grabbedEvent.title, preview))
-        this.render(options)
-        return
-      }
-      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-        event.preventDefault()
-        const view = this.activeView(options)
-        if (view === 'month') {
-          this.grab.deltaDays += event.key === 'ArrowDown' ? 7 : -7
-        } else {
-          this.grab.deltaMinutes += event.key === 'ArrowDown' ? step : -step
-        }
-        const preview = shiftScheduleDate(grabbedEvent.start, this.grab.deltaDays, this.grab.deltaMinutes, options.timeZone)
-        this.announcer.announce(labels.lifted(grabbedEvent.title, preview))
-        this.render(options)
-        return
-      }
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault()
-        const { eventId, deltaDays, deltaMinutes } = this.grab
-        this.grab = undefined
-        this.restoreFocusSelector = `[data-calendar-handle="${CSS.escape(eventId)}"]`
-        if (deltaDays !== 0 || deltaMinutes !== 0) {
-          this.requestShift(eventId, deltaDays, deltaMinutes)
-        } else {
-          this.announcer.announce(labels.cancelled(grabbedEvent.title))
-        }
-        this.render(this.readOptions())
-        return
-      }
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        const id = this.grab.eventId
-        this.grab = undefined
-        this.announcer.announce(labels.cancelled(grabbedEvent.title))
-        this.restoreFocusSelector = `[data-calendar-handle="${CSS.escape(id)}"]`
-        this.render(options)
-        return
-      }
-    }
+  protected override pointerTarget(id: string, origin: unknown, x: number, y: number): ScheduleTimes | undefined {
+    const event = this.event(id)
+    const from = origin as PointerOrigin | undefined
+    const to = this.placeAt(x, y, !this.item(id)?.allDay)
+    if (!event || !from || !to) return undefined
+    const minutes = Math.round(((to.minutes ?? 0) - (from.minutes ?? 0)) / this.stepMinutes) * this.stepMinutes
+    return shiftScheduleEvent(event, { days: diffDaysIso(from.day, to.day), minutes, clock: true }, this.options.timeZone)
   }
 
-  private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return
-    const options = this.readOptions()
-    if (options.readOnly) return
-    const target = event.target as HTMLElement | null
-    const handle = target?.closest<HTMLElement>('[data-calendar-handle]')
-    const eventNode = handle ? handle.closest<HTMLElement>('[data-event-id]') : target?.closest<HTMLElement>('[data-event-id]')
-    if (!eventNode) return
-    if (target?.closest('[data-calendar-menu-trigger], .event-calendar-menu')) return
-    const eventId = eventNode.dataset.eventId
-    if (!eventId) return
-    const item = this.findEvent(options, eventId)
-    if (!item || item.locked) return
-
-    this.pointerDrag = {
-      eventId,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      active: false,
-    }
+  protected clicked(target: Element): void {
+    const nav = target.closest<HTMLElement>('[data-nav]')?.dataset.nav
+    if (nav === 'today') this.setView(this.internalView, this.today)
+    else if (nav) this.stepPeriod(nav === 'next' ? 1 : -1)
+    const view = target.closest<HTMLElement>('[data-view-mode]')?.dataset.viewMode
+    if (view) this.setView(view as EventCalendarView)
+    const day = target.closest<HTMLElement>('[data-open-day]')?.dataset.openDay
+    if (day) this.setView('day', day)
+    const id = target.closest('.event-calendar-event-btn')?.closest<HTMLElement>('[data-event-id]')?.dataset.eventId
+    const event = id === undefined ? undefined : this.event(id)
+    if (event) this.options.onSelectEvent?.(event)
   }
 
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const dx = Math.abs(event.clientX - drag.startX)
-    const dy = Math.abs(event.clientY - drag.startY)
-    if (!drag.active && dx < 4 && dy < 4) return
-    drag.active = true
-    this.root.dataset.dragging = 'true'
+  protected rootData() { return { 'data-view': this.internalView } }
 
-    const under = document.elementFromPoint?.(event.clientX, event.clientY) as HTMLElement | null
-    const dayCell = under?.closest<HTMLElement>('[data-drop-day]')
-    const slotCell = under?.closest<HTMLElement>('[data-drop-minute]')
-    drag.targetDay = dayCell?.dataset.dropDay
-    drag.targetMinuteOffset = slotCell?.dataset.dropMinute ? Number(slotCell.dataset.dropMinute) : undefined
-
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) {
-      delete node.dataset.dropOver
-    }
-    if (dayCell) dayCell.dataset.dropOver = 'true'
+  protected view(): ViewNode[] {
+    const { labels, internalView: view, internalDate: anchor, options } = this
+    const locale = dateLocale(options.locale)
+    const content = view === 'month' ? this.monthView(locale) : this.timeView(locale)
+    const nav = (action: string, text: string, label?: string) =>
+      h('button', { class: `event-calendar-nav-btn${label ? '' : ' event-calendar-today-btn'}`, type: 'button', 'data-nav': action, 'aria-label': label }, text)
+    return [
+      h('div', { key: 'toolbar', class: 'event-calendar-toolbar' },
+        h('div', { class: 'event-calendar-nav' }, nav('prev', '‹', labels.previous), nav('today', labels.today), nav('next', '›', labels.next)),
+        h('h2', { class: 'event-calendar-title', 'aria-live': 'polite' }, this.title(view, anchor, locale)),
+        h('div', { class: 'event-calendar-views', role: 'group', 'aria-label': labels.viewGroup },
+          (['month', 'week', 'day'] as const).map(mode => h('button', {
+            class: 'event-calendar-view-btn', type: 'button', 'data-view-mode': mode, 'aria-pressed': String(view === mode),
+          }, labels[mode])))),
+      content,
+    ]
   }
 
-  private readonly handlePointerUp = (event: PointerEvent): void => {
-    const drag = this.pointerDrag
-    if (!drag || drag.pointerId !== event.pointerId) return
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) {
-      delete node.dataset.dropOver
-    }
-    if (!drag.active || !drag.targetDay) return
-
-    const options = this.readOptions()
-    const item = this.findEvent(options, drag.eventId)
-    if (!item || item.locked) return
-    const normalized = normalizeScheduleEvents([item], { timeZone: options.timeZone })[0]
-    if (!normalized) return
-
-    const dayDelta = Math.round(
-      (parseCalendarDateSafe(drag.targetDay)!.toDate('UTC').getTime()
-        - parseCalendarDateSafe(normalized.startDate)!.toDate('UTC').getTime()) / 86_400_000,
-    )
-    let minuteDelta = 0
-    if (!normalized.allDay && drag.targetMinuteOffset !== undefined) {
-      const currentMinutes = normalized.startZoned.hour * 60 + normalized.startZoned.minute
-      minuteDelta = drag.targetMinuteOffset - currentMinutes
-    }
-    if (dayDelta !== 0 || minuteDelta !== 0) {
-      this.requestShift(item.id, dayDelta, minuteDelta)
-    }
-  }
-
-  private readonly handlePointerCancel = (): void => {
-    this.pointerDrag = undefined
-    delete this.root.dataset.dragging
-    for (const node of this.root.querySelectorAll<HTMLElement>('[data-drop-over]')) {
-      delete node.dataset.dropOver
-    }
-  }
-
-  private formatTitle(options: EventCalendarOptions, view: EventCalendarView, anchorIso: string): string {
-    const loc = dateLocale(options.locale)
+  private title(view: EventCalendarView, anchorIso: string, locale: string): string {
     const anchor = parseCalendarDateSafe(anchorIso)
     if (!anchor) return anchorIso
-    if (view === 'month') {
-      return new DateFormatter(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(anchor.toDate('UTC'))
-    }
-    if (view === 'day') {
-      return new DateFormatter(loc, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(anchor.toDate('UTC'))
-    }
-    const week = buildWeekDays(anchorIso, { locale: loc, firstDayOfWeek: options.firstDayOfWeek })
-    const start = parseCalendarDateSafe(week[0]!)!
-    const end = parseCalendarDateSafe(week[6]!)!
-    const fmt = new DateFormatter(loc, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-    const yearFmt = new DateFormatter(loc, { year: 'numeric', timeZone: 'UTC' })
-    return `${fmt.format(start.toDate('UTC'))} – ${fmt.format(end.toDate('UTC'))}, ${yearFmt.format(end.toDate('UTC'))}`
+    const format = (options: Intl.DateTimeFormatOptions) => new DateFormatter(locale, { ...options, timeZone: 'UTC' })
+    if (view === 'month') return format({ month: 'long', year: 'numeric' }).format(anchor.toDate('UTC'))
+    if (view === 'day') return format({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(anchor.toDate('UTC'))
+    const week = buildWeekDays(anchorIso, { locale, firstDayOfWeek: this.options.firstDayOfWeek })
+    const at = (day: string) => parseCalendarDateSafe(day)!.toDate('UTC')
+    const range = format({ month: 'short', day: 'numeric', year: 'numeric' }).formatRange(at(week[0]!), at(week[6]!))
+    return this.options.showWeekNumbers ? `${range} · ${this.labels.weekNumber(isoWeekNumber(week[0]!))}` : range
   }
 
-  private buildEventActions(
-    options: EventCalendarOptions,
-    event: ScheduleEvent,
-    isAllDay: boolean,
-  ): HTMLElement {
-    const labels = this.labels(options)
-    const controls = el('div', 'event-calendar-event-controls')
+  /** An event on one day, with everything a screen reader needs in the name of its first button. */
+  private eventNode(
+    { event, allDay }: Pick<NormalizedScheduleEvent, 'event' | 'allDay'>,
+    day: string,
+    attrs: { class: string; style?: string; [name: string]: string | undefined },
+    time: string,
+    notes: string[],
+  ): ViewNode {
+    const { labels, options } = this
+    const key = stopKey(event.id, day)
+    const lifted = this.drag?.id === event.id ? this.drag : undefined
+    const target = lifted?.target && labels.target(this.describe(event.id, lifted.target))
+    const open = h('button', {
+      class: 'event-calendar-event-btn', type: 'button', 'data-schedule-part': 'open',
+      'aria-label': [event.title, formatDayHeading(day, dateLocale(options.locale), { weekday: 'long', month: 'long' }), time, event.location, ...notes].filter(Boolean).join(', '),
+    },
+      h('span', { class: 'event-calendar-event-title' }, event.title),
+      h('span', { class: 'event-calendar-event-time' }, [time, event.location].filter(Boolean).join(' · ')),
+      notes.length > 0 && h('span', { class: 'event-calendar-event-note' }, notes.join(' · ')),
+      target && h('span', { class: 'event-calendar-event-target' }, target))
+    const buttons = options.readOnly ? [] : this.controls(event.id, '↕', {
+      handle: labels.moveHandle(event.title), menu: labels.moveMenu(event.title), instructions: labels.keyboardInstructions,
+    }, { handle: 'data-calendar-handle', menu: 'data-calendar-menu-trigger', className: 'event-calendar-control', prefix: 'event-calendar' })
+    this.stop(key, event.id, [open, ...buttons])
+    return h('div', {
+      key, role: 'listitem', ...attrs, class: `event-calendar-event ${attrs.class}`,
+      'data-event-id': event.id, 'data-schedule-stop': key, 'data-color': event.color ?? (allDay ? 'secondary' : 'primary'),
+      'data-all-day': allDay ? 'true' : undefined, 'data-lifted': lifted ? 'true' : undefined, 'data-pending': this.isPending(event.id) ? 'true' : undefined,
+    }, open, buttons.length > 0 && h('div', { class: 'event-calendar-event-controls' }, buttons))
+  }
 
-    const handleBtn = el('button', 'event-calendar-control event-calendar-handle')
-    handleBtn.type = 'button'
-    handleBtn.dataset.calendarHandle = event.id
-    handleBtn.setAttribute('aria-label', labels.moveHandle(event.title))
-    handleBtn.setAttribute('aria-description', labels.keyboardInstructions)
-    handleBtn.setAttribute('aria-pressed', this.grab?.eventId === event.id ? 'true' : 'false')
-    handleBtn.textContent = '↕'
-    if (event.locked) {
-      handleBtn.disabled = true
-    } else {
-      handleBtn.addEventListener('click', ev => {
-        ev.stopPropagation()
-        if (this.grab?.eventId === event.id) {
-          const { deltaDays, deltaMinutes } = this.grab
-          this.grab = undefined
-          if (deltaDays !== 0 || deltaMinutes !== 0) {
-            this.requestShift(event.id, deltaDays, deltaMinutes)
-          } else {
-            this.announcer.announce(labels.cancelled(event.title))
-          }
-        } else {
-          this.openMenuEventId = undefined
-          this.grab = { eventId: event.id, deltaDays: 0, deltaMinutes: 0 }
-          this.announcer.announce(labels.lifted(event.title, event.start))
-        }
-        this.restoreFocusSelector = `[data-calendar-handle="${CSS.escape(event.id)}"]`
-        this.render(this.readOptions())
-      })
-    }
+  private dayButton(day: string, attrs: Record<string, string>, ...children: (ViewNode | string | false)[]): ViewNode {
+    const key = `day:${day}`
+    const button = h('button', {
+      ...attrs, type: 'button', 'data-open-day': day, 'data-schedule-stop': key, 'data-schedule-part': 'open',
+      'aria-current': day === this.today ? 'date' : undefined,
+    }, ...children)
+    this.stop(key, undefined, [button])
+    return button
+  }
 
-    const menuBtn = el('button', 'event-calendar-control event-calendar-menu-btn')
-    menuBtn.type = 'button'
-    menuBtn.dataset.calendarMenuTrigger = event.id
-    menuBtn.setAttribute('aria-label', labels.moveMenu(event.title))
-    menuBtn.setAttribute('aria-haspopup', 'menu')
-    const menuOpen = this.openMenuEventId === event.id
-    menuBtn.setAttribute('aria-expanded', String(menuOpen))
-    menuBtn.textContent = '⋯'
-    if (event.locked) {
-      menuBtn.disabled = true
-    } else {
-      menuBtn.addEventListener('click', ev => {
-        ev.stopPropagation()
-        this.grab = undefined
-        this.openMenuEventId = menuOpen ? undefined : event.id
-        this.restoreFocusSelector = menuOpen
-          ? `[data-calendar-menu-trigger="${CSS.escape(event.id)}"]`
-          : '.event-calendar-menu [role="menuitem"]'
-        this.render(this.readOptions())
-      })
-    }
+  /** The dragged event at its new time, as one normalized event. */
+  private preview(): NormalizedScheduleEvent | undefined {
+    const target = this.drag?.target
+    const event = target && this.event(this.drag!.id)
+    if (!event || (event.start === target.start && event.end === target.end)) return undefined
+    return normalizeScheduleEvents([{ ...event, ...target }], { timeZone: this.options.timeZone })[0]
+  }
 
-    controls.append(handleBtn, menuBtn)
+  private times(segment: Pick<DayTimeSegment, 'startLabel' | 'endLabel' | 'startMinute' | 'endMinute'>): string {
+    return segment.startMinute === segment.endMinute ? segment.startLabel : `${segment.startLabel}–${segment.endLabel}`
+  }
 
-    if (menuOpen && !event.locked) {
-      const step = Math.max(5, options.stepMinutes ?? 30)
-      const menu = el('div', 'event-calendar-menu')
-      menu.setAttribute('role', 'menu')
-      menu.setAttribute('aria-label', labels.moveMenu(event.title))
-
-      const items: { key: string; label: string; run: () => void }[] = []
-      if (!isAllDay) {
-        items.push(
-          { key: 'earlier', label: labels.moveEarlier, run: () => this.requestShift(event.id, 0, -step) },
-          { key: 'later', label: labels.moveLater, run: () => this.requestShift(event.id, 0, step) },
-        )
+  private monthView(locale: string): ViewNode {
+    const { labels, options, today, internalDate: anchor } = this
+    const { timeZone, showWeekNumbers } = options
+    const weeks = buildMonthGrid(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek, today })
+    const heading = (day: string, weekday: 'short' | 'long') => formatDayHeading(day, locale, { weekday, month: undefined, day: undefined })
+    const first = weeks[0]![0]!.date
+    const last = weeks.at(-1)![6]!.date
+    const byDay = new Map<string, NormalizedScheduleEvent[]>()
+    for (const item of this.normalized) {
+      if (item.lastDate < first || item.startDate > last) continue
+      for (const day of weeks.flat()) {
+        if (day.date < item.startDate || day.date > item.lastDate) continue
+        const list = byDay.get(day.date)
+        if (list) list.push(item)
+        else byDay.set(day.date, [item])
       }
-      items.push(
-        { key: 'prev-day', label: labels.movePreviousDay, run: () => this.requestShift(event.id, -1, 0) },
-        { key: 'next-day', label: labels.moveNextDay, run: () => this.requestShift(event.id, 1, 0) },
-        { key: 'extend', label: labels.extendDuration, run: () => this.requestShift(event.id, 0, 0, step) },
-        { key: 'shorten', label: labels.shortenDuration, run: () => this.requestShift(event.id, 0, 0, -step) },
-      )
-
-      for (const action of items) {
-        const btn = el('button', 'event-calendar-menu-item', action.label)
-        btn.type = 'button'
-        btn.setAttribute('role', 'menuitem')
-        btn.dataset.action = action.key
-        btn.addEventListener('click', ev => {
-          ev.stopPropagation()
-          this.openMenuEventId = undefined
-          this.restoreFocusSelector = `[data-calendar-menu-trigger="${CSS.escape(event.id)}"]`
-          action.run()
-          this.render(this.readOptions())
-        })
-        menu.append(btn)
-      }
-      controls.append(menu)
     }
+    const preview = this.preview()
+    this.linesPerRow = 7
 
-    return controls
+    return h('div', { key: 'month', class: 'event-calendar-month', role: 'grid', 'aria-label': this.title('month', anchor, locale), 'data-week-numbers': showWeekNumbers ? 'true' : undefined },
+      h('div', { class: 'event-calendar-weekdays', role: 'row' },
+        showWeekNumbers && h('div', { class: 'event-calendar-weekday', role: 'columnheader' }, labels.week),
+        weeks[0]!.map(({ date }) => h('div', { class: 'event-calendar-weekday', role: 'columnheader', 'aria-label': heading(date, 'long') }, heading(date, 'short')))),
+      weeks.map(week => {
+        const number = isoWeekNumber(week[0]!.date)
+        return h('div', { key: week[0]!.date, class: 'event-calendar-month-row', role: 'row' },
+          showWeekNumbers && h('div', { class: 'event-calendar-week-number', role: 'rowheader', 'aria-label': labels.weekNumber(number) }, String(number)),
+          week.map(day => {
+            const line = [`day:${day.date}`]
+            const items = [...byDay.get(day.date) ?? []].sort((a, b) => Number(b.allDay) - Number(a.allDay))
+            const number = this.dayButton(day.date, { class: 'event-calendar-day-number', 'aria-label': labels.openDay(formatDayHeading(day.date, locale, { weekday: 'long', month: 'long' })) + (day.isToday ? `, ${labels.today}` : '') },
+              String(day.dayNumber), day.isToday && h('span', { class: 'event-calendar-today-text' }, labels.today))
+            const visible = items.slice(0, monthEvents).map(item => {
+              line.push(stopKey(item.id, day.date))
+              if (item.allDay) return this.eventNode(item, day.date, { class: 'event-calendar-month-event' }, labels.allDay, [])
+              const [segment] = layoutNormalizedDay([item], day.date, { timeZone, locale })
+              const notes = [segment?.continuesBefore && labels.continuesBefore, segment?.continuesAfter && labels.continuesAfter].filter(note => typeof note === 'string')
+              return this.eventNode(item, day.date, { class: 'event-calendar-month-event' }, segment ? this.times(segment) : '', notes)
+            })
+            const hidden = items.length - visible.length
+            let more: ViewNode | undefined
+            if (hidden > 0) {
+              const key = `more:${day.date}`
+              line.push(key)
+              more = h('button', { key, class: 'event-calendar-more', type: 'button', 'data-open-day': day.date, 'data-schedule-stop': key, 'data-schedule-part': 'open' }, labels.moreEvents(hidden))
+              this.stop(key, undefined, [more])
+            }
+            this.lines.push(line)
+            const over = preview && preview.startDate <= day.date && preview.lastDate >= day.date
+            return h('div', {
+              key: day.date, class: 'event-calendar-day-cell', role: 'gridcell', 'data-drop-day': day.date,
+              'data-outside': day.inCurrentMonth ? undefined : 'true', 'data-today': day.isToday ? 'true' : undefined, 'data-drop-over': over ? 'true' : undefined,
+            }, number, visible.length > 0 && h('div', { class: 'event-calendar-day-events', role: 'list' }, visible), more)
+          }))
+      }))
   }
 
-  private render(options: EventCalendarOptions): void {
-    const view = this.activeView(options)
-    const anchor = this.activeDate(options)
-    const loc = dateLocale(options.locale)
-    const tz = options.timeZone
-    const labels = this.labels(options)
-    const todayStr = options.today ?? todayIsoDate(tz)
-    const events = options.events ?? []
+  private timeView(locale: string): ViewNode {
+    const { labels, options, today, normalized, internalDate: anchor } = this
+    const { timeZone } = options
+    const days = this.internalView === 'week' ? buildWeekDays(anchor, { locale, firstDayOfWeek: options.firstDayOfWeek }) : [parseCalendarDateSafe(anchor)?.toString() ?? today]
+    const visible = normalized.filter(item => item.lastDate >= days[0]! && item.startDate <= days.at(-1)!)
+    const timed = days.map(day => layoutNormalizedDay(
+      visible.filter(item => !item.allDay && item.startDate <= day && item.lastDate >= day), day, { timeZone, locale, minVisualMinutes: shortestEvent },
+    ))
+    const preview = this.preview()
+    const { startHour = 0, endHour = 24 } = options
+    const axis = this.axis = createTimeAxis(days, timed.flat(), { timeZone, locale, startHour, endHour })
+    const allDay = layoutNormalizedAllDay(visible, days)
+    const lines = days.map(day => [`day:${day}`])
 
-    this.root.dataset.view = view
-    if (options.readOnly) this.root.dataset.readOnly = 'true'
-    else delete this.root.dataset.readOnly
+    const head = h('div', { key: 'head', class: 'event-calendar-time-head' },
+      h('div', { class: 'event-calendar-gutter-head' }),
+      days.map(day => h('div', { key: day, class: 'event-calendar-col-head', 'data-today': day === today ? 'true' : undefined },
+        this.dayButton(day, { class: 'event-calendar-col-head-btn' }, formatDayHeading(day, locale), day === today && h('span', { class: 'event-calendar-today-text' }, ` ${labels.today}`)))))
 
-    const fragment = document.createDocumentFragment()
-
-    // Toolbar
-    const toolbar = el('div', 'event-calendar-toolbar')
-    const navGroup = el('div', 'event-calendar-nav')
-    const prevBtn = el('button', 'event-calendar-nav-btn', '‹')
-    prevBtn.type = 'button'
-    prevBtn.dataset.nav = 'prev'
-    prevBtn.setAttribute('aria-label', labels.previous)
-    prevBtn.addEventListener('click', () => this.stepPeriod(-1))
-
-    const todayBtn = el('button', 'event-calendar-nav-btn event-calendar-today-btn', labels.today)
-    todayBtn.type = 'button'
-    todayBtn.dataset.nav = 'today'
-    todayBtn.addEventListener('click', () => this.setDate(todayStr))
-
-    const nextBtn = el('button', 'event-calendar-nav-btn', '›')
-    nextBtn.type = 'button'
-    nextBtn.dataset.nav = 'next'
-    nextBtn.setAttribute('aria-label', labels.next)
-    nextBtn.addEventListener('click', () => this.stepPeriod(1))
-
-    navGroup.append(prevBtn, todayBtn, nextBtn)
-
-    const title = el('h2', 'event-calendar-title', this.formatTitle(options, view, anchor))
-    title.setAttribute('aria-live', 'polite')
-
-    const viewSwitch = el('div', 'event-calendar-views')
-    viewSwitch.setAttribute('role', 'group')
-    viewSwitch.setAttribute('aria-label', labels.viewGroup)
-    const viewEntries: [EventCalendarView, string][] = [
-      ['month', labels.month],
-      ['week', labels.week],
-      ['day', labels.day],
-    ]
-    for (const [mode, text] of viewEntries) {
-      const btn = el('button', 'event-calendar-view-btn', text)
-      btn.type = 'button'
-      btn.dataset.viewMode = mode
-      btn.setAttribute('aria-pressed', String(view === mode))
-      btn.addEventListener('click', () => this.setView(mode))
-      viewSwitch.append(btn)
-    }
-
-    toolbar.append(navGroup, title, viewSwitch)
-    fragment.append(toolbar)
-
-    if (view === 'month') {
-      fragment.append(this.renderMonth(options, events, anchor, loc, tz, todayStr, labels))
-    } else {
-      const days = view === 'week'
-        ? buildWeekDays(anchor, { locale: loc, firstDayOfWeek: options.firstDayOfWeek })
-        : [anchor]
-      fragment.append(this.renderTimeGrid(options, events, days, loc, tz, todayStr, labels))
-    }
-
-    this.root.replaceChildren(fragment)
-
-    if (this.restoreFocusSelector) {
-      const selector = this.restoreFocusSelector
-      this.restoreFocusSelector = undefined
-      this.root.querySelector<HTMLElement>(selector)?.focus()
-    }
-  }
-
-  private renderMonth(
-    options: EventCalendarOptions,
-    events: readonly ScheduleEvent[],
-    anchor: string,
-    loc: string,
-    tz: string | undefined,
-    todayStr: string,
-    labels: EventCalendarLabels,
-  ): HTMLElement {
-    const gridWrap = el('div', 'event-calendar-month')
-    gridWrap.setAttribute('role', 'grid')
-    gridWrap.setAttribute('aria-label', this.formatTitle(options, 'month', anchor))
-
-    const weeks = buildMonthGrid(anchor, {
-      locale: loc,
-      firstDayOfWeek: options.firstDayOfWeek,
-      today: todayStr,
+    const bars = allDay.spans.map(span => {
+      lines[span.startColumn]!.push(stopKey(span.id, span.startDay))
+      const notes = [span.continuesBefore && labels.continuesBefore, span.continuesAfter && labels.continuesAfter].filter(note => typeof note === 'string')
+      const until = span.span > 1 ? ` – ${formatDayHeading(span.endDay, locale, { weekday: 'long', month: 'long' })}` : ''
+      return this.eventNode({ event: span.event, allDay: true }, span.startDay, {
+        class: 'event-calendar-allday-event',
+        style: `grid-column: ${span.startColumn + 1} / span ${span.span}; grid-row: ${span.track + 1};`,
+        'data-continues-before': span.continuesBefore ? 'true' : undefined,
+        'data-continues-after': span.continuesAfter ? 'true' : undefined,
+      }, `${labels.allDay}${until}`, notes)
     })
+    const [previewBar] = preview?.allDay ? layoutNormalizedAllDay([preview], days).spans : []
 
-    // Weekday header row
-    const headerRow = el('div', 'event-calendar-weekdays')
-    headerRow.setAttribute('role', 'row')
-    const firstWeek = weeks[0] ?? []
-    for (const cell of firstWeek) {
-      const th = el('div', 'event-calendar-weekday', formatDayHeading(cell.date, loc, { weekday: 'short', month: undefined, day: undefined }))
-      th.setAttribute('role', 'columnheader')
-      headerRow.append(th)
-    }
-    gridWrap.append(headerRow)
-
-    const normalized = normalizeScheduleEvents(events, { timeZone: tz })
-
-    for (const week of weeks) {
-      const weekDays = week.map(d => d.date)
-      const allDayLayout = layoutAllDayEvents(events, weekDays, { timeZone: tz })
-      const row = el('div', 'event-calendar-month-row')
-      row.setAttribute('role', 'row')
-
-      for (const day of week) {
-        const cell = el('div', 'event-calendar-day-cell')
-        cell.setAttribute('role', 'gridcell')
-        cell.dataset.dropDay = day.date
-        if (!day.inCurrentMonth) cell.dataset.outside = 'true'
-        if (day.isToday) cell.dataset.today = 'true'
-
-        const dayBtn = el('button', 'event-calendar-day-number', String(day.dayNumber))
-        dayBtn.type = 'button'
-        dayBtn.setAttribute('aria-label', labels.openDay(formatDayHeading(day.date, loc)))
-        if (day.isToday) dayBtn.setAttribute('aria-current', 'date')
-        dayBtn.addEventListener('click', () => {
-          this.setDate(day.date)
-          this.setView('day')
-        })
-        cell.append(dayBtn)
-
-        const list = el('div', 'event-calendar-day-events')
-        const dayAllDay = allDayLayout.spans.filter(s => s.startDay <= day.date && s.endDay >= day.date)
-        const dayTimed = normalized.filter(e => !e.allDay && e.startDate <= day.date && e.endDate >= day.date)
-        const combined: { event: ScheduleEvent; allDay: boolean }[] = [
-          ...dayAllDay.map(s => ({ event: s.event, allDay: true })),
-          ...dayTimed.map(e => ({ event: e.event, allDay: false })),
-        ]
-
-        const maxVisible = 3
-        const visible = combined.slice(0, maxVisible)
-        for (const item of visible) {
-          const pill = el('div', 'event-calendar-event event-calendar-month-event')
-          pill.dataset.eventId = item.event.id
-          pill.dataset.color = item.event.color ?? 'primary'
-          if (item.allDay) pill.dataset.allDay = 'true'
-          if (this.grab?.eventId === item.event.id) pill.dataset.lifted = 'true'
-
-          const selectBtn = el('button', 'event-calendar-event-btn', item.event.title)
-          selectBtn.type = 'button'
-          selectBtn.addEventListener('click', () => options.onSelectEvent?.(item.event))
-          pill.append(selectBtn)
-
-          if (!options.readOnly) {
-            pill.append(this.buildEventActions(options, item.event, item.allDay))
-          }
-          list.append(pill)
-        }
-
-        if (combined.length > maxVisible) {
-          const moreBtn = el('button', 'event-calendar-more', labels.moreEvents(combined.length - maxVisible))
-          moreBtn.type = 'button'
-          moreBtn.addEventListener('click', () => {
-            this.setDate(day.date)
-            this.setView('day')
-          })
-          list.append(moreBtn)
-        }
-
-        cell.append(list)
-        row.append(cell)
+    const columns = days.map((day, at) => {
+      const place = (segment: DayTimeSegment) => {
+        const start = axis.position(day, segment.startMinute)
+        return { start, size: Math.max(0, axis.position(day, segment.visualEndMinute, true) - start) }
       }
-
-      gridWrap.append(row)
-    }
-
-    return gridWrap
-  }
-
-  private renderTimeGrid(
-    options: EventCalendarOptions,
-    events: readonly ScheduleEvent[],
-    days: readonly string[],
-    loc: string,
-    tz: string | undefined,
-    todayStr: string,
-    labels: EventCalendarLabels,
-  ): HTMLElement {
-    const wrap = el('div', 'event-calendar-timegrid')
-    wrap.style.setProperty('--cal-days', String(days.length))
-
-    // Day headers
-    const head = el('div', 'event-calendar-time-head')
-    head.append(el('div', 'event-calendar-gutter-head'))
-    for (const day of days) {
-      const colHead = el('div', 'event-calendar-col-head')
-      if (day === todayStr) colHead.dataset.today = 'true'
-      const btn = el('button', 'event-calendar-col-head-btn', formatDayHeading(day, loc))
-      btn.type = 'button'
-      if (day === todayStr) btn.setAttribute('aria-current', 'date')
-      btn.addEventListener('click', () => {
-        this.setDate(day)
-        this.setView('day')
+      const style = ({ start, size }: { start: number; size: number }, inline = '') =>
+        `inset-block-start: ${percent(start / axis.rows.length)}; block-size: max(1.75rem, ${percent(size / axis.rows.length)});${inline}`
+      const cards = timed[at]!.map(segment => {
+        lines[at]!.push(stopKey(segment.id, day))
+        const notes = [segment.continuesBefore && labels.continuesBefore, segment.continuesAfter && labels.continuesAfter].filter(note => typeof note === 'string')
+        return this.eventNode({ event: segment.event, allDay: false }, day, {
+          class: 'event-calendar-timed-event',
+          style: style(place(segment), ` inset-inline-start: ${percent(segment.lane / segment.laneCount)}; inline-size: ${percent(segment.laneSpan / segment.laneCount)};`),
+          'data-lane': String(segment.lane),
+          'data-lanes': String(segment.laneCount),
+          'data-continues-before': segment.continuesBefore ? 'true' : undefined,
+          'data-continues-after': segment.continuesAfter ? 'true' : undefined,
+        }, this.times(segment), notes)
       })
-      colHead.append(btn)
-      head.append(colHead)
-    }
-    wrap.append(head)
+      const [shadow] = preview && !preview.allDay ? layoutNormalizedDay([preview], day, { timeZone, locale }) : []
+      return h('div', { key: day, class: 'event-calendar-day-column', 'data-drop-day': day, 'data-today': day === today ? 'true' : undefined, 'data-drop-over': shadow ? 'true' : undefined },
+        h('div', { class: 'event-calendar-slots', 'aria-hidden': 'true' },
+          axis.rows.map((row, index) => h('div', { key: row.key, class: 'event-calendar-slot', 'data-skipped': axis.has(day, index) ? undefined : 'true' }))),
+        h('div', { class: 'event-calendar-events-layer', role: cards.length > 0 ? 'list' : undefined, 'aria-label': cards.length > 0 ? formatDayHeading(day, locale, { weekday: 'long', month: 'long' }) : undefined }, cards),
+        shadow && h('div', { key: 'preview', class: 'event-calendar-preview', 'aria-hidden': 'true', style: style(place(shadow)) }, this.times(shadow)))
+    })
+    this.lines = lines
 
-    // All-day band
-    const allDayLayout = layoutAllDayEvents(events, days, { timeZone: tz })
-    const allDayRow = el('div', 'event-calendar-allday-row')
-    const allDayGutter = el('div', 'event-calendar-allday-label', labels.allDay)
-    const allDayTracks = el('div', 'event-calendar-allday-tracks')
-    allDayTracks.style.setProperty('--cal-days', String(days.length))
-    allDayTracks.style.setProperty('--cal-tracks', String(Math.max(1, allDayLayout.trackCount)))
-
-    for (const span of allDayLayout.spans) {
-      const bar = el('div', 'event-calendar-event event-calendar-allday-event')
-      bar.dataset.eventId = span.id
-      bar.dataset.allDay = 'true'
-      bar.dataset.color = span.event.color ?? 'secondary'
-      if (span.continuesBefore) bar.dataset.continuesBefore = 'true'
-      if (span.continuesAfter) bar.dataset.continuesAfter = 'true'
-      if (this.grab?.eventId === span.id) bar.dataset.lifted = 'true'
-      bar.style.gridColumn = `${span.startColumn + 1} / span ${span.span}`
-      bar.style.gridRow = String(span.track + 1)
-
-      const selectBtn = el('button', 'event-calendar-event-btn', span.event.title)
-      selectBtn.type = 'button'
-      selectBtn.addEventListener('click', () => options.onSelectEvent?.(span.event))
-      bar.append(selectBtn)
-      if (!options.readOnly) {
-        bar.append(this.buildEventActions(options, span.event, true))
-      }
-      allDayTracks.append(bar)
-    }
-    allDayRow.append(allDayGutter, allDayTracks)
-    wrap.append(allDayRow)
-
-    // Timed body
-    const startHour = options.startHour ?? 0
-    const endHour = options.endHour ?? 24
-    const referenceDay = days[0]!
-    const hourSlots = getDayHourSlots(referenceDay, { timeZone: tz, locale: loc, startHour, endHour })
-
-    const body = el('div', 'event-calendar-time-body')
-    const gutter = el('div', 'event-calendar-time-gutter')
-    for (const slot of hourSlots) {
-      const rowLabel = el('div', 'event-calendar-hour-label', slot.isRepeated ? `${slot.label} (2)` : slot.label)
-      if (slot.isRepeated) rowLabel.dataset.repeated = 'true'
-      gutter.append(rowLabel)
-    }
-    body.append(gutter)
-
-    const columnsWrap = el('div', 'event-calendar-day-columns')
-    columnsWrap.style.setProperty('--cal-days', String(days.length))
-
-    for (const day of days) {
-      const col = el('div', 'event-calendar-day-column')
-      col.dataset.dropDay = day
-      if (day === todayStr) col.dataset.today = 'true'
-
-      const daySlots = getDayHourSlots(day, { timeZone: tz, locale: loc, startHour, endHour })
-      const slotsLayer = el('div', 'event-calendar-slots')
-      for (const slot of daySlots) {
-        const slotEl = el('div', 'event-calendar-slot')
-        slotEl.dataset.dropDay = day
-        slotEl.dataset.dropMinute = String(slot.offsetMinutes)
-        slotsLayer.append(slotEl)
-      }
-      col.append(slotsLayer)
-
-      const segments = layoutDayEvents(events, day, {
-        timeZone: tz,
-        locale: loc,
-        startHour,
-        endHour,
-      })
-
-      const eventsLayer = el('div', 'event-calendar-events-layer')
-      for (const seg of segments) {
-        const card = el('article', 'event-calendar-event event-calendar-timed-event')
-        card.dataset.eventId = seg.id
-        card.dataset.color = seg.event.color ?? 'primary'
-        card.dataset.lane = String(seg.lane)
-        card.dataset.lanes = String(seg.laneCount)
-        if (seg.continuesBefore) card.dataset.continuesBefore = 'true'
-        if (seg.continuesAfter) card.dataset.continuesAfter = 'true'
-        if (this.grab?.eventId === seg.id) card.dataset.lifted = 'true'
-
-        const widthPct = (seg.laneSpan / seg.laneCount) * 100
-        const startPct = (seg.lane / seg.laneCount) * 100
-        card.style.insetBlockStart = `${seg.startPercent}%`
-        card.style.blockSize = `max(24px, ${Math.max(1, seg.endPercent - seg.startPercent)}%)`
-        card.style.insetInlineStart = `${startPct}%`
-        card.style.inlineSize = `${widthPct}%`
-
-        const selectBtn = el('button', 'event-calendar-event-btn')
-        selectBtn.type = 'button'
-        const timeRange = `${seg.startLabel}–${seg.endLabel}`
-        const titleSpan = el('span', 'event-calendar-event-title', seg.event.title)
-        const timeSpan = el('span', 'event-calendar-event-time', timeRange)
-        selectBtn.append(titleSpan, timeSpan)
-
-        const notes: string[] = []
-        if (seg.continuesBefore) notes.push(labels.continuesBefore)
-        if (seg.continuesAfter) notes.push(labels.continuesAfter)
-        if (notes.length > 0) {
-          selectBtn.append(el('span', 'event-calendar-event-note', notes.join(' · ')))
-        }
-        selectBtn.addEventListener('click', () => options.onSelectEvent?.(seg.event))
-        card.append(selectBtn)
-
-        if (!options.readOnly) {
-          card.append(this.buildEventActions(options, seg.event, false))
-        }
-        eventsLayer.append(card)
-      }
-      col.append(eventsLayer)
-      columnsWrap.append(col)
-    }
-
-    body.append(columnsWrap)
-    wrap.append(body)
-    return wrap
+    return h('div', { key: 'time', class: 'event-calendar-timegrid', style: `--cal-days: ${days.length};` },
+      head,
+      h('div', { key: 'all-day', class: 'event-calendar-allday-row' },
+        h('div', { class: 'event-calendar-allday-label' }, labels.allDay),
+        h('div', { class: 'event-calendar-allday-tracks', role: bars.length > 0 ? 'list' : undefined, 'aria-label': bars.length > 0 ? labels.allDay : undefined },
+          bars,
+          previewBar && h('div', { key: 'preview', class: 'event-calendar-preview', 'aria-hidden': 'true', style: `grid-column: ${previewBar.startColumn + 1} / span ${previewBar.span}; grid-row: ${allDay.trackCount + 1};` }, preview!.event.title))),
+      visible.length === 0 && h('p', { key: 'empty', class: 'event-calendar-empty' }, labels.noEvents),
+      h('div', { key: 'body', class: 'event-calendar-time-body' },
+        h('div', { class: 'event-calendar-time-gutter' }, axis.rows.map(row =>
+          h('div', { key: row.key, class: 'event-calendar-hour-label', 'data-repeated': row.repeated ? 'true' : undefined }, row.repeated ? labels.repeatedHour(row.label) : row.label))),
+        h('div', { class: 'event-calendar-day-columns' }, columns)))
   }
 }
+
+const percent = (part: number) => `${Number((part * 100).toFixed(4))}%`
