@@ -21,7 +21,7 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-describe('user text size preference (item 678)', () => {
+describe('user text size preference', () => {
   it('defines monotonically increasing text size scales and layout-holding rules at lg/xl', () => {
     expect(textSizeScales.sm).toBeLessThan(textSizeScales.md)
     expect(textSizeScales.md).toBe(1)
@@ -104,5 +104,43 @@ describe('user text size preference (item 678)', () => {
     window.localStorage.setItem('umstack.text-size', 'xl')
     new Function(script)()
     expect(document.documentElement.getAttribute('data-text-size')).toBe('xl')
+  })
+
+  it('restores every saved size before the first paint, also one saved as JSON', () => {
+    const root = document.documentElement
+    const run = (saved: string | null, options?: Parameters<typeof renderTextSizeInitScript>[0]) => {
+      root.removeAttribute('data-text-size')
+      if (saved === null) window.localStorage.clear()
+      else window.localStorage.setItem('umstack.text-size', saved)
+      new Function(renderTextSizeInitScript(options))()
+      return root.getAttribute('data-text-size')
+    }
+    for (const size of textSizes) {
+      expect(run(size)).toBe(size)
+      expect(run(JSON.stringify(size))).toBe(size)
+      // The page must look the same after the application starts.
+      const painted = root.getAttribute('data-text-size')
+      createTextSizePreference()
+      expect(root.getAttribute('data-text-size')).toBe(painted)
+    }
+    expect(run('huge')).toBeNull()
+    expect(run(null)).toBeNull()
+    expect(run(null, { defaultSize: 'lg' })).toBe('lg')
+    expect(run('md', { defaultSize: 'lg' })).toBe('md')
+  })
+
+  it('remembers normal size over a larger default and leaves a size from the server alone', () => {
+    const root = document.documentElement
+    const larger = createTextSizePreference({ defaultSize: 'lg' })
+    expect(root.getAttribute('data-text-size')).toBe('lg')
+    larger.set('md')
+    expect(createTextSizePreference({ defaultSize: 'lg' }).get()).toBe('md')
+    expect(root.getAttribute('data-text-size')).toBe('md')
+    larger.reset()
+    expect(root.getAttribute('data-text-size')).toBe('lg')
+
+    root.setAttribute('data-text-size', 'xl')
+    createTextSizePreference()
+    expect(root.getAttribute('data-text-size')).toBe('xl')
   })
 })

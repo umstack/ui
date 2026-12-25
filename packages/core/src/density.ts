@@ -30,6 +30,8 @@ export function applyDensity(
   options: { explicitDefault?: boolean } = {},
 ): boolean {
   if (!target || !isDensity(density)) return false
+  // From here on the density is the caller's choice, not the default of a customer theme.
+  target.removeAttribute('data-um-theme-density')
   if (density === 'default' && !options.explicitDefault) {
     target.removeAttribute('data-density')
   } else {

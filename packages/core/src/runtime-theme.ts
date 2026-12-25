@@ -1,6 +1,7 @@
-import { parseColor } from './color.js'
+import { formatColor, parseColor } from './color.js'
 import { isDensity, type Density } from './density.js'
 import { isTextSize, type TextSize } from './text-size.js'
+import { themeScopeSelectors } from './theme-scope.js'
 
 export interface RuntimeThemeInput {
   /** Optional tenant/customer identifier (letters, digits, hyphens, underscores). */
@@ -96,11 +97,9 @@ function normalizeTokenName(raw: string): string {
   return raw.startsWith('--um-') ? raw.slice('--um-'.length) : raw
 }
 
-function validateFonts(input: string | readonly string[]): string[] | null {
-  const parts = typeof input === 'string'
-    ? (input.trim() ? input.split(',') : [])
-    : [...input]
-  if (parts.length > 8) return null
+function validateFonts(input: unknown): string[] | null {
+  const parts: unknown = typeof input === 'string' ? (input.trim() ? input.split(',') : []) : input
+  if (!Array.isArray(parts) || parts.length > 8) return null
   const cleaned: string[] = []
   for (const part of parts) {
     if (typeof part !== 'string') return null
@@ -123,14 +122,15 @@ function validateTokenValue(name: string, rawValue: unknown): string | null {
   const colors = getColorTokens()
   if (colors.has(name)) {
     const ref = /^var\(\s*--um-([\w-]+)\s*\)$/.exec(value)?.[1]
-    if (ref && colors.has(ref)) return `var(--um-${ref})`
+    if (ref && ref !== name && colors.has(ref)) return `var(--um-${ref})`
     const parsed = parseColor(value)
     if (!parsed) return null
     if (parsed.alpha < 1 && name !== 'divider' && name !== 'overlay') return null
-    return value
+    // Written again from its channels: `parseColor` also reads forms that are not valid CSS, such as `0f766e`.
+    return formatColor(parsed)
   }
 
-  const dimRange = dimensionRanges[name]
+  const dimRange = Object.hasOwn(dimensionRanges, name) ? dimensionRanges[name] : undefined
   if (dimRange) {
     const match = /^(\d+(?:\.\d{1,4})?)(px|rem)$/.exec(value)
     if (!match) return null
@@ -193,7 +193,24 @@ function validateSection(
     }
     out[name] = validated
   }
+  for (const name of Object.keys(out)) {
+    if (!referencesItself(name, out)) continue
+    errors.push({ path: `${sectionName}.${name}`, reason: `"${name}" refers back to itself.` })
+    delete out[name]
+  }
   return out
+}
+
+/** A circle of references would leave every token in it without a value. */
+function referencesItself(name: string, tokens: Readonly<Record<string, string>>): boolean {
+  let next = tokens[name]
+  for (let step = 0; next !== undefined && step < 200; step++) {
+    const target = /^var\(--um-([\w-]+)\)$/.exec(next)?.[1]
+    if (target === undefined) return false
+    if (target === name) return true
+    next = tokens[target]
+  }
+  return false
 }
 
 /**
@@ -253,15 +270,6 @@ export function validateRuntimeTheme(input: unknown): RuntimeThemeValidationResu
   }
 }
 
-function isValidated(input: RuntimeThemeInput | ValidatedRuntimeTheme): input is ValidatedRuntimeTheme {
-  return 'fontSans' in input && Array.isArray(input.fontSans)
-}
-
-function toValidated(input: RuntimeThemeInput | ValidatedRuntimeTheme): RuntimeThemeValidationResult {
-  if (isValidated(input)) return { valid: true, theme: input, errors: [] }
-  return validateRuntimeTheme(input)
-}
-
 function renderBlock(selector: string, map: Readonly<Record<string, string>>): string {
   const entries = Object.entries(map)
   if (!entries.length) return ''
@@ -269,7 +277,7 @@ function renderBlock(selector: string, map: Readonly<Record<string, string>>): s
 }
 
 export interface RenderRuntimeThemeStyleOptions {
-  /** Scope CSS rules to `[data-tenant="<id>"]` instead of `:root`. */
+  /** Scope CSS rules to `[data-tenant="<id>"]` instead of `:root`. A theme without a valid `id` cannot be scoped. */
   scoped?: boolean
 }
 
@@ -281,25 +289,21 @@ export function renderRuntimeThemeStyle(
   input: RuntimeThemeInput | ValidatedRuntimeTheme,
   options: RenderRuntimeThemeStyleOptions = {},
 ): string {
-  const { theme } = toValidated(input)
-  const prefix = options.scoped && theme.id ? `[data-tenant="${theme.id}"]` : ''
-  const sharedSelector = prefix
-    ? prefix
-    : ':root,\n[data-theme],\n.light,\n.dark'
-  const lightSelector = prefix
-    ? `${prefix}:not([data-theme="dark"], .dark),\n${prefix}[data-theme="light"],\n${prefix}.light`
-    : ':root:not([data-theme="dark"], .dark),\n[data-theme="light"],\n.light'
-  const darkSelector = prefix
-    ? `${prefix}[data-theme="dark"],\n${prefix}.dark`
-    : '[data-theme="dark"],\n.dark'
+  const { theme } = validateRuntimeTheme(input)
+  const scope = options.scoped && theme.id ? `[data-tenant="${theme.id}"]` : undefined
+  const selectors = scope ? themeScopeSelectors(scope, '[data-tenant]') : {
+    shared: ':root,\n[data-theme],\n.light,\n.dark',
+    light: ':root:not([data-theme="dark"], .dark),\n[data-theme="light"],\n.light',
+    dark: '[data-theme="dark"],\n.dark',
+  }
 
   const blocks = [
-    renderBlock(sharedSelector, theme.shared),
-    renderBlock(lightSelector, theme.light),
-    renderBlock(darkSelector, theme.dark),
+    renderBlock(selectors.shared, theme.shared),
+    renderBlock(selectors.light, theme.light),
+    renderBlock(selectors.dark, theme.dark),
   ]
   if (theme.fontSans.length > 0) {
-    const target = prefix || ':where(html)'
+    const target = scope ?? ':where(html)'
     blocks.push(`${target} { font-family: var(--um-font-sans); }`)
   }
   return blocks.filter(Boolean).join('\n\n')
@@ -313,8 +317,9 @@ export interface RuntimeThemeScriptOptions {
 }
 
 /**
- * Tiny synchronous inline script for `<head>` that applies pre-validated `--um-*` tokens
- * before first paint (reads SSR JSON payload or `localStorage` cache) with zero flash.
+ * Small inline script for `<head>` that applies the theme before the first paint, from the JSON that the
+ * server rendered or from `localStorage`. A text size or density that is already on `<html>` stays: it is the
+ * user's choice, and the customer's value is only a default. `applyRuntimeTheme` takes over from this script.
  */
 export function renderRuntimeThemeInitScript(options: RuntimeThemeScriptOptions = {}): string {
   const storageKey = options.storageKey ?? 'umstack.runtime-theme'
@@ -322,12 +327,19 @@ export function renderRuntimeThemeInitScript(options: RuntimeThemeScriptOptions 
   if (!/^[\w.-]{1,120}$/.test(storageKey) || !/^[\w.-]{1,120}$/.test(payloadId)) {
     throw new Error('Invalid storageKey or payloadElementId.')
   }
-  return `(function(){try{var el=document.getElementById(${JSON.stringify(payloadId)});var raw=el?el.textContent:localStorage.getItem(${JSON.stringify(storageKey)});if(!raw)return;var t=JSON.parse(raw);var r=document.documentElement;var dark=r.getAttribute("data-theme")==="dark"||r.classList.contains("dark");var apply=function(m){if(!m||typeof m!=="object")return;for(var k in m){if(/^--um-[a-z0-9-]+$/.test(k)&&typeof m[k]==="string"&&!/[;{}<>]/.test(m[k])){r.style.setProperty(k,m[k])}}};apply(t.shared);apply(dark?t.dark:t.light);if(t.density==="compact"||t.density==="comfortable")r.setAttribute("data-density",t.density);if(t.textSize==="sm"||t.textSize==="lg"||t.textSize==="xl")r.setAttribute("data-text-size",t.textSize)}catch(e){}})();`
+  // Values are hex colors, sizes, font names or var(--um-…), so nothing here needs a URL or another function.
+  return `(function(){try{var e=document.getElementById(${JSON.stringify(payloadId)}),s=e?e.textContent:localStorage.getItem(${JSON.stringify(storageKey)});if(!s)return;`
+    + `var t=JSON.parse(s),r=document.documentElement,p=[],d=r.getAttribute("data-theme")==="dark"||r.classList.contains("dark");`
+    + `[t.shared,d?t.dark:t.light].forEach(function(m){for(var k in m){var v=m[k];if(/^--um-[a-z0-9-]+$/.test(k)&&typeof v==="string"&&!/[;:{}<>/\\\\]|\\((?!--um-)/.test(v)){r.style.setProperty(k,v);p.push(k)}}});`
+    + `var i=typeof t.id==="string"&&/^[a-zA-Z0-9][\\w-]{0,63}$/.test(t.id);if(i)r.setAttribute("data-tenant",t.id);`
+    + `[["density",t.density,/^(compact|comfortable)$/],["text-size",t.textSize,/^(sm|lg|xl)$/]].forEach(function(a){if(a[2].test(a[1])&&!r.hasAttribute("data-"+a[0])){r.setAttribute("data-"+a[0],a[1]);r.setAttribute("data-um-theme-"+a[0],"")}});`
+    + `r.__umRuntimeTheme={properties:p,setTenant:i}`
+    + `}catch(e){}})();`
 }
 
 /** Serialize a validated theme into the safe JSON payload consumed by `renderRuntimeThemeInitScript`. */
 export function serializeRuntimeThemePayload(input: RuntimeThemeInput | ValidatedRuntimeTheme): string {
-  const { theme } = toValidated(input)
+  const { theme } = validateRuntimeTheme(input)
   const prefixKeys = (map: Readonly<Record<string, string>>) =>
     Object.fromEntries(Object.entries(map).map(([k, v]) => [`--um-${k}`, v]))
   // Escape `<` so embedding inside `<script type="application/json">` can never break out.
@@ -342,15 +354,40 @@ export function serializeRuntimeThemePayload(input: RuntimeThemeInput | Validate
 }
 
 interface AppliedState {
-  properties: string[]
-  setDensity: boolean
-  setTextSize: boolean
+  properties: readonly string[]
   setTenant: boolean
 }
+
+/** The init script runs before this module and leaves here what it set. */
+type ThemedElement = HTMLElement & { __umRuntimeTheme?: AppliedState }
 
 let appliedStates: WeakMap<HTMLElement, AppliedState> | undefined
 function getAppliedStates(): WeakMap<HTMLElement, AppliedState> {
   return (appliedStates ??= new WeakMap())
+}
+
+function takeAppliedState(target: ThemedElement): AppliedState | undefined {
+  const state = getAppliedStates().get(target) ?? target.__umRuntimeTheme
+  delete target.__umRuntimeTheme
+  return state
+}
+
+/**
+ * The customer's density and text size are defaults. The marker says that the value on the element is
+ * the theme's own; `applyDensity` and `applyTextSize` remove it when the user chooses one.
+ */
+function applyThemeDefault(target: HTMLElement, name: 'density' | 'text-size', value: string | undefined): void {
+  const attribute = `data-${name}`
+  const marker = `data-um-theme-${name}`
+  const owned = target.hasAttribute(marker)
+  if (target.hasAttribute(attribute) && !owned) return
+  if (value !== undefined && value !== 'default' && value !== 'md') {
+    target.setAttribute(attribute, value)
+    target.setAttribute(marker, '')
+  } else if (owned) {
+    target.removeAttribute(attribute)
+    target.removeAttribute(marker)
+  }
 }
 
 export interface ApplyRuntimeThemeOptions {
@@ -373,14 +410,15 @@ function detectScheme(target: HTMLElement): 'light' | 'dark' {
 }
 
 /**
- * Apply a validated customer theme at runtime to `target` (default `document.documentElement`)
- * using `style.setProperty`, removing any stale tokens left by a previous customer theme.
+ * Apply a customer theme at runtime to `target` (default `document.documentElement`) with
+ * `style.setProperty`, after removing everything the previous customer theme left there.
+ * The input is always validated. The customer's density and text size do not replace the user's own choice.
  */
 export function applyRuntimeTheme(
   input: RuntimeThemeInput | ValidatedRuntimeTheme,
   options: ApplyRuntimeThemeOptions = {},
 ): AppliedRuntimeThemeHandle {
-  const { theme, errors } = toValidated(input)
+  const { theme, errors } = validateRuntimeTheme(input)
   const target = options.target ?? (typeof document !== 'undefined' ? document.documentElement : null)
   if (!target) {
     return { theme, errors, appliedProperties: [], dispose: () => {} }
@@ -392,50 +430,29 @@ export function applyRuntimeTheme(
   for (const [k, v] of Object.entries(scheme === 'dark' ? theme.dark : theme.light)) next.set(`--um-${k}`, v)
 
   const states = getAppliedStates()
-  const prev = states.get(target)
-  if (prev) {
-    for (const prop of prev.properties) {
-      if (!next.has(prop)) target.style.removeProperty(prop)
-    }
-    if (prev.setDensity && !theme.density) target.removeAttribute('data-density')
-    if (prev.setTextSize && !theme.textSize) target.removeAttribute('data-text-size')
-    if (prev.setTenant && !theme.id) target.removeAttribute('data-tenant')
+  const previous = takeAppliedState(target)
+  for (const property of previous?.properties ?? []) {
+    if (!next.has(property)) target.style.removeProperty(property)
   }
-
-  const appliedProperties: string[] = []
-  for (const [prop, val] of next) {
-    target.style.setProperty(prop, val)
-    appliedProperties.push(prop)
-  }
-  if (theme.density) {
-    if (theme.density === 'default') target.removeAttribute('data-density')
-    else target.setAttribute('data-density', theme.density)
-  }
-  if (theme.textSize) {
-    if (theme.textSize === 'md') target.removeAttribute('data-text-size')
-    else target.setAttribute('data-text-size', theme.textSize)
-  }
+  for (const [property, value] of next) target.style.setProperty(property, value)
   if (theme.id) target.setAttribute('data-tenant', theme.id)
+  else if (previous?.setTenant) target.removeAttribute('data-tenant')
+  applyThemeDefault(target, 'density', theme.density)
+  applyThemeDefault(target, 'text-size', theme.textSize)
 
-  const state: AppliedState = {
-    properties: appliedProperties,
-    setDensity: Boolean(theme.density),
-    setTextSize: Boolean(theme.textSize),
-    setTenant: Boolean(theme.id),
-  }
+  const state: AppliedState = { properties: [...next.keys()], setTenant: Boolean(theme.id) }
   states.set(target, state)
 
   return {
     theme,
     errors,
-    appliedProperties,
+    appliedProperties: state.properties,
     dispose() {
-      const current = states.get(target)
-      if (current !== state) return
-      for (const prop of state.properties) target.style.removeProperty(prop)
-      if (state.setDensity) target.removeAttribute('data-density')
-      if (state.setTextSize) target.removeAttribute('data-text-size')
+      if (states.get(target) !== state) return
+      for (const property of state.properties) target.style.removeProperty(property)
       if (state.setTenant) target.removeAttribute('data-tenant')
+      applyThemeDefault(target, 'density', undefined)
+      applyThemeDefault(target, 'text-size', undefined)
       states.delete(target)
     },
   }
@@ -449,36 +466,62 @@ export interface RuntimeThemeManager {
   subscribe: (listener: (theme: ValidatedRuntimeTheme | null) => void) => () => void
 }
 
-/** Manage live switching between customer themes on a target element. */
+/**
+ * Manage live switching between customer themes on a target element. Without a `scheme`, the colors
+ * follow the light or dark theme of the page while a customer theme is active.
+ */
 export function createRuntimeThemeManager(options: { target?: HTMLElement | null; scheme?: 'light' | 'dark' } = {}): RuntimeThemeManager {
   let current: ValidatedRuntimeTheme | null = null
-  let activeScheme = options.scheme
-  let activeHandle: AppliedRuntimeThemeHandle | undefined
+  let fixedScheme = options.scheme
+  let appliedScheme: 'light' | 'dark' | undefined
+  let handle: AppliedRuntimeThemeHandle | undefined
+  let observer: MutationObserver | undefined
   const listeners = new Set<(theme: ValidatedRuntimeTheme | null) => void>()
+  const getTarget = () => options.target ?? (typeof document === 'undefined' ? null : document.documentElement)
 
   const notify = () => {
     for (const listener of listeners) listener(current)
   }
 
+  const stopFollowing = () => {
+    observer?.disconnect()
+    observer = undefined
+  }
+
+  const apply = () => {
+    const target = getTarget()
+    if (!current || !target) return
+    appliedScheme = fixedScheme ?? detectScheme(target)
+    handle = applyRuntimeTheme(current, { target, scheme: appliedScheme })
+    if (fixedScheme) stopFollowing()
+    else if (!observer && typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(() => {
+        if (detectScheme(target) !== appliedScheme) apply()
+      })
+      for (let node: Element | null = target; node; node = node.parentElement) {
+        observer.observe(node, { attributes: true, attributeFilter: ['class', 'data-theme'] })
+      }
+    }
+  }
+
   return {
     getCurrent: () => current,
     setTheme(input, scheme) {
-      if (scheme) activeScheme = scheme
+      if (scheme) fixedScheme = scheme
       const result = validateRuntimeTheme(input)
       current = result.theme
-      activeHandle = applyRuntimeTheme(result.theme, { target: options.target, scheme: activeScheme })
+      apply()
       notify()
       return result
     },
     setScheme(scheme) {
-      activeScheme = scheme
-      if (current) {
-        activeHandle = applyRuntimeTheme(current, { target: options.target, scheme: activeScheme })
-      }
+      fixedScheme = scheme
+      apply()
     },
     clear() {
-      activeHandle?.dispose()
-      activeHandle = undefined
+      stopFollowing()
+      handle?.dispose()
+      handle = undefined
       current = null
       notify()
     },

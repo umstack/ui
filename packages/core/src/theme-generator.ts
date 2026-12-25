@@ -1,5 +1,6 @@
 import { formatColor, parseColor, type RgbaColor } from './color.js'
 import { colorContrastRatio } from './color-vision.js'
+import { themeScopeSelectors } from './theme-scope.js'
 
 export type BrandHarmony = 'analogous' | 'complementary' | 'triadic'
 
@@ -397,12 +398,9 @@ export function formatGeneratedThemeCss(
   options: { scopeSelector?: string } = {},
 ): string {
   const scope = options.scopeSelector?.trim()
-  const lightSelector = scope
-    ? `${scope}:not([data-theme="dark"], .dark),\n${scope}[data-theme="light"],\n${scope}.light`
-    : ':root:not([data-theme="dark"], .dark),\n[data-theme="light"],\n.light'
-  const darkSelector = scope
-    ? `${scope}[data-theme="dark"],\n${scope}.dark`
-    : '[data-theme="dark"],\n.dark'
+  const selectors = scope ? themeScopeSelectors(scope.includes(',') ? `:is(${scope})` : scope) : undefined
+  const lightSelector = selectors?.light ?? ':root:not([data-theme="dark"], .dark),\n[data-theme="light"],\n.light'
+  const darkSelector = selectors?.dark ?? '[data-theme="dark"],\n.dark'
   const formatDecls = (map: Readonly<Record<string, string>>) =>
     Object.entries(map).map(([name, value]) => `  --um-${name}: ${value};`).join('\n')
   return `${lightSelector} {\n${formatDecls(theme.light)}\n}\n\n${darkSelector} {\n${formatDecls(theme.dark)}\n}`
