@@ -1,7 +1,19 @@
 /** Growth above both of these fails: 5% keeps heavy components honest, 150 B keeps tiny ones from tripping on one prop. */
 export const ALLOWANCE = { ratio: 0.05, bytes: 150 }
 
+/** Hard minified+Brotli CSS ceilings (bytes) so individual stylesheets cannot quietly grow unbounded. */
+export const CSS_LIMITS = {
+  component: 2600,
+  bundle: 45_000,
+  exceptions: {},
+}
+
 export const limitFor = size => size + Math.max(ALLOWANCE.bytes, Math.round(size * ALLOWANCE.ratio))
+
+export function cssLimitFor(entryName) {
+  if (Object.hasOwn(CSS_LIMITS.exceptions, entryName)) return CSS_LIMITS.exceptions[entryName].limit
+  return entryName === 'css' ? CSS_LIMITS.bundle : CSS_LIMITS.component
+}
 
 const bytes = value => `${value.toLocaleString('en-US')} B`
 const label = (pkg, name) => name === '.' ? `${pkg} (package root, nothing used)` : `${pkg}/${name}`
@@ -62,4 +74,31 @@ export function heaviest(sizes, count) {
     .map(([name, { size }]) => ({ name: label(pkg, name), size })))
     .sort((a, b) => b.size - a.size).slice(0, count)
     .map(({ name, size }) => `${name} ${bytes(size)}`)
+}
+
+/** Check every `@umstack/core` stylesheet against its absolute Brotli byte limit. */
+export function checkCssLimits(sizes, limits = CSS_LIMITS) {
+  const core = sizes['@umstack/core'] ?? {}
+  const failures = []
+  const entries = []
+  for (const [name, row] of Object.entries(core)) {
+    if (!/^css(\/|$)/.test(name)) continue
+    const limit = Object.hasOwn(limits.exceptions ?? {}, name)
+      ? limits.exceptions[name].limit
+      : name === 'css' ? limits.bundle : limits.component
+    entries.push({ name, size: row.size, limit })
+    if (row.size > limit) {
+      failures.push(`@umstack/core/${name} exceeds CSS limit: ${bytes(row.size)} > ${bytes(limit)}`)
+    }
+  }
+  entries.sort((a, b) => b.size - a.size)
+  return { failures, entries }
+}
+
+/** The largest individual component stylesheets, leaving out the combined `@umstack/core/css` bundle. */
+export function heaviestCss(sizes, count, limits = CSS_LIMITS) {
+  return checkCssLimits(sizes, limits).entries
+    .filter(item => item.name !== 'css')
+    .slice(0, count)
+    .map(item => `@umstack/core/${item.name} ${bytes(item.size)} / ${bytes(item.limit)}`)
 }
