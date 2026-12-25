@@ -34,12 +34,14 @@ pnpm workspace monorepo (see [docs/framework-support.md](docs/framework-support.
 pnpm build                    # Build all packages + scripts/check-package-exports.mjs
 pnpm size                     # Check built component sizes; pnpm size:update rebuilds and records them
 pnpm typecheck                # Build @umstack/core first, then typecheck all packages
-pnpm test                     # Run test scripts across all 12 workspace packages
+pnpm test                     # Run test scripts across all 13 workspace packages
 pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
+pnpm tokens:native --check    # Verify docs/native/ (Swift, Kotlin) against the --um-* CSS
+pnpm css:scales --check       # Verify density.css and text-size.css against the component stylesheets
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)

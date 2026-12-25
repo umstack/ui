@@ -2,9 +2,9 @@
 
 This folder holds the umstack theme tokens generated from `packages/core/src/css/theme.css` and `packages/core/src/css/animations.css`:
 
-- [UmstackTokens.swift](UmstackTokens.swift): SwiftUI `Color`, `CGFloat` dimensions, durations in seconds, opacities, numbers, and `UmstackEasing` timing curves
-- [UmstackTokens.kt](UmstackTokens.kt): Jetpack Compose `UmstackLightColors` / `UmstackDarkColors` (`Color`), `Dp` dimensions, millisecond durations, `Float` opacities/numbers, and `CubicBezierEasing` curves
-- [not-exported.md](not-exported.md): CSS-only values (box-shadows and `@keyframes` animations) that do not map to single native constants
+- [UmstackTokens.swift](UmstackTokens.swift): SwiftUI `Color`, `CGFloat` dimensions in points, durations in seconds, opacities, numbers, and `UmstackEasing` timing curves
+- [UmstackTokens.kt](UmstackTokens.kt): Jetpack Compose `UmstackLightColors` / `UmstackDarkColors` (`Color`), `Dp` dimensions, `sp` font sizes and line heights, millisecond durations, `Float` opacities/numbers, and `CubicBezierEasing` curves
+- [not-exported.md](not-exported.md): shadows, `@keyframes` animations and web page settings, which have no single native constant
 
 ## SwiftUI usage
 
@@ -15,7 +15,7 @@ Copy `UmstackTokens.swift` into your iOS/macOS target:
 
 Text("Saved")
     .foregroundStyle(UmstackTokens.Colors.primaryForeground.resolved(for: colorScheme))
-    .padding(.horizontal, UmstackTokens.Dimensions.radiusMedium)
+    .padding(.horizontal, 12)
     .background(UmstackTokens.Colors.primary.resolved(for: colorScheme))
     .clipShape(RoundedRectangle(cornerRadius: UmstackTokens.Dimensions.radiusMedium))
 ```
@@ -35,6 +35,16 @@ Surface(
     Text("Saved")
 }
 ```
+
+## Names
+
+`--um-primary-500` becomes `primary500`. A name that is a keyword of the language stays the same in
+backticks, for example ``UmstackTokens.Colors.`default` ``. A value that is not a color and differs
+between the themes, such as the hover opacity, has one name for light and one for dark.
+
+`1rem` counts as 16 points, dp or sp. In Compose, `sp` follows the text size the user chose in
+Android. In SwiftUI a font size is a plain number in points, so use `Font.custom(_:size:relativeTo:)` or
+`@ScaledMetric` when the text must follow Dynamic Type.
 
 ## For developers
 
