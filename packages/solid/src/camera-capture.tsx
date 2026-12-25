@@ -1,0 +1,139 @@
+import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { CameraCaptureState, connectCameraCapture, syncCameraCapture } from '@umstack/core'
+import type { CameraCaptureOptions, CameraCaptureVariant, Radius } from '@umstack/core'
+import '@umstack/core/css/camera-capture'
+
+export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode } from '@umstack/core'
+
+type FieldOptions = Omit<CameraCaptureOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'>
+
+export interface CameraCaptureProps
+  extends FieldOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children' | 'role' | keyof FieldOptions> {
+  variant?: CameraCaptureVariant
+  radius?: Radius
+  name?: string
+  onValueChange?: (value: string) => void
+}
+
+const text = (value: unknown) => typeof value === 'string' ? value : undefined
+
+const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
+  value: props.value,
+  defaultValue: props.defaultValue,
+  facingMode: props.facingMode,
+  accept: props.accept,
+  mediaProvider: props.mediaProvider,
+  captureFrame: props.captureFrame,
+  labels: props.labels,
+  required: props.required,
+  disabled: props.disabled,
+  readOnly: props.readOnly,
+  label: props.label,
+  description: props.description,
+  errorMessage: props.errorMessage,
+  validationBehavior: props.validationBehavior,
+  ariaLabel: text(props['aria-label']),
+  ariaLabelledby: text(props['aria-labelledby']),
+  ariaDescribedby: text(props['aria-describedby']),
+})
+
+export function CameraCapture(props: CameraCaptureProps) {
+  const rest = omit(
+    props,
+    'value', 'defaultValue', 'facingMode', 'accept', 'mediaProvider', 'captureFrame', 'labels',
+    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
+    'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
+  )
+  const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-camera-capture`
+  const state = untrack(() => new CameraCaptureState(id, fieldOptions(props)))
+  const [version, setVersion] = createSignal(0)
+  let root: HTMLDivElement | undefined
+
+  const view = createMemo(() => {
+    version()
+    state.sync(fieldOptions(props))
+    return state.view
+  })
+
+  createEffect(view, current => { if (root) syncCameraCapture(root, current, state.stream) })
+  onSettled(() => connectCameraCapture(root!, state, {
+    onValueChange: value => props.onValueChange?.(value),
+    render: () => {
+      setVersion(v => v + 1)
+      flush()
+    },
+  }))
+
+  return (
+    <div
+      {...rest}
+      ref={node => {
+        root = node
+        untrack(() => { if (typeof props.ref === 'function') props.ref(node) })
+      }}
+      class={['camera-capture', props.class]}
+      role="group"
+      aria-label={view().groupLabel}
+      aria-labelledby={view().groupLabelledby}
+      data-variant={props.variant ?? 'flat'}
+      data-radius={props.radius}
+      data-phase={view().phase}
+      data-disabled={props.disabled ? 'true' : undefined}
+      data-readonly={props.readOnly ? 'true' : undefined}
+      data-required={props.required ? 'true' : undefined}
+      data-invalid={view().error ? 'true' : undefined}
+    >
+      <Show when={props.label}>
+        <label id={`${id}-label`} for={`${id}-file`} class="camera-capture-label">{props.label}</label>
+      </Show>
+      <div class="camera-capture-stage">
+        <video class="camera-capture-video" playsinline muted autoplay aria-label={view().labels.livePreviewLabel} hidden={!view().cameraActive} />
+        <img class="camera-capture-preview" src={view().hasPhoto ? view().value : undefined} alt={view().labels.previewAlt} hidden={view().cameraActive || !view().hasPhoto} />
+        <p class="camera-capture-empty" hidden={view().cameraActive || view().hasPhoto}>{view().labels.empty}</p>
+      </div>
+      <div class="camera-capture-actions">
+        <button type="button" class="camera-capture-button" data-action="open" hidden={view().cameraActive || view().hasPhoto} disabled={view().locked || view().cameraBusy}>
+          {view().labels.openCamera}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="snap" hidden={!view().cameraActive} disabled={view().locked}>
+          {view().labels.takePhoto}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="switch" hidden={!view().cameraActive} disabled={view().locked}>
+          {view().labels.switchCamera}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="close" hidden={!view().cameraActive && !view().cameraBusy} disabled={view().locked}>
+          {view().labels.closeCamera}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="retake" hidden={view().cameraActive || !view().hasPhoto} disabled={view().locked}>
+          {view().labels.retake}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="upload" disabled={view().locked}>
+          {view().labels.uploadPhoto}
+        </button>
+        <button type="button" class="camera-capture-button" data-action="remove" hidden={!view().hasPhoto} disabled={view().locked}>
+          {view().labels.removePhoto}
+        </button>
+      </div>
+      <input
+        id={`${id}-file`}
+        type="file"
+        class="camera-capture-file"
+        accept={view().accept}
+        capture="environment"
+        disabled={props.disabled}
+        required={view().behavior === 'native' && view().inputRequired}
+        aria-required={view().behavior === 'aria' && view().inputRequired ? 'true' : undefined}
+        aria-describedby={view().describedBy}
+        aria-invalid={view().error ? 'true' : undefined}
+      />
+      <input type="hidden" class="camera-capture-value" name={props.name} value={view().value} disabled={props.disabled} />
+      <p id={`${id}-device-error`} class="camera-capture-device-error" role="alert" hidden={!view().deviceError}>{view().deviceError}</p>
+      <Show when={props.description}>
+        <p id={`${id}-description`} class="camera-capture-description">{props.description}</p>
+      </Show>
+      <p id={`${id}-error`} class="camera-capture-error" aria-live="polite" hidden={!view().error}>{view().error}</p>
+      <p class="camera-capture-status" role="status">{view().status}</p>
+    </div>
+  )
+}

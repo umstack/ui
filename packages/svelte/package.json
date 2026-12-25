@@ -423,6 +423,31 @@
       "svelte": "./dist/file-viewer.js",
       "import": "./dist/file-viewer.js"
     },
+    "./image-cropper": {
+      "types": "./dist/image-cropper.d.ts",
+      "svelte": "./dist/image-cropper.js",
+      "import": "./dist/image-cropper.js"
+    },
+    "./camera-capture": {
+      "types": "./dist/camera-capture.d.ts",
+      "svelte": "./dist/camera-capture.js",
+      "import": "./dist/camera-capture.js"
+    },
+    "./voice-recorder": {
+      "types": "./dist/voice-recorder.d.ts",
+      "svelte": "./dist/voice-recorder.js",
+      "import": "./dist/voice-recorder.js"
+    },
+    "./barcode-scanner": {
+      "types": "./dist/barcode-scanner.d.ts",
+      "svelte": "./dist/barcode-scanner.js",
+      "import": "./dist/barcode-scanner.js"
+    },
+    "./image-annotator": {
+      "types": "./dist/image-annotator.d.ts",
+      "svelte": "./dist/image-annotator.js",
+      "import": "./dist/image-annotator.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

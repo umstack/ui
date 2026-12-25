@@ -81,3 +81,8 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/image-cropper' {}
+declare module '@umstack/core/css/camera-capture' {}
+declare module '@umstack/core/css/voice-recorder' {}
+declare module '@umstack/core/css/barcode-scanner' {}
+declare module '@umstack/core/css/image-annotator' {}

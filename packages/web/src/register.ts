@@ -187,6 +187,11 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmImageCropper } from './elements/um-image-cropper.js'
+import { UmCameraCapture } from './elements/um-camera-capture.js'
+import { UmVoiceRecorder } from './elements/um-voice-recorder.js'
+import { UmBarcodeScanner } from './elements/um-barcode-scanner.js'
+import { UmImageAnnotator } from './elements/um-image-annotator.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +231,8 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-image-cropper', UmImageCropper)
+customElements.define('um-camera-capture', UmCameraCapture)
+customElements.define('um-voice-recorder', UmVoiceRecorder)
+customElements.define('um-barcode-scanner', UmBarcodeScanner)
+customElements.define('um-image-annotator', UmImageAnnotator)
