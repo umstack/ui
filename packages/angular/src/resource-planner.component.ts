@@ -1,6 +1,9 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/resource-planner'
+import { isPlatformServer } from '@angular/common'
 import {
   afterRenderEffect,
+  type AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -9,6 +12,8 @@ import {
   inject,
   input,
   output,
+  PLATFORM_ID,
+  Renderer2,
   untracked,
   viewChild,
 } from '@angular/core'
@@ -39,7 +44,7 @@ export type {
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('resource-planner', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
 })
-export class UmResourcePlanner {
+export class UmResourcePlanner implements AfterViewInit {
   readonly resources = input<readonly PlannerResource[] | undefined>(undefined)
   readonly allocations = input<readonly ResourceAllocation[] | undefined>(undefined)
   readonly view = input<ResourcePlannerView | undefined>(undefined)
@@ -96,6 +101,9 @@ export class UmResourcePlanner {
   }))
   private controller: ResourcePlannerController | undefined
 
+  private readonly server = isPlatformServer(inject(PLATFORM_ID))
+  private readonly renderer = inject(Renderer2)
+
   constructor() {
     afterRenderEffect(() => {
       this.options()
@@ -110,5 +118,10 @@ export class UmResourcePlanner {
       })
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  }
+
+  /** The browser gets this content in the page, and its controller takes it over. */
+  ngAfterViewInit(): void {
+    if (this.server) this.renderer.setProperty(this.rootEl().nativeElement, 'innerHTML', ResourcePlannerController.html(this.options()))
   }
 }

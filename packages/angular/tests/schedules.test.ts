@@ -1,5 +1,5 @@
 import '@angular/compiler'
-import { Component, createComponent, provideZonelessChangeDetection, signal, type Type } from '@angular/core'
+import { Component, createComponent, PLATFORM_ID, provideZonelessChangeDetection, signal, type Type } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import type {
   AgendaListMoveEvent,
@@ -19,11 +19,13 @@ import type {
   TimetableEntry,
   TimetableMoveEvent,
   TimetableOptions,
+  TimetableWeek,
 } from '@umstack/core'
 import { agendaListContract } from '../../core/test-support/agenda-list-contract.js'
 import { eventCalendarContract } from '../../core/test-support/event-calendar-contract.js'
 import { ganttChartContract } from '../../core/test-support/gantt-chart-contract.js'
 import { resourcePlannerContract } from '../../core/test-support/resource-planner-contract.js'
+import { scheduleServerContract } from '../../core/test-support/schedule-server-contract.js'
 import { timetableContract } from '../../core/test-support/timetable-contract.js'
 import { UmAgendaList } from '../dist/agenda-list.js'
 import { UmEventCalendar } from '../dist/event-calendar.js'
@@ -46,7 +48,7 @@ Component({
       [events]="props().events" [view]="props().view" [defaultView]="props().defaultView"
       [date]="props().date" [defaultDate]="props().defaultDate" [today]="props().today"
       [locale]="props().locale" [timeZone]="props().timeZone" [firstDayOfWeek]="props().firstDayOfWeek"
-      [startHour]="props().startHour" [endHour]="props().endHour" [stepMinutes]="props().stepMinutes"
+      [showWeekNumbers]="props().showWeekNumbers" [startHour]="props().startHour" [endHour]="props().endHour" [stepMinutes]="props().stepMinutes"
       [label]="props().label" [readOnly]="props().readOnly" [labels]="props().labels"
       (viewChange)="onViewChange($event)" (dateChange)="onDateChange($event)"
       (selectEvent)="onSelectEvent($event)" (eventMove)="onEventMove($event)"
@@ -57,6 +59,7 @@ Component({
 class TimetableHost {
   readonly props = signal<TimetableOptions>({})
   onRoomChange(r: string) { this.props().onRoomChange?.(r) }
+  onWeekChange(w: TimetableWeek | '') { this.props().onWeekChange?.(w) }
   onSelectEntry(e: TimetableEntry) { this.props().onSelectEntry?.(e) }
   onEntryMove(m: TimetableMoveEvent) { this.props().onEntryMove?.(m) }
 }
@@ -67,6 +70,9 @@ Component({
     <um-timetable
       [days]="props().days" [periods]="props().periods" [entries]="props().entries"
       [room]="props().room" [defaultRoom]="props().defaultRoom" [hideRoomFilter]="props().hideRoomFilter"
+      [week]="props().week" [defaultWeek]="props().defaultWeek" [hideWeekFilter]="props().hideWeekFilter"
+      [layout]="props().layout" [today]="props().today" [headingLevel]="props().headingLevel"
+      (weekChange)="onWeekChange($event)"
       [label]="props().label" [readOnly]="props().readOnly" [labels]="props().labels"
       (roomChange)="onRoomChange($event)" (selectEntry)="onSelectEntry($event)" (entryMove)="onEntryMove($event)"
     />
@@ -175,3 +181,20 @@ timetableContract('Angular', makeHarness(TimetableHost))
 agendaListContract('Angular', makeHarness(AgendaListHost))
 ganttChartContract('Angular', makeHarness(GanttChartHost))
 resourcePlannerContract('Angular', makeHarness(ResourcePlannerHost))
+
+const hosts = {
+  AgendaList: AgendaListHost, EventCalendar: EventCalendarHost, GanttChart: GanttChartHost, ResourcePlanner: ResourcePlannerHost, Timetable: TimetableHost,
+}
+scheduleServerContract('Angular', async (name, props) => {
+  // What @angular/platform-server does to a component: it renders once, without the browser's render hooks.
+  const app = await createApplication({ providers: [provideZonelessChangeDetection(), { provide: PLATFORM_ID, useValue: 'server' }] })
+  const container = document.createElement('div')
+  const ref = createComponent(hosts[name] as Type<{ props: { set: (props: object) => void } }>, { environmentInjector: app.injector, hostElement: container })
+  ref.instance.props.set(props)
+  app.attachView(ref.hostView)
+  app.tick()
+  const html = container.innerHTML
+  ref.destroy()
+  app.destroy()
+  return html
+})

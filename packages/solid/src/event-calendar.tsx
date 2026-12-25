@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/event-calendar'
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
@@ -23,9 +24,11 @@ export function EventCalendar(props: EventCalendarProps) {
   const rest = omit(
     props,
     'events', 'view', 'defaultView', 'onViewChange', 'date', 'defaultDate', 'onDateChange', 'today',
-    'locale', 'timeZone', 'firstDayOfWeek', 'startHour', 'endHour', 'stepMinutes',
+    'locale', 'timeZone', 'firstDayOfWeek', 'showWeekNumbers', 'startHour', 'endHour', 'stepMinutes',
     'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'class', 'ref',
   )
+  // The controller fills the element and takes over what the server sent.
+  const html = untrack(() => EventCalendarController.html(props))
   let root!: HTMLElement
   let controller: EventCalendarController | undefined
 
@@ -37,7 +40,7 @@ export function EventCalendar(props: EventCalendarProps) {
   createEffect(
     () => [
       props.events, props.view, props.date, props.today, props.locale, props.timeZone,
-      props.firstDayOfWeek, props.startHour, props.endHour, props.stepMinutes,
+      props.firstDayOfWeek, props.showWeekNumbers, props.startHour, props.endHour, props.stepMinutes,
       props.label, props.readOnly, props.labels,
     ],
     () => { untrack(() => controller?.sync()) },
@@ -48,6 +51,7 @@ export function EventCalendar(props: EventCalendarProps) {
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      innerHTML={html}
       class={['event-calendar', props.class]}
     />
   )

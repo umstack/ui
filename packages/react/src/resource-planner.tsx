@@ -1,5 +1,6 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/resource-planner'
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { cls, ResourcePlannerController } from '@umstack/core'
 import type { ResourcePlannerOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
@@ -32,6 +33,8 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
   const root = useRef<HTMLElement>(null)
   const latest = useRef(props)
   const controller = useRef<ResourcePlannerController>(undefined)
+  // The controller fills the element and takes over what the server sent, so React must not touch it again.
+  const [html] = useState(() => ({ __html: ResourcePlannerController.html(props) }))
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
@@ -44,5 +47,15 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={ariaLabel ?? label} {...rest} ref={mergedRef} className={cls('resource-planner', className)} />
+  return (
+    <section
+      aria-label={ariaLabel ?? label}
+      {...rest}
+      ref={mergedRef}
+      className={cls('resource-planner', className)}
+      // The reader can be in another time zone than the server.
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={html}
+    />
+  )
 }

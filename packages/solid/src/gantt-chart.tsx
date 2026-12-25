@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
@@ -26,6 +27,8 @@ export function GanttChart(props: GanttChartProps) {
     'tasks', 'links', 'scale', 'defaultScale', 'onScaleChange', 'today',
     'locale', 'firstDayOfWeek', 'label', 'readOnly', 'onSelectTask', 'onTaskChange', 'labels', 'class', 'ref',
   )
+  // The controller fills the element and takes over what the server sent.
+  const html = untrack(() => GanttChartController.html(props))
   let root!: HTMLElement
   let controller: GanttChartController | undefined
 
@@ -44,6 +47,7 @@ export function GanttChart(props: GanttChartProps) {
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      innerHTML={html}
       class={['gantt-chart', props.class]}
     />
   )

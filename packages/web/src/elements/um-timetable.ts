@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
 import { TimetableController } from '@umstack/core'
 import type {
@@ -7,6 +8,7 @@ import type {
   TimetableMoveEvent,
   TimetableOptions,
   TimetablePeriod,
+  TimetableWeek,
 } from '@umstack/core'
 
 export { moveTimetableEntry } from '@umstack/core'
@@ -17,6 +19,7 @@ export type {
   TimetableMoveEvent,
   TimetableOptions,
   TimetablePeriod,
+  TimetableWeek,
 }
 
 function parseJsonArray<T>(raw: string | null): T[] {
@@ -32,13 +35,14 @@ function parseJsonArray<T>(raw: string | null): T[] {
 export class UmTimetable extends HTMLElement {
   static observedAttributes = [
     'days', 'periods', 'entries', 'room', 'default-room',
-    'hide-room-filter', 'label', 'aria-label', 'read-only',
+    'hide-room-filter', 'week', 'default-week', 'hide-week-filter', 'layout', 'today', 'heading-level', 'label', 'aria-label', 'read-only',
   ]
 
   private _days: readonly TimetableDay[] = []
   private _periods: readonly TimetablePeriod[] = []
   private _entries: readonly TimetableEntry[] = []
   private _room: string | undefined
+  private _week: TimetableWeek | '' | undefined
   private _labels: Partial<TimetableLabels> | undefined
   private _root: HTMLElement | undefined
   private _controller: TimetableController | undefined
@@ -55,6 +59,9 @@ export class UmTimetable extends HTMLElement {
   get room(): string | undefined { return this._room ?? this.getAttribute('room') ?? undefined }
   set room(value: string | undefined) { this._room = value; this._controller?.sync() }
 
+  get week(): TimetableWeek | '' | undefined { return this._week ?? this.readWeek('week') }
+  set week(value: TimetableWeek | '' | undefined) { this._week = value; this._controller?.sync() }
+
   get labels(): Partial<TimetableLabels> | undefined { return this._labels }
   set labels(value: Partial<TimetableLabels> | undefined) { this._labels = value; this._controller?.sync() }
 
@@ -64,9 +71,12 @@ export class UmTimetable extends HTMLElement {
   get hideRoomFilter(): boolean { return this.hasAttribute('hide-room-filter') }
   set hideRoomFilter(value: boolean) { this.toggleAttribute('hide-room-filter', Boolean(value)) }
 
+  get hideWeekFilter(): boolean { return this.hasAttribute('hide-week-filter') }
+  set hideWeekFilter(value: boolean) { this.toggleAttribute('hide-week-filter', Boolean(value)) }
+
   connectedCallback() {
     if (!this._root) {
-      for (const prop of ['days', 'periods', 'entries', 'room', 'labels', 'readOnly', 'hideRoomFilter'] as const) {
+      for (const prop of ['days', 'periods', 'entries', 'room', 'week', 'labels', 'readOnly', 'hideRoomFilter', 'hideWeekFilter'] as const) {
         const own = Object.getOwnPropertyDescriptor(this, prop)
         if (!own) continue
         delete (this as Record<string, unknown>)[prop]
@@ -101,11 +111,18 @@ export class UmTimetable extends HTMLElement {
     else this._root.removeAttribute('aria-label')
   }
 
+  private readWeek(name: string): TimetableWeek | '' | undefined {
+    const value = this.getAttribute(name)
+    return value === 'odd' || value === 'even' || value === '' ? value : undefined
+  }
+
   private emit<T>(name: string, detail: T) {
     this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }))
   }
 
   private options(): TimetableOptions {
+    const layout = this.getAttribute('layout')
+    const level = Number(this.getAttribute('heading-level'))
     return {
       days: this._days,
       periods: this._periods,
@@ -113,10 +130,17 @@ export class UmTimetable extends HTMLElement {
       room: this.room,
       defaultRoom: this.getAttribute('default-room') ?? undefined,
       hideRoomFilter: this.hideRoomFilter,
+      week: this.week,
+      defaultWeek: this.readWeek('default-week'),
+      hideWeekFilter: this.hideWeekFilter,
+      layout: layout === 'table' || layout === 'list' ? layout : undefined,
+      today: this.getAttribute('today') ?? undefined,
+      headingLevel: level || undefined,
       label: this.getAttribute('aria-label') ?? this.getAttribute('label') ?? undefined,
       readOnly: this.readOnly,
       labels: this._labels,
       onRoomChange: room => this.emit('um-room-change', { room }),
+      onWeekChange: week => this.emit('um-week-change', { week }),
       onSelectEntry: entry => this.emit('um-select-entry', { entry }),
       onEntryMove: move => this.emit('um-entry-move', move),
     }

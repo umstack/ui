@@ -1,5 +1,6 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { cls, TimetableController } from '@umstack/core'
 import type { TimetableOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
@@ -12,6 +13,7 @@ export type {
   TimetableMoveEvent,
   TimetableOptions,
   TimetablePeriod,
+  TimetableWeek,
 } from '@umstack/core'
 
 export interface TimetableProps
@@ -25,12 +27,15 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 export function Timetable(props: TimetableProps) {
   const {
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
+    week, defaultWeek, onWeekChange, hideWeekFilter, layout, today, headingLevel,
     label, readOnly, onSelectEntry, onEntryMove, labels,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
   const root = useRef<HTMLElement>(null)
   const latest = useRef(props)
   const controller = useRef<TimetableController>(undefined)
+  // The controller fills the element and takes over what the server sent, so React must not touch it again.
+  const [html] = useState(() => ({ __html: TimetableController.html(props) }))
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
@@ -43,5 +48,15 @@ export function Timetable(props: TimetableProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={ariaLabel ?? label} {...rest} ref={mergedRef} className={cls('timetable', className)} />
+  return (
+    <section
+      aria-label={ariaLabel ?? label}
+      {...rest}
+      ref={mergedRef}
+      className={cls('timetable', className)}
+      // The reader can be in another time zone than the server.
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={html}
+    />
+  )
 }

@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
 import { GanttChartController } from '@umstack/core'
 import type {

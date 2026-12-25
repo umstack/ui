@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/resource-planner'
 import { ResourcePlannerController } from '@umstack/core'
 import type {

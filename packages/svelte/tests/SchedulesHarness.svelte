@@ -18,7 +18,7 @@
 
   let { kind, initial }: { kind: Kind; initial: AnyOptions } = $props()
   let current: AnyOptions = $state.raw(untrack(() => initial))
-  export function update(next: Partial<AnyOptions>) { current = { ...current, ...next } }
+  export function update(next: object) { current = { ...current, ...next } }
 </script>
 
 {#if kind === 'event-calendar'}

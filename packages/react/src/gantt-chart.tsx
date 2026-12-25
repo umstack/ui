@@ -1,5 +1,6 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
-import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import { cls, GanttChartController } from '@umstack/core'
 import type { GanttChartOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
@@ -31,6 +32,8 @@ export function GanttChart(props: GanttChartProps) {
   const root = useRef<HTMLElement>(null)
   const latest = useRef(props)
   const controller = useRef<GanttChartController>(undefined)
+  // The controller fills the element and takes over what the server sent, so React must not touch it again.
+  const [html] = useState(() => ({ __html: GanttChartController.html(props) }))
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
@@ -43,5 +46,15 @@ export function GanttChart(props: GanttChartProps) {
     return () => current.disconnect()
   }, [])
 
-  return <section aria-label={ariaLabel ?? label} {...rest} ref={mergedRef} className={cls('gantt-chart', className)} />
+  return (
+    <section
+      aria-label={ariaLabel ?? label}
+      {...rest}
+      ref={mergedRef}
+      className={cls('gantt-chart', className)}
+      // The reader can be in another time zone than the server.
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={html}
+    />
+  )
 }

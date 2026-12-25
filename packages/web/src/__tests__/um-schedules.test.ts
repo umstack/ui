@@ -16,6 +16,7 @@ import type {
   TimetableEntry,
   TimetableMoveEvent,
   TimetableOptions,
+  TimetableWeek,
 } from '@umstack/core'
 import { agendaListContract } from '../../../core/test-support/agenda-list-contract.js'
 import { eventCalendarContract } from '../../../core/test-support/event-calendar-contract.js'
@@ -48,6 +49,7 @@ eventCalendarContract('Web', async initial => {
     setAttr(el, 'locale', props.locale)
     setAttr(el, 'time-zone', props.timeZone)
     setAttr(el, 'first-day-of-week', props.firstDayOfWeek)
+    setAttr(el, 'show-week-numbers', props.showWeekNumbers)
     setAttr(el, 'start-hour', props.startHour)
     setAttr(el, 'end-hour', props.endHour)
     setAttr(el, 'step-minutes', props.stepMinutes)
@@ -82,9 +84,15 @@ timetableContract('Web', async initial => {
   const apply = (props: TimetableOptions) => {
     setAttr(el, 'label', props.label)
     setAttr(el, 'default-room', props.defaultRoom)
+    setAttr(el, 'layout', props.layout)
+    setAttr(el, 'today', props.today)
+    setAttr(el, 'heading-level', props.headingLevel)
+    setAttr(el, 'default-week', props.defaultWeek)
     el.hideRoomFilter = Boolean(props.hideRoomFilter)
+    el.hideWeekFilter = Boolean(props.hideWeekFilter)
     el.readOnly = Boolean(props.readOnly)
     el.room = props.room
+    el.week = props.week
     el.labels = props.labels
     el.days = props.days ?? []
     el.periods = props.periods ?? []
@@ -92,6 +100,7 @@ timetableContract('Web', async initial => {
   }
 
   el.addEventListener('um-room-change', e => current.onRoomChange?.((e as CustomEvent<{ room: string }>).detail.room))
+  el.addEventListener('um-week-change', e => current.onWeekChange?.((e as CustomEvent<{ week: TimetableWeek | '' }>).detail.week))
   el.addEventListener('um-select-entry', e => current.onSelectEntry?.((e as CustomEvent<{ entry: TimetableEntry }>).detail.entry))
   el.addEventListener('um-entry-move', e => current.onEntryMove?.((e as CustomEvent<TimetableMoveEvent>).detail))
   apply(current)

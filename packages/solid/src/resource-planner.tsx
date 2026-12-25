@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/resource-planner'
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
@@ -27,6 +28,8 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
     'group', 'defaultGroup', 'onGroupChange', 'today', 'locale', 'timeZone', 'firstDayOfWeek',
     'startHour', 'endHour', 'stepMinutes', 'label', 'readOnly', 'onSelectAllocation', 'onAllocationMove', 'labels', 'class', 'ref',
   )
+  // The controller fills the element and takes over what the server sent.
+  const html = untrack(() => ResourcePlannerController.html(props))
   let root!: HTMLElement
   let controller: ResourcePlannerController | undefined
 
@@ -49,6 +52,7 @@ export function ResourcePlanner(props: ResourcePlannerProps) {
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      innerHTML={html}
       class={['resource-planner', props.class]}
     />
   )

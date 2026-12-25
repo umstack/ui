@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/event-calendar'
 import { EventCalendarController } from '@umstack/core'
 import type {
@@ -31,7 +32,7 @@ function parseJsonArray<T>(raw: string | null): T[] {
 export class UmEventCalendar extends HTMLElement {
   static observedAttributes = [
     'events', 'view', 'default-view', 'date', 'default-date', 'today',
-    'locale', 'time-zone', 'first-day-of-week', 'start-hour', 'end-hour',
+    'locale', 'time-zone', 'first-day-of-week', 'show-week-numbers', 'start-hour', 'end-hour',
     'step-minutes', 'label', 'aria-label', 'read-only',
   ]
 
@@ -57,9 +58,12 @@ export class UmEventCalendar extends HTMLElement {
   get readOnly(): boolean { return this.hasAttribute('read-only') }
   set readOnly(value: boolean) { this.toggleAttribute('read-only', Boolean(value)) }
 
+  get showWeekNumbers(): boolean { return this.hasAttribute('show-week-numbers') }
+  set showWeekNumbers(value: boolean) { this.toggleAttribute('show-week-numbers', Boolean(value)) }
+
   connectedCallback() {
     if (!this._root) {
-      for (const prop of ['events', 'view', 'date', 'labels', 'readOnly'] as const) {
+      for (const prop of ['events', 'view', 'date', 'labels', 'readOnly', 'showWeekNumbers'] as const) {
         const own = Object.getOwnPropertyDescriptor(this, prop)
         if (!own) continue
         delete (this as Record<string, unknown>)[prop]
@@ -119,6 +123,7 @@ export class UmEventCalendar extends HTMLElement {
       locale: this.getAttribute('locale') ?? undefined,
       timeZone: this.getAttribute('time-zone') ?? undefined,
       firstDayOfWeek: (this.getAttribute('first-day-of-week') as DayOfWeek | null) ?? undefined,
+      showWeekNumbers: this.showWeekNumbers,
       startHour: this.readNumAttr('start-hour'),
       endHour: this.readNumAttr('end-hour'),
       stepMinutes: this.readNumAttr('step-minutes'),

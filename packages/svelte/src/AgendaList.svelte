@@ -18,6 +18,9 @@
     headingLevel, label, readOnly, onSelectEvent, onEventMove, labels,
   })
 
+  // The controller fills the element and takes over what the server sent, so it is written only once.
+  const html = untrack(() => AgendaListController.html(options))
+
   onMount(() => {
     controller = new AgendaListController(root, () => options)
     controller.connect()
@@ -29,4 +32,6 @@
   })
 </script>
 
-<section aria-label={ariaLabel ?? label} {...rest} bind:this={root} class={['agenda-list', className]}></section>
+<!-- The reader can be in another time zone than the server. -->
+<!-- svelte-ignore hydration_html_changed -->
+<section aria-label={ariaLabel ?? label} {...rest} bind:this={root} class={['agenda-list', className]}>{@html html}</section>

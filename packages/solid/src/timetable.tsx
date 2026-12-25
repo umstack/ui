@@ -1,3 +1,4 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
 import { createEffect, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
@@ -12,6 +13,7 @@ export type {
   TimetableMoveEvent,
   TimetableOptions,
   TimetablePeriod,
+  TimetableWeek,
 } from '@umstack/core'
 
 export interface TimetableProps
@@ -24,8 +26,11 @@ export function Timetable(props: TimetableProps) {
   const rest = omit(
     props,
     'days', 'periods', 'entries', 'room', 'defaultRoom', 'onRoomChange', 'hideRoomFilter',
+    'week', 'defaultWeek', 'onWeekChange', 'hideWeekFilter', 'layout', 'today', 'headingLevel',
     'label', 'readOnly', 'onSelectEntry', 'onEntryMove', 'labels', 'class', 'ref',
   )
+  // The controller fills the element and takes over what the server sent.
+  const html = untrack(() => TimetableController.html(props))
   let root!: HTMLElement
   let controller: TimetableController | undefined
 
@@ -35,7 +40,10 @@ export function Timetable(props: TimetableProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.days, props.periods, props.entries, props.room, props.hideRoomFilter, props.label, props.readOnly, props.labels],
+    () => [
+      props.days, props.periods, props.entries, props.room, props.hideRoomFilter, props.week, props.hideWeekFilter,
+      props.layout, props.today, props.headingLevel, props.label, props.readOnly, props.labels,
+    ],
     () => { untrack(() => controller?.sync()) },
   )
 
@@ -44,6 +52,7 @@ export function Timetable(props: TimetableProps) {
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      innerHTML={html}
       class={['timetable', props.class]}
     />
   )

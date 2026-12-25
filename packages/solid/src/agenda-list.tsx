@@ -23,6 +23,8 @@ export function AgendaList(props: AgendaListProps) {
     'events', 'startDate', 'endDate', 'showEmptyDays', 'today', 'locale', 'timeZone',
     'headingLevel', 'label', 'readOnly', 'onSelectEvent', 'onEventMove', 'labels', 'class', 'ref',
   )
+  // The controller fills the element and takes over what the server sent.
+  const html = untrack(() => AgendaListController.html(props))
   let root!: HTMLElement
   let controller: AgendaListController | undefined
 
@@ -44,6 +46,7 @@ export function AgendaList(props: AgendaListProps) {
       aria-label={props['aria-label'] ?? props.label}
       {...rest}
       ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      innerHTML={html}
       class={['agenda-list', props.class]}
     />
   )

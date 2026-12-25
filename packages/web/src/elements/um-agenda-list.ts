@@ -33,7 +33,7 @@ export class UmAgendaList extends HTMLElement {
 
   private _events: readonly ScheduleEvent[] = []
   private _labels: Partial<AgendaListLabels> | undefined
-  private _onEventMove: ((move: AgendaListMoveEvent) => void) | undefined
+  private _onEventMove: ((move: AgendaListMoveEvent) => unknown) | undefined
   private _root: HTMLElement | undefined
   private _controller: AgendaListController | undefined
 
@@ -43,8 +43,8 @@ export class UmAgendaList extends HTMLElement {
   get labels(): Partial<AgendaListLabels> | undefined { return this._labels }
   set labels(value: Partial<AgendaListLabels> | undefined) { this._labels = value; this._controller?.sync() }
 
-  get onEventMove(): ((move: AgendaListMoveEvent) => void) | undefined { return this._onEventMove }
-  set onEventMove(value: ((move: AgendaListMoveEvent) => void) | undefined) { this._onEventMove = value; this._controller?.sync() }
+  get onEventMove(): ((move: AgendaListMoveEvent) => unknown) | undefined { return this._onEventMove }
+  set onEventMove(value: ((move: AgendaListMoveEvent) => unknown) | undefined) { this._onEventMove = value; this._controller?.sync() }
 
   get readOnly(): boolean { return this.hasAttribute('read-only') }
   set readOnly(value: boolean) { this.toggleAttribute('read-only', Boolean(value)) }
@@ -113,8 +113,9 @@ export class UmAgendaList extends HTMLElement {
       onSelectEvent: event => this.emit('um-select-event', { event }),
       onEventMove: moveEnabled
         ? move => {
-            this._onEventMove?.(move)
+            const answer = this._onEventMove?.(move)
             this.emit('um-event-move', move)
+            return answer
           }
         : undefined,
     }

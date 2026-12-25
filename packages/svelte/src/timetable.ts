@@ -6,4 +6,4 @@ export interface TimetableProps
 
 export { default as Timetable } from './Timetable.svelte'
 export { moveTimetableEntry } from '@umstack/core'
-export type { TimetableDay, TimetableEntry, TimetableLabels, TimetableMoveEvent, TimetablePeriod } from '@umstack/core'
+export type { TimetableDay, TimetableEntry, TimetableLabels, TimetableMoveEvent, TimetablePeriod, TimetableWeek } from '@umstack/core'

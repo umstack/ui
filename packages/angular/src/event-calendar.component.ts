@@ -1,6 +1,9 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/event-calendar'
+import { isPlatformServer } from '@angular/common'
 import {
   afterRenderEffect,
+  type AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -9,6 +12,8 @@ import {
   inject,
   input,
   output,
+  PLATFORM_ID,
+  Renderer2,
   untracked,
   viewChild,
 } from '@angular/core'
@@ -37,7 +42,7 @@ export type {
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('event-calendar', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
 })
-export class UmEventCalendar {
+export class UmEventCalendar implements AfterViewInit {
   readonly events = input<readonly ScheduleEvent[] | undefined>(undefined)
   readonly view = input<EventCalendarView | undefined>(undefined)
   readonly defaultView = input<EventCalendarView | undefined>(undefined)
@@ -47,6 +52,7 @@ export class UmEventCalendar {
   readonly locale = input<string | undefined>(undefined)
   readonly timeZone = input<string | undefined>(undefined)
   readonly firstDayOfWeek = input<DayOfWeek | undefined>(undefined)
+  readonly showWeekNumbers = input<boolean | undefined>(undefined)
   readonly startHour = input<number | undefined>(undefined)
   readonly endHour = input<number | undefined>(undefined)
   readonly stepMinutes = input<number | undefined>(undefined)
@@ -73,6 +79,7 @@ export class UmEventCalendar {
     locale: this.locale(),
     timeZone: this.timeZone(),
     firstDayOfWeek: this.firstDayOfWeek(),
+    showWeekNumbers: this.showWeekNumbers(),
     startHour: this.startHour(),
     endHour: this.endHour(),
     stepMinutes: this.stepMinutes(),
@@ -85,6 +92,9 @@ export class UmEventCalendar {
     onEventMove: move => this.eventMove.emit(move),
   }))
   private controller: EventCalendarController | undefined
+
+  private readonly server = isPlatformServer(inject(PLATFORM_ID))
+  private readonly renderer = inject(Renderer2)
 
   constructor() {
     afterRenderEffect(() => {
@@ -100,5 +110,10 @@ export class UmEventCalendar {
       })
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  }
+
+  /** The browser gets this content in the page, and its controller takes it over. */
+  ngAfterViewInit(): void {
+    if (this.server) this.renderer.setProperty(this.rootEl().nativeElement, 'innerHTML', EventCalendarController.html(this.options()))
   }
 }

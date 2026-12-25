@@ -6,6 +6,7 @@ import { agendaListContract } from '../../core/test-support/agenda-list-contract
 import { eventCalendarContract, sampleCalendarEvents } from '../../core/test-support/event-calendar-contract.js'
 import { ganttChartContract } from '../../core/test-support/gantt-chart-contract.js'
 import { resourcePlannerContract } from '../../core/test-support/resource-planner-contract.js'
+import { scheduleServerContract } from '../../core/test-support/schedule-server-contract.js'
 import { timetableContract } from '../../core/test-support/timetable-contract.js'
 import { AgendaList } from '../src/agenda-list.js'
 import { EventCalendar } from '../src/event-calendar.js'
@@ -48,6 +49,21 @@ timetableContract('React', makeHarness(Timetable))
 agendaListContract('React', makeHarness(AgendaList))
 ganttChartContract('React', makeHarness(GanttChart))
 resourcePlannerContract('React', makeHarness(ResourcePlanner))
+
+const components = { AgendaList, EventCalendar, GanttChart, ResourcePlanner, Timetable }
+scheduleServerContract(
+  'React',
+  async (name, props) => {
+    const Schedule = components[name] as (props: object) => React.JSX.Element
+    return renderToString(<Schedule {...props} />)
+  },
+  async (name, props, container) => {
+    const Schedule = components[name] as (props: object) => React.JSX.Element
+    let root!: ReturnType<typeof hydrateRoot>
+    await runAct(async () => { root = hydrateRoot(container, <StrictMode><Schedule {...props} /></StrictMode>) })
+    return () => runAct(async () => { root.unmount() })
+  },
+)
 
 afterEach(() => document.body.replaceChildren())
 

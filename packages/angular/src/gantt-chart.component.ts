@@ -1,6 +1,9 @@
+import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
+import { isPlatformServer } from '@angular/common'
 import {
   afterRenderEffect,
+  type AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -9,6 +12,8 @@ import {
   inject,
   input,
   output,
+  PLATFORM_ID,
+  Renderer2,
   untracked,
   viewChild,
 } from '@angular/core'
@@ -39,7 +44,7 @@ export type {
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('gantt-chart', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
 })
-export class UmGanttChart {
+export class UmGanttChart implements AfterViewInit {
   readonly tasks = input<readonly GanttTask[] | undefined>(undefined)
   readonly links = input<readonly GanttLink[] | undefined>(undefined)
   readonly scale = input<GanttScale | undefined>(undefined)
@@ -76,6 +81,9 @@ export class UmGanttChart {
   }))
   private controller: GanttChartController | undefined
 
+  private readonly server = isPlatformServer(inject(PLATFORM_ID))
+  private readonly renderer = inject(Renderer2)
+
   constructor() {
     afterRenderEffect(() => {
       this.options()
@@ -90,5 +98,10 @@ export class UmGanttChart {
       })
     })
     inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  }
+
+  /** The browser gets this content in the page, and its controller takes it over. */
+  ngAfterViewInit(): void {
+    if (this.server) this.renderer.setProperty(this.rootEl().nativeElement, 'innerHTML', GanttChartController.html(this.options()))
   }
 }
