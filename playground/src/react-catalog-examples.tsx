@@ -31,6 +31,34 @@ import { PivotTable } from '@umstack/react/pivot-table'
 import { CommentThread } from '@umstack/react/comment-thread'
 import { ActivityFeed } from '@umstack/react/activity-feed'
 import { SeatMap } from '@umstack/react/seat-map'
+import { JsonViewer } from '@umstack/react/json-viewer'
+import { LogViewer } from '@umstack/react/log-viewer'
+import { CodeBlock } from '@umstack/react/code-block'
+import { MarkdownViewer } from '@umstack/react/markdown-viewer'
+import { FormulaViewer } from '@umstack/react/formula-viewer'
+import { ExpandableText } from '@umstack/react/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/react/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/react/timetable'
+import { AgendaList } from '@umstack/react/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/react/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/react/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -498,6 +526,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="React event calendar"
+      events={events}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getContentLocale())
+  const [entries, setEntries] = useState(data.entries)
+  return (
+    <Timetable
+      label="React timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="React agenda list"
+      events={events}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getContentLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = useState(data.tasks)
+  return (
+    <GanttChart
+      label="React Gantt chart"
+      tasks={tasks}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getContentLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = useState(data.allocations)
+  return (
+    <ResourcePlanner
+      label="React resource planner"
+      resources={data.resources}
+      allocations={allocations}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1311,7 +1428,7 @@ function NaturalDateInputDemo() {
 }
 
 function CommentExample() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const { label, labels, comments: initial } = commentThreadData[locale]
   const [comments, setComments] = useState(initial)
   return (
@@ -1395,13 +1512,24 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'image-compare': return <ImageCompareDemo />
     case 'audio-player': return <AudioPlayerDemo />
     case 'video-player': return <VideoPlayerDemo />
-    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
-    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
-    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
-    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'org-chart': { const d = orgChartData[getContentLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getContentLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getContentLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getContentLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
     case 'comment-thread': return <CommentExample />
-    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
-    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'activity-feed': { const d = activityFeedData[getContentLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getContentLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'json-viewer': return <JsonViewer label="React API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+    case 'log-viewer': return <LogViewer label="React server logs" entries={sampleLogEntries} />
+    case 'code-block': return <CodeBlock label="React code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+    case 'markdown-viewer': return <MarkdownViewer label="React safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+    case 'formula-viewer': return <FormulaViewer label="React quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+    case 'expandable-text': return <ExpandableText label="React syllabus" text={sampleLongTextEn} maxChars={140} />
+    case 'event-calendar': return <EventCalendarDemo />
+    case 'timetable': return <TimetableDemo />
+    case 'agenda-list': return <AgendaListDemo />
+    case 'gantt-chart': return <GanttChartDemo />
+    case 'resource-planner': return <ResourcePlannerDemo />
   }
 }
 

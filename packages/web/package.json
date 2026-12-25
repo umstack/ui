@@ -448,6 +448,50 @@
     "./seat-map": {
       "types": "./dist/elements/um-seat-map.d.ts",
       "import": "./dist/elements/um-seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/elements/um-json-viewer.d.ts",
+      "import": "./dist/elements/um-json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/elements/um-log-viewer.d.ts",
+      "import": "./dist/elements/um-log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/elements/um-code-block.d.ts",
+      "import": "./dist/elements/um-code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/elements/um-markdown-viewer.d.ts",
+      "import": "./dist/elements/um-markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/elements/um-formula-viewer.d.ts",
+      "import": "./dist/elements/um-formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/elements/um-expandable-text.d.ts",
+      "import": "./dist/elements/um-expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/elements/um-event-calendar.d.ts",
+      "import": "./dist/elements/um-event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/elements/um-timetable.d.ts",
+      "import": "./dist/elements/um-timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/elements/um-agenda-list.d.ts",
+      "import": "./dist/elements/um-agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/elements/um-gantt-chart.d.ts",
+      "import": "./dist/elements/um-gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/elements/um-resource-planner.d.ts",
+      "import": "./dist/elements/um-resource-planner.js"
     }
   },
   "sideEffects": [

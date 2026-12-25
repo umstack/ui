@@ -19,7 +19,7 @@ import {
   seatMapData,
 } from './diagrams-and-tables-data'
 import type { DiagramsTablesSlug } from './remix-diagrams-and-tables'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { section, showcase } from './showcase'
 
 const titles = {
@@ -50,7 +50,7 @@ function mountRemixAsync(target: HTMLElement, slug: DiagramsTablesSlug): () => v
 }
 
 export function orgChartPreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = orgChartData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -83,7 +83,7 @@ export function orgChartPreview(c: HTMLElement) {
 }
 
 export function flowDiagramPreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = flowDiagramData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -104,7 +104,7 @@ export function flowDiagramPreview(c: HTMLElement) {
 }
 
 export function comparisonTablePreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = comparisonTableData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -136,7 +136,7 @@ export function comparisonTablePreview(c: HTMLElement) {
 }
 
 export function pivotTablePreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = pivotTableData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -160,7 +160,7 @@ export function pivotTablePreview(c: HTMLElement) {
 }
 
 export function commentThreadPreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = commentThreadData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -195,7 +195,7 @@ export function commentThreadPreview(c: HTMLElement) {
 }
 
 export function activityFeedPreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = activityFeedData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(
@@ -216,7 +216,7 @@ export function activityFeedPreview(c: HTMLElement) {
 }
 
 export function seatMapPreview(c: HTMLElement) {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const data = seatMapData[loc]
   const h = titles[loc]
   c.innerHTML = showcase(

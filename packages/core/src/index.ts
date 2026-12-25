@@ -700,7 +700,7 @@ export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerVie
 export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
 export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'
 
-export type { ServerView } from './view-controller.js'
+export type { ServerView } from './element-view-controller.js'
 export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
 export type {
   OrgChartEntry,
@@ -785,3 +785,134 @@ export type {
   SeatMapZone,
   SeatStatus,
 } from './seat-map.js'
+
+export { highlightCode, normalizeCodeLanguage, parseLineRange } from './highlight.js'
+export type { HighlightCodeOptions, HighlightLanguage, HighlightLine, HighlightToken, HighlightTokenType } from './highlight.js'
+export { parseMarkdown, sanitizeMarkdownUrl } from './markdown.js'
+export type {
+  MarkdownAlign,
+  MarkdownBlock,
+  MarkdownDocument,
+  MarkdownInline,
+  MarkdownListItem,
+  MarkdownParseOptions,
+  SanitizedUrl,
+  SanitizeUrlOptions,
+} from './markdown.js'
+export { formulaToSpokenText, parseFormula } from './formula.js'
+export type { FormulaParseOptions, FormulaParseResult, MathNode, MathVariant } from './formula.js'
+export { renderView } from './view.js'
+export type { View, ViewAttributes, ViewElement, ViewNode } from './view.js'
+export {
+  buildJsonTree,
+  initialExpandedPaths,
+  JsonViewerController,
+  jsonViewerLabels,
+  jsonViewerView,
+  resolveJsonInput,
+  safeJsonStringify,
+} from './json-viewer.js'
+export type { JsonTree, JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from './json-viewer.js'
+export {
+  ALL_LOG_LEVELS,
+  countLogLevels,
+  filterLogEntries,
+  LogViewerController,
+  logViewerLabels,
+  logViewerView,
+  parseLogLines,
+} from './log-viewer.js'
+export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from './log-viewer.js'
+export { CodeBlockController, codeBlockLabels, codeBlockView } from './code-block.js'
+export type { CodeBlockLabels, CodeBlockOptions } from './code-block.js'
+export { MarkdownViewerController, markdownViewerLabels, markdownViewerView } from './markdown-viewer.js'
+export type { MarkdownViewerLabels, MarkdownViewerOptions } from './markdown-viewer.js'
+export { FormulaViewerController, formulaViewerLabels, formulaViewerView } from './formula-viewer.js'
+export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from './formula-viewer.js'
+export {
+  estimateTextOverflow,
+  ExpandableTextController,
+  expandableTextLabels,
+  expandableTextView,
+  truncateExpandableText,
+} from './expandable-text.js'
+export type { ExpandableTextLabels, ExpandableTextOptions } from './expandable-text.js'
+export {
+  addDaysIso,
+  buildMonthGrid,
+  buildWeekDays,
+  diffDaysIso,
+  enumerateDays,
+  formatDayHeading,
+  formatTimeInZone,
+  getDayBounds,
+  getDayHourSlots,
+  groupEventsByDay,
+  layoutAllDayEvents,
+  layoutDayEvents,
+  layoutResourceAllocations,
+  moveScheduleEvent,
+  normalizeScheduleEvents,
+  parseCalendarDateSafe,
+  parseScheduleInstant,
+  resolveTimeZone,
+  shiftScheduleDate,
+  todayIsoDate,
+} from './event-layout.js'
+export type {
+  AgendaDayGroup,
+  AllDayLayout,
+  AllDaySpan,
+  DayBounds,
+  DayHourSlot,
+  DayTimeSegment,
+  MonthGridDay,
+  NormalizedScheduleEvent,
+  ResourceLaneItem,
+  ResourceLayoutGroup,
+  ScheduleEvent,
+  ScheduleEventPatch,
+  ScheduleLayoutOptions,
+} from './event-layout.js'
+export type { ScheduleMoveAnswer } from './schedule-controller.js'
+export { EventCalendarController, defaultEventCalendarLabels } from './event-calendar.js'
+export type {
+  EventCalendarLabels,
+  EventCalendarMoveEvent,
+  EventCalendarOptions,
+  EventCalendarView,
+} from './event-calendar.js'
+export { TimetableController, defaultTimetableLabels, moveTimetableEntry } from './timetable.js'
+export type {
+  TimetableDay,
+  TimetableEntry,
+  TimetableLabels,
+  TimetableMoveEvent,
+  TimetableOptions,
+  TimetablePeriod,
+  TimetableWeek,
+} from './timetable.js'
+export { AgendaListController, defaultAgendaListLabels } from './agenda-list.js'
+export type {
+  AgendaListLabels,
+  AgendaListMoveEvent,
+  AgendaListOptions,
+} from './agenda-list.js'
+export { GanttChartController, defaultGanttChartLabels, updateGanttTask } from './gantt-chart.js'
+export type {
+  GanttChartLabels,
+  GanttChartOptions,
+  GanttLink,
+  GanttScale,
+  GanttTask,
+  GanttTaskChangeEvent,
+} from './gantt-chart.js'
+export { ResourcePlannerController, defaultResourcePlannerLabels, moveResourceAllocation } from './resource-planner.js'
+export type {
+  PlannerResource,
+  ResourceAllocation,
+  ResourceAllocationMoveEvent,
+  ResourcePlannerLabels,
+  ResourcePlannerOptions,
+  ResourcePlannerView,
+} from './resource-planner.js'

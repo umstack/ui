@@ -17,7 +17,7 @@
 
     & [hidden] { display: none; }
 
-    &[aria-invalid="true"] {
+    &[data-invalid="true"] {
       border-color: var(--um-danger);
     }
   }

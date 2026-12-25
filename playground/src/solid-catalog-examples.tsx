@@ -33,6 +33,34 @@ import { PivotTable } from '@umstack/solid/pivot-table'
 import { CommentThread } from '@umstack/solid/comment-thread'
 import { ActivityFeed } from '@umstack/solid/activity-feed'
 import { SeatMap } from '@umstack/solid/seat-map'
+import { JsonViewer } from '@umstack/solid/json-viewer'
+import { LogViewer } from '@umstack/solid/log-viewer'
+import { CodeBlock } from '@umstack/solid/code-block'
+import { MarkdownViewer } from '@umstack/solid/markdown-viewer'
+import { FormulaViewer } from '@umstack/solid/formula-viewer'
+import { ExpandableText } from '@umstack/solid/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/solid/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/solid/timetable'
+import { AgendaList } from '@umstack/solid/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/solid/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/solid/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -494,6 +522,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions()}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="Solid event calendar"
+      events={events()}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getContentLocale())
+  const [entries, setEntries] = createSignal(data.entries)
+  return (
+    <Timetable
+      label="Solid timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries()}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = createSignal(sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="Solid agenda list"
+      events={events()}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getContentLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = createSignal(data.tasks)
+  return (
+    <GanttChart
+      label="Solid Gantt chart"
+      tasks={tasks()}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getContentLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = createSignal(data.allocations)
+  return (
+    <ResourcePlanner
+      label="Solid resource planner"
+      resources={data.resources}
+      allocations={allocations()}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1305,7 +1422,7 @@ function NaturalDateInputDemo() {
 }
 
 function CommentExample() {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const { label, labels, comments: initial } = commentThreadData[locale]
   const [comments, setComments] = createSignal(initial)
   return (
@@ -1390,13 +1507,24 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
       <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
       <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
-      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} labels={orgChartData[getLocale()].labels} items={orgChartData[getLocale()].items} searchable /></Match>
-      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} labels={flowDiagramData[getLocale()].labels} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
-      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} labels={comparisonTableData[getLocale()].labels} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
-      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} labels={pivotTableData[getLocale()].labels} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} locale={pivotTableData[getLocale()].locale} /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getContentLocale()].label} labels={orgChartData[getContentLocale()].labels} items={orgChartData[getContentLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getContentLocale()].label} labels={flowDiagramData[getContentLocale()].labels} nodes={flowDiagramData[getContentLocale()].nodes} edges={flowDiagramData[getContentLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getContentLocale()].label} labels={comparisonTableData[getContentLocale()].labels} columns={comparisonTableData[getContentLocale()].columns} rows={comparisonTableData[getContentLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getContentLocale()].label} labels={pivotTableData[getContentLocale()].labels} data={pivotTableData[getContentLocale()].data} rows={pivotTableData[getContentLocale()].rows} columns={pivotTableData[getContentLocale()].columns} valueField={pivotTableData[getContentLocale()].valueField} locale={pivotTableData[getContentLocale()].locale} /></Match>
       <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
-      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} labels={activityFeedData[getLocale()].labels} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
-      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} labels={seatMapData[getLocale()].labels} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getContentLocale()].label} labels={activityFeedData[getContentLocale()].labels} items={activityFeedData[getContentLocale()].items} filterable typeLabels={activityFeedData[getContentLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getContentLocale()].label} labels={seatMapData[getContentLocale()].labels} stageLabel={seatMapData[getContentLocale()].stageLabel} items={seatMapData[getContentLocale()].items} defaultSelectedIds={['a1']} /></Match>
+      <Match when={props.kind === 'json-viewer'}><JsonViewer label="Solid API response" value={sampleJsonPayload} defaultExpandDepth={2} /></Match>
+      <Match when={props.kind === 'log-viewer'}><LogViewer label="Solid server logs" entries={sampleLogEntries} /></Match>
+      <Match when={props.kind === 'code-block'}><CodeBlock label="Solid code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" /></Match>
+      <Match when={props.kind === 'markdown-viewer'}><MarkdownViewer label="Solid safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab /></Match>
+      <Match when={props.kind === 'formula-viewer'}><FormulaViewer label="Solid quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle /></Match>
+      <Match when={props.kind === 'expandable-text'}><ExpandableText label="Solid syllabus" text={sampleLongTextEn} maxChars={140} /></Match>
+      <Match when={props.kind === 'event-calendar'}><EventCalendarDemo /></Match>
+      <Match when={props.kind === 'timetable'}><TimetableDemo /></Match>
+      <Match when={props.kind === 'agenda-list'}><AgendaListDemo /></Match>
+      <Match when={props.kind === 'gantt-chart'}><GanttChartDemo /></Match>
+      <Match when={props.kind === 'resource-planner'}><ResourcePlannerDemo /></Match>
     </Switch>
   )
 }
