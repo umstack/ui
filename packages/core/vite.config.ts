@@ -16,6 +16,7 @@ export default defineConfig({
         plural: resolve(import.meta.dirname, 'src/plural.ts'),
         'amount-in-words': resolve(import.meta.dirname, 'src/amount-in-words.ts'),
         transliterate: resolve(import.meta.dirname, 'src/transliterate.ts'),
+        'pseudo-locale': resolve(import.meta.dirname, 'src/pseudo-locale.ts'),
         index: resolve(import.meta.dirname, 'src/index.ts'),
       },
       formats: ['es'],

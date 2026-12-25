@@ -142,6 +142,10 @@
     "./transliterate": {
       "types": "./dist/transliterate.d.ts",
       "import": "./dist/transliterate.js"
+    },
+    "./pseudo-locale": {
+      "types": "./dist/pseudo-locale.d.ts",
+      "import": "./dist/pseudo-locale.js"
     }
   },
   "sideEffects": [
