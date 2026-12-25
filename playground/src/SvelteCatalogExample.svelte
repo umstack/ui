@@ -405,7 +405,8 @@
       <button type="submit">{money.submit}</button>
       <button type="reset">{money.reset}</button>
     </div>
-    <output aria-live="polite">{result || money.describe(price, priceCurrency)}</output>
+    <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
+    <p role="status" style="margin:0">{result || money.describe(price, priceCurrency)}</p>
   </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

@@ -555,7 +555,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               h('button', { type: 'submit' }, money.submit),
               h('button', { type: 'reset' }, money.reset),
             ]),
-            h('output', { 'aria-live': 'polite' }, result.value || money.describe(price.value, priceCurrency.value)),
+            h('p', { role: 'status', style: 'margin:0' }, result.value || money.describe(price.value, priceCurrency.value)),
           ],
         )
       }

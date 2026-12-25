@@ -429,7 +429,7 @@ function MoneyFieldDemo() {
         <button type="submit">{example.submit}</button>
         <button type="reset">{example.reset}</button>
       </div>
-      <output aria-live="polite">{submitted() || example.describe(value(), currency())}</output>
+      <p role="status" style="margin:0">{submitted() || example.describe(value(), currency())}</p>
     </form>
   )
 }
