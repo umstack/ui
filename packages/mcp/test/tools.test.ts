@@ -231,9 +231,21 @@ test('findComponent weighs how many values are chosen and from how many', () => 
 })
 
 test('findComponent trusts rare words more than common ones, and prefers a whole component to its parts', () => {
-  const first = (need: string) => findComponent({ need }, { propsManifest: manifest })[0]?.slug
-  // "buttons", "field" and "user" fit many components; "dialog" and "sum" fit few.
-  assert.equal(first('dialog with a header and buttons'), 'modal')
-  assert.equal(first('поле, де користувач вводить суму'), 'money-field')
-  assert.equal(first('breadcrumb with items'), 'breadcrumbs')
+  const component = (name: string, category: string, description: string): PropsManifest['components'][number] => ({
+    slug: name.replace(/(?<=[a-z])(?=[A-Z])/g, '-').toLowerCase(),
+    name,
+    category,
+    description,
+    frameworks: { react: { exportName: name, importPath: '@umstack/react', sourceFile: 'packages/react/src/index.ts', props: [] } },
+  })
+  const components = [
+    ...['Amber', 'Birch', 'Cedar', 'Daisy', 'Elder'].map(name => component(name, 'Display', 'Panel with a glossy surface.')),
+    component('Zeppelin', 'Display', 'Magnifies one large picture.'),
+    component('Gauge', 'Display', 'Shows one measured value.'),
+    component('GaugeCaption', 'Related components', 'Caption of a gauge.'),
+  ]
+  const first = (need: string) => findComponent({ need }, { propsManifest: { ...manifest, components } })[0]?.slug
+  assert.equal(first('glossy magnifies'), 'zeppelin')
+  assert.equal(first('gauge with a caption'), 'gauge')
+  assert.equal(first('GaugeCaption'), 'gauge-caption')
 })
