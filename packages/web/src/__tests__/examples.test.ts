@@ -1,5 +1,6 @@
 import cases from 'virtual:umstack-html-parity'
 import { htmlParityContract } from '../../../core/test-support/html-parity.js'
+import { overlayMemoryContract } from '../../../core/test-support/overlay-memory-contract.js'
 import { testingExamplesContract } from '../../../core/test-support/testing-examples-contract.js'
 
 const mount = ({ markup, run }: { markup: string; run: () => void }) => {
@@ -12,3 +13,4 @@ const mount = ({ markup, run }: { markup: string; run: () => void }) => {
 
 htmlParityContract('web', cases, mount)
 testingExamplesContract('web', cases, mount)
+overlayMemoryContract('web', cases, mount)

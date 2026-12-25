@@ -4,12 +4,8 @@ import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Item 736: Memory check — open and close every overlay component 100 times.
- *
- * Overlay components are discovered dynamically from `playground/src/registry.ts`
- * so newly added overlays are covered automatically without editing this spec.
- *
- * NOTE: Written for Chromium E2E runs; do not run locally without owner permission.
+ * Opens and closes every overlay of the playground 100 times in a real browser and compares nodes, listeners and
+ * memory. The faster check of all seven adapters is `packages/core/test-support/overlay-memory-contract.ts`.
  */
 
 interface RegistryEntry {
@@ -44,50 +40,55 @@ async function readMemorySnapshot(page: Page) {
   }
 }
 
-async function cycleOverlayOnce(page: Page): Promise<boolean> {
-  const trigger = page.locator('.preview__mount button').first()
-  if ((await trigger.count()) === 0) return false
-  await trigger.click()
-  await page.keyboard.press('Escape')
-  const openCloseBtn = page.locator('dialog[open] [data-dialog-close], [popover]:popover-open [data-dialog-close]').first()
-  if (await openCloseBtn.isVisible().catch(() => false)) {
-    await openCloseBtn.click()
-  }
-  return true
+/** What opens each overlay. The first button of a preview is the link to its section, so name the right one. */
+const triggers: Record<string, string> = {
+  modal: '[data-modal="modal-default"]',
+  drawer: '[data-drawer="drawer-right"]',
+  'alert-dialog': '#web-alert-open',
+  'command-palette': '[data-palette="palette-default"]',
+  'product-tour': '#tour-start .btn',
+  'feature-hint': '#hint-show .btn',
+  popover: 'um-popover button',
+  tooltip: 'um-tooltip .btn',
+  dropdown: 'um-dropdown button',
+}
+
+async function cycle(page: Page, slug: string) {
+  const trigger = page.locator('.preview__mount').locator(triggers[slug]!).first()
+  const open = page.locator('dialog[open], :popover-open')
+  if (slug === 'tooltip') await trigger.focus()
+  else await trigger.click()
+  // Without this, a check that opens nothing would find no leak.
+  await expect(open.first()).toBeVisible()
+
+  if (slug === 'tooltip') await trigger.blur()
+  else if (slug === 'alert-dialog') await open.locator('[data-dialog-close]').first().click()
+  else await page.keyboard.press('Escape')
+  await expect(open).toHaveCount(0)
 }
 
 const overlaySlugs = await discoverOverlaySlugs()
 
-test.describe('overlay 100x open/close memory check', () => {
-  for (const slug of overlaySlugs) {
-    test(`${slug} does not leak DOM nodes, listeners, or heap across 100 open/close cycles`, async ({ page }) => {
+test('every overlay of the catalog is in this check', () => {
+  expect(Object.keys(triggers).sort()).toEqual([...overlaySlugs].sort())
+})
+
+test.describe('overlays opened and closed 100 times', () => {
+  for (const slug of Object.keys(triggers)) {
+    test(`${slug} leaves nothing behind`, async ({ page }) => {
+      test.setTimeout(120_000)
       await page.goto(`/#${slug}`)
-      await page.locator('.preview__mount').waitFor({ state: 'visible' })
+      await page.locator('.preview__mount').locator(triggers[slug]!).first().waitFor()
 
-      // Warm up JIT and lazy styles with 10 cycles before taking baseline.
-      let cycled = false
-      for (let i = 0; i < 10; i++) {
-        cycled = (await cycleOverlayOnce(page)) || cycled
-      }
-      test.skip(!cycled, `${slug} preview has no interactive button trigger to cycle`)
-
+      // The first uses compile code and load styles.
+      for (let turn = 0; turn < 10; turn++) await cycle(page, slug)
       const before = await readMemorySnapshot(page)
-
-      for (let i = 0; i < 100; i++) {
-        await cycleOverlayOnce(page)
-      }
-
+      for (let turn = 0; turn < 100; turn++) await cycle(page, slug)
       const after = await readMemorySnapshot(page)
-      const nodesDelta = after.nodes - before.nodes
-      const listenersDelta = after.jsEventListeners - before.jsEventListeners
-      const heapDeltaBytes = after.jsHeapUsedBytes - before.jsHeapUsedBytes
 
-      expect(nodesDelta, `${slug} leaked DOM nodes`).toBeLessThanOrEqual(15)
-      expect(listenersDelta, `${slug} leaked JS event listeners`).toBeLessThanOrEqual(10)
-      expect(heapDeltaBytes, `${slug} grew heap excessively after GC`).toBeLessThan(3 * 1024 * 1024)
-
-      const remainingOpen = await page.locator('dialog[open], [popover]:popover-open').count()
-      expect(remainingOpen, `${slug} left an overlay open`).toBe(0)
+      expect(after.nodes - before.nodes, 'nodes that stayed').toBeLessThanOrEqual(15)
+      expect(after.jsEventListeners - before.jsEventListeners, 'listeners that stayed').toBeLessThanOrEqual(10)
+      expect(after.jsHeapUsedBytes - before.jsHeapUsedBytes, 'memory that stayed').toBeLessThan(3 * 1024 * 1024)
     })
   }
 })

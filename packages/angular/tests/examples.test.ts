@@ -3,6 +3,7 @@ import { createComponent, provideZonelessChangeDetection, type Type } from '@ang
 import { createApplication } from '@angular/platform-browser'
 import cases from 'virtual:umstack-html-parity'
 import { htmlParityContract } from '../../core/test-support/html-parity.js'
+import { overlayMemoryContract } from '../../core/test-support/overlay-memory-contract.js'
 import { testingExamplesContract } from '../../core/test-support/testing-examples-contract.js'
 
 const mount = async ({ ExampleComponent }: { ExampleComponent: Type<unknown> }) => {
@@ -20,3 +21,4 @@ const mount = async ({ ExampleComponent }: { ExampleComponent: Type<unknown> }) 
 
 htmlParityContract('angular', cases, mount)
 testingExamplesContract('angular', cases, mount)
+overlayMemoryContract('angular', cases, mount)

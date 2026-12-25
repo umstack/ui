@@ -59,7 +59,24 @@ export function installTopLayer(): () => void {
     const popover = button && document.getElementById(button.getAttribute('popovertarget')!)
     if (popover) change(popover, !popovers.has(popover))
   }
+  const shown = new Set<HTMLElement>()
+  const onToggle = ({ target }: Event) => {
+    if (target instanceof HTMLElement && popovers.has(target)) shown.add(target)
+    else shown.delete(target as HTMLElement)
+  }
+  // Escape closes the newest `popover="auto"`, unless the page used the key itself.
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    const newest = [...shown].reverse().find(popover => popover.isConnected && popover.getAttribute('popover') !== 'manual')
+    if (newest) change(newest, false)
+  }
   window.addEventListener('click', onClick)
-  restore.push(() => window.removeEventListener('click', onClick))
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('toggle', onToggle, true)
+  restore.push(() => {
+    window.removeEventListener('click', onClick)
+    window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('toggle', onToggle, true)
+  })
   return () => { for (const undo of restore.splice(0).reverse()) undo() }
 }

@@ -1,6 +1,7 @@
 import { createApp, nextTick, type Component } from 'vue'
 import cases from 'virtual:umstack-html-parity'
 import { htmlParityContract } from '../../core/test-support/html-parity.js'
+import { overlayMemoryContract } from '../../core/test-support/overlay-memory-contract.js'
 import { testingExamplesContract } from '../../core/test-support/testing-examples-contract.js'
 
 const mount = ({ default: Example }: { default: Component }) => {
@@ -13,3 +14,4 @@ const mount = ({ default: Example }: { default: Component }) => {
 
 htmlParityContract('vue', cases, mount)
 testingExamplesContract('vue', cases, mount)
+overlayMemoryContract('vue', cases, mount)

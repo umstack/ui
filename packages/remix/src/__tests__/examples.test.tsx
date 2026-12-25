@@ -1,6 +1,7 @@
 import { createRoot, type Handle, type RemixNode } from '@remix-run/component'
 import cases from 'virtual:umstack-html-parity'
 import { htmlParityContract } from '../../../core/test-support/html-parity.js'
+import { overlayMemoryContract } from '../../../core/test-support/overlay-memory-contract.js'
 import { testingExamplesContract } from '../../../core/test-support/testing-examples-contract.js'
 
 const mount = ({ Example }: { Example: (handle: Handle) => () => RemixNode }) => {
@@ -14,3 +15,4 @@ const mount = ({ Example }: { Example: (handle: Handle) => () => RemixNode }) =>
 
 htmlParityContract('remix', cases, mount)
 testingExamplesContract('remix', cases, mount)
+overlayMemoryContract('remix', cases, mount)

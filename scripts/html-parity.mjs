@@ -32,7 +32,7 @@ export function withReasons(differences, recorded) {
 function run(id, output) {
   const cwd = resolve(root, `packages/${id}`)
   const vitest = resolve(cwd, 'node_modules/.bin/vitest')
-  return new Promise((done, fail) => execFile(vitest, ['run', 'html-parity', '--maxWorkers=1'], {
+  return new Promise((done, fail) => execFile(vitest, ['run', 'examples', '-t', 'HTML parity', '--maxWorkers=1'], {
     cwd, env: { ...process.env, ...output && { UMSTACK_HTML_PARITY_OUT: output } }, maxBuffer: 64 * 1024 * 1024,
   }, (error, stdout, stderr) => error ? fail(new Error(`The ${id} suite failed:\n${stdout}${stderr}`)) : done()))
 }

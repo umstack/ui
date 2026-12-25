@@ -30,8 +30,8 @@ test('every adapter renders every example in its suite', async () => {
   for (const id of adapters) {
     assert.deepEqual([...(await renderParityCases(id)).keys()].sort(), names, id)
     const tests = new URL(id === 'web' || id === 'remix' ? `../../packages/${id}/src/__tests__/` : `../../packages/${id}/tests/`, import.meta.url)
-    const suite = (await readdir(tests)).find(file => /^html-parity\.test\.tsx?$/.test(file))
-    assert.ok(suite, `@umstack/${id} has no HTML parity suite`)
+    const suite = (await readdir(tests)).find(file => /^examples\.test\.tsx?$/.test(file))
+    assert.ok(suite, `@umstack/${id} does not run the documented examples`)
     assert.match(await readFile(new URL(suite, tests), 'utf8'), new RegExp(`htmlParityContract[\\s\\S]*\\('${id}', cases,`))
   }
 })
