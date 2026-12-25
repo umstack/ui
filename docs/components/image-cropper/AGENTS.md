@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the field a visible label and a form name. The form submits canonical crop JSON (coordinates, rotation, zoom, and flip) and works with keyboard arrow keys as well as pointer dragging. Call cropImageToBlob in the browser when uploading a cropped bitmap.
+Give the field a visible label and a form name. The form receives the cropped picture as a file, drawn at its real pixels, without the hidden data of the original. Set aspectRatio for a fixed shape and maxDimension to limit the size. A picture from another site needs CORS headers there, or the field says that it cannot be changed. Use cropImageToFile to upload without a form. See the [media fields contract](../media-fields.md) for stored pictures and limits.
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Give the field a visible label and a form name. The form submits canonical crop 
   import '@umstack/web'
 </script>
 
-<um-image-cropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspect-ratio="1" required></um-image-cropper>
+<um-image-cropper label="Profile photo" name="avatar" aspect-ratio="1" max-dimension="1024" required></um-image-cropper>
 ```
 
 ## Remix
@@ -30,7 +30,7 @@ import { ImageCropper } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspectRatio={1} required></ImageCropper>
+      <ImageCropper label="Profile photo" name="avatar" aspectRatio={1} maxDimension={1024} required></ImageCropper>
     </>
   )
 }
@@ -47,7 +47,7 @@ import { ImageCropper } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspectRatio={1} required></ImageCropper>
+      <ImageCropper label="Profile photo" name="avatar" aspectRatio={1} maxDimension={1024} required></ImageCropper>
     </>
   )
 }
@@ -64,7 +64,7 @@ import { ImageCropper } from '@umstack/vue'
 </script>
 
 <template>
-  <ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" :aspectRatio="1" required></ImageCropper>
+  <ImageCropper label="Profile photo" name="avatar" :aspectRatio="1" :maxDimension="1024" required></ImageCropper>
 </template>
 ```
 
@@ -78,7 +78,7 @@ import '@umstack/core/css'
 import { ImageCropper } from '@umstack/svelte'
 </script>
 
-<ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspectRatio={1} required></ImageCropper>
+<ImageCropper label="Profile photo" name="avatar" aspectRatio={1} maxDimension={1024} required></ImageCropper>
 ```
 
 ## Solid
@@ -92,7 +92,7 @@ import { ImageCropper } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <ImageCropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspectRatio={1} required></ImageCropper>
+      <ImageCropper label="Profile photo" name="avatar" aspectRatio={1} maxDimension={1024} required></ImageCropper>
     </>
   )
 }
@@ -112,7 +112,7 @@ import { UmImageCropper } from '@umstack/angular'
   standalone: true,
   imports: [UmImageCropper],
   template: `
-    <um-image-cropper label="Profile photo" name="avatar" src="/avatar-demo.svg" [aspectRatio]="1" [required]="true"></um-image-cropper>
+    <um-image-cropper label="Profile photo" name="avatar" [aspectRatio]="1" [maxDimension]="1024" [required]="true"></um-image-cropper>
   `,
 })
 export class ExampleComponent {}

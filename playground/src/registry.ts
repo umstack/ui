@@ -576,54 +576,60 @@ pad.addEventListener('um-value-change', async event => {
   },
   {
     name: 'ImageCropper', slug: 'image-cropper', category: 'Forms', status: 'stable',
-    description: 'Image crop, zoom, flip, and 90-degree rotation field with keyboard arrow nudging before upload.',
+    description: 'Crop, rotate and mirror a picture before upload. The form receives the finished picture as a file.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Serialized ImageCropValue JSON string, or empty without an image. Framework adapters: value / defaultValue.' },
-      { name: 'src', type: 'string', description: 'Initial image URL or data URL loaded into the crop stage.' },
-      { name: 'aspect-ratio', type: 'number', description: 'Locks crop width divided by height, such as 1 for a square avatar. Framework adapters: aspectRatio.' },
-      { name: 'min-zoom / max-zoom', type: 'number', default: '1 / 3', description: 'Zoom range bounds for the native range slider. Framework adapters: minZoom / maxZoom.' },
-      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing guards. Submits canonical crop JSON. Framework adapters: readOnly.' },
-      { name: 'label / description / error-message', type: 'string', description: 'Visible field name, helper text, and validation error. Framework adapters: errorMessage.' },
-      { name: 'labels', type: 'Partial<ImageCropperLabels>', description: 'Translated button labels, hints, and screen-reader announcements.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Fires with canonical crop JSON after moving, rotating, flipping, zooming, or choosing an image. Framework adapters: onValueChange.' },
+      { name: 'value / default-value', type: 'ImageCropValue | null', description: 'The picture and the frame as fractions of it. value is a property. Framework adapters: value / defaultValue.' },
+      { name: 'src', type: 'string', description: 'Address of a stored picture. It is sent only after a change; removing it sends an empty file.' },
+      { name: 'aspect-ratio', type: 'number', description: 'Width divided by height of the result in pixels, such as 1 for a square. Framework adapters: aspectRatio.' },
+      { name: 'max-dimension / output-type', type: 'number / string', description: 'Longest side in pixels and type of the submitted picture. Framework adapters: maxDimension / outputType.' },
+      { name: 'accept / max-size', type: 'string / number', default: 'image/* / none', description: 'Largest accepted file in bytes. Framework adapters: maxSize.' },
+      { name: 'name / required / disabled / readonly / error-message', type: 'string / boolean', description: 'Works like a native control: required, reset, disabled and an application error. Framework adapters: readOnly / errorMessage.' },
+      { name: 'labels', type: 'Partial<ImageCropperLabels>', description: 'Every text and announcement of the field, for translation.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: ImageCropValue | null }>', description: 'A picture was chosen, changed or removed. Framework adapters: onValueChange.' },
     ],
-    example: `import { cropImageToBlob, parseImageCropValue } from '@umstack/web'
+    example: `import { cropImageToFile } from '@umstack/web'
 
-// <um-image-cropper label="Profile photo" name="avatar" src="/avatar-demo.svg" aspect-ratio="1" required></um-image-cropper>
+// <um-image-cropper label="Profile photo" name="avatar" aspect-ratio="1" max-dimension="1024" required></um-image-cropper>
 
-const cropper = document.querySelector('um-image-cropper')
-cropper.addEventListener('um-value-change', async event => {
-  const crop = parseImageCropValue(event.detail.value)
-  if (crop) await cropImageToBlob(crop, { maxDimension: 512 })
+// The form already contains the cropped file: new FormData(form).get('avatar')
+// Without a form, make the same file yourself:
+document.querySelector('um-image-cropper').addEventListener('um-value-change', async event => {
+  if (!event.detail.value) return
+  const result = await cropImageToFile(event.detail.value, { maxDimension: 1024 })
+  if (result.ok) await upload(result.file)
 })`,
   },
   {
     name: 'CameraCapture', slug: 'camera-capture', category: 'Forms', status: 'stable',
-    description: 'Take a photo inside a form with user-triggered camera access, track cleanup, and a file upload fallback without a camera.',
+    description: 'Take a photo inside a form, or upload one. The form receives a file.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Captured or uploaded image data URL or safe URL. Framework adapters: value / defaultValue.' },
-      { name: 'facing-mode', type: "'user' | 'environment'", default: "'environment'", description: 'Initial camera facing preference when opening the camera. Framework adapters: facingMode.' },
-      { name: 'mediaProvider / captureFrame', type: 'MediaDeviceProvider / function', description: 'Optional dependency injection for fake streams and custom frame capture in tests or bridges.' },
-      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing guards. Stops active camera tracks on disable or reset. Framework adapters: readOnly.' },
-      { name: 'label / description / error-message', type: 'string', description: 'Visible field name, helper text, and validation error. Framework adapters: errorMessage.' },
-      { name: 'labels', type: 'Partial<CameraCaptureLabels>', description: 'Translated camera controls, fallback upload button, and device error messages.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Fires with the photo data URL or empty string when captured, uploaded, or removed. Framework adapters: onValueChange.' },
+      { name: 'value / default-value', type: 'File | null', description: 'The new photo. Both are properties. Framework adapters: value / defaultValue.' },
+      { name: 'src', type: 'string', description: 'Address of a stored photo. It is shown and never sent; removing it sends an empty file.' },
+      { name: 'facing-mode', type: "'user' | 'environment'", default: "'environment'", description: 'Camera to open first. Framework adapters: facingMode.' },
+      { name: 'max-dimension', type: 'number', description: 'Longest side in pixels. It also redraws chosen photos, which removes hidden data such as the place. Framework adapters: maxDimension.' },
+      { name: 'accept / max-size', type: 'string / number', default: 'image/* / none', description: 'Largest accepted file in bytes. Framework adapters: maxSize.' },
+      { name: 'mediaProvider / captureFrame', type: 'MediaDeviceProvider / function', description: 'Replace the camera access of the browser, for tests and other runtimes.' },
+      { name: 'name / required / disabled / readonly / error-message', type: 'string / boolean', description: 'Works like a native control: required, reset, disabled and an application error. Framework adapters: readOnly / errorMessage.' },
+      { name: 'labels', type: 'Partial<CameraCaptureLabels>', description: 'Every text and announcement of the field, for translation.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: File | null }>', description: 'A photo was taken, chosen or removed. Framework adapters: onValueChange.' },
     ],
     example: `import '@umstack/web'
 
-// <um-camera-capture label="Document photo" name="photo" facing-mode="environment" required></um-camera-capture>`,
+// <um-camera-capture label="Document photo" name="photo" max-dimension="2000" required></um-camera-capture>`,
   },
   {
     name: 'VoiceRecorder', slug: 'voice-recorder', category: 'Forms', status: 'stable',
-    description: 'Record a voice note inside a form with microphone permission on demand, duration limit, playback, and an audio upload fallback.',
+    description: 'Record a voice note inside a form, listen to it, or upload an audio file. The form receives a file.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Recorded or uploaded audio data URL or safe URL. Framework adapters: value / defaultValue.' },
-      { name: 'max-duration', type: 'number', description: 'Optional maximum recording length in seconds; stops recording and releases tracks automatically. Framework adapters: maxDuration.' },
-      { name: 'mime-type', type: 'string', description: 'Preferred MediaRecorder MIME type such as audio/webm. Framework adapters: mimeType.' },
-      { name: 'mediaProvider / recorderFactory', type: 'MediaDeviceProvider / VoiceRecorderFactory', description: 'Optional dependency injection for fake microphone streams and recorders in tests.' },
-      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing guards. Stops microphone tracks on unmount or reset. Framework adapters: readOnly.' },
-      { name: 'labels', type: 'Partial<VoiceRecorderLabels>', description: 'Translated recording buttons, playback label, and microphone error messages.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Fires with the audio data URL or empty string when recorded, uploaded, or removed. Framework adapters: onValueChange.' },
+      { name: 'value / default-value', type: 'File | null', description: 'The new voice note. Both are properties. Framework adapters: value / defaultValue.' },
+      { name: 'src', type: 'string', description: 'Address of a stored voice note. It is played and never sent; removing it sends an empty file.' },
+      { name: 'max-duration', type: 'number', description: 'Longest recording in seconds. It stops there and keeps what was said. Framework adapters: maxDuration.' },
+      { name: 'mime-type', type: 'string', description: 'Wished type, used when the browser can write it. Chrome and Firefox usually write WebM and Safari MP4. Framework adapters: mimeType.' },
+      { name: 'accept / max-size', type: 'string / number', default: 'audio/* / none', description: 'Largest accepted file in bytes. Framework adapters: maxSize.' },
+      { name: 'mediaProvider / recorderFactory', type: 'MediaDeviceProvider / VoiceRecorderFactory', description: 'Replace the microphone access and the recorder of the browser, for tests and other runtimes.' },
+      { name: 'name / required / disabled / readonly / error-message', type: 'string / boolean', description: 'Works like a native control: required, reset, disabled and an application error. Framework adapters: readOnly / errorMessage.' },
+      { name: 'labels', type: 'Partial<VoiceRecorderLabels>', description: 'Every text and announcement of the field, for translation.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: File | null }>', description: 'A note was recorded, chosen or removed. Framework adapters: onValueChange.' },
     ],
     example: `import '@umstack/web'
 
@@ -631,34 +637,57 @@ cropper.addEventListener('um-value-change', async event => {
   },
   {
     name: 'BarcodeScanner', slug: 'barcode-scanner', category: 'Forms', status: 'stable',
-    description: 'Scan a barcode or QR code into a form field with a camera or image file, with a native text input always available without a camera.',
+    description: 'A text field for a barcode or QR code that can also scan it. Most desktop browsers and Safari cannot scan without your own decoder.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Scanned or typed barcode/QR value submitted by the native text input. Framework adapters: value / defaultValue.' },
-      { name: 'formats', type: 'readonly BarcodeFormat[]', description: 'Optional list of barcode formats such as qr_code, ean_13, or code_128.' },
-      { name: 'continuous', type: 'boolean', default: 'false', description: 'Keep the camera active after a detection instead of stopping automatically.' },
-      { name: 'detect / mediaProvider', type: 'BarcodeDetectorFn / MediaDeviceProvider', description: 'Optional custom barcode decoder (for example ZXing) and stream provider; defaults to native BarcodeDetector.' },
-      { name: 'name / required / disabled / readonly / pattern', type: 'string / boolean', description: 'Native text field validation, form reset, and editing guards. Framework adapters: readOnly.' },
-      { name: 'labels', type: 'Partial<BarcodeScannerLabels>', description: 'Translated scanner actions, manual input label, and error messages.' },
-      { name: 'um-value-change / um-scan', type: 'CustomEvent', description: 'Reports value edits and raw scan detections ({ rawValue, format }). Framework adapters: onValueChange / onScan.' },
+      { name: 'value / default-value', type: 'string', description: 'The typed or scanned code. It is untrusted text: check it before you use it. Framework adapters: value / defaultValue.' },
+      { name: 'detect', type: 'BarcodeDetectorFn', description: 'Your own decoder. Without it scanning works only where the browser has BarcodeDetector: Chrome on Android, macOS and ChromeOS.' },
+      { name: 'formats', type: 'readonly BarcodeFormat[]', default: 'all', description: 'Wanted formats, such as qr_code or ean_13, for the decoder of the browser.' },
+      { name: 'continuous', type: 'boolean', default: 'false', description: 'Keeps the camera on after a code. A code is reported once while it stays in view.' },
+      { name: 'name / required / disabled / readonly / pattern / error-message', type: 'string / boolean', description: 'Works like a native control: required, reset, disabled and an application error. Framework adapters: readOnly / errorMessage.' },
+      { name: 'labels', type: 'Partial<BarcodeScannerLabels>', description: 'Every text and announcement of the field, for translation.' },
+      { name: 'um-value-change / um-scan', type: 'CustomEvent', description: 'The value changed, or a code was scanned ({ rawValue, format }). Framework adapters: onValueChange / onScan.' },
     ],
     example: `import '@umstack/web'
+import { readBarcodes } from 'zxing-wasm/reader' // or any other decoder
 
-// <um-barcode-scanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></um-barcode-scanner>`,
+// <um-barcode-scanner label="Parcel barcode" name="code" required></um-barcode-scanner>
+
+function videoFrame(video) {
+  const canvas = new OffscreenCanvas(video.videoWidth, video.videoHeight)
+  const context = canvas.getContext('2d')
+  context.drawImage(video, 0, 0)
+  return context.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+// Safari, Firefox and Chrome on Windows and Linux have no decoder of their own.
+document.querySelector('um-barcode-scanner').detect = async source => {
+  const found = await readBarcodes(source instanceof Blob ? source : videoFrame(source), { formats: ['QRCode', 'EAN13'] })
+  return found.map(code => ({ rawValue: code.text, format: code.format }))
+}`,
   },
   {
     name: 'ImageAnnotator', slug: 'image-annotator', category: 'Forms', status: 'stable',
-    description: 'Draw freehand marks, arrows, boxes, and keyboard-accessible text notes on top of a picture inside a form.',
+    description: 'Draw and write on a picture inside a form, with a pointer or the keyboard. The form receives the picture together with its marks.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Serialized ImageAnnotationDocument JSON string, or empty when no annotations exist. Framework adapters: value / defaultValue.' },
-      { name: 'src / alt', type: 'string', description: 'Picture URL or data URL shown beneath the SVG annotation layer and its text alternative.' },
-      { name: 'colors / stroke-width', type: 'AnnotationColorSwatch[] / number', description: 'Named color swatches and default stroke width for drawings. Framework adapters: strokeWidth.' },
-      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation, validation, and reset semantics. Framework adapters: readOnly.' },
-      { name: 'labels', type: 'Partial<ImageAnnotatorLabels>', description: 'Translated tool names, keyboard note input labels, undo/redo/clear buttons, and announcements.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Fires with canonical annotation JSON after drawing, adding text notes, undoing, redoing, or clearing. Framework adapters: onValueChange.' },
+      { name: 'value / default-value', type: 'ImageAnnotationDocument | null', description: 'The picture and its marks, which stay editable. value is a property. Framework adapters: value / defaultValue.' },
+      { name: 'src / alt', type: 'string', description: 'Address of a stored picture to draw on, and its text alternative. It is sent only together with marks.' },
+      { name: 'colors / stroke-width', type: 'AnnotationColorSwatch[] / number', default: '6 colours / 4', description: 'Named colours and the width of lines. Framework adapters: strokeWidth.' },
+      { name: 'max-dimension / output-type', type: 'number / string', description: 'Longest side in pixels and type of the submitted picture. Framework adapters: maxDimension / outputType.' },
+      { name: 'accept / max-size', type: 'string / number', default: 'image/* / none', description: 'Largest accepted file in bytes. Framework adapters: maxSize.' },
+      { name: 'name / required / disabled / readonly / error-message', type: 'string / boolean', description: 'Works like a native control: required, reset, disabled and an application error. Framework adapters: readOnly / errorMessage.' },
+      { name: 'labels', type: 'Partial<ImageAnnotatorLabels>', description: 'Every text and announcement of the field, for translation.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: ImageAnnotationDocument | null }>', description: 'A mark or the picture changed. Framework adapters: onValueChange.' },
     ],
-    example: `import { parseImageAnnotations } from '@umstack/web'
+    example: `import { annotationsToFile } from '@umstack/web'
 
-// <um-image-annotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></um-image-annotator>`,
+// <um-image-annotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></um-image-annotator>
+
+// The form already contains the marked picture. Without a form, make the same file yourself:
+document.querySelector('um-image-annotator').addEventListener('um-value-change', async event => {
+  if (!event.detail.value) return
+  const result = await annotationsToFile(event.detail.value)
+  if (!result.ok && result.reason === 'blocked') console.warn('The picture is from a site that forbids copies.')
+})`,
   },
   {
     name: 'TransferList',

@@ -35,6 +35,8 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Listbox, ListboxItem, ListboxSection | ARIA composite for rich, multi-selection and range-selection items. Simple single-choice form selection belongs in Select. |
 | TreeSelect | A button with the `combobox` role opens a native popover with a TreeView. A hidden native `select` carries the form value and browser validation. See [TreeSelect](tree-select.md). |
 | TreeView | ARIA composite: HTML has no tree with selection and levels. Use `details` or SidebarNav for a plain disclosure list. |
+| ImageCropper, CameraCapture, VoiceRecorder, ImageAnnotator | A native file input with native buttons, sliders, `<video>`, `<audio>` and `<img>`. The input keeps the label, `required` and the error, and the finished file is added in the form's `formdata` event. See [media fields](media-fields.md). |
+| BarcodeScanner | A native text input with buttons for the camera and for a picture. See [media fields](media-fields.md). |
 | TransferList | Native search inputs, checkboxes and buttons around two multi-select ARIA listboxes. `select multiple` cannot be used by touch in the same way, show descriptions, or keep a disabled option readable. See [TransferList](transfer-list.md). |
 | Tabs, TabList, Tab, TabPanel | Native tab buttons plus ARIA tab relationships; HTML has no native tab-panel widget. Vue and Svelte hide inactive panels with the native `hidden` attribute. |
 | Table, TableHeader, TableBody, TableRow, TableColumn, TableCell, TableFooter | Native table structure, with layout containers only outside the table. |

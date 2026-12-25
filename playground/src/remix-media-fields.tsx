@@ -5,7 +5,7 @@ import { CameraCapture } from '@umstack/remix/camera-capture'
 import { VoiceRecorder } from '@umstack/remix/voice-recorder'
 import { BarcodeScanner } from '@umstack/remix/barcode-scanner'
 import { ImageAnnotator } from '@umstack/remix/image-annotator'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 
 export type MediaFieldSlug = 'image-cropper' | 'camera-capture' | 'voice-recorder' | 'barcode-scanner' | 'image-annotator'
 
@@ -89,7 +89,7 @@ function RemixMediaFieldExample(handle: Handle<{ slug: MediaFieldSlug }>) {
               label={`${texts.imageAnnotator.label} (Remix)`}
               description={texts.imageAnnotator.description}
               src={samplePhotoUrl}
-              defaultValue={sampleAnnotationsJson}
+              defaultValue={sampleAnnotations}
               labels={texts.imageAnnotator.labels}
               required
             />

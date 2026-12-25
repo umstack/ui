@@ -21,7 +21,7 @@ import { UmCameraCapture } from '@umstack/angular/camera-capture'
 import { UmVoiceRecorder } from '@umstack/angular/voice-recorder'
 import { UmBarcodeScanner } from '@umstack/angular/barcode-scanner'
 import { UmImageAnnotator } from '@umstack/angular/image-annotator'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -1286,7 +1286,7 @@ Component({
 class ImageAnnotatorHost {
   readonly texts = mediaFieldsTexts()
   readonly src = samplePhotoUrl
-  readonly defaultValue = sampleAnnotationsJson
+  readonly defaultValue = sampleAnnotations
   readonly submitted = signal('')
   onSubmit(event: Event) {
     event.preventDefault()

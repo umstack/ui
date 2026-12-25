@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the field a visible label and a form name. The form submits canonical JSON annotations layered over the picture. Always keep the keyboard text note input and annotation list so people who do not draw with a pointer can still add and remove annotations.
+Give the field a visible label and a form name. The form receives the picture together with its marks as one file, or nothing while there are no marks. Everything works from the keyboard: add a shape or a note, then move it with the arrow keys and resize it with Shift. Keep the value from onValueChange when marks must stay editable later. A picture from another site needs CORS headers there. See the [media fields contract](../media-fields.md).
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Give the field a visible label and a form name. The form submits canonical JSON 
   import '@umstack/web'
 </script>
 
-<um-image-annotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></um-image-annotator>
+<um-image-annotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></um-image-annotator>
 ```
 
 ## Remix
@@ -30,7 +30,7 @@ import { ImageAnnotator } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>
+      <ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>
     </>
   )
 }
@@ -47,7 +47,7 @@ import { ImageAnnotator } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>
+      <ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>
     </>
   )
 }
@@ -64,7 +64,7 @@ import { ImageAnnotator } from '@umstack/vue'
 </script>
 
 <template>
-  <ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>
+  <ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>
 </template>
 ```
 
@@ -78,7 +78,7 @@ import '@umstack/core/css'
 import { ImageAnnotator } from '@umstack/svelte'
 </script>
 
-<ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>
+<ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>
 ```
 
 ## Solid
@@ -92,7 +92,7 @@ import { ImageAnnotator } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <ImageAnnotator label="Inspection photo" name="markup" src="/avatar-demo.svg" required></ImageAnnotator>
+      <ImageAnnotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" required></ImageAnnotator>
     </>
   )
 }
@@ -112,7 +112,7 @@ import { UmImageAnnotator } from '@umstack/angular'
   standalone: true,
   imports: [UmImageAnnotator],
   template: `
-    <um-image-annotator label="Inspection photo" name="markup" src="/avatar-demo.svg" [required]="true"></um-image-annotator>
+    <um-image-annotator label="Inspection photo" name="markup" src="/photos/parcel.jpg" [required]="true"></um-image-annotator>
   `,
 })
 export class ExampleComponent {}

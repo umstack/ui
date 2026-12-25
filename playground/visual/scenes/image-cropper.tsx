@@ -2,7 +2,7 @@ import { ImageCropper } from '@umstack/react'
 import { each, pair, Pair, type Scene } from '../scene'
 
 const variants = ['flat', 'bordered', 'faded'] as const
-const src = '/avatar-demo.svg'
+const src = '/photo-demo.svg'
 
 export default {
   react: () => (

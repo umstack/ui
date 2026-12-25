@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Camera access is requested only after the user activates the Open camera button, never on mount. Always keep the Upload photo fallback enabled so people without a camera or on restricted pages can still complete the form. Active tracks are stopped on close, capture, reset, and unmount.
+The camera is asked for only after a press and stops after the photo, on close, reset, disable, a hidden page and unmount. Upload always works. The form receives a file. A chosen photo is sent unchanged, with hidden data such as the place where it was taken; set maxDimension to redraw it smaller and without that data. See the [media fields contract](../media-fields.md).
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Camera access is requested only after the user activates the Open camera button,
   import '@umstack/web'
 </script>
 
-<um-camera-capture label="Student ID photo" name="photo" facing-mode="environment" required></um-camera-capture>
+<um-camera-capture label="Student ID photo" name="photo" max-dimension="2000" required></um-camera-capture>
 ```
 
 ## Remix
@@ -30,7 +30,7 @@ import { CameraCapture } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>
+      <CameraCapture label="Student ID photo" name="photo" maxDimension={2000} required></CameraCapture>
     </>
   )
 }
@@ -47,7 +47,7 @@ import { CameraCapture } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>
+      <CameraCapture label="Student ID photo" name="photo" maxDimension={2000} required></CameraCapture>
     </>
   )
 }
@@ -64,7 +64,7 @@ import { CameraCapture } from '@umstack/vue'
 </script>
 
 <template>
-  <CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>
+  <CameraCapture label="Student ID photo" name="photo" :maxDimension="2000" required></CameraCapture>
 </template>
 ```
 
@@ -78,7 +78,7 @@ import '@umstack/core/css'
 import { CameraCapture } from '@umstack/svelte'
 </script>
 
-<CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>
+<CameraCapture label="Student ID photo" name="photo" maxDimension={2000} required></CameraCapture>
 ```
 
 ## Solid
@@ -92,7 +92,7 @@ import { CameraCapture } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <CameraCapture label="Student ID photo" name="photo" facingMode="environment" required></CameraCapture>
+      <CameraCapture label="Student ID photo" name="photo" maxDimension={2000} required></CameraCapture>
     </>
   )
 }
@@ -112,7 +112,7 @@ import { UmCameraCapture } from '@umstack/angular'
   standalone: true,
   imports: [UmCameraCapture],
   template: `
-    <um-camera-capture label="Student ID photo" name="photo" facingMode="environment" [required]="true"></um-camera-capture>
+    <um-camera-capture label="Student ID photo" name="photo" [maxDimension]="2000" [required]="true"></um-camera-capture>
   `,
 })
 export class ExampleComponent {}

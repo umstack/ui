@@ -1,27 +1,36 @@
-import { formatImageAnnotations, parseImageCropValue } from '@umstack/core'
+import { formatFileSize } from '@umstack/core'
 import type {
+  BarcodeDetectorFn,
   BarcodeScannerLabels,
   CameraCaptureLabels,
+  ImageAnnotationDocument,
   ImageAnnotatorLabels,
   ImageCropperLabels,
   VoiceRecorderLabels,
 } from '@umstack/core'
 import { getLocale } from './i18n'
 
-/** Deterministic checked-in SVG asset used by image demos without network dependencies. */
-export const samplePhotoUrl = '/avatar-demo.svg'
+/** Checked-in picture with a fixed size, so the demos need no network. */
+export const samplePhotoUrl = '/photo-demo.svg'
 
-export const sampleAnnotationsJson = formatImageAnnotations({
-  src: samplePhotoUrl,
-  width: 800,
-  height: 500,
+export const sampleAnnotations: ImageAnnotationDocument = {
+  source: samplePhotoUrl,
+  width: 1000,
+  height: 667,
   items: [
-    { id: 'demo-arrow', kind: 'arrow', x1: 180, y1: 120, x2: 380, y2: 220, color: '#e11d48', strokeWidth: 4 },
-    { id: 'demo-note', kind: 'text', x: 140, y: 100, text: 'Check alignment', color: '#006fee', fontSize: 22 },
+    { id: 'demo-arrow', kind: 'arrow', x1: 190, y1: 300, x2: 330, y2: 400, color: '#e11d48', strokeWidth: 6 },
+    { id: 'demo-note', kind: 'text', x: 80, y: 280, text: 'Crack', color: '#e11d48', fontSize: 36 },
   ],
-})
+}
 
-const imageCropperUk: Partial<ImageCropperLabels> = {
+/**
+ * Stands in for a real decoder. It does not read anything: every chosen picture gives the same code, and
+ * the camera never finds one. A real application calls its decoder library here.
+ */
+export const demoDetect: BarcodeDetectorFn = async source =>
+  source instanceof Blob ? [{ rawValue: 'UA-2026-0042', format: 'qr_code' }] : []
+
+const imageCropperUk: ImageCropperLabels = {
   field: 'Обрізка зображення',
   chooseImage: 'Обрати зображення',
   replaceImage: 'Замінити зображення',
@@ -29,19 +38,28 @@ const imageCropperUk: Partial<ImageCropperLabels> = {
   rotateLeft: 'Повернути ліворуч 90°',
   rotateRight: 'Повернути праворуч 90°',
   flipHorizontal: 'Віддзеркалити',
-  zoom: 'Масштаб',
+  size: 'Розмір рамки',
+  width: 'Ширина рамки',
+  height: 'Висота рамки',
   resetCrop: 'Скинути обрізку',
-  empty: 'Зображення не вибрано. Оберіть файл для обрізки й повороту.',
+  empty: 'Зображення не вибрано. Оберіть файл, щоб обрізати й повернути його.',
+  stageLabel: 'Перегляд обрізки',
+  cropFrameLabel: 'Рамка обрізки. Стрілки пересувають її, з Shift – більшими кроками.',
   required: 'Оберіть зображення перед надсиланням.',
-  rotated: deg => `Повернуто на ${deg}°`,
-  zoomed: pct => `Масштаб ${pct}%`,
+  invalidFile: 'Оберіть файл зображення.',
+  tooLarge: limit => `Зображення більше за ${limit}. Оберіть менше.`,
+  loadFailed: 'Не вдалося завантажити зображення.',
+  exportBlocked: 'Це зображення з іншого сайту, який не дозволяє його змінювати. Оберіть файл на своєму пристрої.',
+  loading: 'Зачекайте, поки зображення завантажиться.',
+  result: (width, height) => `${width} × ${height} пкс`,
+  rotated: degrees => `Повернуто на ${degrees}°`,
   flipped: active => active ? 'Віддзеркалено по горизонталі' : 'Віддзеркалення прибрано',
   loaded: 'Зображення готове до обрізки',
   removed: 'Зображення прибрано',
   cropReset: 'Обрізку скинуто',
 }
 
-const cameraCaptureUk: Partial<CameraCaptureLabels> = {
+const cameraCaptureUk: CameraCaptureLabels = {
   field: 'Фото',
   openCamera: 'Відкрити камеру',
   closeCamera: 'Закрити камеру',
@@ -50,52 +68,83 @@ const cameraCaptureUk: Partial<CameraCaptureLabels> = {
   retake: 'Перезняти',
   uploadPhoto: 'Завантажити фото',
   removePhoto: 'Прибрати',
-  empty: 'Фото ще не зроблено. Відкрийте камеру або завантажте файл.',
+  empty: 'Фото ще немає. Відкрийте камеру або завантажте файл.',
+  previewAlt: 'Перегляд фото',
+  livePreviewLabel: 'Зображення з камери',
   required: 'Зробіть або завантажте фото.',
+  invalidFile: 'Оберіть файл зображення.',
+  tooLarge: limit => `Фото більше за ${limit}. Оберіть менше.`,
+  captureFailed: 'Не вдалося зробити фото. Спробуйте ще раз.',
+  cameraOpening: 'Запитуємо доступ до камери…',
+  cameraActive: 'Камеру ввімкнено',
+  cameraClosed: 'Камеру вимкнено',
+  processing: 'Готуємо фото…',
   photoCaptured: 'Фото зроблено',
   photoUploaded: 'Фото вибрано',
   photoRemoved: 'Фото прибрано',
   errorInsecure: 'Доступ до камери потребує захищеного з’єднання (HTTPS). Завантажте фото з пристрою.',
   errorDenied: 'Доступ до камери заборонено. Надайте дозвіл або завантажте фото.',
   errorNotFound: 'Камеру на пристрої не знайдено. Завантажте фото з пристрою.',
+  errorInUse: 'Камеру зайняла інша програма. Завантажте фото з пристрою.',
+  errorUnsupported: 'Цей браузер не дає доступу до камери. Завантажте фото з пристрою.',
+  errorUnknown: 'Не вдалося відкрити камеру. Завантажте фото з пристрою.',
 }
 
-const voiceRecorderUk: Partial<VoiceRecorderLabels> = {
+const voiceRecorderUk: VoiceRecorderLabels = {
   field: 'Голосова нотатка',
   record: 'Записати голос',
   stop: 'Зупинити',
   pause: 'Пауза',
   resume: 'Продовжити',
-  rerecord: 'Перезаписати',
+  rerecord: 'Записати знову',
   uploadAudio: 'Завантажити аудіо',
   remove: 'Прибрати',
-  empty: 'Голосової нотатки ще немає. Запишіть з мікрофона або завантажте аудіофайл.',
+  empty: 'Голосової нотатки ще немає. Запишіть її мікрофоном або завантажте аудіофайл.',
+  playbackLabel: 'Прослухати голосову нотатку',
   required: 'Запишіть або завантажте голосову нотатку.',
+  invalidFile: 'Оберіть аудіофайл.',
+  tooLarge: limit => `Аудіофайл більший за ${limit}. Оберіть менший.`,
+  recordingFailed: 'Нічого не записано. Спробуйте ще раз або завантажте аудіофайл.',
+  finishFirst: 'Спочатку зупиніть запис.',
+  requesting: 'Запитуємо доступ до мікрофона…',
+  recording: 'Триває запис…',
+  paused: 'Запис на паузі',
   recorded: 'Голосову нотатку записано',
   uploaded: 'Аудіофайл вибрано',
   removed: 'Голосову нотатку прибрано',
+  maxDurationReached: 'Досягнуто найбільшої тривалості запису',
   errorInsecure: 'Доступ до мікрофона потребує захищеного з’єднання (HTTPS). Завантажте аудіофайл.',
   errorDenied: 'Доступ до мікрофона заборонено. Надайте дозвіл або завантажте аудіофайл.',
   errorNotFound: 'Мікрофон на пристрої не знайдено. Завантажте аудіофайл.',
+  errorInUse: 'Мікрофон зайняла інша програма. Завантажте аудіофайл.',
+  errorUnsupported: 'Цей браузер не вміє записувати звук. Завантажте аудіофайл.',
+  errorUnknown: 'Не вдалося почати запис. Завантажте аудіофайл.',
 }
 
-const barcodeScannerUk: Partial<BarcodeScannerLabels> = {
+const barcodeScannerUk: BarcodeScannerLabels = {
   field: 'Штрихкод або QR-код',
   inputLabel: 'Код',
   startScan: 'Сканувати камерою',
   stopScan: 'Зупинити камеру',
   scanFromImage: 'Сканувати фото',
   clear: 'Очистити',
+  livePreviewLabel: 'Зображення з камери сканера',
   required: 'Відскануйте або введіть код.',
+  scanning: 'Камеру ввімкнено. Наведіть її на штрихкод або QR-код.',
+  stopped: 'Сканування зупинено',
   scanned: code => `Відскановано код: ${code}`,
+  noBarcodeFound: 'На цьому зображенні немає штрихкоду чи QR-коду.',
   cleared: 'Код очищено',
-  detectorUnsupported: 'Автоматичне розпізнавання кодів не підтримується в цьому браузері. Введіть або вставте код нижче.',
-  errorInsecure: 'Доступ до камери потребує захищеного з’єднання (HTTPS). Введіть або вставте код нижче.',
-  errorDenied: 'Доступ до камери заборонено. Введіть або вставте код нижче.',
-  errorNotFound: 'Камеру не знайдено. Введіть або вставте код нижче.',
+  detectorUnsupported: 'Цей браузер не вміє читати коди з камери чи фото. Введіть або вставте код.',
+  errorInsecure: 'Доступ до камери потребує захищеного з’єднання (HTTPS). Введіть або вставте код.',
+  errorDenied: 'Доступ до камери заборонено. Надайте дозвіл або введіть код.',
+  errorNotFound: 'Камеру не знайдено. Введіть або вставте код.',
+  errorInUse: 'Камеру зайняла інша програма. Введіть або вставте код.',
+  errorUnsupported: 'Цей браузер не дає доступу до камери. Введіть або вставте код.',
+  errorUnknown: 'Не вдалося відкрити камеру. Введіть або вставте код.',
 }
 
-const imageAnnotatorUk: Partial<ImageAnnotatorLabels> = {
+const imageAnnotatorUk: ImageAnnotatorLabels = {
   field: 'Позначки на зображенні',
   chooseImage: 'Обрати зображення',
   toolPen: 'Олівець',
@@ -106,11 +155,40 @@ const imageAnnotatorUk: Partial<ImageAnnotatorLabels> = {
   noteLabel: 'Текстова примітка на зображенні',
   notePlaceholder: 'Введіть підпис, щоб додати на картинку',
   addNote: 'Додати підпис',
+  addShape: 'Додати фігуру',
   undo: 'Скасувати',
   redo: 'Повторити',
   clear: 'Очистити',
+  penItem: index => `Малюнок ${index}`,
+  arrowItem: index => `Стрілка ${index}`,
+  rectItem: index => `Рамка ${index}`,
+  moveItem: label => `${label}. Стрілки пересувають позначку, з Shift – змінюють її розмір.`,
+  removeItem: label => `Прибрати: ${label}`,
+  moved: (label, fromLeft, fromTop) => `${label}: ${fromLeft}% від лівого краю, ${fromTop}% від верхнього`,
   emptyImage: 'Оберіть зображення, щоб малювати й додавати підписи.',
+  canvasLabel: 'Зображення з позначками',
+  drawing: labels => labels.length ? `Позначки: ${labels.join(', ')}` : 'Позначок немає',
   required: 'Намалюйте позначку або додайте текстову примітку.',
+  invalidFile: 'Оберіть файл зображення.',
+  tooLarge: limit => `Зображення більше за ${limit}. Оберіть менше.`,
+  loadFailed: 'Не вдалося завантажити зображення.',
+  exportBlocked: 'Це зображення з іншого сайту, який не дозволяє його змінювати. Оберіть файл на своєму пристрої.',
+  loading: 'Зачекайте, поки зображення завантажиться.',
+  limitReached: 'Більше позначок додати не можна.',
+  addedPen: 'Малюнок додано',
+  addedArrow: 'Стрілку додано',
+  addedRect: 'Рамку додано',
+  addedText: text => `Підпис додано: ${text}`,
+  removedItem: 'Позначку прибрано',
+  cleared: 'Позначки прибрано',
+  undone: 'Дію скасовано',
+  redone: 'Дію повторено',
+  imageLoaded: 'Зображення завантажено',
+}
+
+/** Names the file that the form sent. A server receives exactly this file. */
+function describeFile(raw: FormDataEntryValue | null, nothing: string): string {
+  return raw instanceof File && raw.size ? `${raw.name}, ${raw.type}, ${formatFileSize(raw.size)}` : nothing
 }
 
 export function mediaFieldsTexts() {
@@ -127,43 +205,31 @@ export function mediaFieldsTexts() {
     imageCropper: {
       heading: uk ? 'Фото профілю перед завантаженням' : 'Profile photo before upload',
       label: uk ? 'Фото профілю' : 'Profile photo',
-      description: uk ? 'Пересувайте рамку мишею або стрілками, повертайте та масштабуйте.' : 'Drag or use arrow keys to move the crop frame, rotate, and zoom.',
+      description: uk ? 'Пересувайте рамку мишею або стрілками. Форма надішле лише те, що в рамці.' : 'Drag the frame or move it with the arrow keys. The form sends only what is inside it.',
       labels: uk ? imageCropperUk : undefined,
-      describe(raw: FormDataEntryValue | null) {
-        const parsed = parseImageCropValue(typeof raw === 'string' ? raw : '')
-        if (!parsed) return uk ? 'Зображення не вибрано' : 'No image selected'
-        return uk
-          ? `Поворот ${parsed.rotation}°, масштаб ${Math.round(parsed.zoom * 100)}%, x=${parsed.x}, y=${parsed.y}`
-          : `Rotation ${parsed.rotation}°, zoom ${Math.round(parsed.zoom * 100)}%, x=${parsed.x}, y=${parsed.y}`
-      },
+      describe: (raw: FormDataEntryValue | null) => describeFile(raw, uk ? 'Зображення не змінено' : 'The picture was not changed'),
     },
     cameraCapture: {
       heading: uk ? 'Фото документа у формі' : 'Document photo inside a form',
       label: uk ? 'Фото студентського квитка' : 'Student card photo',
       description: uk ? 'Камера вмикається лише після натискання кнопки. Без камери можна завантажити файл.' : 'Camera access starts only after clicking Open camera. You can always upload a photo instead.',
       labels: uk ? cameraCaptureUk : undefined,
-      describe(raw: FormDataEntryValue | null) {
-        const value = typeof raw === 'string' ? raw : ''
-        if (!value) return uk ? 'Фото не додано' : 'No photo attached'
-        return uk ? `Фото додано (${value.length} симв.)` : `Photo attached (${value.length} chars)`
-      },
+      describe: (raw: FormDataEntryValue | null) => describeFile(raw, uk ? 'Фото не додано' : 'No photo attached'),
     },
     voiceRecorder: {
       heading: uk ? 'Голосова відповідь у формі' : 'Voice note inside a form',
       label: uk ? 'Голосова примітка' : 'Voice note',
       description: uk ? 'Запишіть до 2 хвилин або завантажте готовий аудіофайл.' : 'Record up to 2 minutes or upload an existing audio file.',
       labels: uk ? voiceRecorderUk : undefined,
-      describe(raw: FormDataEntryValue | null) {
-        const value = typeof raw === 'string' ? raw : ''
-        if (!value) return uk ? 'Аудіо не додано' : 'No audio attached'
-        return uk ? `Аудіо додано (${value.length} симв.)` : `Audio attached (${value.length} chars)`
-      },
+      describe: (raw: FormDataEntryValue | null) => describeFile(raw, uk ? 'Аудіо не додано' : 'No audio attached'),
     },
     barcodeScanner: {
       heading: uk ? 'Сканування штрихкоду або QR-коду' : 'Parcel barcode or QR scan',
       label: uk ? 'Код посилки або обладнання' : 'Parcel or asset code',
       placeholder: uk ? 'Наприклад: UA-2026-0042' : 'e.g. UA-2026-0042',
-      description: uk ? 'Скануйте камерою або введіть/вставте код вручну.' : 'Scan with the camera or type/paste the code manually.',
+      description: uk ? 'Введіть або вставте код. Сканування є лише там, де браузер уміє читати коди: Chrome на Android, macOS і ChromeOS.' : 'Type or paste the code. Scanning appears only where the browser can read codes: Chrome on Android, macOS and ChromeOS.',
+      ownHeading: uk ? 'Власний декодер (для Safari, Firefox і Windows)' : 'Your own decoder (for Safari, Firefox and Windows)',
+      ownDescription: uk ? 'Застосунок передав функцію detect, тому сканування є в кожному браузері. Декодер у цьому прикладі несправжній: на будь-яке фото він відповідає UA-2026-0042.' : 'The application passed a detect function, so scanning is offered in every browser. The decoder of this demo is not real: it answers UA-2026-0042 to any picture.',
       labels: uk ? barcodeScannerUk : undefined,
       describe(raw: FormDataEntryValue | null) {
         const value = typeof raw === 'string' ? raw.trim() : ''
@@ -174,19 +240,9 @@ export function mediaFieldsTexts() {
     imageAnnotator: {
       heading: uk ? 'Позначки на фото огляду' : 'Inspection picture markup',
       label: uk ? 'Зображення з позначками' : 'Annotated inspection photo',
-      description: uk ? 'Малюйте стрілки й рамки або додавайте текстові примітки з клавіатури.' : 'Draw strokes, arrows, or boxes, or add keyboard text notes.',
+      description: uk ? 'Малюйте мишею чи пальцем або додавайте фігури й підписи з клавіатури. Форма надішле картинку разом із позначками.' : 'Draw with a pointer, or add shapes and notes with the keyboard. The form sends the picture together with its marks.',
       labels: uk ? imageAnnotatorUk : undefined,
-      describe(raw: FormDataEntryValue | null) {
-        const value = typeof raw === 'string' ? raw : ''
-        if (!value) return uk ? 'Позначок немає' : 'No annotations'
-        try {
-          const parsed = JSON.parse(value) as { items?: unknown[] }
-          const count = Array.isArray(parsed.items) ? parsed.items.length : 0
-          return uk ? `Позначок: ${count}` : `Annotations: ${count}`
-        } catch {
-          return uk ? 'Позначок немає' : 'No annotations'
-        }
-      },
+      describe: (raw: FormDataEntryValue | null) => describeFile(raw, uk ? 'Позначок немає' : 'No marks'),
     },
   }
 }

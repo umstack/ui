@@ -6,7 +6,7 @@ import type {
   UmVoiceRecorder,
 } from '@umstack/web'
 import { grid, section, showcase } from './showcase'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { demoDetect, mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import type { MediaFieldSlug } from './remix-media-fields'
 
 function mountRemixSection(container: HTMLElement, selector: string, slug: MediaFieldSlug): () => void {
@@ -68,11 +68,11 @@ export function cameraCapturePreview(c: HTMLElement) {
       </div>
     </um-form><output aria-live="polite">${texts.notSubmitted}</output>`),
     section(texts.variants, grid(['flat', 'bordered', 'faded'].map(variant =>
-      `<um-camera-capture label="${variant}" variant="${variant}" default-value="${samplePhotoUrl}"></um-camera-capture>`,
+      `<um-camera-capture label="${variant}" variant="${variant}" src="${samplePhotoUrl}"></um-camera-capture>`,
     ).join(''))),
     section(texts.states, grid([
-      `<um-camera-capture label="${texts.disabled}" default-value="${samplePhotoUrl}" disabled></um-camera-capture>`,
-      `<um-camera-capture label="${texts.readOnly}" default-value="${samplePhotoUrl}" readonly></um-camera-capture>`,
+      `<um-camera-capture label="${texts.disabled}" src="${samplePhotoUrl}" disabled></um-camera-capture>`,
+      `<um-camera-capture label="${texts.readOnly}" src="${samplePhotoUrl}" readonly></um-camera-capture>`,
     ].join(''))),
     section('Remix', '<div id="remix-camera-capture-demo" style="inline-size:100%"></div>'),
   )
@@ -135,6 +135,7 @@ export function barcodeScannerPreview(c: HTMLElement) {
         <um-button type="reset">${texts.reset}</um-button>
       </div>
     </um-form><output aria-live="polite">${texts.notSubmitted}</output>`),
+    section(copy.ownHeading, `<um-barcode-scanner id="demo-own-decoder" label="${copy.label}" placeholder="${copy.placeholder}" description="${copy.ownDescription}"></um-barcode-scanner>`),
     section(texts.variants, grid(['flat', 'bordered', 'faded'].map(variant =>
       `<um-barcode-scanner label="${variant}" variant="${variant}" default-value="4820001234567"></um-barcode-scanner>`,
     ).join(''))),
@@ -147,6 +148,7 @@ export function barcodeScannerPreview(c: HTMLElement) {
   if (copy.labels) {
     for (const el of c.querySelectorAll<UmBarcodeScanner>('um-barcode-scanner')) el.labels = copy.labels
   }
+  c.querySelector<UmBarcodeScanner>('#demo-own-decoder')!.detect = demoDetect
   const output = c.querySelector('output')!
   const form = c.querySelector('um-form')!
   form.addEventListener('um-submit', event => {
@@ -163,24 +165,23 @@ export function imageAnnotatorPreview(c: HTMLElement) {
   const copy = texts.imageAnnotator
   c.innerHTML = showcase(
     section(copy.heading, `<um-form style="display:grid;gap:1rem;inline-size:100%;max-inline-size:40rem">
-      <um-image-annotator id="demo-annotator" name="markup" label="${copy.label}" description="${copy.description}" src="${samplePhotoUrl}" required></um-image-annotator>
+      <um-image-annotator id="demo-annotator" name="markup" label="${copy.label}" description="${copy.description}" src="${samplePhotoUrl}" default-value='${JSON.stringify(sampleAnnotations)}' required></um-image-annotator>
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
         <um-button type="submit" color="primary">${texts.submit}</um-button>
         <um-button type="reset">${texts.reset}</um-button>
       </div>
     </um-form><output aria-live="polite">${texts.notSubmitted}</output>`),
     section(texts.variants, grid(['flat', 'bordered', 'faded'].map(variant =>
-      `<um-image-annotator label="${variant}" variant="${variant}" src="${samplePhotoUrl}" data-sample></um-image-annotator>`,
+      `<um-image-annotator label="${variant}" variant="${variant}" src="${samplePhotoUrl}" default-value='${JSON.stringify(sampleAnnotations)}'></um-image-annotator>`,
     ).join(''))),
     section(texts.states, grid([
-      `<um-image-annotator label="${texts.disabled}" src="${samplePhotoUrl}" data-sample disabled></um-image-annotator>`,
-      `<um-image-annotator label="${texts.readOnly}" src="${samplePhotoUrl}" data-sample readonly></um-image-annotator>`,
+      `<um-image-annotator label="${texts.disabled}" src="${samplePhotoUrl}" default-value='${JSON.stringify(sampleAnnotations)}' disabled></um-image-annotator>`,
+      `<um-image-annotator label="${texts.readOnly}" src="${samplePhotoUrl}" default-value='${JSON.stringify(sampleAnnotations)}' readonly></um-image-annotator>`,
     ].join(''))),
     section('Remix', '<div id="remix-image-annotator-demo" style="inline-size:100%"></div>'),
   )
-  for (const el of c.querySelectorAll<UmImageAnnotator>('um-image-annotator')) {
-    if (copy.labels) el.labels = copy.labels
-    if (el.hasAttribute('data-sample') || el.id === 'demo-annotator') el.value = sampleAnnotationsJson
+  if (copy.labels) {
+    for (const el of c.querySelectorAll<UmImageAnnotator>('um-image-annotator')) el.labels = copy.labels
   }
   const output = c.querySelector('output')!
   const form = c.querySelector('um-form')!

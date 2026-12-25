@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Microphone access is requested only after clicking Record. Set maxDuration in seconds to cap recording length automatically. Always keep Upload audio available for users without a microphone. Active tracks are stopped on stop, cancel, reset, and unmount.
+The microphone is asked for only after a press and stops with the recording, on reset, disable, leaving the page and unmount. The form receives a file. Its type depends on the browser: usually WebM in Chrome and Firefox and MP4 in Safari, so the server must accept both. Set maxDuration in seconds; there is no limit without it. See the [media fields contract](../media-fields.md).
 
 ## Web Components
 

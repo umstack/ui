@@ -13,7 +13,7 @@ import { CameraCapture } from '@umstack/vue/camera-capture'
 import { VoiceRecorder } from '@umstack/vue/voice-recorder'
 import { BarcodeScanner } from '@umstack/vue/barcode-scanner'
 import { ImageAnnotator } from '@umstack/vue/image-annotator'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -1071,7 +1071,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               ? h(VoiceRecorder, { name: 'voice', label: `${texts.voiceRecorder.label} (Vue)`, description: texts.voiceRecorder.description, maxDuration: 120, labels: texts.voiceRecorder.labels, required: true })
               : kind === 'barcode-scanner'
                 ? h(BarcodeScanner, { name: 'code', label: `${texts.barcodeScanner.label} (Vue)`, description: texts.barcodeScanner.description, placeholder: texts.barcodeScanner.placeholder, defaultValue: 'UA-2026-0042', labels: texts.barcodeScanner.labels, required: true })
-                : h(ImageAnnotator, { name: 'markup', label: `${texts.imageAnnotator.label} (Vue)`, description: texts.imageAnnotator.description, src: samplePhotoUrl, defaultValue: sampleAnnotationsJson, labels: texts.imageAnnotator.labels, required: true })
+                : h(ImageAnnotator, { name: 'markup', label: `${texts.imageAnnotator.label} (Vue)`, description: texts.imageAnnotator.description, src: samplePhotoUrl, defaultValue: sampleAnnotations, labels: texts.imageAnnotator.labels, required: true })
         return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem' }, [
           h('form', {
             style: 'display:grid;gap:0.75rem',

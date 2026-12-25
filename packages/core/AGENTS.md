@@ -52,6 +52,10 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/media-device.ts`, `src/media-file.ts`, and `src/media-canvas.ts`: camera and
+  microphone sessions, files in forms with their object URLs, and drawing pictures.
+  ImageCropper, CameraCapture, VoiceRecorder, BarcodeScanner, and ImageAnnotator (one
+  file each) build on them. See `docs/components/media-fields.md`.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

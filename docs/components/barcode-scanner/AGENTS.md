@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Camera scanning starts only after user action and stops automatically after a detection unless continuous is set. The native text input is always usable for typing, pasting, or hardware USB/Bluetooth scanners. Supply a custom detect callback when browsers without BarcodeDetector must scan.
+Typing and pasting always work. Scanning does not: Safari, Firefox, and Chrome on Windows and Linux have no decoder, and there the field shows no scan buttons and says so. Pass your own decoder in detect to scan everywhere; see the [media fields contract](../media-fields.md) for the read-codes module of this example and the browser table. A scanned value is untrusted text. The field never opens it, and your application must check it before use.
 
 ## Web Components
 
@@ -13,9 +13,12 @@ Camera scanning starts only after user action and stops automatically after a de
 ```html
 <script type="module">
   import '@umstack/web'
+  import { readCodes } from './read-codes.js'
+
+  document.getElementById('parcel').detect = readCodes
 </script>
 
-<um-barcode-scanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></um-barcode-scanner>
+<um-barcode-scanner id="parcel" label="Parcel barcode" name="code" required></um-barcode-scanner>
 ```
 
 ## Remix
@@ -25,12 +28,13 @@ Camera scanning starts only after user action and stops automatically after a de
 ```tsx
 import type { Handle } from '@remix-run/component'
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { BarcodeScanner } from '@umstack/remix'
 
 export function Example(handle: Handle) {
   return () => (
     <>
-      <BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>
+      <BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>
     </>
   )
 }
@@ -42,12 +46,13 @@ export function Example(handle: Handle) {
 
 ```tsx
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { BarcodeScanner } from '@umstack/react'
 
 export function Example() {
   return (
     <>
-      <BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>
+      <BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>
     </>
   )
 }
@@ -60,11 +65,12 @@ export function Example() {
 ```vue
 <script setup lang="ts">
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { BarcodeScanner } from '@umstack/vue'
 </script>
 
 <template>
-  <BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>
+  <BarcodeScanner label="Parcel barcode" name="code" :detect="readCodes" required></BarcodeScanner>
 </template>
 ```
 
@@ -75,10 +81,11 @@ import { BarcodeScanner } from '@umstack/vue'
 ```svelte
 <script lang="ts">
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { BarcodeScanner } from '@umstack/svelte'
 </script>
 
-<BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>
+<BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>
 ```
 
 ## Solid
@@ -87,12 +94,13 @@ import { BarcodeScanner } from '@umstack/svelte'
 
 ```tsx
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { BarcodeScanner } from '@umstack/solid'
 
 export function Example() {
   return (
     <>
-      <BarcodeScanner label="Parcel barcode" name="code" placeholder="Scan or type code" required></BarcodeScanner>
+      <BarcodeScanner label="Parcel barcode" name="code" detect={readCodes} required></BarcodeScanner>
     </>
   )
 }
@@ -105,6 +113,7 @@ export function Example() {
 ```ts
 import { Component } from '@angular/core'
 import '@umstack/core/css'
+import { readCodes } from './read-codes'
 import { UmBarcodeScanner } from '@umstack/angular'
 
 @Component({
@@ -112,8 +121,10 @@ import { UmBarcodeScanner } from '@umstack/angular'
   standalone: true,
   imports: [UmBarcodeScanner],
   template: `
-    <um-barcode-scanner label="Parcel barcode" name="code" placeholder="Scan or type code" [required]="true"></um-barcode-scanner>
+    <um-barcode-scanner label="Parcel barcode" name="code" [detect]="readCodes" [required]="true"></um-barcode-scanner>
   `,
 })
-export class ExampleComponent {}
+export class ExampleComponent {
+  readonly readCodes = readCodes
+}
 ```

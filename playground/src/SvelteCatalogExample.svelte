@@ -11,7 +11,7 @@
   import { VoiceRecorder } from '@umstack/svelte/voice-recorder'
   import { BarcodeScanner } from '@umstack/svelte/barcode-scanner'
   import { ImageAnnotator } from '@umstack/svelte/image-annotator'
-  import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+  import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -864,7 +864,7 @@
       {:else if kind === 'barcode-scanner'}
         <BarcodeScanner name="code" label={`${mediaTexts.barcodeScanner.label} (Svelte)`} description={mediaTexts.barcodeScanner.description} placeholder={mediaTexts.barcodeScanner.placeholder} defaultValue="UA-2026-0042" labels={mediaTexts.barcodeScanner.labels} required />
       {:else}
-        <ImageAnnotator name="markup" label={`${mediaTexts.imageAnnotator.label} (Svelte)`} description={mediaTexts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotationsJson} labels={mediaTexts.imageAnnotator.labels} required />
+        <ImageAnnotator name="markup" label={`${mediaTexts.imageAnnotator.label} (Svelte)`} description={mediaTexts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotations} labels={mediaTexts.imageAnnotator.labels} required />
       {/if}
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
         <button type="submit">{mediaTexts.submit}</button>

@@ -6,16 +6,15 @@ Date: 2026-12-25
 
 Implement the `media-fields` group (items 527-531) together with the shared camera and microphone access helper in `@umstack/core` and all seven adapters (`web`, `react`, `vue`, `svelte`, `solid`, `angular`, `remix`):
 
-- **Shared helper (`packages/core/src/media-device.ts`):** `requestMediaStream`, `MediaDeviceSession`, `createMediaDeviceSession`, `stopMediaStream`, `classifyMediaError`, `attachMediaStream`, `isSafeMediaUrl`, and `readBlobAsDataUrl`.
-  - Requests camera/microphone access only when triggered by an explicit user action (never on mount).
-  - Checks secure context before calling `getUserMedia`, classifies permission refusal (`NotAllowedError`), missing device (`NotFoundError`), busy device (`NotReadableError`), overconstrained, and unsupported browsers.
-  - Aborts in-flight permission prompts and immediately stops tracks if a component unmounts or closes while the prompt is still open.
-  - Accepts an optional `MediaDeviceProvider` so applications can bridge custom runtimes and tests always run against deterministic fake streams without touching real hardware.
-- **527 `ImageCropper` (`image-cropper`):** Crop, zoom, 90° rotation, and horizontal flip before upload. Submits canonical `ImageCropValue` JSON in a native hidden input, supports both pointer drag and RTL-aware keyboard arrow nudging, and exports `cropImageToBlob` for client-side rasterization.
-- **528 `CameraCapture` (`camera-capture`):** Live `<video>` preview with front/rear switching, frame capture to data URL, track cleanup on capture/close/reset/disable/unmount, and an always-available `<input type="file" accept="image/*">` fallback without a camera.
-- **529 `VoiceRecorder` (`voice-recorder`):** Microphone recording via `MediaRecorder` (or injectable `recorderFactory`), optional `maxDuration` auto-stop, pause/resume, native `<audio controls>` playback, track cleanup on stop/cancel/reset/unmount, and an always-available `<input type="file" accept="audio/*">` fallback without a microphone.
-- **530 `BarcodeScanner` (`barcode-scanner`):** Camera scanning via native `BarcodeDetector` (or injectable `detect` callback for custom decoders such as ZXing) and image-file scanning, paired with a native `<input type="text">` that always works for typing, pasting, and hardware barcode scanners without a camera.
-- **531 `ImageAnnotator` (`image-annotator`):** Freehand pen strokes (reusing `SignatureStroke`), arrows, highlight boxes, and text notes rendered in a responsive SVG overlay over the picture, with undo/redo/clear, a keyboard-accessible text-note input + removable annotation list, and canonical JSON form submission.
+- **Shared helper (`packages/core/src/media-device.ts`):** `requestMediaStream`, `MediaDeviceSession`, `createMediaDeviceSession`, `stopMediaStream`, `classifyMediaError`, `attachMediaStream`, and `isSafeMediaUrl`. A device is requested only after a press, and one session owns at most one stream. `MediaDeviceProvider` replaces the browser in tests.
+- **Submitted value:** a real `File`, added in the form's `formdata` event. The first version put data URLs and JSON into hidden inputs; that made forms a third larger, wrote megabytes on every pointer move, and sent no usable picture for a crop. `null` means nothing new, and an empty file means that a stored one was removed.
+- **527 `ImageCropper`:** the frame is measured on the picture and in whole pixels, so the saved part is the part on screen. Zoom was replaced by the size of the frame, because zoom changed neither the result nor its pixels.
+- **528 `CameraCapture`:** a chosen photo is kept unchanged unless `maxDimension` is set. No `capture` attribute, because it hides the photo library on phones.
+- **529 `VoiceRecorder`:** no default time limit. A hidden tab does not end a recording; leaving the page does.
+- **530 `BarcodeScanner`:** without a decoder the scan buttons are hidden and the field says so. umstack ships no decoder of its own: a WebAssembly one weighs about 1 MB, so the application chooses it through `detect`.
+- **531 `ImageAnnotator`:** the form gets one picture with its marks. The marks stay editable in `value`. A picture that forbids copies stops the form with an explanation instead of losing the marks.
+
+The contract for people who use the fields is in [media-fields.md](../components/media-fields.md).
 
 ## Affected boundaries
 

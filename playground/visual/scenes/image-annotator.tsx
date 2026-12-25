@@ -1,18 +1,19 @@
-import { formatImageAnnotations } from '@umstack/core'
 import { ImageAnnotator } from '@umstack/react'
+import type { ImageAnnotationDocument } from '@umstack/react'
 import { each, pair, Pair, type Scene } from '../scene'
 
 const variants = ['flat', 'bordered', 'faded'] as const
-const src = '/avatar-demo.svg'
-const sample = formatImageAnnotations({
-  src,
-  width: 800,
-  height: 500,
+const src = '/photo-demo.svg'
+const sample: ImageAnnotationDocument = {
+  source: src,
+  width: 1000,
+  height: 667,
   items: [
     { id: 'v1', kind: 'arrow', x1: 160, y1: 120, x2: 360, y2: 220, color: '#e11d48', strokeWidth: 4 },
     { id: 'v2', kind: 'text', x: 140, y: 100, text: 'Inspect corner', color: '#006fee', fontSize: 22 },
   ],
-})
+}
+const sampleJson = JSON.stringify(sample)
 
 export default {
   react: () => (
@@ -25,10 +26,10 @@ export default {
     </Pair>
   ),
   web: pair(
-    each(variants, variant => `<um-image-annotator label="${variant}" variant="${variant}" src="${src}" default-value='${sample}'></um-image-annotator>`),
+    each(variants, variant => `<um-image-annotator label="${variant}" variant="${variant}" src="${src}" default-value='${sampleJson}'></um-image-annotator>`),
     `<um-image-annotator label="Empty" description="Draw or add a text note" src="${src}" required></um-image-annotator>`,
     `<um-image-annotator label="Invalid" src="${src}" error-message="Mark at least one area"></um-image-annotator>`,
-    `<um-image-annotator label="Read-only" readonly src="${src}" default-value='${sample}'></um-image-annotator>`,
-    `<um-image-annotator label="Disabled" disabled src="${src}" default-value='${sample}'></um-image-annotator>`,
+    `<um-image-annotator label="Read-only" readonly src="${src}" default-value='${sampleJson}'></um-image-annotator>`,
+    `<um-image-annotator label="Disabled" disabled src="${src}" default-value='${sampleJson}'></um-image-annotator>`,
   ),
 } satisfies Scene

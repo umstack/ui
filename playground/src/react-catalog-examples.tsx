@@ -15,7 +15,7 @@ import { CameraCapture } from '@umstack/react/camera-capture'
 import { VoiceRecorder } from '@umstack/react/voice-recorder'
 import { BarcodeScanner } from '@umstack/react/barcode-scanner'
 import { ImageAnnotator } from '@umstack/react/image-annotator'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -1091,7 +1091,7 @@ function MediaFieldDemo({ kind }: { kind: 'image-cropper' | 'camera-capture' | '
           <BarcodeScanner name="code" label={`${texts.barcodeScanner.label} (React)`} description={texts.barcodeScanner.description} placeholder={texts.barcodeScanner.placeholder} value={code} onValueChange={setCode} labels={texts.barcodeScanner.labels} required />
         )}
         {kind === 'image-annotator' && (
-          <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (React)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotationsJson} labels={texts.imageAnnotator.labels} required />
+          <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (React)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotations} labels={texts.imageAnnotator.labels} required />
         )}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           <button type="submit">{texts.submit}</button>

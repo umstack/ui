@@ -15,7 +15,7 @@ import { CameraCapture } from '@umstack/solid/camera-capture'
 import { VoiceRecorder } from '@umstack/solid/voice-recorder'
 import { BarcodeScanner } from '@umstack/solid/barcode-scanner'
 import { ImageAnnotator } from '@umstack/solid/image-annotator'
-import { mediaFieldsTexts, sampleAnnotationsJson, samplePhotoUrl } from './media-fields-texts'
+import { mediaFieldsTexts, sampleAnnotations, samplePhotoUrl } from './media-fields-texts'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -1080,7 +1080,7 @@ function MediaFieldDemo(props: { kind: 'image-cropper' | 'camera-capture' | 'voi
             <BarcodeScanner name="code" label={`${texts.barcodeScanner.label} (Solid)`} description={texts.barcodeScanner.description} placeholder={texts.barcodeScanner.placeholder} defaultValue="UA-2026-0042" labels={texts.barcodeScanner.labels} required />
           </Match>
           <Match when={props.kind === 'image-annotator'}>
-            <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (Solid)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotationsJson} labels={texts.imageAnnotator.labels} required />
+            <ImageAnnotator name="markup" label={`${texts.imageAnnotator.label} (Solid)`} description={texts.imageAnnotator.description} src={samplePhotoUrl} defaultValue={sampleAnnotations} labels={texts.imageAnnotator.labels} required />
           </Match>
         </Switch>
         <div style={{ display: 'flex', 'flex-wrap': 'wrap', gap: '0.5rem' }}>
