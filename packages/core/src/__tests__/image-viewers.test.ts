@@ -54,6 +54,16 @@ describe('image gallery', () => {
     }
   }
 
+  it('names a thumbnail with its visible caption, so that voice control finds it', () => {
+    const { thumbs } = gallery({ items: [
+      { src: '/a.svg', alt: 'Hall with blue windows', caption: 'Main building' },
+      { src: '/b.svg', alt: 'Library', caption: 'Library' },
+    ] })
+    expect(thumbs().map(thumb => thumb.getAttribute('aria-label'))).toEqual([
+      'Open Main building. Hall with blue windows (1 of 2)', 'Open Library (2 of 2)',
+    ])
+  })
+
   it('returns focus to the thumbnail even when the click did not focus it, as in Safari', () => {
     const { dialog, find, thumbs } = gallery()
     thumbs()[1]!.click()
@@ -134,7 +144,7 @@ describe('image gallery', () => {
     find('.image-gallery-full').dispatchEvent(new Event('error'))
     expect(stage.hasAttribute('data-loading')).toBe(false)
     expect(find('.image-gallery-error').hidden).toBe(false)
-    expect(status()).toBe('Image 1 of 3: Hall. This image could not be loaded.')
+    expect(status()).toBe('Image 1 of 3: Hall. This image could not be loaded. Check your connection and reload the page.')
     press(dialog, 'ArrowRight')
     expect(find('.image-gallery-error').hidden).toBe(true)
     expect(find('.image-gallery-full').hidden).toBe(false)

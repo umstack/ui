@@ -117,7 +117,7 @@ export function imageGalleryContract(adapter: string, mount: (props: ImageGaller
       })
       expect(root.getAttribute('aria-label')).toBe('Фото кампусу')
       expect(root.querySelector('.image-gallery-thumb')).toBe(thumb)
-      expect(thumb.getAttribute('aria-label')).toBe('Відкрити «Головний корпус», 1 з 3')
+      expect(thumb.getAttribute('aria-label')).toBe('Відкрити «Центральна зала. Головний корпус», 1 з 3')
       expect(thumb.querySelector('.image-gallery-thumb-caption')?.textContent).toBe('Центральна зала')
 
       await view!.destroy()

@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CarouselController } from '../carousel.js'
 import { FileViewerController } from '../file-viewer.js'
+import { ImageCompareController } from '../image-compare.js'
 import { KanbanState, moveKanbanCard } from '../kanban.js'
 import { SignaturePadState } from '../signature-pad.js'
 import { UploadController } from '../upload.js'
@@ -100,6 +101,24 @@ describe('WCAG 2.5.7 drag alternatives (item 657)', () => {
     input.dispatchEvent(new Event('change'))
     expect(controller.files.map(f => f.name)).toEqual(['syllabus.pdf'])
     expect(onChange).toHaveBeenCalledOnce()
+  })
+
+  it('ImageCompare moves the divider to the place of a single tap without dragging', () => {
+    const root = document.createElement('div')
+    document.body.append(root)
+    const onPositionChange = vi.fn()
+    const controller = new ImageCompareController(root, () => ({
+      beforeSrc: '/a.svg', beforeAlt: 'Old', afterSrc: '/b.svg', afterAlt: 'New', onPositionChange,
+    }))
+    controller.connect()
+    cleanups.push(() => controller.disconnect())
+    const stage = root.querySelector<HTMLElement>('.image-compare-stage')!
+    stage.getBoundingClientRect = () => new DOMRect(0, 0, 200, 100)
+    stage.setPointerCapture = vi.fn()
+    for (const type of ['pointerdown', 'pointerup']) {
+      stage.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX: 40, clientY: 50, bubbles: true }))
+    }
+    expect(onPositionChange).toHaveBeenCalledExactlyOnceWith(20)
   })
 
   it('SignaturePad allows completing a required signature by typing a name without drawing strokes', () => {
