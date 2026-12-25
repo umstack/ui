@@ -29,7 +29,6 @@ let nextUkNameId = 0
   selector: 'um-ukrainian-name-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl

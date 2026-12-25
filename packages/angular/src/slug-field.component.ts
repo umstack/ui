@@ -24,7 +24,6 @@ let nextSlugFieldId = 0
   selector: 'um-slug-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

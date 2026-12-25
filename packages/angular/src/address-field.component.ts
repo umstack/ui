@@ -24,7 +24,6 @@ let nextAddressFieldId = 0
   selector: 'um-address-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl

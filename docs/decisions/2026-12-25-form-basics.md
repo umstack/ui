@@ -19,11 +19,12 @@ Implement all 12 components in the `form-basics` group as standalone subpath exp
 | 514 | `UkrainianNameField` | `ukrainian-name-field.ts`, `ukrainian-name-field.css` | Surname (`family-name`), first name (`given-name`), and optional patronymic (`additional-name`); pasting a 2- or 3-part full name splits it into parts. |
 | 515 | `AddressField` | `address-field.ts`, `address-field.css` | Region (`address-level1`), city (`address-level2`), street (`address-line1`), building (`address-line2`), postcode (`postal-code`) with configurable 5-digit default validation. |
 | 532 | `ConsentField` | `consent-field.ts`, `consent-field.css` | Never ticked in advance; computes synchronous FIPS 180-4 SHA-256 over UTF-8 text; submits version + hash only when checked; auto-unticks and announces if text or version changes. |
-| 534 | `SlugField` | `slug-field.ts`, `slug-field.css` | Derives Latin slugs from `source` until manual edit; includes private `transliterateUkrainianToLatin` (KMU Resolution #55) until the `languages` group helper lands, plus a "Follow title" re-sync button. |
+| 534 | `SlugField` | `slug-field.ts`, `slug-field.css` | Derives Latin slugs from `source` until manual edit using the shared `transliterateUkrainian` (KMU Resolution #55) helper from `@umstack/core/transliterate`, plus a "Follow title" re-sync button. |
 
-## Private helper note
+## Shared helpers and strict CSP
 
-`packages/core/src/slug-field.ts` defines a small private `transliterateUkrainianToLatin(input: string)` function because the `languages` group (664-673) had not landed on `merge/umstack-250` yet. Once a shared transliteration helper lands in `@umstack/core`, `slug-field.ts` can swap to it without changing the public `slugifyTitle` or `SlugField` API.
+- `packages/core/src/slug-field.ts` reuses `transliterateUkrainian` from `packages/core/src/transliterate.ts` (landed via `merge/umstack-250`), avoiding any duplicate transliteration table.
+- `packages/web/src/elements/um-tag-input.ts` renders the remove icon with `createSvgIcon` (no `innerHTML` sink), and all 12 Angular form-basics components rely on their package CSS `display: block` host rules without inline `style` host attributes so they pass strict CSP and Trusted Types checks.
 
 ## Verification limits
 

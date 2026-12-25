@@ -30,7 +30,6 @@ let nextSurveyGridId = 0
   selector: 'um-survey-grid',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl

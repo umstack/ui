@@ -34,7 +34,6 @@ let nextTagInputId = 0
   selector: 'um-tag-input',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

@@ -24,7 +24,6 @@ let nextConsentFieldId = 0
   selector: 'um-consent-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

@@ -1,5 +1,6 @@
 import { mergeAriaIds } from './a11y.js'
 import { connectFieldLifecycle } from './field-lifecycle.js'
+import { transliterateUkrainian } from './transliterate.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface SlugFieldLabels {
@@ -61,48 +62,9 @@ const defaultLabels: SlugFieldLabels = {
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-// Private Ukrainian-to-Latin transliteration (KMU Resolution #55) used until the "languages" group lands.
-const uaInitial: Record<string, string> = {
-  є: 'ye', ї: 'yi', й: 'y', ю: 'yu', я: 'ya',
-}
-const uaRegular: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z',
-  и: 'y', і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
-  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh',
-  щ: 'shch', ь: '', ю: 'iu', я: 'ia',
-}
-
-function transliterateUkrainianToLatin(input: string): string {
-  const lower = input.toLowerCase().replace(/['’‘ʼʹ`]/g, '')
-  let out = ''
-  let wordStart = true
-  for (let i = 0; i < lower.length; i++) {
-    const ch = lower[i]!
-    if (ch === 'з' && lower[i + 1] === 'г') {
-      out += 'zgh'
-      i++
-      wordStart = false
-      continue
-    }
-    if (wordStart && ch in uaInitial) {
-      out += uaInitial[ch]!
-      wordStart = false
-      continue
-    }
-    if (ch in uaRegular) {
-      out += uaRegular[ch]!
-      wordStart = false
-      continue
-    }
-    out += ch
-    wordStart = !/[a-z0-9\p{L}]/u.test(ch)
-  }
-  return out
-}
-
 /** Converts a title (including Ukrainian or accented Latin text) into a clean URL slug. */
 export function slugifyTitle(title: string, maxLength = 80): string {
-  const ascii = transliterateUkrainianToLatin(title)
+  const ascii = transliterateUkrainian(title)
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()

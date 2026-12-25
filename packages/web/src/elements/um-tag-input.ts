@@ -1,5 +1,5 @@
 import '@umstack/core/css/tag-input'
-import { accessibilityAttributes, connectTagInput, syncTagInput, TagInputState, xIcon } from '@umstack/core'
+import { accessibilityAttributes, connectTagInput, createSvgIcon, syncTagInput, TagInputState, xIcon } from '@umstack/core'
 import type {
   TagInputLabels,
   TagInputOptions,
@@ -231,7 +231,13 @@ export class UmTagInput extends HTMLElement {
         btn.dataset.tagIndex = String(tag.index)
         btn.setAttribute('aria-label', tag.removeLabel)
         btn.disabled = disabled
-        btn.innerHTML = `<svg class="tag-input-remove-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${xIcon}"/></svg>`
+        btn.append(createSvgIcon({
+          className: 'tag-input-remove-icon',
+          viewBox: '0 0 24 24',
+          strokeLinecap: 'round',
+          strokeLinejoin: 'round',
+          children: [{ tag: 'path', attrs: { d: xIcon } }],
+        }))
         li.append(btn)
       }
       fragment.append(li)

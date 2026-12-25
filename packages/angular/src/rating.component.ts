@@ -24,7 +24,6 @@ let nextRatingId = 0
   selector: 'um-rating',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl

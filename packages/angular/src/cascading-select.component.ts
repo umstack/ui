@@ -30,7 +30,6 @@ let nextCascadingSelectId = 0
   selector: 'um-cascading-select',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl

@@ -31,7 +31,6 @@ let nextPasswordFieldId = 0
   selector: 'um-password-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

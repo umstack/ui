@@ -24,7 +24,6 @@ let nextUnitFieldId = 0
   selector: 'um-unit-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

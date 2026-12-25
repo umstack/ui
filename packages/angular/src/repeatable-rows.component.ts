@@ -30,7 +30,6 @@ let nextRepeatableRowsId = 0
   selector: 'um-repeatable-rows',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <fieldset
       #rootEl
