@@ -151,7 +151,9 @@
     "./natural-date": {
       "types": "./dist/natural-date.d.ts",
       "import": "./dist/natural-date.js"
-    }
+    },
+    "./css/search-highlight": "./dist/search-highlight.css",
+    "./css/view-transition": "./dist/view-transition.css"
   },
   "sideEffects": [
     "*.css"

@@ -365,3 +365,77 @@ export type {
   NaturalDateInputView,
   NaturalDatePendingView,
 } from './natural-date-input.js'
+
+export {
+  detectBrowserFeatures,
+  supportsBaseSelect,
+  supportsCommandInvoker,
+  supportsCssScope,
+  supportsCustomHighlights,
+  supportsOpenPseudo,
+  supportsScopedElementRegistries,
+  supportsStyleQueries,
+  supportsToggleEventSource,
+  supportsTrustedTypes,
+  supportsViewTransitionTypes,
+  syncContainerStyleFallback,
+} from './browser-features.js'
+export type {
+  BrowserFeatureEnv,
+  BrowserFeatureId,
+  ContainerStyleFallbackHandle,
+  ContainerStyleFallbackOptions,
+} from './browser-features.js'
+export {
+  SearchHighlightController,
+  findSearchMatchOffsets,
+  findSearchRanges,
+} from './search-highlight.js'
+export type {
+  SearchHighlightControllerOptions,
+  SearchHighlightOptions,
+  SearchHighlightResult,
+  SearchMatchOffset,
+} from './search-highlight.js'
+export {
+  connectCommandInvokerFallback,
+  dialogCommandAttributes,
+  dispatchCommandEvent,
+  popoverCommandAttributes,
+} from './command-invoker.js'
+export type {
+  CommandEventLike,
+  CommandInvokerFallbackHandle,
+  CommandInvokerFallbackOptions,
+  DialogCommand,
+  InvokerCommand,
+  PopoverCommand,
+} from './command-invoker.js'
+export { PopoverSourceTracker, resolveToggleEventSource } from './popover-source.js'
+export type {
+  PopoverSourceTrackerOptions,
+  PopoverToggleDetails,
+  ResolvedToggleSource,
+} from './popover-source.js'
+export {
+  AdoptedStyleManager,
+  createSvgIcon,
+  createTrustedHtmlPolicy,
+  escapeTrustedHtmlText,
+} from './csp.js'
+export type {
+  AdoptedStyleResult,
+  SvgChildSpec,
+  SvgIconSpec,
+  TrustedHtmlPolicyHandle,
+} from './csp.js'
+export {
+  HistoryDirectionTracker,
+  runViewTransition,
+  transitionTypesForDirection,
+} from './view-transition.js'
+export type {
+  ViewTransitionDirection,
+  ViewTransitionOptions,
+  ViewTransitionResult,
+} from './view-transition.js'

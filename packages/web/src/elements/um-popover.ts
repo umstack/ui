@@ -1,5 +1,6 @@
 import '@umstack/core/css/popover'
 import '@umstack/core/css/button'
+import { resolveToggleEventSource } from '@umstack/core'
 
 let popoverCounter = 0
 
@@ -168,13 +169,17 @@ export class UmPopover extends HTMLElement {
 
   private _popoverEl: HTMLElement | null = null
   private _trigger: OverlayTrigger | null = null
-  private _dismiss = new ControlledDismiss(this, () => this._emit(false))
+  private _lastSource: Element | null = null
+  private _dismiss = new ControlledDismiss(this, () => this._emit(false, this._lastSource ?? this._trigger?.invoker ?? null))
   private _defaultId: string
 
   constructor() {
     super()
     this._defaultId = `um-popover-${popoverCounter++}`
   }
+
+  /** The button that opened this popover, while it is open. `null` when code opened it. */
+  get lastInvoker(): Element | null { return this._lastSource }
 
   connectedCallback() {
     if (!this._popoverEl) this._build()
@@ -195,9 +200,9 @@ export class UmPopover extends HTMLElement {
 
   private get _controlled() { return this.hasAttribute('open') }
 
-  private _emit(open: boolean) {
+  private _emit(open: boolean, source: Element | null = null) {
     this.dispatchEvent(new CustomEvent('um-open-change', {
-      detail: { open },
+      detail: { open, source },
       bubbles: true,
       composed: true,
     }))
@@ -216,9 +221,14 @@ export class UmPopover extends HTMLElement {
     popup.append(...content)
     popup.addEventListener('toggle', (e) => {
       const nextOpen = (e as ToggleEvent).newState === 'open'
+      // Closing also reports the opener, whichever button or key closed it.
+      const source = nextOpen
+        ? resolveToggleEventSource(e, this._trigger?.invoker, { popupId: popup.id }).source
+        : this._lastSource
+      this._lastSource = nextOpen ? source : null
       this._trigger?.sync()
       this._dismiss.update(nextOpen && this._controlled)
-      this._emit(nextOpen)
+      this._emit(nextOpen, source)
     })
     this._popoverEl = popup
 
@@ -227,7 +237,7 @@ export class UmPopover extends HTMLElement {
       popup,
       hasPopup: () => this.getAttribute('role') || 'dialog',
       controlled: () => this._controlled,
-      requestToggle: () => this._emit(!this.hasAttribute('open')),
+      requestToggle: () => this._emit(!this.hasAttribute('open'), this._trigger?.invoker ?? null),
     })
     this.replaceChildren(this._trigger.wrapper, popup)
   }

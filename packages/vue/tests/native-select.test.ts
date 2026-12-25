@@ -7,7 +7,7 @@ import ProgressCircle from '../src/ProgressCircle.vue'
 it('mounts native controls and preserves select submission, model updates, and reset', async () => {
   const container = document.createElement('div'); document.body.append(container)
   const change = vi.fn()
-  const props = shallowReactive({ defaultValue: 'a', name: 'choice', required: true, label: 'Choice', options: [
+  const props = shallowReactive({ defaultValue: 'a', name: 'choice', required: true, styledPicker: false, label: 'Choice', options: [
     { value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta' },
   ], onSelectionChange: change })
   const app = createApp({ render: () => h('form', [h(Select, props), h(Progress, { value: 50 }), h(ProgressCircle, { value: 75 })]) })
@@ -21,5 +21,8 @@ it('mounts native controls and preserves select submission, model updates, and r
     expect(new FormData(form).get('choice')).toBe('b')
     props.defaultValue = 'b'; await nextTick(); form.reset(); await Promise.resolve(); await nextTick()
     expect(select.value).toBe('a')
+    const wrapper = container.querySelector<HTMLElement>('.select-wrapper')!
+    expect(wrapper.dataset.styledPicker).toBeUndefined()
+    props.styledPicker = true; await nextTick(); expect(wrapper.dataset.styledPicker).toBe('true')
   } finally { app.unmount(); container.remove() }
 })

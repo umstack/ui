@@ -72,6 +72,7 @@ import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, pagina
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
 import { languagesPreview, naturalDateInputPreview } from './languages-previews'
+import { browserFeaturesPreview } from './browser-features-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -169,6 +170,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   tag: tagPreview,
   counter: counterPreview,
   hooks: withCatalogPreview(hooksPreview, 'hooks'),
+  'browser-features': browserFeaturesPreview,
   carousel: withCatalogPreview(carouselPreview, 'carousel'),
   'product-tour': withCatalogPreview(productTourPreview, 'product-tour'),
   'feature-hint': withCatalogPreview(featureHintPreview, 'feature-hint'),

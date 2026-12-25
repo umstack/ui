@@ -753,7 +753,19 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Format locale-aware plural forms built on Intl.PluralRules (1 файл, 2 файли, 5 файлів).": "Форматує множину з урахуванням локалі на основі Intl.PluralRules (1 файл, 2 файли, 5 файлів).",
   "Format monetary amounts in Ukrainian or English words for contracts (UAH, USD, EUR) while refusing precision loss.": "Записує грошові суми українською або англійською прописом для договорів (UAH, USD, EUR) та відхиляє значення із втратою точності.",
   "Official Ukrainian-to-Latin spelling of names under Cabinet of Ministers Resolution No. 55 of 27 January 2010.": "Офіційна транслітерація українських імен латиницею за постановою Кабінету Міністрів № 55 від 27 січня 2010 року.",
-  "Generate very long accented pseudo-locale strings to expose broken layouts while preserving placeholders.": "Генерує дуже довгі рядки псевдолокалі з діакритикою для виявлення зламаної верстки зі збереженням підстановок."
+  "Generate very long accented pseudo-locale strings to expose broken layouts while preserving placeholders.": "Генерує дуже довгі рядки псевдолокалі з діакритикою для виявлення зламаної верстки зі збереженням підстановок.",
+  "New browser features used by the library, with a live check of your browser and a fallback for each one.": "Нові можливості браузерів, які використовує бібліотека: перевірка вашого браузера й запасний варіант для кожної.",
+  "A card or accordion inside another one keeps its own radius and spacing.": "Картка або акордеон усередині іншого зберігає власний радіус і відступи.",
+  "Set the variant and color of every chip and badge on their container. The function covers browsers without style queries.": "Задайте варіант і колір усіх чипів та лічильників на їхньому контейнері. Функція потрібна для браузерів без підтримки @container style().",
+  "Highlight search words without extra elements. Ukrainian apostrophes and ґ match their variants. Older browsers get <mark> elements.": "Підсвічує слова пошуку без додаткових елементів. Різні апострофи та літери ґ і г вважаються однаковими. У старіших браузерах використовуються елементи <mark>.",
+  "Open and close a dialog from a button without a script. The function covers browsers without command buttons.": "Відкриває й закриває діалог кнопкою без скрипту. Функція потрібна для браузерів, які не підтримують такі кнопки.",
+  "Style open elements by their native state.": "Стилізує відкриті елементи за їхнім нативним станом.",
+  "Find out which of several buttons opened a shared popover, and return focus to it.": "Визначає, яка з кількох кнопок відкрила спільне спливне вікно, і повертає на неї фокус.",
+  "Build icons and add styles without inline HTML or CSS. Read docs/strict-csp.md for what works under a strict policy.": "Створює піктограми й додає стилі без вбудованого HTML чи CSS. Що працює із суворою політикою, описано в docs/strict-csp.md.",
+  "A trial with two versions of one element on a page. The Web Components package does not support this yet.": "Експеримент із двома версіями одного елемента на сторінці. Пакет вебкомпонентів цього поки не підтримує.",
+  "Style the native list of options in browsers with appearance: base-select. Others keep the system list.": "Стилізує нативний список варіантів у браузерах з appearance: base-select. В інших залишається системний список.",
+  "Animate a page change differently for forward and back. It respects reduced motion.": "Анімує перехід між сторінками по-різному для руху вперед і назад. Враховує налаштування зменшеного руху.",
+  "Id of the native dialog for buttons with commandfor and command=\"show-modal\". Angular: dialogId. Web: dialog-id.": "Ідентифікатор нативного діалогу для кнопок із commandfor і command=\"show-modal\". Angular: dialogId. Web: dialog-id."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

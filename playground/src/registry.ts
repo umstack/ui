@@ -29,6 +29,7 @@ export const categories = [
 const dialogLifecycleProps: PropEntry[] = [
   { name: 'open / defaultOpen', type: 'boolean', description: 'Visibility state. React and Remix support defaultOpen for uncontrolled initialization. Web uses the open attribute.' },
   { name: 'onOpenChange / um-open-change', type: '(open, details) => void / CustomEvent', description: 'Close request with reason and returnValue. Controlled owners choose whether to close.' },
+  { name: 'id / dialogId / dialog-id', type: 'string', description: 'Id of the native dialog for buttons with commandfor and command="show-modal". Angular: dialogId. Web: dialog-id.' },
   { name: 'onClose / um-close', type: '(details) => void / CustomEvent', description: 'Reports completed closure in Web, Remix, React Modal and React AlertDialog. React Drawer uses onAfterClose. Vue emits the native close event.' },
   { name: 'onBeforeClose', type: '(details) => boolean | void', description: 'Return false to reject a React or Remix request. Web requests support preventDefault().' },
   { name: 'initialFocus / initial-focus', type: 'string | (() => HTMLElement) / string', description: 'An initial focus target inside the dialog.' },
@@ -302,6 +303,7 @@ form.addEventListener('submit', event => {
       { name: 'label', type: 'string', description: 'Input label text.' },
       { name: 'aria-label / aria-labelledby', type: 'string', description: 'Accessible name or IDs of external labels for the native select.' },
       { name: 'aria-describedby', type: 'string', description: 'IDs of external instructions to read alongside the select helper or error.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
     ],
     example: `<span id="delivery-label">Course delivery mode</span>
 <p id="delivery-help">Used for the course schedule.</p>
@@ -2193,6 +2195,43 @@ formatPlural(2, { one: 'файл', few: 'файли', many: 'файлів', othe
 amountInWords('1234.56', { locale: 'uk', currency: 'UAH' })
 transliterateUkrainian('Згорани') // "Zghorany"
 pseudolocalize('Save {count} changes')`,
+  },
+  {
+    name: 'Browser Features',
+    slug: 'browser-features',
+    category: 'Hooks',
+    description: 'New browser features used by the library, with a live check of your browser and a fallback for each one.',
+    status: 'beta',
+    props: [
+      { name: '@scope', type: '@scope (.card) to (:scope .card, …)', default: 'Card, Accordion', description: 'A card or accordion inside another one keeps its own radius and spacing.' },
+      { name: 'syncContainerStyleFallback()', type: '--um-variant / --um-color', default: 'Chip, Badge', description: 'Set the variant and color of every chip and badge on their container. The function covers browsers without style queries.' },
+      { name: 'SearchHighlightController', type: '(root, options) => { update(query), clear(), dispose() }', default: "highlightName: 'um-search'", description: 'Highlight search words without extra elements. Ukrainian apostrophes and ґ match their variants. Older browsers get <mark> elements.' },
+      { name: 'connectCommandInvokerFallback()', type: 'commandfor + command', default: 'Modal, Drawer, AlertDialog', description: 'Open and close a dialog from a button without a script. The function covers browsers without command buttons.' },
+      { name: ':open', type: ':is(:open, [open])', default: 'Accordion, Modal', description: 'Style open elements by their native state.' },
+      { name: 'PopoverSourceTracker', type: 'ToggleEvent.source', default: 'Popover, Dropdown (Web)', description: 'Find out which of several buttons opened a shared popover, and return focus to it.' },
+      { name: 'createSvgIcon / createTrustedHtmlPolicy / AdoptedStyleManager', type: 'Strict CSP, Trusted Types', description: 'Build icons and add styles without inline HTML or CSS. Read docs/strict-csp.md for what works under a strict policy.' },
+      { name: 'supportsScopedElementRegistries()', type: 'new CustomElementRegistry()', default: 'Trial only', description: 'A trial with two versions of one element on a page. The Web Components package does not support this yet.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
+      { name: 'runViewTransition()', type: '(update, { direction }) => Promise', default: "direction: 'forward'", description: 'Animate a page change differently for forward and back. It respects reduced motion.' },
+    ],
+    example: `import {
+  SearchHighlightController,
+  connectCommandInvokerFallback,
+  detectBrowserFeatures,
+  runViewTransition,
+} from '@umstack/core'
+
+const support = detectBrowserFeatures()
+console.log(support)
+
+const highlight = new SearchHighlightController(document.querySelector('#content')!)
+highlight.update('design system')
+
+const invoker = connectCommandInvokerFallback(document)
+await runViewTransition(() => { /* update view */ }, { direction: 'forward' })
+
+highlight.dispose()
+invoker.dispose()`,
   },
 ]
 

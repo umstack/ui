@@ -82,3 +82,5 @@
 @import './chat-message.css';
 @import './file-viewer.css';
 @import './natural-date-input.css';
+@import './search-highlight.css';
+@import './view-transition.css';
