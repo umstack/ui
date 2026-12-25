@@ -2068,6 +2068,43 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
   },
+  {
+    name: 'Browser Features',
+    slug: 'browser-features',
+    category: 'Hooks',
+    description: 'Progressive modern browser platform features (items 685-694) with live detection, fallbacks, and strict CSP utilities.',
+    status: 'beta',
+    props: [
+      { name: '@scope (685)', type: 'CSS @scope (.root) to (.root, [data-um-scope-stop])', default: 'Card, Alert, Badge', description: 'Donut-scoped component CSS that stops nested components and slotted content from inheriting outer modifiers.' },
+      { name: 'Container style queries (686)', type: '--um-variant / --um-color + syncContainerStyleFallback()', default: 'Chip, Alert, Badge', description: 'Cascade variant and color defaults from a parent container with automatic attribute fallback.' },
+      { name: 'SearchHighlightController (687)', type: 'CSS.highlights / <mark> fallback', default: "highlightName: 'um-search'", description: 'Highlight search words including Ukrainian apostrophes without extra DOM nodes, falling back cleanly to mark elements.' },
+      { name: 'connectCommandInvokerFallback (688)', type: 'commandfor + command attributes', default: 'Modal, Drawer, AlertDialog', description: 'Open and close dialogs without script through command buttons, with delegated click fallback in older browsers.' },
+      { name: ':open pseudo-class (689)', type: ':is(:open, [open]) / @supports selector(:open)', default: 'Accordion, Modal, Select', description: 'Adopt native :open styling while keeping [open] and focus fallbacks intact.' },
+      { name: 'PopoverSourceTracker (690)', type: 'ToggleEvent.source / fallback tracker', default: 'Popover, Dropdown', description: 'Identify which trigger button opened a shared popover and restore focus to that exact trigger.' },
+      { name: 'Strict CSP & Trusted Types (691)', type: 'createSvgIcon / createTrustedHtmlPolicy / pnpm check:csp', default: 'All packages', description: 'Build SVG icons via DOM APIs without unsafe HTML sinks, verify all packages with check:csp, and adopt stylesheets safely.' },
+      { name: 'Scoped Element Registries (692)', type: 'supportsScopedElementRegistries() + trial', default: 'Trial only', description: 'Experiment testing two custom element versions on one page; documented finding while Firefox support matures.' },
+      { name: 'styled-picker / base-select (693)', type: '@supports (appearance: base-select)', default: 'Opt-in on Select', description: 'Progressive customizable native select picker with the standard OS select picker as fallback.' },
+      { name: 'runViewTransition (694)', type: 'ViewTransition.types + HistoryDirectionTracker', default: 'um-nav-forward / um-nav-back', description: 'Direction-aware forward and back page transitions with reduced-motion and attribute fallbacks.' },
+    ],
+    example: `import {
+  SearchHighlightController,
+  connectCommandInvokerFallback,
+  detectBrowserFeatures,
+  runViewTransition,
+} from '@umstack/core'
+
+const support = detectBrowserFeatures()
+console.log(support)
+
+const highlight = new SearchHighlightController(document.querySelector('#content')!)
+highlight.update('design system')
+
+const invoker = connectCommandInvokerFallback(document)
+await runViewTransition(() => { /* update view */ }, { direction: 'forward' })
+
+highlight.dispose()
+invoker.dispose()`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {

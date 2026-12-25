@@ -21,6 +21,7 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   breadcrumb: 'breadcrumbs',
   radio: 'radio-group',
   hooks: null,
+  'browser-features': null,
   'umsystem-workflow': null,
 }
 
@@ -38,6 +39,7 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   grid: './layout',
   container: './layout',
   'aspect-ratio': './layout',
+  'browser-features': null,
   'umsystem-workflow': null,
 }
 
