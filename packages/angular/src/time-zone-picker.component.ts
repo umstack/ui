@@ -2,7 +2,7 @@ import '@umstack/core/css/time-zone-picker'
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { timeZonePickerConfig } from '@umstack/core'
 import type { InputVariant, Radius, Size, TimeZonePickerLabels, TimeZonePickerOptions, ValidationBehavior } from '@umstack/core'
-import { UmCatalogPickerInternal } from './catalog-picker-internal.component.js'
+import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
 
 export type { TimeZoneInfo, TimeZonePickerItem, TimeZonePickerLabels } from '@umstack/core'
 

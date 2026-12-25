@@ -2,7 +2,7 @@ import '@umstack/core/css/currency-picker'
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { currencyPickerConfig } from '@umstack/core'
 import type { CurrencyPickerLabels, CurrencyPickerOptions, InputVariant, Radius, Size, ValidationBehavior } from '@umstack/core'
-import { UmCatalogPickerInternal } from './catalog-picker-internal.component.js'
+import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
 
 export type { CurrencyPickerItem, CurrencyPickerLabels } from '@umstack/core'
 

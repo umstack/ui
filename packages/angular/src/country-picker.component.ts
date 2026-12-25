@@ -2,7 +2,7 @@ import '@umstack/core/css/country-picker'
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { countryPickerConfig } from '@umstack/core'
 import type { CountryPickerLabels, CountryPickerOptions, InputVariant, Radius, Size, ValidationBehavior } from '@umstack/core'
-import { UmCatalogPickerInternal } from './catalog-picker-internal.component.js'
+import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
 
 export type { CountryPickerItem, CountryPickerLabels } from '@umstack/core'
 

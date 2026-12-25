@@ -2,7 +2,7 @@ import '@umstack/core/css/language-picker'
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core'
 import { languagePickerConfig } from '@umstack/core'
 import type { InputVariant, LanguagePickerLabels, LanguagePickerOptions, Radius, Size, ValidationBehavior } from '@umstack/core'
-import { UmCatalogPickerInternal } from './catalog-picker-internal.component.js'
+import { UmCatalogPickerInternal } from './catalog-picker-internal.js'
 
 export type { LanguagePickerItem, LanguagePickerLabels } from '@umstack/core'
 
