@@ -64,6 +64,29 @@ const angularCommands = commands.replace('const commands', 'readonly commands')
 const paletteExample = (button, palette) => `<button type="button" aria-haspopup="dialog" ${button}>Search commands</button>
 <CommandPalette ${palette} hotkey="mod+k" label="Course commands"`
 
+const tourSteps = `const steps = [
+  { target: '#course-search', title: 'Find a course', content: 'Search by name or teacher.' },
+  { target: '#new-course', title: 'Create your own', content: 'A draft stays private until you publish it.' },
+]`
+const finish = `const finish = ({ reason, version }) => {
+  if (reason !== 'missing') localStorage.setItem('courses-tour', version ?? '')
+}`
+const typedFinish = `const finish = ({ reason, version }: TourEndDetails) => {
+  if (reason !== 'missing') localStorage.setItem('courses-tour', version ?? '')
+}`
+const tourExample = (button, tour) => `<input id="course-search" type="search" aria-label="Search courses" />
+<button type="button" id="new-course">New course</button>
+<button type="button" ${button}>Show me around</button>
+<ProductTour ${tour} version="2026-12"`
+const hintExample = (button, hint) => `<button type="button" id="export-grades" ${button}>Export grades</button>
+<FeatureHint target="#export-grades" ${hint} content="Download all grades in one file." version="export-1"`
+const remixOpen = `let open = false
+function setOpen(next: boolean) {
+  open = next
+  handle.update()
+}`
+const tourType = framework => `import type { TourEndDetails } from '@umstack/${framework}'`
+
 const popoverDetails = '<p>The enrollment deadline is Friday.</p>'
 const dropdownItems = `<DropdownItem>View course</DropdownItem>
   <DropdownItem disabled>Archive course</DropdownItem>`
@@ -130,6 +153,61 @@ function setOpen(next: boolean) {
       svelte: { body: `${commands}\nlet open = $state(false)` },
       solid: { imports: ["import { createSignal } from 'solid-js'"], body: `${commands}\nconst [open, setOpen] = createSignal(false)` },
       angular: { body: `${angularCommands}\nopen = false\nrun(value: string) { console.log(value) }` },
+    },
+  },
+  {
+    components: ['product-tour'],
+    notes: 'Start the tour from a user action or your own first-visit check: open belongs to the application and nothing opens on load. The page behind stays usable. Steps whose element is missing or hidden are skipped. Store version when the tour ends, except for the reason "missing", when the user saw nothing. See docs/components/product-tour.md for focus, Escape and the per-framework names.',
+    markup: `${tourExample('onClick={() => setOpen(true)}', 'steps={steps} open={open} onOpenChange={setOpen}')} onEnd={finish} />`,
+    variants: {
+      web: `${tourExample('id="show-tour"', 'id="tour"')}></ProductTour>`,
+      remix: `${tourExample("mix={[on('click', () => setOpen(true))]}", 'steps={steps} open={open} onOpenChange={setOpen}')} onEnd={finish} />`,
+      vue: `${tourExample('@click="open = true"', ':steps="steps" v-model:open="open"')} @end="finish" />`,
+      svelte: `${tourExample('onclick={() => { open = true }}', 'steps={steps} bind:open')} onEnd={finish} />`,
+      solid: `${tourExample('onClick={() => setOpen(true)}', 'steps={steps} open={open()} onOpenChange={setOpen}')} onEnd={finish} />`,
+      angular: `${tourExample('(click)="open = true"', '[steps]="steps" [(open)]="open"')} (end)="finish($event)" />`,
+    },
+    variantSetup: {
+      web: {
+        body: `const tour = document.getElementById('tour')
+tour.steps = [
+${tourSteps.split('\n').slice(1, -1).join('\n')}
+]
+${finish}
+tour.addEventListener('um-end', event => finish(event.detail))
+document.getElementById('show-tour')?.addEventListener('click', () => tour.start())`,
+      },
+      remix: { imports: ["import { on } from '@remix-run/component'", tourType('remix')], body: `${tourSteps}\n${remixOpen}\n${typedFinish}` },
+      react: { imports: ["import { useState } from 'react'", tourType('react')], body: `${tourSteps}\nconst [open, setOpen] = useState(false)\n${typedFinish}` },
+      vue: { imports: ["import { ref } from 'vue'", tourType('vue')], body: `${tourSteps}\nconst open = ref(false)\n${typedFinish}` },
+      svelte: { imports: [tourType('svelte')], body: `${tourSteps}\nlet open = $state(false)\n${typedFinish}` },
+      solid: { imports: ["import { createSignal } from 'solid-js'", tourType('solid')], body: `${tourSteps}\nconst [open, setOpen] = createSignal(false)\n${typedFinish}` },
+      angular: {
+        imports: [tourType('angular')],
+        body: `${tourSteps.replace('const steps', 'readonly steps')}\nopen = false\n${typedFinish.replace('const finish', 'readonly finish')}`,
+      },
+    },
+  },
+  {
+    components: ['feature-hint'],
+    notes: 'One hint for one element. It does not move focus or scroll, so render it right after its element to keep its button next in the Tab order. Show it from your own code and store version when it ends. In Web Components use heading instead of title. See docs/components/product-tour.md.',
+    markup: `${hintExample('onClick={() => setOpen(true)}', 'open={open} onOpenChange={setOpen} title="New: export to Excel"')} />`,
+    variants: {
+      web: `${hintExample('', 'id="hint" heading="New: export to Excel"').replace(' >', '>')}></FeatureHint>`,
+      remix: `${hintExample("mix={[on('click', () => setOpen(true))]}", 'open={open} onOpenChange={setOpen} title="New: export to Excel"')} />`,
+      vue: `${hintExample('@click="open = true"', 'v-model:open="open" title="New: export to Excel"')} />`,
+      svelte: `${hintExample('onclick={() => { open = true }}', 'bind:open title="New: export to Excel"')} />`,
+      solid: `${hintExample('onClick={() => setOpen(true)}', 'open={open()} onOpenChange={setOpen} title="New: export to Excel"')} />`,
+      angular: `${hintExample('(click)="open = true"', '[(open)]="open" title="New: export to Excel"')} />`,
+    },
+    variantSetup: {
+      web: { body: `const hint = document.getElementById('hint')\ndocument.getElementById('export-grades')?.addEventListener('click', () => hint.show())` },
+      remix: { imports: ["import { on } from '@remix-run/component'"], body: remixOpen },
+      react: { imports: ["import { useState } from 'react'"], body: 'const [open, setOpen] = useState(false)' },
+      vue: { imports: ["import { ref } from 'vue'"], body: 'const open = ref(false)' },
+      svelte: { body: 'let open = $state(false)' },
+      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [open, setOpen] = createSignal(false)' },
+      angular: { body: 'open = false' },
     },
   },
   {

@@ -311,3 +311,5 @@ export type {
 } from '@umstack/core'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
+export { ProductTour, FeatureHint } from './product-tour.js'
+export type { ProductTourProps, FeatureHintProps, TourStep, TourTarget, TourEndDetails } from './product-tour.js'

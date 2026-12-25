@@ -22,6 +22,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Form | Native `form`. |
 | Modal, Drawer, AlertDialog | Native `dialog` and shared lifecycle/controller. `alertdialog` adds semantics without replacing modal behavior. |
 | CommandPalette | Native `dialog` with the shared controller, a native text input as the combobox, and an ARIA listbox. No native element offers a searchable, grouped list of actions. |
+| ProductTour, FeatureHint | Native Popover API in manual mode with native buttons. The tour card is a non-modal ARIA dialog, because native `dialog` offers no top layer without making the page inert. |
 | Accordion, AccordionItem | Native `details` / `summary`, with collection state layered on top. Vue and Svelte also use `<details name>` for single selection. |
 | Popover, Tooltip, Dropdown | Native Popover API and native invoker where appropriate. Tooltip retains hover/focus timing and accessible description association. |
 | DropdownItem | **Changed:** native `button type="button"` with real disabled behavior. Content is a label/icon, not another interactive control. |

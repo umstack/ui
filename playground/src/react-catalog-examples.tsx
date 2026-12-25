@@ -18,6 +18,7 @@ import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
+import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
   useCopy,
@@ -42,6 +43,8 @@ import {
   inviteCode,
   milestones,
   type CatalogKind,
+  exportHint,
+  tourSteps,
 } from './catalog-example-data'
 
 const tileStyle: CSSProperties = {
@@ -552,6 +555,43 @@ function CommandPaletteDemo() {
   )
 }
 
+const reactTourSteps = tourSteps('react')
+
+function ProductTourDemo() {
+  const [open, setOpen] = useState(false)
+  const [status, setStatus] = useState('Not seen yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <button type="button" onClick={() => setOpen(true)}>Start the React tour</button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <input id="tour-react-search" type="search" aria-label="Search React courses" />
+        <button type="button" id="tour-react-filter">Filter</button>
+        <button type="button" id="tour-react-create">New course</button>
+      </div>
+      <ProductTour
+        steps={reactTourSteps}
+        version="2026-12"
+        open={open}
+        onOpenChange={setOpen}
+        onEnd={({ reason, version }) => setStatus(`Seen version ${version} (${reason})`)}
+      />
+      <output aria-live="polite">{status}</output>
+    </div>
+  )
+}
+
+function FeatureHintDemo() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <div>
+      <button type="button" id="hint-react" onClick={() => setOpen(true)}>Export from React</button>
+      <FeatureHint {...exportHint} target="#hint-react" open={open} onOpenChange={setOpen} />
+    </div>
+  )
+}
+
 function HooksDemo() {
   const [lastEvent, setLastEvent] = useState('Ready')
   const disclosure = useDisclosure({
@@ -678,6 +718,8 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
+    case 'product-tour': return <ProductTourDemo />
+    case 'feature-hint': return <FeatureHintDemo />
   }
 }
 

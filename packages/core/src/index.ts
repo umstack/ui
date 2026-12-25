@@ -166,3 +166,20 @@ export {
   carouselPauseIcon,
 } from './carousel.js'
 export type { CarouselLabels, CarouselOptions, CarouselSlideOptions } from './carousel.js'
+
+export {
+  ProductTourController,
+  ProductTourState,
+  featureHintTour,
+  featureHintView,
+  productTourView,
+} from './product-tour.js'
+export type {
+  FeatureHintOptions,
+  ProductTourOptions,
+  ProductTourView,
+  TourEndDetails,
+  TourEndReason,
+  TourStep,
+  TourTarget,
+} from './product-tour.js'
