@@ -406,4 +406,132 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['histogram'],
+    notes: 'Pass raw numeric observations in values; automatic Freedman-Diaconis binning (with Sturges fallback) or explicit bins/binEdges groups them into frequency or density bars with a native data table. Enable zoomable and exportable for interactive exploration and SVG/PNG/CSV export.',
+    markup: `<Histogram
+  label="Exam score distribution"
+  values={[52, 58, 63, 67, 71, 74, 78, 82, 86, 91, 95]}
+  bins={4}
+  min={50}
+  max={100}
+  zoomable
+  exportable
+/>`,
+    variants: {
+      web: `<Histogram
+  label="Exam score distribution"
+  values="[52,58,63,67,71,74,78,82,86,91,95]"
+  bins="4"
+  min="50"
+  max="100"
+  zoomable
+  exportable
+></Histogram>`,
+    },
+  },
+  {
+    components: ['scatter-chart'],
+    notes: 'Each series receives a distinct marker shape in addition to color, so identity never depends on color alone. Optional size scales bubble radius; zoomable adds mouse wheel, touch pinch, drag pan, keyboard (+, -, 0, Shift+Arrows), and button zoom controls; exportable saves SVG, PNG, or CSV.',
+    markup: `<ScatterChart
+  label="Study hours vs exam score"
+  xLabel="Hours"
+  yLabel="Score"
+  zoomable
+  exportable
+  series={[{ name: 'Computer science', points: [{ x: 4, y: 64, size: 8 }, { x: 10, y: 86, size: 18 }] }]}
+/>`,
+    variants: {
+      web: `<ScatterChart
+  label="Study hours vs exam score"
+  x-label="Hours"
+  y-label="Score"
+  zoomable
+  exportable
+  series='[{"name":"Computer science","points":[{"x":4,"y":64,"size":8},{"x":10,"y":86,"size":18}]}]'
+></ScatterChart>`,
+    },
+  },
+  {
+    components: ['gauge'],
+    notes: 'Displays a value in [min, max] with a native <meter> element, textured threshold zones (never color alone), an optional target marker, and a full data table disclosure.',
+    markup: `<Gauge
+  label="Cluster load"
+  value={74}
+  min={0}
+  max={100}
+  unit="%"
+  target={80}
+  zones={[{ from: 0, to: 60, label: 'Normal', color: 2 }, { from: 60, to: 85, label: 'Elevated', color: 4 }, { from: 85, to: 100, label: 'Critical', color: 5 }]}
+  exportable
+/>`,
+    variants: {
+      web: `<Gauge
+  label="Cluster load"
+  value="74"
+  min="0"
+  max="100"
+  unit="%"
+  target="80"
+  zones='[{"from":0,"to":60,"label":"Normal","color":2},{"from":60,"to":85,"label":"Elevated","color":4},{"from":85,"to":100,"label":"Critical","color":5}]'
+  exportable
+></Gauge>`,
+    },
+  },
+  {
+    components: ['funnel-chart'],
+    notes: 'Renders proportional tapering stages with distinct SVG textures, step-by-step conversion rates, share of the first stage, keyboard exploration, and a native data table.',
+    markup: `<FunnelChart
+  label="Admissions funnel"
+  exportable
+  stages={[{ label: 'Visits', value: 4200 }, { label: 'Applications', value: 1680 }, { label: 'Enrolled', value: 630 }]}
+/>`,
+    variants: {
+      web: `<FunnelChart
+  label="Admissions funnel"
+  exportable
+  stages='[{"label":"Visits","value":4200},{"label":"Applications","value":1680},{"label":"Enrolled","value":630}]'
+></FunnelChart>`,
+    },
+  },
+  {
+    components: ['treemap'],
+    notes: 'Squarifies proportional tiles with group textures, in-tile labels, 2D spatial arrow-key navigation, optional viewBox zoom, and a native data table that preserves zero or missing entries.',
+    markup: `<Treemap
+  label="Faculty budget"
+  zoomable
+  exportable
+  items={[{ label: 'Engineering', children: [{ label: 'Compute', value: 420 }, { label: 'Labs', value: 210 }] }, { label: 'Research', children: [{ label: 'Library', value: 260 }] }]}
+/>`,
+    variants: {
+      web: `<Treemap
+  label="Faculty budget"
+  zoomable
+  exportable
+  items='[{"label":"Engineering","children":[{"label":"Compute","value":420},{"label":"Labs","value":210}]},{"label":"Research","children":[{"label":"Library","value":260}]}]'
+></Treemap>`,
+    },
+  },
+  {
+    components: ['live-chart'],
+    notes: 'Streams rolling samples without jumping: Y-axis bounds stabilize with expansion headroom and gentle shrink damping, a minimum gutter prevents horizontal shifts, and a Pause/Resume toolbar control works with LiveChartBuffer from @umstack/core.',
+    markup: `<LiveChart
+  label="API latency stream"
+  categories={['10:00', '10:05', '10:10']}
+  series={[{ name: 'p50', values: [39, 41, 40] }, { name: 'p95', values: [88, 92, 87] }]}
+  windowSize={12}
+  zoomable
+  exportable
+/>`,
+    variants: {
+      web: `<LiveChart
+  label="API latency stream"
+  categories='["10:00","10:05","10:10"]'
+  series='[{"name":"p50","values":[39,41,40]},{"name":"p95","values":[88,92,87]}]'
+  window-size="12"
+  zoomable
+  exportable
+></LiveChart>`,
+    },
+  },
 ]
