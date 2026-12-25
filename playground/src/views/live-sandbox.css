@@ -1,0 +1,138 @@
+.live-sandbox {
+  margin-block-start: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.live-sandbox__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-block-end: 12px;
+}
+
+.live-sandbox__title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-1);
+}
+
+.live-sandbox__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-raised);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.live-sandbox__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.live-sandbox__editor-col,
+.live-sandbox__output-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.live-sandbox__label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.live-sandbox__textarea {
+  width: 100%;
+  min-block-size: 148px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  color: var(--text-1);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.live-sandbox__textarea:focus-visible,
+.live-sandbox__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.live-sandbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.live-sandbox__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+  color: var(--text-1);
+  font: 600 0.8rem var(--font-body);
+  cursor: pointer;
+}
+
+.live-sandbox__btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg-surface);
+}
+
+.live-sandbox__btn:hover {
+  border-color: var(--accent);
+}
+
+.live-sandbox__hint {
+  font-size: 0.74rem;
+  color: var(--text-3);
+}
+
+.live-sandbox__frame {
+  width: 100%;
+  min-block-size: 160px;
+  height: 180px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.live-sandbox__status {
+  min-block-size: 1.2em;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-3);
+}
+
+.live-sandbox__error {
+  padding: 8px 10px;
+  border: 1px solid var(--page-danger-border, #fecdca);
+  border-radius: 6px;
+  background: var(--page-danger-bg, #fef3f2);
+  color: var(--page-danger, #b42318);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}

@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url'
 // `?raw` text, and stylesheets, which have no effect without a browser.
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === 'virtual:umstack-sandbox-runtime') {
+      return {
+        url: 'data:text/javascript,export const runtimeCss = "/* test-css */"; export const runtimeJs = "/* test-js */";',
+        shortCircuit: true,
+      }
+    }
     if (specifier.startsWith('.') && specifier.endsWith('?raw')) {
       return { url: new URL(specifier, context.parentURL).href, format: 'raw-text', shortCircuit: true }
     }
