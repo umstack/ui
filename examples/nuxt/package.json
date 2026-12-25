@@ -1,0 +1,17 @@
+{
+  "name": "umstack-example-nuxt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview"
+  },
+  "dependencies": {
+    "@umstack/core": "file:../../packages/core",
+    "@umstack/vue": "file:../../packages/vue",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.48"
+  }
+}

@@ -2,10 +2,12 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
   plugins: [
     vue(),
+    vueManifestPlugin(import.meta.dirname),
     dts({ include: ['src'] }),
   ],
   build: {
@@ -43,6 +45,7 @@ export default defineConfig({
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
         pagination: resolve(import.meta.dirname, 'src/pagination.ts'),
