@@ -54,6 +54,18 @@ export function weekPickerContract(
       vi.useRealTimers()
     })
 
+    it('connects an error text to the whole field', async () => {
+      const props = { name: 'sprintWeek', label: 'Sprint week', locale: 'en-US' }
+      await start({ ...props, errorMessage: 'Refused by the server' })
+      const group = () => host.querySelector('[role="group"][data-invalid="true"]')
+      const reasons = (group()?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+      expect(reasons).toContain('Refused by the server')
+
+      await app!.update(props)
+      await settle()
+      expect(group()).toBeNull()
+    })
+
     it('renders ISO weeks and selects across year change (W53 -> W01)', async () => {
       const onValueChange = vi.fn()
       await start({ name: 'sprintWeek', label: 'Sprint week', locale: 'en-US', defaultValue: '2026-W53', clearable: true, onValueChange })
