@@ -484,7 +484,7 @@ export class SeatMapController extends ViewController<SeatMapOptions> {
     const { minX, minY, maxX, maxY, list } = this.index
     const unit = Math.round((options.mode === 'floor-plan' ? 48 : 40) * (this.zoom / 100))
     const size = (length: number | undefined) => Math.max(1, length ?? 1) * unit
-    return view('div', { class: 'seat-map-viewport', role: 'group', ...this.name(options.label, labels.map), 'aria-invalid': describedBy ? 'true' : undefined, 'aria-describedby': describedBy },
+    return view('div', { class: 'seat-map-viewport', role: 'group', ...this.name(options.label, labels.map), 'aria-describedby': describedBy },
       options.stageLabel && view('div', { class: 'seat-map-front' }, options.stageLabel),
       view('div', {
         class: 'seat-map-canvas',

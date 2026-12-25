@@ -55,6 +55,18 @@ export function monthPickerContract(
       vi.useRealTimers()
     })
 
+    it('connects an error text to the whole field', async () => {
+      const props = { name: 'billingMonth', label: 'Billing month', locale: 'en-US' }
+      await start({ ...props, errorMessage: 'Refused by the server' })
+      const group = () => host.querySelector('[role="group"][data-invalid="true"]')
+      const reasons = (group()?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+      expect(reasons).toContain('Refused by the server')
+
+      await app!.update(props)
+      await settle()
+      expect(group()).toBeNull()
+    })
+
     it('renders 12 localized months, navigates by keyboard (including across years and RTL), and submits YYYY-MM', async () => {
       const onValueChange = vi.fn()
       await start({ name: 'billingMonth', label: 'Billing month', locale: 'en-US', defaultValue: '2026-01', clearable: true, onValueChange })

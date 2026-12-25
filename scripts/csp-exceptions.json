@@ -151,6 +151,10 @@
       "browser": 3,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/duration-field.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/empty-state.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -260,6 +264,10 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/month-picker.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/multi-autocomplete.component.ts": {
       "browser": 1,
       "server": 4,
@@ -343,6 +351,10 @@
     },
     "packages/angular/src/result-page.component.ts": {
       "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/repeat-rule.component.ts": {
+      "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/resource-planner.component.ts": {
@@ -504,6 +516,14 @@
       "browser": 1,
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the text, size and angle of the watermark."
+    },
+    "packages/angular/src/week-picker.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/working-hours.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/react/src/autocomplete.tsx": {
       "server": 2,

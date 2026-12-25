@@ -53,6 +53,18 @@ export function workingHoursContract(
       vi.useRealTimers()
     })
 
+    it('connects an error text to the whole field', async () => {
+      const props = { name: 'hours', label: 'Store hours', locale: 'en-US' }
+      await start({ ...props, errorMessage: 'Refused by the server' })
+      const group = () => host.querySelector('[role="group"][data-invalid="true"]')
+      const reasons = (group()?.getAttribute('aria-describedby') ?? '').split(' ').map(id => document.getElementById(id)?.textContent)
+      expect(reasons).toContain('Refused by the server')
+
+      await app!.update(props)
+      await settle()
+      expect(group()).toBeNull()
+    })
+
     it('renders 7 days, adds a break, copies hours to other days, and toggles closed days', async () => {
       const onValueChange = vi.fn()
       await start({ name: 'hours', label: 'Store hours', locale: 'en-US', onValueChange })
