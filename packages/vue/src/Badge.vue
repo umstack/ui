@@ -14,7 +14,10 @@ const props = withDefaults(defineProps<{
   dot?: boolean
   showOutline?: boolean
   disableAnimation?: boolean
-}>(), {})
+}>(), {
+  // Vue turns a boolean that was not passed into false, which would hide the outline.
+  showOutline: undefined,
+})
 
 const contentStr = computed(() => props.content != null ? String(props.content) : '')
 const isOneChar = computed(() => contentStr.value.length === 1)

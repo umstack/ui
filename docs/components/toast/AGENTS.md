@@ -51,7 +51,7 @@ import { ToastRegion, Toast } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <ToastRegion placement="bottom-right">
+      <ToastRegion placement="bottom-right" label="Course notifications">
         <Toast title="Course saved" color="success" duration={0}>You can continue editing.</Toast>
       </ToastRegion>
     </>
@@ -70,7 +70,7 @@ import { ToastRegion, Toast } from '@umstack/vue'
 </script>
 
 <template>
-  <ToastRegion placement="bottom-right">
+  <ToastRegion placement="bottom-right" label="Course notifications">
     <Toast color="success" :duration="0">
       <template #title>Course saved</template>
       You can continue editing.
@@ -89,7 +89,7 @@ import '@umstack/core/css'
 import { ToastRegion, Toast } from '@umstack/svelte'
 </script>
 
-<ToastRegion placement="bottom-right">
+<ToastRegion placement="bottom-right" label="Course notifications">
   <Toast color="success" duration={0}>
     {#snippet title()}Course saved{/snippet}
     You can continue editing.
@@ -108,7 +108,7 @@ import { ToastRegion, Toast } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <ToastRegion placement="bottom-right">
+      <ToastRegion placement="bottom-right" label="Course notifications">
         <Toast title="Course saved" color="success" duration={0}>You can continue editing.</Toast>
       </ToastRegion>
     </>
@@ -130,8 +130,8 @@ import { UmToastRegion, UmToast } from '@umstack/angular'
   standalone: true,
   imports: [UmToastRegion, UmToast],
   template: `
-    <um-toast-region placement="bottom-right">
-      <um-toast color="success" [duration]="0"><strong title>Course saved</strong>You can continue editing.</um-toast>
+    <um-toast-region placement="bottom-right" label="Course notifications">
+      <um-toast title="Course saved" description="You can continue editing." color="success" [duration]="0"></um-toast>
     </um-toast-region>
   `,
 })

@@ -34,7 +34,7 @@ let nextFieldId = 0
         [id]="fieldId()"
         [attr.aria-label]="ariaLabel()"
         [attr.aria-labelledby]="ariaLabelledby()"
-        [attr.aria-describedby]="mergeAriaIds(ariaDescribedby(), description() ? fieldId() + '-description' : undefined, errorMessage() ? fieldId() + '-error' : undefined)"
+        [attr.aria-describedby]="mergeAriaIds(ariaDescribedby(), description() ? fieldId() + '-description' : undefined, hint() || accept() ? fieldId() + '-hint' : undefined, errorMessage() ? fieldId() + '-error' : undefined)"
         [attr.aria-invalid]="!!errorMessage() || null"
           type="file"
           [name]="name() || null"
@@ -59,7 +59,7 @@ let nextFieldId = 0
         </svg>
         <p class="upload-dropzone-text">{{ placeholder() || 'Drop files here or click to browse' }}</p>
         @if (hint() || accept()) {
-          <p class="upload-dropzone-hint">{{ hint() || accept() }}</p>
+          <p class="upload-dropzone-hint" [id]="fieldId() + '-hint'">{{ hint() || accept() }}</p>
         }
       </div>
 

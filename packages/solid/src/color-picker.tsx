@@ -106,7 +106,7 @@ export function ColorPicker(props: ColorPickerProps) {
           dir="ltr"
           autocomplete="off"
           autocapitalize="none"
-          spellcheck={false}
+          spellcheck="false"
           value={view().text}
           placeholder={props.placeholder}
           disabled={props.disabled}

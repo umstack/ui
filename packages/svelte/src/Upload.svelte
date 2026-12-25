@@ -71,7 +71,7 @@
         id={fieldId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledby}
-        aria-describedby={mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, error ? `${fieldId}-error` : undefined)}
+        aria-describedby={mergeAriaIds(ariaDescribedby, description ? `${fieldId}-description` : undefined, hint || accept ? `${fieldId}-hint` : undefined, maxSize ? `${fieldId}-size` : undefined, error ? `${fieldId}-error` : undefined)}
         aria-invalid={!!error || undefined}
       type="file"
       {name}
@@ -97,10 +97,10 @@
     </svg>
     <p class="upload-dropzone-text">{placeholder}</p>
     {#if hint || accept}
-      <p class="upload-dropzone-hint">{hint ?? accept}</p>
+      <p class="upload-dropzone-hint" id="{fieldId}-hint">{hint ?? accept}</p>
     {/if}
     {#if maxSize}
-      <p class="upload-dropzone-hint">Max size: {formatFileSize(maxSize)}</p>
+      <p class="upload-dropzone-hint" id="{fieldId}-size">Max size: {formatFileSize(maxSize)}</p>
     {/if}
   </div>
 

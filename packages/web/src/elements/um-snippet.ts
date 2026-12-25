@@ -39,6 +39,7 @@ export class UmSnippet extends HTMLElement {
     // Symbol
     const symbolEl = document.createElement('span')
     symbolEl.className = 'snippet-symbol'
+    symbolEl.setAttribute('aria-hidden', 'true')
     this._symbolEl = symbolEl
 
     // Pre + content
@@ -61,8 +62,8 @@ export class UmSnippet extends HTMLElement {
     copyBtn.className = 'snippet-copy'
     copyBtn.setAttribute('aria-label', 'Copy to clipboard')
     copyBtn.innerHTML = `
-      <span class="snippet-copy-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
-      <span class="snippet-check-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
+      <span class="snippet-copy-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
+      <span class="snippet-check-icon" aria-hidden="true"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
     `
     copyBtn.addEventListener('click', async () => {
       const text = this._contentEl?.textContent ?? ''

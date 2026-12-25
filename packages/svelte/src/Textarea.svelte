@@ -101,7 +101,7 @@
         class="textarea"
         {name}
         {value}
-        {placeholder}
+        placeholder={placeholder ?? ' '}
         {rows}
         disabled={disabled || undefined}
         readonly={readOnly || undefined}

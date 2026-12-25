@@ -33,7 +33,7 @@ import { ToggleButtonGroup, ToggleButton } from '@umstack/remix'
 export function Example(handle: Handle) {
   return () => (
     <>
-      <ToggleButtonGroup>
+      <ToggleButtonGroup aria-label="Course filters">
         <ToggleButton isSelected>Show completed courses</ToggleButton>
         <ToggleButton>Show archived courses</ToggleButton>
       </ToggleButtonGroup>
@@ -53,7 +53,7 @@ import { ToggleButtonGroup, ToggleButton } from '@umstack/react'
 export function Example() {
   return (
     <>
-      <ToggleButtonGroup>
+      <ToggleButtonGroup aria-label="Course filters">
         <ToggleButton isSelected>Show completed courses</ToggleButton>
         <ToggleButton>Show archived courses</ToggleButton>
       </ToggleButtonGroup>
@@ -73,7 +73,7 @@ import { ToggleButtonGroup, ToggleButton } from '@umstack/vue'
 </script>
 
 <template>
-  <ToggleButtonGroup>
+  <ToggleButtonGroup aria-label="Course filters">
     <ToggleButton isSelected>Show completed courses</ToggleButton>
     <ToggleButton>Show archived courses</ToggleButton>
   </ToggleButtonGroup>
@@ -90,7 +90,7 @@ import '@umstack/core/css'
 import { ToggleButtonGroup, ToggleButton } from '@umstack/svelte'
 </script>
 
-<ToggleButtonGroup>
+<ToggleButtonGroup aria-label="Course filters">
   <ToggleButton isSelected>Show completed courses</ToggleButton>
   <ToggleButton>Show archived courses</ToggleButton>
 </ToggleButtonGroup>
@@ -107,7 +107,7 @@ import { ToggleButtonGroup, ToggleButton } from '@umstack/solid'
 export function Example() {
   return (
     <>
-      <ToggleButtonGroup>
+      <ToggleButtonGroup aria-label="Course filters">
         <ToggleButton isSelected>Show completed courses</ToggleButton>
         <ToggleButton>Show archived courses</ToggleButton>
       </ToggleButtonGroup>
@@ -130,7 +130,7 @@ import { UmToggleButtonGroup, UmToggleButton } from '@umstack/angular'
   standalone: true,
   imports: [UmToggleButtonGroup, UmToggleButton],
   template: `
-    <um-toggle-button-group>
+    <um-toggle-button-group aria-label="Course filters">
       <um-toggle-button [isSelected]="true">Show completed courses</um-toggle-button>
       <um-toggle-button>Show archived courses</um-toggle-button>
     </um-toggle-button-group>

@@ -224,6 +224,7 @@ export function DatePicker({
               className="date-picker-selector-button"
               aria-label="Open calendar"
               aria-controls={popoverId}
+              aria-expanded={isOpen}
               aria-haspopup="dialog"
               tabIndex={-1}
               disabled={disabled}

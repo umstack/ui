@@ -4,6 +4,7 @@ import {
   bindToastTimer,
   cls,
   createToastQueue as createCoreToastQueue,
+  openToastRegion,
   restoreToastFocus,
 } from '@umstack/core'
 import type {
@@ -70,9 +71,14 @@ export function ToastRegion({
   children,
   ref,
 }: ToastRegionProps) {
+  const regionRef = useRef<HTMLDivElement>(null)
+  const setRef = useMergedRef(regionRef, ref)
+  useEffect(() => regionRef.current ? openToastRegion(regionRef.current) : undefined, [])
+
   return (
     <div
-      ref={ref}
+      ref={setRef}
+      popover="manual"
       className={cls('toast-region', className)}
       data-placement={placement}
       role="region"

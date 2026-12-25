@@ -204,6 +204,7 @@ export function DatePicker(props: DatePickerProps) {
           class="date-picker-popover"
           popover="manual"
           role="dialog"
+          aria-label={props.label ? `${props.label} calendar` : 'Calendar'}
           style={`position-anchor: ${anchorName}`}
         >
           <div class="date-picker-calendar">

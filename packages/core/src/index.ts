@@ -70,6 +70,7 @@ export { cssLength, tooltipPlacementSide, scrollShadowState, updateScrollShadow,
 export type { ScrollShadowState } from './layout.js'
 export { ToastTimer, bindToastTimer } from './toast-timer.js'
 export { restoreToastFocus } from './toast-focus.js'
+export { openToastRegion } from './toast-region.js'
 export { controlledDismiss } from './controlled-dismiss.js'
 export { createToastQueue } from './toast-queue.js'
 export type {

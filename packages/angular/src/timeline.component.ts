@@ -39,7 +39,7 @@ export class UmTimeline {
   },
   template: `
     <span class="timeline-marker" aria-hidden="true"></span>
-    <div class="timeline-title">{{ title() }}</div>
+    <p class="timeline-title">{{ title() }}</p>
     @if (time()) {
       <time class="timeline-time" [attr.datetime]="dateTime() ?? null">{{ time() }}</time>
     }

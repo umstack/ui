@@ -61,6 +61,8 @@ export function ToggleButton({
 }
 
 export interface ToggleButtonGroupProps {
+  'aria-label'?: string
+  'aria-labelledby'?: string
   orientation?: Orientation
   className?: string
   ref?: Ref<HTMLDivElement>
@@ -68,6 +70,8 @@ export interface ToggleButtonGroupProps {
 }
 
 export function ToggleButtonGroup({
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
   orientation = 'horizontal',
   className,
   ref,
@@ -78,6 +82,8 @@ export function ToggleButtonGroup({
       ref={ref}
       className={cls('toggle-btn-group', className)}
       role="group"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledby}
       data-orientation={orientation}
     >
       {children}

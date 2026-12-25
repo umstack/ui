@@ -141,7 +141,7 @@ export function Textarea(handle: Handle<TextareaProps & { setup?: TextareaSetup 
               <button
                 class="clear-button"
                 type="button"
-                aria-label="Clear"
+                aria-label="Clear textarea"
                 tabIndex={-1}
                 mix={[on('click', clear)]}
               >

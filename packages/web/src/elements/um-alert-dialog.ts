@@ -14,6 +14,11 @@ export class UmAlertDialogHeader extends HTMLElement {
 export class UmAlertDialogHeading extends HTMLElement {
   connectedCallback() {
     this.classList.add('alert-dialog-heading')
+    // The other adapters render an h2. An author's own heading inside needs no second one around it.
+    if (!this.hasAttribute('role') && !this.querySelector('h1, h2, h3, h4, h5, h6')) {
+      this.setAttribute('role', 'heading')
+      this.setAttribute('aria-level', '2')
+    }
     const alertDialog = this.closest('um-alert-dialog') as UmAlertDialog | null
     if (!this.id && alertDialog?.headingId) {
       this.id = alertDialog.headingId

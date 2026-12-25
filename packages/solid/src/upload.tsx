@@ -114,7 +114,7 @@ export function Upload(props: UploadProps) {
           id={fieldId}
           aria-label={props['aria-label']}
           aria-labelledby={props['aria-labelledby']}
-          aria-describedby={mergeAriaIds(props['aria-describedby'], props.description ? `${fieldId}-description` : undefined, props.errorMessage ? `${fieldId}-error` : undefined)}
+          aria-describedby={mergeAriaIds(props['aria-describedby'], props.description ? `${fieldId}-description` : undefined, props.hint || props.accept ? `${fieldId}-hint` : undefined, props.maxSize ? `${fieldId}-size` : undefined, props.errorMessage ? `${fieldId}-error` : undefined)}
           ref={inputRef}
           type="file"
           name={props.name}
@@ -143,8 +143,8 @@ export function Upload(props: UploadProps) {
           />
         </svg>
         <p class="upload-dropzone-text">{props.placeholder || 'Drop files here or click to browse'}</p>
-        {(props.hint || props.accept) && <p class="upload-dropzone-hint">{props.hint ?? props.accept}</p>}
-        {props.maxSize && <p class="upload-dropzone-hint">Max size: {formatFileSize(props.maxSize)}</p>}
+        {(props.hint || props.accept) && <p id={`${fieldId}-hint`} class="upload-dropzone-hint">{props.hint ?? props.accept}</p>}
+        {props.maxSize && <p id={`${fieldId}-size`} class="upload-dropzone-hint">Max size: {formatFileSize(props.maxSize)}</p>}
       </div>
 
       {files().length > 0 && (

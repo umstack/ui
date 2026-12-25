@@ -195,8 +195,9 @@ export class AutocompleteController {
     if (active && this.state.isOpen && !this.state.virtualized) active.scrollIntoView?.({ block: 'nearest' })
     if (root.isConnected && this.open !== this.state.isOpen) {
       this.open = this.state.isOpen
-      if (this.open) popup.showPopover()
-      else popup.hidePopover()
+      // jsdom has no popovers, and a throw here would stop the framework's own update.
+      if (this.open) popup.showPopover?.()
+      else popup.hidePopover?.()
     }
     if (this.pendingFocus !== undefined) {
       const key = this.pendingFocus

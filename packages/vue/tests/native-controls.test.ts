@@ -1,5 +1,6 @@
 import { createApp, h, nextTick } from 'vue'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, onTestFinished } from 'vitest'
+import { installTopLayer } from '../../core/test-support/top-layer.js'
 import Alert from '../src/Alert.vue'
 import Popover from '../src/Popover.vue'
 import TabPanel from '../src/TabPanel.vue'
@@ -9,6 +10,7 @@ import ToastRegion from '../src/ToastRegion.vue'
 afterEach(() => document.body.replaceChildren())
 
 it('uses native manual popover on ToastRegion, auto popover on uncontrolled Popover, hidden on TabPanel, and inert on dismissing Alert', async () => {
+  onTestFinished(installTopLayer())
   const container = document.createElement('div')
   document.body.append(container)
   const app = createApp({

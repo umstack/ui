@@ -70,7 +70,7 @@ export function AlertDialog(props: AlertDialogProps) {
       role="alertdialog"
       data-size={props.size}
       data-placement={props.placement}
-      data-backdrop={props.backdrop}
+      data-backdrop={props.backdrop ?? 'opaque'}
       data-disable-animation={props.disableAnimation ? '' : undefined}
       {...rest}
     >
@@ -133,7 +133,7 @@ export function AlertDialogIcon(props: AlertDialogIconProps) {
   const rest = omit(props, ...ALERT_DIALOG_ICON_LOCAL_KEYS)
 
   return (
-    <div ref={props.ref} class={cls('alert-dialog-icon', props.class)} data-status={props.status} aria-hidden="true" {...rest}>
+    <div ref={props.ref} class={cls('alert-dialog-icon', props.class)} data-status={props.status ?? 'default'} aria-hidden="true" {...rest}>
       {props.children}
     </div>
   )

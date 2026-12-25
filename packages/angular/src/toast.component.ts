@@ -20,6 +20,7 @@ import {
   ToastTimer,
   bindToastTimer,
   createToastQueue as createCoreToastQueue,
+  openToastRegion,
   restoreToastFocus,
 } from '@umstack/core'
 import type {
@@ -73,6 +74,7 @@ export function injectToast(queue?: ToastQueue<string>): ToastQueue<string> {
     <div
       #regionEl
       class="toast-region"
+      popover="manual"
       role="region"
       [attr.aria-label]="label() || 'Notifications'"
       [attr.data-placement]="placement() || null"
@@ -86,6 +88,14 @@ export class UmToastRegion {
   readonly placement = input<ToastPlacement>()
   readonly label = input<string | undefined>(undefined)
   readonly regionEl = viewChild<ElementRef<HTMLDivElement>>('regionEl')
+
+  constructor() {
+    const destroyRef = inject(DestroyRef)
+    afterNextRender(() => {
+      const region = this.regionEl()?.nativeElement
+      if (region) destroyRef.onDestroy(openToastRegion(region))
+    })
+  }
 }
 
 @Component({

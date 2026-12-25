@@ -130,7 +130,7 @@ export function SignaturePad(props: SignaturePadProps) {
         class="signature-pad-input"
         dir="auto"
         autocomplete="name"
-        spellcheck={false}
+        spellcheck="false"
         maxlength={100}
         value={view().text}
         disabled={props.disabled}

@@ -25,7 +25,7 @@ let nextId = 0
     <a
       [class]="cls('nav-link', p.class)"
       [attr.href]="p.disabled ? undefined : p.href"
-      [title]="p.title"
+      [attr.title]="p.title"
       [attr.aria-label]="p.ariaLabel"
       [attr.aria-current]="p.active ? 'page' : undefined"
       [attr.aria-disabled]="p.disabled || undefined"

@@ -59,35 +59,32 @@ export class UmCard extends HTMLElement {
   }
 }
 
-export class UmCardHeader extends HTMLElement {
+/** Wraps the authored content once. An element that moves connects again and keeps its wrapper. */
+abstract class CardPart extends HTMLElement {
+  protected abstract readonly tag: string
+  protected abstract readonly partClass: string
+  private _el: HTMLElement | null = null
+
   connectedCallback() {
-    const el = document.createElement('header')
-    el.className = 'card-header'
-    for (const child of Array.from(this.childNodes)) {
-      el.appendChild(child)
-    }
-    this.replaceChildren(el)
+    if (this._el?.parentNode === this) return
+    this._el = document.createElement(this.tag)
+    this._el.className = this.partClass
+    this._el.append(...this.childNodes)
+    this.append(this._el)
   }
 }
 
-export class UmCardBody extends HTMLElement {
-  connectedCallback() {
-    const el = document.createElement('div')
-    el.className = 'card-body'
-    for (const child of Array.from(this.childNodes)) {
-      el.appendChild(child)
-    }
-    this.replaceChildren(el)
-  }
+export class UmCardHeader extends CardPart {
+  protected readonly tag = 'header'
+  protected readonly partClass = 'card-header'
 }
 
-export class UmCardFooter extends HTMLElement {
-  connectedCallback() {
-    const el = document.createElement('footer')
-    el.className = 'card-footer'
-    for (const child of Array.from(this.childNodes)) {
-      el.appendChild(child)
-    }
-    this.replaceChildren(el)
-  }
+export class UmCardBody extends CardPart {
+  protected readonly tag = 'div'
+  protected readonly partClass = 'card-body'
+}
+
+export class UmCardFooter extends CardPart {
+  protected readonly tag = 'footer'
+  protected readonly partClass = 'card-footer'
 }

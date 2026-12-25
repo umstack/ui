@@ -222,6 +222,7 @@
       class="date-picker-popover"
       popover="manual"
       role="dialog"
+      aria-label={label ? `${label} calendar` : 'Calendar'}
       style="position-anchor: {anchorName}"
     >
       <div class="date-picker-calendar">

@@ -79,7 +79,7 @@ export function MaskedInput(props: MaskedInputProps) {
             autocomplete={props.autoComplete ?? 'off'}
             autocapitalize="none"
             autocorrect="off"
-            spellcheck={false}
+            spellcheck="false"
             value={initialMasked}
             placeholder={props.placeholder}
             disabled={props.disabled}

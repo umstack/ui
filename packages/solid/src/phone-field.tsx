@@ -119,7 +119,7 @@ export function PhoneField(props: PhoneFieldProps) {
             role="combobox"
             autocomplete="off"
             autocapitalize="none"
-            spellcheck={false}
+            spellcheck="false"
             enterkeyhint="go"
             aria-autocomplete="list"
             aria-haspopup="listbox"

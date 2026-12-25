@@ -87,6 +87,7 @@
 
 	.alert-icon {
 		flex-shrink: 0;
+		&:empty { display: none; }
 	}
 	.alert-body {
 		min-inline-size: 0;

@@ -238,7 +238,7 @@ export function Calendar(props: CalendarProps) {
                       <For each={dayKeys()}>{dayKey => {
                         const day = createMemo<CalendarCell>(prev => cellMap().get(dayKey) ?? prev!)
                         return (
-                          <td aria-selected={day().selected ? 'true' : undefined}>
+                          <td aria-selected={day().selected ? 'true' : 'false'}>
                             <button
                               type="button"
                               class="calendar-day"

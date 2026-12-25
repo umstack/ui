@@ -10,7 +10,9 @@ export class UmToggleButton extends HTMLElement {
   private _btn: HTMLButtonElement | null = null
 
   connectedCallback() {
-    this._buildDom()
+    // An element that moves connects again. Wrapping it once more would lose or double its content.
+    if (this._btn?.parentNode === this) this._patch()
+    else this._buildDom()
     syncAriaAttributes(this, this.querySelector('button'))
   }
 

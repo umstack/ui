@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   input,
 } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
 import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 
 @Component({
@@ -39,6 +40,7 @@ export class UmBreadcrumbs {
 @Component({
   selector: 'um-breadcrumb-item',
   standalone: true,
+  imports: [NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     style: 'display: contents',
@@ -51,14 +53,12 @@ export class UmBreadcrumbs {
     >
       <ng-content select="[startContent]" />
       @if (href() && !isCurrent()) {
-        <a class="breadcrumb-link" [href]="href()">
-          <ng-content />
-        </a>
+        <a class="breadcrumb-link" [href]="href()"><ng-container [ngTemplateOutlet]="content" /></a>
       } @else {
-        <span>
-          <ng-content />
-        </span>
+        <span><ng-container [ngTemplateOutlet]="content" /></span>
       }
+      <!-- Projected content goes to one place only, so both branches share it. -->
+      <ng-template #content><ng-content /></ng-template>
       <ng-content select="[endContent]" />
       @if (!isCurrent()) {
         <span class="breadcrumb-separator" aria-hidden="true">

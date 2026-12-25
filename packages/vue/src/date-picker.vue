@@ -182,6 +182,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
             class="date-picker-selector-button"
             aria-label="Open calendar"
             :aria-controls="popoverId"
+            :aria-expanded="isOpen"
             aria-haspopup="dialog"
             tabindex="-1"
             :disabled="disabled"
@@ -203,6 +204,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
         class="date-picker-popover"
         popover="manual"
         role="dialog"
+        :aria-label="label ? `${label} calendar` : 'Calendar'"
         :style="{ positionAnchor: anchorName }"
       >
         <div class="date-picker-calendar">

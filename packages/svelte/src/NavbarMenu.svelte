@@ -13,6 +13,7 @@
 <div
   class="navbar-menu"
   role="menu"
+  hidden={!isOpen}
   data-open={isOpen ? 'true' : undefined}
 >
   {#if children}{@render children()}{/if}

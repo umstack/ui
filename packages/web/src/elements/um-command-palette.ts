@@ -126,7 +126,7 @@ export class UmCommandPalette extends HTMLElement {
     const input = create('input', 'command-palette-input')
     input.type = 'text'
     input.autocomplete = 'off'
-    input.spellcheck = false
+    input.setAttribute('spellcheck', 'false')
     for (const [name, value] of Object.entries({
       autocapitalize: 'off', enterkeyhint: 'go', role: 'combobox', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox',
     })) input.setAttribute(name, value)

@@ -75,7 +75,7 @@ function clear() {
           class="textarea"
           :name="name"
           :value="model"
-          :placeholder="placeholder"
+          :placeholder="placeholder ?? ' '"
           :rows="rows"
           :disabled="disabled || undefined"
           :readonly="readOnly || undefined"

@@ -34,7 +34,7 @@ let nextId = 0
       ><button
         type="button"
         [class]="cls('btn', 'copy-button', p.class)"
-        [title]="p.title"
+        [attr.title]="p.title"
         [disabled]="p.disabled || !p.text || state() === 'pending'"
         [attr.aria-busy]="state() === 'pending' || undefined"
         [attr.aria-label]="

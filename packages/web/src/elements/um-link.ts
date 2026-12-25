@@ -11,7 +11,9 @@ export class UmLink extends HTMLElement {
   private _anchor: HTMLAnchorElement | null = null
 
   connectedCallback() {
-    this._buildDom()
+    // An element that moves connects again. Wrapping it once more would lose or double its content.
+    if (this._anchor?.parentNode === this) this._patch()
+    else this._buildDom()
     syncAriaAttributes(this, this.querySelector('a'))
   }
 

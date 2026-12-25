@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
-import { cls, createToastQueue as createCoreToastQueue, restoreToastFocus, ToastTimer, bindToastTimer } from '@umstack/core'
+import { cls, createToastQueue as createCoreToastQueue, openToastRegion, restoreToastFocus, ToastTimer, bindToastTimer } from '@umstack/core'
 import type {
   SemanticColor,
   ToastPlacement,
@@ -63,14 +63,7 @@ export function ToastRegion(handle: Handle<ToastRegionProps & { setup?: ToastReg
   const setup = handle.props.setup ?? {}
 
   const bind = ref((node: HTMLDivElement, signal) => {
-    if (typeof node.showPopover === 'function' && !node.matches(':popover-open')) {
-      node.showPopover()
-    }
-    signal.addEventListener('abort', () => {
-      if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
-        node.hidePopover()
-      }
-    }, { once: true })
+    signal.addEventListener('abort', openToastRegion(node), { once: true })
   })
 
   return () => {

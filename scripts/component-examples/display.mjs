@@ -43,7 +43,7 @@ export const examples = [
   {
     components: ['toggle-button-group'],
     notes: 'Use a group for related independent toggles. Keep the pressed state of each button under the application owner, even when buttons share styling.',
-    markup: `<ToggleButtonGroup>
+    markup: `<ToggleButtonGroup aria-label="Course filters">
   <ToggleButton isSelected>Show completed courses</ToggleButton>
   <ToggleButton>Show archived courses</ToggleButton>
 </ToggleButtonGroup>`,
