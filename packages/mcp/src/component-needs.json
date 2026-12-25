@@ -3,6 +3,10 @@
     "en": ["faq", "questions and answers", "collapse and expand sections", "show or hide details", "foldable long page", "disclosure", "advanced settings hidden until expanded", "rules or help topics that open one by one"],
     "uk": ["часті питання та відповіді", "згорнути і розгорнути розділи", "сховати або показати подробиці", "розкривний список розділів", "додаткові параметри, приховані до розгортання", "довідка з темами, що відкриваються"]
   },
+  "activity-feed": {
+    "en": ["what happened recently in the project", "log of who did what"],
+    "uk": ["що нещодавно сталося в проєкті", "журнал дій користувачів"]
+  },
   "alert": {
     "en": ["error message above a form", "inline warning", "success notice inside the page", "info box", "something failed to load", "validation summary", "payment was declined", "connection lost"],
     "uk": ["повідомлення про помилку над формою", "попередження на сторінці", "блок з важливою інформацією", "повідомити, що щось не вдалося", "список помилок після перевірки", "оплату відхилено", "немає з’єднання", "увага"]
@@ -118,6 +122,14 @@
     "en": ["cmd+k", "ctrl+k", "quick search over commands", "jump to any page from the keyboard", "spotlight search", "global shortcut"],
     "uk": ["палітра команд", "швидкий перехід до сторінки з клавіатури", "глобальний пошук команд"]
   },
+  "comment-thread": {
+    "en": ["reply to a comment", "discuss a document with colleagues"],
+    "uk": ["відповісти на коментар", "обговорити документ із колегами"]
+  },
+  "comparison-table": {
+    "en": ["compare pricing plans", "which features each plan has"],
+    "uk": ["порівняти тарифи", "що входить у кожен план"]
+  },
   "container": {
     "en": ["limit page width", "center the page content", "maximum content width"],
     "uk": ["обмежити ширину сторінки", "вирівняти вміст по центру"]
@@ -175,6 +187,10 @@
   "floating-action": {
     "en": ["round button fixed in the corner", "always visible create button", "fab", "compose or add from any scroll position"],
     "uk": ["кругла кнопка в куті екрана", "завжди видима кнопка створення", "плаваюча кнопка", "додати з будь-якого місця сторінки"]
+  },
+  "flow-diagram": {
+    "en": ["who approves a document and in what order", "steps with parallel branches"],
+    "uk": ["хто й у якому порядку погоджує документ", "схема з паралельними гілками"]
   },
   "form": {
     "en": ["group fields and send them together", "validate and submit fields", "login or registration form"],
@@ -282,6 +298,10 @@
     "uk": ["кількість", "вік", "число місць", "ввести число з кнопками плюс і мінус", "оцінка або бал", "скільки примірників або квитків", "кредити або години", "вага або зріст"],
     "note": "Use MoneyField for money."
   },
+  "org-chart": {
+    "en": ["who reports to whom", "structure of departments"],
+    "uk": ["хто кому підпорядковується", "структура підрозділів"]
+  },
   "overflow-list": {
     "en": ["buttons that do not fit go into a more menu", "toolbar on a narrow screen", "tags with plus three more"],
     "uk": ["кнопки, що не вміщуються, сховати в меню «ще»", "панель кнопок на вузькому екрані", "показати кілька міток і скільки ще лишилося"]
@@ -294,6 +314,10 @@
     "en": ["phone number", "mobile", "country code", "call or sms contact", "how to reach the client by phone", "contact number of parents"],
     "uk": ["номер телефону", "мобільний номер", "код країни", "контактний телефон", "як зв’язатися з клієнтом", "телефон батьків", "зателефонувати"],
     "note": "Prefer PhoneField over MaskedInput for phone numbers."
+  },
+  "pivot-table": {
+    "en": ["totals by row and column", "summarize data by two fields"],
+    "uk": ["підсумки за рядками і стовпцями", "звести дані за двома ознаками"]
   },
   "popover": {
     "en": ["small panel next to a button", "extra controls on click", "floating form or info", "pick a reaction or a quick filter", "card on click"],
@@ -329,6 +353,10 @@
   "search-input": {
     "en": ["search box", "filter a list while typing", "find by name", "look for a record by keyword", "find a book in the catalogue"],
     "uk": ["поле пошуку", "фільтрувати список під час введення", "шукати за назвою", "знайти запис за словом", "пошук у каталозі", "пошукова фраза"]
+  },
+  "seat-map": {
+    "en": ["choose a seat in a hall", "pick a place on a train or plane"],
+    "uk": ["обрати місце в залі", "місце в потязі або літаку"]
   },
   "select": {
     "en": ["choose one option from a short dropdown list", "language or role", "sort order", "semester, year or department", "unit of measure", "items per page"],
