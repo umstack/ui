@@ -324,6 +324,10 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
 } from './hooks.js'
 export type {
   UseDisclosureOptions,
@@ -336,6 +340,16 @@ export type {
   ElementSizeResult,
   AnnouncerResult,
   StoredPreferenceOptions,
+  ElementOrRef,
+  UseFocusTrapOptions,
+  UsePresenceOptions,
+  PresenceResult,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
 } from './hooks.js'
 export type {
   LayoutAlign,

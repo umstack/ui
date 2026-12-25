@@ -5,15 +5,26 @@ import {
   CopyController,
   createStoredPreference,
   Debouncer,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
+  PresenceController,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
 } from '@umstack/core'
 
@@ -21,7 +32,13 @@ export { useMediaQuery, useReducedMotion } from './media-query.js'
 export type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
 } from '@umstack/core'
 
@@ -240,4 +257,111 @@ export function useStoredPreference<T>(
   }
 
   return [value, setValue] as const
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<RovingFocusOptions | undefined>,
+): void {
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      if (!element) return
+      return observeRovingFocus(element, () => untrack(() => read(options)) ?? {})
+    },
+  )
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeAccessor<boolean | undefined>
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<UseFocusTrapOptions | undefined>,
+): void {
+  createEffect(
+    () => {
+      const opts = read(options)
+      const active = opts?.active === undefined ? true : Boolean(read(opts.active))
+      return { element: read(target), active }
+    },
+    ({ element, active }) => {
+      const node = element ?? untrack(() => read(target))
+      if (!active || !node) return
+      return trapFocus(node, () => untrack(() => read(options)) ?? {})
+    },
+  )
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target: MaybeAccessor<HTMLElement | null | undefined>,
+  options?: MaybeAccessor<DragOptions | undefined>,
+): () => DragState {
+  const [state, setState] = createSignal<DragState>(initialDragState())
+  createEffect(
+    () => read(target),
+    computedTarget => {
+      const element = computedTarget ?? untrack(() => read(target))
+      if (!element) return
+      return observeDrag(element, () => {
+        const opts = untrack(() => read(options)) ?? {}
+        return {
+          ...opts,
+          onStateChange: next => {
+            setState(next)
+            opts.onStateChange?.(next)
+          },
+        }
+      })
+    },
+  )
+  return state
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceHandle {
+  present: () => boolean
+  state: () => PresenceState
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  open: () => boolean,
+  target: () => Element | null | undefined,
+  options?: UsePresenceOptions,
+): PresenceHandle {
+  const initialOpen = Boolean(untrack(open))
+  const [snapshot, setSnapshot] = createSignal<PresenceSnapshot>({
+    present: initialOpen,
+    state: initialOpen ? 'open' : 'closed',
+  })
+  const controller = new PresenceController({
+    open: initialOpen,
+    onChange: setSnapshot,
+    onExitComplete: () => options?.onExitComplete?.(),
+  })
+  onCleanup(() => controller.dispose())
+
+  createEffect(target, element => {
+    controller.setElement(element ?? untrack(target) ?? null)
+  })
+
+  createEffect(open, nextOpen => {
+    controller.setElement(untrack(target) ?? null)
+    controller.setOpen(Boolean(nextOpen))
+  })
+
+  return {
+    present: () => open() || snapshot().present,
+    state: () => (open() ? 'open' : snapshot().state),
+  }
 }

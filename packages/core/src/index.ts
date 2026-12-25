@@ -215,6 +215,14 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness } from './announcer.js'
+export { observeRovingFocus, rovingFocusNextIndex } from './roving-focus.js'
+export type { RovingFocusOptions, RovingFocusOrientation } from './roving-focus.js'
+export { tabbableElements, trapFocus } from './focus-trap.js'
+export type { FocusTrapOptions } from './focus-trap.js'
+export { initialDragState, observeDrag } from './drag.js'
+export type { DragAxis, DragLabels, DragMode, DragOptions, DragPoint, DragState } from './drag.js'
+export { PresenceController } from './presence.js'
+export type { PresenceControllerOptions, PresenceSnapshot, PresenceState } from './presence.js'
 
 export {
   CarouselController,

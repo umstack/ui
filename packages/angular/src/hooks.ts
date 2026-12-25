@@ -6,20 +6,42 @@ import {
   CopyController,
   createStoredPreference,
   Debouncer,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
+  PresenceController,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
 } from '@umstack/core'
 
 export { injectMediaQuery, injectReducedMotion } from './media-query.js'
-export type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions }
+export type {
+  AnnouncementPoliteness,
+  CopyState,
+  DragOptions,
+  DragState,
+  ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
+  StoredPreferenceOptions,
+}
 
 export type ReactiveInput<T> = T | (() => T)
 export type ElementTarget = ElementRef<Element> | Element | null | undefined
@@ -286,4 +308,104 @@ export function injectStoredPreference<T>(
   }
 
   return { value, set }
+}
+
+/** Call in an injection context. Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function injectRovingFocus(
+  target: ReactiveInput<ElementTarget>,
+  options?: ReactiveInput<RovingFocusOptions | undefined>,
+): void {
+  afterRenderEffect((onCleanup) => {
+    const element = unwrapElement(resolve(target))
+    if (!(element instanceof HTMLElement)) return
+    const stop = observeRovingFocus(element, () => untracked(() => resolve(options)) ?? {})
+    onCleanup(stop)
+  })
+}
+
+export interface InjectFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: ReactiveInput<boolean | undefined>
+}
+
+/** Call in an injection context. Traps Tab focus inside a non-modal container and restores focus when deactivated. */
+export function injectFocusTrap(
+  target: ReactiveInput<ElementTarget>,
+  options?: ReactiveInput<InjectFocusTrapOptions | undefined>,
+): void {
+  afterRenderEffect((onCleanup) => {
+    const opts = resolve(options)
+    const active = opts?.active === undefined ? true : Boolean(resolve(opts.active))
+    const element = unwrapElement(resolve(target))
+    if (!active || !(element instanceof HTMLElement)) return
+    const release = trapFocus(element, () => untracked(() => resolve(options)) ?? {})
+    onCleanup(release)
+  })
+}
+
+/** Call in an injection context. Mouse, touch, and keyboard dragging with live-region announcements. */
+export function injectDrag(
+  target: ReactiveInput<ElementTarget>,
+  options?: ReactiveInput<DragOptions | undefined>,
+): Signal<DragState> {
+  const state = signal<DragState>(initialDragState())
+  afterRenderEffect((onCleanup) => {
+    const element = unwrapElement(resolve(target))
+    if (!(element instanceof HTMLElement)) return
+    const stop = observeDrag(element, () => {
+      const opts = untracked(() => resolve(options)) ?? {}
+      return {
+        ...opts,
+        onStateChange: (next) => {
+          state.set(next)
+          opts.onStateChange?.(next)
+        },
+      }
+    })
+    onCleanup(stop)
+  })
+  return state.asReadonly()
+}
+
+export interface InjectPresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceHookState {
+  readonly present: Signal<boolean>
+  readonly state: Signal<PresenceState>
+}
+
+/** Call in an injection context. Keeps an element mounted until its closing CSS animation or transition ends. */
+export function injectPresence(
+  open: ReactiveInput<boolean>,
+  target: ReactiveInput<ElementTarget>,
+  options: InjectPresenceOptions = {},
+): PresenceHookState {
+  const destroyRef = inject(DestroyRef)
+  const initialOpen = Boolean(resolve(open))
+  const snapshot = signal<PresenceSnapshot>({
+    present: initialOpen,
+    state: initialOpen ? 'open' : 'closed',
+  })
+  const controller = new PresenceController({
+    open: initialOpen,
+    onChange: (next) => snapshot.set(next),
+    onExitComplete: () => options.onExitComplete?.(),
+  })
+  destroyRef.onDestroy(() => controller.dispose())
+
+  afterRenderEffect(() => {
+    const element = unwrapElement(resolve(target))
+    const nextOpen = Boolean(resolve(open))
+    untracked(() => {
+      controller.setElement(element)
+      controller.setOpen(nextOpen)
+    })
+  })
+
+  return {
+    present: computed(() => Boolean(resolve(open)) || snapshot().present),
+    state: computed<PresenceState>(() => (resolve(open) ? 'open' : snapshot().state)),
+  }
 }

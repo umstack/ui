@@ -104,11 +104,16 @@ describe('Svelte hooks specifics', () => {
       'CopyController',
       'createStoredPreference',
       'Debouncer',
+      'initialDragState',
+      'observeDrag',
       'observeElementSize',
       'observeInteractOutside',
+      'observeRovingFocus',
       'parseStoredPreference',
+      'PresenceController',
       'serializeStoredPreference',
-      `${body}\nreturn { useDisclosure, useCopy, useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer, useStoredPreference }`,
+      'trapFocus',
+      `${body}\nreturn { useDisclosure, useCopy, useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer, useStoredPreference, useRovingFocus, useFocusTrap, useDrag, usePresence }`,
     )
     const serverHooks = factory(
       () => {},
@@ -120,10 +125,15 @@ describe('Svelte hooks specifics', () => {
       core.CopyController,
       core.createStoredPreference,
       core.Debouncer,
+      core.initialDragState,
+      core.observeDrag,
       core.observeElementSize,
       core.observeInteractOutside,
+      core.observeRovingFocus,
       core.parseStoredPreference,
+      core.PresenceController,
       core.serializeStoredPreference,
+      core.trapFocus,
     )
     vi.stubGlobal('document', undefined)
     vi.stubGlobal('window', undefined)

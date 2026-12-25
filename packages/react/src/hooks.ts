@@ -3,14 +3,30 @@ import {
   Announcer,
   CopyController,
   Debouncer,
+  PresenceController,
   bindHotkey,
   createStoredPreference,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  DragOptions,
+  DragState,
+  ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
+  StoredPreferenceOptions,
+} from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
 export type { StoredPreferenceOptions }
@@ -274,4 +290,145 @@ export function useStoredPreference<T>(
   }, [store])
 
   return [value, setValue] as const
+}
+
+export type ElementOrRef<T extends Element = HTMLElement> = RefObject<T | null> | T | null | undefined
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target: ElementOrRef<HTMLElement>,
+  options?: RovingFocusOptions,
+): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const element = target && !('current' in target) ? target : undefined
+  const refObj = target && 'current' in target ? target : undefined
+
+  useEffect(() => {
+    const node = refObj ? refObj.current : element
+    if (!node) return
+    return observeRovingFocus(node, () => optionsRef.current ?? {})
+  }, [element, refObj])
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: boolean
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target: ElementOrRef<HTMLElement>,
+  options?: UseFocusTrapOptions,
+): void {
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const active = options?.active ?? true
+  const element = target && !('current' in target) ? target : undefined
+  const refObj = target && 'current' in target ? target : undefined
+
+  useEffect(() => {
+    if (!active) return
+    const node = refObj ? refObj.current : element
+    if (!node) return
+    return trapFocus(node, () => optionsRef.current ?? {})
+  }, [active, element, refObj])
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target: ElementOrRef<HTMLElement>,
+  options?: DragOptions,
+): DragState {
+  const [state, setState] = useState<DragState>(initialDragState)
+  const optionsRef = useRef(options)
+  useEffect(() => {
+    optionsRef.current = options
+  })
+
+  const element = target && !('current' in target) ? target : undefined
+  const refObj = target && 'current' in target ? target : undefined
+
+  useEffect(() => {
+    const node = refObj ? refObj.current : element
+    if (!node) return
+    return observeDrag(node, () => ({
+      ...optionsRef.current,
+      onStateChange: next => {
+        setState(next)
+        optionsRef.current?.onStateChange?.(next)
+      },
+    }))
+  }, [element, refObj])
+
+  return state
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceResult<T extends Element = HTMLElement> extends PresenceSnapshot {
+  ref: (node: T | null) => void
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence<T extends Element = HTMLElement>(
+  open: boolean,
+  options?: UsePresenceOptions,
+): PresenceResult<T> {
+  const [snapshot, setSnapshot] = useState<PresenceSnapshot>(() => ({
+    present: Boolean(open),
+    state: open ? 'open' : 'closed',
+  }))
+  const onExitCompleteRef = useRef(options?.onExitComplete)
+  const nodeRef = useRef<Element | null>(null)
+  const controllerRef = useRef<PresenceController | undefined>(undefined)
+
+  useEffect(() => {
+    onExitCompleteRef.current = options?.onExitComplete
+  })
+
+  useEffect(() => {
+    const controller = new PresenceController({
+      open: Boolean(open),
+      onChange: setSnapshot,
+      onExitComplete: () => onExitCompleteRef.current?.(),
+    })
+    controller.setElement(nodeRef.current)
+    controllerRef.current = controller
+    return () => {
+      controller.dispose()
+      controllerRef.current = undefined
+    }
+  }, [])
+
+  useEffect(() => {
+    controllerRef.current?.setOpen(Boolean(open))
+  }, [open])
+
+  const ref = useCallback((node: T | null) => {
+    nodeRef.current = node
+    controllerRef.current?.setElement(node)
+  }, [])
+
+  if (open) {
+    return { present: true, state: 'open' as PresenceState, ref }
+  }
+  return { present: snapshot.present, state: snapshot.state, ref }
+}
+
+export type {
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
 }

@@ -317,6 +317,10 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
 } from './hooks.js'
 export type {
   MaybeAccessor,
@@ -333,6 +337,15 @@ export type {
   ElementSize,
   AnnouncementPoliteness,
   StoredPreferenceOptions,
+  UseFocusTrapOptions,
+  UsePresenceOptions,
+  PresenceHandle,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
 } from './hooks.js'
 
 export type {

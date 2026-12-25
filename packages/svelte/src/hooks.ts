@@ -8,6 +8,10 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
 } from './hooks.svelte.js'
 export type {
   MaybeGetter,
@@ -22,10 +26,22 @@ export type {
   ElementSizeStore,
   AnnouncerHandle,
   StoredPreference,
+  RovingFocusHandle,
+  UseFocusTrapOptions,
+  FocusTrapHandle,
+  DragStore,
+  UsePresenceOptions,
+  PresenceStore,
 } from './hooks.svelte.js'
 export type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
 } from '@umstack/core'

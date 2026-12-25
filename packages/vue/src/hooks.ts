@@ -14,24 +14,46 @@ import {
   Announcer,
   CopyController,
   Debouncer,
+  PresenceController,
   bindHotkey,
   createMediaQuery,
   createStoredPreference,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
   reducedMotionQuery,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
   StoredPreferenceStore,
 } from '@umstack/core'
 
-export type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions }
+export type {
+  AnnouncementPoliteness,
+  CopyState,
+  DragOptions,
+  DragState,
+  ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
+  StoredPreferenceOptions,
+}
 
 export interface UseDisclosureOptions {
   defaultOpen?: boolean
@@ -419,4 +441,168 @@ export function useStoredPreference<T>(
   })
 
   return { value, setValue, remove }
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options?: MaybeRefOrGetter<RovingFocusOptions | undefined>,
+): void {
+  let stopWatch: WatchStopHandle | undefined
+  let stopRoving: (() => void) | undefined
+  onMounted(() => {
+    stopWatch = watch(
+      () => toValue(target),
+      element => {
+        stopRoving?.()
+        stopRoving = undefined
+        if (!element) return
+        stopRoving = observeRovingFocus(element, () => toValue(options) ?? {})
+      },
+      { immediate: true },
+    )
+  })
+  onUnmounted(() => {
+    stopWatch?.()
+    stopWatch = undefined
+    stopRoving?.()
+    stopRoving = undefined
+  })
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeRefOrGetter<boolean | undefined>
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options?: MaybeRefOrGetter<UseFocusTrapOptions | undefined>,
+): void {
+  let stopWatch: WatchStopHandle | undefined
+  let release: (() => void) | undefined
+  onMounted(() => {
+    stopWatch = watch(
+      () => {
+        const opts = toValue(options)
+        const active = opts?.active === undefined ? true : Boolean(toValue(opts.active))
+        return [toValue(target), active] as const
+      },
+      ([element, active]) => {
+        release?.()
+        release = undefined
+        if (!element || !active) return
+        release = trapFocus(element, () => toValue(options) ?? {})
+      },
+      { immediate: true },
+    )
+  })
+  onUnmounted(() => {
+    stopWatch?.()
+    stopWatch = undefined
+    release?.()
+    release = undefined
+  })
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target: MaybeRefOrGetter<HTMLElement | null | undefined>,
+  options?: MaybeRefOrGetter<DragOptions | undefined>,
+): Readonly<Ref<DragState>> {
+  const state = shallowRef<DragState>(initialDragState())
+  let stopWatch: WatchStopHandle | undefined
+  let stopDrag: (() => void) | undefined
+  onMounted(() => {
+    stopWatch = watch(
+      () => toValue(target),
+      element => {
+        stopDrag?.()
+        stopDrag = undefined
+        if (!element) return
+        stopDrag = observeDrag(element, () => {
+          const opts = toValue(options) ?? {}
+          return {
+            ...opts,
+            onStateChange: next => {
+              state.value = next
+              opts.onStateChange?.(next)
+            },
+          }
+        })
+      },
+      { immediate: true },
+    )
+  })
+  onUnmounted(() => {
+    stopWatch?.()
+    stopWatch = undefined
+    stopDrag?.()
+    stopDrag = undefined
+  })
+  return computed(() => state.value)
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface UsePresenceReturn {
+  present: Readonly<Ref<boolean>>
+  state: Readonly<Ref<PresenceState>>
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  open: MaybeRefOrGetter<boolean>,
+  target: MaybeRefOrGetter<Element | null | undefined>,
+  options: UsePresenceOptions = {},
+): UsePresenceReturn {
+  const initialOpen = Boolean(toValue(open))
+  const present = ref(initialOpen)
+  const state = ref<PresenceState>(initialOpen ? 'open' : 'closed')
+  let controller: PresenceController | undefined
+  let stopOpen: WatchStopHandle | undefined
+  let stopTarget: WatchStopHandle | undefined
+
+  onMounted(() => {
+    controller = new PresenceController({
+      open: Boolean(toValue(open)),
+      onChange: next => {
+        present.value = next.present
+        state.value = next.state
+      },
+      onExitComplete: () => options.onExitComplete?.(),
+    })
+    stopTarget = watch(
+      () => toValue(target),
+      element => {
+        controller?.setElement(element ?? null)
+      },
+      { immediate: true, flush: 'post' },
+    )
+    stopOpen = watch(
+      () => Boolean(toValue(open)),
+      nextOpen => {
+        controller?.setElement(toValue(target) ?? null)
+        controller?.setOpen(nextOpen)
+      },
+      { immediate: true },
+    )
+  })
+
+  onUnmounted(() => {
+    stopOpen?.()
+    stopTarget?.()
+    stopOpen = undefined
+    stopTarget = undefined
+    controller?.dispose()
+    controller = undefined
+  })
+
+  return {
+    present: readonly(present),
+    state: readonly(state),
+  }
 }

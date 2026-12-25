@@ -4,14 +4,30 @@ import {
   Announcer,
   CopyController,
   Debouncer,
+  PresenceController,
   bindHotkey,
   createStoredPreference,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
-import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
+import type {
+  AnnouncementPoliteness,
+  CopyState,
+  DragOptions,
+  DragState,
+  ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
+  StoredPreferenceOptions,
+} from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
 export type { StoredPreferenceOptions }
@@ -410,4 +426,252 @@ export function useStoredPreference<T>(
       store.remove()
     },
   }
+}
+
+export type ElementTarget<T extends Element = HTMLElement> = T | null | undefined | (() => T | null | undefined)
+
+export interface RovingFocusResult {
+  mix: MixValue<HTMLElement>
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  handle: HookHandle,
+  target?: ElementTarget<HTMLElement>,
+  options: MaybeAccessor<RovingFocusOptions> = {},
+): RovingFocusResult {
+  const bind = (node: HTMLElement, localSignal?: AbortSignal) => {
+    const handleSignal = handle.signal
+    if (handleSignal.aborted || localSignal?.aborted) return
+    const stop = observeRovingFocus(node, () => read(options))
+    const cleanup = () => {
+      stop()
+      localSignal?.removeEventListener('abort', cleanup)
+      handleSignal.removeEventListener('abort', cleanup)
+    }
+    localSignal?.addEventListener('abort', cleanup, { once: true })
+    handleSignal.addEventListener('abort', cleanup, { once: true })
+  }
+
+  if (target !== undefined) {
+    handle.queueTask(() => {
+      if (handle.signal.aborted) return
+      const node = typeof target === 'function' ? target() : target
+      if (node) bind(node)
+    })
+  }
+
+  return {
+    mix: ref((node: HTMLElement, signal: AbortSignal) => {
+      bind(node, signal)
+    }),
+  }
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeAccessor<boolean>
+}
+
+export interface FocusTrapResult {
+  readonly mix: MixValue<HTMLElement>
+  sync: () => void
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  handle: HookHandle,
+  target?: ElementTarget<HTMLElement>,
+  options: MaybeAccessor<UseFocusTrapOptions> = {},
+): FocusTrapResult {
+  let boundNode: HTMLElement | undefined
+  let release: (() => void) | undefined
+  let queued = false
+
+  const resolveNode = (): HTMLElement | undefined => {
+    if (boundNode) return boundNode
+    if (target === undefined) return undefined
+    return (typeof target === 'function' ? target() : target) ?? undefined
+  }
+
+  const apply = () => {
+    queued = false
+    if (handle.signal.aborted) {
+      release?.()
+      release = undefined
+      return
+    }
+    const opts = read(options)
+    const active = opts.active === undefined ? true : Boolean(read(opts.active))
+    const node = resolveNode()
+    if (!active || !node) {
+      release?.()
+      release = undefined
+      return
+    }
+    if (!release) {
+      release = trapFocus(node, () => read(options))
+    }
+  }
+
+  const scheduleSync = () => {
+    if (queued || handle.signal.aborted) return
+    queued = true
+    handle.queueTask(apply)
+  }
+
+  handle.queueTask(() => {
+    if (handle.signal.aborted) return
+    handle.signal.addEventListener('abort', () => {
+      release?.()
+      release = undefined
+    }, { once: true })
+    apply()
+  })
+
+  const trapMix = ref((node: HTMLElement, signal: AbortSignal) => {
+    boundNode = node
+    apply()
+    signal.addEventListener('abort', () => {
+      if (boundNode === node) boundNode = undefined
+      release?.()
+      release = undefined
+    }, { once: true })
+  })
+
+  return {
+    get mix() {
+      scheduleSync()
+      return trapMix
+    },
+    sync: scheduleSync,
+  }
+}
+
+export interface DragResult {
+  state: () => DragState
+  mix: MixValue<HTMLElement>
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  handle: HookHandle,
+  target?: ElementTarget<HTMLElement>,
+  options: MaybeAccessor<DragOptions> = {},
+): DragResult {
+  let current = initialDragState()
+
+  const bind = (node: HTMLElement, localSignal?: AbortSignal) => {
+    const handleSignal = handle.signal
+    if (handleSignal.aborted || localSignal?.aborted) return
+    const stop = observeDrag(node, () => {
+      const opts = read(options)
+      return {
+        ...opts,
+        onStateChange: next => {
+          if (handleSignal.aborted || localSignal?.aborted) return
+          current = next
+          opts.onStateChange?.(next)
+          void handle.update()
+        },
+      }
+    })
+    const cleanup = () => {
+      stop()
+      localSignal?.removeEventListener('abort', cleanup)
+      handleSignal.removeEventListener('abort', cleanup)
+    }
+    localSignal?.addEventListener('abort', cleanup, { once: true })
+    handleSignal.addEventListener('abort', cleanup, { once: true })
+  }
+
+  if (target !== undefined) {
+    handle.queueTask(() => {
+      if (handle.signal.aborted) return
+      const node = typeof target === 'function' ? target() : target
+      if (node) bind(node)
+    })
+  }
+
+  return {
+    state: () => current,
+    mix: ref((node: HTMLElement, signal: AbortSignal) => {
+      bind(node, signal)
+    }),
+  }
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceResult {
+  present: () => boolean
+  state: () => PresenceState
+  mix: MixValue<Element>
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  handle: HookHandle,
+  open: MaybeAccessor<boolean>,
+  options: MaybeAccessor<UsePresenceOptions> = {},
+): PresenceResult {
+  let syncing = false
+  const controller = new PresenceController({
+    open: Boolean(read(open)),
+    onChange: () => {
+      if (!syncing && !handle.signal.aborted) void handle.update()
+    },
+    onExitComplete: () => {
+      if (!handle.signal.aborted) read(options).onExitComplete?.()
+    },
+  })
+
+  handle.queueTask(() => {
+    const signal = handle.signal
+    if (signal.aborted) {
+      controller.dispose()
+      return
+    }
+    signal.addEventListener('abort', () => controller.dispose(), { once: true })
+  })
+
+  const sync = () => {
+    if (handle.signal.aborted) return
+    syncing = true
+    try {
+      controller.setOpen(Boolean(read(open)))
+    } finally {
+      syncing = false
+    }
+  }
+
+  const presenceMix = ref((node: Element, signal: AbortSignal) => {
+    controller.setElement(node)
+    signal.addEventListener('abort', () => {
+      controller.setElement(null)
+    }, { once: true })
+  })
+
+  return {
+    present: () => {
+      sync()
+      return controller.snapshot.present
+    },
+    state: () => {
+      sync()
+      return controller.snapshot.state
+    },
+    mix: presenceMix,
+  }
+}
+
+export type {
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
 }

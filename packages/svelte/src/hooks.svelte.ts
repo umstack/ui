@@ -8,15 +8,26 @@ import {
   CopyController,
   createStoredPreference,
   Debouncer,
+  initialDragState,
+  observeDrag,
   observeElementSize,
   observeInteractOutside,
+  observeRovingFocus,
   parseStoredPreference,
+  PresenceController,
   serializeStoredPreference,
+  trapFocus,
 } from '@umstack/core'
 import type {
   AnnouncementPoliteness,
   CopyState,
+  DragOptions,
+  DragState,
   ElementSize,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
   StoredPreferenceOptions,
   StoredPreferenceStore,
 } from '@umstack/core'
@@ -359,5 +370,183 @@ export function useStoredPreference<T>(
     set: setValue,
     update: (updater) => setValue(updater),
     remove,
+  }
+}
+
+export interface RovingFocusHandle {
+  attach: Attachment<HTMLElement>
+}
+
+/** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
+export function useRovingFocus(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<RovingFocusOptions | undefined>,
+): RovingFocusHandle {
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return observeRovingFocus(element, () => untrack(() => resolve(options)) ?? {})
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => {
+    return observeRovingFocus(element, () => untrack(() => resolve(options)) ?? {})
+  }
+
+  return { attach }
+}
+
+export interface UseFocusTrapOptions extends FocusTrapOptions {
+  /** Whether the trap is currently active. Defaults to `true`. */
+  active?: MaybeGetter<boolean | undefined>
+}
+
+export interface FocusTrapHandle {
+  attach: Attachment<HTMLElement>
+}
+
+/** Trap Tab focus inside a non-modal container and restore focus when deactivated. */
+export function useFocusTrap(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<UseFocusTrapOptions | undefined>,
+): FocusTrapHandle {
+  let attached: HTMLElement | null = null
+  let release: (() => void) | undefined
+
+  const sync = (element: HTMLElement | null | undefined, active: boolean) => {
+    release?.()
+    release = undefined
+    if (!element || !active) return
+    release = trapFocus(element, () => untrack(() => resolve(options)) ?? {})
+  }
+
+  $effect(() => {
+    const opts = resolve(options)
+    const active = opts?.active === undefined ? true : Boolean(resolve(opts.active))
+    const element = target ? target() : attached
+    sync(element, active)
+    return () => {
+      release?.()
+      release = undefined
+    }
+  })
+
+  const attach: Attachment<HTMLElement> = (element) => {
+    attached = element
+    const opts = untrack(() => resolve(options))
+    const active = opts?.active === undefined ? true : Boolean(untrack(() => resolve(opts.active)))
+    sync(element, active)
+    return () => {
+      if (attached === element) attached = null
+      release?.()
+      release = undefined
+    }
+  }
+
+  return { attach }
+}
+
+export interface DragStore extends Readable<DragState> {
+  attach: Attachment<HTMLElement>
+}
+
+/** Mouse, touch, and keyboard dragging with live-region announcements. */
+export function useDrag(
+  target?: () => HTMLElement | null | undefined,
+  options?: MaybeGetter<DragOptions | undefined>,
+): DragStore {
+  const store = writable<DragState>(initialDragState())
+  const state = readonly(store)
+
+  const bind = (element: HTMLElement) => observeDrag(element, () => {
+    const opts = untrack(() => resolve(options)) ?? {}
+    return {
+      ...opts,
+      onStateChange: (next) => {
+        store.set(next)
+        opts.onStateChange?.(next)
+      },
+    }
+  })
+
+  if (target) {
+    $effect(() => {
+      const element = target()
+      if (!element) return
+      return bind(element)
+    })
+  }
+
+  const attach: Attachment<HTMLElement> = (element) => bind(element)
+
+  return {
+    subscribe: state.subscribe,
+    attach,
+  }
+}
+
+export interface UsePresenceOptions {
+  onExitComplete?: () => void
+}
+
+export interface PresenceStore extends Readable<PresenceSnapshot> {
+  readonly present: Readable<boolean>
+  readonly state: Readable<PresenceState>
+  attach: Attachment<Element>
+}
+
+/** Keep an element mounted until its closing CSS animation or transition ends. */
+export function usePresence(
+  open: () => boolean,
+  options?: MaybeGetter<UsePresenceOptions | undefined>,
+): PresenceStore {
+  const initialOpen = Boolean(untrack(open))
+  const initialSnapshot: PresenceSnapshot = { present: initialOpen, state: initialOpen ? 'open' : 'closed' }
+  const snapshotStore = writable<PresenceSnapshot>(initialSnapshot)
+  const presentStore = writable<boolean>(initialSnapshot.present)
+  const stateStore = writable<PresenceState>(initialSnapshot.state)
+  let attached: Element | null = null
+  let controller: PresenceController | undefined
+
+  const publish = (next: PresenceSnapshot) => {
+    snapshotStore.set(next)
+    presentStore.set(next.present)
+    stateStore.set(next.state)
+  }
+
+  onMount(() => {
+    controller = new PresenceController({
+      open: Boolean(untrack(open)),
+      onChange: publish,
+      onExitComplete: () => untrack(() => resolve(options))?.onExitComplete?.(),
+    })
+    controller.setElement(attached)
+    return () => {
+      controller?.dispose()
+      controller = undefined
+    }
+  })
+
+  $effect(() => {
+    const nextOpen = Boolean(open())
+    controller?.setElement(attached)
+    controller?.setOpen(nextOpen)
+  })
+
+  const attach: Attachment<Element> = (element) => {
+    attached = element
+    controller?.setElement(element)
+    return () => {
+      if (attached === element) attached = null
+      controller?.setElement(null)
+    }
+  }
+
+  return {
+    subscribe: readonly(snapshotStore).subscribe,
+    present: readonly(presentStore),
+    state: readonly(stateStore),
+    attach,
   }
 }

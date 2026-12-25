@@ -332,6 +332,10 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
 } from './hooks.js'
 export type {
   HookHandle,
@@ -346,6 +350,19 @@ export type {
   AnnouncerResult,
   StoredPreferenceOptions,
   StoredPreferenceResult,
+  ElementTarget,
+  RovingFocusResult,
+  UseFocusTrapOptions,
+  FocusTrapResult,
+  DragResult,
+  UsePresenceOptions,
+  PresenceResult,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RovingFocusOptions,
 } from './hooks.js'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
