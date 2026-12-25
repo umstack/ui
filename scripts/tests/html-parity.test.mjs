@@ -1,64 +1,51 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import test from 'node:test'
-import {
-  ADAPTER_PARITY_TESTS,
-  readCoveredSlugs,
-  readRegistryEntries,
-  validateHtmlParityCoverage,
-} from '../check-html-parity.mjs'
+import { readdir, readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { htmlDifference } from '../../packages/core/test-support/html-difference.ts'
+import { examples } from '../component-examples/inventory.mjs'
+import { renderParityCases } from '../component-examples/parity-cases.mjs'
+import { adapters, agree, unexplained, withReasons } from '../html-parity.mjs'
 
-const repoRoot = resolve(import.meta.dirname, '../..')
+const directory = new URL('../../packages/core/test-support/html-parity/', import.meta.url)
+const differences = JSON.parse(await readFile(new URL('differences.json', directory), 'utf8'))
+const names = examples.map(example => example.components[0]).sort()
 
-test('validateHtmlParityCoverage fails on uncovered registry entries, stale exceptions, and missing adapters', () => {
-  const baseAdapters = ADAPTER_PARITY_TESTS.map(item => ({ ...item, exists: true, usesContract: true }))
-
-  const missing = validateHtmlParityCoverage({
-    registrySlugs: ['button', 'new-widget'],
-    coveredSlugs: ['button'],
-    exceptions: {},
-    adapterTests: baseAdapters,
-  })
-  assert.equal(missing.ok, false)
-  assert.match(missing.errors[0], /new-widget/)
-
-  const stale = validateHtmlParityCoverage({
-    registrySlugs: ['button'],
-    coveredSlugs: ['button'],
-    exceptions: { button: 'Already covered component' },
-    adapterTests: baseAdapters,
-  })
-  assert.equal(stale.ok, false)
-  assert.match(stale.errors[0], /Stale exception "button"/)
-
-  const missingAdapter = validateHtmlParityCoverage({
-    registrySlugs: ['button'],
-    coveredSlugs: ['button'],
-    exceptions: {},
-    adapterTests: baseAdapters.map((item, idx) => (idx === 0 ? { ...item, exists: false } : item)),
-  })
-  assert.equal(missingAdapter.ok, false)
-  assert.match(missingAdapter.errors[0], /Missing HTML parity test harness/)
+test('every example has shared HTML, and no file is left without an example', async () => {
+  const files = (await readdir(directory)).filter(file => file.endsWith('.html')).map(file => file.slice(0, -5)).sort()
+  assert.deepEqual(files, names)
 })
 
-test('every current registry entry is accounted for across all seven adapters', async () => {
-  const entries = await readRegistryEntries()
-  const coveredSlugs = readCoveredSlugs()
-  const exceptions = JSON.parse(readFileSync(resolve(repoRoot, 'scripts/html-parity-exceptions.json'), 'utf8')).exceptions
-  const adapterTests = ADAPTER_PARITY_TESTS.map(item => {
-    const abs = resolve(repoRoot, item.file)
-    const exists = existsSync(abs)
-    return { ...item, exists, usesContract: exists && readFileSync(abs, 'utf8').includes('htmlParityContract(') }
-  })
+test('every recorded difference belongs to an example and says why the adapter differs', () => {
+  assert.deepEqual(unexplained(differences), [])
+  for (const [name, byAdapter] of Object.entries(differences)) {
+    assert.ok(names.includes(name), `${name} has no example`)
+    for (const [id, { lines }] of Object.entries(byAdapter)) {
+      assert.ok(adapters.includes(id), `${id} is not an adapter`)
+      assert.ok(lines.length > 0 && lines.every(line => /^[-+] /.test(line)), `${name} in ${id} has no changed lines`)
+    }
+  }
+})
 
-  const result = validateHtmlParityCoverage({
-    registrySlugs: entries.map(e => e.slug),
-    coveredSlugs,
-    exceptions,
-    adapterTests,
-  })
-  assert.deepEqual(result.errors, [])
-  assert.equal(result.ok, true)
-  assert.ok(result.coveredCount >= 20)
+test('every adapter renders every example in its suite', async () => {
+  for (const id of adapters) {
+    assert.deepEqual([...(await renderParityCases(id)).keys()].sort(), names, id)
+    const tests = new URL(id === 'web' || id === 'remix' ? `../../packages/${id}/src/__tests__/` : `../../packages/${id}/tests/`, import.meta.url)
+    const suite = (await readdir(tests)).find(file => /^html-parity\.test\.tsx?$/.test(file))
+    assert.ok(suite, `@umstack/${id} has no HTML parity suite`)
+    assert.match(await readFile(new URL(suite, tests), 'utf8'), new RegExp(`htmlParityContract[\\s\\S]*\\('${id}', cases,`))
+  }
+})
+
+test('the shared HTML is what most adapters render', () => {
+  const byAdapter = Object.fromEntries(adapters.map(id => [id, '<p>\n  Saved\n</p>\n']))
+  byAdapter.vue = byAdapter.web = '<p hidden>\n  Saved\n</p>\n'
+  const result = agree(byAdapter, htmlDifference)
+  assert.equal(result.shared, byAdapter.react)
+  assert.deepEqual(result.differences, { vue: ['- <p>', '+ <p hidden>'], web: ['- <p>', '+ <p hidden>'] })
+})
+
+test('an update keeps the reason of a known difference and leaves a new one without a reason', () => {
+  const next = withReasons({ vue: ['+ <hr>'], web: ['+ <br>'] }, { vue: { reason: 'Vue draws a line under the title.', lines: ['+ <hr class="old">'] } })
+  assert.deepEqual(next, { vue: { reason: 'Vue draws a line under the title.', lines: ['+ <hr>'] }, web: { reason: '', lines: ['+ <br>'] } })
+  assert.deepEqual(unexplained({ alert: next }), ['alert in web'])
 })

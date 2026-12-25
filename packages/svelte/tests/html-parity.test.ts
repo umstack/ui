@@ -1,14 +1,14 @@
-import { flushSync, mount, unmount } from 'svelte'
+import { flushSync, mount as mountComponent, unmount, type Component } from 'svelte'
+import cases from 'virtual:umstack-html-parity'
 import { htmlParityContract } from '../../core/test-support/html-parity.js'
-import HtmlParityHost from './HtmlParityHost.svelte'
+import { testingExamplesContract } from '../../core/test-support/testing-examples-contract.js'
 
-htmlParityContract('svelte', async slug => {
+const mount = ({ default: Example }: { default: Component }) => {
   const container = document.createElement('div')
   document.body.append(container)
-  const app = mount(HtmlParityHost, { target: container, props: { slug } })
-  flushSync()
-  return {
-    container,
-    destroy: () => unmount(app),
-  }
-})
+  const app = mountComponent(Example, { target: container })
+  return { container, flush: () => flushSync(), destroy: () => unmount(app) }
+}
+
+htmlParityContract('svelte', cases, mount)
+testingExamplesContract('svelte', cases, mount)

@@ -1,6 +1,8 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vitest/config'
+import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 export default defineConfig({
+  plugins: [htmlParityCases('angular', 'dist/index.js')],
   resolve: {
     alias: [
       {

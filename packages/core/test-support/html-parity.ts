@@ -1,450 +1,321 @@
-import { afterEach, describe, expect, it } from 'vitest'
+// Every adapter typechecks its suite with its own settings, and this import of the contract is all they share.
+// oxlint-disable-next-line typescript/triple-slash-reference
+/// <reference path="./html-parity-cases.d.ts" />
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+// Brings the types of Node.js, which the adapters do not install.
+import type {} from 'vite'
+import { HOST, htmlDifference } from './html-difference.js'
+import { installTopLayer } from './top-layer.js'
 
-const ID_ATTRS = new Set([
-  'id',
-  'for',
-  'aria-labelledby',
-  'aria-describedby',
-  'aria-controls',
-  'aria-owns',
-  'aria-activedescendant',
-  'aria-errormessage',
-  'popovertarget',
+const ID_REFERENCES = new Set([
+  'for', 'list', 'form', 'popovertarget', 'commandfor',
+  'aria-labelledby', 'aria-describedby', 'aria-details', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-errormessage',
 ])
 
-const BOOLEAN_ATTRS = new Set([
-  'disabled',
-  'hidden',
-  'required',
-  'readonly',
-  'checked',
-  'open',
-  'multiple',
-  'novalidate',
-  'selected',
-  'inert',
+const isGlobalAttribute = (name: string) => /^(?:aria-|data-|(?:class|dir|hidden|id|inert|lang|popover|role|style|tabindex|title)$)/.test(name)
+
+const BOOLEAN_ATTRIBUTES = new Set([
+  'allowfullscreen', 'async', 'autofocus', 'autoplay', 'controls', 'default', 'disabled', 'formnovalidate', 'inert',
+  'loop', 'multiple', 'muted', 'novalidate', 'open', 'playsinline', 'readonly', 'required', 'reversed',
 ])
 
-const FRAMEWORK_ATTR_PATTERNS = [
-  /^_ngcontent-/,
-  /^_nghost-/,
-  /^ng-reflect-/,
-  /^ng-version$/,
-  /^data-v-/,
-  /^svelte-/,
-]
+const VOID_ELEMENTS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
 
-function isFrameworkOnlyAttr(name: string, value: string): boolean {
-  if (FRAMEWORK_ATTR_PATTERNS.some(re => re.test(name))) return true
-  if (name === 'style' && value.replace(/\s+/g, '') === 'display:contents;') return true
-  if (name === 'style' && value.replace(/\s+/g, '') === 'display:contents') return true
-  return false
+/** ARIA defines these values as the default, so writing them out changes nothing. */
+const ARIA_DEFAULTS = new Map([
+  ...['aria-atomic', 'aria-busy', 'aria-disabled', 'aria-invalid', 'aria-modal', 'aria-multiline', 'aria-multiselectable',
+    'aria-readonly', 'aria-required'].map(name => [name, 'false'] as const),
+  ['aria-live', 'off'],
+])
+
+/** Default values that HTML and ARIA define for one element or role only. */
+function isElementDefault(element: Element, name: string, value: string): boolean {
+  switch (name) {
+    case 'role': return IMPLICIT_ROLES.get(element.localName) === value
+    case 'aria-orientation': return value === 'horizontal' && (element.localName === 'hr' || element.getAttribute('role') === 'tablist')
+    case 'aria-required': return value === 'false' || element.hasAttribute('required')
+    case 'rows': return value === '2'
+    case 'tabindex': return value === '0' && element.matches(TAB_STOPS)
+    // Vue writes the value of a select as an attribute too, which HTML does not define.
+    case 'value': return element.localName === 'select'
+    default: return ARIA_DEFAULTS.get(name) === value
+  }
+}
+
+/** Elements that are in the Tab order without `tabindex="0"`. */
+const TAB_STOPS = 'a[href], button, input, select, textarea, summary'
+
+/** Roles that these elements have by themselves. */
+const IMPLICIT_ROLES = new Map([['hr', 'separator'], ['dialog', 'dialog'], ['nav', 'navigation'], ['button', 'button']])
+
+/** Parts that an adapter always renders, because it cannot see whether content was passed. Their styles hide an empty one. */
+const HIDDEN_WHEN_EMPTY = '.alert-icon, .chat-message-actions, .chat-message-avatar, .progress-circle-content, .stat-extra'
+
+/** Optional parts that some adapters leave out and others keep in the page with `hidden` until they are needed. */
+const OPTIONAL_PARTS = '.avatar-count, .calendar-pickers, .chat-message-sources, .color-picker-opacity, .select-clear-btn, .slider-value'
+
+/** Compiler markers and slot names, which no stylesheet, script or assistive technology reads. */
+const isAuthoringAttribute = (name: string) => /^(?:_ng|ng-|um-|data-v-|data-hk$|slot$)/.test(name)
+
+const isHidden = (element: Element) => element.getAttribute('hidden') === '' || (element as HTMLElement).style?.display === 'none'
+
+const cssDirectory = resolve(import.meta.dirname, '../src/css')
+
+/** Every selector in a stylesheet. A nested one follows the selectors it is nested in. */
+function readSelectors(css: string): string[] {
+  const selectors: string[] = []
+  const open: string[] = []
+  for (const [, prelude, end] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]*)([{};])/g)) {
+    if (end === '}') open.pop()
+    if (end !== '{') continue
+    const own = prelude!.replace(/\s+/g, ' ').trim()
+    const nested = own.startsWith('@') ? '' : own
+    const parents = open.filter(Boolean).join(' ')
+    selectors.push(...nested.split(/, ?(?![^(]*\))/).filter(Boolean).map(selector => `${parents} ${selector}`.trim()))
+    open.push(nested)
+  }
+  return selectors
+}
+
+/** The selectors of the core stylesheets that read a data attribute, by the attribute's name. */
+const dataSelectors = new Map<string, { selector: string; test: string }[]>()
+for (const file of readdirSync(cssDirectory).filter(name => name.endsWith('.css'))) {
+  for (const selector of readSelectors(readFileSync(resolve(cssDirectory, file), 'utf8'))) {
+    for (const [test, name] of selector.matchAll(/\[(data-[\w-]+)[^\]]*\]/g)) {
+      const uses = dataSelectors.get(name!) ?? []
+      uses.push({ selector, test })
+      dataSelectors.set(name!, uses)
+    }
+  }
 }
 
 /**
- * Normalize rendered DOM from any of the seven umstack adapters into canonical HTML.
- *
- * - Unwraps `um-*` custom element hosts (Web Components and Angular component hosts).
- * - Strips framework comment anchors and framework-private attributes (`_ng*`, `data-v-*`).
- * - Remaps dynamic IDs (`id`, `for`, `aria-*`, `popovertarget`) deterministically in document order
- *   so ID relationships are strictly verified while random suffixes are ignored.
- * - Sorts class lists and attributes alphabetically for deterministic comparison.
+ * How the styles of an element read one of its data attributes: by its value, only by its presence, or not at all.
+ * What no style reads is an adapter's own note, such as the key of a listener.
+ */
+function styleUse(element: Element, name: string): 'value' | 'presence' | undefined {
+  const classes = [...element.classList].map(item => new RegExp(`\\.${item.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`))
+  const tests = dataSelectors.get(name)?.filter(({ selector, test }) =>
+    element.matches(test) && (!classes.length || classes.some(pattern => pattern.test(selector))))
+  if (!tests?.length) return undefined
+  // A value is the default when every style for it also applies without the attribute, and the other way round.
+  const absent = `:not([${name}])`
+  const present = `[${name}="${element.getAttribute(name)}"]`
+  const selectors = new Set(dataSelectors.get(name)!.map(({ selector }) => selector))
+  const isDefault = tests.every(({ selector, test }) => selector.includes(`${absent}, ${present}`)
+    || (selector.includes(absent) ? selectors.has(selector.replace(absent, present)) : test === present && selectors.has(selector.replace(present, absent))))
+  if (isDefault) return undefined
+  return tests.some(({ test }) => test.includes('=')) ? 'value' : 'presence'
+}
+
+/** Web Components keep optional parts in the page and hide them. A hidden part without text is the same as no part. */
+const isEmptyPlaceholder = (element: Element) =>
+  isHidden(element) && (!element.textContent?.trim() || element.matches(OPTIONAL_PARTS))
+  || element.matches(HIDDEN_WHEN_EMPTY) && !element.firstElementChild && !element.textContent?.trim()
+
+/** How a decorative icon is drawn is left to the screenshot suite. Its place, classes and state are compared. */
+const isIcon = (element: Element) =>
+  element.localName === 'svg' && element.closest('[aria-hidden="true"]') !== null && !element.querySelector('[class]')
+
+function sortedStyle(element: Element): string {
+  const { style } = element as HTMLElement
+  return Array.from(style, name => `${name}: ${style.getPropertyValue(name)}${style.getPropertyPriority(name) ? ' !important' : ''}`)
+    .sort().join('; ')
+}
+
+/** Current state of a form control. One adapter may set the property and another the attribute. */
+function controlState(element: Element): [string, string | null][] {
+  if (element instanceof HTMLInputElement) {
+    if (element.type === 'checkbox' || element.type === 'radio') {
+      return [
+        ['value', element.value],
+        ...element.checked ? [['checked', null] satisfies [string, null]] : [],
+        ...element.indeterminate ? [['indeterminate', null] satisfies [string, null]] : [],
+      ]
+    }
+    return element.type === 'file' || element.value === '' ? [] : [['value', element.value]]
+  }
+  if (element instanceof HTMLOptionElement) {
+    return [['value', element.value], ...element.selected ? [['selected', null] satisfies [string, null]] : []]
+  }
+  return []
+}
+
+/**
+ * The HTML a browser, a stylesheet and a screen reader get, without what only a framework needs: custom element
+ * hosts, comments, compiler attributes, generated names, attribute order and white space. A value that HTML or
+ * ARIA defines as the default counts as absent. Everything else is a difference.
  */
 export function normalizeAdapterHtml(container: Element): string {
-  const idMap = new Map<string, string>()
-  let nextId = 1
-
-  const mapToken = (raw: string): string => {
-    const trimmed = raw.trim()
-    if (!trimmed) return ''
-    let mapped = idMap.get(trimmed)
-    if (!mapped) {
-      mapped = `id-${nextId++}`
-      idMap.set(trimmed, mapped)
-    }
-    return mapped
-  }
-
-  // Pass 1: collect all declared `id` attributes in document order so forward references resolve consistently.
-  const collectIds = (node: Node) => {
-    if (node.nodeType === 1) {
-      const el = node as Element
-      const tag = el.tagName.toLowerCase()
-      if (!tag.includes('-')) {
-        const id = el.getAttribute('id')
-        if (id) mapToken(id)
-      }
-      for (const child of Array.from(el.childNodes)) collectIds(child)
+  const document = container.ownerDocument
+  const referenced = new Set<string>()
+  for (const element of container.querySelectorAll('*')) {
+    for (const name of ID_REFERENCES) {
+      for (const id of element.getAttribute(name)?.split(/\s+/) ?? []) referenced.add(id)
     }
   }
-  for (const child of Array.from(container.childNodes)) collectIds(child)
+  const names = new Map<string, string>()
+  const rename = (name: string, prefix: string) => {
+    const renamed = names.get(name) ?? `${prefix}-${names.size + 1}`
+    names.set(name, renamed)
+    return renamed
+  }
+  const renameId = (id: string) => {
+    const target = document.getElementById(id)
+    if (!target) return 'missing-id'
+    return isEmptyPlaceholder(target) ? '' : rename(id, 'id')
+  }
+  const renameInValue = (value: string) => value
+    .replace(/url\(["']?#([^"')]+)["']?\)/g, (_, id: string) => `url(#${renameId(id)})`)
+    .replace(/(anchor-name|position-anchor): (--[\w-]+)/g, (_, property: string, anchor: string) => `${property}: --${rename(anchor, 'anchor')}`)
 
-  const serialize = (node: Node): string => {
-    if (node.nodeType === 3) {
-      const text = (node.textContent ?? '').replace(/\s+/g, ' ').trim()
-      return text
-    }
-    if (node.nodeType !== 1) return ''
-
-    const el = node as Element
-    const tag = el.tagName.toLowerCase()
-
-    // Unwrap custom element hosts (`um-*`) so Web Components and Angular match native adapter markup.
-    if (tag.includes('-')) {
-      return Array.from(el.childNodes).map(serialize).filter(Boolean).join('')
-    }
-
-    const attrs: Array<[string, string | null]> = []
-    for (const attr of Array.from(el.attributes)) {
-      const name = attr.name.toLowerCase()
-      let value = attr.value
-      if (isFrameworkOnlyAttr(name, value)) continue
-
-      if (name === 'class') {
-        const classes = value
-          .split(/\s+/)
-          .filter(c => c && !c.startsWith('ng-') && !c.startsWith('svelte-'))
-          .sort()
-        if (classes.length === 0) continue
-        value = classes.join(' ')
-      } else if (name === 'style') {
-        const cleaned = value
-          .split(';')
-          .map(part => part.trim())
-          .filter(Boolean)
-          .sort()
-          .join('; ')
-        if (!cleaned) continue
-        value = cleaned
-      } else if (ID_ATTRS.has(name)) {
-        const tokens = value.trim().split(/\s+/).filter(Boolean).map(t => idMap.get(t) ?? mapToken(t))
-        if (tokens.length === 0) continue
-        value = tokens.join(' ')
-      } else if (BOOLEAN_ATTRS.has(name)) {
-        attrs.push([name, null])
+  const attributes = (element: Element) => {
+    const result: [string, string | null][] = controlState(element)
+    const hasState = element instanceof HTMLInputElement || element instanceof HTMLOptionElement
+    // Other attributes of a component's own element, such as `<um-tab-panel label>` or `<ol um-timeline label>`, are its inputs.
+    const isComponent = element.localName.includes('-') || element.getAttributeNames().some(name => name.startsWith('um-'))
+    const icon = isIcon(element)
+    // In the order of their names, so that generated ids are numbered the same way.
+    for (const { name, value } of Array.from(element.attributes).sort((a, b) => a.name < b.name ? -1 : 1)) {
+      if ((isComponent || icon) && !isGlobalAttribute(name)) continue
+      if (name.startsWith('data-')) {
+        const use = styleUse(element, name)
+        if (use) result.push([name, use === 'value' ? value : null])
         continue
       }
-
-      attrs.push([name, value])
+      // Inside a hidden part, hiding a child once more changes nothing.
+      if (name === 'aria-hidden' && element.parentElement?.closest('[aria-hidden="true"]')) continue
+      if (isAuthoringAttribute(name) || isElementDefault(element, name, value)) continue
+      if (hasState && (name === 'value' || name === 'checked' || name === 'selected')) continue
+      if (name === 'class') {
+        const classes = value.split(/\s+/).filter(item => item && !/^(?:ng-|svelte-)/.test(item)).sort()
+        if (classes.length) result.push([name, classes.join(' ')])
+      } else if (name === 'style') {
+        const style = renameInValue(sortedStyle(element))
+        if (style && style !== 'display: contents') result.push([name, style])
+      } else if (name === 'id') {
+        if (referenced.has(value)) result.push([name, renameId(value)])
+      } else if (ID_REFERENCES.has(name)) {
+        const ids = value.split(/\s+/).map(id => id && renameId(id)).filter(Boolean)
+        // An empty `form` detaches a control from its form.
+        if (ids.length || value === '') result.push([name, ids.join(' ')])
+      } else if (BOOLEAN_ATTRIBUTES.has(name) || (name === 'hidden' && value !== 'until-found')) {
+        result.push([name, null])
+      } else {
+        result.push([name, renameInValue(value)])
+      }
     }
-
-    attrs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    const attrText = attrs
-      .map(([name, value]) => (value === null ? name : `${name}="${value.replace(/"/g, '&quot;')}"`))
-      .join(' ')
-
-    const open = attrText ? `<${tag} ${attrText}>` : `<${tag}>`
-    const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
-    if (voidTags.has(tag)) return open
-
-    const inner = Array.from(el.childNodes).map(serialize).filter(Boolean).join('')
-    return `${open}${inner}</${tag}>`
+    return result.sort(([a], [b]) => a < b ? -1 : 1)
+      .map(([name, value]) => value === null ? ` ${name}` : ` ${name}="${value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')}"`).join('')
   }
 
-  return Array.from(container.childNodes).map(serialize).filter(Boolean).join('')
+  // One line per element and text, so that a difference reads as a line.
+  const lines: string[] = []
+  let text = ''
+  const flushText = (indent: string) => {
+    const normalized = text.replace(/\s+/g, ' ').trim()
+    if (normalized) lines.push(indent + normalized)
+    text = ''
+  }
+  const visit = (nodes: Iterable<Node>, indent: string) => {
+    for (const node of nodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        text += node.nodeValue ?? ''
+        continue
+      }
+      if (!(node instanceof Element) || isEmptyPlaceholder(node)) continue
+      const isHost = node.localName.includes('-')
+      const own = attributes(node)
+      // A group without attributes draws nothing, and an element that only lays out as its children adds nothing.
+      const isTransparent = isHost ? !node.hasAttribute('class') && /^(?:none|presentation)?$/.test(node.getAttribute('role') ?? '')
+        : !own && (node.localName === 'g' || (node as HTMLElement).style?.display === 'contents')
+      if (node.localName === 'defs' && !node.hasChildNodes()) continue
+      if (isTransparent) {
+        visit(node.childNodes, indent)
+        continue
+      }
+      flushText(indent)
+      const tag = isHost ? HOST : node.localName
+      lines.push(`${indent}<${tag}${own}>`)
+      if (VOID_ELEMENTS.has(tag)) continue
+      const start = lines.length
+      if (node instanceof HTMLTextAreaElement) text = node.value
+      else if (!isIcon(node)) visit(node.childNodes, `${indent}  `)
+      flushText(`${indent}  `)
+      if (lines.length === start) lines[start - 1] += `</${tag}>`
+      else lines.push(`${indent}</${tag}>`)
+    }
+  }
+  visit(container.childNodes, '')
+  flushText('')
+  return `${lines.join('\n')}\n`
 }
 
-/**
- * Canonical structural selectors and required attributes shared across all seven adapters.
- * Every adapter must produce matching semantic root tags, CSS classes, ARIA roles, and `data-*` contracts.
- */
-export interface HtmlParityCase {
-  slug: string
-  /** Return any structural parity violations for the mounted adapter DOM. */
-  checkStructure: (container: HTMLElement, normalized: string) => string[]
+/** The browser features and the date that the examples need to render the same HTML every time. Returns the cleanup. */
+export function prepareParityPage({ topLayer = true } = {}) {
+  const removeTopLayer = topLayer ? installTopLayer() : undefined
+  // Calendars open on the current month.
+  vi.useFakeTimers({ now: new Date(2026, 9, 1, 12), toFake: ['Date'] })
+  // jsdom has no layout, so there is no size to report.
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
+  return () => {
+    removeTopLayer?.()
+    document.body.replaceChildren()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
 }
-
-function check(condition: boolean, message: string, errors: string[]) {
-  if (!condition) errors.push(message)
-}
-
-export const HTML_PARITY_CASES: readonly HtmlParityCase[] = [
-  {
-    slug: 'button',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const btn = container.querySelector('button.btn')
-      check(btn !== null, `button.btn missing in ${normalized}`, errors)
-      if (btn) {
-        check(btn.getAttribute('data-variant') === 'solid', `expected data-variant="solid"`, errors)
-        check(btn.getAttribute('data-color') === 'primary', `expected data-color="primary"`, errors)
-        check(btn.getAttribute('data-size') === 'md', `expected data-size="md"`, errors)
-        check(btn.textContent?.trim() === 'Save', `expected text "Save"`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'badge',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('.badge-content, .badge') !== null, `badge missing in ${normalized}`, errors)
-      check(normalized.includes('New'), `badge text "New" missing in ${normalized}`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'alert',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const alert = container.querySelector('.alert')
-      check(alert !== null, `alert root missing in ${normalized}`, errors)
-      if (alert) {
-        check(alert.getAttribute('role') === 'alert', `expected role="alert"`, errors)
-        check(alert.getAttribute('data-color') === 'warning', `expected data-color="warning"`, errors)
-        check(normalized.includes('Heads up'), `expected title "Heads up"`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'divider',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('hr.divider, [role="separator"].divider') !== null, `divider missing in ${normalized}`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'code',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const code = container.querySelector('code.code')
-      check(code !== null, `code.code missing in ${normalized}`, errors)
-      if (code) check(code.textContent?.trim() === 'pnpm test', `expected "pnpm test"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'kbd',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const kbd = container.querySelector('kbd.kbd')
-      check(kbd !== null, `kbd.kbd missing in ${normalized}`, errors)
-      if (kbd) check((kbd.textContent?.trim() ?? '').includes('K'), `expected "K"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'spinner',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const spinner = container.querySelector('.spinner')
-      check(spinner !== null, `.spinner missing in ${normalized}`, errors)
-      if (spinner) check(spinner.getAttribute('role') === 'status', `expected role="status"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'progress',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('[role="progressbar"], progress') !== null, `progressbar missing in ${normalized}`, errors)
-      check(container.querySelector('.progress') !== null, `.progress missing in ${normalized}`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'skeleton',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('.skeleton') !== null, `.skeleton missing in ${normalized}`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'link',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const link = container.querySelector('a.link')
-      check(link !== null, `a.link missing in ${normalized}`, errors)
-      if (link) {
-        check(link.getAttribute('href') === 'https://example.com', `expected href`, errors)
-        check(link.textContent?.trim() === 'Docs', `expected "Docs"`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'chip',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const chip = container.querySelector('.chip')
-      check(chip !== null, `.chip missing in ${normalized}`, errors)
-      if (chip) {
-        check(chip.getAttribute('data-color') === 'primary', `expected data-color="primary"`, errors)
-        check((chip.textContent?.trim() ?? '').includes('Beta'), `expected "Beta"`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'card',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const card = container.querySelector('.card')
-      check(card !== null, `.card missing in ${normalized}`, errors)
-      if (card) check((card.textContent?.trim() ?? '').includes('Summary'), `expected "Summary"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'input',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const wrapper = container.querySelector('.input-wrapper')
-      const input = container.querySelector<HTMLInputElement>('input.input')
-      const label = container.querySelector<HTMLLabelElement>('label.input-label')
-      check(wrapper !== null, `.input-wrapper missing in ${normalized}`, errors)
-      check(input !== null, `input.input missing in ${normalized}`, errors)
-      check(label !== null, `label.input-label missing in ${normalized}`, errors)
-      if (input && label) {
-        check(label.htmlFor === input.id, `label htmlFor must match input id`, errors)
-        check(input.name === 'email', `expected name="email"`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'textarea',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const ta = container.querySelector<HTMLTextAreaElement>('textarea.textarea')
-      const label = container.querySelector<HTMLLabelElement>('label.textarea-label')
-      check(ta !== null, `textarea.textarea missing in ${normalized}`, errors)
-      check(label !== null, `label.textarea-label missing in ${normalized}`, errors)
-      if (ta && label) check(label.htmlFor === ta.id, `label htmlFor must match textarea id`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'select',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const sel = container.querySelector<HTMLSelectElement>('select.select-native')
-      const label = container.querySelector<HTMLLabelElement>('label.select-label')
-      check(sel !== null, `select.select-native missing in ${normalized}`, errors)
-      check(label !== null, `label.select-label missing in ${normalized}`, errors)
-      if (sel && label) {
-        check(label.htmlFor === sel.id, `label htmlFor must match select id`, errors)
-        check(Array.from(sel.options).some(o => o.value === 'kyiv' && o.textContent === 'Kyiv'), `expected Kyiv option`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'checkbox',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('input[type="checkbox"]') !== null, `checkbox input missing in ${normalized}`, errors)
-      check((container.textContent?.trim() ?? '').includes('Accept'), `expected "Accept"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'switch',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('input[type="checkbox"][role="switch"]') !== null, `switch input missing in ${normalized}`, errors)
-      check((container.textContent?.trim() ?? '').includes('Alerts'), `expected "Alerts"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'tabs',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const tablist = container.querySelector('[role="tablist"]')
-      const tabs = container.querySelectorAll('[role="tab"]')
-      const panels = container.querySelectorAll('[role="tabpanel"]')
-      check(tablist !== null, `tablist missing in ${normalized}`, errors)
-      check(tabs.length === 2, `expected 2 tabs, got ${tabs.length}`, errors)
-      check(panels.length === 2, `expected 2 panels, got ${panels.length}`, errors)
-      if (tabs[0] && panels[0]) {
-        check(tabs[0].getAttribute('aria-controls') === panels[0].id, `tab aria-controls must match panel id`, errors)
-        check(panels[0].getAttribute('aria-labelledby') === tabs[0].id, `panel aria-labelledby must match tab id`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'pagination',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      check(container.querySelector('nav.pagination') !== null, `nav.pagination missing in ${normalized}`, errors)
-      check(container.querySelector('button[aria-current="page"]')?.textContent?.trim() === '1', `expected active page 1`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'modal',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const dialog = container.querySelector('dialog.modal')
-      check(dialog !== null, `dialog.modal missing in ${normalized}`, errors)
-      if (dialog) {
-        check(dialog.getAttribute('aria-modal') === 'true', `expected aria-modal="true"`, errors)
-        check(dialog.querySelector('.modal-close-btn') !== null, `expected .modal-close-btn`, errors)
-      }
-      return errors
-    },
-  },
-  {
-    slug: 'empty-state',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const el = container.querySelector('.empty-state')
-      check(el !== null, `.empty-state missing in ${normalized}`, errors)
-      if (el) check((el.textContent ?? '').includes('No items'), `expected "No items"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'stat',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const el = container.querySelector('.stat')
-      check(el !== null, `.stat missing in ${normalized}`, errors)
-      if (el) check((el.textContent ?? '').includes('42'), `expected "42"`, errors)
-      return errors
-    },
-  },
-  {
-    slug: 'banner',
-    checkStructure: (container, normalized) => {
-      const errors: string[] = []
-      const el = container.querySelector('.banner')
-      check(el !== null, `.banner missing in ${normalized}`, errors)
-      if (el) check((el.textContent ?? '').includes('Maintenance'), `expected "Maintenance"`, errors)
-      return errors
-    },
-  },
-] as const
 
 export interface HtmlParityHarness {
   container: HTMLElement
+  flush: () => void | Promise<void>
   destroy: () => void | Promise<void>
 }
 
-export function htmlParityContract(
-  adapterName: string,
-  mountComponent: (slug: string) => Promise<HtmlParityHarness>,
+type KnownDifferences = Record<string, Record<string, { reason: string; lines: string[] }>>
+
+const directory = resolve(import.meta.dirname, 'html-parity')
+
+/**
+ * Compares every documented example with the HTML that the adapters share. `pnpm html-parity:update` collects
+ * the HTML of all seven, writes what most of them agree on, and records the lines in which the others differ.
+ */
+export function htmlParityContract<Module>(
+  adapter: string,
+  cases: Record<string, unknown>,
+  mount: (example: Module) => HtmlParityHarness | Promise<HtmlParityHarness>,
 ) {
-  describe(`${adapterName} HTML parity contract`, () => {
+  describe(`${adapter} HTML parity`, () => {
+    const output = process.env.UMSTACK_HTML_PARITY_OUT
+    const known: KnownDifferences = output ? {} : JSON.parse(readFileSync(resolve(directory, 'differences.json'), 'utf8'))
     let mounted: HtmlParityHarness | undefined
+
+    beforeEach(() => prepareParityPage())
 
     afterEach(async () => {
       await mounted?.destroy()
       mounted = undefined
-      document.body.replaceChildren()
     })
 
-    for (const testCase of HTML_PARITY_CASES) {
-      it(`renders canonical HTML structure for ${testCase.slug}`, async () => {
-        mounted = await mountComponent(testCase.slug)
-        const normalized = normalizeAdapterHtml(mounted.container)
-        expect(normalized.length).toBeGreaterThan(0)
-        expect(testCase.checkStructure(mounted.container, normalized)).toEqual([])
+    for (const [name, example] of Object.entries(cases)) {
+      it(`renders the shared HTML of ${name}`, async () => {
+        mounted = await mount(example as Module)
+        await mounted.flush()
+        // Long work, such as comparing two texts, runs in steps and says when it is done.
+        const { container } = mounted
+        await vi.waitFor(() => expect(container.querySelector('[aria-busy="true"]')).toBeNull())
+        await mounted.flush()
+        const html = normalizeAdapterHtml(container)
+        if (output) {
+          mkdirSync(resolve(output, adapter), { recursive: true })
+          writeFileSync(resolve(output, adapter, `${name}.html`), html)
+          return
+        }
+        const shared = readFileSync(resolve(directory, `${name}.html`), 'utf8')
+        expect(htmlDifference(shared, html), `${adapter} renders other HTML for ${name} than the other adapters. Fix the adapter; see "HTML parity" in packages/core/test-support/AGENTS.md`)
+          .toEqual(known[name]?.[adapter]?.lines ?? [])
       })
     }
   })

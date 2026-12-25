@@ -69,6 +69,7 @@ pnpm check:published-types    # After a build: packs every package and checks th
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm html-parity              # Compare the HTML of all seven adapters; pnpm html-parity:update records it
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 

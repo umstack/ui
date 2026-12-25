@@ -1,0 +1,1227 @@
+{
+  "accordion": {
+    "remix": {
+      "reason": "Writes aria-controls and aria-expanded on the summary, which the native details element already reports.",
+      "lines": [
+        "- <summary class=\"accordion-trigger\">",
+        "+ <summary aria-controls=\"id-1\" aria-expanded=\"true\" class=\"accordion-trigger\">",
+        "- <div class=\"accordion-content\">",
+        "+ <div class=\"accordion-content\" id=\"id-1\">",
+        "- <summary class=\"accordion-trigger\">",
+        "+ <summary aria-controls=\"id-2\" aria-expanded=\"false\" class=\"accordion-trigger\">",
+        "- <div class=\"accordion-content\">",
+        "+ <div class=\"accordion-content\" id=\"id-2\">"
+      ]
+    },
+    "web": {
+      "reason": "Writes aria-expanded on the summary, which the native details element already reports.",
+      "lines": [
+        "- <summary class=\"accordion-trigger\">",
+        "+ <summary aria-expanded=\"true\" class=\"accordion-trigger\">",
+        "- <summary class=\"accordion-trigger\">",
+        "+ <summary aria-expanded=\"false\" class=\"accordion-trigger\">"
+      ]
+    }
+  },
+  "alert-dialog": {
+    "react": {
+      "reason": "Known gap: without a size the dialog is 28rem wide, and 24rem in the adapters that default to small. Aligning them changes the look, so the owner has to decide.",
+      "lines": [
+        "- <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"alert-dialog\" data-backdrop=\"opaque\" data-size=\"sm\" role=\"alertdialog\">",
+        "+ <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"alert-dialog\" data-backdrop=\"opaque\" role=\"alertdialog\">"
+      ]
+    },
+    "solid": {
+      "reason": "Known gap: without a size the dialog is 28rem wide, and 24rem in the adapters that default to small. Aligning them changes the look, so the owner has to decide.",
+      "lines": [
+        "- <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"alert-dialog\" data-backdrop=\"opaque\" data-size=\"sm\" role=\"alertdialog\">",
+        "+ <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"alert-dialog\" data-backdrop=\"opaque\" role=\"alertdialog\">"
+      ]
+    },
+    "angular": {
+      "reason": "Angular has no initialFocus input. The documented way is the native autofocus attribute on the safer action.",
+      "lines": [
+        "- <button type=\"button\">",
+        "+ <button autofocus type=\"button\">"
+      ]
+    }
+  },
+  "autocomplete": {
+    "react": {
+      "reason": "Known gap: the arrow is only a picture. In the other adapters it is a button that opens the list with the pointer.",
+      "lines": [
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toggle suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "- </button>",
+        "+ <span aria-hidden=\"true\" class=\"autocomplete-icon\">",
+        "+ <svg></svg>",
+        "+ </span>"
+      ]
+    },
+    "svelte": {
+      "reason": "The Svelte compiler asks for a tabindex on an element with this role. -1 does not add a Tab stop.",
+      "lines": [
+        "- <div class=\"autocomplete-listbox\" id=\"id-3\" popover=\"manual\" role=\"listbox\" style=\"position-anchor: --anchor-2\">",
+        "+ <div class=\"autocomplete-listbox\" id=\"id-3\" popover=\"manual\" role=\"listbox\" style=\"position-anchor: --anchor-2\" tabindex=\"-1\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div class=\"autocomplete-item\" role=\"option\" tabindex=\"-1\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div class=\"autocomplete-item\" role=\"option\" tabindex=\"-1\">"
+      ]
+    },
+    "solid": {
+      "reason": "Built on the shared autocomplete controller of core: it announces results, numbers the options and renders long lists in part. The simpler adapters do not use it yet.",
+      "lines": [
+        "- <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" name=\"city\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-start\"></span>",
+        "+ <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Home city\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-end\"></span>",
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toggle suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Show suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ ⌄",
+        "+ </span>",
+        "- <div class=\"autocomplete-listbox\" id=\"id-3\" popover=\"manual\" role=\"listbox\" style=\"position-anchor: --anchor-2\">",
+        "- <div class=\"autocomplete-items\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div class=\"autocomplete-listbox\" popover=\"auto\" style=\"--autocomplete-item-height: 40px; max-height: min(256px, 50dvb); position-anchor: --anchor-2\">",
+        "+ <div aria-label=\"Home city\" class=\"autocomplete-items\" id=\"id-3\" role=\"listbox\" style=\"padding-block-end: 0px; padding-block-start: 0px\">",
+        "+ <div>",
+        "+ <div aria-label=\"Kyiv\" aria-posinset=\"1\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-label=\"Lviv\" aria-posinset=\"2\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-hidden=\"true\" class=\"autocomplete-empty\" hidden>",
+        "+ 2 suggestions available.",
+        "+ <div class=\"autocomplete-helper\"></div>",
+        "+ </div>",
+        "+ <span class=\"autocomplete-announcement\" role=\"status\"></span>",
+        "+ </div>"
+      ]
+    },
+    "remix": {
+      "reason": "Built on the shared autocomplete controller of core: it announces results, numbers the options and renders long lists in part. The simpler adapters do not use it yet.",
+      "lines": [
+        "- <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" name=\"city\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-start\"></span>",
+        "+ <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Home city\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-end\"></span>",
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toggle suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Show suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ ⌄",
+        "+ </span>",
+        "- <div class=\"autocomplete-listbox\" id=\"id-3\" popover=\"manual\" role=\"listbox\" style=\"position-anchor: --anchor-2\">",
+        "- <div class=\"autocomplete-items\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div class=\"autocomplete-listbox\" popover=\"auto\" style=\"--autocomplete-item-height: 40px; max-height: min(256px, 50dvb); position-anchor: --anchor-2\">",
+        "+ <div aria-label=\"Home city\" class=\"autocomplete-items\" id=\"id-3\" role=\"listbox\" style=\"padding-block-end: 0px; padding-block-start: 0px\">",
+        "+ <div>",
+        "+ <div aria-label=\"Kyiv\" aria-posinset=\"1\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-label=\"Lviv\" aria-posinset=\"2\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-hidden=\"true\" class=\"autocomplete-empty\" hidden>",
+        "+ 2 suggestions available.",
+        "+ <div class=\"autocomplete-helper\"></div>",
+        "+ </div>",
+        "+ <span class=\"autocomplete-announcement\" role=\"status\"></span>",
+        "+ </div>"
+      ]
+    },
+    "web": {
+      "reason": "Built on the shared autocomplete controller of core: it announces results, numbers the options and renders long lists in part. The simpler adapters do not use it yet.",
+      "lines": [
+        "- <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" name=\"city\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-start\"></span>",
+        "+ <input aria-autocomplete=\"list\" aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Home city\" autocomplete=\"off\" class=\"autocomplete-input\" id=\"id-1\" role=\"combobox\" type=\"text\">",
+        "+ <span class=\"autocomplete-end\"></span>",
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Toggle suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"listbox\" aria-label=\"Show suggestions\" class=\"autocomplete-icon\" type=\"button\">",
+        "+ ⌄",
+        "- <div class=\"autocomplete-listbox\" id=\"id-3\" popover=\"manual\" role=\"listbox\" style=\"position-anchor: --anchor-2\">",
+        "- <div class=\"autocomplete-items\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div class=\"autocomplete-listbox\" popover=\"auto\" style=\"--autocomplete-item-height: 40px; max-height: min(256px, 50dvb); position-anchor: --anchor-2\">",
+        "+ <div aria-label=\"Home city\" class=\"autocomplete-items\" id=\"id-3\" role=\"listbox\" style=\"padding-block-end: 0px; padding-block-start: 0px\">",
+        "+ <div aria-label=\"Kyiv\" aria-posinset=\"1\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "- <div class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-label=\"Lviv\" aria-posinset=\"2\" aria-selected=\"false\" aria-setsize=\"2\" class=\"autocomplete-item\" role=\"option\">",
+        "+ <div aria-hidden=\"true\" class=\"autocomplete-empty\" hidden>",
+        "+ 2 suggestions available.",
+        "+ <div class=\"autocomplete-helper\"></div>",
+        "+ <span class=\"autocomplete-announcement\" role=\"status\"></span>",
+        "+ </div>"
+      ]
+    }
+  },
+  "avatar-group": {
+    "remix": {
+      "reason": "Known gap in the other adapters: here the avatar is an image with the full name for screen readers, and initials show until the photo loads.",
+      "lines": [
+        "- <div class=\"avatar-group\">",
+        "- <span class=\"avatar\">",
+        "- <span class=\"avatar-name\">",
+        "+ <div aria-label=\"Avatars\" class=\"avatar-group\" role=\"group\">",
+        "+ <span aria-label=\"Olena Kovalenko\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">",
+        "- <span class=\"avatar\">",
+        "- <span class=\"avatar-name\">",
+        "+ <span aria-label=\"Taras Melnyk\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">"
+      ]
+    },
+    "web": {
+      "reason": "Known gap in the other adapters: here the avatar is an image with the full name for screen readers, and initials show until the photo loads.",
+      "lines": [
+        "- <div class=\"avatar-group\">",
+        "- <span class=\"avatar\">",
+        "- <span class=\"avatar-name\">",
+        "+ <div aria-label=\"Avatars\" class=\"avatar-group\" role=\"group\">",
+        "+ <span aria-label=\"Olena Kovalenko\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">",
+        "- <span class=\"avatar\">",
+        "- <span class=\"avatar-name\">",
+        "+ <span aria-label=\"Taras Melnyk\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">"
+      ]
+    }
+  },
+  "avatar": {
+    "remix": {
+      "reason": "Known gap in the other adapters: here the avatar is an image with the full name for screen readers, and initials show until the photo loads.",
+      "lines": [
+        "- <span class=\"avatar\">",
+        "- <img alt=\"Olena Kovalenko\" class=\"avatar-img\" src=\"/avatar-demo.svg\">",
+        "+ <span aria-label=\"Olena Kovalenko\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">",
+        "+ OK",
+        "+ </span>"
+      ]
+    },
+    "web": {
+      "reason": "Known gap in the other adapters: here the avatar is an image with the full name for screen readers, and initials show until the photo loads.",
+      "lines": [
+        "- <span class=\"avatar\">",
+        "- <img alt=\"Olena Kovalenko\" class=\"avatar-img\" src=\"/avatar-demo.svg\">",
+        "+ <span aria-label=\"Olena Kovalenko\" class=\"avatar\" role=\"img\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar-name\">",
+        "+ OK",
+        "+ </span>"
+      ]
+    }
+  },
+  "color-picker": {
+    "web": {
+      "reason": "Full width is an attribute that the author adds in HTML. The other adapters turn it on by default, so changing it would change existing pages.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"color-picker\" data-full-width=\"true\" data-required=\"true\" role=\"group\">",
+        "+ <div aria-labelledby=\"id-1\" class=\"color-picker\" data-required=\"true\" role=\"group\">"
+      ]
+    }
+  },
+  "date-input": {
+    "web": {
+      "reason": "Full width is an attribute that the author adds in HTML. The other adapters turn it on by default, so changing it would change existing pages.",
+      "lines": [
+        "- <div class=\"date-input date-picker-wrapper\" data-full-width=\"true\" data-required=\"true\">",
+        "+ <div class=\"date-input date-picker-wrapper\" data-required=\"true\">"
+      ]
+    }
+  },
+  "date-picker": {
+    "remix": {
+      "reason": "Own field with a typed segment for the month, day and year and the shared Calendar in the popup. The other adapters have a read-only text field and a simpler calendar.",
+      "lines": [
+        "- <div class=\"date-picker-wrapper\" data-required=\"true\">",
+        "+ <div class=\"date-picker\">",
+        "+ <div class=\"date-input date-picker-wrapper\" data-full-width=\"true\" data-required=\"true\">",
+        "- <div class=\"date-picker-main-wrapper\">",
+        "- <input name=\"booking\" type=\"hidden\">",
+        "- <input autocomplete=\"off\" class=\"date-picker-input\" id=\"id-1\" placeholder=\"YYYY-MM-DD\" readonly required type=\"text\">",
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" tabindex=\"-1\" type=\"button\">",
+        "+ <span class=\"date-input-start\"></span>",
+        "+ <div aria-label=\"Booking date\" class=\"date-input-segments\" dir=\"ltr\" role=\"group\">",
+        "+ <input aria-label=\"Booking date month\" aria-valuemax=\"12\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" id=\"id-1\" inputmode=\"numeric\" maxlength=\"2\" placeholder=\"mm\" role=\"spinbutton\" size=\"2\" type=\"text\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ /",
+        "+ </span>",
+        "+ <input aria-label=\"Booking date day\" aria-valuemax=\"31\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" inputmode=\"numeric\" maxlength=\"2\" placeholder=\"dd\" role=\"spinbutton\" size=\"2\" type=\"text\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ /",
+        "+ </span>",
+        "+ <input aria-label=\"Booking date year\" aria-valuemax=\"9999\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" data-segment=\"year\" inputmode=\"numeric\" maxlength=\"4\" placeholder=\"yyyy\" role=\"spinbutton\" size=\"4\" type=\"text\">",
+        "+ </div>",
+        "+ <span class=\"date-input-end\">",
+        "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" type=\"button\">",
+        "+ </span>",
+        "- <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"manual\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
+        "- <div class=\"date-picker-calendar\">",
+        "- <div class=\"date-picker-calendar-content\">",
+        "- <div class=\"date-picker-calendar-header\">",
+        "- <div class=\"date-picker-calendar-title\">",
+        "- October 2026",
+        "+ <input aria-hidden=\"true\" class=\"date-input-proxy\" name=\"booking\" required tabindex=\"-1\" type=\"text\">",
+        "- <div class=\"date-picker-calendar-nav\">",
+        "- <button aria-label=\"Previous month\" class=\"date-picker-calendar-nav-button\" type=\"button\">",
+        "+ <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"auto\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
+        "+ <div aria-label=\"Calendar\" class=\"calendar\" role=\"group\">",
+        "+ <div class=\"calendar-header\">",
+        "+ <button aria-label=\"Previous month\" class=\"calendar-nav-button\" type=\"button\">",
+        "- <button aria-label=\"Next month\" class=\"date-picker-calendar-nav-button\" type=\"button\">",
+        "+ <div aria-atomic=\"true\" aria-live=\"polite\" class=\"calendar-title\">",
+        "+ October 2026",
+        "+ </div>",
+        "+ <button aria-label=\"Next month\" class=\"calendar-nav-button\" disabled type=\"button\">",
+        "- </div>",
+        "- <div class=\"date-picker-calendar-grid\"></div>",
+        "- </div>",
+        "+ <div class=\"calendar-months\">",
+        "+ <table aria-label=\"October 2026\" class=\"calendar-grid\" role=\"grid\">",
+        "+ <thead>",
+        "+ <tr>",
+        "+ <th abbr=\"Sunday\" scope=\"col\">",
+        "+ Sun",
+        "+ </th>",
+        "+ <th abbr=\"Monday\" scope=\"col\">",
+        "+ Mon",
+        "+ </th>",
+        "+ <th abbr=\"Tuesday\" scope=\"col\">",
+        "+ Tue",
+        "+ </th>",
+        "+ <th abbr=\"Wednesday\" scope=\"col\">",
+        "+ Wed",
+        "+ </th>",
+        "+ <th abbr=\"Thursday\" scope=\"col\">",
+        "+ Thu",
+        "+ </th>",
+        "+ <th abbr=\"Friday\" scope=\"col\">",
+        "+ Fri",
+        "+ </th>",
+        "+ <th abbr=\"Saturday\" scope=\"col\">",
+        "+ Sat",
+        "+ </th>",
+        "+ </tr>",
+        "+ </thead>",
+        "+ <tbody>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, September 27, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 27",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, September 28, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 28",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, September 29, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 29",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, September 30, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 30",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-current=\"date\" aria-label=\"Thursday, October 1, 2026\" class=\"calendar-day\" data-today type=\"button\">",
+        "+ 1",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 2, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 2",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 3, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 3",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 4, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 4",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 5, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 5",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 6, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 6",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, October 7, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 7",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Thursday, October 8, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 8",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 9, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 9",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 10, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 10",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 11, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 11",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 12, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 12",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 13, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 13",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, October 14, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 14",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Thursday, October 15, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 15",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 16, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 16",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 17, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 17",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 18, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 18",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 19, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 19",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 20, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 20",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Wednesday, October 21, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 21",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Thursday, October 22, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 22",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Friday, October 23, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 23",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Saturday, October 24, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 24",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Sunday, October 25, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 25",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Monday, October 26, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 26",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Tuesday, October 27, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 27",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Wednesday, October 28, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 28",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Thursday, October 29, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 29",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Friday, October 30, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 30",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Saturday, October 31, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 31",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ </tbody>",
+        "+ </table>",
+        "+ <button class=\"date-picker-close-calendar\" type=\"button\">",
+        "+ Close calendar",
+        "+ </button>"
+      ]
+    },
+    "web": {
+      "reason": "Own field with a typed segment for the month, day and year and the shared Calendar in the popup. The other adapters have a read-only text field and a simpler calendar.",
+      "lines": [
+        "- <div class=\"date-picker-wrapper\" data-required=\"true\">",
+        "+ <div class=\"date-input date-picker-wrapper\" data-required=\"true\">",
+        "- <div class=\"date-picker-main-wrapper\">",
+        "- <input name=\"booking\" type=\"hidden\">",
+        "- <input autocomplete=\"off\" class=\"date-picker-input\" id=\"id-1\" placeholder=\"YYYY-MM-DD\" readonly required type=\"text\">",
+        "- <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" tabindex=\"-1\" type=\"button\">",
+        "+ <span class=\"date-input-start\"></span>",
+        "+ <div aria-label=\"Booking date\" class=\"date-input-segments\" dir=\"ltr\" role=\"group\">",
+        "+ <input aria-label=\"Booking date month\" aria-valuemax=\"12\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" id=\"id-1\" inputmode=\"numeric\" maxlength=\"2\" placeholder=\"mm\" role=\"spinbutton\" size=\"2\" type=\"text\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ /",
+        "+ </span>",
+        "+ <input aria-label=\"Booking date day\" aria-valuemax=\"31\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" inputmode=\"numeric\" maxlength=\"2\" placeholder=\"dd\" role=\"spinbutton\" size=\"2\" type=\"text\">",
+        "+ <span aria-hidden=\"true\">",
+        "+ /",
+        "+ </span>",
+        "+ <input aria-label=\"Booking date year\" aria-valuemax=\"9999\" aria-valuemin=\"1\" aria-valuetext=\"Empty\" autocomplete=\"off\" class=\"date-input-segment\" data-segment=\"year\" inputmode=\"numeric\" maxlength=\"4\" placeholder=\"yyyy\" role=\"spinbutton\" size=\"4\" type=\"text\">",
+        "+ </div>",
+        "+ <span class=\"date-input-end\">",
+        "+ <button aria-controls=\"id-3\" aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Open calendar\" class=\"date-picker-selector-button\" type=\"button\">",
+        "- </div>",
+        "+ </span>",
+        "- <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"manual\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
+        "- <div class=\"date-picker-calendar\">",
+        "- <div class=\"date-picker-calendar-content\">",
+        "- <div class=\"date-picker-calendar-header\">",
+        "- <div class=\"date-picker-calendar-title\">",
+        "- October 2026",
+        "- <div class=\"date-picker-calendar-nav\">",
+        "- <button aria-label=\"Previous month\" class=\"date-picker-calendar-nav-button\" type=\"button\">",
+        "+ <input aria-hidden=\"true\" class=\"date-input-proxy\" name=\"booking\" required tabindex=\"-1\" type=\"text\">",
+        "+ <div aria-label=\"Booking date calendar\" class=\"date-picker-popover\" id=\"id-3\" popover=\"auto\" role=\"dialog\" style=\"position-anchor: --anchor-2\">",
+        "+ <div aria-label=\"Calendar\" class=\"calendar\" role=\"group\">",
+        "+ <div class=\"calendar-header\">",
+        "+ <button aria-label=\"Previous month\" class=\"calendar-nav-button\" type=\"button\">",
+        "- <button aria-label=\"Next month\" class=\"date-picker-calendar-nav-button\" type=\"button\">",
+        "+ <div aria-atomic=\"true\" aria-live=\"polite\" class=\"calendar-title\">",
+        "+ October 2026",
+        "+ </div>",
+        "+ <button aria-label=\"Next month\" class=\"calendar-nav-button\" disabled type=\"button\">",
+        "- </div>",
+        "- <div class=\"date-picker-calendar-grid\"></div>",
+        "- </div>",
+        "+ <div class=\"calendar-months\">",
+        "+ <table aria-label=\"October 2026\" class=\"calendar-grid\" role=\"grid\">",
+        "+ <thead>",
+        "+ <tr>",
+        "+ <th abbr=\"Sunday\" scope=\"col\">",
+        "+ Sun",
+        "+ </th>",
+        "+ <th abbr=\"Monday\" scope=\"col\">",
+        "+ Mon",
+        "+ </th>",
+        "+ <th abbr=\"Tuesday\" scope=\"col\">",
+        "+ Tue",
+        "+ </th>",
+        "+ <th abbr=\"Wednesday\" scope=\"col\">",
+        "+ Wed",
+        "+ </th>",
+        "+ <th abbr=\"Thursday\" scope=\"col\">",
+        "+ Thu",
+        "+ </th>",
+        "+ <th abbr=\"Friday\" scope=\"col\">",
+        "+ Fri",
+        "+ </th>",
+        "+ <th abbr=\"Saturday\" scope=\"col\">",
+        "+ Sat",
+        "+ </th>",
+        "+ </tr>",
+        "+ </thead>",
+        "+ <tbody>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, September 27, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 27",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, September 28, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 28",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, September 29, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 29",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, September 30, 2026\" class=\"calendar-day\" data-outside tabindex=\"-1\" type=\"button\">",
+        "+ 30",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-current=\"date\" aria-label=\"Thursday, October 1, 2026\" class=\"calendar-day\" data-today type=\"button\">",
+        "+ 1",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 2, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 2",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 3, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 3",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 4, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 4",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 5, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 5",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 6, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 6",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, October 7, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 7",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Thursday, October 8, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 8",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 9, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 9",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 10, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 10",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 11, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 11",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 12, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 12",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 13, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 13",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Wednesday, October 14, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 14",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Thursday, October 15, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 15",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Friday, October 16, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 16",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Saturday, October 17, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 17",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Sunday, October 18, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 18",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Monday, October 19, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 19",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-label=\"Tuesday, October 20, 2026\" class=\"calendar-day\" tabindex=\"-1\" type=\"button\">",
+        "+ 20",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Wednesday, October 21, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 21",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Thursday, October 22, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 22",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Friday, October 23, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 23",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Saturday, October 24, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 24",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ <tr>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Sunday, October 25, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 25",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Monday, October 26, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 26",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Tuesday, October 27, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 27",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Wednesday, October 28, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 28",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Thursday, October 29, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 29",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Friday, October 30, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 30",
+        "+ </button>",
+        "+ </td>",
+        "+ <td aria-selected=\"false\">",
+        "+ <button aria-disabled=\"true\" aria-label=\"Saturday, October 31, 2026\" class=\"calendar-day\" disabled tabindex=\"-1\" type=\"button\">",
+        "+ 31",
+        "+ </button>",
+        "+ </td>",
+        "+ </tr>",
+        "+ </tbody>",
+        "+ </table>",
+        "+ <button class=\"date-picker-close-calendar\" type=\"button\">",
+        "+ Close calendar",
+        "+ </button>"
+      ]
+    }
+  },
+  "donut-chart": {
+    "web": {
+      "reason": "The cursor comes before the text in the middle of the ring, because the element adds that text later. There is one Tab stop either way.",
+      "lines": [
+        "+ <input aria-label=\"Teaching load. Explore values\" aria-valuetext=\"Lectures: 64, 57.1%\" class=\"chart-cursor\" form=\"\" max=\"1\" min=\"0\" step=\"1\" type=\"range\" value=\"0\">",
+        "- <input aria-label=\"Teaching load. Explore values\" aria-valuetext=\"Lectures: 64, 57.1%\" class=\"chart-cursor\" form=\"\" max=\"1\" min=\"0\" step=\"1\" type=\"range\" value=\"0\">"
+      ]
+    }
+  },
+  "drawer": {
+    "solid": {
+      "reason": "Leaves out the default values. The styles without them are the same.",
+      "lines": [
+        "- <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"drawer\" data-placement=\"right\">",
+        "+ <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"drawer\">"
+      ]
+    },
+    "angular": {
+      "reason": "Angular has no initialFocus input. The documented way is the native autofocus attribute on the safer action.",
+      "lines": [
+        "- <button type=\"button\">",
+        "+ <button autofocus type=\"button\">"
+      ]
+    }
+  },
+  "dropdown": {
+    "svelte": {
+      "reason": "The Svelte compiler asks for a tabindex on an element with this role. -1 does not add a Tab stop.",
+      "lines": [
+        "- <div aria-labelledby=\"id-2\" class=\"dropdown\" id=\"id-1\" popover=\"auto\" role=\"menu\">",
+        "+ <div aria-labelledby=\"id-2\" class=\"dropdown\" id=\"id-1\" popover=\"auto\" role=\"menu\" tabindex=\"-1\">"
+      ]
+    },
+    "web": {
+      "reason": "The trigger is the author's own button in a slot, so the component wraps it instead of rendering a Button.",
+      "lines": [
+        "- <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-haspopup=\"menu\" class=\"btn dropdown-trigger\" data-color=\"default\" data-variant=\"flat\" id=\"id-2\" popovertarget=\"id-1\" type=\"button\">",
+        "+ <span class=\"dropdown-trigger\">",
+        "+ <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-haspopup=\"menu\" id=\"id-2\" popovertarget=\"id-1\" type=\"button\">",
+        "+ </span>"
+      ]
+    }
+  },
+  "floating-action": {
+    "angular": {
+      "reason": "A slotted icon has to be an element, so the example cannot pass a bare character.",
+      "lines": [
+        "+ <span icon=\"\">",
+        "+ </span>"
+      ]
+    },
+    "web": {
+      "reason": "A slotted icon has to be an element, so the example cannot pass a bare character.",
+      "lines": [
+        "+ <span>",
+        "+ </span>"
+      ]
+    }
+  },
+  "input": {
+    "react": {
+      "reason": "The clear button is left out of the Tab order. Vue, Svelte and Solid keep it reachable; which one is right is an open question for the owner.",
+      "lines": [
+        "- <button aria-label=\"Clear input\" class=\"input-clear-btn\" type=\"button\">",
+        "+ <button aria-label=\"Clear input\" class=\"input-clear-btn\" tabindex=\"-1\" type=\"button\">"
+      ]
+    },
+    "solid": {
+      "reason": "The clear button is rendered when the field has text. The other adapters render it always and hide it with a style while the field is empty.",
+      "lines": [
+        "- <button aria-label=\"Clear input\" class=\"input-clear-btn\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "- </button>"
+      ]
+    },
+    "angular": {
+      "reason": "The clear button is rendered when the field has text. The other adapters render it always and hide it with a style while the field is empty.",
+      "lines": [
+        "- <button aria-label=\"Clear input\" class=\"input-clear-btn\" type=\"button\">",
+        "- <svg aria-hidden=\"true\"></svg>",
+        "- </button>"
+      ]
+    },
+    "remix": {
+      "reason": "The label is inside the field by default, and the clear button is left out of the Tab order. Changing the default would change the look of existing pages.",
+      "lines": [
+        "- <div class=\"input-wrapper\" data-required=\"true\">",
+        "+ <div class=\"input-wrapper\" data-label-placement=\"inside\" data-required=\"true\">",
+        "+ <div class=\"input-field-wrapper\">",
+        "- <div class=\"input-field-wrapper\">",
+        "- <button aria-label=\"Clear input\" class=\"input-clear-btn\" type=\"button\">",
+        "+ <button aria-label=\"Clear input\" class=\"input-clear-btn\" tabindex=\"-1\" type=\"button\">"
+      ]
+    },
+    "web": {
+      "reason": "One more wrapper keeps the field in place when the label moves, and the clear button is left out of the Tab order.",
+      "lines": [
+        "+ <div class=\"input-main-wrapper\">",
+        "- <button aria-label=\"Clear input\" class=\"input-clear-btn\" type=\"button\">",
+        "+ <button aria-label=\"Clear input\" class=\"input-clear-btn\" tabindex=\"-1\" type=\"button\">",
+        "+ </div>"
+      ]
+    }
+  },
+  "kbd": {
+    "angular": {
+      "reason": "Angular cannot see whether content was projected, and an empty wrapper would add a gap after the keys.",
+      "lines": [
+        "- <span>",
+        "- </span>"
+      ]
+    }
+  },
+  "listbox": {
+    "solid": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"listbox-section\" role=\"group\">",
+        "- <div class=\"listbox-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Computer science\" class=\"listbox-section\" role=\"group\">",
+        "+ <div class=\"listbox-section-title\">"
+      ]
+    },
+    "angular": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name. Projected content can hold icons and descriptions, which are laid out next to each other, so the item adds no wrapper around it.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"listbox-section\" role=\"group\">",
+        "- <div class=\"listbox-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Computer science\" class=\"listbox-section\" role=\"group\">",
+        "+ <div class=\"listbox-section-title\">",
+        "- <span class=\"listbox-item-content\">",
+        "- </span>",
+        "- <span class=\"listbox-item-content\">",
+        "- </span>"
+      ]
+    },
+    "remix": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"listbox-section\" role=\"group\">",
+        "- <div class=\"listbox-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Computer science\" class=\"listbox-section\" role=\"group\">",
+        "+ <div class=\"listbox-section-title\">"
+      ]
+    },
+    "web": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name. Projected content can hold icons and descriptions, which are laid out next to each other, so the item adds no wrapper around it.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"listbox-section\" role=\"group\">",
+        "- <div class=\"listbox-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Computer science\" class=\"listbox-section\" role=\"group\">",
+        "+ <div class=\"listbox-section-title\">",
+        "- <span class=\"listbox-item-content\">",
+        "- </span>",
+        "- <span class=\"listbox-item-content\">",
+        "- </span>"
+      ]
+    }
+  },
+  "menu": {
+    "solid": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"menu-section\" role=\"group\">",
+        "- <div class=\"menu-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Manage file\" class=\"menu-section\" role=\"group\">",
+        "+ <div class=\"menu-section-title\">"
+      ]
+    },
+    "angular": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name. Projected content can hold icons and descriptions, which are laid out next to each other, so the item adds no wrapper around it.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"menu-section\" role=\"group\">",
+        "- <div class=\"menu-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Manage file\" class=\"menu-section\" role=\"group\">",
+        "+ <div class=\"menu-section-title\">",
+        "- <span class=\"menu-item-content\">",
+        "- </span>",
+        "- <span class=\"menu-item-content\">",
+        "- </span>"
+      ]
+    },
+    "remix": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"menu-section\" role=\"group\">",
+        "- <div class=\"menu-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Manage file\" class=\"menu-section\" role=\"group\">",
+        "+ <div class=\"menu-section-title\">"
+      ]
+    },
+    "web": {
+      "reason": "The section is named with aria-label instead of a reference to its visible title. A screen reader reads the same name. Projected content can hold icons and descriptions, which are laid out next to each other, so the item adds no wrapper around it.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"menu-section\" role=\"group\">",
+        "- <div class=\"menu-section-title\" id=\"id-1\">",
+        "+ <div aria-label=\"Manage file\" class=\"menu-section\" role=\"group\">",
+        "+ <div class=\"menu-section-title\">",
+        "- <span class=\"menu-item-content\">",
+        "- </span>",
+        "- <span class=\"menu-item-content\">",
+        "- </span>"
+      ]
+    }
+  },
+  "modal": {
+    "vue": {
+      "reason": "Leaves out the default values. The styles without them are the same.",
+      "lines": [
+        "- <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"modal\" data-backdrop=\"opaque\" data-has-close-button=\"true\" data-placement=\"auto\" data-radius=\"lg\" data-scroll-behavior=\"normal\" data-shadow=\"lg\" data-size=\"md\">",
+        "+ <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"modal\" data-backdrop=\"opaque\" data-has-close-button=\"true\" data-placement=\"auto\">"
+      ]
+    },
+    "svelte": {
+      "reason": "Leaves out the default values. The styles without them are the same.",
+      "lines": [
+        "- <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"modal\" data-backdrop=\"opaque\" data-has-close-button=\"true\" data-placement=\"auto\" data-radius=\"lg\" data-scroll-behavior=\"normal\" data-shadow=\"lg\" data-size=\"md\">",
+        "+ <dialog aria-describedby=\"id-1\" aria-labelledby=\"id-2\" aria-modal=\"true\" class=\"modal\" data-backdrop=\"opaque\" data-has-close-button=\"true\" data-placement=\"auto\">"
+      ]
+    },
+    "angular": {
+      "reason": "Angular has no initialFocus input. The documented way is the native autofocus attribute on the safer action.",
+      "lines": [
+        "- <button type=\"button\">",
+        "+ <button autofocus type=\"button\">"
+      ]
+    }
+  },
+  "multi-autocomplete": {
+    "web": {
+      "reason": "Rows are placed straight in the list, without the extra element that a framework needs to keep the rendered part of a long list together.",
+      "lines": [
+        "- <span aria-hidden=\"true\">",
+        "- </span>",
+        "- <div>",
+        "- </div>"
+      ]
+    }
+  },
+  "navbar": {
+    "remix": {
+      "reason": "The toggle names the menu it controls with aria-controls. The parts of the other adapters do not know the id of the menu.",
+      "lines": [
+        "- <button aria-expanded=\"false\" aria-label=\"Toggle navigation\" class=\"navbar-toggle\" type=\"button\">",
+        "+ <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-label=\"Toggle navigation\" class=\"navbar-toggle\" type=\"button\">",
+        "- <div class=\"navbar-menu\" hidden role=\"menu\">",
+        "+ <div class=\"navbar-menu\" hidden id=\"id-1\" role=\"menu\">"
+      ]
+    },
+    "web": {
+      "reason": "The toggle names the menu it controls with aria-controls. The parts of the other adapters do not know the id of the menu.",
+      "lines": [
+        "- <button aria-expanded=\"false\" aria-label=\"Toggle navigation\" class=\"navbar-toggle\" type=\"button\">",
+        "+ <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-label=\"Toggle navigation\" class=\"navbar-toggle\" type=\"button\">",
+        "- <div class=\"navbar-menu\" hidden role=\"menu\">",
+        "+ <div class=\"navbar-menu\" hidden id=\"id-1\" role=\"menu\">"
+      ]
+    }
+  },
+  "number-input": {
+    "remix": {
+      "reason": "Uses a native number field, which formats by the language of the browser. Moving to the text field of the others would change what users can type.",
+      "lines": [
+        "- <input autocomplete=\"off\" class=\"number-input\" id=\"id-1\" inputmode=\"decimal\" max=\"30\" min=\"1\" name=\"credits\" required step=\"1\" type=\"text\">",
+        "+ <input autocomplete=\"off\" class=\"number-input\" id=\"id-1\" inputmode=\"decimal\" max=\"30\" min=\"1\" name=\"credits\" required step=\"1\" type=\"number\">"
+      ]
+    },
+    "web": {
+      "reason": "Leaves out the default values. The styles without them are the same.",
+      "lines": [
+        "- <div class=\"number-input-wrapper\" data-color=\"default\" data-full-width=\"true\" data-required=\"true\" data-variant=\"flat\">",
+        "+ <div class=\"number-input-wrapper\" data-full-width=\"true\" data-required=\"true\">"
+      ]
+    }
+  },
+  "pagination": {
+    "web": {
+      "reason": "Writes the default size as an attribute. No style tells it from a missing one.",
+      "lines": [
+        "- <nav aria-label=\"Course results\" class=\"pagination\">",
+        "+ <nav aria-label=\"Course results\" class=\"pagination\" data-size>"
+      ]
+    }
+  },
+  "phone-field": {
+    "web": {
+      "reason": "Full width is an attribute that the author adds in HTML. The other adapters turn it on by default, so changing it would change existing pages.",
+      "lines": [
+        "- <div aria-labelledby=\"id-1\" class=\"phone-field\" data-full-width=\"true\" data-required=\"true\" role=\"group\">",
+        "+ <div aria-labelledby=\"id-1\" class=\"phone-field\" data-required=\"true\" role=\"group\">"
+      ]
+    }
+  },
+  "popover": {
+    "vue": {
+      "reason": "The popup takes no accessible name in this adapter. The guide says to use Modal for content that needs a named dialog.",
+      "lines": [
+        "- <div aria-label=\"Course details\" class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">",
+        "+ <div class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">"
+      ]
+    },
+    "svelte": {
+      "reason": "The popup takes no accessible name in this adapter. The guide says to use Modal for content that needs a named dialog.",
+      "lines": [
+        "- <div aria-label=\"Course details\" class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">",
+        "+ <div class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">"
+      ]
+    },
+    "remix": {
+      "reason": "The popup takes no accessible name in this adapter. The guide says to use Modal for content that needs a named dialog.",
+      "lines": [
+        "- <div aria-label=\"Course details\" class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">",
+        "+ <div class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">"
+      ]
+    },
+    "web": {
+      "reason": "The trigger is the author's own button in a slot, so the component wraps it instead of rendering a Button. The popup takes no accessible name.",
+      "lines": [
+        "- <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"btn popover-trigger\" data-color=\"default\" data-variant=\"flat\" popovertarget=\"id-1\" type=\"button\">",
+        "+ <span class=\"popover-trigger\">",
+        "+ <button aria-controls=\"id-1\" aria-expanded=\"false\" aria-haspopup=\"dialog\" popovertarget=\"id-1\" type=\"button\">",
+        "- <div aria-label=\"Course details\" class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">",
+        "+ </span>",
+        "+ <div class=\"popover\" data-placement=\"bottom\" id=\"id-1\" popover=\"auto\" role=\"dialog\">"
+      ]
+    }
+  },
+  "product-tour": {
+    "web": {
+      "reason": "The tour is closed. Its empty title stays hidden, and the name is connected when the first step opens.",
+      "lines": [
+        "- <div aria-describedby=\"id-1\" aria-labelledby=\"id-2\" class=\"product-tour-card\" role=\"dialog\" tabindex=\"-1\">",
+        "+ <div aria-describedby=\"id-1\" class=\"product-tour-card\" role=\"dialog\" tabindex=\"-1\">",
+        "- <div class=\"product-tour-title\" id=\"id-2\"></div>"
+      ]
+    }
+  },
+  "scroll-shadow": {
+    "web": {
+      "reason": "The scroll area is a named Tab stop, so it can be scrolled with the keyboard. The other adapters rely on the browser for that.",
+      "lines": [
+        "- <div class=\"scroll-shadow\" data-orientation=\"vertical\">",
+        "+ <div aria-label=\"Course list\" class=\"scroll-shadow\" data-orientation=\"vertical\" role=\"region\" tabindex=\"0\">",
+        "+ <div class=\"scroll-shadow-content\">",
+        "+ </div>"
+      ]
+    }
+  },
+  "slider": {
+    "web": {
+      "reason": "Known gap: without a color the slider is primary, and gray in the other adapters. Aligning them changes the look, so the owner has to decide.",
+      "lines": [
+        "- <div class=\"slider\" data-color=\"default\">",
+        "+ <div class=\"slider\">"
+      ]
+    }
+  },
+  "table": {
+    "web": {
+      "reason": "Takes the footer as a child and puts it inside its own root. In the other adapters the application places it after the table.",
+      "lines": [
+        "- <div>",
+        "- </div>"
+      ]
+    }
+  },
+  "tabs": {
+    "react": {
+      "reason": "Draws a line that moves to the selected tab. The adapters without it mark the selected tab with its own style.",
+      "lines": [
+        "+ <span aria-hidden=\"true\" class=\"tab-cursor\" data-animated=\"true\" style=\"height: 0px; left: 0px; top: 0px; width: 0px\"></span>"
+      ]
+    },
+    "remix": {
+      "reason": "Draws a line that moves to the selected tab. The adapters without it mark the selected tab with its own style.",
+      "lines": [
+        "+ <span aria-hidden=\"true\" class=\"tab-cursor\" data-animated=\"true\" style=\"height: 0px; left: 0px; top: 0px; width: 0px\"></span>"
+      ]
+    },
+    "web": {
+      "reason": "Draws a line that moves to the selected tab. The adapters without it mark the selected tab with its own style.",
+      "lines": [
+        "+ <span aria-hidden=\"true\" class=\"tab-cursor\" style=\"height: 0px; left: 0px; top: 0px; width: 0px\"></span>"
+      ]
+    }
+  },
+  "textarea": {
+    "react": {
+      "reason": "The clear button is left out of the Tab order. Vue, Svelte and Solid keep it reachable; which one is right is an open question for the owner.",
+      "lines": [
+        "- <div class=\"textarea-wrapper\" data-label-placement=\"inside\" data-required=\"true\">",
+        "+ <div class=\"textarea-wrapper\" data-color=\"default\" data-label-placement=\"inside\" data-required=\"true\" data-variant=\"flat\">",
+        "- <button aria-label=\"Clear textarea\" class=\"clear-button\" type=\"button\">",
+        "+ <button aria-label=\"Clear textarea\" class=\"clear-button\" tabindex=\"-1\" type=\"button\">"
+      ]
+    },
+    "angular": {
+      "reason": "The clear button is left out of the Tab order. Vue, Svelte and Solid keep it reachable; which one is right is an open question for the owner.",
+      "lines": [
+        "- <div class=\"textarea-wrapper\" data-label-placement=\"inside\" data-required=\"true\">",
+        "+ <div class=\"textarea-wrapper\" data-color=\"default\" data-label-placement=\"inside\" data-required=\"true\" data-variant=\"flat\">",
+        "- <button aria-label=\"Clear textarea\" class=\"clear-button\" type=\"button\">",
+        "+ <button aria-label=\"Clear textarea\" class=\"clear-button\" tabindex=\"-1\" type=\"button\">"
+      ]
+    },
+    "remix": {
+      "reason": "The clear button is left out of the Tab order. Vue, Svelte and Solid keep it reachable; which one is right is an open question for the owner. The description is a span in a block of its own.",
+      "lines": [
+        "- <button aria-label=\"Clear textarea\" class=\"clear-button\" type=\"button\">",
+        "+ <button aria-label=\"Clear textarea\" class=\"clear-button\" tabindex=\"-1\" type=\"button\">",
+        "- <p class=\"input-description\">",
+        "+ <span class=\"input-description\">",
+        "- </p>",
+        "+ </span>"
+      ]
+    },
+    "web": {
+      "reason": "The label is outside the field by default, and the clear button is left out of the Tab order. Changing the default would change the look of existing pages.",
+      "lines": [
+        "- <div class=\"textarea-wrapper\" data-label-placement=\"inside\" data-required=\"true\">",
+        "- <div class=\"textarea-field-wrapper\">",
+        "+ <div class=\"textarea-wrapper\" data-required=\"true\">",
+        "+ <div class=\"textarea-field-wrapper\">",
+        "- <button aria-label=\"Clear textarea\" class=\"clear-button\" type=\"button\">",
+        "+ <button aria-label=\"Clear textarea\" class=\"clear-button\" tabindex=\"-1\" type=\"button\">",
+        "- <p class=\"input-description\">",
+        "+ <span class=\"input-description\">",
+        "- </p>",
+        "+ </span>"
+      ]
+    }
+  },
+  "tree-select": {
+    "web": {
+      "reason": "Full width is an attribute that the author adds in HTML. The other adapters turn it on by default, so changing it would change existing pages.",
+      "lines": [
+        "- <div class=\"tree-select\" data-full-width=\"true\" data-required=\"true\">",
+        "+ <div class=\"tree-select\" data-required=\"true\">"
+      ]
+    }
+  },
+  "user": {
+    "remix": {
+      "reason": "The avatar is hidden from screen readers, because the name follows as text. The other adapters read the initials too.",
+      "lines": [
+        "- <span class=\"avatar\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar\">"
+      ]
+    },
+    "web": {
+      "reason": "The avatar is hidden from screen readers, because the name follows as text. The extra elements hold content from the slots.",
+      "lines": [
+        "- <span class=\"avatar\">",
+        "+ <span class=\"user-avatar\">",
+        "+ <span aria-hidden=\"true\" class=\"avatar\">",
+        "+ </span>",
+        "+ <span class=\"user-extra\"></span>"
+      ]
+    }
+  }
+}

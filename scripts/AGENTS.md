@@ -11,6 +11,8 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
+- `component-examples/inventory.mjs`: the list of all examples and what every adapter exports. `component-examples/parity-cases.mjs` is a Vite plugin that turns the examples into test cases for the HTML parity suites.
+- `html-parity.mjs`: `pnpm html-parity` runs those suites for all seven adapters and prints how many components match; `pnpm html-parity:update` records the shared HTML and the differences. See [HTML parity](../packages/core/test-support/AGENTS.md#html-parity).
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
 - `generate-phone-countries.mjs`: rewrites `packages/core/src/phone-countries.ts` from an unpacked `libphonenumber-js` package (`node scripts/generate-phone-countries.mjs <folder>`). Run it by hand to refresh numbering plans; the package is not a dependency.
 - `check-release.mjs` and `prepare-nightly.mjs`: release-tag and nightly version tooling invoked by `.github/workflows/`.
