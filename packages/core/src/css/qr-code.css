@@ -1,0 +1,119 @@
+@layer components {
+  .qr-code {
+    --qr-code-size: 192px;
+    --qr-code-bg: #ffffff;
+    --qr-code-fg: #11181c;
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0.75rem;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background: var(--um-content1);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+
+    & [hidden] { display: none; }
+  }
+
+  .qr-code-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--qr-code-size);
+    max-inline-size: 100%;
+    min-block-size: var(--qr-code-size);
+    border-radius: var(--um-radius-small);
+    background: var(--qr-code-bg);
+    overflow: hidden;
+  }
+
+  .qr-code[data-status="empty"] .qr-code-frame,
+  .qr-code[data-status="too-long"] .qr-code-frame {
+    background: var(--um-default-100);
+    padding: 0.75rem;
+    box-sizing: border-box;
+  }
+
+  .qr-code-svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-inline-size: var(--qr-code-size);
+    aspect-ratio: 1;
+    forced-color-adjust: none;
+  }
+
+  .qr-code-bg { fill: var(--qr-code-bg); }
+  .qr-code-modules { fill: var(--qr-code-fg); }
+
+  .qr-code-message {
+    margin: 0;
+    text-align: center;
+    color: var(--um-default-600);
+    overflow-wrap: anywhere;
+  }
+
+  .qr-code-caption {
+    margin: 0;
+    max-inline-size: var(--qr-code-size);
+    text-align: center;
+    color: var(--um-default-600);
+    overflow-wrap: anywhere;
+  }
+
+  .qr-code-actions {
+    display: flex;
+    justify-content: center;
+  }
+
+  .qr-code-download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background: var(--um-default-100);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { background: var(--um-default-200); }
+  }
+
+  .qr-code-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .qr-code-download {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .qr-code-frame {
+      border: 1px solid CanvasText;
+    }
+    .qr-code-download {
+      border: 1px solid ButtonText;
+    }
+  }
+}

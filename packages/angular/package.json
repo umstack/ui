@@ -398,6 +398,26 @@
     "./visually-hidden": {
       "types": "./dist/visually-hidden.component.d.ts",
       "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.component.d.ts",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.component.d.ts",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.component.d.ts",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.component.d.ts",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.component.d.ts",
+      "import": "./dist/video-player.js"
     }
   },
   "files": [

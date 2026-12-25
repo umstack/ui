@@ -1516,6 +1516,116 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'QrCode',
+    slug: 'qr-code',
+    category: 'Data Display',
+    description: 'Standards-compliant SVG QR code generator with error correction levels, UTF-8 support, and optional SVG download.',
+    status: 'stable',
+    props: [
+      { name: 'value', type: 'string', description: 'Text, URL, or UTF-8 payload encoded in the QR code.' },
+      { name: 'level', type: "'L' | 'M' | 'Q' | 'H'", default: "'M'", description: 'Error correction level (7%, 15%, 25%, or 30%).' },
+      { name: 'size', type: 'number', default: '192', description: 'Rendered square size in pixels (minimum 64).' },
+      { name: 'quiet-zone', type: 'number', default: '4', description: 'Light margin around the code, in modules. Scanners need 4. Framework adapters: quietZone.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the picture. Say what the code opens; without it the value is read.' },
+      { name: 'caption', type: 'string', description: 'Optional visible caption displayed below the QR code.' },
+      { name: 'show-download', type: 'boolean', default: 'false', description: 'Shows a native button to download the QR code as an SVG file. Framework adapters: showDownload.' },
+      { name: 'download-name', type: 'string', default: "'qr-code.svg'", description: 'File name of the downloaded SVG. Framework adapters: downloadName.' },
+      { name: 'labels', type: 'Partial<QrCodeLabels>', description: 'Localized strings for empty/too-long states and download announcements.' },
+      { name: 'um-download', type: 'CustomEvent<{ svg: string }>', description: 'Dispatched with the SVG text when the file is downloaded. Framework adapters: onDownload.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-qr-code value="https://umstack.dev/courses/algebra" level="M" caption="Course invite" show-download></um-qr-code>`,
+  },
+  {
+    name: 'ImageGallery',
+    slug: 'image-gallery',
+    category: 'Data Display',
+    description: 'Responsive thumbnail grid with a native modal dialog full-screen viewer, keyboard and RTL navigation, swipe, and zoom.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'ImageGalleryItem[]', description: 'Array of images with src, optional fullSrc (loaded only when opened), alt, and optional caption.' },
+      { name: 'label', type: 'string', default: "'Image gallery'", description: 'Accessible name of the gallery region.' },
+      { name: 'columns', type: 'number', description: 'Optional fixed column count; omit for responsive auto-fill.' },
+      { name: 'index / default-index', type: 'number', default: '0', description: 'Controlled or initial active image index. Framework adapters: index / defaultIndex.' },
+      { name: 'open / default-open', type: 'boolean', default: 'false', description: 'Controlled or initial full-screen viewer state. Framework adapters: open / defaultOpen.' },
+      { name: 'loop / zoomable', type: 'boolean', default: 'true / true', description: 'Wrap navigation at gallery ends and allow 1x–3x lightbox zoom.' },
+      { name: 'labels', type: 'Partial<ImageGalleryLabels>', description: 'Localized labels for buttons, counter, zoom, and status announcements.' },
+      { name: 'um-index-change / um-open-change', type: 'CustomEvent', description: 'Dispatched on slide or lightbox changes. Framework adapters: onIndexChange / onOpenChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-gallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main hall"}]'></um-image-gallery>`,
+  },
+  {
+    name: 'ImageCompare',
+    slug: 'image-compare',
+    category: 'Data Display',
+    description: 'Before-and-after picture comparison slider built on a native range input with pointer drag, RTL support, and form reset.',
+    status: 'stable',
+    props: [
+      { name: 'before-src / before-alt', type: 'string', description: 'Before image URL and accessible alternative text. Framework adapters: beforeSrc / beforeAlt.' },
+      { name: 'after-src / after-alt', type: 'string', description: 'After image URL and accessible alternative text. Framework adapters: afterSrc / afterAlt.' },
+      { name: 'before-label / after-label', type: 'string', default: "'Before' / 'After'", description: 'Corner badge labels; pass empty string to hide. Framework adapters: beforeLabel / afterLabel.' },
+      { name: 'position / default-position', type: 'number', default: '50', description: 'Controlled or initial split percentage (0–100). Framework adapters: position / defaultPosition.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Split direction.' },
+      { name: 'step / name / disabled / readonly', type: 'number | string | boolean', description: 'Keyboard step, native form field name, and interaction guards.' },
+      { name: 'label / labels', type: 'string / Partial<ImageCompareLabels>', description: 'Accessible name of the slider and localized texts, with the spoken position.' },
+      { name: 'um-position-change', type: 'CustomEvent<{ position: number }>', description: 'Dispatched when the split moves. Framework adapters: onPositionChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-image-compare before-src="/media/room-before.svg" before-alt="Before" after-src="/media/room-after.svg" after-alt="After"></um-image-compare>`,
+  },
+  {
+    name: 'AudioPlayer',
+    slug: 'audio-player',
+    category: 'Data Display',
+    description: 'Native audio player with playback speed selector, skip buttons, keyboard shortcuts, and clickable chapter time marks.',
+    status: 'stable',
+    props: [
+      { name: 'src', type: 'string', description: 'Safe audio file URL.' },
+      { name: 'title / subtitle', type: 'string', description: 'Optional track title and secondary metadata.' },
+      { name: 'label', type: 'string', description: 'Accessible name of the player. Defaults to the title.' },
+      { name: 'markers', type: 'AudioMarker[]', description: 'Timestamped chapter markers ({ time, label }) shown on the timeline and as quick-jump buttons.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Controlled playback speed and selectable multipliers. Framework adapters: playbackRate / playbackRates.' },
+      { name: 'default-playback-rate', type: 'number', default: '1', description: 'Initial playback speed. Framework adapters: defaultPlaybackRate.' },
+      { name: 'duration / skip-seconds', type: 'number', default: '0 / 10', description: 'Optional known duration before metadata loads and skip button step.' },
+      { name: 'current-time', type: 'number', description: 'Controlled time in seconds. Pass back the value of the time event unchanged. Framework adapters: currentTime.' },
+      { name: 'muted / default-muted / loop / preload', type: 'boolean / boolean / boolean / string', description: 'Controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<AudioPlayerLabels>', description: 'Localized strings for controls, time marks, and announcements.' },
+      { name: 'um-marker-select / um-playback-rate-change', type: 'CustomEvent', description: 'Dispatched when jumping to a marker or changing playback speed.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-audio-player src="/media/demo-lecture.wav" title="Lecture 1" markers='[{"time":0,"label":"Intro"},{"time":3,"label":"Basis"}]'></um-audio-player>`,
+  },
+  {
+    name: 'VideoPlayer',
+    slug: 'video-player',
+    category: 'Data Display',
+    description: 'Native video player with WebVTT captions, a language switcher, an optional transcript, speed, full screen, and picture in picture.',
+    status: 'stable',
+    props: [
+      { name: 'src / poster', type: 'string', description: 'Safe video URL and optional poster image URL.' },
+      { name: 'title / label', type: 'string', description: 'Accessible name of the player; label wins over title.' },
+      { name: 'tracks', type: 'VideoCaptionTrack[]', description: 'Caption tracks ({ srcLang, label, src, vtt, cues, default }). The browser draws a track that has only src; vtt or cues also give a transcript.' },
+      { name: 'captions-enabled / active-track', type: 'boolean / string', description: 'Controlled captions toggle and active track srcLang. Framework adapters: captionsEnabled / activeTrack.' },
+      { name: 'default-captions-enabled / default-active-track', type: 'boolean / string', default: 'true', description: 'Initial captions. Without a track: the default one, then the page language, then the first. Framework adapters: defaultCaptionsEnabled / defaultActiveTrack.' },
+      { name: 'crossorigin', type: "'anonymous' | 'use-credentials'", description: 'Needed to load caption files from another origin. Framework adapters: crossOrigin.' },
+      { name: 'show-transcript', type: 'boolean', default: 'false', description: 'Shows the text of the video in a list that jumps to a line. Needs vtt or cues in the track. Framework adapters: showTranscript.' },
+      { name: 'playback-rate / playback-rates', type: 'number / number[]', default: '1 / [0.5..2]', description: 'Playback speed control.' },
+      { name: 'duration / muted / default-muted / loop / preload', type: 'number / boolean / boolean / boolean / string', description: 'Known length before the file loads, controlled or initial muted state, repeat, and how much loads before playback. Framework adapters: defaultMuted.' },
+      { name: 'um-play-change / um-time-change / um-muted-change / um-error', type: 'CustomEvent', description: 'Dispatched when playback starts or stops, time moves, sound is muted, or the file cannot play. Framework adapters: onPlayChange / onTimeChange / onMutedChange / onError (Angular: mediaError).' },
+      { name: 'labels', type: 'Partial<VideoPlayerLabels>', description: 'Localized control names, caption announcements, and error text.' },
+      { name: 'um-captions-change / um-fullscreen-change', type: 'CustomEvent', description: 'Dispatched on caption toggle/track change or fullscreen state change.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-video-player src="/media/demo-video.mp4" poster="/media/video-poster.svg" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></um-video-player>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {

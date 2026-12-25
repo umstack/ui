@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -215,6 +222,11 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   text: withCatalogPreview(textPreview, 'text'),
   heading: withCatalogPreview(headingPreview, 'heading'),
   'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
 }
 
 let activeCleanup: (() => void) | undefined

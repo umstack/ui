@@ -247,3 +247,13 @@ export type {
   VisuallyHiddenElement,
   VisuallyHiddenOptions,
 } from '@umstack/core'
+export { UmQrCode } from './elements/um-qr-code.js'
+export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeOptions, QrCodeResult } from './elements/um-qr-code.js'
+export { UmImageGallery } from './elements/um-image-gallery.js'
+export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from './elements/um-image-gallery.js'
+export { UmImageCompare } from './elements/um-image-compare.js'
+export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation } from './elements/um-image-compare.js'
+export { UmAudioPlayer } from './elements/um-audio-player.js'
+export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from './elements/um-audio-player.js'
+export { UmVideoPlayer } from './elements/um-video-player.js'
+export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions } from './elements/um-video-player.js'
