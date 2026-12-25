@@ -23,14 +23,14 @@ export interface TestingHelpersHarness {
 }
 
 export const TESTING_CITY_OPTIONS = [
-  { value: 'kyiv', label: 'Kyiv' },
-  { value: 'lviv', label: 'Lviv' },
-  { value: 'odesa', label: 'Odesa', disabled: true },
+  { value: 'kyiv', label: 'Київ' },
+  { value: 'lviv', label: 'Львів' },
+  { value: 'odesa', label: 'Одеса', disabled: true },
 ]
 
 /**
- * Verifies that `@umstack/core/testing` helpers drive real components identically
- * across every umstack adapter (Web, React, Vue, Svelte, Solid, Angular, Remix).
+ * The helpers of `@umstack/core/testing` on a page with Ukrainian texts, checked by what the application is told.
+ * `testing-examples-contract.ts` covers every helper on the documented examples.
  */
 export function testingHelpersContract(
   adapterName: string,
@@ -45,40 +45,27 @@ export function testingHelpersContract(
       document.body.replaceChildren()
     })
 
-    it('chooses an option in Select, picks a date, switches tabs, toggles controls, and fills text fields', async () => {
+    it('reports to the application what a person chooses, picks, presses and types', async () => {
       app = await mount()
-      await app.flush()
+      const { container, flush, getState } = app
+      await flush()
 
-      const city = await chooseInSelect(app.container, 'Lviv', { label: 'City' })
-      await app.flush()
-      expect(city).toBe('lviv')
-      expect(app.getState().selectedCity).toBe('lviv')
+      expect(await chooseInSelect(container, 'Львів', { label: 'Місто', flush })).toBe('lviv')
+      await expect(chooseInSelect(container, 'Одеса', { label: 'Місто', flush })).rejects.toThrow('Option "Одеса" is disabled.')
+      expect(await pickDate(container, '2026-04-15', { label: 'Дата події', flush })).toBe('2026-04-15')
+      expect((await selectTab(container, 'деталі', { flush }))?.hidden).toBe(false)
+      expect(await toggleCheckbox(container, 'Погоджуюся з умовами', { checked: true, flush })).toBe(true)
+      expect(await toggleSwitch(container, 'Сповіщення поштою', { checked: true, flush })).toBe(true)
+      await fillField(container, "Зустріч пам'яті", { label: 'Назва події', flush })
 
-      await expect(chooseInSelect(app.container, 'Odesa', { label: 'City' })).rejects.toThrow(/disabled/i)
-
-      const picked = await pickDate(app.container, '2026-04-15', { label: 'Event date', flush: app.flush })
-      await app.flush()
-      expect(picked).toBe('2026-04-15')
-      expect(app.getState().pickedDate).toBe('2026-04-15')
-
-      const panel = await selectTab(app.container, 'Details')
-      await app.flush()
-      expect(panel?.hidden).toBe(false)
-      expect(app.getState().activeTab).toBe('details')
-
-      const checked = await toggleCheckbox(app.container, 'Accept terms', { checked: true })
-      await app.flush()
-      expect(checked).toBe(true)
-      expect(app.getState().agreed).toBe(true)
-
-      const switched = await toggleSwitch(app.container, 'Email alerts', { checked: true })
-      await app.flush()
-      expect(switched).toBe(true)
-      expect(app.getState().notifications).toBe(true)
-
-      await fillField(app.container, 'Spring Summit', { label: 'Event title' })
-      await app.flush()
-      expect(app.getState().title).toBe('Spring Summit')
+      expect(getState()).toEqual({
+        selectedCity: 'lviv',
+        pickedDate: '2026-04-15',
+        activeTab: 'details',
+        agreed: true,
+        notifications: true,
+        title: "Зустріч пам'яті",
+      })
     })
   })
 }

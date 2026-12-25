@@ -23,26 +23,26 @@ testingHelpersContract('solid', async () => {
   const dispose = render(() => (
     <div>
       <Select
-        label="City"
+        label="Місто"
         options={TESTING_CITY_OPTIONS}
         onSelectionChange={value => { state.selectedCity = value }}
       />
       <Calendar
-        label="Event date"
+        label="Дата події"
         defaultFocusedValue="2026-03-01"
         onValueChange={value => { state.pickedDate = value }}
       />
       <Tabs defaultSelectedKey="overview" onSelectionChange={key => { state.activeTab = key }}>
         <TabList>
-          <Tab id="overview">Overview</Tab>
-          <Tab id="details">Details</Tab>
+          <Tab id="overview">Огляд</Tab>
+          <Tab id="details">Деталі</Tab>
         </TabList>
-        <TabPanel id="overview">Overview panel</TabPanel>
-        <TabPanel id="details">Details panel</TabPanel>
+        <TabPanel id="overview">Панель огляду</TabPanel>
+        <TabPanel id="details">Панель деталей</TabPanel>
       </Tabs>
-      <Checkbox onValueChange={checked => { state.agreed = checked }}>Accept terms</Checkbox>
-      <Switch onChange={event => { state.notifications = (event.target as HTMLInputElement).checked }}>Email alerts</Switch>
-      <Input label="Event title" onValueChange={value => { state.title = value }} />
+      <Checkbox onValueChange={checked => { state.agreed = checked }}>Погоджуюся з умовами</Checkbox>
+      <Switch onChange={event => { state.notifications = (event.target as HTMLInputElement).checked }}>Сповіщення поштою</Switch>
+      <Input label="Назва події" onValueChange={value => { state.title = value }} />
     </div>
   ), container)
 

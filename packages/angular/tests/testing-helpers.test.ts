@@ -24,19 +24,19 @@ Component({
   imports: [UmSelect, UmCalendar, UmTabs, UmTabList, UmTab, UmTabPanel, UmCheckbox, UmSwitch, UmInput],
   template: `
     <div>
-      <um-select label="City" [options]="options" (selectionChange)="selectedCity.set($event.value)" />
-      <um-calendar label="Event date" defaultFocusedValue="2026-03-01" (valueChange)="pickedDate.set($event)" />
+      <um-select label="Місто" [options]="options" (selectionChange)="selectedCity.set($event.value)" />
+      <um-calendar label="Дата події" defaultFocusedValue="2026-03-01" (valueChange)="pickedDate.set($event)" />
       <um-tabs>
         <um-tab-list>
-          <um-tab tabId="overview" [selected]="activeTab() === 'overview'" (click)="activeTab.set('overview')">Overview</um-tab>
-          <um-tab tabId="details" [selected]="activeTab() === 'details'" (click)="activeTab.set('details')">Details</um-tab>
+          <um-tab tabId="overview" [selected]="activeTab() === 'overview'" (click)="activeTab.set('overview')">Огляд</um-tab>
+          <um-tab tabId="details" [selected]="activeTab() === 'details'" (click)="activeTab.set('details')">Деталі</um-tab>
         </um-tab-list>
-        <um-tab-panel tabId="overview" [hidden]="activeTab() !== 'overview'">Overview panel</um-tab-panel>
-        <um-tab-panel tabId="details" [hidden]="activeTab() !== 'details'">Details panel</um-tab-panel>
+        <um-tab-panel tabId="overview" [hidden]="activeTab() !== 'overview'">Панель огляду</um-tab-panel>
+        <um-tab-panel tabId="details" [hidden]="activeTab() !== 'details'">Панель деталей</um-tab-panel>
       </um-tabs>
-      <um-checkbox (valueChange)="agreed.set($event)">Accept terms</um-checkbox>
-      <um-switch [(checked)]="notifications">Email alerts</um-switch>
-      <um-inp label="Event title" (valueChange)="title.set($event)" />
+      <um-checkbox (valueChange)="agreed.set($event)">Погоджуюся з умовами</um-checkbox>
+      <um-switch [(checked)]="notifications">Сповіщення поштою</um-switch>
+      <um-inp label="Назва події" (valueChange)="title.set($event)" />
     </div>
   `,
 })(TestingHelpersHost)

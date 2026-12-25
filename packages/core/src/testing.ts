@@ -1,305 +1,214 @@
 /**
- * Framework-agnostic test helpers for applications using any umstack adapter
- * (`@umstack/web`, `@umstack/react`, `@umstack/vue`, `@umstack/svelte`,
- * `@umstack/solid`, `@umstack/angular`, `@umstack/remix`).
+ * Test helpers for applications that use any umstack adapter (`@umstack/web`, `@umstack/react`, `@umstack/vue`,
+ * `@umstack/svelte`, `@umstack/solid`, `@umstack/angular`, `@umstack/remix`).
  *
- * Helpers interact through accessible roles, labels, and native HTML controls
- * rather than framework internals, and use native property setters so controlled
- * inputs work identically across all seven adapters.
+ * They find controls by the text that a person reads, in any language, and use them like a person: with the pointer,
+ * the keyboard and the focus. A control that is hidden, disabled, read-only or behind a modal dialog, or a text that
+ * fits several controls, fails with a message that says so. They need only a DOM, so they run in jsdom and in a browser.
  */
+import {
+  blockedBecause,
+  click,
+  forgetPopover,
+  isHidden,
+  isTag,
+  leave,
+  pickNativeOption,
+  pressEscape,
+  settle,
+  typeOver,
+  type TextControl,
+} from './testing-user.js'
 
+/**
+ * A text must be equal to what a person reads, or be the only one that contains it. Case, spaces and the kind of
+ * apostrophe do not matter.
+ */
 export type TextMatcher = string | RegExp
 
 export type DateInputLike = string | Date | { year: number; month: number; day: number }
 
 export interface HelperOptions {
-  /** Optional framework settle hook (for example `() => app.tick()` in zoneless Angular tests). */
+  /** Called after every step, for frameworks that wait for a signal to update (for example `() => fixture.whenStable()` in Angular). */
   flush?: () => void | Promise<void>
 }
 
-export interface ChooseSelectOptions extends HelperOptions {
-  /** Match a specific `<select>` or combobox by its accessible label, name, or placeholder. */
+export interface LabelOptions extends HelperOptions {
+  /** The label of the control, or its placeholder or `name`. Needed when the container has more than one. */
   label?: TextMatcher
-  /** Match options by `value` attribute as well as visible label text. Default `true`. */
+}
+
+export interface ChooseSelectOptions extends LabelOptions {
+  /** Match options by their `value` too. Default `true`. */
   matchValue?: boolean
 }
 
-export interface PickDateOptions extends HelperOptions {
-  /** Match a specific date field or calendar by its accessible label or name. */
-  label?: TextMatcher
-  /** Maximum number of month-navigation clicks before failing. Default `120`. */
+export interface PickDateOptions extends LabelOptions {
+  /** How many times to press the "next month" or "previous month" button before giving up. Default `120`. */
   maxMonthSteps?: number
 }
 
-export interface AutocompleteOptions extends HelperOptions {
-  /** Match a specific combobox by its accessible label, name, or placeholder. */
-  label?: TextMatcher
-  /** Text typed into the input before selecting the option. Defaults to the option text when `option` is a string. */
+export interface AutocompleteOptions extends LabelOptions {
+  /** Text to type before choosing the option. Default: the option, when it is a string. */
   query?: string
 }
 
 export interface MenuOptions extends HelperOptions {
-  /** Accessible name of the menu trigger button to open first, if not already open. */
+  /** The text of the button that opens the menu. Needed when the container has more than one. */
   trigger?: TextMatcher
 }
 
 export interface ToggleOptions extends HelperOptions {
-  /** Desired checked state. When omitted, toggles the current state. */
+  /** The state to end in. Without it, the control is pressed once. */
   checked?: boolean
 }
 
 export interface DialogOptions extends HelperOptions {
-  /** How to close the dialog: `'button'` clicks the close button, `'escape'` dispatches Escape. Default `'auto'`. */
+  /** `'button'` presses the close button, `'escape'` the Escape key. Default `'auto'`: the button when there is one. */
   method?: 'auto' | 'button' | 'escape'
+  /** The text of the button that closes the dialog, when it is not the cross in the corner. */
+  button?: TextMatcher
 }
 
-export interface FieldOptions extends HelperOptions {
-  /** Match a specific input or textarea by its accessible label, name, or placeholder. */
-  label?: TextMatcher
-  /** Dispatch a blur event after filling the value. Default `false`. */
+export interface FieldOptions extends LabelOptions {
+  /** Leave the field afterwards, which sends `change` and `blur`. Default `false`. */
   blur?: boolean
 }
 
-export interface MoneyFieldOptions extends HelperOptions {
-  /** Match a specific MoneyField by its accessible label or name. */
-  label?: TextMatcher
-  /** Optional ISO currency code (e.g. `'USD'`, `'UAH'`) to switch to before or after entering the amount. */
+export interface MoneyFieldOptions extends LabelOptions {
+  /** The currency code to choose first, for example `'UAH'`. */
   currency?: string
-  /** Dispatch blur so the field formats and normalizes the amount. Default `true`. */
+  /** Leave the field afterwards, so that it formats the amount. Default `true`. */
   blur?: boolean
 }
 
-const nativeInputValueSetter = typeof HTMLInputElement !== 'undefined'
-  ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-  : undefined
-
-const nativeTextareaValueSetter = typeof HTMLTextAreaElement !== 'undefined'
-  ? Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
-  : undefined
-
-const nativeSelectValueSetter = typeof HTMLSelectElement !== 'undefined'
-  ? Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
-  : undefined
-
-function normalizeSpace(text: string | null | undefined): string {
-  return (text ?? '').replace(/\s+/g, ' ').trim()
+export interface SubmitOptions extends HelperOptions {
+  /** The text of the submit button. Default: the first one of the form, like the Enter key. */
+  button?: TextMatcher
 }
 
-function matchesText(candidate: string | null | undefined, matcher: TextMatcher): boolean {
-  const normalized = normalizeSpace(candidate)
-  if (typeof matcher === 'string') {
-    return normalized.toLowerCase() === normalizeSpace(matcher).toLowerCase()
+/* ── Reading text and finding controls ────────── */
+
+function normalizeText(text: string | null | undefined): string {
+  return (text ?? '').normalize('NFC').replace(/[’ʼ‘`]/g, "'").replace(/\s+/g, ' ').trim()
+}
+
+function matches(candidate: string, matcher: TextMatcher, partly = false): boolean {
+  if (typeof matcher !== 'string') {
+    matcher.lastIndex = 0
+    return matcher.test(candidate)
   }
-  matcher.lastIndex = 0
-  return matcher.test(normalized)
+  const text = candidate.toLowerCase()
+  const wanted = normalizeText(matcher).toLowerCase()
+  return partly ? wanted !== '' && text.includes(wanted) : text === wanted
 }
 
-function matchesTextLoose(candidate: string | null | undefined, matcher: TextMatcher): boolean {
-  const normalized = normalizeSpace(candidate)
-  if (typeof matcher === 'string') {
-    const target = normalizeSpace(matcher).toLowerCase()
-    return normalized.toLowerCase() === target || normalized.toLowerCase().includes(target)
-  }
-  matcher.lastIndex = 0
-  return matcher.test(normalized)
-}
-
-function describeMatcher(matcher: TextMatcher): string {
+function describe(matcher: TextMatcher): string {
   return typeof matcher === 'string' ? JSON.stringify(matcher) : String(matcher)
 }
 
-function rootDocument(root: ParentNode): Document {
-  return root.nodeType === 9 ? (root as Document) : root.ownerDocument ?? document
+function all<T extends Element>(root: ParentNode, selector: string): T[] {
+  const own = root.nodeType === 1 && (root as Element).matches(selector) ? [root as Element as T] : []
+  return [...own, ...root.querySelectorAll<T>(selector)]
 }
 
-function querySelfOrAll<T extends Element>(root: ParentNode, selector: string): T[] {
-  const results: T[] = []
-  if (root instanceof Element && root.matches(selector)) {
-    results.push(root as unknown as T)
+function documentOf(root: ParentNode): Document {
+  return root.nodeType === 9 ? root as Document : root.ownerDocument!
+}
+
+/** The text of an element without icons and other parts that are hidden from screen readers. */
+function readText(element: Element): string {
+  const copy = element.cloneNode(true) as Element
+  for (const node of copy.querySelectorAll('[aria-hidden="true"], [hidden], input, select, textarea, svg')) node.remove()
+  return normalizeText(copy.textContent)
+}
+
+/** The name that a screen reader gives the element, close enough for tests. */
+function nameOf(element: Element): string {
+  const doc = element.ownerDocument
+  const labelledBy = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/)
+    .map(id => (id && doc.getElementById(id))).filter(node => !!node)
+    .map(node => readText(node as Element)).filter(Boolean).join(' ')
+  if (labelledBy) return labelledBy
+  const own = normalizeText(element.getAttribute('aria-label'))
+  if (own) return own
+  const labels = [...(element as HTMLInputElement).labels ?? []].map(readText).filter(Boolean).join(' ')
+  if (labels) return labels
+  const legend = isTag(element, 'fieldset') ? element.querySelector(':scope > legend') : null
+  if (legend) return readText(legend)
+  return readText(element) || normalizeText(element.getAttribute('title'))
+}
+
+function fieldTexts(field: Element): string[] {
+  return [nameOf(field), normalizeText(field.getAttribute('placeholder')), normalizeText(field.getAttribute('name'))]
+}
+
+interface Search<T extends Element> {
+  /** What to call one of them in a message, for example `Tab`. */
+  kind: string
+  among: T[]
+  matcher: TextMatcher | undefined
+  texts?: (element: T) => string[]
+}
+
+/** The one element that fits. Fails when nothing fits, when several do, and when the only one is hidden. */
+function find<T extends Element>({ kind, among, matcher, texts = element => [nameOf(element)] }: Search<T>): T {
+  const read = new Map(among.map(element => [element, texts(element)]))
+  const fit = (elements: T[]) => {
+    if (matcher === undefined) return elements
+    const equal = elements.filter(element => read.get(element)!.some(text => matches(text, matcher)))
+    return equal.length ? equal : elements.filter(element => read.get(element)!.some(text => matches(text, matcher, true)))
   }
-  results.push(...Array.from(root.querySelectorAll<T>(selector)))
-  return results
-}
-
-/** Read an element's accessible name from `aria-label`, `aria-labelledby`, associated `<label>`, `placeholder`, or text. */
-function accessibleName(element: Element): string {
-  const ariaLabel = element.getAttribute('aria-label')
-  if (ariaLabel) return normalizeSpace(ariaLabel)
-
-  const doc = element.ownerDocument ?? document
-  const labelledBy = element.getAttribute('aria-labelledby')
-  if (labelledBy) {
-    const parts = labelledBy
-      .trim()
-      .split(/\s+/)
-      .map(id => normalizeSpace(doc.getElementById(id)?.textContent))
-      .filter(Boolean)
-    if (parts.length) return parts.join(' ')
+  const list = (elements: T[]) => elements.map(element => JSON.stringify(read.get(element)!.find(Boolean) ?? '')).join(', ')
+  const visible = among.filter(element => !isHidden(element))
+  const found = fit(visible)
+  if (found.length === 1) return found[0]!
+  const wanted = matcher === undefined ? kind : `${kind} ${describe(matcher)}`
+  if (found.length > 1) {
+    throw new Error(`${wanted} is not clear: ${found.length} of them fit (${list(found)}). ${matcher === undefined ? 'Say which one' : 'Use the full text'} or pass a smaller container.`)
   }
-
-  if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement || element instanceof HTMLTextAreaElement) {
-    if (element.labels && element.labels.length > 0) {
-      const labelText = Array.from(element.labels).map(label => normalizeSpace(label.textContent)).filter(Boolean).join(' ')
-      if (labelText) return labelText
-    }
-    if (element.id) {
-      const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(element.id) : element.id
-      const linked = doc.querySelector(`label[for="${escaped}"]`)
-      if (linked) return normalizeSpace(linked.textContent)
-    }
-    const wrappingLabel = element.closest('label')
-    if (wrappingLabel) {
-      const clone = wrappingLabel.cloneNode(true) as HTMLElement
-      for (const nested of clone.querySelectorAll('input, select, textarea, button')) nested.remove()
-      const text = normalizeSpace(clone.textContent)
-      if (text) return text
-    }
-    if ('placeholder' in element && element.placeholder) return normalizeSpace(element.placeholder)
-    if (element.name) return element.name
-  }
-
-  return normalizeSpace(element.textContent)
+  if (fit(among).length) throw new Error(`${wanted} is hidden.`)
+  throw new Error(`${wanted} not found. ${visible.length ? `Available: ${list(visible)}.` : 'There is none in the container.'}`)
 }
 
-function isElementDisabled(element: Element): boolean {
-  if ('disabled' in element && Boolean((element as HTMLButtonElement).disabled)) return true
-  if (element.getAttribute('aria-disabled') === 'true') return true
-  if (element.getAttribute('data-disabled') === 'true' || element.hasAttribute('disabled')) return true
-  return false
-}
-
-function setInputValue(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  if (input instanceof HTMLTextAreaElement) {
-    if (nativeTextareaValueSetter) nativeTextareaValueSetter.call(input, value)
-    else input.value = value
-  } else {
-    if (nativeInputValueSetter) nativeInputValueSetter.call(input, value)
-    else input.value = value
-  }
-}
-
-function setSelectValue(select: HTMLSelectElement, value: string): void {
-  if (nativeSelectValueSetter) nativeSelectValueSetter.call(select, value)
-  else select.value = value
-}
-
-function dispatchInputAndChange(target: HTMLElement): void {
-  target.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
-  target.dispatchEvent(new Event('change', { bubbles: true, composed: true }))
-}
-
-function dispatchBlur(target: HTMLElement): void {
-  target.dispatchEvent(new FocusEvent('blur', { bubbles: false }))
-  target.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }))
-}
-
-function isHiddenElement(element: Element): boolean {
-  if (!(element instanceof HTMLElement)) return false
-  if (element.hidden || element.getAttribute('aria-hidden') === 'true') return true
-  return false
-}
-
-function findByMatcher<T extends Element>(elements: T[], matcher?: TextMatcher): T | undefined {
-  if (!matcher) return elements[0]
-  const exact = elements.find(element =>
-    matchesText(accessibleName(element), matcher) ||
-    matchesText(element.getAttribute('name'), matcher) ||
-    matchesText(element.getAttribute('placeholder'), matcher),
-  )
-  if (exact) return exact
-  return elements.find(element =>
-    matchesTextLoose(accessibleName(element), matcher) ||
-    matchesTextLoose(element.getAttribute('name'), matcher),
-  )
-}
-
-/** Wait for pending microtasks and framework DOM updates without real timers. */
+/** Let promises and framework updates finish, without timers. */
 export async function flushMicrotasks(turns = 3): Promise<void> {
-  for (let i = 0; i < turns; i++) {
-    await Promise.resolve()
-  }
-}
-
-async function settle(flush?: () => void | Promise<void>): Promise<void> {
-  await flushMicrotasks()
-  if (flush) await flush()
+  for (let turn = 0; turn < turns; turn++) await Promise.resolve()
 }
 
 /* ── Select ───────────────────────────────────── */
 
+async function chooseNativeOption(
+  select: HTMLSelectElement,
+  option: TextMatcher,
+  what: string,
+  matchValue: boolean,
+  flush: HelperOptions['flush'],
+) {
+  const item = find({
+    kind: 'Option',
+    among: [...select.options].filter(candidate => !candidate.hidden),
+    matcher: option,
+    texts: candidate => [normalizeText(candidate.label || candidate.text), ...matchValue ? [candidate.value] : []],
+  })
+  if (item.matches(':disabled')) throw new Error(`Option ${describe(option)} is disabled.`)
+  const { value } = item
+  pickNativeOption(select, item, what)
+  await settle(flush)
+  return value
+}
+
 /**
- * Choose an option in a umstack `Select` (native `<select>` or ARIA combobox/listbox).
- * Returns the selected option's value.
+ * Choose an option in a `Select`, by its text or value. Returns the value of the option. In a `multiple` list this
+ * adds the option or takes it away.
  */
 export async function chooseInSelect(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   option: TextMatcher,
-  options: ChooseSelectOptions = {},
+  { label, matchValue = true, flush }: ChooseSelectOptions = {},
 ): Promise<string> {
-  const { label, matchValue = true } = options
-  const selects = querySelfOrAll<HTMLSelectElement>(container, 'select.select-native, select').filter(el => !isHiddenElement(el))
-  const select = findByMatcher(selects, label)
-
-  if (select) {
-    if (isElementDisabled(select)) {
-      throw new Error(`Cannot choose ${describeMatcher(option)} because the select control is disabled.`)
-    }
-    const candidateOptions = Array.from(select.options).filter(item => !item.hidden)
-    const match = candidateOptions.find(item => matchesText(item.textContent, option))
-      ?? (matchValue ? candidateOptions.find(item => matchesText(item.value, option)) : undefined)
-      ?? candidateOptions.find(item => matchesTextLoose(item.textContent, option))
-
-    if (!match) {
-      const available = candidateOptions.map(item => `${JSON.stringify(normalizeSpace(item.textContent))} (value=${JSON.stringify(item.value)})`).join(', ')
-      throw new Error(`Select option ${describeMatcher(option)} not found. Available options: ${available || '(none)'}`)
-    }
-    if (match.disabled) {
-      throw new Error(`Select option ${describeMatcher(option)} is disabled.`)
-    }
-
-    select.focus()
-    setSelectValue(select, match.value)
-    dispatchInputAndChange(select)
-    await flushMicrotasks()
-    return select.value
-  }
-
-  // Fallback for ARIA listbox / custom combobox select
-  const comboboxes = querySelfOrAll<HTMLElement>(container, '[role="combobox"]')
-  const trigger = findByMatcher(comboboxes, label)
-  if (trigger) {
-    if (isElementDisabled(trigger)) {
-      throw new Error(`Cannot choose ${describeMatcher(option)} because the combobox is disabled.`)
-    }
-    if (trigger.getAttribute('aria-expanded') !== 'true') {
-      trigger.click()
-      await flushMicrotasks()
-    }
-    const listboxId = trigger.getAttribute('aria-controls')
-    const doc = rootDocument(container)
-    const listbox = (listboxId ? doc.getElementById(listboxId) : null) ?? container
-    const optionEls = querySelfOrAll<HTMLElement>(listbox, '[role="option"]')
-    const match = optionEls.find(el => matchesText(el.textContent, option))
-      ?? (matchValue ? optionEls.find(el => matchesText(el.getAttribute('data-value'), option)) : undefined)
-      ?? optionEls.find(el => matchesTextLoose(el.textContent, option))
-
-    if (!match) {
-      const available = optionEls.map(el => JSON.stringify(normalizeSpace(el.textContent))).join(', ')
-      throw new Error(`Option ${describeMatcher(option)} not found. Available options: ${available || '(none)'}`)
-    }
-    if (isElementDisabled(match)) {
-      throw new Error(`Option ${describeMatcher(option)} is disabled.`)
-    }
-    match.click()
-    await flushMicrotasks()
-    return match.getAttribute('data-value') ?? normalizeSpace(match.textContent)
-  }
-
-  throw new Error(
-    label
-      ? `No select control matching ${describeMatcher(label)} found.`
-      : 'No select control found in container.',
-  )
+  const select = find({ kind: 'Select', among: all<HTMLSelectElement>(container, 'select'), matcher: label, texts: fieldTexts })
+  return chooseNativeOption(select, option, `Select ${describe(label ?? nameOf(select))}`, matchValue, flush)
 }
 
 /* ── DatePicker, Calendar, and DateInput ──────── */
@@ -353,618 +262,441 @@ function validateDateParts(year: number, month: number, day: number): IsoDatePar
   }
 }
 
-function findDateScope(container: ParentNode, label?: TextMatcher): ParentNode {
-  if (!label) return container
-  const wrappers = querySelfOrAll<HTMLElement>(
-    container,
-    '.date-picker-wrapper, .date-input, .calendar, um-date-picker, um-date-input, um-calendar',
-  )
-  for (const wrapper of wrappers) {
-    if (matchesTextLoose(accessibleName(wrapper), label)) return wrapper
-    const innerLabel = wrapper.querySelector('label, [aria-label]')
-    if (innerLabel && (matchesTextLoose(innerLabel.textContent, label) || matchesTextLoose(innerLabel.getAttribute('aria-label'), label))) {
-      return wrapper
-    }
-    const named = wrapper.querySelector<HTMLInputElement>('input[name]')
-    if (named && matchesText(named.name, label)) return wrapper
+const DATE_ROOTS = '.date-picker, .date-picker-wrapper, .date-input, .calendar'
+const DAY = 'button[data-date], button.date-picker-calendar-day'
+
+function dateOf(day: Element): string {
+  return day.getAttribute('data-date') ?? day.getAttribute('aria-label') ?? ''
+}
+
+function dateTexts(root: Element): string[] {
+  const named = [...root.querySelectorAll('.date-picker-label, [role="group"], input[name], .date-picker-input')]
+  return [...(root.matches('[aria-label], [aria-labelledby], input') ? fieldTexts(root) : []), ...named.flatMap(fieldTexts)]
+    .filter(Boolean)
+}
+
+function visibleDays(calendar: ParentNode): HTMLElement[] {
+  return all<HTMLElement>(calendar, DAY).filter(day => /^\d{4}-\d\d-\d\d$/.test(dateOf(day)))
+}
+
+function findDay(calendar: ParentNode, iso: string): HTMLElement | undefined {
+  const days = visibleDays(calendar).filter(day => dateOf(day) === iso)
+  return days.find(day => day.getAttribute('data-outside') !== 'true') ?? days[0]
+}
+
+/** The month on screen as a number of months, or `null` when no day is on screen. */
+function shownMonth(calendar: ParentNode): number | null {
+  const days = visibleDays(calendar)
+  const day = days.find(candidate => candidate.getAttribute('data-outside') !== 'true') ?? days[0]
+  if (!day) return null
+  const [year, month] = dateOf(day).split('-').map(Number)
+  return year! * 12 + month! - 1
+}
+
+async function pickInCalendar(calendar: () => ParentNode, target: IsoDateParts, maxMonthSteps: number, flush: HelperOptions['flush']) {
+  const wanted = target.year * 12 + target.month - 1
+  // The calendar can count years in its own era, so move by the difference.
+  const yearField = calendar().querySelector<HTMLInputElement>('.calendar-pickers input')
+  const start = shownMonth(calendar())
+  const years = start === null ? 0 : target.year - Math.floor(start / 12)
+  if (yearField && years && !blockedBecause(yearField)) {
+    await typeOver(yearField, String(Number(yearField.value) + years), 'The year of the calendar', flush)
+    leave(yearField)
+    await settle(flush)
   }
-  const nativeDates = querySelfOrAll<HTMLInputElement>(container, 'input[type="date"]')
-  const nativeMatch = findByMatcher(nativeDates, label)
-  if (nativeMatch) return nativeMatch
-  throw new Error(`No date component matching ${describeMatcher(label)} found.`)
+
+  let day = findDay(calendar(), target.iso)
+  for (let step = 0; !day; step++) {
+    const month = shownMonth(calendar())
+    if (month === null) throw new Error('The calendar shows no days.')
+    const back = wanted < month
+    if (step >= maxMonthSteps || wanted === month) throw new Error(`Date ${target.iso} is not in the calendar after ${step} month steps.`)
+    // The first button goes back and the last one forward, in every language and writing direction.
+    const buttons = calendar().querySelectorAll('.calendar-nav-button, .date-picker-calendar-nav-button')
+    const button = buttons[back ? 0 : buttons.length - 1]
+    if (!button) throw new Error(`The calendar has no button to go to ${target.iso}.`)
+    click(button, `The calendar cannot go to ${target.iso}: the button for the ${back ? 'previous' : 'next'} month`)
+    await settle(flush)
+    day = findDay(calendar(), target.iso)
+  }
+  if (day.getAttribute('data-unavailable') === 'true') throw new Error(`Date ${target.iso} is unavailable.`)
+  click(day, `Date ${target.iso}`)
+  forgetPopover(day)
+  await settle(flush)
 }
 
-function readDayIso(button: HTMLButtonElement): string | null {
-  const dataDate = button.getAttribute('data-date')
-  if (dataDate && /^\d{4}-\d{2}-\d{2}$/.test(dataDate)) return dataDate
-  const aria = button.getAttribute('aria-label')
-  if (aria && /^\d{4}-\d{2}-\d{2}$/.test(aria)) return aria
-  return null
-}
-
-function findVisibleDayButton(scope: ParentNode, iso: string): HTMLButtonElement | undefined {
-  const buttons = querySelfOrAll<HTMLButtonElement>(scope, 'button.calendar-day, button.date-picker-calendar-day, button[data-date]')
-  const exact = buttons.find(btn => readDayIso(btn) === iso && btn.getAttribute('data-outside') !== 'true')
-  if (exact) return exact
-  return buttons.find(btn => readDayIso(btn) === iso)
-}
-
-function currentDisplayedMonthKey(scope: ParentNode): number | null {
-  const buttons = querySelfOrAll<HTMLButtonElement>(scope, 'button.calendar-day, button.date-picker-calendar-day, button[data-date]')
-  const insideMonth = buttons.find(btn => btn.getAttribute('data-outside') !== 'true' && readDayIso(btn) !== null)
-    ?? buttons.find(btn => readDayIso(btn) !== null)
-  if (!insideMonth) return null
-  const iso = readDayIso(insideMonth)!
-  const [y, m] = iso.split('-').map(Number)
-  return y! * 12 + (m! - 1)
+async function typeSegments(segments: HTMLInputElement[], target: IsoDateParts, flush: HelperOptions['flush']) {
+  // The year first, so that February 29 and the 31st are never out of range on the way.
+  for (const [part, digits] of [['year', 4], ['month', 2], ['day', 2]] as const) {
+    const segment = segments.find(candidate => candidate.getAttribute('data-segment') === part)
+    if (!segment) throw new Error(`The date field has no ${part} segment.`)
+    await typeOver(segment, String(target[part]).padStart(digits, '0'), `The ${part} segment`, flush)
+  }
+  for (const part of ['year', 'month', 'day'] as const) {
+    const shown = segments.find(candidate => candidate.getAttribute('data-segment') === part)!.value
+    if (Number(shown) !== target[part]) throw new Error(`The date field did not accept ${target.iso}: the ${part} is ${JSON.stringify(shown)}.`)
+  }
 }
 
 /**
- * Pick a date in a umstack `DatePicker`, `Calendar`, `DateInput`, or native `<input type="date">`.
- * Opens the calendar popup if closed, navigates months if needed, and clicks the target day.
- * Returns the ISO date string (`YYYY-MM-DD`).
+ * Pick a date in a `DatePicker`, `Calendar` or `DateInput`, or in an `<input type="date">`: open the calendar, go to
+ * the month and press the day, or type the parts of the date. Returns the date as `YYYY-MM-DD`.
  */
 export async function pickDate(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   date: DateInputLike,
-  options: PickDateOptions = {},
+  { label, maxMonthSteps = 120, flush }: PickDateOptions = {},
 ): Promise<string> {
   const target = parseIsoDateInput(date)
-  const { label, maxMonthSteps = 120, flush } = options
-  const scope = findDateScope(container, label)
-
-  // Native <input type="date">
-  if (scope instanceof HTMLInputElement && scope.type === 'date') {
-    if (isElementDisabled(scope)) throw new Error(`Cannot pick date ${target.iso} because the input is disabled.`)
-    setInputValue(scope, target.iso)
-    dispatchInputAndChange(scope)
-    await settle(flush)
-    return scope.value
+  const doc = documentOf(container)
+  const locate = () => {
+    const found = all<HTMLElement>(container, `${DATE_ROOTS}, input[type="date"]`)
+    return find({
+      kind: 'Date field',
+      among: found.filter(element => !found.some(other => other !== element && other.contains(element))),
+      matcher: label,
+      texts: dateTexts,
+    })
   }
+  const root = locate()
+  const what = `Date field ${describe(label ?? dateTexts(root)[0] ?? '')}`
 
-  // Open DatePicker popover when closed
-  const selectorButton = querySelfOrAll<HTMLButtonElement>(scope, 'button.date-picker-selector-button, button[aria-label="Open calendar"]')[0]
-  if (selectorButton) {
-    if (isElementDisabled(selectorButton)) {
-      throw new Error(`Cannot pick date ${target.iso} because the date picker is disabled.`)
-    }
-    const wrapper = selectorButton.closest('.date-picker-wrapper') ?? (scope instanceof Element ? scope : null)
-    const isAlreadyOpen = wrapper?.getAttribute('data-open') === 'true' || selectorButton.getAttribute('aria-expanded') === 'true'
-    if (!isAlreadyOpen) {
-      selectorButton.click()
-      await settle(flush)
-    }
-  }
-
-  // Calendar or open DatePicker popover
-  const popoverId = selectorButton?.getAttribute('aria-controls')
-  const doc = rootDocument(container)
-  const resolveCalendarScope = (): ParentNode => {
-    if (popoverId) {
-      const el = doc.getElementById(popoverId)
-      if (el) return el
-    }
-    if (scope instanceof Node && !scope.isConnected) {
-      return findDateScope(container, label)
-    }
-    return scope
-  }
-  let calendarScope: ParentNode = resolveCalendarScope()
-
-  const hasCalendar = querySelfOrAll<HTMLButtonElement>(
-    calendarScope,
-    'button.calendar-day, button.date-picker-calendar-day, button[data-date]',
-  ).length > 0
-
-  if (hasCalendar) {
-    // Use direct month/year pickers if rendered (Calendar showMonthAndYearPickers)
-    const monthSelect = querySelfOrAll<HTMLSelectElement>(calendarScope, 'select[aria-label="Month"]')[0]
-    const yearInput = querySelfOrAll<HTMLInputElement>(calendarScope, 'input[aria-label="Year"]')[0]
-    if (monthSelect && yearInput && !isElementDisabled(monthSelect) && !isElementDisabled(yearInput)) {
-      setInputValue(yearInput, String(target.year))
-      dispatchInputAndChange(yearInput)
-      await settle(flush)
-      setSelectValue(monthSelect, String(target.month))
-      dispatchInputAndChange(monthSelect)
-      await settle(flush)
-      calendarScope = resolveCalendarScope()
-    }
-
-    const targetMonthKey = target.year * 12 + (target.month - 1)
-    let dayButton = findVisibleDayButton(calendarScope, target.iso)
-
-    let steps = 0
-    while (!dayButton && steps < maxMonthSteps) {
-      const currentMonthKey = currentDisplayedMonthKey(calendarScope)
-      if (currentMonthKey === null) break
-      const direction = targetMonthKey < currentMonthKey ? 'Previous month' : 'Next month'
-      const navBtn = querySelfOrAll<HTMLButtonElement>(calendarScope, `button[aria-label="${direction}"]`)[0]
-      if (!navBtn || isElementDisabled(navBtn)) {
-        throw new Error(`Cannot navigate calendar to ${target.iso}: "${direction}" button is unavailable or disabled.`)
-      }
-      navBtn.click()
-      await settle(flush)
-      calendarScope = resolveCalendarScope()
-      steps++
-      dayButton = findVisibleDayButton(calendarScope, target.iso)
-    }
-
-    if (!dayButton) {
-      throw new Error(`Date ${target.iso} was not found in the calendar after ${steps} month navigation steps.`)
-    }
-    if (isElementDisabled(dayButton) || dayButton.getAttribute('data-unavailable') === 'true') {
-      throw new Error(`Date ${target.iso} is disabled or unavailable.`)
-    }
-    dayButton.click()
+  if (isTag(root, 'input')) {
+    await typeOver(root, target.iso, what, flush)
+    leave(root)
     await settle(flush)
     return target.iso
   }
 
-  // Segmented DateInput fallback
-  const segments = querySelfOrAll<HTMLInputElement>(scope, 'input.date-input-segment[data-segment]')
-  if (segments.length > 0) {
-    const byType = new Map<string, HTMLInputElement>()
-    for (const seg of segments) {
-      const type = seg.getAttribute('data-segment')
-      if (type) byType.set(type, seg)
-    }
-    const ordered: Array<[string, string]> = [
-      ['year', String(target.year).padStart(4, '0')],
-      ['month', String(target.month).padStart(2, '0')],
-      ['day', String(target.day).padStart(2, '0')],
-    ]
-    for (const [type, val] of ordered) {
-      const seg = byType.get(type)
-      if (!seg) continue
-      if (isElementDisabled(seg) || seg.readOnly) {
-        throw new Error(`Cannot set ${type} segment on DateInput because it is disabled or read-only.`)
-      }
-      seg.focus()
-      setInputValue(seg, val)
-      dispatchInputAndChange(seg)
-      await flushMicrotasks()
-    }
+  const segments = all<HTMLInputElement>(root, 'input.date-input-segment')
+  if (segments.length) {
+    await typeSegments(segments, target, flush)
     return target.iso
   }
 
-  // Native <input type="date"> inside container
-  const nativeDate = querySelfOrAll<HTMLInputElement>(scope, 'input[type="date"]')[0]
-  if (nativeDate) {
-    if (isElementDisabled(nativeDate)) throw new Error(`Cannot pick date ${target.iso} because the input is disabled.`)
-    setInputValue(nativeDate, target.iso)
-    dispatchInputAndChange(nativeDate)
-    await flushMicrotasks()
-    return nativeDate.value
+  const opener = root.querySelector<HTMLElement>('.date-picker-selector-button')
+  if (opener && opener.getAttribute('aria-expanded') !== 'true') {
+    click(opener, `${what}: the button that opens the calendar`)
+    await settle(flush)
   }
-
-  throw new Error(`No DatePicker, Calendar, DateInput, or <input type="date"> found in container.`)
+  // Some adapters replace the calendar when the month changes.
+  await pickInCalendar(() => {
+    const popup = opener?.getAttribute('aria-controls')
+    return (popup && doc.getElementById(popup)) || (root.isConnected ? root : locate())
+  }, target, maxMonthSteps, flush)
+  return target.iso
 }
 
 /* ── Autocomplete ─────────────────────────────── */
 
 /**
- * Type a query (optional) and pick an option in a umstack `Autocomplete` or `MultiAutocomplete`.
- * Returns the selected option's value or label.
+ * Type in an `Autocomplete` or `MultiAutocomplete` and press an option of its list. Returns the text of the option.
  */
 export async function chooseInAutocomplete(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   option: TextMatcher,
-  options: AutocompleteOptions = {},
+  { label, query = typeof option === 'string' ? option : undefined, flush }: AutocompleteOptions = {},
 ): Promise<string> {
-  const { label, query } = options
-  const comboboxes = querySelfOrAll<HTMLInputElement>(container, 'input[role="combobox"]')
-  const input = findByMatcher(comboboxes, label)
-  if (!input) {
-    throw new Error(label ? `No autocomplete matching ${describeMatcher(label)} found.` : 'No autocomplete combobox found.')
-  }
-  if (isElementDisabled(input) || input.readOnly) {
-    throw new Error(`Cannot choose ${describeMatcher(option)} because the autocomplete is disabled or read-only.`)
-  }
-
-  input.focus()
-  input.dispatchEvent(new FocusEvent('focus', { bubbles: false }))
-  input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-  await flushMicrotasks()
-
-  const searchText = query ?? (typeof option === 'string' ? option : undefined)
-  if (searchText !== undefined) {
-    setInputValue(input, searchText)
-    dispatchInputAndChange(input)
-    await flushMicrotasks()
+  const input = find({ kind: 'Autocomplete', among: all<HTMLInputElement>(container, 'input[role="combobox"]'), matcher: label, texts: fieldTexts })
+  const what = `Autocomplete ${describe(label ?? nameOf(input))}`
+  if (query === undefined) {
+    if (input.readOnly) throw new Error(`${what} is read-only.`)
+    click(input, what)
+    await settle(flush)
+  } else {
+    await typeOver(input, query, what, flush)
   }
 
-  const doc = rootDocument(container)
-  const listboxId = input.getAttribute('aria-controls')
-  const listbox = (listboxId ? doc.getElementById(listboxId) : null) ?? container
-  const optionEls = querySelfOrAll<HTMLElement>(listbox, '[role="option"]')
-
-  const match = optionEls.find(el => matchesText(el.textContent, option))
-    ?? optionEls.find(el => matchesText(el.getAttribute('data-value'), option))
-    ?? optionEls.find(el => matchesTextLoose(el.textContent, option))
-
-  if (!match) {
-    const available = optionEls.map(el => JSON.stringify(normalizeSpace(el.textContent))).join(', ')
-    throw new Error(`Autocomplete option ${describeMatcher(option)} not found. Available options: ${available || '(none)'}`)
-  }
-  if (isElementDisabled(match)) {
-    throw new Error(`Autocomplete option ${describeMatcher(option)} is disabled.`)
-  }
-
-  match.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
-  match.click()
-  await flushMicrotasks()
-  return match.getAttribute('data-value') ?? normalizeSpace(match.textContent)
+  const listbox = documentOf(container).getElementById(input.getAttribute('aria-controls') ?? '')
+  if (!listbox || isHidden(listbox)) throw new Error(`${what} shows no suggestions${query ? ` for ${JSON.stringify(query)}` : ''}.`)
+  const match = find({ kind: 'Suggestion', among: all<HTMLElement>(listbox, '[role="option"]'), matcher: option })
+  const text = nameOf(match)
+  click(match, `Suggestion ${describe(option)}`)
+  await settle(flush)
+  return text
 }
 
 /* ── Tabs ─────────────────────────────────────── */
 
-/** Activate a tab by its label or `data-key` and return its associated `[role="tabpanel"]` element. */
+/** Press a tab and return its panel, or `null` when the tab has none. */
 export async function selectTab(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   tab: TextMatcher,
+  { flush }: HelperOptions = {},
 ): Promise<HTMLElement | null> {
-  const tabs = querySelfOrAll<HTMLElement>(container, '[role="tab"]')
-  const match = tabs.find(el => matchesText(el.textContent, tab))
-    ?? tabs.find(el => matchesText(el.getAttribute('data-key'), tab))
-    ?? tabs.find(el => matchesTextLoose(el.textContent, tab))
-
-  if (!match) {
-    const available = tabs.map(el => JSON.stringify(normalizeSpace(el.textContent))).join(', ')
-    throw new Error(`Tab ${describeMatcher(tab)} not found. Available tabs: ${available || '(none)'}`)
-  }
-  if (isElementDisabled(match)) {
-    throw new Error(`Tab ${describeMatcher(tab)} is disabled.`)
-  }
-
-  match.focus()
-  match.click()
-  await flushMicrotasks()
-
-  const panelId = match.getAttribute('aria-controls')
-  const doc = rootDocument(container)
-  return panelId ? doc.getElementById(panelId) : null
+  const match = find({ kind: 'Tab', among: all<HTMLElement>(container, '[role="tab"]'), matcher: tab })
+  click(match, `Tab ${describe(tab)}`)
+  await settle(flush)
+  if (match.isConnected && match.getAttribute('aria-selected') !== 'true') throw new Error(`Tab ${describe(tab)} was pressed but is not selected.`)
+  return documentOf(container).getElementById(match.getAttribute('aria-controls') ?? '')
 }
 
 /* ── Checkboxes, Switches, and Radios ─────────── */
 
-/** Toggle or set a `Checkbox` (`<input type="checkbox">` not styled as a switch). Returns the new checked state. */
-export async function toggleCheckbox(
-  container: ParentNode | HTMLElement,
-  label?: TextMatcher,
-  options: ToggleOptions = {},
+async function toggle(
+  kind: string,
+  among: HTMLElement[],
+  label: TextMatcher | undefined,
+  { checked, flush }: ToggleOptions,
 ): Promise<boolean> {
-  const checkboxes = querySelfOrAll<HTMLInputElement>(container, 'input[type="checkbox"]:not([role="switch"])')
-  const input = findByMatcher(checkboxes, label)
-  if (!input) {
-    throw new Error(label ? `No checkbox matching ${describeMatcher(label)} found.` : 'No checkbox found in container.')
+  const control = find({ kind, among, matcher: label, texts: fieldTexts })
+  const what = `${kind} ${describe(label ?? nameOf(control))}`
+  const state = () => isTag(control, 'input') ? control.checked : control.getAttribute('aria-checked') === 'true'
+  const reason = blockedBecause(control)
+  if (reason) throw new Error(`${what} ${reason}.`)
+  if (checked === undefined || state() !== checked) {
+    click(control, what)
+    await settle(flush)
   }
-  if (isElementDisabled(input)) {
-    throw new Error(`Checkbox ${describeMatcher(label ?? accessibleName(input))} is disabled.`)
-  }
-  if (options.checked === undefined || input.checked !== options.checked) {
-    input.click()
-    await flushMicrotasks()
-  }
-  return input.checked
+  if (checked !== undefined && state() !== checked) throw new Error(`${what} was pressed but is still ${checked ? 'off' : 'on'}.`)
+  return state()
 }
 
-/** Toggle or set a `Switch` (`input[role="switch"]` or `[role="switch"]`). Returns the new checked state. */
-export async function toggleSwitch(
-  container: ParentNode | HTMLElement,
-  label?: TextMatcher,
-  options: ToggleOptions = {},
-): Promise<boolean> {
-  const switches = querySelfOrAll<HTMLElement>(container, 'input[type="checkbox"][role="switch"], [role="switch"]')
-  const control = findByMatcher(switches, label)
-  if (!control) {
-    throw new Error(label ? `No switch matching ${describeMatcher(label)} found.` : 'No switch found in container.')
-  }
-  if (isElementDisabled(control)) {
-    throw new Error(`Switch ${describeMatcher(label ?? accessibleName(control))} is disabled.`)
-  }
-  const current = control instanceof HTMLInputElement
-    ? control.checked
-    : control.getAttribute('aria-checked') === 'true'
-  if (options.checked === undefined || current !== options.checked) {
-    control.click()
-    await flushMicrotasks()
-  }
-  return control instanceof HTMLInputElement
-    ? control.checked
-    : control.getAttribute('aria-checked') === 'true'
+/** Press a `Checkbox`, or make sure that it is on or off. Returns whether it is on. */
+export async function toggleCheckbox(container: ParentNode, label?: TextMatcher, options: ToggleOptions = {}): Promise<boolean> {
+  return toggle('Checkbox', all(container, 'input[type="checkbox"]:not([role="switch"]), [role="checkbox"]'), label, options)
 }
 
-/** Choose a radio option by label or value. Returns the chosen radio's value. */
+/** Press a `Switch`, or make sure that it is on or off. Returns whether it is on. */
+export async function toggleSwitch(container: ParentNode, label?: TextMatcher, options: ToggleOptions = {}): Promise<boolean> {
+  return toggle('Switch', all(container, '[role="switch"]'), label, options)
+}
+
+/** Press a radio button, by its label or value. `label` is the name of its group. Returns its value. */
 export async function chooseRadio(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   option: TextMatcher,
+  { label, flush }: LabelOptions = {},
 ): Promise<string> {
-  const radios = querySelfOrAll<HTMLInputElement>(container, 'input[type="radio"]')
-  const match = radios.find(el => matchesText(accessibleName(el), option))
-    ?? radios.find(el => matchesText(el.value, option))
-    ?? radios.find(el => matchesTextLoose(accessibleName(el), option))
-
-  if (!match) {
-    const available = radios.map(el => `${JSON.stringify(accessibleName(el))} (value=${JSON.stringify(el.value)})`).join(', ')
-    throw new Error(`Radio option ${describeMatcher(option)} not found. Available radios: ${available || '(none)'}`)
-  }
-  if (isElementDisabled(match)) {
-    throw new Error(`Radio option ${describeMatcher(option)} is disabled.`)
-  }
-  match.click()
-  await flushMicrotasks()
-  return match.value
+  const scope = label === undefined
+    ? container
+    : find({ kind: 'Radio group', among: all<HTMLElement>(container, '[role="radiogroup"], fieldset'), matcher: label })
+  const radio = find({
+    kind: 'Radio button',
+    among: all<HTMLInputElement>(scope, 'input[type="radio"]'),
+    matcher: option,
+    texts: candidate => [nameOf(candidate), candidate.value],
+  })
+  click(radio, `Radio button ${describe(option)}`)
+  await settle(flush)
+  if (!radio.checked) throw new Error(`Radio button ${describe(option)} was pressed but is not selected.`)
+  return radio.value
 }
 
 /* ── Dropdown / Menu ──────────────────────────── */
 
-/** Open a `Dropdown` or `Menu` (if a trigger is present and closed) and activate a matching menu item. */
+const MENU_ITEM = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
+
+/** Open a `Dropdown`, when it is closed, and press an item. Without a button in the container, use the `Menu` in it. */
 export async function chooseMenuItem(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   item: TextMatcher,
-  options: MenuOptions = {},
+  { trigger: triggerText, flush }: MenuOptions = {},
 ): Promise<HTMLElement> {
-  const triggers = querySelfOrAll<HTMLElement>(container, '[aria-haspopup="menu"], .dropdown-trigger')
-  const trigger = findByMatcher(triggers, options.trigger)
-
-  if (trigger && trigger.getAttribute('aria-expanded') !== 'true') {
-    if (isElementDisabled(trigger)) {
-      throw new Error(`Cannot open menu for ${describeMatcher(item)} because the trigger is disabled.`)
+  const triggers = all<HTMLElement>(container, '[aria-haspopup="menu"], [aria-haspopup="true"]')
+  let scope: ParentNode = container
+  if (triggers.length || triggerText !== undefined) {
+    const trigger = find({ kind: 'Menu button', among: triggers, matcher: triggerText })
+    const menu = () => documentOf(container).getElementById(trigger.getAttribute('aria-controls') ?? trigger.getAttribute('popovertarget') ?? '')
+    let open = menu()
+    if (!open || isHidden(open)) {
+      click(trigger, `Menu button ${describe(triggerText ?? nameOf(trigger))}`)
+      await settle(flush)
+      open = menu()
     }
-    trigger.click()
-    await flushMicrotasks()
+    if (!open || isHidden(open)) throw new Error(`The menu did not open for ${describe(item)}.`)
+    scope = open
   }
-
-  const doc = rootDocument(container)
-  const menuId = trigger?.getAttribute('aria-controls') ?? trigger?.getAttribute('popovertarget')
-  const menuScope: ParentNode = (menuId ? doc.getElementById(menuId) : null) ?? container
-  const items = querySelfOrAll<HTMLElement>(menuScope, '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], .dropdown-item')
-
-  const match = items.find(el => matchesText(el.textContent, item))
-    ?? items.find(el => matchesText(el.getAttribute('data-key'), item))
-    ?? items.find(el => matchesTextLoose(el.textContent, item))
-
-  if (!match) {
-    const available = items.map(el => JSON.stringify(normalizeSpace(el.textContent))).join(', ')
-    throw new Error(`Menu item ${describeMatcher(item)} not found. Available items: ${available || '(none)'}`)
-  }
-  if (isElementDisabled(match)) {
-    throw new Error(`Menu item ${describeMatcher(item)} is disabled.`)
-  }
-  match.click()
-  await flushMicrotasks()
+  const match = find({ kind: 'Menu item', among: all<HTMLElement>(scope, MENU_ITEM), matcher: item })
+  click(match, `Menu item ${describe(item)}`)
+  forgetPopover(match)
+  await settle(flush)
   return match
 }
 
 /* ── Dialog / Modal / Drawer / AlertDialog ────── */
 
-/** Return the currently open `<dialog[open]>`, `[role="dialog"]`, or `[role="alertdialog"]` element, if any. */
+function openDialogs(container: ParentNode): HTMLElement[] {
+  return all<HTMLElement>(container, 'dialog[open], [role="dialog"]:not(dialog), [role="alertdialog"]:not(dialog)')
+    .filter(dialog => !isHidden(dialog))
+}
+
+/** The open dialog, the last one when several are open, or `null`. */
 export function getOpenDialog(container: ParentNode = document): HTMLElement | null {
-  const nativeDialogs = querySelfOrAll<HTMLDialogElement>(container, 'dialog[open]')
-  if (nativeDialogs.length > 0) return nativeDialogs[nativeDialogs.length - 1]!
-  const ariaDialogs = querySelfOrAll<HTMLElement>(container, '[role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])')
-    .filter(el => el.getAttribute('data-open') === 'true' || el.matches(':popover-open') || !el.hasAttribute('popover'))
-  return ariaDialogs[ariaDialogs.length - 1] ?? null
+  return openDialogs(container).at(-1) ?? null
 }
 
-/** Click a dialog trigger button and return the newly opened dialog element. */
+/** Press a button and return the dialog that it opens. */
 export async function openDialog(
-  container: ParentNode | HTMLElement,
-  triggerLabel?: TextMatcher,
+  container: ParentNode,
+  trigger?: TextMatcher,
+  { flush }: HelperOptions = {},
 ): Promise<HTMLElement> {
-  const buttons = querySelfOrAll<HTMLElement>(container, 'button, [role="button"]')
-  const trigger = findByMatcher(buttons, triggerLabel)
-  if (!trigger) {
-    throw new Error(triggerLabel ? `No button matching ${describeMatcher(triggerLabel)} found.` : 'No dialog trigger button found.')
-  }
-  trigger.click()
-  await flushMicrotasks()
-  const dialog = getOpenDialog(rootDocument(container))
-  if (!dialog) {
-    throw new Error('Dialog did not open after clicking trigger.')
-  }
-  return dialog
+  const button = find({
+    kind: 'Button',
+    among: all<HTMLElement>(container, trigger === undefined ? '[aria-haspopup="dialog"]' : 'button, a[href], [role="button"]'),
+    matcher: trigger,
+  })
+  const doc = documentOf(container)
+  const before = new Set(openDialogs(doc))
+  click(button, `Button ${describe(trigger ?? nameOf(button))}`)
+  await settle(flush)
+  const opened = openDialogs(doc).filter(dialog => !before.has(dialog)).at(-1)
+  if (!opened) throw new Error(`Button ${describe(trigger ?? nameOf(button))} was pressed but no dialog opened.`)
+  return opened
 }
 
-/** Close the currently open dialog via its close button or Escape key. */
+/** Close the open dialog with its close button or the Escape key. Fails when it stays open. */
 export async function closeDialog(
-  container: ParentNode | HTMLElement = document,
-  options: DialogOptions = {},
+  container: ParentNode = document,
+  { method = 'auto', button, flush }: DialogOptions = {},
 ): Promise<void> {
-  const { method = 'auto' } = options
-  const dialog = getOpenDialog(container) ?? (container instanceof HTMLElement && (container.tagName === 'DIALOG' || container.getAttribute('role') === 'dialog' || container.getAttribute('role') === 'alertdialog') ? container : null)
-  if (!dialog) {
-    throw new Error('No open dialog found to close.')
+  const dialog = getOpenDialog(container)
+  if (!dialog) throw new Error('No open dialog found.')
+  const named = button === undefined
+    ? [...dialog.querySelectorAll<HTMLElement>('.modal-close-btn, .drawer-close, [data-dialog-close]')].find(node => !isHidden(node))
+    : find({ kind: 'Button', among: all<HTMLElement>(dialog, 'button, [role="button"]'), matcher: button })
+  if (method === 'button' && !named) throw new Error('The dialog has no close button. Say which one closes it with `button`.')
+  if (named && method !== 'escape') click(named, 'The close button')
+  else pressEscape(dialog)
+  await settle(flush)
+  if (openDialogs(documentOf(container)).includes(dialog)) {
+    throw new Error(`The dialog stayed open after ${named && method !== 'escape' ? 'its close button was pressed' : 'the Escape key'}.`)
   }
-  const closeBtn = dialog.querySelector<HTMLButtonElement>('[data-dialog-close], button.modal-close-btn, button.drawer-close-btn, button[aria-label="Close"]')
-  if (method === 'button' || (method === 'auto' && closeBtn && !closeBtn.hidden && !closeBtn.disabled)) {
-    if (!closeBtn || closeBtn.hidden) throw new Error('Dialog has no visible close button.')
-    closeBtn.click()
-    await flushMicrotasks()
-    return
-  }
-  dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-  dialog.dispatchEvent(new Event('cancel', { bubbles: false, cancelable: true }))
-  await flushMicrotasks()
 }
 
-/* ── Text Fields, MoneyField, OTP, Accordion ──── */
+/* ── Text fields, MoneyField, OTP, Accordion ──── */
 
-/** Fill a text `<input>` or `<textarea>` matched by label, name, or placeholder. */
+const NOT_TEXT = ['hidden', 'checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image'].map(type => `:not([type="${type}"])`).join('')
+
+/** Type a text over what an `<input>` or `<textarea>` holds. An empty text clears the field. */
 export async function fillField(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   value: string,
-  options: FieldOptions = {},
-): Promise<HTMLInputElement | HTMLTextAreaElement> {
-  const { label, blur = false } = options
-  const fields = querySelfOrAll<HTMLInputElement | HTMLTextAreaElement>(
-    container,
-    'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(.date-input-proxy), textarea',
-  ).filter(el => !isHiddenElement(el))
-  const field = findByMatcher(fields, label)
-  if (!field) {
-    throw new Error(label ? `No field matching ${describeMatcher(label)} found.` : 'No input or textarea found in container.')
+  { label, blur = false, flush }: FieldOptions = {},
+): Promise<TextControl> {
+  const field = find({ kind: 'Field', among: all<TextControl>(container, `input${NOT_TEXT}, textarea`), matcher: label, texts: fieldTexts })
+  await typeOver(field, value, `Field ${describe(label ?? nameOf(field))}`, flush)
+  if (blur) {
+    leave(field)
+    await settle(flush)
   }
-  if (isElementDisabled(field) || field.readOnly) {
-    throw new Error(`Field ${describeMatcher(label ?? accessibleName(field))} is disabled or read-only.`)
-  }
-  field.focus()
-  setInputValue(field, value)
-  dispatchInputAndChange(field)
-  if (blur) dispatchBlur(field)
-  await flushMicrotasks()
   return field
 }
 
-/** Fill a `MoneyField` amount (and optionally switch its currency). Returns the canonical input value. */
+/** Type an amount in a `MoneyField` and, if asked, choose its currency first. Returns the text that the field shows. */
 export async function fillMoneyField(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   amount: string,
-  options: MoneyFieldOptions = {},
+  { label, currency, blur = true, flush }: MoneyFieldOptions = {},
 ): Promise<string> {
-  const { label, currency, blur = true } = options
-  if (currency) {
-    const currencySelect = querySelfOrAll<HTMLSelectElement>(container, 'select.money-field-currency, select[aria-label*="Currency" i]')[0]
-    if (currencySelect) {
-      setSelectValue(currencySelect, currency)
-      dispatchInputAndChange(currencySelect)
-      await flushMicrotasks()
-    }
+  const input = find({ kind: 'Money field', among: all<HTMLInputElement>(container, '.money-field input.money-field-input'), matcher: label, texts: fieldTexts })
+  const what = `Money field ${describe(label ?? nameOf(input))}`
+  if (currency !== undefined) {
+    const select = input.closest('.money-field')!.querySelector('select')
+    if (!select) throw new Error(`${what} has no choice of currency.`)
+    await chooseNativeOption(select, currency, `The currency of ${what}`, true, flush)
   }
-  const amountInputs = querySelfOrAll<HTMLInputElement>(container, 'input.money-field-input, input[inputmode="decimal"]')
-  const input = findByMatcher(amountInputs, label)
-  if (!input) {
-    throw new Error(label ? `No MoneyField matching ${describeMatcher(label)} found.` : 'No MoneyField input found.')
+  await typeOver(input, amount, what, flush)
+  if (blur) {
+    leave(input)
+    await settle(flush)
   }
-  if (isElementDisabled(input) || input.readOnly) {
-    throw new Error('MoneyField is disabled or read-only.')
-  }
-  input.focus()
-  setInputValue(input, amount)
-  dispatchInputAndChange(input)
-  if (blur) dispatchBlur(input)
-  await flushMicrotasks()
   return input.value
 }
 
-/** Enter a code across `InputOtp` slot inputs. Returns the combined code string. */
+/** Type a code in an `InputOTP`: press the first box and let the field move the focus on. Returns the code it shows. */
 export async function fillOtp(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   code: string,
+  { label, flush }: LabelOptions = {},
 ): Promise<string> {
-  const slots = querySelfOrAll<HTMLInputElement>(container, 'input.input-otp-slot, .input-otp input[maxlength="1"]')
-  if (slots.length === 0) {
-    throw new Error('No InputOtp slot inputs found in container.')
+  const group = find({ kind: 'Code field', among: all<HTMLElement>(container, '.input-otp'), matcher: label })
+  const what = `Code field ${describe(label ?? nameOf(group))}`
+  const boxes = () => [...group.querySelectorAll<HTMLInputElement>('input:not([type="hidden"])')]
+  const characters = Array.from(code)
+  if (characters.length > boxes().length) throw new Error(`${what} takes ${boxes().length} characters, but the code has ${characters.length}.`)
+  let box = boxes()[0]
+  for (const [index, character] of characters.entries()) {
+    if (!box) throw new Error(`${what} did not move the focus to box ${index + 1}.`)
+    await typeOver(box, character, what, flush)
+    const active = group.ownerDocument.activeElement
+    if (boxes()[index]?.value !== character) throw new Error(`${what} did not accept ${JSON.stringify(character)} in box ${index + 1}.`)
+    box = boxes().find((candidate, position) => candidate === active && position === index + 1)
   }
-  const chars = Array.from(code)
-  for (let i = 0; i < Math.min(chars.length, slots.length); i++) {
-    const slot = slots[i]!
-    if (isElementDisabled(slot)) throw new Error(`OTP slot ${i} is disabled.`)
-    slot.focus()
-    setInputValue(slot, chars[i]!)
-    dispatchInputAndChange(slot)
-    await flushMicrotasks()
-  }
-  return slots.map(slot => slot.value).join('')
+  return boxes().map(candidate => candidate.value).join('')
 }
 
-/** Toggle an `Accordion` item by its heading/summary text. Returns whether the item is now expanded. */
+/** Press the heading of an `Accordion` item. Returns whether the item is open now. */
 export async function toggleAccordionItem(
-  container: ParentNode | HTMLElement,
+  container: ParentNode,
   heading: TextMatcher,
+  { flush }: HelperOptions = {},
 ): Promise<boolean> {
-  const triggers = querySelfOrAll<HTMLElement>(container, 'summary, .accordion-trigger, button[aria-expanded]')
-  const match = triggers.find(el => matchesText(el.textContent, heading))
-    ?? triggers.find(el => matchesTextLoose(el.textContent, heading))
-
-  if (!match) {
-    const available = triggers.map(el => JSON.stringify(normalizeSpace(el.textContent))).join(', ')
-    throw new Error(`Accordion item ${describeMatcher(heading)} not found. Available items: ${available || '(none)'}`)
-  }
-  if (isElementDisabled(match)) {
-    throw new Error(`Accordion item ${describeMatcher(heading)} is disabled.`)
-  }
-  match.click()
-  await flushMicrotasks()
-  const details = match.closest('details')
-  if (details) return details.open
-  return match.getAttribute('aria-expanded') === 'true'
+  const trigger = find({ kind: 'Accordion item', among: all<HTMLElement>(container, 'summary, .accordion-trigger'), matcher: heading })
+  click(trigger, `Accordion item ${describe(heading)}`)
+  await settle(flush)
+  const details = trigger.closest('details')
+  return details ? details.open : trigger.getAttribute('aria-expanded') === 'true'
 }
 
 /* ── Forms and Toasts ─────────────────────────── */
 
-/** Submit a `<form>` via `requestSubmit()` (falling back to a cancelable `submit` event in jsdom). */
-export async function submitForm(formOrContainer: ParentNode | HTMLFormElement): Promise<void> {
-  const form = formOrContainer instanceof HTMLFormElement
-    ? formOrContainer
-    : formOrContainer.querySelector<HTMLFormElement>('form')
-  if (!form) throw new Error('No <form> element found to submit.')
-  if (typeof form.requestSubmit === 'function') {
-    form.requestSubmit()
-  } else {
-    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
-  }
-  await flushMicrotasks()
+function formOf(container: ParentNode): HTMLFormElement {
+  return find({ kind: 'Form', among: all<HTMLFormElement>(container, 'form'), matcher: undefined })
 }
 
-/** Reset a `<form>` and wait for microtasks so component reset handlers settle. */
-export async function resetForm(formOrContainer: ParentNode | HTMLFormElement): Promise<void> {
-  const form = formOrContainer instanceof HTMLFormElement
-    ? formOrContainer
-    : formOrContainer.querySelector<HTMLFormElement>('form')
-  if (!form) throw new Error('No <form> element found to reset.')
-  form.reset()
-  await flushMicrotasks()
+/** Press the submit button of the form. The browser checks the fields first, so `submit` can be stopped by an empty required field. */
+export async function submitForm(container: ParentNode, { button, flush }: SubmitOptions = {}): Promise<void> {
+  const form = formOf(container)
+  const buttons = [...form.elements].filter((element): element is HTMLElement =>
+    element.matches('button:not([type]), [type="submit"], [type="image"]') && !isHidden(element))
+  const submitter = button === undefined
+    ? buttons[0]
+    : find({ kind: 'Submit button', among: buttons, matcher: button, texts: element => [nameOf(element), normalizeText((element as HTMLInputElement).value)] })
+  if (submitter) click(submitter, `Submit button ${describe(button ?? nameOf(submitter))}`)
+  else form.requestSubmit()
+  await settle(flush)
 }
 
-/** Read the visible validation error message for a field or container. */
-export function getFieldError(container: ParentNode | HTMLElement, label?: TextMatcher): string {
-  const doc = rootDocument(container)
-  if (label) {
-    const controls = querySelfOrAll<HTMLElement>(container, 'input, select, textarea, [role="combobox"], [role="group"]')
-    const control = findByMatcher(controls, label)
-    if (control) {
-      const errorMessageId = control.getAttribute('aria-errormessage')
-      if (errorMessageId) {
-        const text = normalizeSpace(doc.getElementById(errorMessageId)?.textContent)
-        if (text) return text
-      }
-      const describedBy = control.getAttribute('aria-describedby')
-      if (describedBy) {
-        for (const id of describedBy.trim().split(/\s+/)) {
-          const el = doc.getElementById(id)
-          if (el && !isHiddenElement(el) && (el.className.includes('error') || el.hasAttribute('data-invalid') || control.getAttribute('aria-invalid') === 'true')) {
-            const text = normalizeSpace(el.textContent)
-            if (text) return text
-          }
-        }
-      }
-    }
-  }
-  const errorEl = querySelfOrAll<HTMLElement>(
-    container,
-    '[class$="-error"]:not([hidden]), [data-invalid] [role="alert"], [role="alert"]:not([hidden])',
-  ).find(el => !isHiddenElement(el) && normalizeSpace(el.textContent).length > 0)
-  return normalizeSpace(errorEl?.textContent)
+/** Press the reset button of the form, or reset the form when it has none. */
+export async function resetForm(container: ParentNode, { flush }: HelperOptions = {}): Promise<void> {
+  const form = formOf(container)
+  const button = [...form.elements].find(element => element.matches('[type="reset"]') && !isHidden(element))
+  if (button) click(button, 'The reset button')
+  else form.reset()
+  await settle(flush)
 }
 
-/** Return visible toast elements currently mounted in `container` (default `document`). */
+const ERROR_TEXT = '[class$="-error"], [data-invalid]:not(input, select, textarea), [role="alert"]'
+
+/** The error that a person reads next to a field, or in the container when `label` is left out. `''` when there is none. */
+export function getFieldError(container: ParentNode, label?: TextMatcher): string {
+  const read = (nodes: Element[]) => nodes.filter(node => !isHidden(node)).map(readText).find(Boolean) ?? ''
+  if (label === undefined) return read(all(container, ERROR_TEXT))
+  const control = find({
+    kind: 'Field',
+    among: all<HTMLElement>(container, `input:not([type="hidden"]), select, textarea, [role="group"], [role="radiogroup"]`),
+    matcher: label,
+    texts: fieldTexts,
+  })
+  const ids = (name: string) => (control.getAttribute(name) ?? '').split(/\s+/).filter(Boolean)
+    .map(id => documentOf(container).getElementById(id)).filter(node => node !== null)
+  const described = ids('aria-describedby')
+  const marked = described.flatMap(node => all<Element>(node, ERROR_TEXT))
+  return read(ids('aria-errormessage')) || read(marked) || (control.getAttribute('aria-invalid') === 'true' ? read(described) : '')
+}
+
+/** The toasts on screen. */
 export function getToasts(container: ParentNode = document): HTMLElement[] {
-  return querySelfOrAll<HTMLElement>(container, '.toast, [data-toast], [role="status"].toast')
-    .filter(el => !isHiddenElement(el))
+  return all<HTMLElement>(container, '.toast').filter(toast => !isHidden(toast))
 }
 
-/** Dismiss a toast matching `matcher` (or the first visible toast). Returns `true` if a toast was dismissed. */
-export async function dismissToast(
-  container: ParentNode = document,
-  matcher?: TextMatcher,
-): Promise<boolean> {
-  const toasts = getToasts(container)
-  const target = matcher ? toasts.find(el => matchesTextLoose(el.textContent, matcher)) : toasts[0]
-  if (!target) return false
-  const closeBtn = target.querySelector<HTMLButtonElement>('button.toast-close, button[aria-label*="Close" i], button[aria-label*="Dismiss" i]')
-  if (!closeBtn) return false
-  closeBtn.click()
-  await flushMicrotasks()
-  return true
+/** Press the close button of a toast. */
+export async function dismissToast(container: ParentNode = document, text?: TextMatcher, { flush }: HelperOptions = {}): Promise<void> {
+  const toast = find({ kind: 'Toast', among: all<HTMLElement>(container, '.toast'), matcher: text, texts: element => [normalizeText(element.textContent)] })
+  const button = toast.querySelector('.toast-close')
+  if (!button) throw new Error(`Toast ${describe(text ?? readText(toast))} has no close button.`)
+  click(button, `The close button of the toast ${describe(text ?? readText(toast))}`)
+  await settle(flush)
 }

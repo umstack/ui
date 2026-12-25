@@ -37,12 +37,12 @@
 
 <div>
   <Select
-    label="City"
+    label="Місто"
     {options}
     onSelectionChange={(value) => { bag.selectedCity = value }}
   />
   <Calendar
-    label="Event date"
+    label="Дата події"
     defaultFocusedValue="2026-03-01"
     onValueChange={(value) => { bag.pickedDate = value }}
   />
@@ -50,14 +50,14 @@
   <div onclick={onTabsClick}>
     <Tabs>
       <TabList>
-        <Tab tabId="overview" selected={activeTab === 'overview'}>Overview</Tab>
-        <Tab tabId="details" selected={activeTab === 'details'}>Details</Tab>
+        <Tab tabId="overview" selected={activeTab === 'overview'}>Огляд</Tab>
+        <Tab tabId="details" selected={activeTab === 'details'}>Деталі</Tab>
       </TabList>
-      <TabPanel tabId="overview" hidden={activeTab !== 'overview'}>Overview panel</TabPanel>
-      <TabPanel tabId="details" hidden={activeTab !== 'details'}>Details panel</TabPanel>
+      <TabPanel tabId="overview" hidden={activeTab !== 'overview'}>Панель огляду</TabPanel>
+      <TabPanel tabId="details" hidden={activeTab !== 'details'}>Панель деталей</TabPanel>
     </Tabs>
   </div>
-  <Checkbox onValueChange={(checked) => { bag.agreed = checked }}>Accept terms</Checkbox>
-  <Switch onValueChange={(checked) => { bag.notifications = checked }}>Email alerts</Switch>
-  <Input label="Event title" bind:value={title} />
+  <Checkbox onValueChange={(checked) => { bag.agreed = checked }}>Погоджуюся з умовами</Checkbox>
+  <Switch onValueChange={(checked) => { bag.notifications = checked }}>Сповіщення поштою</Switch>
+  <Input label="Назва події" bind:value={title} />
 </div>

@@ -23,12 +23,12 @@ testingHelpersContract('vue', async () => {
   const app = createApp({
     render: () => h('div', [
       h(Select, {
-        label: 'City',
+        label: 'Місто',
         options: TESTING_CITY_OPTIONS,
         onSelectionChange: (value: string) => { selectedCity.value = value },
       }),
       h(Calendar, {
-        label: 'Event date',
+        label: 'Дата події',
         defaultFocusedValue: '2026-03-01',
         onValueChange: (value: string) => { pickedDate.value = value },
       }),
@@ -36,24 +36,24 @@ testingHelpersContract('vue', async () => {
         default: () => [
           h(TabList, null, {
             default: () => [
-              h(Tab, { tabId: 'overview', selected: activeTab.value === 'overview', onClick: () => { activeTab.value = 'overview' } }, () => 'Overview'),
-              h(Tab, { tabId: 'details', selected: activeTab.value === 'details', onClick: () => { activeTab.value = 'details' } }, () => 'Details'),
+              h(Tab, { tabId: 'overview', selected: activeTab.value === 'overview', onClick: () => { activeTab.value = 'overview' } }, () => 'Огляд'),
+              h(Tab, { tabId: 'details', selected: activeTab.value === 'details', onClick: () => { activeTab.value = 'details' } }, () => 'Деталі'),
             ],
           }),
-          h(TabPanel, { tabId: 'overview', hidden: activeTab.value !== 'overview' }, () => 'Overview panel'),
-          h(TabPanel, { tabId: 'details', hidden: activeTab.value !== 'details' }, () => 'Details panel'),
+          h(TabPanel, { tabId: 'overview', hidden: activeTab.value !== 'overview' }, () => 'Панель огляду'),
+          h(TabPanel, { tabId: 'details', hidden: activeTab.value !== 'details' }, () => 'Панель деталей'),
         ],
       }),
       h(Checkbox, {
         modelValue: agreed.value,
         'onUpdate:modelValue': (value: boolean) => { agreed.value = value },
-      }, () => 'Accept terms'),
+      }, () => 'Погоджуюся з умовами'),
       h(Switch, {
         modelValue: notifications.value,
         'onUpdate:modelValue': (value: boolean) => { notifications.value = value },
-      }, () => 'Email alerts'),
+      }, () => 'Сповіщення поштою'),
       h(Input, {
-        label: 'Event title',
+        label: 'Назва події',
         modelValue: title.value,
         'onUpdate:modelValue': (value: string | undefined) => { title.value = value ?? '' },
       }),
