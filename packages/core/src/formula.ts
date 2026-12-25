@@ -48,7 +48,8 @@ const GREEK: Record<string, [string, string]> = {
   chi: ['χ', 'chi'], psi: ['ψ', 'psi'], omega: ['ω', 'omega'],
   Gamma: ['Γ', 'Gamma'], Delta: ['Δ', 'Delta'], Theta: ['Θ', 'Theta'], Lambda: ['Λ', 'Lambda'],
   Xi: ['Ξ', 'Xi'], Pi: ['Π', 'Pi'], Sigma: ['Σ', 'Sigma'], Phi: ['Φ', 'Phi'],
-  Psi: ['Ψ', 'Psi'], Omega: ['Ω', 'Omega'],
+  Psi: ['Ψ', 'Psi'], Omega: ['Ω', 'Omega'], Upsilon: ['Υ', 'Upsilon'],
+  ell: ['ℓ', 'l'], hbar: ['ℏ', 'h bar'],
 }
 
 const OPERATORS: Record<string, [string, string]> = {
@@ -62,13 +63,17 @@ const OPERATORS: Record<string, [string, string]> = {
   in: ['∈', 'in'], notin: ['∉', 'not in'], subset: ['⊂', 'subset of'], subseteq: ['⊆', 'subset or equal to'],
   supset: ['⊃', 'superset of'], supseteq: ['⊇', 'superset or equal to'],
   cup: ['∪', 'union'], cap: ['∩', 'intersection'], setminus: ['∖', 'set minus'],
+  circ: ['∘', 'circle'], bullet: ['∙', 'bullet'], oplus: ['⊕', 'circled plus'], otimes: ['⊗', 'circled times'],
+  ll: ['≪', 'much less than'], gg: ['≫', 'much greater than'], mid: ['∣', 'divides'],
+  perp: ['⊥', 'perpendicular to'], parallel: ['∥', 'parallel to'], angle: ['∠', 'angle'], triangle: ['△', 'triangle'],
   emptyset: ['∅', 'empty set'], varnothing: ['∅', 'empty set'],
   infty: ['∞', 'infinity'], partial: ['∂', 'partial'], nabla: ['∇', 'nabla'],
   forall: ['∀', 'for all'], exists: ['∃', 'there exists'], neg: ['¬', 'not'],
   land: ['∧', 'and'], lor: ['∨', 'or'],
   to: ['→', 'to'], rightarrow: ['→', 'right arrow'], leftarrow: ['←', 'left arrow'],
   leftrightarrow: ['↔', 'left right arrow'], Rightarrow: ['⇒', 'implies'],
-  Leftarrow: ['⇐', 'implied by'], Leftrightarrow: ['⇔', 'if and only if'], mapsto: ['↦', 'maps to'],
+  Leftarrow: ['⇐', 'implied by'], Leftrightarrow: ['⇔', 'if and only if'], implies: ['⟹', 'implies'], iff: ['⟺', 'if and only if'], mapsto: ['↦', 'maps to'],
+  vdots: ['⋮', 'vertical ellipsis'], ddots: ['⋱', 'diagonal ellipsis'],
   ldots: ['…', 'ellipsis'], cdots: ['⋯', 'centered ellipsis'], dots: ['…', 'ellipsis'],
   degree: ['°', 'degrees'], prime: ['′', 'prime'],
   langle: ['⟨', 'left angle'], rangle: ['⟩', 'right angle'],

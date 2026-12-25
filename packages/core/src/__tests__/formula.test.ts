@@ -66,7 +66,7 @@ describe('parseFormula', () => {
     for (const formula of ['x^2^3', 'x_1_2', 'x__', 'x^^2', '\\sqrt^2', 'a & b', '\\left( x \\rightarrow', '\\begin{pmatrix} 1 \\end{bmatrix}']) {
       expect(parseFormula(formula).ok, formula).toBe(false)
     }
-    for (const formula of ["f''(x)", "f'^2", 'x_1^2', 'x^2_1', '\\begin{cases} 1 & x \\\\ 0 & y \\\\ \\end{cases}']) {
+    for (const formula of ["f''(x)", "f'^2", 'x_1^2', 'x^2_1', '90^\\circ', '\\ell \\perp m', '\\begin{cases} 1 & x \\\\ 0 & y \\\\ \\end{cases}']) {
       expect(parseFormula(formula).ok, formula).toBe(true)
     }
   })
