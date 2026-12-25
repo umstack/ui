@@ -1,7 +1,7 @@
 import { mergeAriaIds } from './a11y.js'
 import { isRtl } from './direction.js'
-import { formatDurationText, formatIsoDuration, normalizeDurationInput, parseDurationText, parseIsoDuration, splitDurationMinutes } from './duration.js'
-import { connectFieldLifecycle } from './field-lifecycle.js'
+import { formatDurationText, formatIsoDuration, normalizeDurationInput, parseDurationText, splitDurationMinutes } from './duration.js'
+import { connectFieldLifecycle, redirectProxyFocus } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 /** Every string the duration field adds. Replace them to translate the control. */
@@ -14,8 +14,11 @@ export interface DurationFieldLabels {
   increase: string
   decrease: string
   clear: string
+  cleared: string
   required: string
   invalid: string
+  /** Shown for a stored value that is not a whole number of minutes. `{value}` is that value. */
+  unreadable: string
   zero: string
   min: string
   max: string
@@ -96,8 +99,10 @@ const defaultLabels: DurationFieldLabels = {
   increase: 'Increase duration',
   decrease: 'Decrease duration',
   clear: 'Clear duration',
+  cleared: 'Duration cleared.',
   required: 'Enter a duration.',
   invalid: 'Enter a valid duration.',
+  unreadable: 'The value {value} is not a duration in whole minutes. Enter the duration again.',
   zero: 'Duration must be greater than zero.',
   min: 'Duration must be at least {min}.',
   max: 'Duration must be at most {max}.',
@@ -107,25 +112,33 @@ function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (token, name: string) => values[name] ?? token)
 }
 
+type DurationSource = string | number | null | undefined
+
+/** Reads an owner's value. `unreadable` holds a value that is there but is not a whole number of minutes. */
+function readDuration(source: DurationSource): { minutes: number | null; unreadable?: string } {
+  if (source === undefined || source === null || source === '') return { minutes: null }
+  const minutes = normalizeDurationInput(source)
+  return minutes === undefined ? { minutes: null, unreadable: String(source) } : { minutes }
+}
+
 /** Hours-and-minutes duration state shared by every adapter, synced as ISO 8601 and total minutes. */
 export class DurationFieldState {
   noValidate = false
   private readonly id: string
   private options: DurationFieldOptions
-  private internalMinutes: number | null
-  private lastOwnerKey: string
-  private hoursDraft: string | undefined
-  private minutesDraft: string | undefined
-  private invalidDraft = false
+  private stored: DurationSource
+  /** Both texts as they are on screen while the person types, so a change of one never rewrites the other. */
+  private drafts: { hours: string; minutes: string } | undefined
+  private draftInvalid = false
+  /** Minutes the owner was last asked for. `undefined` when there is no open request. */
+  private requested: number | null | undefined
   private touched = false
   private status = ''
 
   constructor(id: string, options: DurationFieldOptions = {}) {
     this.id = id
     this.options = options
-    this.internalMinutes = this.initialMinutes(options)
-    this.lastOwnerKey = this.ownerKey(options)
-    this.sync(options)
+    this.stored = options.defaultValue ?? options.defaultMinutes
   }
 
   private get controlled() { return this.options.value !== undefined || this.options.minutes !== undefined }
@@ -135,155 +148,82 @@ export class DurationFieldState {
     const step = this.options.step
     return step && Number.isInteger(step) && step > 0 ? step : 1
   }
+  private get reading() { return readDuration(this.controlled ? this.options.value ?? this.options.minutes : this.stored) }
 
-  private initialMinutes(options: DurationFieldOptions): number | null {
-    if (options.defaultValue !== undefined) return parseIsoDuration(options.defaultValue) ?? null
-    if (options.defaultMinutes !== undefined && options.defaultMinutes !== null) {
-      return normalizeDurationInput(options.defaultMinutes) ?? null
-    }
-    return null
-  }
-
-  private ownerMinutes(options: DurationFieldOptions): { present: boolean; valid: boolean; minutes: number | null } {
-    if (options.value !== undefined) {
-      if (options.value === '') return { present: true, valid: true, minutes: null }
-      const parsed = parseIsoDuration(options.value)
-      return { present: true, valid: parsed !== undefined, minutes: parsed ?? null }
-    }
-    if (options.minutes !== undefined) {
-      if (options.minutes === null) return { present: true, valid: true, minutes: null }
-      const parsed = normalizeDurationInput(options.minutes)
-      return { present: true, valid: parsed !== undefined, minutes: parsed ?? null }
-    }
-    return { present: false, valid: true, minutes: this.internalMinutes }
-  }
-
-  private ownerKey(options: DurationFieldOptions): string {
-    if (options.value !== undefined) return `v:${options.value}`
-    if (options.minutes !== undefined) return `m:${String(options.minutes)}`
-    return 'u'
-  }
-
-  private get acceptedMinutes(): number | null {
-    if (this.invalidDraft) return null
-    const owner = this.ownerMinutes(this.options)
-    return owner.present ? owner.minutes : this.internalMinutes
-  }
-
-  get minutes(): number | null { return this.acceptedMinutes }
+  get minutes(): number | null { return this.draftInvalid ? null : this.reading.minutes }
   get value(): string {
-    const mins = this.acceptedMinutes
-    return mins === null ? '' : formatIsoDuration(mins)
+    const { minutes } = this
+    return minutes === null ? '' : formatIsoDuration(minutes)
   }
 
   sync(options: DurationFieldOptions): void {
+    const { value, minutes } = this.options
     this.options = options
-    const key = this.ownerKey(options)
-    if (key !== this.lastOwnerKey) {
-      this.lastOwnerKey = key
-      this.hoursDraft = undefined
-      this.minutesDraft = undefined
-      this.invalidDraft = false
-    }
+    if (options.value === value && options.minutes === minutes) return
+    // The owner accepting a request is not a new value: text still being typed stays.
+    if (!this.controlled || this.reading.unreadable || this.reading.minutes !== this.requested) this.dropDrafts()
+    this.requested = undefined
   }
 
-  setValue(value: string): void {
-    this.internalMinutes = value ? (parseIsoDuration(value) ?? null) : null
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
-    this.invalidDraft = !!value && this.internalMinutes === null
-  }
+  setValue(value: string): void { this.store(value) }
+  setMinutes(minutes: number | null): void { this.store(minutes) }
 
-  setMinutes(minutes: number | null): void {
-    this.internalMinutes = minutes === null ? null : (normalizeDurationInput(minutes) ?? null)
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
-    this.invalidDraft = minutes !== null && this.internalMinutes === null
-  }
-
+  /** Text typed or pasted into one of the inputs. Either input also takes a whole duration, such as `1:30` or `1h 30m`. */
   inputPart(part: 'hours' | 'minutes', raw: string): DurationFieldChange {
     if (this.locked) return this.noChange()
-    // Allow pasting full durations ("PT1H30M", "1:30", "1h 30m") directly into either input.
-    if (/[a-zA-Z:а-яА-ЯіІїЇєЄ]/.test(raw)) {
-      const parsed = parseDurationText(raw)
-      if (parsed !== undefined) {
-        this.hoursDraft = undefined
-        this.minutesDraft = undefined
-        this.invalidDraft = false
-        return this.commitMinutes(parsed)
-      }
-    }
-
-    if (part === 'hours') this.hoursDraft = raw
-    else this.minutesDraft = raw
-
-    const hText = (this.hoursDraft ?? this.displayedHours()).trim()
-    const mText = (this.minutesDraft ?? this.displayedMinutes()).trim()
-    if (!hText && !mText) {
-      this.invalidDraft = false
-      return this.commitMinutes(null)
-    }
-    if ((hText && !/^\d+$/.test(hText)) || (mText && !/^\d+$/.test(mText))) {
-      this.invalidDraft = true
-      return this.emitIfChanged(null)
-    }
-    const hours = hText ? Number(hText) : 0
-    const mins = mText ? Number(mText) : 0
-    if (!Number.isSafeInteger(hours) || !Number.isSafeInteger(mins)) {
-      this.invalidDraft = true
-      return this.emitIfChanged(null)
-    }
-    this.invalidDraft = false
-    return this.commitMinutes(hours * 60 + mins)
+    const before = this.minutes
+    this.drafts = { ...(this.drafts ?? this.partTexts()), [part]: raw }
+    const hours = this.drafts.hours.trim()
+    const minutes = this.drafts.minutes.trim()
+    let next: number | null | undefined
+    if (!hours && !minutes) next = null
+    else if (/^\d*$/.test(hours) && /^\d*$/.test(minutes)) next = normalizeDurationInput(Number(hours) * 60 + Number(minutes))
+    else next = /^\d*$/.test(raw.trim()) ? undefined : parseDurationText(raw)
+    this.draftInvalid = next === undefined
+    return this.request(before, next ?? null)
   }
 
+  /**
+   * Shows the accepted duration again instead of the typed text, unless the text is not a duration. A mistake that the
+   * other input cannot repair (not a duration, or already too long) is reported now, the rest when focus leaves.
+   */
   commit(): void {
-    if (this.invalidDraft) return
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
+    const { minutes, maxMinutes } = this
+    if (this.draftInvalid || minutes !== null && maxMinutes !== undefined && minutes > maxMinutes) this.touched = true
+    if (!this.draftInvalid) this.dropDrafts()
   }
 
   stepPart(part: 'hours' | 'minutes', direction: 1 | -1): DurationFieldChange {
-    if (this.locked || this.invalidDraft) return this.noChange()
-    const delta = part === 'hours' ? direction * 60 : direction * this.stepSize
-    return this.stepTotal(delta)
+    return this.stepTotal(direction * (part === 'hours' ? 60 : this.stepSize))
   }
 
   stepTotal(deltaMinutes: number): DurationFieldChange {
-    if (this.locked || this.invalidDraft) return this.noChange()
-    const base = this.acceptedMinutes ?? this.minMinutes ?? 0
-    let next = base + deltaMinutes
-    const min = this.minMinutes ?? 0
-    const max = this.maxMinutes
-    if (next < min) next = min
-    if (max !== undefined && next > max) next = max
-    if (next < 0) next = 0
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
-    const change = this.commitMinutes(next)
+    if (this.locked || this.draftInvalid) return this.noChange()
+    const before = this.minutes
+    const base = before ?? 0
+    // Where zero is not allowed, the smallest duration is one step, or what is there already when that is less.
+    const smallest = this.options.allowZero === false ? (base > 0 ? Math.min(base, this.stepSize) : this.stepSize) : 0
+    let next = Math.max(base + deltaMinutes, this.minMinutes ?? 0, smallest)
+    if (this.maxMinutes !== undefined) next = Math.min(next, this.maxMinutes)
+    if (!Number.isSafeInteger(next)) return this.noChange()
+    this.dropDrafts()
     this.status = formatDurationText(next, this.labels.hoursUnit, this.labels.minutesUnit)
-    return change
+    return this.request(before, next)
   }
 
   clear(): DurationFieldChange {
-    if (this.locked || (this.acceptedMinutes === null && this.hoursDraft === undefined && this.minutesDraft === undefined)) {
-      return this.noChange()
-    }
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
-    this.invalidDraft = false
+    if (this.locked || !this.hasText()) return this.noChange()
+    const before = this.minutes
+    this.dropDrafts()
     this.touched = true
-    this.status = this.labels.clear
-    return this.commitMinutes(null)
+    this.status = this.labels.cleared
+    return this.request(before, null)
   }
 
   showValidation(): void { this.touched = true }
 
   reset(): void {
-    this.internalMinutes = this.initialMinutes(this.options)
-    this.hoursDraft = undefined
-    this.minutesDraft = undefined
-    this.invalidDraft = false
+    this.store(this.options.defaultValue ?? this.options.defaultMinutes)
     this.touched = false
     this.status = ''
   }
@@ -291,23 +231,22 @@ export class DurationFieldState {
   get view(): DurationFieldView {
     const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, required, clearable } = this.options
     const labels = this.labels
-    const mins = this.acceptedMinutes
-    const parts = mins !== null ? splitDurationMinutes(mins) : { hours: 0, minutes: 0 }
-    const hoursText = this.hoursDraft !== undefined ? this.hoursDraft : (mins !== null ? String(parts.hours) : '')
-    const minutesPartText = this.minutesDraft !== undefined ? this.minutesDraft : (mins !== null ? String(parts.minutes).padStart(2, '0') : '')
+    const mins = this.minutes
+    const parts = splitDurationMinutes(mins ?? 0)
+    const texts = this.drafts ?? this.partTexts()
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
-    const problem = this.locked ? '' : this.problem(labels)
-    const validation = problem || (required && !this.locked && mins === null ? labels.required : '')
-    const error = errorMessage || (this.touched || behavior === 'aria' ? validation : '')
+    const unreadable = this.unreadableText(labels)
+    const validation = this.locked ? '' : unreadable || this.problem(labels) || (required && mins === null ? labels.required : '')
+    const error = errorMessage || unreadable || (this.touched || behavior === 'aria' ? validation : '')
     const fieldName = ariaLabel || label
     const part = (name: string) => fieldName ? `${fieldName}: ${name}` : name
 
     return {
-      value: mins === null ? '' : formatIsoDuration(mins),
+      value: this.value,
       minutes: mins,
       minutesText: mins === null ? '' : String(mins),
-      hoursText,
-      minutesPartText,
+      hoursText: texts.hours,
+      minutesPartText: texts.minutes,
       hoursValue: parts.hours,
       minutesValue: parts.minutes,
       hoursLabel: part(labels.hours),
@@ -317,7 +256,7 @@ export class DurationFieldState {
       increaseLabel: part(labels.increase),
       decreaseLabel: part(labels.decrease),
       clearLabel: part(labels.clear),
-      canClear: !!clearable && !this.locked && (mins !== null || !!hoursText || !!minutesPartText),
+      canClear: !!clearable && !this.locked && this.hasText(),
       groupLabel: ariaLabelledby ? undefined : fieldName || labels.field,
       describedBy: mergeAriaIds(
         ariaDescribedby,
@@ -335,20 +274,26 @@ export class DurationFieldState {
   private get minMinutes(): number | undefined { return normalizeDurationInput(this.options.min) }
   private get maxMinutes(): number | undefined { return normalizeDurationInput(this.options.max) }
 
-  private displayedHours(): string {
-    const mins = this.acceptedMinutes
-    return mins === null ? '' : String(splitDurationMinutes(mins).hours)
+  private partTexts(): { hours: string; minutes: string } {
+    const { minutes: total } = this
+    if (total === null) return { hours: '', minutes: '' }
+    const { hours, minutes } = splitDurationMinutes(total)
+    return { hours: String(hours), minutes: String(minutes).padStart(2, '0') }
   }
 
-  private displayedMinutes(): string {
-    const mins = this.acceptedMinutes
-    return mins === null ? '' : String(splitDurationMinutes(mins).minutes).padStart(2, '0')
+  private hasText(): boolean {
+    const texts = this.drafts ?? this.partTexts()
+    return !!(texts.hours || texts.minutes || this.reading.unreadable)
+  }
+
+  private unreadableText(labels: DurationFieldLabels): string {
+    const { unreadable } = this.reading
+    return unreadable !== undefined && !this.drafts ? fill(labels.unreadable, { value: unreadable }) : ''
   }
 
   private problem(labels: DurationFieldLabels): string {
-    const owner = this.ownerMinutes(this.options)
-    if (this.invalidDraft || !owner.valid) return labels.invalid
-    const mins = this.acceptedMinutes
+    if (this.draftInvalid) return labels.invalid
+    const mins = this.minutes
     if (mins === null) return ''
     if (this.options.allowZero === false && mins === 0) return labels.zero
     const min = this.minMinutes
@@ -358,20 +303,25 @@ export class DurationFieldState {
     return ''
   }
 
+  private dropDrafts(): void {
+    this.drafts = undefined
+    this.draftInvalid = false
+  }
+
+  private store(source: DurationSource): void {
+    this.stored = source
+    this.dropDrafts()
+  }
+
   private noChange(): DurationFieldChange {
     return { changed: false, value: this.value, minutes: this.minutes }
   }
 
-  private commitMinutes(next: number | null): DurationFieldChange {
-    const prev = this.acceptedMinutes
-    if (!this.controlled) this.internalMinutes = next
-    const value = next === null ? '' : formatIsoDuration(next)
-    return { changed: next !== prev, value, minutes: next }
-  }
-
-  private emitIfChanged(next: number | null): DurationFieldChange {
-    const value = next === null ? '' : formatIsoDuration(next)
-    return { changed: true, value, minutes: next }
+  private request(before: number | null, next: number | null): DurationFieldChange {
+    const changed = next !== before || this.reading.unreadable !== undefined
+    if (this.controlled) this.requested = next
+    else this.stored = next
+    return { changed, value: next === null ? '' : formatIsoDuration(next), minutes: next }
   }
 }
 
@@ -416,7 +366,6 @@ export function connectDurationField(root: HTMLElement, state: DurationFieldStat
   root.addEventListener('change', event => {
     if (partOf(event.target)) {
       state.commit()
-      state.showValidation()
       update()
     }
   }, { signal })
@@ -465,6 +414,8 @@ export function connectDurationField(root: HTMLElement, state: DurationFieldStat
     }
   }, { signal })
 
+  redirectProxyFocus(root, '.duration-field-proxy', signal, () => root.querySelector<HTMLInputElement>('[data-duration-part="hours"]'))
+
   connectFieldLifecycle(root, signal, {
     leave: () => {
       state.commit()
@@ -474,7 +425,6 @@ export function connectDurationField(root: HTMLElement, state: DurationFieldStat
     invalid: () => {
       state.showValidation()
       update()
-      root.querySelector<HTMLInputElement>('[data-duration-part="hours"]')?.focus()
     },
     reset: () => {
       state.reset()

@@ -42,3 +42,26 @@ export function connectFieldLifecycle(root: HTMLElement, signal: AbortSignal, ha
   }, { once: true })
   handlers.noValidateChange(form.noValidate)
 }
+
+/**
+ * The browser focuses the first invalid control of a form, which can be the invisible proxy that carries the
+ * validity of a composite field. Passes that focus on to a control the person can see and use.
+ */
+export function redirectProxyFocus(root: HTMLElement, selector: string, signal: AbortSignal, target: () => HTMLElement | null | undefined): void {
+  root.addEventListener('focusin', event => {
+    if (event.target instanceof Element && event.target.matches(selector)) target()?.focus()
+  }, { signal })
+}
+
+/** Marks a control of a composite field as the one with the error, and points it to the error text. */
+export function setFieldError(control: HTMLElement, errorId: string, invalid: boolean): void {
+  const ids = (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== errorId)
+  if (invalid) ids.push(errorId)
+  const describedBy = ids.join(' ')
+  if (describedBy !== (control.getAttribute('aria-describedby') ?? '')) {
+    if (describedBy) control.setAttribute('aria-describedby', describedBy)
+    else control.removeAttribute('aria-describedby')
+  }
+  if (invalid && control.getAttribute('aria-invalid') !== 'true') control.setAttribute('aria-invalid', 'true')
+  if (!invalid && control.hasAttribute('aria-invalid')) control.removeAttribute('aria-invalid')
+}

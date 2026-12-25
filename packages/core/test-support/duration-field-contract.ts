@@ -121,6 +121,25 @@ export function durationFieldContract(
       expect(submitted()).toEqual(['PT45M', '45'])
     })
 
+    it('waits with an error the next input can repair, and shows a stored value it cannot read', async () => {
+      const view = await start({ name: 'duration', minutesName: 'durationMinutes', label: 'Session', min: 'PT15M', required: true })
+      const error = () => host.querySelector<HTMLElement>('.duration-field-error')!
+      await type(hours(), '0', 'input', 'change')
+      expect(submitted()).toEqual(['PT0M', '0'])
+      expect(error().hidden).toBe(true)
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      expect(error().hidden).toBe(false)
+      host.querySelector<HTMLInputElement>('.duration-field-proxy')!.focus()
+      expect((document.activeElement as HTMLElement).dataset.durationPart).toBe('hours')
+      await view.destroy()
+
+      await start({ name: 'duration', minutesName: 'durationMinutes', defaultValue: 'PT1H30M20S' })
+      expect(error().hidden).toBe(false)
+      expect(error().textContent).toContain('PT1H30M20S')
+      expect(hours().getAttribute('aria-describedby')).toContain(error().id)
+    })
+
     it.runIf(controlled)('respects controlled ISO value until owner accepts', async () => {
       const onValueChange = vi.fn()
       const props = { name: 'duration', minutesName: 'durationMinutes', value: 'PT1H', step: 15, onValueChange }
@@ -132,6 +151,22 @@ export function durationFieldContract(
       await view.update({ ...props, value: 'PT1H15M' })
       await settle()
       expect(submitted()).toEqual(['PT1H15M', '75'])
+    })
+
+    it.runIf(controlled)('leaves the text alone while a controlled owner accepts every keystroke', async () => {
+      const props = { name: 'duration', minutesName: 'durationMinutes', value: 'PT1H' }
+      const onValueChange = vi.fn((value: string) => { props.value = value })
+      const view = await start({ ...props, onValueChange })
+      for (const text of ['7', '75']) {
+        await type(minutes(), text, 'input')
+        await view.update({ ...props, onValueChange })
+        await settle()
+        expect([hours().value, minutes().value]).toEqual(['1', text])
+      }
+      expect(submitted()).toEqual(['PT2H15M', '135'])
+      minutes().dispatchEvent(new Event('change', { bubbles: true }))
+      await settle()
+      expect([hours().value, minutes().value]).toEqual(['2', '15'])
     })
   })
 }

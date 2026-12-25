@@ -5,16 +5,20 @@ export interface DurationParts {
   minutes: number
 }
 
-/** Parses an ISO 8601 duration (`PT1H30M`, `PT45M`, `PT2H`, `P1DT2H`, `PT0M`) into non-negative integer minutes. */
+const wholeMinutes = (total: number): number | undefined => Number.isSafeInteger(total) ? total : undefined
+
+/**
+ * Parses an ISO 8601 duration (`PT1H30M`, `PT45M`, `P1DT2H`, `P2W`, `PT0M`) into minutes. Returns `undefined` for a
+ * length that is not a whole number of minutes, such as `PT90S`, and for years and months, which have no fixed length.
+ */
 export function parseIsoDuration(value?: string | null): number | undefined {
-  if (!value) return
-  const trimmed = value.trim().toUpperCase()
-  const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(trimmed)
+  const text = value?.trim().toUpperCase() ?? ''
+  const weeks = /^P(\d+)W$/.exec(text)
+  if (weeks) return wholeMinutes(Number(weeks[1]) * 7 * 1440)
+  const match = /^P(?=.)(?:(\d+)D)?(?:T(?=\d)(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(text)
   if (!match) return
-  const [, days, hours, minutes] = match
-  if (days === undefined && hours === undefined && minutes === undefined) return
-  const total = (days ? Number(days) * 1440 : 0) + (hours ? Number(hours) * 60 : 0) + (minutes ? Number(minutes) : 0)
-  return Number.isSafeInteger(total) && total >= 0 ? total : undefined
+  const [days, hours, minutes, seconds] = match.slice(1).map(part => Number(part ?? 0)) as [number, number, number, number]
+  return wholeMinutes(days * 1440 + hours * 60 + minutes + seconds / 60)
 }
 
 /** Formats non-negative integer minutes into a canonical ISO 8601 duration (`PT0M`, `PT45M`, `PT2H`, `PT1H30M`). */
@@ -36,31 +40,23 @@ export function splitDurationMinutes(totalMinutes: number): DurationParts {
 
 /** Parses user-entered duration text: ISO 8601 (`PT1H30M`), `H:MM`, `1h 30m`, `1 год 30 хв`, or plain minutes. */
 export function parseDurationText(text?: string | null): number | undefined {
-  if (!text) return
-  const trimmed = text.trim()
+  const trimmed = text?.trim()
   if (!trimmed) return
   const iso = parseIsoDuration(trimmed)
   if (iso !== undefined) return iso
-  const colon = /^(\d+):(\d{1,2})$/.exec(trimmed)
-  if (colon) {
-    const hours = Number(colon[1])
-    const minutes = Number(colon[2])
-    if (minutes <= 59) return hours * 60 + minutes
-    return
-  }
-  const units = /^(?:(\d+)\s*(?:h|hr|hrs|hour|hours|год|г\.?))?\s*(?:(\d+)\s*(?:m|min|mins|minute|minutes|хв|хв\.?))?$/i.exec(trimmed)
-  if (units && (units[1] !== undefined || units[2] !== undefined)) {
-    return (units[1] ? Number(units[1]) * 60 : 0) + (units[2] ? Number(units[2]) : 0)
-  }
-  if (/^\d+$/.test(trimmed)) return Number(trimmed)
-  return
+  // Two digits, so `1:3` on the way to `1:30` is not read as three minutes.
+  const colon = /^(\d+):([0-5]\d)$/.exec(trimmed)
+  if (colon) return wholeMinutes(Number(colon[1]) * 60 + Number(colon[2]))
+  const units = /^(?:(\d+)\s*(?:h|hrs?|hours?|г\.?|год\.?|година|години|годин))?\s*(?:(\d+)\s*(?:m|mins?|minutes?|хв\.?|хвилина|хвилини|хвилин))?$/i.exec(trimmed)
+  if (units) return wholeMinutes(Number(units[1] ?? 0) * 60 + Number(units[2] ?? 0))
+  return /^\d+$/.test(trimmed) ? wholeMinutes(Number(trimmed)) : undefined
 }
 
 /** Normalizes either an ISO 8601 duration string or a non-negative number of minutes into total minutes. */
 export function normalizeDurationInput(value?: string | number | null): number | undefined {
   if (value === undefined || value === null || value === '') return
   if (typeof value === 'number') {
-    return Number.isInteger(value) && value >= 0 ? value : undefined
+    return value >= 0 ? wholeMinutes(value) : undefined
   }
   return parseIsoDuration(value)
 }
