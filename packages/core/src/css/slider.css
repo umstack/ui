@@ -86,7 +86,7 @@
 			border: 2px solid var(--um-background);
 			box-shadow: var(--um-shadow-small);
 			cursor: grab;
-			transition: scale 200ms;
+			transition: scale var(--um-motion-normal);
 
 			&:active {
 				cursor: grabbing;

@@ -22,10 +22,10 @@
     opacity: 0;
     scale: 1.03;
     transition:
-      opacity 300ms ease,
-      scale 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      scale var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
 
     /* `:is()` ignores `:open` where a browser does not know it. */
     &:is(:open, [open]) {
@@ -147,9 +147,9 @@
   .modal::backdrop {
     opacity: 0;
     transition:
-      opacity 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
   }
 
   .modal:is(:open, [open])::backdrop {
@@ -168,10 +168,10 @@
     background: color-mix(in oklch, var(--um-overlay) 30%, transparent);
     backdrop-filter: blur(12px) saturate(1.5);
     transition:
-      opacity 300ms ease,
-      backdrop-filter 300ms ease,
-      display 300ms allow-discrete,
-      overlay 300ms allow-discrete;
+      opacity var(--um-motion-slow) ease,
+      backdrop-filter var(--um-motion-slow) ease,
+      display var(--um-motion-slow) allow-discrete,
+      overlay var(--um-motion-slow) allow-discrete;
   }
 
   .modal[data-backdrop="transparent"]::backdrop {

@@ -16,6 +16,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 ## Package guides
 
 - [`@umstack/core`](packages/core/AGENTS.md): Shared types, layered CSS, and framework-independent controllers.
+- [`@umstack/icons`](packages/icons/AGENTS.md): Tree-shakeable 24x24 icon set usable in all seven frameworks.
 - [`@umstack/web`](packages/web/AGENTS.md): Light-DOM `um-*` custom elements for vanilla HTML/JS.
 - [`@umstack/remix`](packages/remix/AGENTS.md): Remix 3 adapter (`@remix-run/component`; never import React).
 - [`@umstack/react`](packages/react/AGENTS.md): React 19 adapter.

@@ -10,7 +10,7 @@
     pointer-events: none;
     transform: translate(-50%, -50%) scale(0);
     opacity: 0.35;
-    animation: ripple-expand var(--ripple-duration, 500ms) ease-out forwards;
+    animation: ripple-expand var(--ripple-duration, var(--um-motion-slower)) ease-out forwards;
     z-index: 0;
   }
 

@@ -6,6 +6,13 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  audioPlayerPreview,
+  imageComparePreview,
+  imageGalleryPreview,
+  qrCodePreview,
+  videoPlayerPreview,
+} from './media-viewers-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -84,6 +91,26 @@ import {
   tabBarPreview,
   tableOfContentsPreview,
 } from './app-navigation-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -199,6 +226,27 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'navigation-progress': withCatalogPreview(navigationProgressPreview, 'navigation-progress'),
   'mega-menu': withCatalogPreview(megaMenuPreview, 'mega-menu'),
   'help-panel': withCatalogPreview(helpPanelPreview, 'help-panel'),
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
+  'qr-code': withCatalogPreview(qrCodePreview, 'qr-code'),
+  'image-gallery': withCatalogPreview(imageGalleryPreview, 'image-gallery'),
+  'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
+  'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
+  'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
 }
 
 let activeCleanup: (() => void) | undefined

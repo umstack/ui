@@ -47,3 +47,6 @@ export function readThemeTokens(css) {
   }
   return { light, dark }
 }
+
+/** The multipliers behind `data-density` and `data-text-size` belong to a page, not to the design. */
+export const isPageSetting = name => /^--um-(?:density-|text-scale$)/.test(name)

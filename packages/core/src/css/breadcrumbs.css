@@ -105,7 +105,7 @@
 		display: inline-flex;
 		align-items: center;
 		cursor: pointer;
-		transition: opacity 200ms;
+		transition: opacity var(--um-motion-normal);
 		-webkit-tap-highlight-color: transparent;
 
 		&:hover {

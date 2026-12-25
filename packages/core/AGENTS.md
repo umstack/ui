@@ -57,6 +57,23 @@ the Web Components and framework adapters.
   `src/navigation-progress.ts`, `src/mega-menu.ts`, and `src/help-panel.ts`: shared
   navigation state, safe link sanitization, overflow calculation, scroll-spy, Navigation API
   progress tracking, and disposable controllers.
+- `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
+  saved, and the script that sets them before the first paint.
+- `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
+  value as untrusted: it ends up inside `<style>` and `<script>`.
+- `src/theme-generator.ts`, `src/figma-import.ts` and `src/email-styles.ts`: a theme from one brand color
+  with its contrast audit, Figma values checked against the theme, and inline styles for email.
+- `src/color-vision.ts` and `src/motion.ts`: color blindness simulation for the chart palettes, and the
+  names of the motion tokens.
+- `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
+- `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
+  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
+- `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
+  `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
+  algorithms and DOM controllers shared by all seven adapters. The two players extend
+  `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
+  has a `*View()` function that adapters render on the server; the controller takes over
+  those elements by class name, so change both together.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

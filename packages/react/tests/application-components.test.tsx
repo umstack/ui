@@ -12,7 +12,7 @@ import { Stepper, StepperItem } from '../src/stepper.js'
 function Demo({ options: o }: { options: ApplicationOptions }) {
   return (
     <form>
-      <EmptyState title="No courses" description="Create a course" />
+      <EmptyState title="No courses" description="Create a course" illustration={o.emptyIllustration} />
       <Stat label="Courses" value="42" trend="5%" direction="up" />
       <NavLink href="/courses" active disabled={o.disabledLink}>
         Courses

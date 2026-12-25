@@ -3,6 +3,7 @@ import { renderSidebar } from './views/sidebar'
 import { renderComponentPage } from './views/component-page'
 import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
+import { developerToolsLabel, renderDeveloperTools } from './views/developer-tools'
 import { renderThemeBuilder } from './views/theme-builder'
 import { themeBuilderLabel } from './views/theme-builder-messages'
 import { renderNotFound } from './views/not-found'
@@ -243,6 +244,7 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       appTitle: t('app.title'),
       gettingStarted: gettingStartedLabel(),
       themeBuilder: themeBuilderLabel(),
+      developerTools: developerToolsLabel(),
       notFound: t('notFound.title'),
       componentName: entry?.name,
     })
@@ -256,6 +258,10 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       announcedTitle = themeBuilderLabel()
       sidebar.setActive(null)
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
+    } else if (parsed.kind === 'developer-tools') {
+      announcedTitle = developerToolsLabel()
+      sidebar.setActive(null)
+      renderDeveloperTools(mainEl, parsed.section)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
       sidebar.setActive(entry.slug, { scroll: scrollSidebar })

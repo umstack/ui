@@ -141,3 +141,93 @@ test('the page is available in Ukrainian and names every control', () => {
     assert.ok(input.getAttribute('aria-label') || input.labels.length, input.outerHTML)
   }
 })
+
+test('generates a WCAG-AA theme from one brand colour and updates both previews (675)', () => {
+  open()
+  const hex = control('Brand colour hex')
+  type(hex, '#0f766e', 'input')
+  button('Generate theme').click()
+  assert.notEqual(pane('light').style.getPropertyValue('--um-primary'), '')
+  assert.notEqual(pane('dark').style.getPropertyValue('--um-primary'), '')
+  assert.match(main.textContent, /contrast pairs pass AA/)
+})
+
+test('persists user text size choice and applies data-text-size to both previews (678)', () => {
+  open()
+  const select = main.querySelector('select[aria-label="Text size scale"]')
+  select.value = 'xl'
+  select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(pane('light').getAttribute('data-text-size'), 'xl')
+  assert.equal(pane('dark').getAttribute('data-text-size'), 'xl')
+  assert.equal(window.localStorage.getItem('umstack.playground.text-size'), 'xl')
+})
+
+test('validates runtime customer JSON and previews/applies Figma token diffs (677, 683)', () => {
+  open()
+  const tenantArea = main.querySelector('textarea[aria-label="Customer theme JSON"]')
+  tenantArea.value = JSON.stringify({
+    id: 'demo-bank',
+    light: { primary: '#1e40af', badToken: 'red;}body{}' },
+    shared: { 'radius-medium': '6px' },
+  })
+  button('Validate and apply').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-primary'), '#1e40af')
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '6px')
+  assert.match(main.textContent, /Rejected 1 invalid theme entries/)
+
+  button('Preview diff').click()
+  assert.match(main.textContent, /--um-radius-medium: 12px → 16px/)
+  button('Apply Figma changes').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '16px')
+})
+
+test('a customer theme lies over the draft, replaces the previous customer and can be removed', () => {
+  open()
+  const apply = theme => {
+    main.querySelector('textarea[aria-label="Customer theme JSON"]').value = JSON.stringify(theme)
+    button('Validate and apply').click()
+  }
+  const token = (scheme, name) => pane(scheme).style.getPropertyValue(`--um-${name}`)
+  type(control('Colour, Primary, Light'), '#123456', 'input')
+  const css = main.querySelector('pre code').textContent
+
+  apply({ id: 'first', light: { primary: '#aa0000', secondary: '#00aa00' }, density: 'compact', textSize: 'lg' })
+  assert.equal(token('light', 'secondary'), '#00aa00')
+  assert.equal(pane('light').getAttribute('data-density'), 'compact')
+  assert.equal(pane('dark').getAttribute('data-text-size'), 'lg')
+  assert.equal(window.localStorage.getItem('umstack.playground.text-size'), null)
+
+  apply({ id: 'second', light: { primary: '#0000bb' } })
+  assert.equal(token('light', 'primary'), '#0000bb')
+  assert.equal(token('light', 'secondary'), '')
+  assert.equal(pane('light').hasAttribute('data-density'), false)
+
+  button('Remove customer theme').click()
+  assert.equal(token('light', 'primary'), '#123456')
+  assert.equal(pane('light').hasAttribute('data-tenant'), false)
+  assert.equal(main.querySelector('pre code').textContent, css)
+})
+
+test('editing your own theme ends the customer preview, so the edit is visible', () => {
+  open()
+  button('Acme FinTech').click()
+  assert.ok(pane('light').hasAttribute('data-tenant'))
+  type(control('Colour, Primary, Light'), '#123456', 'input')
+  assert.equal(pane('light').hasAttribute('data-tenant'), false)
+  assert.equal(pane('light').style.getPropertyValue('--um-primary'), '#123456')
+  assert.match(main.textContent, /The customer theme is removed/)
+})
+
+test('changed Figma text is checked again before it is applied', () => {
+  open()
+  button('Preview diff').click()
+  const area = main.querySelector('textarea[aria-label="Figma light.tokens.json"]')
+  const tokens = JSON.parse(area.value)
+  tokens.dimension['radius-medium'].$value.value = 20
+  // The page has no control for speeds, so it must not say it applied this one.
+  tokens.duration = { 'motion-fast': { $type: 'duration', $value: { value: 0.2, unit: 's' } } }
+  type(area, JSON.stringify(tokens), 'input')
+  button('Apply Figma changes').click()
+  assert.equal(pane('light').style.getPropertyValue('--um-radius-medium'), '20px')
+  assert.match(main.textContent, /Applied 2 token changes from Figma. Not editable on this page: 1/)
+})

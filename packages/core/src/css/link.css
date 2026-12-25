@@ -72,7 +72,7 @@
 		}
 
 		&:not([data-block]) {
-			transition: opacity 200ms;
+			transition: opacity var(--um-motion-normal);
 			&:hover {
 				opacity: var(--um-opacity-hover);
 			}
@@ -91,7 +91,7 @@
 				height: 100%;
 				border-radius: 0.75rem;
 				opacity: 0;
-				transition: background-color 200ms;
+				transition: background-color var(--um-motion-normal);
 			}
 			&:hover::after {
 				opacity: 1;

@@ -7,6 +7,7 @@ import type {
   CommandItem,
   DonutChartItem,
   LineChartOptions,
+  OverflowListItem,
   SemanticColor,
   SmallMultiplesOptions,
   TourStep,
@@ -21,6 +22,9 @@ export type CatalogKind =
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
   | 'app-frame' | 'bottom-nav' | 'tab-bar' | 'table-of-contents' | 'page-header' | 'account-switcher' | 'navigation-progress' | 'mega-menu' | 'help-panel' | 'breadcrumb'
+  | 'icons'
+  | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
+  | 'qr-code' | 'image-gallery' | 'image-compare' | 'audio-player' | 'video-player'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -288,3 +292,29 @@ export const regionalMultiples: SmallMultiplesOptions = {
     },
   ],
 }
+
+export const overflowTopics: readonly OverflowListItem[] = [
+  { key: 'algorithms', label: 'Algorithms' },
+  { key: 'a11y', label: 'Accessibility' },
+  { key: 'tokens', label: 'Design tokens' },
+  { key: 'testing', label: 'Testing', badge: '4' },
+  { key: 'security', label: 'Security', disabled: true },
+  { key: 'systems', label: 'Systems' },
+]
+
+export const masonryNotes = [
+  { title: 'Week 1: Foundations', body: 'Core layout tokens, spacing rhythm, and semantic landmarks.' },
+  { title: 'Week 2: Container queries', body: 'Querying parent inline size instead of the browser window allows cards and sidebars to adapt inside any grid column without fragile viewport breakpoints.' },
+  { title: 'Week 3: Keyboard flow', body: 'Preserving DOM order guarantees Tab order matches visual reading order.' },
+  { title: 'Week 4: Sticky offsets', body: 'Scroll padding and focusin guards keep focused buttons uncovered by sticky headers and footers across long documents.' },
+  { title: 'Week 5: Scroll snap', body: 'Smooth touch swipes paired with ArrowLeft, ArrowRight, Home, and End.' },
+  { title: 'Week 6: Reduced motion', body: 'Auto-hiding chrome stays stationary whenever reduced motion is active.' },
+]
+
+export const snapCourseCards = [
+  { title: 'Linear Algebra', subtitle: 'Vector spaces and eigenvalues', meta: '12 modules' },
+  { title: 'Algorithms', subtitle: 'Graphs, trees, and dynamic programming', meta: '14 modules' },
+  { title: 'Accessibility', subtitle: 'WCAG 2.2, ARIA, and keyboard focus', meta: '8 modules' },
+  { title: 'Design Systems', subtitle: 'Semantic tokens and multi-adapter parity', meta: '10 modules' },
+  { title: 'Distributed Systems', subtitle: 'Consensus, clocks, and fault tolerance', meta: '16 modules' },
+]
