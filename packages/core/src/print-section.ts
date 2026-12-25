@@ -29,6 +29,24 @@ function isPrintable(element: Element): boolean {
   return Boolean(body && head && body.contains(element))
 }
 
+/** Adds CSS to the page and returns a function that removes it. */
+function addRules(doc: Document, css: string): () => void {
+  // A sheet can be used only in the document whose window made it.
+  const Sheet = doc.defaultView?.CSSStyleSheet
+  if (Sheet && 'adoptedStyleSheets' in doc) {
+    const sheet = new Sheet()
+    sheet.replaceSync(css)
+    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
+    return () => { doc.adoptedStyleSheets = doc.adoptedStyleSheets.filter(item => item !== sheet) }
+  }
+  // csp: only for browsers without adoptedStyleSheets, where no other way to add a print rule exists.
+  const style = doc.createElement('style')
+  style.setAttribute(PRINT_STYLE_ATTR, '')
+  style.textContent = css
+  doc.head.append(style)
+  return () => style.remove()
+}
+
 /**
  * Isolate a single DOM subtree for printing by hiding all non-ancestor siblings
  * inside `@media print`, calling `window.print()`, and restoring the DOM when printing ends.
@@ -57,11 +75,11 @@ export function printElement(element: Element, options: PrintSectionOptions = {}
 
   element.setAttribute(PRINT_TARGET_ATTR, '')
 
-  const style = doc.createElement('style')
-  style.setAttribute(PRINT_STYLE_ATTR, '')
   const extraRules = options.pageStyle ? `\n${options.pageStyle}` : ''
-  style.textContent = `@media print { [${PRINT_HIDDEN_ATTR}] { display: none !important; }${extraRules} }`
-  doc.head.append(style)
+  const removeRules = addRules(
+    doc,
+    `@media print { [${PRINT_HIDDEN_ATTR}] { display: none !important; }${extraRules} }`,
+  )
 
   const previousTitle = doc.title
   const changedTitle = typeof options.documentTitle === 'string' && options.documentTitle.length > 0
@@ -74,7 +92,7 @@ export function printElement(element: Element, options: PrintSectionOptions = {}
     for (const name of PRINT_END_EVENTS) win.removeEventListener(name, cleanup, true)
     for (const node of hiddenElements) node.removeAttribute(PRINT_HIDDEN_ATTR)
     element.removeAttribute(PRINT_TARGET_ATTR)
-    style.remove()
+    removeRules()
     if (changedTitle) doc.title = previousTitle
     options.onAfterPrint?.()
   }

@@ -159,7 +159,7 @@ export function stateHooksContract(
       URL.createObjectURL = originalCreateObjectUrl
       URL.revokeObjectURL = originalRevokeObjectUrl
       document.body.replaceChildren()
-      document.head.querySelectorAll('[data-um-print-style]').forEach(el => el.remove())
+      document.adoptedStyleSheets = []
       localStorage.clear()
       window.history.replaceState(null, '', '/')
       vi.restoreAllMocks()
@@ -384,10 +384,10 @@ export function stateHooksContract(
       vi.stubGlobal('print', printSpy)
       await click('print-btn')
       expect(printSpy).toHaveBeenCalledTimes(1)
-      expect(document.querySelector('[data-um-print-style]')).not.toBeNull()
+      expect(document.adoptedStyleSheets).toHaveLength(1)
       window.dispatchEvent(new Event('afterprint'))
       await app!.flush()
-      expect(document.querySelector('[data-um-print-style]')).toBeNull()
+      expect(document.adoptedStyleSheets).toHaveLength(0)
     })
 
     it('640 & 641: tracks idle timeout and wall-clock countdown accurately', async () => {

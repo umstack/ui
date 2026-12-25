@@ -1211,7 +1211,7 @@ Wraps `ShareController` (`createShare`). Invokes `navigator.share(payload)` when
 
 ### Print one section (`usePrintSection` / `injectPrintSection`)
 
-Wraps `PrintSectionController` (`printElement`). Hides the rest of the page with a scoped `@media print` rule, so live inputs, canvases, and custom properties stay intact, and calls `window.print()`. The page and `document.title` are restored on `afterprint`, or on the next click or key press in browsers that do not send that event.
+Wraps `PrintSectionController` (`printElement`). Hides the rest of the page with a scoped `@media print` rule, so live inputs, canvases, and custom properties stay intact, and calls `window.print()`. The page and `document.title` are restored on `afterprint`, or on the next click or key press in browsers that do not send that event. The rule is added through `adoptedStyleSheets`, so a strict Content Security Policy does not block it.
 
 ### Speak text aloud (`useSpeechSynthesis` / `injectSpeechSynthesis`)
 

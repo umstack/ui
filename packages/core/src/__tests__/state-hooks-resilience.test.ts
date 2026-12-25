@@ -576,6 +576,34 @@ describe('print one part (644)', () => {
     expect(menuHidden()).toBe(false)
   })
 
+  const adoptedRules = () => document.adoptedStyleSheets.flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText)).join()
+
+  it('adds no <style> element, which a strict Content Security Policy would block', () => {
+    vi.stubGlobal('print', vi.fn())
+    const own = new CSSStyleSheet()
+    document.adoptedStyleSheets = [own]
+    const section = receipt()
+    const controller = createPrintSection({ target: () => section, pageStyle: 'section { color: black; }' })
+    controller.print()
+    expect(document.querySelector('style')).toBeNull()
+    expect(adoptedRules()).toMatch(/^@media print.*\[data-um-print-hidden\][^}]*display: none.*section[^}]*color: black/s)
+
+    controller.dispose()
+    expect(document.adoptedStyleSheets).toEqual([own])
+    document.adoptedStyleSheets = []
+  })
+
+  it('uses a <style> element in browsers without shared style sheets', () => {
+    vi.stubGlobal('print', vi.fn())
+    vi.stubGlobal('CSSStyleSheet', undefined)
+    const section = receipt()
+    const controller = createPrintSection({ target: () => section })
+    controller.print()
+    expect(document.querySelector('style')!.textContent).toContain('[data-um-print-hidden] { display: none !important; }')
+    controller.dispose()
+    expect(document.querySelector('style')).toBeNull()
+  })
+
   it('does not stay in the printing state for an element that is not on the page', () => {
     vi.stubGlobal('print', vi.fn())
     const controller = createPrintSection({ target: () => document.createElement('p') })

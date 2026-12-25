@@ -17,7 +17,7 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   document.body.replaceChildren()
-  document.head.querySelectorAll('[data-um-print-style]').forEach(el => el.remove())
+  document.adoptedStyleSheets = []
 })
 
 describe('NetworkStatusController (628)', () => {
@@ -318,7 +318,7 @@ describe('PrintSectionController (644)', () => {
         sidebar.hasAttribute('data-um-print-hidden') &&
         !main.hasAttribute('data-um-print-hidden') &&
         !invoice.hasAttribute('data-um-print-hidden')
-      sawStyleDuringPrint = document.head.querySelector('[data-um-print-style]') !== null
+      sawStyleDuringPrint = document.adoptedStyleSheets.length === 1
       sawTitleDuringPrint = document.title
       window.dispatchEvent(new Event('afterprint'))
     }))
@@ -331,7 +331,7 @@ describe('PrintSectionController (644)', () => {
 
     expect(header.hasAttribute('data-um-print-hidden')).toBe(false)
     expect(sidebar.hasAttribute('data-um-print-hidden')).toBe(false)
-    expect(document.head.querySelector('[data-um-print-style]')).toBeNull()
+    expect(document.adoptedStyleSheets).toHaveLength(0)
     expect(document.title).toBe('Dashboard')
     expect(ctrl.getSnapshot().printing).toBe(false)
     ctrl.dispose()
