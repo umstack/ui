@@ -1073,7 +1073,23 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Name of the root entry, and the most entries to show (outer levels first). Framework adapters: rootName, maxNodes.": "Назва кореневого запису й найбільша кількість записів у дереві (спершу зовнішні рівні). Адаптери фреймворків: rootName, maxNodes.",
   "Dispatched after the JSON was copied. Framework adapters: onCopy.": "Надсилається після копіювання JSON. Адаптери фреймворків: onCopy.",
   "Emitted after the code was copied. Framework adapters: onCopy.": "Надсилається після копіювання коду. Адаптери фреймворків: onCopy.",
-  "Emitted after the formula was copied. Framework adapters: onCopy.": "Надсилається після копіювання формули. Адаптери фреймворків: onCopy."
+  "Emitted after the formula was copied. Framework adapters: onCopy.": "Надсилається після копіювання формули. Адаптери фреймворків: onCopy.",
+  "Language of the texts, dates, and numbers.": "Мова текстів, дат і чисел.",
+  "Level of the screen title. The headings inside follow it.": "Рівень заголовка екрана. Внутрішні заголовки йдуть за ним.",
+  "Your request. It answers with data, with “empty”, or with “error”, and the screen shows each of them.": "Ваш запит. Він повертає дані, «порожньо» або «помилку», і екран показує кожен із цих станів.",
+  "Sign-in, sign-up, new password, and code check in one flow, with errors next to the fields they belong to.": "Вхід, реєстрація, новий пароль і перевірка коду в одному потоці. Помилки стоять поруч зі своїми полями.",
+  "Course list with search, two filters, a table, pages, and a way out when nothing matches.": "Список курсів із пошуком, двома фільтрами, таблицею та сторінками. Коли нічого не знайдено, фільтри можна скинути.",
+  "One course with its status, actions, and tabs for facts, history, and notes.": "Один курс зі станом, діями та вкладками для даних, історії й нотаток.",
+  "Settings in sections, with checks, a mark for unsaved changes, and a way to discard them.": "Налаштування за розділами з перевіркою полів, позначкою незбережених змін і можливістю їх скасувати.",
+  "People with their roles, invitations by email, and undo for everything that was removed.": "Люди з їхніми ролями, запрошення електронною поштою та повернення всього, що вилучено.",
+  "Requests to approve, return, or reject, with a note and a move to the next one after each decision.": "Запити, які можна погодити, повернути або відхилити з приміткою. Після кожного рішення відкривається наступний.",
+  "Numbers with their change and three charts for a week, a month, or a year.": "Показники зі змінами та три діаграми за тиждень, місяць або рік.",
+  "Questions to an assistant, answers with links to their sources, and another try when an answer does not arrive.": "Запитання до помічника, відповіді з посиланнями на джерела та повторна спроба, якщо відповідь не надійшла.",
+  "Folder tree, upload of several files, search, and details of the chosen file.": "Дерево тек, завантаження кількох файлів, пошук і відомості про вибраний файл.",
+  "A switch for each topic and channel, a pause for everything, quiet hours, and a digest.": "Перемикач для кожної теми й каналу, пауза для всього, тихі години та дайджест.",
+  "Events with search and filters, and export of the shown events to CSV for Excel or to JSON.": "Події з пошуком і фільтрами та експорт показаних подій у CSV для Excel або в JSON.",
+  "Report with totals, a chart, and a table that keeps its header on every printed page.": "Звіт із підсумками, діаграмою та таблицею, яка повторює шапку на кожній надрукованій сторінці.",
+  "Checklist for a new user with progress, the next step, and steps that can be skipped and returned to.": "Список перших кроків нового користувача з поступом, наступним кроком і можливістю пропустити крок та повернутися до нього."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */
@@ -1087,4 +1103,5 @@ export const categoryNamesUk: Readonly<Record<string, string>> = {
   Overlay: "Накладки",
   Hooks: "Хуки",
   Frameworks: "Фреймворки",
+  Screens: "Екрани",
 }

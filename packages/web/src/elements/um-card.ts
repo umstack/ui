@@ -60,34 +60,46 @@ export class UmCard extends HTMLElement {
 }
 
 export class UmCardHeader extends HTMLElement {
+  private _el: HTMLElement | null = null
+
   connectedCallback() {
+    if (this._el?.parentNode === this) return
     const el = document.createElement('header')
     el.className = 'card-header'
     for (const child of Array.from(this.childNodes)) {
       el.appendChild(child)
     }
+    this._el = el
     this.replaceChildren(el)
   }
 }
 
 export class UmCardBody extends HTMLElement {
+  private _el: HTMLElement | null = null
+
   connectedCallback() {
+    if (this._el?.parentNode === this) return
     const el = document.createElement('div')
     el.className = 'card-body'
     for (const child of Array.from(this.childNodes)) {
       el.appendChild(child)
     }
+    this._el = el
     this.replaceChildren(el)
   }
 }
 
 export class UmCardFooter extends HTMLElement {
+  private _el: HTMLElement | null = null
+
   connectedCallback() {
+    if (this._el?.parentNode === this) return
     const el = document.createElement('footer')
     el.className = 'card-footer'
     for (const child of Array.from(this.childNodes)) {
       el.appendChild(child)
     }
+    this._el = el
     this.replaceChildren(el)
   }
 }

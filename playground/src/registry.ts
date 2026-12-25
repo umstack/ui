@@ -25,6 +25,7 @@ export const categories = [
   'Overlay',
   'Hooks',
   'Frameworks',
+  'Screens',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -84,6 +85,13 @@ const heatmapProps: PropEntry[] = [
   { name: 'color', type: '1 | 2 | 3 | 4 | 5 | 6 | 7 | 8', default: '1', description: 'Chart palette slot. Heatmap steps are mixed from it.' },
   { name: 'min', type: 'number', description: 'Lower bound of the scale. Share it between charts to make them comparable; data outside widens it.' },
   { name: 'max', type: 'number', description: 'Upper bound of the scale.' },
+]
+
+/** Every ready screen takes the same three. */
+const screenProps: PropEntry[] = [
+  { name: 'locale', type: "'en' | 'uk'", default: "'en'", description: 'Language of the texts, dates, and numbers.' },
+  { name: 'headingLevel', type: '1 | 2 | 3 | 4 | 5 | 6', default: '1', description: 'Level of the screen title. The headings inside follow it.' },
+  { name: 'load', type: '(locale, signal) => Promise<ScreenResult>', default: 'sample data', description: 'Your request. It answers with data, with “empty”, or with “error”, and the screen shows each of them.' },
 ]
 
 export const registry: ComponentEntry[] = [
@@ -3180,6 +3188,125 @@ readonly registrationForm = form(this.model, (schema) => {
   <um-select name="faculty" label="Faculty" value="cs" options='[{"value":"cs","label":"CS"}]'></um-select>
   <um-button type="submit" name="intent" value="save">Save</um-button>
 </form>`,
+  },
+
+  // ── Screens ──────────────────────────────────────────────
+  {
+    name: 'Sign-in Screens',
+    slug: 'screen-auth',
+    category: 'Screens',
+    description: 'Sign-in, sign-up, new password, and code check in one flow, with errors next to the fields they belong to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuthScreen } from './screens/auth/web-auth'\n\nmountAuthScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'List with Filters',
+    slug: 'screen-list',
+    category: 'Screens',
+    description: 'Course list with search, two filters, a table, pages, and a way out when nothing matches.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountListScreen } from './screens/list/web-list'\n\nmountListScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Detail Page',
+    slug: 'screen-detail',
+    category: 'Screens',
+    description: 'One course with its status, actions, and tabs for facts, history, and notes.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDetailScreen } from './screens/detail/web-detail'\n\nmountDetailScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Settings',
+    slug: 'screen-settings',
+    category: 'Screens',
+    description: 'Settings in sections, with checks, a mark for unsaved changes, and a way to discard them.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountSettingsScreen } from './screens/settings/web-settings'\n\nmountSettingsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Members and Invitations',
+    slug: 'screen-members',
+    category: 'Screens',
+    description: 'People with their roles, invitations by email, and undo for everything that was removed.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountMembersScreen } from './screens/members/web-members'\n\nmountMembersScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Approval Inbox',
+    slug: 'screen-approvals',
+    category: 'Screens',
+    description: 'Requests to approve, return, or reject, with a note and a move to the next one after each decision.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountApprovalsScreen } from './screens/approvals/web-approvals'\n\nmountApprovalsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Dashboard',
+    slug: 'screen-dashboard',
+    category: 'Screens',
+    description: 'Numbers with their change and three charts for a week, a month, or a year.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountDashboardScreen } from './screens/dashboard/web-dashboard'\n\nmountDashboardScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Chat with Sources',
+    slug: 'screen-chat',
+    category: 'Screens',
+    description: 'Questions to an assistant, answers with links to their sources, and another try when an answer does not arrive.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountChatScreen } from './screens/chat/web-chat'\n\nmountChatScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'File Manager',
+    slug: 'screen-files',
+    category: 'Screens',
+    description: 'Folder tree, upload of several files, search, and details of the chosen file.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountFilesScreen } from './screens/files/web-files'\n\nmountFilesScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Notification Settings',
+    slug: 'screen-notifications',
+    category: 'Screens',
+    description: 'A switch for each topic and channel, a pause for everything, quiet hours, and a digest.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountNotificationsScreen } from './screens/notifications/web-notifications'\n\nmountNotificationsScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Audit Log',
+    slug: 'screen-audit-log',
+    category: 'Screens',
+    description: 'Events with search and filters, and export of the shown events to CSV for Excel or to JSON.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountAuditLogScreen } from './screens/audit-log/web-audit-log'\n\nmountAuditLogScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'Printable Report',
+    slug: 'screen-report',
+    category: 'Screens',
+    description: 'Report with totals, a chart, and a table that keeps its header on every printed page.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountReportScreen } from './screens/report/web-report'\n\nmountReportScreen(document.querySelector('main')!, { locale: 'en' })`,
+  },
+  {
+    name: 'First Steps',
+    slug: 'screen-onboarding',
+    category: 'Screens',
+    description: 'Checklist for a new user with progress, the next step, and steps that can be skipped and returned to.',
+    status: 'stable',
+    props: screenProps,
+    example: `import '@umstack/core/css'\nimport { mountOnboardingScreen } from './screens/onboarding/web-onboarding'\n\nmountOnboardingScreen(document.querySelector('main')!, { locale: 'en' })`,
   },
 ]
 

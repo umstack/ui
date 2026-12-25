@@ -136,7 +136,7 @@
   } from './diagrams-and-tables-data'
 
   let { kind }: { kind: CatalogKind } = $props()
-  const locale = getLocale()
+  const locale = getContentLocale()
   const orgDemo = orgChartData[locale]
   const flowDemo = flowDiagramData[locale]
   const compDemo = comparisonTableData[locale]

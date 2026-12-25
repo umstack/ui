@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import vue from '@vitejs/plugin-vue'
 import solid from '@solidjs/vite-plugin'
 import { publicDocsModules, publicDocsSources } from './public-docs'
 import { buildSandboxRuntime } from './sandbox-runtime'
@@ -40,7 +41,7 @@ function sandboxRuntimePlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [publicDocsPlugin(), sandboxRuntimePlugin(), svelte({ configFile: false }), solid({ include: '**/solid-*.tsx' })],
+  plugins: [publicDocsPlugin(), sandboxRuntimePlugin(), vue(), svelte({ configFile: false }), solid({ include: '**/solid-*.tsx' })],
   define: {
     __VUE_OPTIONS_API__: 'true',
     __VUE_PROD_DEVTOOLS__: 'false',

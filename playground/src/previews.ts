@@ -130,6 +130,7 @@ import {
   sveltekitGuidePreview,
   tanstackFormRecipePreview,
 } from './frameworks-previews'
+import { readyScreenPreviews } from './ready-screens-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -289,6 +290,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'markdown-viewer': withCatalogPreview(markdownViewerPreview, 'markdown-viewer'),
   'formula-viewer': withCatalogPreview(formulaViewerPreview, 'formula-viewer'),
   'expandable-text': withCatalogPreview(expandableTextPreview, 'expandable-text'),
+  ...readyScreenPreviews,
 }
 
 let activeCleanup: (() => void) | undefined

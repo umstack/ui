@@ -1,0 +1,48 @@
+/* On paper: only the element with `screen-print`, dark text on white, and tables that continue on the next page. */
+@media print {
+  @page { margin: 15mm; }
+
+  body *:not(:has(.screen-print), .screen-print, .screen-print *) { display: none !important; }
+
+  /* Scroll areas, grids and fixed heights around the report would cut it at the first page. */
+  :is(html, body):has(.screen-print),
+  body :has(.screen-print) {
+    display: block !important;
+    position: static !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    min-block-size: 0 !important;
+    max-block-size: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+    container-type: normal !important;
+  }
+
+  /* The dark theme would print light text on white paper. */
+  .screen-print {
+    --um-background: #fff;
+    --um-foreground: #11181c;
+    --um-foreground-500: #52525b;
+    --um-foreground-600: #3f3f46;
+    --um-content1: #fff;
+    --um-content1-foreground: #11181c;
+    --um-content2: #fff;
+    --um-content2-foreground: #11181c;
+    --um-divider: #c4c4cc;
+    color-scheme: light;
+    color: #11181c;
+    background: #fff;
+  }
+
+  .screen-print :is(.table-root, .table-wrapper, .card) {
+    max-block-size: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+
+  .screen-print thead { display: table-header-group; }
+  .screen-print :is(tr, .stat, .chart) { break-inside: avoid; }
+  .screen-print :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+}

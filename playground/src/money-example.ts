@@ -1,6 +1,6 @@
 import { formatMoney, toMinorUnits } from '@umstack/core'
 import type { MoneyFieldLabels } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const ukrainianLabels: MoneyFieldLabels = {
   field: 'Сума',
@@ -45,7 +45,7 @@ const ukrainian: typeof english = {
 
 /** Text and starting values of the MoneyField demos in the page's language, shared by every framework. */
 export function moneyExample() {
-  const text = getLocale() === 'uk' ? ukrainian : english
+  const text = getContentLocale() === 'uk' ? ukrainian : english
   return {
     ...text,
     currencies: ['UAH', 'USD', 'EUR', 'JPY'],
