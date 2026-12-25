@@ -1,6 +1,7 @@
 import { connectMentionField, MentionFieldState, syncMentionField } from '@umstack/core'
 import type { MentionEntry, MentionFieldLabels, MentionFieldOptions, MentionItem, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/mention-field'
+import { createElement } from './dom.js'
 
 export type { MentionFieldLabels, MentionFieldOptions, MentionItem, MentionMatch } from '@umstack/core'
 
@@ -112,20 +113,20 @@ export class UmMentionField extends HTMLElement {
       if (this.initialValue !== undefined) this.state.setValue(this.initialValue)
       const root = this.ownerDocument.createElement('div')
       root.className = 'mention-field'
-      root.innerHTML = `
-        <label id="${this.fieldId}-label" for="${this.fieldId}-input" class="mention-field-label" hidden></label>
-        <div class="mention-field-control">
-          <textarea id="${this.fieldId}-input" class="mention-field-input" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.fieldId}-list"></textarea>
-        </div>
-        <div id="${this.fieldId}-popup" class="mention-field-popup" popover="manual" hidden>
-          <div id="${this.fieldId}-list" class="mention-field-list" role="listbox" hidden></div>
-          <p class="mention-field-empty" hidden></p>
-        </div>
-        <input type="hidden" class="mention-field-mentions" />
-        <p id="${this.fieldId}-description" class="mention-field-description" hidden></p>
-        <p id="${this.fieldId}-error" class="mention-field-error" aria-live="polite" hidden></p>
-        <p class="mention-field-status" role="status"></p>
-      `
+      root.append(
+        createElement('label', { id: `${this.fieldId}-label`, for: `${this.fieldId}-input`, class: 'mention-field-label', hidden: '' }),
+        createElement('div', { class: 'mention-field-control' },
+          createElement('textarea', { id: `${this.fieldId}-input`, class: 'mention-field-input', role: 'combobox', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': `${this.fieldId}-list` }),
+        ),
+        createElement('div', { id: `${this.fieldId}-popup`, class: 'mention-field-popup', popover: 'manual', hidden: '' },
+          createElement('div', { id: `${this.fieldId}-list`, class: 'mention-field-list', role: 'listbox', hidden: '' }),
+          createElement('p', { class: 'mention-field-empty', hidden: '' }),
+        ),
+        createElement('input', { type: 'hidden', class: 'mention-field-mentions' }),
+        createElement('p', { id: `${this.fieldId}-description`, class: 'mention-field-description', hidden: '' }),
+        createElement('p', { id: `${this.fieldId}-error`, class: 'mention-field-error', 'aria-live': 'polite', hidden: '' }),
+        createElement('p', { class: 'mention-field-status', role: 'status' }),
+      )
       this.root = root
       this.append(root)
     }

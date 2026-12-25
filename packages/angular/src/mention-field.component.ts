@@ -33,7 +33,6 @@ let nextMentionFieldId = 0
   selector: 'um-mention-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

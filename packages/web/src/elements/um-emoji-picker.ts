@@ -1,6 +1,7 @@
 import { EmojiPickerController, EmojiPickerState } from '@umstack/core'
 import type { EmojiItem, EmojiPickerOptions, EmojiSkinTone, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/emoji-picker'
+import { createElement } from './dom.js'
 
 export type { EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiPickerOptions, EmojiSkinTone } from '@umstack/core'
 
@@ -105,18 +106,18 @@ export class UmEmojiPicker extends HTMLElement {
       const inline = this.state.inline
       const root = this.ownerDocument.createElement('div')
       root.className = 'emoji-picker'
-      root.innerHTML = `
-        <label id="${this.pickerId}-label" for="${this.pickerId}-trigger" class="emoji-picker-label" hidden></label>
-        <div class="emoji-picker-control" ${inline ? 'hidden' : ''}>
-          <button type="button" id="${this.pickerId}-trigger" class="emoji-picker-trigger" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-panel"></button>
-          <button type="button" class="emoji-picker-clear" hidden>×</button>
-        </div>
-        <div id="${this.pickerId}-panel" class="emoji-picker-panel" ${inline ? 'role="group"' : 'popover="manual" role="dialog" hidden'}></div>
-        <input type="text" class="emoji-picker-value" tabindex="-1" aria-hidden="true" autocomplete="off" />
-        <p id="${this.pickerId}-description" class="emoji-picker-description" hidden></p>
-        <p id="${this.pickerId}-error" class="emoji-picker-error" aria-live="polite" hidden></p>
-        <p class="emoji-picker-status" role="status"></p>
-      `
+      root.append(
+        createElement('label', { id: `${this.pickerId}-label`, for: `${this.pickerId}-trigger`, class: 'emoji-picker-label', hidden: '' }),
+        createElement('div', { class: 'emoji-picker-control', ...inline && { hidden: '' } },
+          createElement('button', { type: 'button', id: `${this.pickerId}-trigger`, class: 'emoji-picker-trigger', role: 'combobox', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': `${this.pickerId}-panel` }),
+          createElement('button', { type: 'button', class: 'emoji-picker-clear', hidden: '' }, '×'),
+        ),
+        createElement('div', { id: `${this.pickerId}-panel`, class: 'emoji-picker-panel', ...inline ? { role: 'group' } : { popover: 'manual', role: 'dialog', hidden: '' } }),
+        createElement('input', { type: 'text', class: 'emoji-picker-value', tabindex: '-1', 'aria-hidden': 'true', autocomplete: 'off' }),
+        createElement('p', { id: `${this.pickerId}-description`, class: 'emoji-picker-description', hidden: '' }),
+        createElement('p', { id: `${this.pickerId}-error`, class: 'emoji-picker-error', 'aria-live': 'polite', hidden: '' }),
+        createElement('p', { class: 'emoji-picker-status', role: 'status' }),
+      )
       this.root = root
       this.append(root)
       this.controller = new EmojiPickerController(root, this.state, {

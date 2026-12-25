@@ -1,6 +1,7 @@
 import { createFilterGroup, FilterBuilderController, FilterBuilderState, parseFilterGroup } from '@umstack/core'
 import type { FilterBuilderOptions, FilterFieldDefinition, FilterGroup, ValidationBehavior } from '@umstack/core'
 import '@umstack/core/css/filter-builder'
+import { createElement } from './dom.js'
 
 export {
   addFilterGroup,
@@ -128,14 +129,14 @@ export class UmFilterBuilder extends HTMLElement {
       const root = this.ownerDocument.createElement('div')
       root.className = 'filter-builder'
       root.setAttribute('role', 'group')
-      root.innerHTML = `
-        <span id="${this.builderId}-label" class="filter-builder-label" hidden></span>
-        <div class="filter-builder-body"></div>
-        <input type="text" class="filter-builder-value" tabindex="-1" aria-hidden="true" autocomplete="off" />
-        <p id="${this.builderId}-description" class="filter-builder-description" hidden></p>
-        <p id="${this.builderId}-error" class="filter-builder-error" aria-live="polite" hidden></p>
-        <p class="filter-builder-status" role="status"></p>
-      `
+      root.append(
+        createElement('span', { id: `${this.builderId}-label`, class: 'filter-builder-label', hidden: '' }),
+        createElement('div', { class: 'filter-builder-body' }),
+        createElement('input', { type: 'text', class: 'filter-builder-value', tabindex: '-1', 'aria-hidden': 'true', autocomplete: 'off' }),
+        createElement('p', { id: `${this.builderId}-description`, class: 'filter-builder-description', hidden: '' }),
+        createElement('p', { id: `${this.builderId}-error`, class: 'filter-builder-error', 'aria-live': 'polite', hidden: '' }),
+        createElement('p', { class: 'filter-builder-status', role: 'status' }),
+      )
       this.root = root
       this.append(root)
       this.controller = new FilterBuilderController(root, this.state, {

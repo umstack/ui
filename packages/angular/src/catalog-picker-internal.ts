@@ -21,7 +21,6 @@ let nextCatalogPickerId = 0
   selector: 'um-catalog-picker-internal',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

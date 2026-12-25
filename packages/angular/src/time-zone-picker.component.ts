@@ -11,7 +11,6 @@ export type { TimeZoneInfo, TimeZonePickerItem, TimeZonePickerLabels } from '@um
   standalone: true,
   imports: [UmCatalogPickerInternal],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <um-catalog-picker-internal
       [config]="config"

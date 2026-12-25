@@ -33,7 +33,6 @@ let nextEmojiPickerId = 0
   selector: 'um-emoji-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

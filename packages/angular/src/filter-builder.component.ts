@@ -51,7 +51,6 @@ let nextFilterBuilderId = 0
   selector: 'um-filter-builder',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { style: 'display: contents' },
   template: `
     <div
       #rootEl

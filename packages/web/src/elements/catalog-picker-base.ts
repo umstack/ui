@@ -1,5 +1,19 @@
 import { CatalogPickerState, connectCatalogPicker, syncCatalogPicker } from '@umstack/core'
 import type { CatalogPickerConfig, CatalogPickerEntry, CatalogPickerLabels, CatalogPickerOptions, ValidationBehavior } from '@umstack/core'
+import { createElement } from './dom.js'
+
+function chevron(): SVGSVGElement {
+  const namespace = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(namespace, 'svg')
+  for (const [name, value] of Object.entries({
+    class: 'catalog-picker-chevron', 'aria-hidden': 'true', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+    'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  })) svg.setAttribute(name, value)
+  const path = document.createElementNS(namespace, 'path')
+  path.setAttribute('d', 'm6 9 6 6 6-6')
+  svg.append(path)
+  return svg
+}
 
 let uid = 0
 
@@ -156,26 +170,26 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
     const doc = this.ownerDocument
     const root = doc.createElement('div')
     root.className = `catalog-picker ${prefix}`
-    root.innerHTML = `
-      <label id="${this.pickerId}-label" for="${this.pickerId}-trigger" class="catalog-picker-label" hidden></label>
-      <div class="catalog-picker-control">
-        <button type="button" id="${this.pickerId}-trigger" class="catalog-picker-trigger" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-popup">
-          <span class="catalog-picker-trigger-main"></span>
-          <span class="catalog-picker-code" dir="ltr" hidden></span>
-          <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-        <button type="button" class="catalog-picker-clear" hidden>×</button>
-        <input type="text" class="catalog-picker-value" tabindex="-1" aria-hidden="true" autocomplete="off" />
-      </div>
-      <div id="${this.pickerId}-popup" class="catalog-picker-popup" popover="manual" role="dialog" hidden>
-        <input type="text" class="catalog-picker-search" role="combobox" autocomplete="off" autocapitalize="none" spellcheck="false" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.pickerId}-list" />
-        <div id="${this.pickerId}-list" class="catalog-picker-list" role="listbox" hidden></div>
-        <p class="catalog-picker-empty" aria-hidden="true" hidden></p>
-      </div>
-      <p id="${this.pickerId}-description" class="catalog-picker-description" hidden></p>
-      <p id="${this.pickerId}-error" class="catalog-picker-error" aria-live="polite" hidden></p>
-      <p class="catalog-picker-status" role="status"></p>
-    `
+    root.append(
+      createElement('label', { id: `${this.pickerId}-label`, for: `${this.pickerId}-trigger`, class: 'catalog-picker-label', hidden: '' }),
+      createElement('div', { class: 'catalog-picker-control' },
+        createElement('button', { type: 'button', id: `${this.pickerId}-trigger`, class: 'catalog-picker-trigger', role: 'combobox', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': `${this.pickerId}-popup` },
+          createElement('span', { class: 'catalog-picker-trigger-main' }),
+          createElement('span', { class: 'catalog-picker-code', dir: 'ltr', hidden: '' }),
+          chevron(),
+        ),
+        createElement('button', { type: 'button', class: 'catalog-picker-clear', hidden: '' }, '×'),
+        createElement('input', { type: 'text', class: 'catalog-picker-value', tabindex: '-1', 'aria-hidden': 'true', autocomplete: 'off' }),
+      ),
+      createElement('div', { id: `${this.pickerId}-popup`, class: 'catalog-picker-popup', popover: 'manual', role: 'dialog', hidden: '' },
+        createElement('input', { type: 'text', class: 'catalog-picker-search', role: 'combobox', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-autocomplete': 'list', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-controls': `${this.pickerId}-list` }),
+        createElement('div', { id: `${this.pickerId}-list`, class: 'catalog-picker-list', role: 'listbox', hidden: '' }),
+        createElement('p', { class: 'catalog-picker-empty', 'aria-hidden': 'true', hidden: '' }),
+      ),
+      createElement('p', { id: `${this.pickerId}-description`, class: 'catalog-picker-description', hidden: '' }),
+      createElement('p', { id: `${this.pickerId}-error`, class: 'catalog-picker-error', 'aria-live': 'polite', hidden: '' }),
+      createElement('p', { class: 'catalog-picker-status', role: 'status' }),
+    )
     return root
   }
 

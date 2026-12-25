@@ -1,5 +1,8 @@
 /* Shared by the country, language, time zone and currency pickers, which import it. */
 @layer components {
+  /* Angular's inner host. It needs no box of its own. */
+  um-catalog-picker-internal { display: contents; }
+
   .catalog-picker {
     display: flex;
     flex-direction: column;
