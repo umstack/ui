@@ -11,6 +11,13 @@ export default defineConfig({
       entry: {
         ripple: resolve(import.meta.dirname, 'src/ripple.ts'),
         'pagination': resolve(import.meta.dirname, 'src/pagination.ts'),
+        'search-text': resolve(import.meta.dirname, 'src/search-text.ts'),
+        'ukrainian-sort': resolve(import.meta.dirname, 'src/ukrainian-sort.ts'),
+        plural: resolve(import.meta.dirname, 'src/plural.ts'),
+        'amount-in-words': resolve(import.meta.dirname, 'src/amount-in-words.ts'),
+        transliterate: resolve(import.meta.dirname, 'src/transliterate.ts'),
+        'pseudo-locale': resolve(import.meta.dirname, 'src/pseudo-locale.ts'),
+        'natural-date': resolve(import.meta.dirname, 'src/natural-date.ts'),
         index: resolve(import.meta.dirname, 'src/index.ts'),
       },
       formats: ['es'],

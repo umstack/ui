@@ -1,5 +1,5 @@
 import type { DragLabels, DragPoint, SwipeDirection } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const point = ({ x, y }: DragPoint) => `${Math.round(x)}, ${Math.round(y)}`
 const names = (files: readonly File[]) => files.map(file => file.name || file.type).join(', ')
@@ -234,4 +234,4 @@ const uk: InteractionHooksCopy = {
 }
 
 /** Texts of the interaction hook demos, shared by the core preview and every framework. */
-export const interactionHooksCopy = (): InteractionHooksCopy => getLocale() === 'uk' ? uk : en
+export const interactionHooksCopy = (): InteractionHooksCopy => getContentLocale() === 'uk' ? uk : en

@@ -73,7 +73,7 @@
       {@render paths(view.marks)}
       {#if active}{@render paths(point.marks)}{/if}
       {#each view.axis as label (label.key)}
-        <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor}>{label.text}</text>
+        <text class="chart-axis" x={label.x} y={label.y} text-anchor={label.anchor} data-role={label.role}>{label.text}</text>
       {/each}
     </svg>
     {#if view.empty}<p class="chart-empty">{view.empty}</p>{/if}
