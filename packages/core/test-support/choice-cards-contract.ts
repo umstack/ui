@@ -55,6 +55,7 @@ export function choiceCardsContract(
     it('renders native radio cards with images, enforces required, and submits selected value', async () => {
       await start({ name: 'format', label: 'Class format', options: sampleOptions, selectionMode: 'single', required: true })
       expect(inputFor('online').type).toBe('radio')
+      expect(inputFor('online').required).toBe(true)
       expect(inputFor('archive').disabled).toBe(true)
       expect(host.querySelectorAll('.choice-card-media')).toHaveLength(2)
       expect(form().checkValidity()).toBe(false)
@@ -117,6 +118,18 @@ export function choiceCardsContract(
       card.click()
       await settle()
       expect([inputFor('online') === card, document.activeElement === card, card.checked]).toEqual([true, true, true])
+    })
+
+    it('needs one card, not every card, when several can be chosen', async () => {
+      await start({ name: 'format', label: 'Format', options: sampleOptions, selectionMode: 'multiple', required: true })
+      expect(form().checkValidity()).toBe(false)
+      inputFor('campus').click()
+      await settle()
+      expect(form().checkValidity()).toBe(true)
+      expect(new FormData(form()).getAll('format')).toEqual(['campus'])
+      inputFor('campus').click()
+      await settle()
+      expect(form().checkValidity()).toBe(false)
     })
 
     it('does not block a form that the person may only read', async () => {

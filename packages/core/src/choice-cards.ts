@@ -64,7 +64,10 @@ export interface ChoiceCardsView {
   error: string
   customValidity: string
   behavior: ValidationBehavior
-  /** False for read-only cards: nobody could meet the requirement. */
+  /**
+   * For the native attribute of every card. False for read-only cards, because nobody could meet the requirement,
+   * and for checkboxes, because HTML would then ask for all of them. `customValidity` asks for at least one.
+   */
   required: boolean
   locked: boolean
   status: string
@@ -198,7 +201,7 @@ export class ChoiceCardsState {
       error,
       customValidity,
       behavior,
-      required: !!required && !this.locked,
+      required: !!required && !this.locked && mode === 'single',
       locked: this.locked,
       status: this.status,
     }
