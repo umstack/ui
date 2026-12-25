@@ -314,6 +314,17 @@ describe('filter-model: saved filters', () => {
     expect(parseFilterGroup(serializeFilterGroup(deeper))).toBeUndefined()
   })
 
+  it('looks up free ids in linear time for a long filter without ids', () => {
+    const has = vi.spyOn(Set.prototype, 'has')
+    try {
+      const json = JSON.stringify({ kind: 'group', combinator: 'or', items: Array.from({ length: 2000 }, () => ({ ...good, id: undefined })) })
+      expect(parseFilterGroup(json)!.items.at(-1)!.id).toBe('rule-2000')
+      expect(has.mock.calls.length).toBeLessThan(10_000)
+    } finally {
+      has.mockRestore()
+    }
+  })
+
   it('gives new nodes ids that are free in this filter and equal on the server and in the browser', () => {
     const build = () => {
       const saved = parseFilterGroup(JSON.stringify({ id: 'root', kind: 'group', combinator: 'and', items: [{ ...good, id: 'rule-1' }, { ...good, id: 'rule-1' }, { ...good, id: undefined }] }))!

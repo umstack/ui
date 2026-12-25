@@ -124,21 +124,27 @@ function collectIds(node: FilterNode, ids: Set<string>): Set<string> {
   return ids
 }
 
-/** First free id. It depends only on the filter, so a server and a browser that build the same filter agree. */
-function freeId(prefix: 'grp' | 'rule', used: Set<string>): string {
-  let number = 1
-  while (used.has(`${prefix}-${number}`)) number++
-  const id = `${prefix}-${number}`
-  used.add(id)
-  return id
+/**
+ * Hands out ids that `root` does not use yet. They depend only on the filter, so a server and a browser that build
+ * the same filter agree. The count goes on between calls, so a long filter without ids takes linear time.
+ */
+function createIds(root: FilterNode): (prefix: 'grp' | 'rule') => string {
+  const used = collectIds(root, new Set())
+  const last = { grp: 0, rule: 0 }
+  return prefix => {
+    let id: string
+    do id = `${prefix}-${++last[prefix]}`
+    while (used.has(id))
+    return id
+  }
 }
 
 /** Gives a new id to every node whose id is empty or already used earlier in the filter. */
 export function uniqueFilterIds(root: FilterGroup): FilterGroup {
-  const used = collectIds(root, new Set())
+  const freeId = createIds(root)
   const seen = new Set<string>()
   const visit = <T extends FilterNode>(node: T): T => {
-    const id = node.id && !seen.has(node.id) ? node.id : freeId(node.kind === 'group' ? 'grp' : 'rule', used)
+    const id = node.id && !seen.has(node.id) ? node.id : freeId(node.kind === 'group' ? 'grp' : 'rule')
     seen.add(id)
     if (node.kind === 'rule') return id === node.id ? node : { ...node, id }
     const items = node.items.map(visit)
@@ -234,7 +240,7 @@ export function addFilterRule(
 ): { group: FilterGroup; ruleId: string | undefined } {
   let created: string | undefined
   const group = mapGroup(root, groupId, current => {
-    const rule = createFilterRule(fields, fieldName, freeId('rule', collectIds(root, new Set())))
+    const rule = createFilterRule(fields, fieldName, createIds(root)('rule'))
     created = rule.id
     return { ...current, items: [...current.items, rule] }
   })
@@ -252,9 +258,9 @@ export function addFilterGroup(
   let ruleId: string | undefined
   const group = mapGroup(root, groupId, (current, depth) => {
     if (depth + 1 >= Math.min(maxDepth, maxFilterDepth)) return current
-    const used = collectIds(root, new Set())
-    const initialRule = fields.length ? createFilterRule(fields, undefined, freeId('rule', used)) : undefined
-    const nested = createFilterGroup(current.combinator === 'and' ? 'or' : 'and', initialRule ? [initialRule] : [], freeId('grp', used))
+    const freeId = createIds(root)
+    const initialRule = fields.length ? createFilterRule(fields, undefined, freeId('rule')) : undefined
+    const nested = createFilterGroup(current.combinator === 'and' ? 'or' : 'and', initialRule ? [initialRule] : [], freeId('grp'))
     nestedGroupId = nested.id
     ruleId = initialRule?.id
     return { ...current, items: [...current.items, nested] }
