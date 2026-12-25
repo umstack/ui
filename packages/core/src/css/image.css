@@ -42,8 +42,8 @@
 		z-index: 1;
 		opacity: 0;
 		transition:
-			transform 300ms,
-			opacity 300ms;
+			transform var(--um-motion-slow),
+			opacity var(--um-motion-slow);
 		&[data-loaded="true"] {
 			opacity: 1;
 		}
@@ -61,7 +61,7 @@
 		border-radius: inherit;
 		& > .img {
 			object-fit: cover;
-			transition: transform 300ms;
+			transition: transform var(--um-motion-slow);
 			&:hover {
 				scale: 1.25;
 			}

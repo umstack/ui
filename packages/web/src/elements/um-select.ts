@@ -8,7 +8,7 @@ export class UmSelect extends HTMLElement {
   static observedAttributes = [...accessibilityAttributes,
     'variant', 'color', 'size', 'radius', 'label-placement', 'name', 'value',
     'placeholder', 'label', 'description', 'error-message', 'disabled', 'required',
-    'clearable', 'options',
+    'clearable', 'options', 'styled-picker',
   ]
 
   private readonly fieldId = `um-select-${selectCounter++}`
@@ -114,7 +114,7 @@ export class UmSelect extends HTMLElement {
       if (this.hasAttribute(name)) this.wrapper.setAttribute(`data-${name}`, this.getAttribute(name)!)
       else this.wrapper.removeAttribute(`data-${name}`)
     }
-    for (const name of ['disabled', 'required']) {
+    for (const name of ['disabled', 'required', 'styled-picker']) {
       if (this.hasAttribute(name)) this.wrapper.setAttribute(`data-${name}`, 'true')
       else this.wrapper.removeAttribute(`data-${name}`)
     }

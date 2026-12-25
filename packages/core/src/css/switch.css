@@ -110,8 +110,8 @@
 		background-color: var(--um-default-200);
 		color: var(--um-default-600);
 		transition:
-			background-color 200ms,
-			color 200ms;
+			background-color var(--um-motion-normal),
+			color var(--um-motion-normal);
 
 		.switch-input:checked + & {
 			background-color: var(--switch-color);
@@ -142,9 +142,9 @@
 		pointer-events: none;
 		transform-origin: center;
 		transition:
-			opacity 200ms,
-			scale 200ms,
-			translate 200ms;
+			opacity var(--um-motion-normal),
+			scale var(--um-motion-normal),
+			translate var(--um-motion-normal);
 	}
 
 	.switch-start-content {
@@ -187,8 +187,8 @@
 		box-shadow: var(--um-shadow-small);
 		color: var(--um-foreground);
 		transition:
-			translate 200ms,
-			width 200ms;
+			translate var(--um-motion-normal),
+			width var(--um-motion-normal);
 		pointer-events: none;
 
 		.switch-input:checked + .switch-wrapper & {

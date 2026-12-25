@@ -11,7 +11,7 @@ import { Stepper, StepperItem } from '../src/stepper.js'
 function Demo(props: { options: ApplicationOptions }) {
   return (
     <form>
-      <EmptyState title="No courses" description="Create a course" />
+      <EmptyState title="No courses" description="Create a course" illustration={props.options.emptyIllustration} />
       <Stat label="Courses" value="42" trend="5%" direction="up" />
       <NavLink href="/courses" active disabled={props.options.disabledLink}>
         Courses

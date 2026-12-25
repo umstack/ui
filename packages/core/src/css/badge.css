@@ -24,7 +24,7 @@
 		opacity: 1;
 		transition: transform, opacity;
 		transition-timing-function: cubic-bezier(0.155, 1.105, 0.295, 1.12);
-		transition-duration: 300ms;
+		transition-duration: var(--um-motion-slow);
 
 		&[data-invisible="true"] {
 			scale: 0;
@@ -184,6 +184,53 @@
 		}
 		@media (prefers-reduced-motion: reduce) {
 			transition: none;
+		}
+	}
+
+	/*
+	 * Variant and color from a parent: `--um-variant` and `--um-color`, or `data-um-style-*` from
+	 * syncContainerStyleFallback(). A badge with its own value ignores them.
+	 */
+	[data-um-style-color="primary"] .badge:not([data-color]) { --badge-color: var(--um-primary); --badge-fg: var(--um-primary-foreground); }
+	[data-um-style-color="secondary"] .badge:not([data-color]) { --badge-color: var(--um-secondary); --badge-fg: var(--um-secondary-foreground); }
+	[data-um-style-color="success"] .badge:not([data-color]) { --badge-color: var(--um-success); --badge-fg: var(--um-success-foreground); }
+	[data-um-style-color="warning"] .badge:not([data-color]) { --badge-color: var(--um-warning); --badge-fg: var(--um-warning-foreground); }
+	[data-um-style-color="danger"] .badge:not([data-color]) { --badge-color: var(--um-danger); --badge-fg: var(--um-danger-foreground); }
+
+	[data-um-style-variant="flat"] .badge:not([data-variant]) {
+		background-color: color-mix(in oklch, var(--badge-color) 20%, transparent);
+		color: var(--badge-fg);
+	}
+	[data-um-style-variant="faded"] .badge:not([data-variant]) {
+		background-color: var(--um-default-100);
+		color: var(--badge-color);
+	}
+
+	@container style(--um-color: primary) {
+		.badge:not([data-color]) { --badge-color: var(--um-primary); --badge-fg: var(--um-primary-foreground); }
+	}
+	@container style(--um-color: secondary) {
+		.badge:not([data-color]) { --badge-color: var(--um-secondary); --badge-fg: var(--um-secondary-foreground); }
+	}
+	@container style(--um-color: success) {
+		.badge:not([data-color]) { --badge-color: var(--um-success); --badge-fg: var(--um-success-foreground); }
+	}
+	@container style(--um-color: warning) {
+		.badge:not([data-color]) { --badge-color: var(--um-warning); --badge-fg: var(--um-warning-foreground); }
+	}
+	@container style(--um-color: danger) {
+		.badge:not([data-color]) { --badge-color: var(--um-danger); --badge-fg: var(--um-danger-foreground); }
+	}
+	@container style(--um-variant: flat) {
+		.badge:not([data-variant]) {
+			background-color: color-mix(in oklch, var(--badge-color) 20%, transparent);
+			color: var(--badge-fg);
+		}
+	}
+	@container style(--um-variant: faded) {
+		.badge:not([data-variant]) {
+			background-color: var(--um-default-100);
+			color: var(--badge-color);
 		}
 	}
 }
