@@ -63,6 +63,12 @@ export default defineConfig({
         'comment-thread': resolve(import.meta.dirname, 'src/comment-thread.ts'),
         'activity-feed': resolve(import.meta.dirname, 'src/activity-feed.ts'),
         'seat-map': resolve(import.meta.dirname, 'src/seat-map.ts'),
+        'json-viewer': resolve(import.meta.dirname, 'src/json-viewer.ts'),
+        'log-viewer': resolve(import.meta.dirname, 'src/log-viewer.ts'),
+        'code-block': resolve(import.meta.dirname, 'src/code-block.ts'),
+        'markdown-viewer': resolve(import.meta.dirname, 'src/markdown-viewer.ts'),
+        'formula-viewer': resolve(import.meta.dirname, 'src/formula-viewer.ts'),
+        'expandable-text': resolve(import.meta.dirname, 'src/expandable-text.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 

@@ -582,6 +582,36 @@
       "types": "./dist/seat-map.d.ts",
       "svelte": "./dist/seat-map.js",
       "import": "./dist/seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/json-viewer.d.ts",
+      "svelte": "./dist/json-viewer.js",
+      "import": "./dist/json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/log-viewer.d.ts",
+      "svelte": "./dist/log-viewer.js",
+      "import": "./dist/log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/code-block.d.ts",
+      "svelte": "./dist/code-block.js",
+      "import": "./dist/code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/markdown-viewer.d.ts",
+      "svelte": "./dist/markdown-viewer.js",
+      "import": "./dist/markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/formula-viewer.d.ts",
+      "svelte": "./dist/formula-viewer.js",
+      "import": "./dist/formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/expandable-text.d.ts",
+      "svelte": "./dist/expandable-text.js",
+      "import": "./dist/expandable-text.js"
     }
   },
   "files": [

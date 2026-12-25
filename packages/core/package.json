@@ -199,7 +199,13 @@
     "./css/pivot-table": "./dist/pivot-table.css",
     "./css/comment-thread": "./dist/comment-thread.css",
     "./css/activity-feed": "./dist/activity-feed.css",
-    "./css/seat-map": "./dist/seat-map.css"
+    "./css/seat-map": "./dist/seat-map.css",
+    "./css/json-viewer": "./dist/json-viewer.css",
+    "./css/log-viewer": "./dist/log-viewer.css",
+    "./css/code-block": "./dist/code-block.css",
+    "./css/markdown-viewer": "./dist/markdown-viewer.css",
+    "./css/formula-viewer": "./dist/formula-viewer.css",
+    "./css/expandable-text": "./dist/expandable-text.css"
   },
   "sideEffects": [
     "*.css"

@@ -31,6 +31,7 @@ This review uses the published `@heroui/theme` 2.4.26 package, the renamed NextU
 | `product-tour.css` | None | NextUI v2 has no tour. The card reuses the Popover surface, radius, shadow and opening animation, and the Button styles. |
 | `chat-message.css` | None | NextUI v2 has no chat. Umstack uses the default and primary soft surfaces, large radius, and small text of its Chip and Card recipes. |
 | `diff-viewer.css` | None | NextUI v2 has no comparison view. Umstack composes the Table header, content surface, radius, and danger and success tokens. |
+| `json-viewer.css`, `log-viewer.css`, `code-block.css`, `markdown-viewer.css`, `formula-viewer.css`, `expandable-text.css` | None | NextUI v2 has no such viewers. Umstack composes the content and default surfaces, divider, radius, and semantic text colors, and the Snippet's mono font. |
 | `file-viewer.css` | None | NextUI v2 has no file viewer. Umstack composes the content surface, divider, radius, and default tokens. |
 | `alert.css`, `toast.css` | Alert and Toast | Semantic surfaces, severity icons, and dismiss actions have v2 counterparts. Toast uses its own placement, timer, and countdown animation. |
 | `spinner.css`, `progress.css`, `progress-circle.css` | Spinner, Progress, CircularProgress | Umstack includes spinner variants, linear progress, and circular SVG progress. Their determinate visual states use shared color tokens and reduced-motion CSS suppresses animated variants. |
