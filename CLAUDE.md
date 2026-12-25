@@ -34,6 +34,7 @@ pnpm typecheck                # Build @umstack/core first, then typecheck all pa
 pnpm test                     # Run test scripts across all 11 workspace packages
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
+pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
 ```

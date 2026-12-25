@@ -127,8 +127,7 @@
 		display: none;
 		position: absolute;
 		top: 100%;
-		left: 0;
-		right: 0;
+		inset-inline: 0;
 		background-color: var(--um-background);
 		border-bottom: var(--um-border-width-small) solid var(--um-divider);
 		flex-direction: column;

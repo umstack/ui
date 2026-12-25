@@ -82,6 +82,7 @@ export class UmLink extends HTMLElement {
         iconSpan.className = 'link-icon'
         iconSpan.setAttribute('aria-hidden', 'true')
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+        svg.setAttribute('class', 'um-mirror-rtl')
         svg.setAttribute('width', '1em')
         svg.setAttribute('height', '1em')
         svg.setAttribute('viewBox', '0 0 24 24')

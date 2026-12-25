@@ -26,9 +26,9 @@
   .pagination[data-radius="md"] .pagination-item { border-radius: var(--um-radius-medium, .5rem); }
   .pagination[data-radius="lg"] .pagination-item { border-radius: var(--um-radius-large, .75rem); }
   .pagination[data-radius="full"] .pagination-item { border-radius: 9999px; }
+  /* ‹ and › are Unicode-mirrored: the browser already turns them around in right-to-left text. */
   .pagination-chevron { display: inline-block; }
-  .pagination:dir(rtl) .pagination-chevron { transform: scaleX(-1); }
-  .pagination-summary { padding: 0 .5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .pagination-summary { padding: 0 .5rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; unicode-bidi: plaintext; }
 }
 
 @layer components {

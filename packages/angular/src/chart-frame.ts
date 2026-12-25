@@ -108,6 +108,7 @@ class ChartIdGenerator {
           [attr.aria-valuetext]="point().valueText"
         />
         @if (active()) {
+          <!-- rtl: the plot is always left to right. -->
           <div class="chart-tooltip" [attr.data-side]="point().side" [style.left]="point().left" [style.top]="point().top" aria-hidden="true">
             <span class="chart-tooltip-title">{{ point().title }}</span>
             @for (row of point().rows; track row.key) {

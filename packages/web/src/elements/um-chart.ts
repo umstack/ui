@@ -240,6 +240,7 @@ abstract class UmChartBase extends HTMLElement {
       html('span', { class: 'chart-tooltip-title' }, title),
       ...rows.map(({ label, value = '', marks }) => html('span', { class: 'chart-tooltip-row' },
         keySymbol(marks), html('span', { class: 'chart-tooltip-value' }, value), html('span', { class: 'chart-tooltip-label' }, label))))
+    // rtl: the plot is always left to right.
     tooltip.style.left = left
     tooltip.style.top = top
     return tooltip

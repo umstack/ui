@@ -14,6 +14,7 @@ export interface ChartState {
 /** State of the first render, on the server and in the browser. */
 export const initialChartState: ChartState = { index: 0, active: false }
 
+// rtl: the plot is always left to right, so arrows move the way they point.
 const explorationKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
 
 /**

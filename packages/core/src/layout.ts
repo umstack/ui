@@ -15,13 +15,20 @@ export function cssLength(value: string | number | null | undefined): string | u
   return typeof value === 'string' ? value : undefined
 }
 
-export function updateScrollShadow(node: HTMLElement, orientation: Orientation = 'vertical') {
+export type ScrollShadowState = 'start' | 'end' | 'both' | undefined
+
+/** Which edges hide content. Horizontal positions are negative in right-to-left scrollers. */
+export function scrollShadowState(node: HTMLElement, orientation: Orientation = 'vertical'): ScrollShadowState {
   const vertical = orientation === 'vertical'
   const position = vertical ? node.scrollTop : Math.abs(node.scrollLeft)
   const extent = vertical ? node.scrollHeight - node.clientHeight : node.scrollWidth - node.clientWidth
   const start = position <= 1
   const end = position >= extent - 1
-  const state = start && end ? undefined : start ? 'end' : end ? 'start' : 'both'
+  return start && end ? undefined : start ? 'end' : end ? 'start' : 'both'
+}
+
+export function updateScrollShadow(node: HTMLElement, orientation: Orientation = 'vertical') {
+  const state = scrollShadowState(node, orientation)
   if (node.dataset.scroll === state) return
   if (state === undefined) delete node.dataset.scroll
   else node.dataset.scroll = state

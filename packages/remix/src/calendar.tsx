@@ -1,6 +1,6 @@
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import { CalendarState, cls } from '@umstack/core'
+import { CalendarState, cls, isRtl } from '@umstack/core'
 import type { CalendarOptions, SemanticColor } from '@umstack/core'
 import '@umstack/core/css/calendar'
 
@@ -59,7 +59,7 @@ export function Calendar(handle: Handle<CalendarProps>) {
           const key = event.key
           if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'ArrowUp' && key !== 'ArrowDown'
             && key !== 'Home' && key !== 'End' && key !== 'PageUp' && key !== 'PageDown') return
-          const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && getComputedStyle(event.currentTarget).direction === 'rtl'
+          const rtl = (key === 'ArrowLeft' || key === 'ArrowRight') && isRtl(event.currentTarget)
           if (state!.key(key, event.shiftKey, rtl)) {
             event.preventDefault(); notifyFocus(); update(true)
           }

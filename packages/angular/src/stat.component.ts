@@ -62,7 +62,7 @@ let nextId = 0
                 statDirectionLabels[p.direction!]
               }}</span>
             }
-            {{ p.trend }}
+            <bdi>{{ p.trend }}</bdi>
           </p>
         }
         @if (true) {
