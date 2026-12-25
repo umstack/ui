@@ -10,6 +10,18 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import {
+  SolidAccountSwitcherDemo,
+  SolidAppFrameDemo,
+  SolidBottomNavDemo,
+  SolidBreadcrumbOverflowDemo,
+  SolidHelpPanelDemo,
+  SolidMegaMenuDemo,
+  SolidNavigationProgressDemo,
+  SolidPageHeaderDemo,
+  SolidTabBarDemo,
+  SolidTableOfContentsDemo,
+} from './solid-app-navigation-examples'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -392,7 +404,7 @@ function SidebarNavDemo() {
     <div style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '18rem' }}>
       <p style={{ margin: 0, 'font-weight': 600 }}>Solid sidebar navigation</p>
       <div style={frameStyle}>
-        <SidebarNav label="Solid course sidebar">
+        <SidebarNav label="Solid course sidebar" collapsible>
           <SidebarNavGroup title="Core courses" defaultOpen>
             <For each={courses.slice(0, 2)}>{course => (
               <NavLink
@@ -1082,6 +1094,16 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'app-frame'}><SolidAppFrameDemo /></Match>
+      <Match when={props.kind === 'bottom-nav'}><SolidBottomNavDemo /></Match>
+      <Match when={props.kind === 'tab-bar'}><SolidTabBarDemo /></Match>
+      <Match when={props.kind === 'table-of-contents'}><SolidTableOfContentsDemo /></Match>
+      <Match when={props.kind === 'page-header'}><SolidPageHeaderDemo /></Match>
+      <Match when={props.kind === 'account-switcher'}><SolidAccountSwitcherDemo /></Match>
+      <Match when={props.kind === 'navigation-progress'}><SolidNavigationProgressDemo /></Match>
+      <Match when={props.kind === 'mega-menu'}><SolidMegaMenuDemo /></Match>
+      <Match when={props.kind === 'help-panel'}><SolidHelpPanelDemo /></Match>
+      <Match when={props.kind === 'breadcrumb'}><SolidBreadcrumbOverflowDemo /></Match>
     </Switch>
   )
 }

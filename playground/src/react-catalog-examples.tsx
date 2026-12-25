@@ -10,6 +10,18 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import {
+  ReactAccountSwitcherDemo,
+  ReactAppFrameDemo,
+  ReactBottomNavDemo,
+  ReactBreadcrumbOverflowDemo,
+  ReactHelpPanelDemo,
+  ReactMegaMenuDemo,
+  ReactNavigationProgressDemo,
+  ReactPageHeaderDemo,
+  ReactTabBarDemo,
+  ReactTableOfContentsDemo,
+} from './react-app-navigation-examples'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -396,7 +408,7 @@ function SidebarNavDemo() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '18rem' }}>
       <p style={{ margin: 0, fontWeight: 600 }}>React sidebar navigation</p>
       <div style={frameStyle}>
-        <SidebarNav label="React course sidebar">
+        <SidebarNav label="React course sidebar" collapsible>
           <SidebarNavGroup title="Core courses" defaultOpen>
             {courses.slice(0, 2).map(course => (
               <NavLink
@@ -1092,6 +1104,16 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'app-frame': return <ReactAppFrameDemo />
+    case 'bottom-nav': return <ReactBottomNavDemo />
+    case 'tab-bar': return <ReactTabBarDemo />
+    case 'table-of-contents': return <ReactTableOfContentsDemo />
+    case 'page-header': return <ReactPageHeaderDemo />
+    case 'account-switcher': return <ReactAccountSwitcherDemo />
+    case 'navigation-progress': return <ReactNavigationProgressDemo />
+    case 'mega-menu': return <ReactMegaMenuDemo />
+    case 'help-panel': return <ReactHelpPanelDemo />
+    case 'breadcrumb': return <ReactBreadcrumbOverflowDemo />
   }
 }
 

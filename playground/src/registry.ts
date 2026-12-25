@@ -1656,6 +1656,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'radius', type: "'none' | 'sm' | 'md' | 'lg' | 'full'", description: 'Corner radius for bordered breadcrumb styles.' },
       { name: 'underline', type: "'always' | 'hover' | 'active' | 'focus'", description: 'Link underline behavior.' },
       { name: 'disabled', type: 'boolean', default: 'false', description: 'Visually disable the breadcrumb trail.' },
+      { name: 'max-items / items-before-collapse / items-after-collapse', type: 'number', description: 'Collapse long paths into an interactive overflow menu of real links. Framework adapters: maxItems / itemsBeforeCollapse / itemsAfterCollapse.' },
       { name: 'BreadcrumbItem: href / current / separator / disabled', type: 'string / boolean / string / boolean', description: 'Link destination, aria-current="page" marker, custom separator text, and item disabled state.' },
     ],
     example: `import '@umstack/web'
@@ -1815,6 +1816,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     status: 'stable',
     props: [
       { name: 'label / aria-label / aria-labelledby', type: 'string', default: "'Navigation'", description: 'Accessible name for the navigation landmark.' },
+      { name: 'collapsible / collapsed / default-collapsed', type: 'boolean', default: 'false', description: 'Fold the sidebar into an icon rail with a collapse toggle button. Framework adapters: collapsible / collapsed / defaultCollapsed / onCollapsedChange.' },
       { name: 'SidebarNavGroup: title', type: 'string', description: 'Visible disclosure summary label for the group.' },
       { name: 'SidebarNavGroup: default-open', type: 'boolean', default: 'false', description: 'Initial open state of the native <details> group. Framework adapters: defaultOpen.' },
     ],
@@ -1826,6 +1828,158 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 //     <um-nav-link href="/modules">Modules</um-nav-link>
 //   </um-sidebar-nav-group>
 // </um-sidebar-nav>`,
+  },
+  {
+    name: 'AppFrame',
+    slug: 'app-frame',
+    category: 'Navigation',
+    description: 'Shared application shell combining a top header, foldable sidebar, main content region, mobile drawer, and phone bottom navigation.',
+    status: 'stable',
+    props: [
+      { name: 'collapsible / sidebar-collapsed / default-sidebar-collapsed', type: 'boolean', default: 'false', description: 'Collapse the desktop sidebar to its icon rail. Framework adapters: collapsible / sidebarCollapsed / defaultSidebarCollapsed / onSidebarCollapsedChange.' },
+      { name: 'mobile-menu-open / default-mobile-menu-open', type: 'boolean', default: 'false', description: 'Open the mobile slide-over menu; Escape closes it and restores focus. Framework adapters: mobileMenuOpen / defaultMobileMenuOpen / onMobileMenuOpenChange.' },
+      { name: 'skip-link / main-id', type: 'boolean / string', default: 'true / "um-app-main"', description: 'Built-in skip-to-content link and main landmark target id. Framework adapters: skipLink / mainId.' },
+      { name: 'slots: header / sidebar / aside / bottom / default', type: 'content', description: 'Top bar, desktop sidebar, optional aside, bottom phone bar, and main content. Framework adapters accept named slots or props.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-app-frame collapsible>
+//   <div slot="header">Course Portal</div>
+//   <div slot="sidebar"><um-sidebar-nav label="Sections"></um-sidebar-nav></div>
+//   <p>Workspace content</p>
+// </um-app-frame>`,
+  },
+  {
+    name: 'BottomNav',
+    slug: 'bottom-nav',
+    category: 'Navigation',
+    description: 'Bottom tab bar for phones with real anchor links, badges, safe-area padding, and RTL arrow navigation.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'BottomNavItem[]', description: 'Destinations with value, label, optional href, icon path, badge, and disabled state.' },
+      { name: 'value / default-value', type: 'string', description: 'Active tab value marked with aria-current="page". Framework adapters: value / defaultValue.' },
+      { name: 'position', type: "'fixed' | 'sticky' | 'static'", default: "'fixed'", description: 'Bar positioning mode.' },
+      { name: 'label', type: 'string', default: "'Primary navigation'", description: 'Accessible name for the bottom navigation landmark.' },
+      { name: 'um-select / onSelect', type: '(value, item, event) => void', description: 'Emitted when a destination is selected.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-bottom-nav position="static" default-value="courses"></um-bottom-nav>`,
+  },
+  {
+    name: 'TabBar',
+    slug: 'tab-bar',
+    category: 'Navigation',
+    description: 'Dynamic tab strip that moves overflowing tabs into a More menu and supports closing, adding, pinning, and keyboard or pointer reordering.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'TabBarItem[]', description: 'Tab entries with value, label, optional href, closable, pinned, badge, and disabled flags.' },
+      { name: 'value / default-value', type: 'string', description: 'Selected tab value. Framework adapters: value / defaultValue / onSelect.' },
+      { name: 'addable / reorderable / max-visible', type: 'boolean / boolean / number', default: 'false / false', description: 'Show the add-tab button, enable keyboard and drag reordering, or cap visible tabs before moving overflow into More.' },
+      { name: 'labels', type: 'Partial<TabBarLabels>', description: 'Localized labels for the More button, close action, add action, and screen-reader announcements.' },
+      { name: 'onClose / onAdd / onReorder', type: 'callbacks / um-close / um-add / um-reorder', description: 'Tab lifecycle notifications owned by the application.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-tab-bar label="Course tabs" addable reorderable default-value="overview"></um-tab-bar>`,
+  },
+  {
+    name: 'TableOfContents',
+    slug: 'table-of-contents',
+    category: 'Navigation',
+    description: 'Page contents list with real anchor links that highlights the currently visible section.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'TocItem[]', description: 'Ordered section entries with id, label, and heading level.' },
+      { name: 'active-id / default-active-id', type: 'string', description: 'Currently active section id marked with aria-current="location". Framework adapters: activeId / defaultActiveId.' },
+      { name: 'title / label', type: 'string', description: 'Visible heading above the list and accessible navigation landmark name.' },
+      { name: 'offset', type: 'number', default: '96', description: 'Top viewport offset in pixels used when resolving the active section during scroll.' },
+      { name: 'um-active-change / onActiveChange', type: '(id: string) => void', description: 'Notifies when the active section changes.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-table-of-contents title="On this page" default-active-id="overview"></um-table-of-contents>`,
+  },
+  {
+    name: 'PageHeader',
+    slug: 'page-header',
+    category: 'Navigation',
+    description: 'Page header combining title, description, breadcrumbs, primary actions, and real-link section tabs.',
+    status: 'stable',
+    props: [
+      { name: 'title / subtitle', type: 'string', description: 'Main page heading and supporting subtitle.' },
+      { name: 'breadcrumbs', type: 'PageHeaderBreadcrumb[]', description: 'Optional breadcrumb path entries rendered above the title.' },
+      { name: 'tabs', type: 'PageHeaderTab[]', description: 'Optional horizontal navigation tabs rendered as real links when href is provided.' },
+      { name: 'active-tab / default-active-tab', type: 'string', description: 'Selected section tab value. Framework adapters: activeTab / defaultActiveTab / onTabSelect.' },
+      { name: 'slots: actions / badge', type: 'content', description: 'Optional status badge and action controls aligned to the end.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-page-header title="Algorithms" subtitle="Fall 2026 syllabus"></um-page-header>`,
+  },
+  {
+    name: 'AccountSwitcher',
+    slug: 'account-switcher',
+    category: 'Navigation',
+    description: 'Organization and account switcher menu with grouped entries, search filtering, real links, and custom footer actions.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'AccountSwitcherItem[]', description: 'Organizations and accounts with value, name, subtitle, group, badge, avatar, and optional href.' },
+      { name: 'actions', type: 'AccountSwitcherAction[]', description: 'Footer menu actions such as creating an organization or managing account settings.' },
+      { name: 'value / default-value', type: 'string', description: 'Currently selected organization or account value. Framework adapters: value / defaultValue.' },
+      { name: 'searchable', type: 'boolean', description: 'Show the search filter input; enabled automatically for larger lists when omitted.' },
+      { name: 'onSelect / onAction', type: 'callbacks / um-select / um-action', description: 'Fired when switching workspaces or triggering a footer action.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-account-switcher default-value="knu" searchable></um-account-switcher>`,
+  },
+  {
+    name: 'NavigationProgress',
+    slug: 'navigation-progress',
+    category: 'Navigation',
+    description: 'Top loading indicator bar during page transitions with automatic Navigation API tracking and manual progress control.',
+    status: 'stable',
+    props: [
+      { name: 'use-navigation-api', type: 'boolean', default: 'true', description: 'Automatically subscribe to browser Navigation API navigate, navigatesuccess, and navigateerror events. Framework adapters: useNavigationApi.' },
+      { name: 'active / value', type: 'boolean / number', description: 'Manual loading state or explicit percentage from 0 to 100.' },
+      { name: 'delay', type: 'number', default: '120', description: 'Milliseconds to wait before showing the bar so instant navigations do not flash.' },
+      { name: 'position / color', type: "'fixed' | 'sticky' | 'static' / SemanticColor", default: "'fixed' / 'primary'", description: 'Bar placement and semantic fill color.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-navigation-progress position="fixed" color="primary"></um-navigation-progress>`,
+  },
+  {
+    name: 'MegaMenu',
+    slug: 'mega-menu',
+    category: 'Navigation',
+    description: 'Wide multi-column site navigation menu keeping direct top-level links real and supporting featured cards, RTL arrows, and Escape focus return.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'MegaMenuItem[]', description: 'Top-level direct links or panel triggers with columns, optional featured card, and footer links.' },
+      { name: 'open-value / default-open-value', type: 'string | null', description: 'Currently open panel value. Framework adapters: openValue / defaultOpenValue / onOpenValueChange.' },
+      { name: 'label', type: 'string', default: "'Main navigation'", description: 'Accessible name for the site navigation landmark.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-mega-menu label="University navigation"></um-mega-menu>`,
+  },
+  {
+    name: 'HelpPanel',
+    slug: 'help-panel',
+    category: 'Navigation',
+    description: 'Context-aware help panel whose articles, links, and shortcuts update automatically with the current page key, with cross-topic search.',
+    status: 'stable',
+    props: [
+      { name: 'contexts', type: 'HelpPanelContext[]', description: 'Page help definitions matched by exact path, wildcard prefix, or fallback rule.' },
+      { name: 'page-key', type: 'string', description: 'Current page route or key used to select the active help context. Framework adapters: pageKey.' },
+      { name: 'open / default-open', type: 'boolean', default: 'true', description: 'Panel visibility state; Escape and the close button request closing. Framework adapters: open / defaultOpen / onOpenChange.' },
+      { name: 'mode', type: "'inline' | 'docked'", default: "'inline'", description: 'Inline side panel or docked overlay layout.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-help-panel page-key="/courses/algorithms" default-open="true"></um-help-panel>`,
   },
 
   // ── Overlay ──────────────────────────────────────────────

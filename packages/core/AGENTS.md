@@ -52,6 +52,11 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/app-frame.ts`, `src/bottom-nav.ts`, `src/tab-bar.ts`, `src/table-of-contents.ts`,
+  `src/page-header.ts`, `src/sidebar-nav.ts`, `src/breadcrumbs.ts`, `src/account-switcher.ts`,
+  `src/navigation-progress.ts`, `src/mega-menu.ts`, and `src/help-panel.ts`: shared
+  navigation state, safe link sanitization, overflow calculation, scroll-spy, Navigation API
+  progress tracking, and disposable controllers.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

@@ -40,6 +40,7 @@
     useReducedMotion,
   } from '@umstack/svelte/hooks'
   import SvelteChatMessageExample from './SvelteChatMessageExample.svelte'
+  import SvelteAppNavigationExample from './SvelteAppNavigationExample.svelte'
   import {
     accentSwatches,
     calendarRange,
@@ -373,7 +374,7 @@
 {:else if kind === 'sidebar-nav'}
   <div style="display:grid;gap:0.75rem;max-inline-size:18rem">
     <div style={frameStyle}>
-      <SidebarNav label="Svelte course workspace">
+      <SidebarNav label="Svelte course workspace" collapsible>
         <SidebarNavGroup title="Curriculum" defaultOpen>
           <NavLink
             href="#/components/sidebar-nav"
@@ -833,4 +834,6 @@
     </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+{:else if kind === 'app-frame' || kind === 'bottom-nav' || kind === 'tab-bar' || kind === 'table-of-contents' || kind === 'page-header' || kind === 'account-switcher' || kind === 'navigation-progress' || kind === 'mega-menu' || kind === 'help-panel' || kind === 'breadcrumb'}
+  <SvelteAppNavigationExample {kind} />
 {/if}

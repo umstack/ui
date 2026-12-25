@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Link parent pages with real destinations. Mark the final item as current so assistive technology can identify the page.
+Link parent pages with real destinations. Mark the final item as current so assistive technology can identify the page. Set maxItems to collapse long paths into an accessible overflow menu that keeps hidden items as real links.
 
 ## Web Components
 

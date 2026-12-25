@@ -70,6 +70,17 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  accountSwitcherPreview,
+  appFramePreview,
+  bottomNavPreview,
+  helpPanelPreview,
+  megaMenuPreview,
+  navigationProgressPreview,
+  pageHeaderPreview,
+  tabBarPreview,
+  tableOfContentsPreview,
+} from './app-navigation-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -119,7 +130,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   image: imagePreview,
   tabs: tabsPreview,
   accordion: accordionPreview,
-  breadcrumb: breadcrumbPreview,
+  breadcrumb: withCatalogPreview(breadcrumbPreview, 'breadcrumb'),
   navbar: navbarPreview,
   link: linkPreview,
   alert: alertPreview,
@@ -170,6 +181,15 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'app-frame': withCatalogPreview(appFramePreview, 'app-frame'),
+  'bottom-nav': withCatalogPreview(bottomNavPreview, 'bottom-nav'),
+  'tab-bar': withCatalogPreview(tabBarPreview, 'tab-bar'),
+  'table-of-contents': withCatalogPreview(tableOfContentsPreview, 'table-of-contents'),
+  'page-header': withCatalogPreview(pageHeaderPreview, 'page-header'),
+  'account-switcher': withCatalogPreview(accountSwitcherPreview, 'account-switcher'),
+  'navigation-progress': withCatalogPreview(navigationProgressPreview, 'navigation-progress'),
+  'mega-menu': withCatalogPreview(megaMenuPreview, 'mega-menu'),
+  'help-panel': withCatalogPreview(helpPanelPreview, 'help-panel'),
 }
 
 let activeCleanup: (() => void) | undefined

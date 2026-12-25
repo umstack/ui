@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination.
+Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination. Set collapsible to allow folding the sidebar into an icon rail.
 
 ## Web Components
 

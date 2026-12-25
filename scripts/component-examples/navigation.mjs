@@ -95,7 +95,7 @@ export const examples = [
   },
   {
     components: ['breadcrumbs', 'breadcrumb-item'],
-    notes: 'Link parent pages with real destinations. Mark the final item as current so assistive technology can identify the page.',
+    notes: 'Link parent pages with real destinations. Mark the final item as current so assistive technology can identify the page. Set maxItems to collapse long paths into an accessible overflow menu that keeps hidden items as real links.',
     markup: breadcrumbs,
     variants: { web: breadcrumbs.replace('isCurrent', 'current') },
   },
@@ -193,12 +193,80 @@ export const examples = [
   },
   {
     components: ['sidebar-nav', 'sidebar-nav-group'],
-    notes: 'Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination.',
-    markup: `<SidebarNav label="Course sections">
+    notes: 'Name the navigation landmark and organize links inside native <details> disclosure groups. Compose with NavLink and mark the active destination. Set collapsible to allow folding the sidebar into an icon rail.',
+    markup: `<SidebarNav label="Course sections" collapsible>
   <SidebarNavGroup title="Settings" defaultOpen>
     <NavLink href="/courses/roles" active>Roles</NavLink>
     <NavLink href="/courses/billing">Billing</NavLink>
   </SidebarNavGroup>
 </SidebarNav>`,
+  },
+  {
+    components: ['app-frame'],
+    notes: 'Use AppFrame as the shared desktop and mobile application shell. Keep navigation links real anchors and supply header, sidebar, and optional bottomNav regions.',
+    markup: `<AppFrame collapsible>
+  <p>Course workspace</p>
+</AppFrame>`,
+  },
+  {
+    components: ['bottom-nav'],
+    notes: 'Keep mobile bottom navigation destinations real links with clear labels and concise badges. Use position="static" inside previews or non-viewport containers.',
+    markup: `<BottomNav label="Phone navigation" defaultValue="courses" items={[{ value: 'courses', label: 'Courses', href: '/courses' }, { value: 'schedule', label: 'Schedule', href: '/schedule' }]}></BottomNav>`,
+    variants: {
+      web: `<BottomNav label="Phone navigation" default-value="courses" items='[{"value":"courses","label":"Courses","href":"/courses"},{"value":"schedule","label":"Schedule","href":"/schedule"}]'></BottomNav>`,
+    },
+  },
+  {
+    components: ['tab-bar'],
+    notes: 'TabBar moves overflowing tabs into a More menu automatically and reports close, add, and reorder requests so the host owns the tab list.',
+    markup: `<TabBar label="Workspace tabs" defaultValue="overview" addable reorderable items={[{ value: 'overview', label: 'Overview', pinned: true }, { value: 'syllabus', label: 'Syllabus', closable: true }]}></TabBar>`,
+    variants: {
+      web: `<TabBar label="Workspace tabs" default-value="overview" addable reorderable items='[{"value":"overview","label":"Overview","pinned":true},{"value":"syllabus","label":"Syllabus","closable":true}]'></TabBar>`,
+    },
+  },
+  {
+    components: ['table-of-contents'],
+    notes: 'Provide section ids that match real headings on the page so hash links work without JavaScript and active section tracking updates aria-current="location".',
+    markup: `<TableOfContents title="On this page" defaultActiveId="overview" items={[{ id: 'overview', label: 'Overview', level: 2 }, { id: 'grading', label: 'Grading', level: 2 }]}></TableOfContents>`,
+    variants: {
+      web: `<TableOfContents title="On this page" default-active-id="overview" items='[{"id":"overview","label":"Overview","level":2},{"id":"grading","label":"Grading","level":2}]'></TableOfContents>`,
+    },
+  },
+  {
+    components: ['page-header'],
+    notes: 'Compose PageHeader with a clear title, optional breadcrumbs, primary action buttons, and real-link tabs.',
+    markup: `<PageHeader title="Algorithms" subtitle="Fall 2026 syllabus" defaultActiveTab="overview" tabs={[{ value: 'overview', label: 'Overview', href: '#overview' }, { value: 'modules', label: 'Modules', href: '#modules' }]}></PageHeader>`,
+    variants: {
+      web: `<PageHeader title="Algorithms" subtitle="Fall 2026 syllabus" default-active-tab="overview" tabs='[{"value":"overview","label":"Overview","href":"#overview"},{"value":"modules","label":"Modules","href":"#modules"}]'></PageHeader>`,
+    },
+  },
+  {
+    components: ['account-switcher'],
+    notes: 'Group organizations and personal accounts clearly, keep URL-backed items as real links, and localize search and empty labels through labels.',
+    markup: `<AccountSwitcher defaultValue="knu" searchable items={[{ value: 'knu', name: 'Kyiv University', group: 'Organizations' }, { value: 'personal', name: 'Olena Koval', group: 'Accounts' }]}></AccountSwitcher>`,
+    variants: {
+      web: `<AccountSwitcher default-value="knu" searchable items='[{"value":"knu","name":"Kyiv University","group":"Organizations"},{"value":"personal","name":"Olena Koval","group":"Accounts"}]'></AccountSwitcher>`,
+    },
+  },
+  {
+    components: ['navigation-progress'],
+    notes: 'Place NavigationProgress once at the top of the app frame to track browser Navigation API transitions automatically, or control it via active and value.',
+    markup: `<NavigationProgress color="primary" position="fixed"></NavigationProgress>`,
+  },
+  {
+    components: ['mega-menu'],
+    notes: 'Keep direct top-level items as real links and panel items as structured column links. Escape closes any open panel and restores focus to its trigger.',
+    markup: `<MegaMenu label="Site navigation" items={[{ value: 'academics', label: 'Academics', columns: [{ heading: 'Programs', links: [{ label: 'Computer Science', href: '/cs' }] }] }, { value: 'about', label: 'About', href: '/about' }]}></MegaMenu>`,
+    variants: {
+      web: `<MegaMenu label="Site navigation" items='[{"value":"academics","label":"Academics","columns":[{"heading":"Programs","links":[{"label":"Computer Science","href":"/cs"}]}]},{"value":"about","label":"About","href":"/about"}]'></MegaMenu>`,
+    },
+  },
+  {
+    components: ['help-panel'],
+    notes: 'Pass the current route as pageKey so HelpPanel displays matching context articles, shortcuts, and links while allowing search across all topics.',
+    markup: `<HelpPanel pageKey="/courses/algorithms" defaultOpen contexts={[{ id: 'courses', match: '/courses/*', title: 'Course help', articles: [{ id: 'enroll', title: 'Inviting students', body: 'Share the course invite link.' }] }]}></HelpPanel>`,
+    variants: {
+      web: `<HelpPanel page-key="/courses/algorithms" default-open="true" contexts='[{"id":"courses","match":"/courses/*","title":"Course help","articles":[{"id":"enroll","title":"Inviting students","body":"Share the course invite link."}]}]'></HelpPanel>`,
+    },
   },
 ]

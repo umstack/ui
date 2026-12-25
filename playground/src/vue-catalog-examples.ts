@@ -8,6 +8,7 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { VueAppNavigationDemo, type VueAppNavKind } from './vue-app-navigation-examples'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -540,7 +541,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         }
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:18rem' }, [
           h('div', { style: frameStyle }, [
-            h(SidebarNav, { label: 'Vue course workspace' }, () => [
+            h(SidebarNav, { label: 'Vue course workspace', collapsible: true }, () => [
               h(SidebarNavGroup, { title: 'Curriculum', defaultOpen: true }, () => [
                 h(
                   NavLink,
@@ -1053,6 +1054,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
         ])
+      }
+
+      if (
+        kind === 'app-frame' || kind === 'bottom-nav' || kind === 'tab-bar' || kind === 'table-of-contents'
+        || kind === 'page-header' || kind === 'account-switcher' || kind === 'navigation-progress'
+        || kind === 'mega-menu' || kind === 'help-panel' || kind === 'breadcrumb'
+      ) {
+        return h(VueAppNavigationDemo, { kind: kind as VueAppNavKind })
       }
 
       return h('output', { 'aria-live': 'polite' }, result.value)
