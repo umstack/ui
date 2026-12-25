@@ -410,3 +410,7 @@ HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapte
 ### MoneyField
 
 Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).
+
+## Schedules (`EventCalendar`, `Timetable`, `AgendaList`, `GanttChart`, `ResourcePlanner`) — 2026-12-25
+
+HeroUI v2 has no scheduling family, so these five components are Umstack additions across `@umstack/core` and all seven adapters, backed by a shared DST-aware event layout engine (`event-layout.ts`). Every drag interaction includes both a keyboard handle mode and an explicit action menu, and conflict states are exposed in text rather than color alone. Repeat rules remain owned by the `date-fields` group. See the [decision](decisions/2026-12-25-schedules.md).

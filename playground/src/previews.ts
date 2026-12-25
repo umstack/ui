@@ -70,6 +70,13 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  agendaListPreview,
+  eventCalendarPreview,
+  ganttChartPreview,
+  resourcePlannerPreview,
+  timetablePreview,
+} from './schedules-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +177,11 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'event-calendar': withCatalogPreview(eventCalendarPreview, 'event-calendar'),
+  timetable: withCatalogPreview(timetablePreview, 'timetable'),
+  'agenda-list': withCatalogPreview(agendaListPreview, 'agenda-list'),
+  'gantt-chart': withCatalogPreview(ganttChartPreview, 'gantt-chart'),
+  'resource-planner': withCatalogPreview(resourcePlannerPreview, 'resource-planner'),
 }
 
 let activeCleanup: (() => void) | undefined

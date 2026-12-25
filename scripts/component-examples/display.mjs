@@ -406,4 +406,60 @@ export const examples = [
   files='["/files/course-plan.pdf", {"src":"/files/campus-map.png","alt":"Campus map"}]'></FileViewer>`,
     },
   },
+  {
+    components: ['event-calendar'],
+    notes: 'Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent.',
+    markup: `<EventCalendar label="Faculty calendar" defaultView="week" defaultDate="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></EventCalendar>`,
+    variants: {
+      web: `<EventCalendar label="Faculty calendar" default-view="week" default-date="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></EventCalendar>`,
+    },
+  },
+  {
+    components: ['timetable'],
+    notes: 'Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. Room conflicts in the same slot are flagged with visible text and badges rather than color alone, and a native select filters by room. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry.',
+    markup: `<Timetable label="Group CS-21 timetable"
+  days={[{ id: 'mon', label: 'Monday' }, { id: 'tue', label: 'Tuesday' }]}
+  periods={[{ id: 'p1', number: 1, startTime: '08:30', endTime: '10:05' }]}
+  entries={[{ id: 'alg', day: 'mon', period: 'p1', title: 'Linear Algebra', room: 'Room 204' }]}></Timetable>`,
+    variants: {
+      web: `<Timetable label="Group CS-21 timetable"
+  days='[{"id":"mon","label":"Monday"},{"id":"tue","label":"Tuesday"}]'
+  periods='[{"id":"p1","number":1,"startTime":"08:30","endTime":"10:05"}]'
+  entries='[{"id":"alg","day":"mon","period":"p1","title":"Linear Algebra","room":"Room 204"}]'></Timetable>`,
+    },
+  },
+  {
+    components: ['agenda-list'],
+    notes: 'Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons.',
+    markup: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></AgendaList>`,
+    variants: {
+      web: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></AgendaList>`,
+    },
+  },
+  {
+    components: ['gantt-chart'],
+    notes: 'Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. Dependency relationships and finish-to-start overlaps are exposed in accessible text alongside the SVG arrows. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask.',
+    markup: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks={[{ id: 'syllabus', title: 'Approve syllabus', start: '2026-09-01', end: '2026-09-05', progress: 100 }]}></GanttChart>`,
+    variants: {
+      web: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks='[{"id":"syllabus","title":"Approve syllabus","start":"2026-09-01","end":"2026-09-05","progress":100}]'></GanttChart>`,
+    },
+  },
+  {
+    components: ['resource-planner'],
+    notes: 'Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation.',
+    markup: `<ResourcePlanner label="Room and faculty planner" defaultView="day" defaultDate="2026-09-15"
+  resources={[{ id: 'room-204', name: 'Room 204', capacity: 60 }]}
+  allocations={[{ id: 'a1', resourceId: 'room-204', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T11:00' }]}></ResourcePlanner>`,
+    variants: {
+      web: `<ResourcePlanner label="Room and faculty planner" default-view="day" default-date="2026-09-15"
+  resources='[{"id":"room-204","name":"Room 204","capacity":60}]'
+  allocations='[{"id":"a1","resourceId":"room-204","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T11:00"}]'></ResourcePlanner>`,
+    },
+  },
 ]
