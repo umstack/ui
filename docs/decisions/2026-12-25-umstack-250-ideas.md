@@ -18,7 +18,7 @@ before it is combined.
 | --- | --- | --- | --- |
 | 1 | interaction-hooks | 625-627, 631-637, 649 | roving focus, focus trap, drag, swipe, scroll lock, closing animation |
 | 1 | state-hooks | 619-624, 628-630, 638-648 | drafts, unsaved changes, busy action, undo, table address |
-| 1 | languages | 664-673 | plural forms, sorting, layout and apostrophe search, amount in words |
+| 1 | languages | 664-670, 673 | plural forms, sorting, layout and apostrophe search, amount in words |
 | 1 | themes | 674-684 | density, theme from one colour, motion names, icon package |
 | 1 | charts-bars | 568-571, 577, 581 | stacked series, target lines |
 | 1 | date-fields | 504-508, 525 | month, week, duration and repeat rules |
@@ -43,11 +43,20 @@ before it is combined.
 | 3 | quality | 733-742 | test helpers for applications |
 | 3 | docs-site | 743-750 | |
 | 3 | browser-features | 685-694 | |
+| 2 | localization | 671, 672 and the section below | language setting, built-in texts, formatters |
 
-On 25 December the owner then said: "Run all umstack at once". All 27 groups run at the same time, so the waves are now
+On 25 December the owner then said: "Run all umstack at once". All groups run at the same time, so the waves are now
 only the order in which finished groups are combined. A group of wave 3 works with the components that exist when it
 starts and writes checks, guides and lists that pick up new components by themselves. After waves 1 and 2 are combined it
 gets a second, short pass over the new components.
+
+## Localization
+
+On 25 December the owner added: "Add localization. Check React Aria for ideas and implement". This is one more group,
+the 28th. It takes the ideas of React Aria's internationalization (one language setting for the whole app, translated
+built-in texts, formatters, number and date input by language, right-to-left), not its code. Texts given as props keep
+priority over the built-in ones. Built-in texts start with English, Ukrainian, Polish and German; an application can add
+any other language. The new components of the other groups are connected in a second pass.
 
 ## Limits
 
