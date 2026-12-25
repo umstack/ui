@@ -40,6 +40,7 @@ seatMapContract('Svelte', makeMount('seat-map'))
 
 // This suite compiles components for the browser, so a second Vite compiles the same page for a server.
 let vite: ViteDevServer
+let renderOnServer: () => string
 beforeAll(async () => {
   const core = resolve(import.meta.dirname, '../../core/src')
   vite = await createServer({
@@ -55,14 +56,14 @@ beforeAll(async () => {
       { find: /^@umstack\/core$/, replacement: `${core}/index.ts` },
     ] },
   })
-})
+  const { render } = await vite.ssrLoadModule('svelte/server')
+  const { default: ServerPage } = await vite.ssrLoadModule('/tests/DiagramsTablesPage.svelte')
+  renderOnServer = () => render(ServerPage, { props: { page: serverPage } }).body
+  // Compiling takes seconds on a busy machine, so it has its own limit and does not count for a test.
+}, 60_000)
 afterAll(() => vite.close())
 serverViewContract('Svelte', {
-  async render() {
-    const { render } = await vite.ssrLoadModule('svelte/server')
-    const { default: ServerPage } = await vite.ssrLoadModule('/tests/DiagramsTablesPage.svelte')
-    return render(ServerPage, { props: { page: serverPage } }).body
-  },
+  render: () => renderOnServer(),
   async hydrate(container) {
     const app = hydrate(Page, { target: container, props: { page: serverPage } })
     flushSync()

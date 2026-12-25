@@ -257,7 +257,8 @@
   .seat-map-validity {
     position: absolute;
     inset-block-end: 0;
-    inset-inline-start: 50%;
+    inset-inline: 0;
+    margin-inline: auto;
     inline-size: 1px;
     block-size: 1px;
     padding: 0;
