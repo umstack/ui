@@ -16,23 +16,43 @@ test('every dragging handler in packages/*/src has a verified button alternative
   assert.ok(files.has('packages/core/src/file-viewer.ts'))
 })
 
-test('scanDragAlternatives fails when a new source file adds dragging without an alternative or exception', () => {
+/** Runs the scan on a small package tree. `files` maps paths to source text. */
+function scan(files, verified = new Map()) {
   const dir = mkdtempSync(join(tmpdir(), 'umstack-drag-check-'))
   try {
-    mkdirSync(join(dir, 'packages/core/src'), { recursive: true })
-    mkdirSync(join(dir, 'docs/accessibility'), { recursive: true })
-    writeFileSync(join(dir, 'docs/accessibility/exceptions.json'), JSON.stringify({ dragAlternatives: [] }))
-    writeFileSync(
-      join(dir, 'packages/core/src/sortable-list.ts'),
-      'export function init(el) { el.addEventListener("dragstart", () => {}); }\n',
-    )
-
-    const result = scanDragAlternatives(dir, { verified: new Map() })
-    assert.equal(result.ok, false)
-    assert.equal(result.findings.length, 1)
-    assert.equal(result.findings[0].file, 'packages/core/src/sortable-list.ts')
-    assert.match(result.findings[0].message, /dragstart/)
+    for (const [path, source] of Object.entries({ 'docs/accessibility/exceptions.json': '{"dragAlternatives":[]}', ...files })) {
+      mkdirSync(join(dir, path, '..'), { recursive: true })
+      writeFileSync(join(dir, path), source)
+    }
+    return scanDragAlternatives(dir, { verified })
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+test('dragging without an alternative fails in core code and in every template syntax', () => {
+  const { ok, findings } = scan({
+    'packages/core/src/sortable-list.ts': 'export function init(el) { el.addEventListener("dragstart", () => {}) }',
+    'packages/react/src/sortable.tsx': 'export const Row = () => <li onDrop={() => {}} />',
+    'packages/vue/src/Sortable.vue': '<template><li @dragstart="start" /></template>',
+    'packages/svelte/src/Sortable.svelte': '<li ondragstart={start}></li>',
+    'packages/angular/src/sortable.component.ts': 'const template = `<li (dragover)="over($event)"></li>`',
+    'packages/core/src/button.ts': 'export function init(el) { el.addEventListener("click", () => {}) }',
+  })
+  assert.equal(ok, false)
+  assert.deepEqual(findings.map(item => item.file).sort(), [
+    'packages/angular/src/sortable.component.ts', 'packages/core/src/sortable-list.ts', 'packages/react/src/sortable.tsx',
+    'packages/svelte/src/Sortable.svelte', 'packages/vue/src/Sortable.vue',
+  ])
+})
+
+test('an alternative counts only while its test runs and its file still drags', () => {
+  const file = 'packages/core/src/board.ts'
+  const proof = 'packages/core/src/__tests__/drag-alternatives.test.ts'
+  const verified = new Map([[file, { component: 'board', test: 'Board moves with a button' }]])
+  const drags = { [file]: 'el.addEventListener("dragstart", () => {})' }
+  assert.equal(scan({ ...drags, [proof]: "it('Board moves with a button', () => {})" }, verified).ok, true)
+  assert.match(scan({ ...drags, [proof]: "it.skip('Board moves with a button', () => {})" }, verified).findings[0].message, /does not run/)
+  assert.match(scan(drags, verified).findings[0].message, /does not run/)
+  assert.match(scan({ [file]: '', [proof]: "it('Board moves with a button', () => {})" }, verified).findings[0].message, /no dragging handler/)
 })

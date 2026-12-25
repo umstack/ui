@@ -15,19 +15,9 @@
       "reason": "WCAG 1.4.10 2D board exception: multi-column Kanban lanes scroll horizontally inside the board container while staying reachable by keyboard."
     }
   ],
-  "textSpacing": [
-    {
-      "target": "packages/core/src/css/autocomplete.css:.autocomplete-listbox[data-virtualized]",
-      "reason": "Virtualized listbox rows require a fixed row height (--autocomplete-item-height) for scroll window positioning."
-    }
-  ],
+  "textSpacing": [],
   "labelInName": [],
   "dragAlternatives": [
-    {
-      "target": "packages/core/src/signature-pad.ts",
-      "kind": "essential-with-alternative",
-      "reason": "Freehand canvas drawing is essential dragging under WCAG 2.5.7, and SignaturePad also supplies a typed-name text field alternative."
-    },
     {
       "target": "packages/core/src/command-palette.ts",
       "kind": "not-dragging",

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CarouselController } from '../carousel.js'
 import { FileViewerController } from '../file-viewer.js'
@@ -137,5 +138,7 @@ describe('WCAG 2.5.7 drag alternatives (item 657)', () => {
     document.querySelector<HTMLButtonElement>('[data-file-action="next"]')!.click()
     expect(onIndexChange).toHaveBeenCalledWith(1)
     expect(controller.view.name).toBe('two.png')
+    // The scrollbars of the stage reach every part of a zoomed page that dragging reaches.
+    expect(readFileSync(new URL('../css/file-viewer.css', import.meta.url), 'utf8')).toMatch(/\.file-viewer-stage \{[^}]*overflow: auto;/)
   })
 })

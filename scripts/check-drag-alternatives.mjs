@@ -1,50 +1,64 @@
 #!/usr/bin/env node
 /**
- * Item 657: Check that every component with dragging has a single-pointer button/control
+ * Check that every component with dragging has a single-pointer button/control
  * alternative (WCAG 2.2 SC 2.5.7) or an explicit reason in docs/accessibility/exceptions.json.
  *
  * Scans every source file under packages/<pkg>/src/ automatically so newly added components
  * cannot introduce drag-only interactions unnoticed.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 
-/** Files whose single-pointer button/control alternative is verified by code and tests. */
+const testFile = 'packages/core/src/__tests__/drag-alternatives.test.ts'
+const uploadAlternative = {
+  component: 'file-upload',
+  alternative: 'A button opens the file window.',
+  alternativeUk: 'Кнопка відкриває вікно вибору файлів.',
+  test: 'UploadController selects files through the native file input change without drag-and-drop',
+}
+
+/** Files with dragging, the button that does the same work, and the test in `testFile` that proves it. */
 export const verifiedDragAlternatives = new Map([
   ['packages/core/src/kanban.ts', {
     component: 'kanban',
-    alternative: 'Per-card move menu button (data-kanban-menu-button) with single-click move targets, plus keyboard card moves.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
+    alternative: 'The “Move” button of a card opens a menu with every place it can go.',
+    alternativeUk: 'Кнопка переміщення картки відкриває меню з усіма доступними місцями.',
+    test: 'Kanban exposes single-click menu move targets for every valid move without dragging',
   }],
   ['packages/core/src/carousel.ts', {
     component: 'carousel',
-    alternative: 'Previous/Next slide buttons and slide picker buttons move slides with a single click.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
+    alternative: 'The arrow buttons and dots change the slide.',
+    alternativeUk: 'Кнопки-стрілки та крапки змінюють слайд.',
+    test: 'Carousel advances and selects slides with single button clicks without pointer drag',
   }],
   ['packages/core/src/file-viewer.ts', {
     component: 'file-viewer',
-    alternative: 'Native scrollbars, Zoom in/out/reset and Rotate buttons, and keyboard scrolling operate without dragging.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
+    alternative: 'Buttons zoom and rotate the page, and scrollbars move it.',
+    alternativeUk: 'Кнопки масштабують і повертають сторінку, а смуги прокручування рухають її.',
+    test: 'FileViewer exposes zoom, rotate, and navigation tools as single-click buttons without mouse drag',
   }],
-  ['packages/core/src/upload.ts', {
-    component: 'file-upload',
-    alternative: 'Native file input and browse button select files with a single click.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
+  ['packages/core/src/signature-pad.ts', {
+    component: 'signature-pad',
+    alternative: 'A person can type the name instead of drawing it.',
+    alternativeUk: 'Ім’я можна ввести текстом, а не малювати.',
+    test: 'SignaturePad allows completing a required signature by typing a name without drawing strokes',
   }],
-  ['packages/react/src/upload.tsx', {
-    component: 'file-upload',
-    alternative: 'Native file input and browse button select files with a single click.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
-  }],
-  ['packages/solid/src/upload.tsx', {
-    component: 'file-upload',
-    alternative: 'Native file input and browse button select files with a single click.',
-    evidence: 'packages/core/src/__tests__/drag-alternatives.test.ts',
-  }],
+  ['packages/core/src/upload.ts', uploadAlternative],
+  ['packages/react/src/upload.tsx', uploadAlternative],
+  ['packages/solid/src/upload.tsx', uploadAlternative],
 ])
+
+/** A renamed, removed or skipped test is no proof any more. */
+function runningTests(root) {
+  const file = join(root, testFile)
+  if (!existsSync(file)) return new Set()
+  const source = readFileSync(file, 'utf8')
+  if (/\bdescribe\.(?:skip|todo)\b/.test(source)) return new Set()
+  return new Set([...source.matchAll(/^\s*(?:it|test)\(\s*'([^']+)'/gm)].map(match => match[1]))
+}
 
 const dragSignalPattern =
   /\bdraggable\s*[:=]\s*["']?true\b|(?:addEventListener|listen)\(\s*['"](?:dragstart|dragover|drop|pointermove|touchmove)['"]|\bon(?:DragStart|DragOver|Drop|PointerMove|TouchMove)\b|(?:@|\bon|\()(?:dragstart|dragover|drop|pointermove|touchmove)(?:\.\w+)*\)?\s*=|\bsetPointerCapture\(/g
@@ -84,6 +98,7 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
   const exceptions = options.exceptions ?? loadDragExceptions(root)
   const verified = options.verified ?? verifiedDragAlternatives
 
+  const tests = options.tests ?? runningTests(root)
   const findings = []
   const covered = []
   const unused = new Set([...verified.keys(), ...exceptions.keys()])
@@ -97,7 +112,11 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
 
     const entry = verified.get(rel)
     if (entry) {
-      covered.push({ file: rel, signals, status: 'verified', ...entry })
+      if (!tests.has(entry.test)) {
+        findings.push({ file: rel, signals, message: `Its proof does not run: no active test "${entry.test}" in ${testFile}.` })
+        continue
+      }
+      covered.push({ file: rel, signals, status: 'verified', ...entry, test: `${testFile}: ${entry.test}` })
       continue
     }
     const exception = exceptions.get(rel)
@@ -121,11 +140,11 @@ export function scanDragAlternatives(root = repoRoot, options = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const result = scanDragAlternatives()
   if (!result.ok) {
-    console.error('Drag alternative check (item 657) failed:')
+    console.error('Drag alternative check failed:')
     for (const finding of result.findings) {
       console.error(`  - ${finding.file}: ${finding.message}`)
     }
     process.exit(1)
   }
-  console.log(`Drag alternative check (item 657) passed: ${result.covered.length} files accounted for.`)
+  console.log(`Drag alternative check passed: ${result.covered.length} files accounted for.`)
 }
