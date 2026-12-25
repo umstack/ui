@@ -34,6 +34,10 @@
       // Part of Xcode. scripts/tests/native-tokens.test.mjs skips the Swift check without it.
       "ignoreBinaries": ["swiftc"]
     },
+    "packages/core": {
+      // The type of every stylesheet in package.json `exports`. `rootDir` is ".", so knip cannot map it back from dist.
+      "entry": ["src/stylesheet.ts"]
+    },
     "packages/cli": {
       // Input and expected output of the migrations, compared as text.
       "ignore": ["tests/fixtures/**"]
