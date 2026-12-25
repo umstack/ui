@@ -9,8 +9,9 @@ into playground. Add high quality tests." The items are built in groups. Each gr
 groups are combined on `merge/umstack-250`. Merging that branch into `main`, pushing and publishing are separate
 decisions of the owner.
 
-Agents on Gemini 4 Neon write the groups, as [AGENTS.md](../../AGENTS.md) asks. A Claude agent reviews each group
-before it is combined.
+Agents on Gemini 4 Neon write the groups, as [AGENTS.md](../../AGENTS.md) asks. After a group is finished, a
+Claude Opus agent reviews its branch and fixes what it finds, before the group is combined. The owner asked for this on
+25 December: "Run opus review and fix when neon finish".
 
 ## Groups and owners of shared helpers
 
