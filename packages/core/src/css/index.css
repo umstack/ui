@@ -88,3 +88,6 @@
 @import './funnel-chart.css';
 @import './treemap.css';
 @import './live-chart.css';
+@import './natural-date-input.css';
+@import './search-highlight.css';
+@import './view-transition.css';

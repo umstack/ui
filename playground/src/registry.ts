@@ -29,6 +29,7 @@ export const categories = [
 const dialogLifecycleProps: PropEntry[] = [
   { name: 'open / defaultOpen', type: 'boolean', description: 'Visibility state. React and Remix support defaultOpen for uncontrolled initialization. Web uses the open attribute.' },
   { name: 'onOpenChange / um-open-change', type: '(open, details) => void / CustomEvent', description: 'Close request with reason and returnValue. Controlled owners choose whether to close.' },
+  { name: 'id / dialogId / dialog-id', type: 'string', description: 'Id of the native dialog for buttons with commandfor and command="show-modal". Angular: dialogId. Web: dialog-id.' },
   { name: 'onClose / um-close', type: '(details) => void / CustomEvent', description: 'Reports completed closure in Web, Remix, React Modal and React AlertDialog. React Drawer uses onAfterClose. Vue emits the native close event.' },
   { name: 'onBeforeClose', type: '(details) => boolean | void', description: 'Return false to reject a React or Remix request. Web requests support preventDefault().' },
   { name: 'initialFocus / initial-focus', type: 'string | (() => HTMLElement) / string', description: 'An initial focus target inside the dialog.' },
@@ -70,6 +71,11 @@ const cartesianChartProps: PropEntry[] = [
   { name: 'categories', type: 'string[]', description: 'Names along the horizontal axis. Web accepts a JSON attribute or a property.' },
   { name: 'series', type: 'ChartSeries[]', description: 'Named values per category; null marks a gap. An optional color (1 to 8) keeps a series recognizable when others are filtered out. Web accepts a JSON attribute or a property.' },
   { name: 'height', type: 'number', default: '280', description: 'Height in pixels. The width follows the container.' },
+  { name: 'hide-legend', type: 'boolean', default: 'false', description: 'Hide the legend, for example when several charts share one. Framework adapters: hideLegend.' },
+  { name: 'min / max', type: 'number', description: 'Explicit scale bounds shared across several charts; data outside them widens the axis.' },
+  { name: 'targets', type: 'ChartTargetLine[]', description: 'Reference target lines named in the legend, readout, and data table. Web accepts a JSON attribute or a property.' },
+  { name: 'ranges', type: 'ChartMarkedRange[]', description: 'Marked value ranges named in the legend, readout, and data table. Web accepts a JSON attribute or a property.' },
+  { name: 'comparison', type: 'ChartComparison', description: 'Previous-period series aligned by position, with the signed difference in the readout and data table. Web accepts a JSON attribute or a property.' },
   ...chartProps,
 ]
 
@@ -304,6 +310,7 @@ form.addEventListener('submit', event => {
       { name: 'label', type: 'string', description: 'Input label text.' },
       { name: 'aria-label / aria-labelledby', type: 'string', description: 'Accessible name or IDs of external labels for the native select.' },
       { name: 'aria-describedby', type: 'string', description: 'IDs of external instructions to read alongside the select helper or error.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
     ],
     example: `<span id="delivery-label">Course delivery mode</span>
 <p id="delivery-help">Used for the course schedule.</p>
@@ -1303,14 +1310,81 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     name: 'BarChart',
     slug: 'bar-chart',
     category: 'Data Display',
-    description: 'Grouped columns that compare series per category, including negative values.',
+    description: 'Grouped, stacked, and 100%-stacked columns that compare series per category, with clear rules for negative and missing values.',
     status: 'beta',
-    props: cartesianChartProps,
+    props: [
+      { name: 'layout', type: "'grouped' | 'stacked' | 'percent'", default: "'grouped'", description: 'Compare series side by side, stack diverging positive and negative sums around zero, or stack positive shares to 100%.' },
+      ...cartesianChartProps,
+    ],
     example: `import '@umstack/web'
 
-// <um-bar-chart label="Balance by quarter" categories='["Q1","Q2"]'
+// <um-bar-chart label="Balance by quarter" layout="stacked" categories='["Q1","Q2"]'
 //   series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'>
 // </um-bar-chart>`,
+  },
+  {
+    name: 'AreaChart',
+    slug: 'area-chart',
+    category: 'Data Display',
+    description: 'Single and stacked area charts with textures, markers, target lines, period comparison, and a data table.',
+    status: 'beta',
+    props: [
+      { name: 'stacked', type: 'boolean', default: 'false', description: 'Stack series cumulatively around zero and include totals in the readout and data table.' },
+      { name: 'zero-baseline', type: 'boolean', default: 'true', description: 'Start the value axis at zero for unstacked areas. Framework adapters: zeroBaseline.' },
+      ...cartesianChartProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-area-chart label="Active learners" stacked categories='["Week 1","Week 2","Week 3"]'
+//   series='[{"name":"Organic","values":[320,360,390]},{"name":"Partners","values":[140,155,165]}]'>
+// </um-area-chart>`,
+  },
+  {
+    name: 'ComboChart',
+    slug: 'combo-chart',
+    category: 'Data Display',
+    description: 'Bars and lines in one chart, sharing one value axis by default or using a clearly labelled second axis.',
+    status: 'beta',
+    props: [
+      { name: 'series', type: 'ComboChartSeries[]', description: 'Each series chooses type (bar or line) and optional axis (primary or secondary). Web accepts a JSON attribute or a property.' },
+      { name: 'bar-layout', type: "'grouped' | 'stacked'", default: "'grouped'", description: 'Group or stack bar series behind lines. Framework adapters: barLayout.' },
+      { name: 'primary-axis-label', type: 'string', description: 'Visible title for the primary (left) axis. Framework adapters: primaryAxisLabel.' },
+      { name: 'secondary-axis-label', type: 'string', description: 'Visible title for the secondary (right) axis when any series uses axis="secondary". Framework adapters: secondaryAxisLabel.' },
+      { name: 'zero-baseline / secondary-zero-baseline', type: 'boolean', default: 'true', description: 'Start an axis at zero. An axis with bars always does. Framework adapters: zeroBaseline and secondaryZeroBaseline.' },
+      { name: 'secondary-min / secondary-max', type: 'number', description: 'Explicit bounds of the secondary axis; data outside them widens it. Framework adapters: secondaryMin and secondaryMax.' },
+      { name: 'formatSecondaryValue', type: '(value: number) => string', description: 'Number format for secondary-axis values and ticks. Property only in Web.' },
+      ...cartesianChartProps.filter(prop => prop.name !== 'series'),
+    ],
+    example: `import '@umstack/web'
+
+// <um-combo-chart label="Applications and conversion" primary-axis-label="Applications" secondary-axis-label="Conversion (%)"
+//   categories='["Sep","Oct","Nov"]'
+//   series='[{"name":"Applications","type":"bar","values":[420,510,480]},{"name":"Conversion","type":"line","axis":"secondary","values":[14.2,16.8,15.9]}]'>
+// </um-combo-chart>`,
+  },
+  {
+    name: 'SmallMultiples',
+    slug: 'small-multiples',
+    category: 'Data Display',
+    description: 'Several small line, bar, or area charts plotted on one shared value scale with a unified legend.',
+    status: 'beta',
+    props: [
+      { name: 'type', type: "'line' | 'bar' | 'area'", default: "'line'", description: 'Chart type rendered in every panel.' },
+      { name: 'categories', type: 'string[]', description: 'Categories shared by every panel. Web accepts a JSON attribute or a property.' },
+      { name: 'panels', type: 'SmallMultiplesPanel[]', description: 'Panel titles and series lists rendered on one shared scale. Web accepts a JSON attribute or a property.' },
+      { name: 'layout / stacked', type: "BarChartLayout / boolean", description: 'Bar layout or stacked area mode applied to every panel.' },
+      { name: 'zero-baseline', type: 'boolean', default: 'true', description: 'Start the shared axis at zero for lines and unstacked areas. Framework adapters: zeroBaseline.' },
+      { name: 'min / max', type: 'number', description: 'Explicit bounds of the shared axis; data outside them widens it.' },
+      { name: 'height', type: 'number', default: '180', description: 'Height of every panel in pixels.' },
+      { name: 'min-panel-width', type: 'number', default: '240', description: 'Minimum panel width in pixels for responsive grid columns. Framework adapters: minPanelWidth.' },
+      { name: 'targets / ranges', type: 'ChartTargetLine[] / ChartMarkedRange[]', description: 'Shared target lines and marked ranges drawn on every panel.' },
+      ...chartProps,
+    ],
+    example: `import '@umstack/web'
+
+// <um-small-multiples label="Quarterly tuition by campus" type="bar" categories='["Q1","Q2"]'
+//   panels='[{"label":"Kyiv","series":[{"name":"Online","values":[180,210]}]},{"label":"Lviv","series":[{"name":"Online","values":[90,110]}]}]'>
+// </um-small-multiples>`,
   },
   {
     name: 'DonutChart',
@@ -2220,6 +2294,97 @@ await downloadChartPng(svgElement, 'scores.png', { scale: 2 })`,
 // Framework packages expose matching hooks (e.g. useDisclosure, useCopy,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
+  },
+  {
+    name: 'NaturalDateInput',
+    slug: 'natural-date-input',
+    category: 'Forms',
+    description: 'Date field that understands natural Ukrainian and English phrases like "завтра", "вчора", "15 січня", and "tomorrow", showing a visible interpretation before it is accepted.',
+    status: 'stable',
+    props: [
+      { name: 'value / defaultValue', type: 'string', description: 'Controlled or initial ISO calendar date (YYYY-MM-DD).' },
+      { name: 'locale', type: 'string', description: 'BCP 47 locale tag used to format previews and resolve ambiguous slash dates.' },
+      { name: 'referenceDate', type: 'string', description: 'Optional ISO date (YYYY-MM-DD) used as "today" for relative phrases.' },
+      { name: 'preferFuture', type: 'boolean', default: 'false', description: 'Resolve yearless dates like "15 січня" to the next upcoming occurrence when already passed.' },
+      { name: 'min / max / unavailableDates', type: 'string / string[]', description: 'ISO date bounds and blocked dates that disable acceptance when violated.' },
+      { name: 'clearable', type: 'boolean', default: 'false', description: 'Show a button that clears the draft and committed date.' },
+      { name: 'labels', type: 'Partial<NaturalDateInputLabels>', description: 'Translated UI texts for the preview, Accept button, clear control, and validation messages.' },
+      { name: 'onValueChange / um-value-change', type: '(value: string) => void / CustomEvent', description: 'Called with the canonical ISO date once the user accepts the interpreted date or clears the field.' },
+    ],
+    example: `<um-natural-date-input
+  label="Deadline"
+  name="deadline"
+  locale="uk-UA"
+  placeholder="завтра, 15 січня…"
+  clearable
+  required
+></um-natural-date-input>`,
+  },
+  {
+    name: 'Language Helpers',
+    slug: 'languages',
+    category: 'Hooks',
+    description: 'Pure Ukrainian and multilingual text utilities in @umstack/core: wrong-keyboard-layout and apostrophe search, Ukrainian sorting, Intl.PluralRules pluralization, contract amount in words, KMU No. 55 transliteration, and long-word pseudo-localization.',
+    status: 'stable',
+    props: [
+      { name: 'convertKeyboardLayout / searchMatches', type: '(text, direction?) => string', description: 'Convert and match queries typed on the wrong English/Ukrainian keyboard layout in both directions.' },
+      { name: 'normalizeApostrophes / foldSearchText', type: '(value, replacement?) => string', description: 'Treat apostrophes ’, \', and ʼ as one character in search and text normalization.' },
+      { name: 'compareUkrainian / sortUkrainian', type: '(items, getText?, options?) => T[]', description: 'Sort Ukrainian names and lists in official alphabetical order with Ґ, Є, І, and Ї.' },
+      { name: 'formatPlural / selectPluralForm', type: '(count, forms, options?) => string', description: 'Format locale-aware plural forms built on Intl.PluralRules (1 файл, 2 файли, 5 файлів).' },
+      { name: 'amountInWords', type: '(amount, options?) => string', description: 'Format monetary amounts in Ukrainian or English words for contracts (UAH, USD, EUR) while refusing precision loss.' },
+      { name: 'transliterateUkrainian', type: '(text: string) => string', description: 'Official Ukrainian-to-Latin spelling of names under Cabinet of Ministers Resolution No. 55 of 27 January 2010.' },
+      { name: 'pseudolocalize / pseudolocalizeMessages', type: '(text, options?) => string', description: 'Generate very long accented pseudo-locale strings to expose broken layouts while preserving placeholders.' },
+    ],
+    example: `import { convertKeyboardLayout, foldSearchText } from '@umstack/core/search-text'
+import { sortUkrainian } from '@umstack/core/ukrainian-sort'
+import { formatPlural } from '@umstack/core/plural'
+import { amountInWords } from '@umstack/core/amount-in-words'
+import { transliterateUkrainian } from '@umstack/core/transliterate'
+import { pseudolocalize } from '@umstack/core/pseudo-locale'
+
+convertKeyboardLayout('ghbdsn') // "привіт"
+sortUkrainian(['Ярослав', 'Ґалаґан', 'Євген', 'Іван', 'Їжакевич'])
+formatPlural(2, { one: 'файл', few: 'файли', many: 'файлів', other: 'файла' }, { locale: 'uk' })
+amountInWords('1234.56', { locale: 'uk', currency: 'UAH' })
+transliterateUkrainian('Згорани') // "Zghorany"
+pseudolocalize('Save {count} changes')`,
+  },
+  {
+    name: 'Browser Features',
+    slug: 'browser-features',
+    category: 'Hooks',
+    description: 'New browser features used by the library, with a live check of your browser and a fallback for each one.',
+    status: 'beta',
+    props: [
+      { name: '@scope', type: '@scope (.card) to (:scope .card, …)', default: 'Card, Accordion', description: 'A card or accordion inside another one keeps its own radius and spacing.' },
+      { name: 'syncContainerStyleFallback()', type: '--um-variant / --um-color', default: 'Chip, Badge', description: 'Set the variant and color of every chip and badge on their container. The function covers browsers without style queries.' },
+      { name: 'SearchHighlightController', type: '(root, options) => { update(query), clear(), dispose() }', default: "highlightName: 'um-search'", description: 'Highlight search words without extra elements. Ukrainian apostrophes and ґ match their variants. Older browsers get <mark> elements.' },
+      { name: 'connectCommandInvokerFallback()', type: 'commandfor + command', default: 'Modal, Drawer, AlertDialog', description: 'Open and close a dialog from a button without a script. The function covers browsers without command buttons.' },
+      { name: ':open', type: ':is(:open, [open])', default: 'Accordion, Modal', description: 'Style open elements by their native state.' },
+      { name: 'PopoverSourceTracker', type: 'ToggleEvent.source', default: 'Popover, Dropdown (Web)', description: 'Find out which of several buttons opened a shared popover, and return focus to it.' },
+      { name: 'createSvgIcon / createTrustedHtmlPolicy / AdoptedStyleManager', type: 'Strict CSP, Trusted Types', description: 'Build icons and add styles without inline HTML or CSS. Read docs/strict-csp.md for what works under a strict policy.' },
+      { name: 'supportsScopedElementRegistries()', type: 'new CustomElementRegistry()', default: 'Trial only', description: 'A trial with two versions of one element on a page. The Web Components package does not support this yet.' },
+      { name: 'styledPicker / styled-picker', type: 'boolean', default: 'false', description: 'Style the native list of options in browsers with appearance: base-select. Others keep the system list.' },
+      { name: 'runViewTransition()', type: '(update, { direction }) => Promise', default: "direction: 'forward'", description: 'Animate a page change differently for forward and back. It respects reduced motion.' },
+    ],
+    example: `import {
+  SearchHighlightController,
+  connectCommandInvokerFallback,
+  detectBrowserFeatures,
+  runViewTransition,
+} from '@umstack/core'
+
+const support = detectBrowserFeatures()
+console.log(support)
+
+const highlight = new SearchHighlightController(document.querySelector('#content')!)
+highlight.update('design system')
+
+const invoker = connectCommandInvokerFallback(document)
+await runViewTransition(() => { /* update view */ }, { direction: 'forward' })
+
+highlight.dispose()
+invoker.dispose()`,
   },
 ]
 

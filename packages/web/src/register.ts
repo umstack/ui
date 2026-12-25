@@ -182,7 +182,7 @@ import { UmTreeView } from './elements/um-tree-view.js'
 import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 import { UmDiffViewer } from './elements/um-diff-viewer.js'
-import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
+import { UmLineChart, UmBarChart, UmAreaChart, UmComboChart, UmSmallMultiples, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
@@ -193,6 +193,7 @@ import { UmGauge } from './elements/um-gauge.js'
 import { UmFunnelChart } from './elements/um-funnel-chart.js'
 import { UmTreemap } from './elements/um-treemap.js'
 import { UmLiveChart } from './elements/um-live-chart.js'
+import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -222,6 +223,9 @@ customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-diff-viewer', UmDiffViewer)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
+customElements.define('um-area-chart', UmAreaChart)
+customElements.define('um-combo-chart', UmComboChart)
+customElements.define('um-small-multiples', UmSmallMultiples)
 customElements.define('um-donut-chart', UmDonutChart)
 customElements.define('um-product-tour', UmProductTour)
 customElements.define('um-feature-hint', UmFeatureHint)
@@ -238,3 +242,4 @@ customElements.define('um-gauge', UmGauge)
 customElements.define('um-funnel-chart', UmFunnelChart)
 customElements.define('um-treemap', UmTreemap)
 customElements.define('um-live-chart', UmLiveChart)
+customElements.define('um-natural-date-input', UmNaturalDateInput)

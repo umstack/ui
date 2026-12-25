@@ -1,12 +1,17 @@
 import type {
+  AreaChartOptions,
   AutocompleteItem,
+  BarChartOptions,
   CalendarHeatmapItem,
+  ComboChartOptions,
   CommandItem,
   DonutChartItem,
   FunnelStage,
   GaugeZone,
+  LineChartOptions,
   ScatterSeries,
   SemanticColor,
+  SmallMultiplesOptions,
   TourStep,
   TreeItem,
   TreemapItem,
@@ -16,9 +21,9 @@ import type {
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'phone-field' | 'money-field' | 'masked-input' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart' | 'kanban'
+  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'area-chart' | 'combo-chart' | 'small-multiples' | 'donut-chart' | 'kanban'
   | 'product-tour' | 'feature-hint'
-  | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer'
+  | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
   | 'histogram' | 'scatter-chart' | 'gauge' | 'funnel-chart' | 'treemap' | 'live-chart'
 
 /** One set of sample content, so the framework demos stay comparable. */
@@ -335,4 +340,99 @@ export const apiLatencyLiveData = {
   windowSize: 12,
   zoomable: true,
   exportable: true,
+}
+
+export const enrollmentChange: LineChartOptions = {
+  label: 'Applications compared with last year',
+  description: 'Each month next to the same month of the previous year',
+  categories: ['September', 'October', 'November', 'December'],
+  series: [{ name: 'Applications', values: [320, 342, 338, 390] }],
+  comparison: { label: 'Last year', series: [{ name: 'Applications', values: [290, 315, 352, 340] }] },
+  targets: [{ label: 'Target', value: 400 }],
+  ranges: [{ label: 'Usual range', from: 300, to: 360 }],
+}
+
+export const revenueStacked: BarChartOptions = {
+  label: 'Net revenue by channel',
+  description: 'Thousands of hryvnias; refunds go below zero, and online sales of Q3 are missing',
+  layout: 'stacked',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  series: [
+    { name: 'Online', values: [120, 150, null, 170] },
+    { name: 'Campus', values: [80, -25, 110, 95] },
+    { name: 'Corporate', values: [60, 75, 90, -20] },
+  ],
+  targets: [{ label: 'Quarterly target', value: 220 }],
+}
+
+export const revenueShare: BarChartOptions = {
+  label: 'Share of each channel',
+  description: 'Every quarter adds up to 100%',
+  layout: 'percent',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  series: [
+    { name: 'Online', values: [120, 150, 90, 180] },
+    { name: 'Campus', values: [80, 60, 60, 90] },
+    { name: 'Corporate', values: [50, 50, 75, 30] },
+  ],
+}
+
+export const trafficArea: AreaChartOptions = {
+  label: 'Active learners by channel',
+  description: 'Weekly active learners, stacked across acquisition channels',
+  stacked: true,
+  categories: ['Week 1', 'Week 2', 'Week 3', 'Week 4', 'Week 5'],
+  series: [
+    { name: 'Organic', values: [320, 360, 390, 410, 460] },
+    { name: 'Partner schools', values: [140, 155, 165, 180, 195] },
+    { name: 'Campaigns', values: [80, 95, 110, 90, 125] },
+  ],
+}
+
+export const ordersCombo: ComboChartOptions = {
+  label: 'Applications and conversion',
+  description: 'Applications (left axis) compared with conversion rate (right axis)',
+  categories: ['Sep', 'Oct', 'Nov', 'Dec', 'Jan'],
+  primaryAxisLabel: 'Applications',
+  secondaryAxisLabel: 'Conversion (%)',
+  formatSecondaryValue: (value: number) => `${value}%`,
+  series: [
+    { name: 'Applications', type: 'bar', values: [420, 510, 480, 390, 560] },
+    { name: 'Conversion', type: 'line', axis: 'secondary', values: [14.2, 16.8, 15.9, 13.5, 18.4] },
+  ],
+  targets: [{ label: 'Target conversion', value: 16, axis: 'secondary' }],
+}
+
+export const regionalMultiples: SmallMultiplesOptions = {
+  label: 'Quarterly tuition by campus',
+  description: 'Thousands of hryvnias, plotted on one shared scale',
+  type: 'bar',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  targets: [{ label: 'Campus goal', value: 300 }],
+  panels: [
+    {
+      key: 'kyiv',
+      label: 'Kyiv',
+      series: [
+        { name: 'Day courses', values: [320, 350, 380, 410] },
+        { name: 'Online', values: [180, 210, 240, 260] },
+      ],
+    },
+    {
+      key: 'lviv',
+      label: 'Lviv',
+      series: [
+        { name: 'Day courses', values: [140, 165, 175, 190] },
+        { name: 'Online', values: [90, 110, 125, 140] },
+      ],
+    },
+    {
+      key: 'odesa',
+      label: 'Odesa',
+      series: [
+        { name: 'Day courses', values: [75, 90, 85, 110] },
+        { name: 'Online', values: [45, 55, 65, 70] },
+      ],
+    },
+  ],
 }
