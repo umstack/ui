@@ -1,0 +1,186 @@
+@layer components {
+  um-barcode-scanner { display: block; }
+
+  .barcode-scanner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 36rem;
+    overflow-wrap: anywhere;
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .barcode-scanner-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .barcode-scanner[data-required="true"] .barcode-scanner-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .barcode-scanner[data-invalid="true"] .barcode-scanner-label { color: var(--um-danger-700); }
+
+  .barcode-scanner-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: stretch;
+  }
+
+  .barcode-scanner-input {
+    flex: 1 1 12rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 2.5rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    transition: border-color 200ms, background-color 200ms;
+  }
+
+  .barcode-scanner:is([data-variant="bordered"], [data-variant="faded"]) .barcode-scanner-input,
+  .barcode-scanner:is([data-variant="bordered"], [data-variant="faded"]) .barcode-scanner-viewport {
+    border-color: var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+  }
+  .barcode-scanner[data-variant="bordered"] .barcode-scanner-input { background-color: transparent; }
+  .barcode-scanner[data-radius="none"] :is(.barcode-scanner-input, .barcode-scanner-viewport) { border-radius: 0; }
+  .barcode-scanner[data-radius="sm"] :is(.barcode-scanner-input, .barcode-scanner-viewport) { border-radius: var(--um-radius-small); }
+  .barcode-scanner[data-radius="lg"] :is(.barcode-scanner-input, .barcode-scanner-viewport) { border-radius: var(--um-radius-large); }
+  .barcode-scanner[data-invalid="true"] .barcode-scanner-input { border-color: var(--um-danger); }
+
+  .barcode-scanner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .barcode-scanner-button {
+    appearance: none;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    transition: background-color 200ms;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--um-default-200); }
+    &[data-action="scan"] {
+      background-color: var(--um-primary);
+      color: var(--um-primary-foreground);
+      &:hover:not(:disabled) { opacity: var(--um-opacity-hover); }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+    }
+  }
+
+  .barcode-scanner-viewport {
+    position: relative;
+    overflow: hidden;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    aspect-ratio: 16 / 9;
+  }
+
+  .barcode-scanner-video {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .barcode-scanner-reticle {
+    position: absolute;
+    inset: 18% 12%;
+    border: var(--um-border-width-medium) dashed var(--um-primary);
+    border-radius: var(--um-radius-small);
+    pointer-events: none;
+  }
+
+  .barcode-scanner-file {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .barcode-scanner-device-error {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-warning-50);
+    color: var(--um-warning-700);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .barcode-scanner-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .barcode-scanner-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  .barcode-scanner-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .barcode-scanner-input {
+      min-block-size: 2.75rem;
+      font-size: max(1rem, 16px);
+    }
+    .barcode-scanner-button {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barcode-scanner-input,
+    .barcode-scanner-button {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .barcode-scanner-viewport,
+    .barcode-scanner-input { border-color: CanvasText; }
+    .barcode-scanner-reticle { border-color: Highlight; }
+    .barcode-scanner-button { border: 1px solid ButtonText; }
+    .barcode-scanner-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
+  }
+}

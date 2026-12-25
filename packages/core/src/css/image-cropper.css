@@ -1,0 +1,189 @@
+@layer components {
+  um-image-cropper { display: block; }
+
+  .image-cropper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 40rem;
+    overflow-wrap: anywhere;
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .image-cropper-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .image-cropper[data-required="true"] .image-cropper-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .image-cropper[data-invalid="true"] .image-cropper-label { color: var(--um-danger-700); }
+
+  .image-cropper-stage {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 14rem;
+    aspect-ratio: 16 / 10;
+    border: var(--um-border-width-medium) solid transparent;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    transition: border-color 200ms, background-color 200ms;
+  }
+
+  .image-cropper:is([data-variant="bordered"], [data-variant="faded"]) .image-cropper-stage {
+    border-color: var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+  }
+  .image-cropper[data-variant="bordered"] .image-cropper-stage { background-color: transparent; }
+  .image-cropper[data-radius="none"] .image-cropper-stage { border-radius: 0; }
+  .image-cropper[data-radius="sm"] .image-cropper-stage { border-radius: var(--um-radius-small); }
+  .image-cropper[data-radius="lg"] .image-cropper-stage { border-radius: var(--um-radius-large); }
+  .image-cropper[data-invalid="true"] .image-cropper-stage { border-color: var(--um-danger); }
+
+  .image-cropper-image {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    transform-origin: center;
+    transition: transform 120ms ease-out;
+  }
+
+  .image-cropper-frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: var(--um-border-width-medium) solid var(--um-primary);
+    border-radius: var(--um-radius-small);
+    box-shadow: 0 0 0 9999px color-mix(in srgb, var(--um-foreground) 40%, transparent);
+    cursor: move;
+    touch-action: none;
+  }
+  .image-cropper:is([data-disabled="true"], [data-readonly="true"]) .image-cropper-frame {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .image-cropper-empty {
+    padding: 1.5rem;
+    text-align: center;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+  }
+
+  .image-cropper-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .image-cropper-zoom-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+    margin-inline-start: auto;
+  }
+
+  .image-cropper-zoom {
+    inline-size: 7.5rem;
+    accent-color: var(--um-primary);
+  }
+
+  .image-cropper-button {
+    appearance: none;
+    box-sizing: border-box;
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+    margin: 0;
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    cursor: pointer;
+    transition: background-color 200ms;
+
+    &:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--um-default-200); }
+    &[data-action="choose"] {
+      background-color: var(--um-primary);
+      color: var(--um-primary-foreground);
+      &:hover:not(:disabled) { opacity: var(--um-opacity-hover); }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      opacity: var(--um-opacity-disabled);
+      cursor: default;
+    }
+  }
+
+  .image-cropper-file {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .image-cropper-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .image-cropper-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  .image-cropper-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .image-cropper-button {
+      min-block-size: 2.75rem;
+      min-inline-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .image-cropper-stage,
+    .image-cropper-image,
+    .image-cropper-button {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .image-cropper-stage { border-color: CanvasText; }
+    .image-cropper-frame { border-color: Highlight; box-shadow: none; }
+    .image-cropper-button { border: 1px solid ButtonText; }
+    .image-cropper-button[aria-disabled="true"] { color: GrayText; opacity: 1; }
+  }
+}

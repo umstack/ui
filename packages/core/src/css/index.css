@@ -81,3 +81,8 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './image-cropper.css';
+@import './camera-capture.css';
+@import './voice-recorder.css';
+@import './barcode-scanner.css';
+@import './image-annotator.css';
