@@ -7,6 +7,8 @@ import { scheduleServerContract } from '../../core/test-support/schedule-server-
 import * as schedules from './schedules-server.js'
 
 let server: ViteDevServer
+let render: typeof import('svelte/server').render
+let compiled: Record<string, Component>
 beforeAll(async () => {
   server = await createServer({
     root: resolve(import.meta.dirname, '..'),
@@ -22,16 +24,15 @@ beforeAll(async () => {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
   })
-})
+  // Compiled here, because a busy computer can need longer than one test may take.
+  ;({ render } = await server.ssrLoadModule('svelte/server') as typeof import('svelte/server'))
+  compiled = await server.ssrLoadModule('/tests/schedules-server.ts') as Record<string, Component>
+}, 60_000)
 afterAll(() => server.close())
 
 scheduleServerContract(
   'Svelte',
-  async (name, props) => {
-    const { render } = await server.ssrLoadModule('svelte/server') as typeof import('svelte/server')
-    const compiled = await server.ssrLoadModule('/tests/schedules-server.ts') as Record<string, Component>
-    return render(compiled[name]!, { props }).body
-  },
+  async (name, props) => render(compiled[name]!, { props }).body,
   async (name, props, container) => {
     const app = hydrate(schedules[name] as Component, { target: container, props })
     flushSync()

@@ -5,6 +5,7 @@ import { afterAll, beforeAll } from 'vitest'
 import { scheduleServerContract } from '../../core/test-support/schedule-server-contract.js'
 
 let server: ViteDevServer
+let renderSchedule: typeof import('./schedules-server.jsx').renderSchedule
 beforeAll(async () => {
   server = await createServer({
     root: resolve(import.meta.dirname, '..'),
@@ -20,10 +21,9 @@ beforeAll(async () => {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     optimizeDeps: { noDiscovery: true },
   })
-})
+  // Compiled here, because a busy computer can need longer than one test may take.
+  ;({ renderSchedule } = await server.ssrLoadModule('/tests/schedules-server.tsx') as typeof import('./schedules-server.jsx'))
+}, 60_000)
 afterAll(() => server.close())
 
-scheduleServerContract('Solid', async (name, props) => {
-  const { renderSchedule } = await server.ssrLoadModule('/tests/schedules-server.tsx') as typeof import('./schedules-server.jsx')
-  return renderSchedule(name, props)
-})
+scheduleServerContract('Solid', async (name, props) => renderSchedule(name, props))
