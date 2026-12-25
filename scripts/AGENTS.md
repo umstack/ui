@@ -7,7 +7,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `workspace-packages.mjs`: shared discovery of `packages/*/package.json` manifests.
 - `check-package-exports.mjs`: verifies every `exports`, `main`, `module`, `types`, `svelte`, and `bin` target exists as a file on disk (run at the end of `pnpm build`).
 - `check-direction.mjs`: `pnpm check:direction`; fails on physical left/right rules in `packages/*/src` stylesheets and scripts that have no `rtl: <reason>` comment. CI runs it through `tests/check-direction.test.mjs`.
-- `check-csp.mjs`: `pnpm check:csp`; fails on unsafe HTML / Trusted Types sinks and undocumented inline style attributes in `packages/*/src`. Tracks legacy framework inline style bindings in `csp-exceptions.json`. Covered by `tests/check-csp.test.mjs`.
+- `check-csp.mjs`: `pnpm check:csp`; fails on HTML or code from strings and on style attributes in `packages/*/src` that are not counted in `csp-exceptions.json`. The counts are exact, so lower them when you remove one. See [strict CSP](../docs/strict-csp.md). Covered by `tests/check-csp.test.mjs`, which CI runs.
 - `check-package-types.mjs`: `pnpm check:published-types`; packs every built package and runs `attw` on the tarball. `relevantProblems` lists the resolutions we do not support.
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
