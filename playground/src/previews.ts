@@ -70,6 +70,15 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  countryPickerPreview,
+  currencyPickerPreview,
+  emojiPickerPreview,
+  filterBuilderPreview,
+  languagePickerPreview,
+  mentionFieldPreview,
+  timeZonePickerPreview,
+} from './pickers-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +179,13 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'mention-field': withCatalogPreview(mentionFieldPreview, 'mention-field'),
+  'filter-builder': withCatalogPreview(filterBuilderPreview, 'filter-builder'),
+  'country-picker': withCatalogPreview(countryPickerPreview, 'country-picker'),
+  'language-picker': withCatalogPreview(languagePickerPreview, 'language-picker'),
+  'time-zone-picker': withCatalogPreview(timeZonePickerPreview, 'time-zone-picker'),
+  'currency-picker': withCatalogPreview(currencyPickerPreview, 'currency-picker'),
+  'emoji-picker': withCatalogPreview(emojiPickerPreview, 'emoji-picker'),
 }
 
 let activeCleanup: (() => void) | undefined

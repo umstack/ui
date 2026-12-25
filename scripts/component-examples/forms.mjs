@@ -181,4 +181,72 @@ export const examples = [
   <button type="reset">Reset</button>
 </Form>`,
   },
+  {
+    components: ['mention-field'],
+    notes: 'Give the field a visible label, a form name, and an optional mentionsName to submit the structured mentions JSON alongside the plain text. Trigger matching respects word and punctuation boundaries so email addresses do not open suggestions.',
+    markup: `<MentionField label="Review comment" name="comment" mentionsName="mentions"
+  items={[{ value: 'olena', label: 'Olena Koval', handle: 'olena.koval' }]} required></MentionField>`,
+    variants: {
+      web: `<MentionField label="Review comment" name="comment" mentions-name="mentions"
+  items='[{"value":"olena","label":"Olena Koval","handle":"olena.koval"}]' required></MentionField>`,
+    },
+  },
+  {
+    components: ['filter-builder'],
+    notes: 'Define typed fields (text, number, date, boolean, select) and combine FilterBuilder with the shared filter model helpers (evaluateFilterGroup, parseFilterGroup, serializeFilterGroup, formatFilterSummary) from @umstack/core.',
+    markup: `<FilterBuilder label="Course filters" name="filters"
+  fields={[{ name: 'title', label: 'Course title', type: 'text' }, { name: 'credits', label: 'Credits', type: 'number' }]}></FilterBuilder>`,
+    variants: {
+      web: `<FilterBuilder label="Course filters" name="filters"
+  fields='[{"name":"title","label":"Course title","type":"text"},{"name":"credits","label":"Credits","type":"number"}]'></FilterBuilder>`,
+    },
+  },
+  {
+    components: ['country-picker'],
+    notes: 'Submits canonical ISO 3166-1 alpha-2 codes such as UA. Use preferred to pin frequent countries at the top and locale to match the page language.',
+    markup: `<CountryPicker label="Country" name="country" locale="uk"
+  preferred={['UA', 'PL', 'DE']} defaultValue="UA" clearable required></CountryPicker>`,
+    variants: {
+      web: `<CountryPicker label="Country" name="country" locale="uk"
+  preferred="UA PL DE" default-value="UA" clearable required></CountryPicker>`,
+    },
+  },
+  {
+    components: ['language-picker'],
+    notes: 'Submits canonical BCP-47 language tags such as uk or en-GB and shows each language’s native autonym so people can find their own language regardless of the current UI locale.',
+    markup: `<LanguagePicker label="Interface language" name="language" locale="en"
+  preferred={['uk', 'en', 'pl']} defaultValue="uk" clearable required></LanguagePicker>`,
+    variants: {
+      web: `<LanguagePicker label="Interface language" name="language" locale="en"
+  preferred="uk en pl" default-value="uk" clearable required></LanguagePicker>`,
+    },
+  },
+  {
+    components: ['time-zone-picker'],
+    notes: 'Submits canonical IANA time zone identifiers such as Europe/Kyiv, displays the UTC offset and live local time for each zone, and normalizes legacy aliases like Europe/Kiev.',
+    markup: `<TimeZonePicker label="Time zone" name="timezone" locale="uk"
+  preferred={['Europe/Kyiv', 'UTC']} defaultValue="Europe/Kyiv" clearable required></TimeZonePicker>`,
+    variants: {
+      web: `<TimeZonePicker label="Time zone" name="timezone" locale="uk"
+  preferred="Europe/Kyiv UTC" default-value="Europe/Kyiv" clearable required></TimeZonePicker>`,
+    },
+  },
+  {
+    components: ['currency-picker'],
+    notes: 'Submits canonical ISO 4217 codes such as UAH, displays narrow currency symbols, and matches everyday aliases such as грн or euro.',
+    markup: `<CurrencyPicker label="Invoice currency" name="currency" locale="uk"
+  preferred={['UAH', 'USD', 'EUR']} defaultValue="UAH" clearable required></CurrencyPicker>`,
+    variants: {
+      web: `<CurrencyPicker label="Invoice currency" name="currency" locale="uk"
+  preferred="UAH USD EUR" default-value="UAH" clearable required></CurrencyPicker>`,
+    },
+  },
+  {
+    components: ['emoji-picker'],
+    notes: 'Supports both a trigger popover field and an inline grid panel with English and Ukrainian search keywords, skin tones, and recent emojis.',
+    markup: '<EmojiPicker label="Reaction" name="emoji" defaultValue="🚀" clearable></EmojiPicker>',
+    variants: {
+      web: '<EmojiPicker label="Reaction" name="emoji" default-value="🚀" clearable></EmojiPicker>',
+    },
+  },
 ]

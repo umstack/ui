@@ -6,6 +6,13 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { MentionField } from '@umstack/svelte/mention-field'
+  import { FilterBuilder, formatFilterSummary } from '@umstack/svelte/filter-builder'
+  import { CountryPicker } from '@umstack/svelte/country-picker'
+  import { LanguagePicker } from '@umstack/svelte/language-picker'
+  import { TimeZonePicker } from '@umstack/svelte/time-zone-picker'
+  import { CurrencyPicker } from '@umstack/svelte/currency-picker'
+  import { EmojiPicker } from '@umstack/svelte/emoji-picker'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -55,6 +62,10 @@
     facultyTree,
     inviteCode,
     milestones,
+    mentionPeople,
+    filterFields,
+    defaultFilterGroup,
+    pickerLocales,
     phoneExamples,
     enrollment,
     revenue,
@@ -832,5 +843,40 @@
       Viewport &gt;= 48rem: {$isWide ? 'yes' : 'no'} · Motion: {$reducedMotion ? 'reduced' : 'standard'}
     </div>
     <output aria-live="polite">{hookStatus}</output>
+  </div>
+{:else if kind === 'mention-field'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:26rem">
+    <MentionField label={`Svelte: ${pickerLocales.en.mentionLabel}`} items={mentionPeople} defaultValue="Review with @olena.koval" onValueChange={v => { result = v }} />
+    <output aria-live="polite">{result || 'Review with @olena.koval'}</output>
+  </div>
+{:else if kind === 'filter-builder'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:40rem">
+    <FilterBuilder label={`Svelte: ${pickerLocales.en.filterLabel}`} fields={filterFields} defaultValue={defaultFilterGroup} onValueChange={g => { result = formatFilterSummary(g, filterFields) }} />
+    <output aria-live="polite">{result || formatFilterSummary(defaultFilterGroup, filterFields)}</output>
+  </div>
+{:else if kind === 'country-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <CountryPicker label={`Svelte: ${pickerLocales.en.countryLabel}`} preferred={['UA', 'PL', 'DE']} defaultValue="UA" clearable onValueChange={v => { result = `Country: ${v || '—'}` }} />
+    <output aria-live="polite">{result || 'Country: UA'}</output>
+  </div>
+{:else if kind === 'language-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <LanguagePicker label={`Svelte: ${pickerLocales.en.languageLabel}`} preferred={['uk', 'en', 'pl']} defaultValue="uk" clearable onValueChange={v => { result = `Language: ${v || '—'}` }} />
+    <output aria-live="polite">{result || 'Language: uk'}</output>
+  </div>
+{:else if kind === 'time-zone-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
+    <TimeZonePicker label={`Svelte: ${pickerLocales.en.timeZoneLabel}`} preferred={['Europe/Kyiv', 'UTC']} defaultValue="Europe/Kyiv" clearable onValueChange={v => { result = `Time zone: ${v || '—'}` }} />
+    <output aria-live="polite">{result || 'Time zone: Europe/Kyiv'}</output>
+  </div>
+{:else if kind === 'currency-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <CurrencyPicker label={`Svelte: ${pickerLocales.en.currencyLabel}`} preferred={['UAH', 'USD', 'EUR']} defaultValue="UAH" clearable onValueChange={v => { result = `Currency: ${v || '—'}` }} />
+    <output aria-live="polite">{result || 'Currency: UAH'}</output>
+  </div>
+{:else if kind === 'emoji-picker'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <EmojiPicker label={`Svelte: ${pickerLocales.en.emojiLabel}`} defaultValue="🚀" clearable onValueChange={v => { result = `Emoji: ${v || '—'}` }} />
+    <output aria-live="polite">{result || 'Emoji: 🚀'}</output>
   </div>
 {/if}

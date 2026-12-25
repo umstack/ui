@@ -1,4 +1,4 @@
-import type { AutocompleteItem, CalendarHeatmapItem, CommandItem, DonutChartItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
+import type { AutocompleteItem, CalendarHeatmapItem, CommandItem, DonutChartItem, FilterFieldDefinition, FilterGroup, MentionItem, SemanticColor, TourStep, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
@@ -7,6 +7,7 @@ export type CatalogKind =
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-select' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart' | 'kanban'
   | 'product-tour' | 'feature-hint'
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer'
+  | 'mention-field' | 'filter-builder' | 'country-picker' | 'language-picker' | 'time-zone-picker' | 'currency-picker' | 'emoji-picker'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -178,4 +179,80 @@ export const libraryVisits: { label: string; description: string; year: number; 
     const closed = date.getUTCDay() === 0 || (day >= '2026-07-01' && day <= '2026-08-24')
     return { date: day, value: closed ? 0 : 20 + ((index * 37) % 61) + (date.getUTCDay() === 6 ? 0 : 60) }
   }),
+}
+
+export const mentionPeople: MentionItem[] = [
+  { value: 'olena', label: 'Olena Koval', handle: 'olena.koval', description: 'Dean · Mathematics', keywords: ['олена', 'коваль'] },
+  { value: 'taras', label: 'Taras Melnyk', handle: 'taras', description: 'Course reviewer', keywords: ['тарас', 'мельник'] },
+  { value: 'iryna', label: 'Iryna Savchenko', handle: 'iryna.s', description: 'Lab coordinator', keywords: ['ірина', 'савченко'] },
+  { value: 'bohdan', label: 'Bohdan Bondar', handle: 'bohdan', description: 'Student advisor', keywords: ['богдан', 'бондар'] },
+]
+
+export const filterFields: FilterFieldDefinition[] = [
+  { name: 'title', label: 'Course title', type: 'text', placeholder: 'e.g. Algebra' },
+  { name: 'credits', label: 'Credits', type: 'number', placeholder: '4' },
+  { name: 'startsOn', label: 'Start date', type: 'date' },
+  { name: 'active', label: 'Active', type: 'boolean' },
+  {
+    name: 'status',
+    label: 'Status',
+    type: 'select',
+    options: [
+      { value: 'open', label: 'Open' },
+      { value: 'draft', label: 'Draft' },
+      { value: 'archived', label: 'Archived' },
+    ],
+  },
+]
+
+export const defaultFilterGroup: FilterGroup = {
+  id: 'grp-root',
+  kind: 'group',
+  combinator: 'and',
+  items: [
+    { id: 'rule-1', kind: 'rule', field: 'status', operator: 'equals', value: 'open' },
+    { id: 'rule-2', kind: 'rule', field: 'credits', operator: 'gte', value: '3' },
+  ],
+}
+
+export const sampleCoursesForFilter = [
+  { title: 'Linear Algebra', credits: 4, startsOn: '2026-09-01', active: true, status: 'open' },
+  { title: 'Organic Chemistry', credits: 5, startsOn: '2026-09-15', active: true, status: 'open' },
+  { title: 'Discrete Math', credits: 2, startsOn: '2026-10-01', active: false, status: 'draft' },
+  { title: 'Ukrainian History', credits: 3, startsOn: '2026-02-01', active: false, status: 'archived' },
+]
+
+export const pickerLocales = {
+  en: {
+    locale: 'en',
+    submit: 'Submit',
+    reset: 'Reset',
+    empty: 'Nothing submitted yet',
+    saved: 'Submitted',
+    mentionLabel: 'Review comment',
+    mentionHint: 'Type @ to mention a colleague.',
+    filterLabel: 'Course filters',
+    filterHint: 'Combine conditions with AND / OR.',
+    countryLabel: 'Country of residence',
+    languageLabel: 'Interface language',
+    timeZoneLabel: 'Class time zone',
+    currencyLabel: 'Invoice currency',
+    emojiLabel: 'Course icon',
+  },
+  uk: {
+    locale: 'uk',
+    submit: 'Надіслати',
+    reset: 'Скинути',
+    empty: 'Ще нічого не надіслано',
+    saved: 'Надіслано',
+    mentionLabel: 'Коментар до перевірки',
+    mentionHint: 'Введіть @, щоб згадати колегу.',
+    filterLabel: 'Фільтри курсів',
+    filterHint: 'Поєднуйте умови через «І» та «АБО».',
+    countryLabel: 'Країна проживання',
+    languageLabel: 'Мова інтерфейсу',
+    timeZoneLabel: 'Часовий пояс занять',
+    currencyLabel: 'Валюта рахунку',
+    emojiLabel: 'Емодзі курсу',
+  },
 }

@@ -8,6 +8,13 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { MentionField } from '@umstack/vue/mention-field'
+import { FilterBuilder, formatFilterSummary, type FilterGroup } from '@umstack/vue/filter-builder'
+import { CountryPicker } from '@umstack/vue/country-picker'
+import { LanguagePicker } from '@umstack/vue/language-picker'
+import { TimeZonePicker } from '@umstack/vue/time-zone-picker'
+import { CurrencyPicker } from '@umstack/vue/currency-picker'
+import { EmojiPicker } from '@umstack/vue/emoji-picker'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -56,6 +63,10 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  mentionPeople,
+  filterFields,
+  defaultFilterGroup,
+  pickerLocales,
   phoneExamples,
   enrollment,
   revenue,
@@ -1052,6 +1063,55 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
+        ])
+      }
+
+      if (kind === 'mention-field') {
+        const val = ref('Review with @olena.koval')
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:26rem' }, [
+          h(MentionField, { label: `Vue: ${pickerLocales.en.mentionLabel}`, items: mentionPeople, value: val.value, 'onUpdate:value': (next: string) => { val.value = next; result.value = next } }),
+          h('output', { 'aria-live': 'polite' }, result.value || val.value),
+        ])
+      }
+      if (kind === 'filter-builder') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:40rem' }, [
+          h(FilterBuilder, {
+            label: `Vue: ${pickerLocales.en.filterLabel}`,
+            fields: filterFields,
+            defaultValue: defaultFilterGroup,
+            onValueChange: (next: FilterGroup) => { result.value = formatFilterSummary(next, filterFields) },
+          }),
+          h('output', { 'aria-live': 'polite' }, result.value || formatFilterSummary(defaultFilterGroup, filterFields)),
+        ])
+      }
+      if (kind === 'country-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(CountryPicker, { label: `Vue: ${pickerLocales.en.countryLabel}`, preferred: ['UA', 'PL', 'DE'], defaultValue: 'UA', clearable: true, onValueChange: (v: string) => { result.value = `Country: ${v || '—'}` } }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Country: UA'),
+        ])
+      }
+      if (kind === 'language-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(LanguagePicker, { label: `Vue: ${pickerLocales.en.languageLabel}`, preferred: ['uk', 'en', 'pl'], defaultValue: 'uk', clearable: true, onValueChange: (v: string) => { result.value = `Language: ${v || '—'}` } }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Language: uk'),
+        ])
+      }
+      if (kind === 'time-zone-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:24rem' }, [
+          h(TimeZonePicker, { label: `Vue: ${pickerLocales.en.timeZoneLabel}`, preferred: ['Europe/Kyiv', 'UTC'], defaultValue: 'Europe/Kyiv', clearable: true, onValueChange: (v: string) => { result.value = `Time zone: ${v || '—'}` } }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Time zone: Europe/Kyiv'),
+        ])
+      }
+      if (kind === 'currency-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(CurrencyPicker, { label: `Vue: ${pickerLocales.en.currencyLabel}`, preferred: ['UAH', 'USD', 'EUR'], defaultValue: 'UAH', clearable: true, onValueChange: (v: string) => { result.value = `Currency: ${v || '—'}` } }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Currency: UAH'),
+        ])
+      }
+      if (kind === 'emoji-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(EmojiPicker, { label: `Vue: ${pickerLocales.en.emojiLabel}`, defaultValue: '🚀', clearable: true, onValueChange: (v: string) => { result.value = `Emoji: ${v || '—'}` } }),
+          h('output', { 'aria-live': 'polite' }, result.value || 'Emoji: 🚀'),
         ])
       }
 

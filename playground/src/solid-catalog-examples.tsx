@@ -10,6 +10,13 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { MentionField } from '@umstack/solid/mention-field'
+import { FilterBuilder, formatFilterSummary } from '@umstack/solid/filter-builder'
+import { CountryPicker } from '@umstack/solid/country-picker'
+import { LanguagePicker } from '@umstack/solid/language-picker'
+import { TimeZonePicker } from '@umstack/solid/time-zone-picker'
+import { CurrencyPicker } from '@umstack/solid/currency-picker'
+import { EmojiPicker } from '@umstack/solid/emoji-picker'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -58,6 +65,10 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  mentionPeople,
+  filterFields,
+  defaultFilterGroup,
+  pickerLocales,
   phoneExamples,
   enrollment,
   revenue,
@@ -1042,6 +1053,76 @@ function HooksDemo() {
   )
 }
 
+function MentionFieldDemo() {
+  const [value, setValue] = createSignal('Review with @olena.koval')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}>
+      <MentionField label={`Solid: ${pickerLocales.en.mentionLabel}`} items={mentionPeople} value={value()} onValueChange={next => setValue(next)} />
+      <output aria-live="polite">{value() || '—'}</output>
+    </div>
+  )
+}
+
+function FilterBuilderDemo() {
+  const [group, setGroup] = createSignal(defaultFilterGroup)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '40rem' }}>
+      <FilterBuilder label={`Solid: ${pickerLocales.en.filterLabel}`} fields={filterFields} value={group()} onValueChange={setGroup} />
+      <output aria-live="polite">{formatFilterSummary(group(), filterFields) || '—'}</output>
+    </div>
+  )
+}
+
+function CountryPickerDemo() {
+  const [value, setValue] = createSignal('UA')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <CountryPicker label={`Solid: ${pickerLocales.en.countryLabel}`} preferred={['UA', 'PL', 'DE']} value={value()} clearable onValueChange={setValue} />
+      <output aria-live="polite">Country: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function LanguagePickerDemo() {
+  const [value, setValue] = createSignal('uk')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <LanguagePicker label={`Solid: ${pickerLocales.en.languageLabel}`} preferred={['uk', 'en', 'pl']} value={value()} clearable onValueChange={setValue} />
+      <output aria-live="polite">Language: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function TimeZonePickerDemo() {
+  const [value, setValue] = createSignal('Europe/Kyiv')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '24rem' }}>
+      <TimeZonePicker label={`Solid: ${pickerLocales.en.timeZoneLabel}`} preferred={['Europe/Kyiv', 'UTC']} value={value()} clearable onValueChange={setValue} />
+      <output aria-live="polite">Time zone: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function CurrencyPickerDemo() {
+  const [value, setValue] = createSignal('UAH')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <CurrencyPicker label={`Solid: ${pickerLocales.en.currencyLabel}`} preferred={['UAH', 'USD', 'EUR']} value={value()} clearable onValueChange={setValue} />
+      <output aria-live="polite">Currency: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function EmojiPickerDemo() {
+  const [value, setValue] = createSignal('🚀')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <EmojiPicker label={`Solid: ${pickerLocales.en.emojiLabel}`} value={value()} clearable onValueChange={setValue} />
+      <output aria-live="polite">Emoji: {value() || '—'}</output>
+    </div>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1082,6 +1163,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'mention-field'}><MentionFieldDemo /></Match>
+      <Match when={props.kind === 'filter-builder'}><FilterBuilderDemo /></Match>
+      <Match when={props.kind === 'country-picker'}><CountryPickerDemo /></Match>
+      <Match when={props.kind === 'language-picker'}><LanguagePickerDemo /></Match>
+      <Match when={props.kind === 'time-zone-picker'}><TimeZonePickerDemo /></Match>
+      <Match when={props.kind === 'currency-picker'}><CurrencyPickerDemo /></Match>
+      <Match when={props.kind === 'emoji-picker'}><EmojiPickerDemo /></Match>
     </Switch>
   )
 }

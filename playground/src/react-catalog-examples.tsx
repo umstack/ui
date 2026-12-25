@@ -10,6 +10,13 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { MentionField } from '@umstack/react/mention-field'
+import { FilterBuilder, formatFilterSummary } from '@umstack/react/filter-builder'
+import { CountryPicker } from '@umstack/react/country-picker'
+import { LanguagePicker } from '@umstack/react/language-picker'
+import { TimeZonePicker } from '@umstack/react/time-zone-picker'
+import { CurrencyPicker } from '@umstack/react/currency-picker'
+import { EmojiPicker } from '@umstack/react/emoji-picker'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -58,6 +65,10 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  mentionPeople,
+  filterFields,
+  defaultFilterGroup,
+  pickerLocales,
   phoneExamples,
   enrollment,
   revenue,
@@ -1053,6 +1064,76 @@ function HooksDemo() {
   )
 }
 
+function MentionFieldDemo() {
+  const [value, setValue] = useState('Review with @olena.koval')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}>
+      <MentionField label={`React: ${pickerLocales.en.mentionLabel}`} items={mentionPeople} value={value} onValueChange={next => setValue(next)} />
+      <output aria-live="polite">{value || '—'}</output>
+    </div>
+  )
+}
+
+function FilterBuilderDemo() {
+  const [group, setGroup] = useState(defaultFilterGroup)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '40rem' }}>
+      <FilterBuilder label={`React: ${pickerLocales.en.filterLabel}`} fields={filterFields} value={group} onValueChange={setGroup} />
+      <output aria-live="polite">{formatFilterSummary(group, filterFields) || '—'}</output>
+    </div>
+  )
+}
+
+function CountryPickerDemo() {
+  const [value, setValue] = useState('UA')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <CountryPicker label={`React: ${pickerLocales.en.countryLabel}`} preferred={['UA', 'PL', 'DE']} value={value} clearable onValueChange={setValue} />
+      <output aria-live="polite">Country: {value || '—'}</output>
+    </div>
+  )
+}
+
+function LanguagePickerDemo() {
+  const [value, setValue] = useState('uk')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <LanguagePicker label={`React: ${pickerLocales.en.languageLabel}`} preferred={['uk', 'en', 'pl']} value={value} clearable onValueChange={setValue} />
+      <output aria-live="polite">Language: {value || '—'}</output>
+    </div>
+  )
+}
+
+function TimeZonePickerDemo() {
+  const [value, setValue] = useState('Europe/Kyiv')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '24rem' }}>
+      <TimeZonePicker label={`React: ${pickerLocales.en.timeZoneLabel}`} preferred={['Europe/Kyiv', 'UTC']} value={value} clearable onValueChange={setValue} />
+      <output aria-live="polite">Time zone: {value || '—'}</output>
+    </div>
+  )
+}
+
+function CurrencyPickerDemo() {
+  const [value, setValue] = useState('UAH')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <CurrencyPicker label={`React: ${pickerLocales.en.currencyLabel}`} preferred={['UAH', 'USD', 'EUR']} value={value} clearable onValueChange={setValue} />
+      <output aria-live="polite">Currency: {value || '—'}</output>
+    </div>
+  )
+}
+
+function EmojiPickerDemo() {
+  const [value, setValue] = useState('🚀')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <EmojiPicker label={`React: ${pickerLocales.en.emojiLabel}`} value={value} clearable onValueChange={setValue} />
+      <output aria-live="polite">Emoji: {value || '—'}</output>
+    </div>
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1092,6 +1173,13 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'mention-field': return <MentionFieldDemo />
+    case 'filter-builder': return <FilterBuilderDemo />
+    case 'country-picker': return <CountryPickerDemo />
+    case 'language-picker': return <LanguagePickerDemo />
+    case 'time-zone-picker': return <TimeZonePickerDemo />
+    case 'currency-picker': return <CurrencyPickerDemo />
+    case 'emoji-picker': return <EmojiPickerDemo />
   }
 }
 
