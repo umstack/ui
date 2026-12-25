@@ -82,6 +82,17 @@ describe('AppFrameController', () => {
 })
 
 describe('BottomNav helpers', () => {
+  it('keeps every ordinary address and stops the ones that run code', () => {
+    for (const href of [
+      '/courses', 'courses/12', './a', '../a', '#top', '?tab=1', 'https://example.com/a:b',
+      'courses/12:30', '/search?at=10:30', 'page#note:1', 'mailto:help@example.com', 'tel:+380441234567',
+    ]) expect(safeNavigationHref(href)).toBe(href)
+    for (const href of [
+      'javascript:alert(1)', ' JavaScript:alert(1)', 'java\nscript:alert(1)', '\u0001javascript:alert(1)',
+      'data:text/html,x', 'vbscript:x', 'blob:https://example.com/x', '//example.com', '', undefined,
+    ]) expect(safeNavigationHref(href)).toBeUndefined()
+  })
+
   it('resolves controlled, uncontrolled, and first-enabled fallback values', () => {
     const items = [
       { value: 'disabled', label: 'Off', disabled: true },

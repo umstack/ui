@@ -30,17 +30,14 @@ export interface BottomNavOptions {
   onSelect?: (value: string, item: BottomNavItem, event: Event) => void
 }
 
-const SAFE_URL = /^(?:https?:\/\/|\/(?!\/)|#|\?|\.\.?\/)/i
-
-/** Allows http(s) and relative URLs while blocking javascript:/data:/vbscript: schemes. */
+/** Allows http(s), mail, phone and relative URLs while blocking every other scheme, such as `javascript:`. */
 export function safeNavigationHref(href: string | undefined): string | undefined {
-  if (!href) return undefined
-  const trimmed = href.trim()
-  if (!trimmed) return undefined
-  if (SAFE_URL.test(trimmed)) return trimmed
-  // Plain relative segment without a colon scheme (e.g. "courses/12")
-  if (!trimmed.includes(':') && !trimmed.startsWith('//')) return trimmed
-  return undefined
+  const trimmed = href?.trim()
+  if (!trimmed || trimmed.startsWith('//')) return undefined
+  // A colon after the first `/`, `?` or `#` belongs to the path or the query, not to a scheme.
+  const mark = trimmed.search(/[:/?#]/)
+  if (mark >= 0 && trimmed[mark] === ':' && !/^(?:https?|mailto|tel):/i.test(trimmed)) return undefined
+  return trimmed
 }
 
 export function resolveBottomNavValue(

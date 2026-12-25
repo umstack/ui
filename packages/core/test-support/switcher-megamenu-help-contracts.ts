@@ -110,7 +110,79 @@ export function accountSwitcherContract(
       expect(panel.hidden).toBe(true)
       expect(document.activeElement).toBe(trigger)
     })
+
+    it('is a named button that shows plain links and buttons, with search beside them', async () => {
+      view = await mount({ items: sampleAccounts, actions: sampleAccountActions, defaultValue: 'knu', searchable: true })
+      await view.flush()
+      const root = view.container.querySelector<HTMLElement>('.account-switcher')!
+      const trigger = root.querySelector<HTMLButtonElement>('.account-switcher-trigger')!
+      // The name says what the button does and keeps the text it shows.
+      expect(trigger.getAttribute('aria-label')).toBe('Switch organization or account: Kyiv University, Admin')
+      expect(trigger.hasAttribute('aria-haspopup')).toBe(false)
+      const problems = watchHiddenFocus(view.container)
+      trigger.click()
+      await Promise.resolve()
+      await view.flush()
+      expect(problems).toEqual([])
+      expect(document.activeElement).toBe(root.querySelector('.account-switcher-search'))
+      // A menu may hold only menu items, so a field inside one is lost to a screen reader.
+      expect(root.querySelector('[role^="menu"]')).toBeNull()
+      expect([...root.querySelectorAll('.account-switcher-option')].map(option => option.getAttribute('aria-current')))
+        .toEqual(['true', null, null])
+      expect(root.querySelector('.account-switcher-panel [tabindex="-1"]')).toBeNull()
+    })
+
+    it('returns focus to the button after a choice, and closes when focus moves on', async () => {
+      view = await mount({ items: sampleAccounts, defaultValue: 'knu', searchable: false })
+      await view.flush()
+      const after = document.createElement('button')
+      document.body.append(after)
+      const trigger = view.container.querySelector<HTMLButtonElement>('.account-switcher-trigger')!
+      const panel = view.container.querySelector<HTMLElement>('.account-switcher-panel')!
+      trigger.click()
+      await view.flush()
+      expect((document.activeElement as HTMLElement).dataset.value).toBe('knu')
+      const personal = panel.querySelector<HTMLElement>('[data-value="personal"]')!
+      personal.focus()
+      personal.click()
+      await view.flush()
+      expect(document.activeElement).toBe(trigger)
+      expect(trigger.getAttribute('aria-label')).toContain('Olena Koval')
+
+      trigger.click()
+      await view.flush()
+      expect(panel.hidden).toBe(false)
+      after.focus()
+      await view.flush()
+      expect(panel.hidden).toBe(true)
+      expect(document.activeElement).toBe(after)
+    })
+
+    it('leaves a link that opens in a new tab to the browser', async () => {
+      const onSelect = vi.fn()
+      view = await mount({ items: sampleAccounts, defaultValue: 'knu', onSelect })
+      await view.flush()
+      view.container.addEventListener('click', event => event.preventDefault())
+      const trigger = view.container.querySelector<HTMLButtonElement>('.account-switcher-trigger')!
+      trigger.click()
+      await view.flush()
+      view.container.querySelector('a.account-switcher-option')!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+      await view.flush()
+      expect(onSelect).not.toHaveBeenCalled()
+      expect(trigger.textContent).toContain('Kyiv University')
+    })
   })
+}
+
+/** Fails when focus enters a panel that is still hidden: a browser ignores that, jsdom does not. */
+function watchHiddenFocus(container: HTMLElement) {
+  const problems: string[] = []
+  container.addEventListener('focusin', event => {
+    const target = event.target as HTMLElement
+    if (target.closest('[hidden]')) problems.push(target.className)
+  })
+  return problems
 }
 
 export interface MegaMenuContractProps {
@@ -119,6 +191,7 @@ export interface MegaMenuContractProps {
   openValue?: string | null
   defaultOpenValue?: string | null
   onOpenValueChange?: (value: string | null) => void
+  onNavigate?: (href: string, event: Event) => void
 }
 
 export const sampleMegaMenuItems: MegaMenuItem[] = [
@@ -140,6 +213,7 @@ export const sampleMegaMenuItems: MegaMenuItem[] = [
     value: 'library',
     label: 'Library',
     columns: [{ heading: 'Resources', links: [{ label: 'Catalog', href: '#catalog' }] }],
+    footerLinks: [{ label: 'All services', href: '#services' }, { label: 'Archive', href: '#archive', disabled: true }],
   },
   { value: 'about', label: 'About', href: '#about' },
 ]
@@ -194,6 +268,73 @@ export function megaMenuContract(
       await view.flush()
       expect(libraryTrigger.getAttribute('aria-expanded')).toBe('false')
       expect(document.activeElement).toBe(libraryTrigger)
+    })
+
+    it('reports every link once, gives focus back to the button, and closes when focus leaves', async () => {
+      const onNavigate = vi.fn()
+      const onOpenValueChange = vi.fn()
+      view = await mount({ items: sampleMegaMenuItems, onNavigate, onOpenValueChange })
+      await view.flush()
+      const nav = view.container.querySelector<HTMLElement>('nav.mega-menu')!
+      nav.addEventListener('click', event => event.preventDefault())
+      const problems = watchHiddenFocus(view.container)
+      const trigger = nav.querySelector<HTMLButtonElement>('.mega-menu-trigger[data-value="library"]')!
+      const panel = nav.querySelector<HTMLElement>('.mega-menu-panel[data-value="library"]')!
+
+      trigger.focus()
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+      await Promise.resolve()
+      await view.flush()
+      expect(problems).toEqual([])
+      expect(document.activeElement?.getAttribute('href')).toBe('#catalog')
+
+      const [services, archive] = panel.querySelectorAll<HTMLElement>('.mega-menu-footer-link')
+      expect(archive!.getAttribute('aria-disabled')).toBe('true')
+      archive!.click()
+      await view.flush()
+      expect(panel.hidden).toBe(false)
+      services!.focus()
+      services!.click()
+      await view.flush()
+      expect(panel.hidden).toBe(true)
+      expect(document.activeElement).toBe(trigger)
+      nav.querySelector<HTMLElement>('.mega-menu-top-link')!.click()
+      await view.flush()
+      expect(onNavigate.mock.calls.map(([href]) => href)).toEqual(['#services', '#about'])
+
+      onOpenValueChange.mockClear()
+      trigger.click()
+      await view.flush()
+      const after = document.createElement('button')
+      document.body.append(after)
+      trigger.focus()
+      after.focus()
+      await view.flush()
+      expect(panel.hidden).toBe(true)
+      expect(document.activeElement).toBe(after)
+      expect(onOpenValueChange.mock.calls).toEqual([['library'], [null]])
+    })
+
+    it('stays open when a link opens in a new tab, and connects each button to its own panel', async () => {
+      const onNavigate = vi.fn()
+      view = await mount({ items: sampleMegaMenuItems, defaultOpenValue: 'academics', onNavigate })
+      const other = await mount({ items: sampleMegaMenuItems, defaultOpenValue: 'academics' })
+      try {
+        await view.flush()
+        await other.flush()
+        const trigger = view.container.querySelector<HTMLElement>('.mega-menu-trigger[data-value="academics"]')!
+        const panel = view.container.querySelector<HTMLElement>('.mega-menu-panel[data-value="academics"]')!
+        expect(document.querySelectorAll(`[id="${panel.id}"]`)).toHaveLength(1)
+        expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
+        view.container.addEventListener('click', event => event.preventDefault())
+        panel.querySelector('.mega-menu-link')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }))
+        await view.flush()
+        expect(onNavigate).not.toHaveBeenCalled()
+        expect(panel.hidden).toBe(false)
+      } finally {
+        await other.destroy()
+      }
     })
   })
 }
@@ -277,6 +418,37 @@ export function helpPanelContract(
       await view.flush()
       expect(onOpenChange).toHaveBeenCalledWith(false)
       expect(aside.hidden).toBe(true)
+    })
+
+    it('leaves focus alone when the page changes, keeps it when its link disappears, and gives it back on close', async () => {
+      view = await mount({ contexts: sampleHelpContexts, pageKey: '/courses/algorithms', open: false })
+      await view.flush()
+      const opener = document.createElement('button')
+      document.body.append(opener)
+      opener.focus()
+      await view.update({ open: true })
+      await view.flush()
+      const aside = view.container.querySelector<HTMLElement>('aside.help-panel')!
+      expect(document.activeElement).toBe(opener)
+      await view.update({ pageKey: '/dashboard' })
+      await view.flush()
+      expect(document.activeElement).toBe(opener)
+
+      const search = aside.querySelector<HTMLElement>('.help-panel-search')!
+      search.focus()
+      await view.update({ pageKey: '/courses/algorithms' })
+      await view.flush()
+      expect(document.activeElement).toBe(search)
+
+      // Following a help link changes the page, and the link goes with the old content.
+      aside.querySelector<HTMLElement>('.help-panel-link')!.focus()
+      await view.update({ pageKey: '/dashboard' })
+      await view.flush()
+      expect(document.activeElement).toBe(aside.querySelector('.help-panel-title'))
+
+      await view.update({ open: false })
+      await view.flush()
+      expect(document.activeElement).toBe(opener)
     })
   })
 }

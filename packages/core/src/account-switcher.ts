@@ -1,5 +1,6 @@
 import { Announcer } from './announcer.js'
 import { safeNavigationHref } from './bottom-nav.js'
+import { focusLeaves, focusWhenShown } from './panel-focus.js'
 import { foldSearchText } from './search-text.js'
 
 export interface AccountSwitcherItem {
@@ -64,11 +65,12 @@ export function resolveAccountSwitcherLabels(labels?: Partial<AccountSwitcherLab
 }
 
 export function accountInitials(name: string, explicit?: string): string {
-  if (explicit) return explicit.slice(0, 2).toUpperCase()
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return '?'
-  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase()
-  return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()
+  // By characters: half of an emoji is not a letter.
+  const start = (text: string, count: number) => [...text].slice(0, count).join('')
+  if (explicit) return start(explicit, 2).toUpperCase()
+  const [first, second] = name.trim().split(/\s+/).filter(Boolean)
+  if (!first) return '?'
+  return (second ? start(first, 1) + start(second, 1) : start(first, 2)).toUpperCase()
 }
 
 export interface AccountSwitcherGroup {
@@ -85,6 +87,10 @@ export interface AccountSwitcherGroup {
 export interface AccountSwitcherView {
   activeItem: AccountSwitcherItem | undefined
   activeInitials: string
+  /** What the button does, such as "Switch organization or account". Names the panel too. */
+  switcherLabel: string
+  /** Accessible name of the button: what it does, then the current account. */
+  triggerLabel: string
   showSearch: boolean
   groups: AccountSwitcherGroup[]
   actions: Array<{ action: AccountSwitcherAction; href: string | undefined; disabled: boolean }>
@@ -108,7 +114,9 @@ export function buildAccountSwitcherView(
   query: string,
 ): AccountSwitcherView {
   const labels = resolveAccountSwitcherLabels(options.labels)
-  const activeItem = options.items.find(item => item.value === activeValue) ?? options.items[0]
+  const activeItem = options.items.find(item => item.value === activeValue)
+  const switcherLabel = options.label ?? labels.switcher
+  const current = [activeItem?.name, activeItem?.subtitle].filter(Boolean).join(', ')
   const showSearch = options.searchable ?? options.items.length >= 6
   const folded = foldSearchText(query.trim())
 
@@ -146,6 +154,8 @@ export function buildAccountSwitcherView(
   return {
     activeItem,
     activeInitials: activeItem ? accountInitials(activeItem.name, activeItem.initials) : '?',
+    switcherLabel,
+    triggerLabel: current ? `${switcherLabel}: ${current}` : switcherLabel,
     showSearch,
     groups: Array.from(groupMap.values()),
     actions,
@@ -155,8 +165,8 @@ export function buildAccountSwitcherView(
 }
 
 /**
- * Manages menu open/close, keyboard arrow movement, Escape focus restoration,
- * outside-pointer dismissal, and live announcements for AccountSwitcher.
+ * Opens and closes the AccountSwitcher panel, a disclosure with a search field, links and buttons.
+ * Moves focus in and back, adds arrow keys to the natural tab order, and announces the results.
  */
 export class AccountSwitcherController {
   private readonly root: HTMLElement
@@ -164,7 +174,10 @@ export class AccountSwitcherController {
   private readonly getLabels: () => AccountSwitcherLabels
   private readonly announcer = new Announcer()
   private abort: AbortController | undefined
+  private results: MutationObserver | undefined
+  private cancelFocus: (() => void) | undefined
   private open = false
+  private wasEmpty = false
 
   constructor(config: {
     root: HTMLElement
@@ -181,29 +194,36 @@ export class AccountSwitcherController {
     this.abort = new AbortController()
     const { signal } = this.abort
     this.root.addEventListener('keydown', this.onKeyDown, { signal })
+    this.root.addEventListener('focusout', this.onFocusOut, { signal })
     document.addEventListener('pointerdown', this.onOutsidePointerDown, { signal })
     document.addEventListener('keydown', this.onDocumentKeyDown, { signal })
+    if (this.panel) {
+      this.results = new MutationObserver(() => this.announceEmpty())
+      this.results.observe(this.panel, { childList: true, subtree: true })
+    }
   }
 
   disconnect(): void {
     this.abort?.abort()
     this.abort = undefined
+    this.results?.disconnect()
+    this.cancelFocus?.()
     this.announcer.dispose()
     this.open = false
   }
 
+  /** Focus returns to the button when it is inside the closing panel, or always with `restoreFocus`. */
   setOpen(next: boolean, restoreFocus = false): void {
     if (this.open === next) return
+    const { panel } = this
+    const lost = restoreFocus || Boolean(panel?.contains(document.activeElement))
     this.open = next
+    this.cancelFocus?.()
     this.onOpenChange(next)
     if (next) {
-      queueMicrotask(() => {
-        const search = this.root.querySelector<HTMLInputElement>('.account-switcher-search')
-        if (search) search.focus()
-        else this.focusItem(0)
-      })
-    } else if (restoreFocus) {
-      this.root.querySelector<HTMLButtonElement>('.account-switcher-trigger')?.focus()
+      if (panel) this.cancelFocus = focusWhenShown(panel, () => this.focusFirst())
+    } else if (lost) {
+      this.root.querySelector<HTMLButtonElement>('.account-switcher-trigger')?.focus({ preventScroll: true })
     }
   }
 
@@ -211,78 +231,66 @@ export class AccountSwitcherController {
     this.announcer.announce(this.getLabels().selected(name))
   }
 
-  private menuItems(): HTMLElement[] {
-    const panel = this.root.querySelector<HTMLElement>('.account-switcher-panel')
-    if (!panel) return []
-    return Array.from(
-      panel.querySelectorAll<HTMLElement>('[role="menuitemradio"]:not([aria-disabled="true"]), [role="menuitem"]:not([aria-disabled="true"])'),
-    )
+  private get panel(): HTMLElement | null {
+    return this.root.querySelector<HTMLElement>('.account-switcher-panel')
   }
 
-  private focusItem(index: number): void {
-    const items = this.menuItems()
-    if (items.length === 0) return
-    items[((index % items.length) + items.length) % items.length]?.focus()
+  private announceEmpty(): void {
+    const empty = this.panel?.querySelector('.account-switcher-empty')
+    if (empty && !this.wasEmpty && this.open) this.announcer.announce(empty.textContent?.trim() ?? '')
+    this.wasEmpty = Boolean(empty)
+  }
+
+  private items(): HTMLElement[] {
+    return [...this.panel?.querySelectorAll<HTMLElement>('.account-switcher-option, .account-switcher-action') ?? []]
+      .filter(item => item.dataset.disabled !== 'true')
+  }
+
+  private focusFirst(): void {
+    const search = this.panel?.querySelector<HTMLElement>('.account-switcher-search:not([hidden])')
+    const items = this.items()
+    const target = search ?? items.find(item => item.hasAttribute('aria-current')) ?? items[0]
+    target?.focus()
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement | null
-    if (!target) return
+    if (!target || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
 
     if (target.closest('.account-switcher-trigger')) {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault()
-        this.setOpen(true, false)
-      } else if (event.key === 'Escape' && this.open) {
-        event.preventDefault()
-        this.setOpen(false, true)
+        if (this.open) this.focusFirst()
+        else this.setOpen(true)
       }
       return
     }
 
-    if (target.closest('.account-switcher-panel')) {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        this.setOpen(false, true)
-        return
-      }
-      if (target.classList.contains('account-switcher-search')) {
-        if (event.key === 'ArrowDown') {
-          event.preventDefault()
-          this.focusItem(0)
-        }
-        return
-      }
-      const items = this.menuItems()
-      const current = items.indexOf(target.closest<HTMLElement>('[role="menuitemradio"], [role="menuitem"]')!)
-      if (event.key === 'ArrowDown') {
-        event.preventDefault()
-        this.focusItem(current < 0 ? 0 : current + 1)
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault()
-        this.focusItem(current < 0 ? items.length - 1 : current - 1)
-      } else if (event.key === 'Home') {
-        event.preventDefault()
-        this.focusItem(0)
-      } else if (event.key === 'End') {
-        event.preventDefault()
-        this.focusItem(items.length - 1)
-      } else if (event.key === 'Tab') {
-        this.setOpen(false, false)
-      }
-    }
+    const items = this.items()
+    if (!this.panel?.contains(target) || items.length === 0) return
+    const inSearch = target.classList.contains('account-switcher-search')
+    const current = items.findIndex(item => item.contains(target))
+    let next: number | undefined
+    if (event.key === 'ArrowDown') next = (current + 1) % items.length
+    else if (event.key === 'ArrowUp' && !inSearch) next = (current - 1 + items.length) % items.length
+    else if (event.key === 'Home' && !inSearch) next = 0
+    else if (event.key === 'End' && !inSearch) next = items.length - 1
+    if (next === undefined) return
+    event.preventDefault()
+    items[next]?.focus()
+  }
+
+  private readonly onFocusOut = (event: FocusEvent): void => {
+    if (this.open && focusLeaves(this.root, event)) this.setOpen(false)
   }
 
   private readonly onOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.open) return
-    if (event.target instanceof Node && this.root.contains(event.target)) return
-    this.setOpen(false, false)
+    if (this.open && event.target instanceof Node && !this.root.contains(event.target)) this.setOpen(false)
   }
 
   private readonly onDocumentKeyDown = (event: KeyboardEvent): void => {
-    if (this.open && event.key === 'Escape') {
-      event.preventDefault()
-      this.setOpen(false, true)
-    }
+    if (!this.open || event.key !== 'Escape' || event.defaultPrevented) return
+    event.preventDefault()
+    this.setOpen(false, true)
   }
 }

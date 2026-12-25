@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core'
 import {
+  acceptsSelection,
   cls,
   MegaMenuController,
   megaMenuHasPanel,
@@ -104,7 +105,13 @@ let nextNgMegaId = 0
                 @if (item.footerLinks && item.footerLinks.length > 0) {
                   <div class="mega-menu-footer">
                     @for (fl of item.footerLinks; track fl.label + '-' + $index) {
-                      <a class="mega-menu-footer-link" [attr.href]="hrefOf(fl.href, fl.disabled)" (click)="setOpen(null)">{{ fl.label }}</a>
+                      <a
+                        class="mega-menu-footer-link"
+                        [attr.href]="hrefOf(fl.href, fl.disabled)"
+                        [attr.data-disabled]="fl.disabled ? 'true' : null"
+                        [attr.aria-disabled]="fl.disabled ? 'true' : null"
+                        (click)="onLinkClick(hrefOf(fl.href, fl.disabled), fl.disabled, $event)"
+                      >{{ fl.label }}</a>
                     }
                   </div>
                 }
@@ -167,10 +174,7 @@ export class UmMegaMenu {
   }
 
   protected onLinkClick(href: string | null, disabled: boolean | undefined, event: MouseEvent): void {
-    if (disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, disabled)) return
     this.setOpen(null)
     if (href) this.navigate.emit({ href, event })
   }

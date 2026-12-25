@@ -1,5 +1,6 @@
 import '@umstack/core/css/mega-menu'
 import {
+  acceptsSelection,
   cls,
   MegaMenuController,
   megaMenuHasPanel,
@@ -10,7 +11,7 @@ import {
   type MegaMenuLink,
   type MegaMenuOptions,
 } from '@umstack/core'
-import { useEffect, useId, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type MouseEvent, type Ref } from 'react'
 import { useMergedRef } from './merge-refs.js'
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
@@ -47,6 +48,12 @@ export function MegaMenu({
     stateRef.current.onOpenValueChange?.(next)
   }
 
+  const followLink = (href: string | undefined, disabled: boolean | undefined, event: MouseEvent) => {
+    if (!acceptsSelection(event.nativeEvent, disabled)) return
+    setOpen(null)
+    if (href) onNavigate?.(href, event.nativeEvent)
+  }
+
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -77,10 +84,7 @@ export function MegaMenu({
                   aria-current={item.active ? 'page' : undefined}
                   aria-disabled={disabled ? 'true' : undefined}
                   tabIndex={disabled ? -1 : undefined}
-                  onClick={e => {
-                    if (disabled) e.preventDefault()
-                    else if (href) onNavigate?.(href, e.nativeEvent)
-                  }}
+                  onClick={e => followLink(href, disabled, e)}
                 >
                   {item.label}
                 </a>
@@ -124,14 +128,7 @@ export function MegaMenu({
                                 data-disabled={link.disabled ? 'true' : undefined}
                                 aria-disabled={link.disabled ? 'true' : undefined}
                                 tabIndex={link.disabled ? -1 : undefined}
-                                onClick={e => {
-                                  if (link.disabled) {
-                                    e.preventDefault()
-                                    return
-                                  }
-                                  setOpen(null)
-                                  if (href) onNavigate?.(href, e.nativeEvent)
-                                }}
+                                onClick={e => followLink(href, link.disabled, e)}
                               >
                                 <span className="mega-menu-link-title">
                                   {link.label}
@@ -149,11 +146,7 @@ export function MegaMenu({
                     <a
                       className="mega-menu-featured"
                       href={resolveMegaMenuHref(item.featured.href)}
-                      onClick={e => {
-                        setOpen(null)
-                        const href = resolveMegaMenuHref(item.featured!.href)
-                        if (href) onNavigate?.(href, e.nativeEvent)
-                      }}
+                      onClick={e => followLink(resolveMegaMenuHref(item.featured!.href), false, e)}
                     >
                       <span className="mega-menu-featured-title">{item.featured.title}</span>
                       {item.featured.description && <span className="mega-menu-featured-desc">{item.featured.description}</span>}
@@ -168,7 +161,9 @@ export function MegaMenu({
                         key={`${fl.label}-${i}`}
                         className="mega-menu-footer-link"
                         href={resolveMegaMenuHref(fl.href, fl.disabled)}
-                        onClick={() => setOpen(null)}
+                        data-disabled={fl.disabled ? 'true' : undefined}
+                        aria-disabled={fl.disabled ? 'true' : undefined}
+                        onClick={e => followLink(resolveMegaMenuHref(fl.href, fl.disabled), fl.disabled, e)}
                       >
                         {fl.label}
                       </a>

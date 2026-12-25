@@ -2,6 +2,7 @@ import '@umstack/core/css/mega-menu'
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import {
+  acceptsSelection,
   cls,
   MegaMenuController,
   megaMenuHasPanel,
@@ -20,10 +21,8 @@ export interface MegaMenuProps extends MegaMenuOptions {
   mix?: MixValue<HTMLElement>
 }
 
-let nextMegaId = 0
-
 export function MegaMenu(handle: Handle<MegaMenuProps>) {
-  const idPrefix = `um-mega-${++nextMegaId}`
+  const idPrefix = `${handle.id}-mega-menu`
   let internalOpen: string | null = handle.props.defaultOpenValue ?? null
 
   const getOpen = () => (handle.props.openValue !== undefined ? handle.props.openValue : internalOpen)
@@ -52,12 +51,9 @@ export function MegaMenu(handle: Handle<MegaMenuProps>) {
       setOpen(getOpen() === val ? null : val)
       return
     }
-    const link = target.closest<HTMLAnchorElement>('.mega-menu-link, .mega-menu-featured, .mega-menu-footer-link')
+    const link = target.closest<HTMLAnchorElement>('.mega-menu-top-link, .mega-menu-link, .mega-menu-featured, .mega-menu-footer-link')
     if (link) {
-      if (link.dataset.disabled === 'true') {
-        event.preventDefault()
-        return
-      }
+      if (!acceptsSelection(event, link.dataset.disabled === 'true')) return
       setOpen(null)
       const href = link.getAttribute('href')
       if (href) handle.props.onNavigate?.(href, event)
@@ -152,7 +148,13 @@ export function MegaMenu(handle: Handle<MegaMenuProps>) {
                   {item.footerLinks && item.footerLinks.length > 0 && (
                     <div class="mega-menu-footer">
                       {item.footerLinks.map((fl, i) => (
-                        <a key={`${fl.label}-${i}`} class="mega-menu-footer-link" href={resolveMegaMenuHref(fl.href, fl.disabled)}>
+                        <a
+                          key={`${fl.label}-${i}`}
+                          class="mega-menu-footer-link"
+                          href={resolveMegaMenuHref(fl.href, fl.disabled)}
+                          data-disabled={fl.disabled ? 'true' : undefined}
+                          aria-disabled={fl.disabled ? 'true' : undefined}
+                        >
                           {fl.label}
                         </a>
                       ))}

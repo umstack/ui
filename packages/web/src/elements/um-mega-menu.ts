@@ -1,4 +1,5 @@
 import {
+  acceptsSelection,
   MegaMenuController,
   megaMenuHasPanel,
   resolveMegaMenuHref,
@@ -36,10 +37,13 @@ function createChevron(): SVGSVGElement {
   return svg
 }
 
+let nextId = 0
+
 export class UmMegaMenu extends HTMLElement {
   static observedAttributes = ['items', 'label', 'open-value', 'default-open-value']
 
   private _items: readonly MegaMenuItem[] = []
+  private readonly _id = `um-mega-menu-${++nextId}`
   private _renderedItems: readonly MegaMenuItem[] | undefined
   private _internalOpen: string | null = null
   private _initialized = false
@@ -116,6 +120,14 @@ export class UmMegaMenu extends HTMLElement {
     this.dispatchEvent(new CustomEvent('um-open-value-change', { detail: { value: next }, bubbles: true }))
   }
 
+  private _follow(link: HTMLAnchorElement, href: string | undefined, disabled?: boolean) {
+    link.addEventListener('click', event => {
+      if (!acceptsSelection(event, disabled)) return
+      this._setOpen(null)
+      if (href) this.dispatchEvent(new CustomEvent('um-navigate', { detail: { href, originalEvent: event }, bubbles: true }))
+    })
+  }
+
   private _syncOpen() {
     if (!this._nav) return
     const openVal = this._openValue
@@ -157,11 +169,12 @@ export class UmMegaMenu extends HTMLElement {
           a.tabIndex = -1
         }
         a.textContent = item.label
+        this._follow(a, href, disabled)
         li.appendChild(a)
         return li
       }
 
-      const panelId = `um-mega-panel-${item.value}`
+      const panelId = `${this._id}-${item.value}`
       const trigger = document.createElement('button')
       trigger.type = 'button'
       trigger.className = 'mega-menu-trigger'
@@ -225,14 +238,7 @@ export class UmMegaMenu extends HTMLElement {
             desc.textContent = link.description
             a.appendChild(desc)
           }
-          a.addEventListener('click', event => {
-            if (link.disabled) {
-              event.preventDefault()
-              return
-            }
-            this._setOpen(null)
-            if (href) this.dispatchEvent(new CustomEvent('um-navigate', { detail: { href, originalEvent: event }, bubbles: true }))
-          })
+          this._follow(a, href, link.disabled)
           linkLi.appendChild(a)
           ul.appendChild(linkLi)
         }
@@ -261,7 +267,7 @@ export class UmMegaMenu extends HTMLElement {
           cta.textContent = item.featured.cta
           feat.appendChild(cta)
         }
-        feat.addEventListener('click', () => this._setOpen(null))
+        this._follow(feat, featHref)
         grid.appendChild(feat)
       }
 
@@ -276,7 +282,11 @@ export class UmMegaMenu extends HTMLElement {
           a.className = 'mega-menu-footer-link'
           if (href) a.href = href
           a.textContent = fl.label
-          a.addEventListener('click', () => this._setOpen(null))
+          if (fl.disabled) {
+            a.dataset.disabled = 'true'
+            a.setAttribute('aria-disabled', 'true')
+          }
+          this._follow(a, href, fl.disabled)
           footer.appendChild(a)
         }
         panel.appendChild(footer)

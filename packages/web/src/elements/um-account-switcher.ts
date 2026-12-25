@@ -1,4 +1,5 @@
 import {
+  acceptsSelection,
   AccountSwitcherController,
   buildAccountSwitcherView,
   resolveAccountSwitcherValue,
@@ -117,7 +118,7 @@ export class UmAccountSwitcher extends HTMLElement {
       actions: this._actions,
       value: this.getAttribute('value') ?? undefined,
       defaultValue: this.getAttribute('default-value') ?? undefined,
-      label: this.getAttribute('label') ?? undefined,
+      label: this.getAttribute('label') || undefined,
       searchable: searchableAttr === null ? undefined : searchableAttr !== 'false',
       labels: this._labels,
     }
@@ -134,13 +135,12 @@ export class UmAccountSwitcher extends HTMLElement {
     const trigger = document.createElement('button')
     trigger.type = 'button'
     trigger.className = 'account-switcher-trigger'
-    trigger.setAttribute('aria-haspopup', 'menu')
     trigger.setAttribute('aria-expanded', 'false')
     trigger.addEventListener('click', () => this._controller?.setOpen(!this._open, false))
 
     const panel = document.createElement('div')
     panel.className = 'account-switcher-panel'
-    panel.setAttribute('role', 'menu')
+    panel.setAttribute('role', 'group')
     panel.hidden = true
 
     const search = document.createElement('input')
@@ -172,8 +172,8 @@ export class UmAccountSwitcher extends HTMLElement {
 
   private _render() {
     const view = buildAccountSwitcherView(this._options(), this._activeValue(), this._query)
-    const triggerLabel = this.getAttribute('label') || view.labels.switcher
-    this._panel!.setAttribute('aria-label', triggerLabel)
+    this._trigger!.setAttribute('aria-label', view.triggerLabel)
+    this._panel!.setAttribute('aria-label', view.switcherLabel)
     this._searchInput!.hidden = !view.showSearch
     this._searchInput!.setAttribute('aria-label', view.labels.search)
     this._searchInput!.placeholder = view.labels.search
@@ -194,7 +194,7 @@ export class UmAccountSwitcher extends HTMLElement {
     meta.className = 'account-switcher-meta'
     const name = document.createElement('span')
     name.className = 'account-switcher-name'
-    name.textContent = view.activeItem?.name ?? triggerLabel
+    name.textContent = view.activeItem?.name ?? view.switcherLabel
     meta.appendChild(name)
     if (view.activeItem?.subtitle) {
       const sub = document.createElement('span')
@@ -234,10 +234,8 @@ export class UmAccountSwitcher extends HTMLElement {
           const isLink = entry.item.href !== undefined
           const control = document.createElement(isLink ? 'a' : 'button')
           control.className = 'account-switcher-option'
-          control.setAttribute('role', 'menuitemradio')
-          control.setAttribute('aria-checked', String(entry.active))
+          if (entry.active) control.setAttribute('aria-current', 'true')
           control.dataset.value = entry.item.value
-          control.tabIndex = -1
           if (entry.active) control.dataset.active = 'true'
           if (entry.disabled) {
             control.dataset.disabled = 'true'
@@ -289,10 +287,7 @@ export class UmAccountSwitcher extends HTMLElement {
           }
 
           control.addEventListener('click', event => {
-            if (entry.disabled) {
-              event.preventDefault()
-              return
-            }
+            if (!acceptsSelection(event, entry.disabled)) return
             if (!this.hasAttribute('value')) this._internalValue = entry.item.value
             this._controller?.announceSelection(entry.item.name)
             this._controller?.setOpen(false, false)
@@ -317,9 +312,7 @@ export class UmAccountSwitcher extends HTMLElement {
         const isLink = entry.action.href !== undefined
         const el = document.createElement(isLink ? 'a' : 'button')
         el.className = 'account-switcher-action'
-        el.setAttribute('role', 'menuitem')
         el.dataset.action = entry.action.value
-        el.tabIndex = -1
         if (entry.disabled) {
           el.dataset.disabled = 'true'
           el.setAttribute('aria-disabled', 'true')
@@ -334,10 +327,7 @@ export class UmAccountSwitcher extends HTMLElement {
         }
         el.textContent = entry.action.label
         el.addEventListener('click', event => {
-          if (entry.disabled) {
-            event.preventDefault()
-            return
-          }
+          if (!acceptsSelection(event, entry.disabled)) return
           this._controller?.setOpen(false, false)
           this.dispatchEvent(new CustomEvent('um-action', {
             detail: { value: entry.action.value, action: entry.action, originalEvent: event },
@@ -349,6 +339,12 @@ export class UmAccountSwitcher extends HTMLElement {
       nodes.push(actionsWrap)
     }
 
+    const active = document.activeElement
+    const focused = active instanceof HTMLElement && this._body.contains(active) ? active : undefined
     this._body.replaceChildren(...nodes)
+    if (!focused) return
+    for (const control of this._body.querySelectorAll<HTMLElement>('.account-switcher-option, .account-switcher-action')) {
+      if (control.dataset.value === focused.dataset.value && control.dataset.action === focused.dataset.action) control.focus()
+    }
   }
 }

@@ -47,6 +47,7 @@ Component({
       [openValue]="props().openValue"
       [defaultOpenValue]="props().defaultOpenValue ?? null"
       (openValueChange)="props().onOpenValueChange?.($event)"
+      (navigate)="props().onNavigate?.($event.href, $event.event)"
     />
   `,
 })(MegaMenuHost)

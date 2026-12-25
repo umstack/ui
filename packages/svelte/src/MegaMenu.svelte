@@ -1,7 +1,7 @@
 <script lang="ts">
   import '@umstack/core/css/mega-menu'
   import { untrack } from 'svelte'
-  import { cls, MegaMenuController, megaMenuHasPanel, resolveMegaMenuHref } from '@umstack/core'
+  import { acceptsSelection, cls, MegaMenuController, megaMenuHasPanel, resolveMegaMenuHref } from '@umstack/core'
   import type { MegaMenuProps } from './mega-menu.js'
 
   let {
@@ -15,7 +15,7 @@
     ...rest
   }: MegaMenuProps = $props()
 
-  const baseId = `um-mega-${Math.random().toString(36).slice(2, 8)}`
+  const baseId = $props.id()
   let internalOpen = $state<string | null>(untrack(() => defaultOpenValue ?? null))
   const resolvedOpen = $derived(openValue !== undefined ? openValue : internalOpen)
   let navEl: HTMLElement | undefined = $state()
@@ -39,10 +39,7 @@
   })
 
   function onLinkClick(href: string | undefined, disabled: boolean | undefined, event: MouseEvent) {
-    if (disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, disabled)) return
     setOpen(null)
     if (href) onNavigate?.(href, event)
   }
@@ -122,7 +119,13 @@
             {#if item.footerLinks && item.footerLinks.length > 0}
               <div class="mega-menu-footer">
                 {#each item.footerLinks as fl, i (`${fl.label}-${i}`)}
-                  <a class="mega-menu-footer-link" href={resolveMegaMenuHref(fl.href, fl.disabled)} onclick={() => setOpen(null)}>{fl.label}</a>
+                  <a
+                    class="mega-menu-footer-link"
+                    href={resolveMegaMenuHref(fl.href, fl.disabled)}
+                    data-disabled={fl.disabled ? 'true' : undefined}
+                    aria-disabled={fl.disabled ? 'true' : undefined}
+                    onclick={e => onLinkClick(resolveMegaMenuHref(fl.href, fl.disabled), fl.disabled, e)}
+                  >{fl.label}</a>
                 {/each}
               </div>
             {/if}

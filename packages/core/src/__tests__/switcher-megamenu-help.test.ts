@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  AccountSwitcherController,
   accountInitials,
   buildAccountSwitcherView,
   buildHelpPanelView,
@@ -30,6 +31,50 @@ describe('AccountSwitcher core', () => {
     expect(view.totalMatches).toBe(1)
     expect(view.groups[0]!.items[0]!.item.value).toBe('lviv')
     expect(view.groups[0]!.items[0]!.href).toBe('#org-lviv')
+  })
+})
+
+describe('AccountSwitcher details', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.replaceChildren()
+  })
+
+  it('keeps whole characters in initials', () => {
+    expect(accountInitials('🎓 Академія')).toBe('🎓А')
+    expect(accountInitials('Школа', '🏫шк')).toBe('🏫Ш')
+  })
+
+  it('does not present another account as the current one', () => {
+    const items: AccountSwitcherItem[] = [{ value: 'knu', name: 'KNU' }]
+    const view = buildAccountSwitcherView({ items, label: 'Organization' }, 'deleted', '')
+    expect(view.activeItem).toBeUndefined()
+    expect(view.triggerLabel).toBe('Organization')
+  })
+
+  it('says once that nothing matches', async () => {
+    vi.useFakeTimers()
+    const root = document.createElement('div')
+    root.innerHTML = '<button class="account-switcher-trigger"></button><div class="account-switcher-panel"><input class="account-switcher-search"><div class="body"></div></div>'
+    document.body.append(root)
+    const controller = new AccountSwitcherController({
+      root,
+      onOpenChange: () => {},
+      getLabels: () => buildAccountSwitcherView({ items: [] }, undefined, '').labels,
+    })
+    controller.connect()
+    controller.setOpen(true)
+    const body = root.querySelector('.body')!
+    const show = async () => {
+      body.innerHTML = '<p class="account-switcher-empty">No matching accounts.</p>'
+      await Promise.resolve()
+      vi.advanceTimersByTime(200)
+      return document.querySelector('[data-um-announcer="polite"]')?.textContent
+    }
+    expect(await show()).toBe('No matching accounts.')
+    document.querySelector('[data-um-announcer="polite"]')!.textContent = ''
+    expect(await show()).toBe('')
+    controller.disconnect()
   })
 })
 

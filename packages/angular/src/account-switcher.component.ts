@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core'
 import {
+  acceptsSelection,
   AccountSwitcherController,
   buildAccountSwitcherView,
   cls,
@@ -46,7 +47,7 @@ export interface AccountSwitcherActionEvent {
       <button
         type="button"
         class="account-switcher-trigger"
-        aria-haspopup="menu"
+        [attr.aria-label]="view().triggerLabel"
         [attr.aria-expanded]="open()"
         (click)="toggleOpen()"
       >
@@ -58,7 +59,7 @@ export interface AccountSwitcherActionEvent {
           }
         </span>
         <span class="account-switcher-meta">
-          <span class="account-switcher-name">{{ view().activeItem?.name ?? triggerLabel() }}</span>
+          <span class="account-switcher-name">{{ view().activeItem?.name ?? view().switcherLabel }}</span>
           @if (view().activeItem?.subtitle; as sub) {
             <span class="account-switcher-subtitle">{{ sub }}</span>
           }
@@ -68,7 +69,7 @@ export interface AccountSwitcherActionEvent {
         </svg>
       </button>
 
-      <div class="account-switcher-panel" role="menu" [attr.aria-label]="triggerLabel()" [hidden]="!open()">
+      <div class="account-switcher-panel" role="group" [attr.aria-label]="view().switcherLabel" [hidden]="!open()">
         @if (view().showSearch) {
           <input
             type="search"
@@ -90,15 +91,13 @@ export interface AccountSwitcherActionEvent {
               @for (entry of group.items; track entry.item.value) {
                 @if (entry.item.href !== undefined) {
                   <a
-                    role="menuitemradio"
-                    [attr.aria-checked]="entry.active"
+                    [attr.aria-current]="entry.active || null"
                     class="account-switcher-option"
                     [attr.href]="entry.href ?? null"
                     [attr.data-value]="entry.item.value"
                     [attr.data-active]="entry.active ? 'true' : null"
                     [attr.data-disabled]="entry.disabled ? 'true' : null"
                     [attr.aria-disabled]="entry.disabled ? 'true' : null"
-                    tabindex="-1"
                     (click)="onSelect(entry.item, $event)"
                   >
                     <span class="account-switcher-avatar" aria-hidden="true">
@@ -118,15 +117,13 @@ export interface AccountSwitcherActionEvent {
                 } @else {
                   <button
                     type="button"
-                    role="menuitemradio"
-                    [attr.aria-checked]="entry.active"
+                    [attr.aria-current]="entry.active || null"
                     class="account-switcher-option"
                     [attr.data-value]="entry.item.value"
                     [attr.data-active]="entry.active ? 'true' : null"
                     [attr.data-disabled]="entry.disabled ? 'true' : null"
                     [attr.aria-disabled]="entry.disabled ? 'true' : null"
                     [disabled]="entry.disabled"
-                    tabindex="-1"
                     (click)="onSelect(entry.item, $event)"
                   >
                     <span class="account-switcher-avatar" aria-hidden="true">
@@ -153,25 +150,21 @@ export interface AccountSwitcherActionEvent {
             @for (entry of view().actions; track entry.action.value) {
               @if (entry.action.href !== undefined) {
                 <a
-                  role="menuitem"
                   class="account-switcher-action"
                   [attr.href]="entry.href ?? null"
                   [attr.data-action]="entry.action.value"
                   [attr.data-disabled]="entry.disabled ? 'true' : null"
                   [attr.aria-disabled]="entry.disabled ? 'true' : null"
-                  tabindex="-1"
                   (click)="onActionClick(entry.action, $event)"
                 >{{ entry.action.label }}</a>
               } @else {
                 <button
                   type="button"
-                  role="menuitem"
                   class="account-switcher-action"
                   [attr.data-action]="entry.action.value"
                   [attr.data-disabled]="entry.disabled ? 'true' : null"
                   [attr.aria-disabled]="entry.disabled ? 'true' : null"
                   [disabled]="entry.disabled"
-                  tabindex="-1"
                   (click)="onActionClick(entry.action, $event)"
                 >{{ entry.action.label }}</button>
               }
@@ -221,7 +214,6 @@ export class UmAccountSwitcher {
       this.query(),
     ),
   )
-  protected readonly triggerLabel = computed(() => this.label() ?? this.view().labels.switcher)
 
   constructor() {
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style.display = 'contents'
@@ -252,10 +244,7 @@ export class UmAccountSwitcher {
   }
 
   protected onSelect(item: AccountSwitcherItem, event: MouseEvent): void {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (this.value() === undefined) this.internalValue.set(item.value)
     this.controller?.announceSelection(item.name)
     this.controller?.setOpen(false, false)
@@ -266,10 +255,7 @@ export class UmAccountSwitcher {
   }
 
   protected onActionClick(action: AccountSwitcherAction, event: MouseEvent): void {
-    if (action.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, action.disabled)) return
     this.controller?.setOpen(false, false)
     this.open.set(false)
     this.query.set('')

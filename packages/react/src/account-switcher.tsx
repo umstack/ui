@@ -1,5 +1,6 @@
 import '@umstack/core/css/account-switcher'
 import {
+  acceptsSelection,
   AccountSwitcherController,
   buildAccountSwitcherView,
   cls,
@@ -67,13 +68,9 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
     }
   }, [])
 
-  const triggerLabel = label ?? view.labels.switcher
 
   const handleSelect = (item: AccountSwitcherItem, event: Event) => {
-    if (item.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, item.disabled)) return
     if (!isControlled) setInternalValue(item.value)
     controllerRef.current?.announceSelection(item.name)
     controllerRef.current?.setOpen(false, false)
@@ -83,10 +80,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
   }
 
   const handleAction = (action: AccountSwitcherAction, event: Event) => {
-    if (action.disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, action.disabled)) return
     controllerRef.current?.setOpen(false, false)
     setOpen(false)
     setQuery('')
@@ -98,7 +92,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
       <button
         type="button"
         className="account-switcher-trigger"
-        aria-haspopup="menu"
+        aria-label={view.triggerLabel}
         aria-expanded={open}
         onClick={() => controllerRef.current?.setOpen(!open, false)}
       >
@@ -106,7 +100,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
           {view.activeItem?.avatar ? <img src={view.activeItem.avatar} alt="" /> : view.activeInitials}
         </span>
         <span className="account-switcher-meta">
-          <span className="account-switcher-name">{view.activeItem?.name ?? triggerLabel}</span>
+          <span className="account-switcher-name">{view.activeItem?.name ?? view.switcherLabel}</span>
           {view.activeItem?.subtitle && <span className="account-switcher-subtitle">{view.activeItem.subtitle}</span>}
         </span>
         <svg className="account-switcher-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -114,7 +108,7 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
         </svg>
       </button>
 
-      <div className="account-switcher-panel" role="menu" aria-label={triggerLabel} hidden={!open}>
+      <div className="account-switcher-panel" role="group" aria-label={view.switcherLabel} hidden={!open}>
         {view.showSearch && (
           <input
             type="search"
@@ -152,15 +146,13 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
                 return entry.item.href !== undefined ? (
                   <a
                     key={entry.item.value}
-                    role="menuitemradio"
-                    aria-checked={entry.active}
+                    aria-current={entry.active || undefined}
                     className="account-switcher-option"
                     href={entry.href}
                     data-value={entry.item.value}
                     data-active={entry.active ? 'true' : undefined}
                     data-disabled={entry.disabled ? 'true' : undefined}
                     aria-disabled={entry.disabled ? 'true' : undefined}
-                    tabIndex={-1}
                     onClick={e => handleSelect(entry.item, e.nativeEvent)}
                   >
                     {inner}
@@ -169,15 +161,13 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
                   <button
                     key={entry.item.value}
                     type="button"
-                    role="menuitemradio"
-                    aria-checked={entry.active}
+                    aria-current={entry.active || undefined}
                     className="account-switcher-option"
                     data-value={entry.item.value}
                     data-active={entry.active ? 'true' : undefined}
                     data-disabled={entry.disabled ? 'true' : undefined}
                     aria-disabled={entry.disabled ? 'true' : undefined}
                     disabled={entry.disabled}
-                    tabIndex={-1}
                     onClick={e => handleSelect(entry.item, e.nativeEvent)}
                   >
                     {inner}
@@ -193,13 +183,11 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
               entry.action.href !== undefined ? (
                 <a
                   key={entry.action.value}
-                  role="menuitem"
                   className="account-switcher-action"
                   href={entry.href}
                   data-action={entry.action.value}
                   data-disabled={entry.disabled ? 'true' : undefined}
                   aria-disabled={entry.disabled ? 'true' : undefined}
-                  tabIndex={-1}
                   onClick={e => handleAction(entry.action, e.nativeEvent)}
                 >
                   {entry.action.label}
@@ -208,13 +196,11 @@ export function AccountSwitcher(props: AccountSwitcherProps) {
                 <button
                   key={entry.action.value}
                   type="button"
-                  role="menuitem"
                   className="account-switcher-action"
                   data-action={entry.action.value}
                   data-disabled={entry.disabled ? 'true' : undefined}
                   aria-disabled={entry.disabled ? 'true' : undefined}
                   disabled={entry.disabled}
-                  tabIndex={-1}
                   onClick={e => handleAction(entry.action, e.nativeEvent)}
                 >
                   {entry.action.label}

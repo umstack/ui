@@ -2,6 +2,7 @@
 import '@umstack/core/css/mega-menu'
 import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
 import {
+  acceptsSelection,
   MegaMenuController,
   megaMenuHasPanel,
   resolveMegaMenuHref,
@@ -55,10 +56,7 @@ onUnmounted(() => {
 })
 
 function onLinkClick(href: string | undefined, disabled: boolean | undefined, event: MouseEvent) {
-  if (disabled) {
-    event.preventDefault()
-    return
-  }
+  if (!acceptsSelection(event, disabled)) return
   setOpen(null)
   if (href) emit('navigate', href, event)
 }
@@ -137,7 +135,9 @@ function onLinkClick(href: string | undefined, disabled: boolean | undefined, ev
                 :key="`${fl.label}-${i}`"
                 class="mega-menu-footer-link"
                 :href="resolveMegaMenuHref(fl.href, fl.disabled)"
-                @click="setOpen(null)"
+                :data-disabled="fl.disabled ? 'true' : undefined"
+                :aria-disabled="fl.disabled ? 'true' : undefined"
+                @click="onLinkClick(resolveMegaMenuHref(fl.href, fl.disabled), fl.disabled, $event)"
               >{{ fl.label }}</a>
             </div>
           </div>

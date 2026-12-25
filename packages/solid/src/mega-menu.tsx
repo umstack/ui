@@ -1,7 +1,8 @@
 import '@umstack/core/css/mega-menu'
-import { createSignal, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
+  acceptsSelection,
   cls,
   MegaMenuController,
   megaMenuHasPanel,
@@ -19,11 +20,9 @@ export interface MegaMenuProps extends MegaMenuOptions, Omit<JSX.HTMLAttributes<
   class?: string
 }
 
-let nextSolidMegaId = 0
-
 export function MegaMenu(props: MegaMenuProps) {
   const rest = omit(props, 'items', 'label', 'openValue', 'defaultOpenValue', 'onOpenValueChange', 'onNavigate', 'class', 'aria-label')
-  const baseId = `um-mega-s-${++nextSolidMegaId}`
+  const baseId = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-mega-menu`
   const [internalOpen, setInternalOpen] = createSignal<string | null>(untrack(() => props.defaultOpenValue ?? null))
   const resolvedOpen = () => (props.openValue !== undefined ? props.openValue : internalOpen())
   let navEl: HTMLElement | undefined
@@ -46,10 +45,7 @@ export function MegaMenu(props: MegaMenuProps) {
   })
 
   const onLinkClick = (href: string | undefined, disabled: boolean | undefined, event: MouseEvent) => {
-    if (disabled) {
-      event.preventDefault()
-      return
-    }
+    if (!acceptsSelection(event, disabled)) return
     setOpen(null)
     if (href) untrack(() => props.onNavigate)?.(href, event)
   }
@@ -138,7 +134,13 @@ export function MegaMenu(props: MegaMenuProps) {
                   <Show when={(item.footerLinks?.length ?? 0) > 0}>
                     <div class="mega-menu-footer">
                       <For each={item.footerLinks ?? []}>{fl => (
-                        <a class="mega-menu-footer-link" href={resolveMegaMenuHref(fl.href, fl.disabled)} onClick={() => setOpen(null)}>
+                        <a
+                          class="mega-menu-footer-link"
+                          href={resolveMegaMenuHref(fl.href, fl.disabled)}
+                          data-disabled={fl.disabled ? 'true' : undefined}
+                          aria-disabled={fl.disabled ? 'true' : undefined}
+                          onClick={e => onLinkClick(resolveMegaMenuHref(fl.href, fl.disabled), fl.disabled, e)}
+                        >
                           {fl.label}
                         </a>
                       )}</For>

@@ -187,7 +187,8 @@ export function buildHelpPanelView(
 }
 
 /**
- * Manages Escape close, context-change announcements, and focus restoration for HelpPanel.
+ * Closes HelpPanel on Escape and announces a changed page. Focus never moves by itself: it goes back
+ * where it was when the panel closes around it, and to the title when the page change removes its link.
  */
 export class HelpPanelController {
   private readonly root: HTMLElement
@@ -195,7 +196,12 @@ export class HelpPanelController {
   private readonly requestClose: () => void
   private readonly announcer = new Announcer()
   private abort: AbortController | undefined
+  private changes: MutationObserver | undefined
   private lastContextId: string | undefined
+  /** What had focus before the panel opened, or before the user entered it. */
+  private opener: HTMLElement | undefined
+  private focused: HTMLElement | undefined
+  private wasHidden = false
 
   constructor(config: {
     root: HTMLElement
@@ -212,6 +218,11 @@ export class HelpPanelController {
     this.abort = new AbortController()
     const { signal } = this.abort
     this.root.addEventListener('keydown', this.onKeyDown, { signal })
+    document.addEventListener('focusin', this.onFocusIn, { signal })
+    document.addEventListener('pointerdown', this.onPointerDown, { signal })
+    this.wasHidden = Boolean(this.root.hidden)
+    this.changes = new MutationObserver(() => this.keepFocus())
+    this.changes.observe(this.root, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true })
   }
 
   syncContext(context: HelpPanelContext | undefined, labels: HelpPanelLabels): void {
@@ -225,11 +236,50 @@ export class HelpPanelController {
   disconnect(): void {
     this.abort?.abort()
     this.abort = undefined
+    this.changes?.disconnect()
     this.announcer.dispose()
+    this.opener = undefined
+    this.focused = undefined
+  }
+
+  private keepFocus(): void {
+    const hidden = Boolean(this.root.hidden)
+    const active = document.activeElement
+    const nowhere = !active || active === document.body
+    if (hidden !== this.wasHidden) {
+      this.wasHidden = hidden
+      if (!hidden) {
+        if (active instanceof HTMLElement && !nowhere && !this.root.contains(active)) this.opener = active
+      } else if (this.root.contains(active) || (nowhere && this.focused)) {
+        this.focused = undefined
+        if (this.opener?.isConnected) this.opener.focus()
+      }
+      return
+    }
+    if (nowhere && this.focused && !this.focused.isConnected) {
+      const title = this.root.querySelector<HTMLElement>('.help-panel-title')
+      if (title) title.tabIndex = -1
+      title?.focus({ preventScroll: true })
+    }
+  }
+
+  private readonly onFocusIn = (event: FocusEvent): void => {
+    const target = event.target as HTMLElement
+    if (!this.root.contains(target)) {
+      this.focused = undefined
+      return
+    }
+    const from = event.relatedTarget
+    if (!this.opener?.isConnected && from instanceof HTMLElement && !this.root.contains(from)) this.opener = from
+    this.focused = target
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    if (event.target instanceof Node && !this.root.contains(event.target)) this.focused = undefined
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.getOpen()) {
+    if (event.key === 'Escape' && !event.defaultPrevented && this.getOpen()) {
       event.preventDefault()
       this.requestClose()
     }

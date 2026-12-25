@@ -55,6 +55,10 @@ megaMenuContract('Web', async initial => {
   el.addEventListener('um-open-value-change', e => {
     state.onOpenValueChange?.((e as CustomEvent<{ value: string | null }>).detail.value)
   })
+  el.addEventListener('um-navigate', e => {
+    const detail = (e as CustomEvent<{ href: string; originalEvent: Event }>).detail
+    state.onNavigate?.(detail.href, detail.originalEvent)
+  })
   const apply = (props: MegaMenuContractProps) => {
     el.items = props.items
     if (props.label !== undefined) el.setAttribute('label', props.label)
