@@ -1,6 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/sticky-section'
-  import { StickySectionController, cls, stickySectionStyle } from '@umstack/core'
+  import { StickySectionController, cls, stickySectionScrolls, stickySectionStyle } from '@umstack/core'
   import type { StickySectionProps } from './sticky-section.js'
 
   let {
@@ -19,6 +19,7 @@
   }: StickySectionProps = $props()
 
   let sectionEl: HTMLElement | undefined = $state()
+  let controller: StickySectionController | undefined
 
   const mergedStyle = $derived.by(() => {
     const vars = stickySectionStyle({ maxHeight, scrollMargin, headerOffset, footerOffset })
@@ -33,9 +34,19 @@
   $effect(() => {
     const el = sectionEl
     if (!el) return
-    const controller = new StickySectionController()
-    controller.connect(el)
-    return () => controller.disconnect()
+    const next = new StickySectionController()
+    controller = next
+    next.connect(el)
+    return () => {
+      next.disconnect()
+      controller = undefined
+    }
+  })
+
+  $effect(() => {
+    // A new style string replaces the bar heights too.
+    void mergedStyle
+    controller?.syncBarHeights()
   })
 </script>
 
@@ -43,7 +54,8 @@
   bind:this={sectionEl}
   {...rest}
   class={cls('sticky-section', className as string | undefined)}
-  aria-label={label}
+  aria-label={label ?? rest['aria-label']}
+  data-scrollable={stickySectionScrolls({ maxHeight }) ? '' : undefined}
   data-bordered={bordered ? '' : undefined}
   style={mergedStyle}
 >

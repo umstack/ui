@@ -20,7 +20,7 @@ export interface OverflowListProps extends OverflowListOptions {
 }
 
 export function OverflowList(handle: Handle<OverflowListProps>) {
-  const menuId = `um-remix-overflow-${Math.random().toString(36).slice(2, 9)}`
+  const menuId = `${handle.id}-overflow-menu`
   let controller: OverflowListController | undefined
   let state = {
     visibleCount: handle.props.maxVisible !== undefined && Number.isFinite(handle.props.maxVisible)
@@ -76,10 +76,9 @@ export function OverflowList(handle: Handle<OverflowListProps>) {
     return (
       <div
         class={cls('overflow-list', props.class)}
-        aria-label={copy.listLabel}
         mix={[bind, props.mix]}
       >
-        <ul class="overflow-list-track" role="list" style={overflowListStyle({ gap: props.gap })}>
+        <ul class="overflow-list-track" role="list" aria-label={copy.listLabel} style={overflowListStyle({ gap: props.gap })}>
           {collapseFrom === 'start' ? triggerNode : null}
           {props.items.map(item => {
             const isVisible = visibleKeys.has(item.key)

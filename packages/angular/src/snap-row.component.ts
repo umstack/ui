@@ -36,6 +36,8 @@ export type { SnapRowAlign, SnapRowLabels }
       <div
         #trackEl
         class="snap-row-track"
+        role="group"
+        [attr.aria-label]="copy().label"
         tabindex="0"
         [attr.data-snap-align]="snapAlign()"
         [style.--snap-item-width]="trackStyle()['--snap-item-width'] ?? null"
@@ -50,7 +52,7 @@ export type { SnapRowAlign, SnapRowLabels }
               type="button"
               class="snap-row-button"
               [attr.aria-label]="copy().previous"
-              [disabled]="activeIndex() <= 0 || total() <= 1"
+              [attr.aria-disabled]="activeIndex() <= 0 || total() <= 1"
               (click)="step(-1)"
             >
               <span aria-hidden="true" class="um-mirror-rtl">&#8592;</span>
@@ -59,7 +61,7 @@ export type { SnapRowAlign, SnapRowLabels }
               type="button"
               class="snap-row-button"
               [attr.aria-label]="copy().next"
-              [disabled]="activeIndex() >= total() - 1 || total() <= 1"
+              [attr.aria-disabled]="activeIndex() >= total() - 1 || total() <= 1"
               (click)="step(1)"
             >
               <span aria-hidden="true" class="um-mirror-rtl">&#8594;</span>

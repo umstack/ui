@@ -1,7 +1,7 @@
 import '@umstack/core/css/sticky-section'
-import { Show, createMemo, omit, onSettled, untrack } from 'solid-js'
+import { Show, createEffect, createMemo, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
-import { StickySectionController, stickySectionStyle, type StickySectionOptions } from '@umstack/core'
+import { StickySectionController, stickySectionScrolls, stickySectionStyle, type StickySectionOptions } from '@umstack/core'
 
 export type { StickySectionOptions } from '@umstack/core'
 
@@ -31,18 +31,27 @@ export function StickySection(props: StickySectionProps) {
   let section!: HTMLElement
   const style = createMemo(() => mergeStyle(stickySectionStyle(props), props.style))
 
+  let controller: StickySectionController | undefined
+
   onSettled(() => {
-    const controller = new StickySectionController()
-    untrack(() => controller.connect(section))
-    return () => controller.disconnect()
+    const current = controller = new StickySectionController()
+    untrack(() => current.connect(section))
+    return () => {
+      current.disconnect()
+      controller = undefined
+    }
   })
+
+  // A new style string replaces the bar heights too.
+  createEffect(style, () => { untrack(() => controller?.syncBarHeights()) })
 
   return (
     <section
       {...rest}
       ref={node => { section = node }}
       class={['sticky-section', props.class]}
-      aria-label={props.label}
+      aria-label={props.label ?? props['aria-label']}
+      data-scrollable={stickySectionScrolls(props) ? '' : undefined}
       data-bordered={props.bordered ? '' : undefined}
       style={style()}
     >

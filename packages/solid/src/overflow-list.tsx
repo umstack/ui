@@ -65,7 +65,7 @@ export function OverflowList(props: OverflowListProps) {
   })
 
   createEffect(
-    () => [props.items, props.maxVisible, props.minVisible, props.gap, props.collapseFrom],
+    () => [...props.items, props.maxVisible, props.minVisible, props.gap, props.collapseFrom],
     () => { untrack(() => controller?.sync()) },
   )
 
@@ -92,10 +92,9 @@ export function OverflowList(props: OverflowListProps) {
       {...rest}
       ref={node => { root = node }}
       class={['overflow-list', props.class]}
-      aria-label={copy().listLabel}
       style={props.style}
     >
-      <ul class="overflow-list-track" role="list" style={trackStyle()}>
+      <ul class="overflow-list-track" role="list" aria-label={copy().listLabel} style={trackStyle()}>
         <Show when={collapseFrom() === 'start'}>{renderTrigger()}</Show>
         <For each={props.items}>
           {item => (

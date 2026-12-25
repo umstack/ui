@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
 
 watch(() => props.index, () => {
   controller?.syncControlled()
-})
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -82,6 +82,8 @@ watch(() => props.index, () => {
     <div
       ref="trackRef"
       class="snap-row-track"
+      role="group"
+      :aria-label="copy.label"
       tabindex="0"
       :data-snap-align="snapAlign"
       :style="trackStyle"
@@ -94,7 +96,7 @@ watch(() => props.index, () => {
           type="button"
           class="snap-row-button"
           :aria-label="copy.previous"
-          :disabled="activeIndex <= 0 || total <= 1"
+          :aria-disabled="activeIndex <= 0 || total <= 1"
           @click="controller?.step(-1)"
         >
           <span aria-hidden="true" class="um-mirror-rtl">&#8592;</span>
@@ -103,7 +105,7 @@ watch(() => props.index, () => {
           type="button"
           class="snap-row-button"
           :aria-label="copy.next"
-          :disabled="activeIndex >= total - 1 || total <= 1"
+          :aria-disabled="activeIndex >= total - 1 || total <= 1"
           @click="controller?.step(1)"
         >
           <span aria-hidden="true" class="um-mirror-rtl">&#8594;</span>

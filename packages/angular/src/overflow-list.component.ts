@@ -36,10 +36,11 @@ let nextOverflowId = 0
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <div #rootEl [class]="cls('overflow-list', class())" [attr.aria-label]="copy().listLabel">
+    <div #rootEl [class]="cls('overflow-list', class())">
       <ul
         class="overflow-list-track"
         role="list"
+        [attr.aria-label]="copy().listLabel"
         [style.--overflow-list-gap]="trackStyle()['--overflow-list-gap'] ?? null"
       >
         @if (collapseFrom() === 'start') {

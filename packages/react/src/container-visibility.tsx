@@ -1,5 +1,5 @@
 import '@umstack/core/css/container-visibility'
-import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import {
   cls,
   observeContainerVisibility,
@@ -38,7 +38,7 @@ export function ContainerVisibility({
   })
   latest.current = { above, below, minWidth, maxWidth, mode, defaultVisible, onVisibilityChange }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = internalRef.current
     if (!el) return
     return observeContainerVisibility(el, () => latest.current, next => setVisible(next))

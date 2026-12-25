@@ -4,6 +4,7 @@ import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import {
   StickySectionController,
   cls,
+  stickySectionScrolls,
   stickySectionStyle,
   type StickySectionOptions,
 } from '@umstack/core'
@@ -31,6 +32,7 @@ export function StickySection(handle: Handle<StickySectionProps>) {
       <section
         class={cls('sticky-section', props.class)}
         aria-label={props.label}
+        data-scrollable={stickySectionScrolls(props) ? '' : undefined}
         data-bordered={props.bordered ? '' : undefined}
         style={stickySectionStyle(props)}
         mix={[bind, props.mix]}

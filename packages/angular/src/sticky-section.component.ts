@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core'
-import { StickySectionController, cls, stickySectionStyle } from '@umstack/core'
+import { StickySectionController, cls, stickySectionScrolls, stickySectionStyle } from '@umstack/core'
 
 export type { StickySectionOptions } from '@umstack/core'
 
@@ -25,6 +25,7 @@ export type { StickySectionOptions } from '@umstack/core'
       #sectionEl
       [class]="cls('sticky-section', class())"
       [attr.aria-label]="label() ?? null"
+      [attr.data-scrollable]="scrollable() ? '' : null"
       [attr.data-bordered]="bordered() ? '' : null"
       [style.--sticky-section-max-height]="styles()['--sticky-section-max-height'] ?? null"
       [style.--sticky-scroll-margin]="styles()['--sticky-scroll-margin'] ?? null"
@@ -53,6 +54,7 @@ export class UmStickySection {
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls
+  protected readonly scrollable = computed(() => stickySectionScrolls({ maxHeight: this.maxHeight() }))
   protected readonly styles = computed(() =>
     stickySectionStyle({
       maxHeight: this.maxHeight(),

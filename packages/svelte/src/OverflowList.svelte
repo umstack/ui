@@ -49,7 +49,8 @@
   $effect(() => {
     const el = rootEl
     if (!el) return
-    const next = new OverflowListController({
+    // Reading a prop here would start over with every change.
+    const next = untrack(() => new OverflowListController({
       getOptions: () => ({
         items,
         label,
@@ -66,9 +67,9 @@
         menuOpen = state.menuOpen
         activeMenuIndex = state.activeMenuIndex
       },
-    })
+    }))
     controller = next
-    next.connect(el)
+    untrack(() => next.connect(el))
     return () => {
       next.disconnect()
       controller = undefined
@@ -76,12 +77,12 @@
   })
 
   $effect(() => {
-    void items
+    void [...items]
     void maxVisible
     void minVisible
     void gap
     void collapseFrom
-    controller?.sync()
+    untrack(() => controller?.sync())
   })
 </script>
 
@@ -89,10 +90,9 @@
   bind:this={rootEl}
   {...rest}
   class={cls('overflow-list', className as string | undefined)}
-  aria-label={copy.listLabel}
   style={style}
 >
-  <ul class="overflow-list-track" role="list" style={trackStyle}>
+  <ul class="overflow-list-track" role="list" aria-label={copy.listLabel} style={trackStyle}>
     {#if collapseFrom === 'start'}
       <li class="overflow-list-entry" hidden={hiddenItems.length === 0}>
         <button

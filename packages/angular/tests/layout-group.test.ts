@@ -3,11 +3,12 @@ import {
   Component,
   createComponent,
   provideZonelessChangeDetection,
+  signal,
 } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import type { OverflowListItem, SplitSide } from '@umstack/core'
 import {
-  LAYOUT_GROUP_OVERFLOW_ITEMS,
+  LAYOUT_GROUP_PROPS,
   layoutGroupContract,
   type LayoutGroupCallbacks,
 } from '../../core/test-support/layout-group-contract.js'
@@ -22,8 +23,9 @@ import { UmHeading, UmText } from '../dist/typography.js'
 import { UmVisuallyHidden } from '../dist/visually-hidden.js'
 
 layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => {
+  const props = signal(LAYOUT_GROUP_PROPS)
   class LayoutGroupExample {
-    readonly overflowItems = LAYOUT_GROUP_OVERFLOW_ITEMS
+    readonly props = props
     onOverflowSelect(event: { key: string; item: OverflowListItem }): void {
       callbacks.onOverflowSelect(event.key, event.item)
     }
@@ -55,14 +57,14 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
     template: `
       <um-overflow-list
         label="Topics"
-        [items]="overflowItems"
+        [items]="props().overflowItems"
         [maxVisible]="2"
         (itemSelect)="onOverflowSelect($event)"
       />
       <um-container-visibility above="md">
         <span id="cv-preset">Wide preset</span>
       </um-container-visibility>
-      <um-container-visibility [minWidth]="500">
+      <um-container-visibility [minWidth]="props().visibilityMinWidth">
         <span id="cv-custom">Custom threshold</span>
       </um-container-visibility>
       <um-sticky-section label="Syllabus" [maxHeight]="260" [scrollMargin]="8" [bordered]="true">
@@ -70,7 +72,7 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
         <button id="sticky-body-btn" type="button">Focus me</button>
         <span footer>Course footer</span>
       </um-sticky-section>
-      <um-masonry [columns]="3" [gap]="16">
+      <um-masonry [columns]="3" [gap]="16" [rowUnit]="props().masonryRowUnit">
         <article data-card="1"><button type="button">Card 1</button></article>
         <article data-card="2"><button type="button">Card 2</button></article>
         <article data-card="3"><button type="button">Card 3</button></article>
@@ -80,6 +82,7 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
         endLabel="Preview"
         label="Workspace"
         defaultActiveSide="start"
+        [breakpoint]="props().splitBreakpoint"
         (activeSideChange)="onSplitChange($event)"
       >
         <input start id="split-input-start" />
@@ -88,7 +91,8 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
       <um-snap-row
         label="Featured courses"
         [itemWidth]="240"
-        [gap]="12"
+        [gap]="props().snapGap"
+        [index]="props().snapIndex"
         (indexChange)="onSnapChange($event)"
       >
         <div>Card 1</div>
@@ -109,6 +113,7 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
         <div style="height:600px">Scrollable content</div>
       </div>
       <um-text as="span" size="lg" weight="semibold" tone="primary" [clamp]="2">Body copy</um-text>
+      <um-text as="label" for="split-input-start">Draft</um-text>
       <um-heading [level]="3" size="3xl">Visual display heading</um-heading>
       <um-heading [level]="2">Default h2</um-heading>
       <um-visually-hidden>Screen reader status</um-visually-hidden>
@@ -122,6 +127,7 @@ layoutGroupContract('Angular', async (host, callbacks: LayoutGroupCallbacks) => 
   const ref = createComponent(LayoutGroupExample, { environmentInjector: app.injector, hostElement: host })
   app.attachView(ref.hostView)
   return {
+    update(next) { props.update(current => ({ ...current, ...next })) },
     async flush() {
       app.tick()
       await Promise.resolve()

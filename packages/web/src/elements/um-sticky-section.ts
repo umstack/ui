@@ -1,6 +1,7 @@
 import '@umstack/core/css/sticky-section'
 import {
   StickySectionController,
+  stickySectionScrolls,
   stickySectionStyle,
 } from '@umstack/core'
 
@@ -91,8 +92,11 @@ export class UmStickySection extends HTMLElement {
     if (this.hasAttribute('bordered')) section.dataset.bordered = ''
     else delete section.dataset.bordered
 
+    const maxHeight = this.getAttribute('max-height') ?? undefined
+    section.toggleAttribute('data-scrollable', stickySectionScrolls({ maxHeight }))
+
     applyStyleProps(section, stickySectionStyle({
-      maxHeight: this.getAttribute('max-height') ?? undefined,
+      maxHeight,
       scrollMargin: this.getAttribute('scroll-margin') ?? undefined,
       headerOffset: this.getAttribute('header-offset') ?? undefined,
       footerOffset: this.getAttribute('footer-offset') ?? undefined,

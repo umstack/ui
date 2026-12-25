@@ -2,9 +2,10 @@
 import '@umstack/core/css/split-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import {
-  isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type ContainerBreakpoint,
   type SplitSide,
@@ -50,11 +51,14 @@ let stop: (() => void) | undefined
 function bind() {
   stop?.()
   stop = undefined
-  if (!rootRef.value) return
+  const root = rootRef.value
+  if (!root) return
   stop = observeSplitTabsMode(
-    rootRef.value,
+    root,
     () => props.breakpoint,
     nextMode => {
+      const focused = nextMode === 'tabs' ? splitTabsFocusedSide(root) : undefined
+      if (focused) selectSide(focused)
       mode.value = nextMode
       emit('modeChange', nextMode)
     },
@@ -74,7 +78,7 @@ function selectSide(next: SplitSide, focusTab = false) {
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  const next = splitTabsNextSide(currentSide.value, event.key, event.currentTarget as Element)
+  const next = splitTabsNextSide(currentSide.value, event, event.currentTarget as Element)
   if (!next) return
   event.preventDefault()
   selectSide(next, true)
@@ -89,7 +93,7 @@ watch(() => props.breakpoint, bind)
   <div
     ref="rootRef"
     class="split-tabs"
-    :data-breakpoint="isPresetSplitBreakpoint(breakpoint) ? breakpoint : undefined"
+    :data-breakpoint="splitTabsPreset(breakpoint)"
     :data-mode="mode"
     :style="style"
   >

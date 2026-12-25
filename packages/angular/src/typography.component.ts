@@ -42,7 +42,7 @@ export type {
         <div [class]="cls('typography-text', class())" [attr.data-size]="size()" [attr.data-weight]="weight() ?? null" [attr.data-tone]="resolvedTone()" [attr.data-align]="align() ?? null" [attr.data-wrap]="wrap() ?? null" [attr.data-truncate]="truncate() ? '' : null" [attr.data-clamp]="clampVal() ? '' : null" [style.--typography-clamp]="clampVal()"><ng-container *ngTemplateOutlet="body" /></div>
       }
       @case ('label') {
-        <label [class]="cls('typography-text', class())" [attr.data-size]="size()" [attr.data-weight]="weight() ?? null" [attr.data-tone]="resolvedTone()" [attr.data-align]="align() ?? null" [attr.data-wrap]="wrap() ?? null" [attr.data-truncate]="truncate() ? '' : null" [attr.data-clamp]="clampVal() ? '' : null" [style.--typography-clamp]="clampVal()"><ng-container *ngTemplateOutlet="body" /></label>
+        <label [attr.for]="for() ?? null" [class]="cls('typography-text', class())" [attr.data-size]="size()" [attr.data-weight]="weight() ?? null" [attr.data-tone]="resolvedTone()" [attr.data-align]="align() ?? null" [attr.data-wrap]="wrap() ?? null" [attr.data-truncate]="truncate() ? '' : null" [attr.data-clamp]="clampVal() ? '' : null" [style.--typography-clamp]="clampVal()"><ng-container *ngTemplateOutlet="body" /></label>
       }
       @case ('strong') {
         <strong [class]="cls('typography-text', class())" [attr.data-size]="size()" [attr.data-weight]="weight() ?? null" [attr.data-tone]="resolvedTone()" [attr.data-align]="align() ?? null" [attr.data-wrap]="wrap() ?? null" [attr.data-truncate]="truncate() ? '' : null" [attr.data-clamp]="clampVal() ? '' : null" [style.--typography-clamp]="clampVal()"><ng-container *ngTemplateOutlet="body" /></strong>
@@ -61,6 +61,8 @@ export type {
 })
 export class UmText {
   readonly as = input<TextElement>('p')
+  /** Id of the field that `as="label"` names. */
+  readonly for = input<string | undefined>(undefined)
   readonly size = input<TypographySize>('md')
   readonly weight = input<TypographyWeight | undefined>(undefined)
   readonly tone = input<TypographyTone | undefined>(undefined)

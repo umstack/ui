@@ -45,7 +45,8 @@
   $effect(() => {
     const el = trackEl
     if (!el) return
-    const next = new SnapRowController({
+    // Reading a prop here would start over with every change.
+    const next = untrack(() => new SnapRowController({
       getOptions: () => ({
         label,
         itemWidth,
@@ -61,9 +62,9 @@
         currentIndex = state.index
         total = state.total
       },
-    })
+    }))
     controller = next
-    next.connect(el)
+    untrack(() => next.connect(el))
     return () => {
       next.disconnect()
       controller = undefined
@@ -72,7 +73,7 @@
 
   $effect(() => {
     void index
-    controller?.syncControlled()
+    untrack(() => controller?.syncControlled())
   })
 </script>
 
@@ -85,6 +86,8 @@
   <div
     bind:this={trackEl}
     class="snap-row-track"
+    role="group"
+    aria-label={copy.label}
     tabindex="0"
     data-snap-align={snapAlign}
     style={trackStyle}
@@ -98,7 +101,7 @@
           type="button"
           class="snap-row-button"
           aria-label={copy.previous}
-          disabled={activeIndex <= 0 || total <= 1}
+          aria-disabled={activeIndex <= 0 || total <= 1}
           onclick={() => controller?.step(-1)}
         >
           <span aria-hidden="true" class="um-mirror-rtl">&#8592;</span>
@@ -107,7 +110,7 @@
           type="button"
           class="snap-row-button"
           aria-label={copy.next}
-          disabled={activeIndex >= total - 1 || total <= 1}
+          aria-disabled={activeIndex >= total - 1 || total <= 1}
           onclick={() => controller?.step(1)}
         >
           <span aria-hidden="true" class="um-mirror-rtl">&#8594;</span>

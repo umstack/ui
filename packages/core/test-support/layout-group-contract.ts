@@ -1,7 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OverflowListItem, SplitSide } from '../src/index.js'
+import type { ContainerBreakpoint, OverflowListItem, SplitSide } from '../src/index.js'
+import { installFakeResizeObserver, placeElement } from '../src/__tests__/fake-layout.js'
+
+/** Props that change while the composition stays mounted. */
+export interface LayoutGroupProps {
+  overflowItems: readonly OverflowListItem[]
+  visibilityMinWidth: number
+  masonryRowUnit: number
+  splitBreakpoint: ContainerBreakpoint | number
+  snapGap: number
+  snapIndex: number | undefined
+}
 
 export interface LayoutGroupHarness {
+  update(props: Partial<LayoutGroupProps>): void | Promise<void>
   flush(): void | Promise<void>
   destroy(): void | Promise<void>
 }
@@ -21,24 +33,33 @@ export const LAYOUT_GROUP_OVERFLOW_ITEMS: readonly OverflowListItem[] = [
   { key: 'layout', label: 'Макет' },
 ]
 
+export const LAYOUT_GROUP_PROPS: LayoutGroupProps = {
+  overflowItems: LAYOUT_GROUP_OVERFLOW_ITEMS,
+  visibilityMinWidth: 500,
+  masonryRowUnit: 1,
+  splitBreakpoint: 'md',
+  snapGap: 12,
+  snapIndex: undefined,
+}
+
 /**
  * Shared cross-adapter contract covering items 610-618:
  *
- * Mount this composition using the adapter's own components:
- * 1. OverflowList: label="Topics" items=LAYOUT_GROUP_OVERFLOW_ITEMS maxVisible=2 onSelect=onOverflowSelect
+ * Mount this composition using the adapter's own components. `update` changes the LAYOUT_GROUP_PROPS values in place:
+ * 1. OverflowList: label="Topics" items=overflowItems maxVisible=2 onSelect=onOverflowSelect
  * 2. ContainerVisibility (preset): above="md" -> contains <span id="cv-preset">Wide preset</span>
- * 3. ContainerVisibility (custom): id="cv-custom-host" minWidth=500 -> contains <span id="cv-custom">Custom threshold</span>
+ * 3. ContainerVisibility (custom): minWidth=visibilityMinWidth -> contains <span id="cv-custom">Custom threshold</span>
  * 4. StickySection: label="Syllabus" maxHeight=260 scrollMargin=8 bordered, header="Course header",
  *    body contains <button id="sticky-body-btn" type="button">Focus me</button>, footer="Course footer"
- * 5. Masonry: columns=3 gap=16 containing 3 <article data-card="1|2|3"> each with <button type="button">Card 1|2|3</button>
+ * 5. Masonry: columns=3 gap=16 rowUnit=masonryRowUnit containing 3 <article data-card="1|2|3"> each with <button type="button">Card 1|2|3</button>
  * 6. SplitTabs: startLabel="Editor" endLabel="Preview" label="Workspace" defaultActiveSide="start"
- *    onActiveSideChange=onSplitChange, start panel contains <input id="split-input-start" />,
+ *    breakpoint=splitBreakpoint onActiveSideChange=onSplitChange, start panel contains <input id="split-input-start" />,
  *    end panel contains <input id="split-input-end" />
- * 7. SnapRow: label="Featured courses" itemWidth=240 gap=12 onIndexChange=onSnapChange containing 4 cards
+ * 7. SnapRow: label="Featured courses" itemWidth=240 gap=snapGap index=snapIndex onIndexChange=onSnapChange containing 4 cards
  * 8. AutoHideHeader: inside a scrollable container <div id="auto-hide-scroller" style="overflow-y:auto;height:200px">,
  *    scrollTarget="nearest" threshold=40 delta=8 bordered onHiddenChange=onHeaderHiddenChange,
  *    containing <button id="auto-hide-action" type="button">Menu</button>
- * 9. Text: as="span" size="lg" weight="semibold" tone="primary" clamp=2 -> "Body copy"
+ * 9. Text: as="span" size="lg" weight="semibold" tone="primary" clamp=2 -> "Body copy", and a Text: as="label" for="split-input-start" -> "Draft"
  * 10. Heading: level=3 size="3xl" -> "Visual display heading", and a second Heading: level=2 -> "Default h2"
  * 11. VisuallyHidden (default): -> "Screen reader status"
  * 12. VisuallyHidden (focusable): focusable -> <a id="vh-skip" href="#main">Skip to content</a>
@@ -50,6 +71,9 @@ export function layoutGroupContract(
   describe(`${name} layout group (610-618)`, () => {
     let host: HTMLElement
     let app: LayoutGroupHarness
+    let mounted: boolean
+    let observers: ReturnType<typeof installFakeResizeObserver>
+    let frames: FrameRequestCallback[]
     const onOverflowSelect = vi.fn()
     const onSplitChange = vi.fn()
     const onSnapChange = vi.fn()
@@ -61,7 +85,24 @@ export function layoutGroupContract(
       return node
     }
 
+    const unmount = async () => {
+      if (mounted) await app.destroy()
+      mounted = false
+    }
+    /** Give the element a width and report it the way a browser does. */
+    const resize = async (element: HTMLElement, width: number) => {
+      placeElement(element, () => ({ width }))
+      Object.defineProperty(element, 'clientWidth', { configurable: true, get: () => width })
+      observers.resize(element, width)
+      await app.flush()
+    }
+    const press = (element: HTMLElement, key: string) => {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    }
+
     beforeEach(async () => {
+      observers = installFakeResizeObserver()
+      frames = []
       onOverflowSelect.mockClear()
       onSplitChange.mockClear()
       onSnapChange.mockClear()
@@ -74,18 +115,21 @@ export function layoutGroupContract(
         onSnapChange,
         onHeaderHiddenChange,
       })
+      mounted = true
       await app.flush()
     })
 
     afterEach(async () => {
-      await app.destroy()
+      await unmount()
       document.body.replaceChildren()
+      vi.unstubAllGlobals()
       vi.restoreAllMocks()
     })
 
     it('610 OverflowList collapses hidden items into "+3" with an accessible keyboard menu', async () => {
       const list = get('.overflow-list')
-      expect(list.getAttribute('aria-label')).toBe('Topics')
+      // A name on an element without a role is not read out, so the list itself carries it.
+      expect(get('ul.overflow-list-track').getAttribute('aria-label')).toBe('Topics')
 
       const visibleButtons = [...list.querySelectorAll<HTMLElement>('.overflow-list-entry:not([hidden]) .overflow-list-item')]
       expect(visibleButtons.map(el => el.textContent?.trim())).toEqual(['Design', 'Accessibility'])
@@ -137,7 +181,47 @@ export function layoutGroupContract(
       expect(onOverflowSelect).toHaveBeenCalledWith('design', LAYOUT_GROUP_OVERFLOW_ITEMS[0])
     })
 
-    it('611 ContainerVisibility exposes CSS container query attributes and removes hidden custom-range content from the a11y tree', async () => {
+    it('610 OverflowList fits the items to the width and follows new items', async () => {
+      const track = get('.overflow-list-track')
+      const place = () => {
+        for (const entry of track.querySelectorAll<HTMLElement>('[data-overflow-item]')) placeElement(entry, () => ({ width: 100 }))
+        placeElement(get('.overflow-list-trigger'), () => ({ width: 40 }))
+      }
+      const shown = () => [...track.querySelectorAll('.overflow-list-entry:not([hidden]) .overflow-list-item')].map(el => el.textContent?.trim())
+      place()
+      // One item and the button need 100 + 8 + 40.
+      await resize(track, 200)
+      expect(shown()).toEqual(['Design'])
+      const trigger = get('.overflow-list-trigger')
+      expect(trigger.textContent?.trim()).toBe('+4')
+      expect(trigger.getAttribute('aria-label')).toBe('Show 4 more items')
+
+      await app.update({ overflowItems: LAYOUT_GROUP_OVERFLOW_ITEMS.slice(1, 3) })
+      await app.flush()
+      place()
+      await resize(track, 201)
+      expect(shown()).toEqual(['Accessibility'])
+      expect(trigger.getAttribute('aria-label')).toBe('Show 1 more item')
+      await resize(track, 400)
+      expect(shown()).toEqual(['Accessibility', 'Токени'])
+      expect(trigger.closest('[hidden]')).not.toBeNull()
+    })
+
+    it('611 ContainerVisibility hides custom-range content from everyone below its width', async () => {
+      const content = get('#cv-custom').closest<HTMLElement>('.container-visibility-content')!
+      const box = content.closest<HTMLElement>('.container-visibility')!
+      await resize(box, 499)
+      expect(content.hidden).toBe(true)
+      await resize(box, 500)
+      expect(content.hidden).toBe(false)
+      expect(host.querySelectorAll('#cv-custom')).toHaveLength(1)
+      // A new range applies at the same width.
+      await app.update({ visibilityMinWidth: 600 })
+      await app.flush()
+      expect(content.hidden).toBe(true)
+    })
+
+    it('611 ContainerVisibility exposes CSS container query attributes and marks a custom range', async () => {
       const boxes = host.querySelectorAll<HTMLElement>('.container-visibility')
       expect(boxes.length).toBeGreaterThanOrEqual(2)
       expect(boxes[0]!.dataset.above).toBe('md')
@@ -174,11 +258,14 @@ export function layoutGroupContract(
       vi.spyOn(button, 'getBoundingClientRect').mockReturnValue({
         top: 10, bottom: 36, height: 26, left: 0, right: 100, width: 100, x: 0, y: 10, toJSON: () => ({}),
       })
+      expect(section.hasAttribute('data-scrollable')).toBe(true)
       section.scrollTop = 100
       const scrollTo = vi.fn()
       section.scrollTo = scrollTo
 
-      button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => frames.push(callback))
+      button.focus()
+      frames.splice(0).forEach(run => run(0))
       expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 58 }))
     })
 
@@ -190,6 +277,47 @@ export function layoutGroupContract(
       expect(cards.map(c => c.dataset.card)).toEqual(['1', '2', '3'])
       const buttons = [...masonry.querySelectorAll<HTMLButtonElement>('button')]
       expect(buttons.map(b => b.textContent?.trim())).toEqual(['Card 1', 'Card 2', 'Card 3'])
+    })
+
+    it('613 Masonry measures again when a prop changes', async () => {
+      const masonry = get('.masonry')
+      const cards = [...masonry.querySelectorAll<HTMLElement>('[data-card]')]
+      for (const card of cards) placeElement(card, () => ({ width: 200, height: 100 }))
+      observers.resize(cards[0]!)
+      expect(cards.map(card => card.style.gridRowEnd)).toEqual(['span 116', 'span 116', 'span 116'])
+      await app.update({ masonryRowUnit: 4 })
+      await app.flush()
+      expect(cards.map(card => card.style.gridRowEnd)).toEqual(['span 29', 'span 29', 'span 29'])
+      expect(masonry.style.getPropertyValue('--masonry-row-unit')).toBe('4px')
+    })
+
+    it('614 SplitTabs changes roles with the width and keeps the field in use on screen', async () => {
+      const root = get('.split-tabs')
+      const [start, end] = [...root.querySelectorAll<HTMLElement>('.split-tabs-panel')] as [HTMLElement, HTMLElement]
+      const field = get<HTMLInputElement>('#split-input-end')
+      await resize(root, 800)
+      expect([start, end].map(panel => [panel.getAttribute('role'), panel.getAttribute('aria-label'), panel.hidden]))
+        .toEqual([['region', 'Editor', false], ['region', 'Preview', false]])
+
+      field.focus()
+      field.value = 'Half a sen'
+      await resize(root, 500)
+      expect(root.dataset.mode).toBe('tabs')
+      expect([start, end].map(panel => [panel.getAttribute('role'), panel.getAttribute('aria-label'), panel.hidden]))
+        .toEqual([['tabpanel', null, true], ['tabpanel', null, false]])
+      const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')]
+      expect(tabs.map(tab => [tab.getAttribute('aria-selected'), tab.tabIndex])).toEqual([['false', -1], ['true', 0]])
+      expect([start, end].map(panel => panel.getAttribute('aria-labelledby'))).toEqual(tabs.map(tab => tab.id))
+      expect(onSplitChange).toHaveBeenCalledExactlyOnceWith('end')
+      expect(document.activeElement).toBe(field)
+      expect(get<HTMLInputElement>('#split-input-end')).toBe(field)
+      expect(field.value).toBe('Half a sen')
+
+      // A new breakpoint applies at the same width.
+      await app.update({ splitBreakpoint: 450 })
+      await app.flush()
+      expect(root.dataset).toMatchObject({ mode: 'split', breakpoint: 'sm' })
+      expect(start.hidden).toBe(false)
     })
 
     it('614 SplitTabs switches tabs via pointer and keyboard while keeping both sides mounted with state', async () => {
@@ -228,6 +356,7 @@ export function layoutGroupContract(
       expect(region.getAttribute('aria-label')).toBe('Featured courses')
       const track = get<HTMLElement>('.snap-row-track')
       expect(track.tabIndex).toBe(0)
+      expect([track.getAttribute('role'), track.getAttribute('aria-label')]).toEqual(['group', 'Featured courses'])
       expect(track.style.getPropertyValue('--snap-item-width')).toBe('240px')
       expect(track.style.getPropertyValue('--snap-gap')).toBe('12px')
 
@@ -235,20 +364,26 @@ export function layoutGroupContract(
       expect(position.textContent?.trim()).toBe('1 / 4')
 
       const [prevBtn, nextBtn] = region.querySelectorAll<HTMLButtonElement>('.snap-row-button')
-      expect(prevBtn!.disabled).toBe(true)
-      expect(nextBtn!.disabled).toBe(false)
+      const ends = () => [prevBtn!, nextBtn!].map(button => button.getAttribute('aria-disabled'))
+      expect(ends()).toEqual(['true', 'false'])
 
       nextBtn!.click()
       await app.flush()
       expect(position.textContent?.trim()).toBe('2 / 4')
       expect(onSnapChange).toHaveBeenCalledWith(1)
-      expect(prevBtn!.disabled).toBe(false)
+      expect(ends()).toEqual(['false', 'false'])
 
       // Keyboard End jumps to last card
       track.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))
       await app.flush()
       expect(position.textContent?.trim()).toBe('4 / 4')
-      expect(nextBtn!.disabled).toBe(true)
+      // The button keeps focus at the end, so a keyboard user does not start over.
+      nextBtn!.focus()
+      expect(document.activeElement).toBe(nextBtn)
+      nextBtn!.click()
+      await app.flush()
+      expect(ends()).toEqual(['false', 'true'])
+      expect(position.textContent?.trim()).toBe('4 / 4')
       expect(onSnapChange).toHaveBeenCalledWith(3)
 
       // Dot click returns to first card
@@ -259,6 +394,55 @@ export function layoutGroupContract(
       await app.flush()
       expect(position.textContent?.trim()).toBe('1 / 4')
       expect(dots[0]!.getAttribute('aria-current')).toBe('true')
+    })
+
+    it('615 SnapRow keeps its card when another prop changes and follows a controlled index', async () => {
+      const position = get('.snap-row-position')
+      const track = get('.snap-row-track')
+      const scrollTo = track.scrollTo = vi.fn()
+      Object.defineProperties(track, {
+        clientWidth: { configurable: true, get: () => 300 },
+        scrollWidth: { configurable: true, get: () => 996 },
+      })
+      ;[...track.children].forEach((card, index) => placeElement(card as HTMLElement, () => ({ left: index * 252, width: 240 })))
+      press(track, 'ArrowRight')
+      await app.flush()
+      await app.update({ snapGap: 20 })
+      await app.flush()
+      expect(track.style.getPropertyValue('--snap-gap')).toBe('20px')
+      expect(position.textContent?.trim()).toBe('2 / 4')
+
+      scrollTo.mockClear()
+      onSnapChange.mockClear()
+      await app.update({ snapIndex: 2 })
+      await app.flush()
+      expect(position.textContent?.trim()).toBe('3 / 4')
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ left: 504 }))
+      expect(onSnapChange).not.toHaveBeenCalled()
+
+      // The owner decides: a request alone moves nothing.
+      press(track, 'Home')
+      await app.flush()
+      expect(onSnapChange).toHaveBeenCalledExactlyOnceWith(0)
+      expect(position.textContent?.trim()).toBe('3 / 4')
+    })
+
+    it('releases every observer and listener on unmount', async () => {
+      const scroller = get('#auto-hide-scroller')
+      const track = get('.snap-row-track')
+      const body = get('#sticky-body-btn')
+      expect(observers.observed().length).toBeGreaterThan(0)
+      await unmount()
+      expect(observers.observed()).toEqual([])
+
+      const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+      scroller.scrollTop = 300
+      scroller.dispatchEvent(new Event('scroll'))
+      press(track, 'End')
+      body.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      expect(onHeaderHiddenChange).not.toHaveBeenCalled()
+      expect(onSnapChange).not.toHaveBeenCalled()
+      expect(frame).not.toHaveBeenCalled()
     })
 
     it('616 AutoHideHeader hides on scroll down, shows on scroll up and on focus', async () => {
@@ -301,6 +485,9 @@ export function layoutGroupContract(
       expect(text.dataset).toMatchObject({ size: 'lg', weight: 'semibold', tone: 'primary' })
       expect(text.hasAttribute('data-clamp')).toBe(true)
       expect(text.style.getPropertyValue('--typography-clamp')).toBe('2')
+
+      const label = get<HTMLLabelElement>('label.typography-text')
+      expect(label.htmlFor).toBe('split-input-start')
 
       const h3 = get<HTMLElement>('h3.typography-heading')
       expect(h3.textContent?.trim()).toBe('Visual display heading')

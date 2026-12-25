@@ -3,6 +3,7 @@ import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactN
 import {
   StickySectionController,
   cls,
+  stickySectionScrolls,
   stickySectionStyle,
   type StickySectionOptions,
 } from '@umstack/core'
@@ -65,7 +66,8 @@ export function StickySection({
       ref={mergedRef}
       {...rest}
       className={cls('sticky-section', className)}
-      aria-label={label}
+      aria-label={label ?? rest['aria-label']}
+      data-scrollable={stickySectionScrolls({ maxHeight }) ? '' : undefined}
       data-bordered={bordered ? '' : undefined}
       style={mergeCustomProperties(vars, style)}
     >

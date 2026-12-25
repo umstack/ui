@@ -1,5 +1,5 @@
 import '@umstack/core/css/overflow-list'
-import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
 import {
   OverflowListController,
   cls,
@@ -50,7 +50,7 @@ export function OverflowList({
   const [state, setState] = useState({ visibleCount: initialVisible, menuOpen: false, activeMenuIndex: -1 })
   const controllerRef = useRef<OverflowListController | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = new OverflowListController({
       getOptions: () => latestProps.current,
       onUpdate: next => setState(next),
@@ -63,7 +63,7 @@ export function OverflowList({
     }
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     controllerRef.current?.sync()
   }, [items, maxVisible, minVisible, gap, collapseFrom])
 
@@ -98,10 +98,9 @@ export function OverflowList({
       ref={mergedRef}
       {...rest}
       className={cls('overflow-list', className)}
-      aria-label={copy.listLabel}
       style={style}
     >
-      <ul className="overflow-list-track" role="list" style={trackStyle}>
+      <ul className="overflow-list-track" role="list" aria-label={copy.listLabel} style={trackStyle}>
         {collapseFrom === 'start' && triggerNode}
         {items.map(item => {
           const isVisible = visibleKeys.has(item.key)

@@ -35,11 +35,13 @@ function mergeClamp(
 }
 
 export interface TextProps extends TextOptions, Omit<JSX.HTMLAttributes<HTMLElement>, keyof TextOptions | 'children' | 'ref'> {
+  /** Id of the field that `as="label"` names. */
+  for?: string
   children?: JSX.Element
 }
 
 export function Text(props: TextProps) {
-  const rest = omit(props, 'as', 'size', 'weight', 'tone', 'align', 'truncate', 'clamp', 'wrap', 'class', 'style', 'children')
+  const rest = omit(props, 'as', 'for', 'size', 'weight', 'tone', 'align', 'truncate', 'clamp', 'wrap', 'class', 'style', 'children')
   const tag = createMemo(() => normalizeTextElement(props.as))
   const hasClamp = createMemo(() => typographyStyle({ clamp: props.clamp })['--typography-clamp'] !== undefined)
   const style = createMemo(() => mergeClamp(props.clamp, props.style))
@@ -63,7 +65,7 @@ export function Text(props: TextProps) {
         switch (tag()) {
           case 'span': return <span {...shared()}>{props.children}</span>
           case 'div': return <div {...shared()}>{props.children}</div>
-          case 'label': return <label {...shared()}>{props.children}</label>
+          case 'label': return <label {...shared()} for={props.for}>{props.children}</label>
           case 'strong': return <strong {...shared()}>{props.children}</strong>
           case 'em': return <em {...shared()}>{props.children}</em>
           case 'small': return <small {...shared()}>{props.children}</small>

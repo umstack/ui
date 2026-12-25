@@ -1,10 +1,11 @@
 import '@umstack/core/css/split-tabs'
-import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import {
   cls,
-  isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type SplitSide,
   type SplitTabsMode,
@@ -68,24 +69,28 @@ export function SplitTabs({
   const onModeChangeRef = useRef(onModeChange)
   onModeChangeRef.current = onModeChange
 
-  useEffect(() => {
+  const selectSide = (next: SplitSide, focusTab = false) => {
+    if (activeSide === undefined) setUncontrolledSide(next)
+    if (focusTab) (next === 'start' ? startTabRef : endTabRef).current?.focus()
+    if (next !== currentSide) onActiveSideChange?.(next)
+  }
+  const selectSideRef = useRef(selectSide)
+  selectSideRef.current = selectSide
+
+  useLayoutEffect(() => {
     const el = internalRef.current
     if (!el) return
     return observeSplitTabsMode(
       el,
       () => breakpointRef.current,
       nextMode => {
+        const focused = nextMode === 'tabs' ? splitTabsFocusedSide(el) : undefined
+        if (focused) selectSideRef.current(focused)
         setMode(nextMode)
         onModeChangeRef.current?.(nextMode)
       },
     )
   }, [breakpoint])
-
-  const selectSide = (next: SplitSide, focusTab = false) => {
-    if (activeSide === undefined) setUncontrolledSide(next)
-    if (focusTab) (next === 'start' ? startTabRef : endTabRef).current?.focus()
-    if (next !== currentSide) onActiveSideChange?.(next)
-  }
 
   const startSelected = currentSide === 'start'
   const isTabs = mode === 'tabs'
@@ -96,7 +101,7 @@ export function SplitTabs({
       ref={mergedRef}
       {...rest}
       className={cls('split-tabs', className)}
-      data-breakpoint={isPresetSplitBreakpoint(breakpoint) ? breakpoint : undefined}
+      data-breakpoint={splitTabsPreset(breakpoint)}
       data-mode={mode}
       style={mergeCustomProperties(vars, style)}
     >
@@ -105,7 +110,7 @@ export function SplitTabs({
         role="tablist"
         aria-label={label}
         onKeyDown={event => {
-          const next = splitTabsNextSide(currentSide, event.key, event.currentTarget)
+          const next = splitTabsNextSide(currentSide, event, event.currentTarget)
           if (!next) return
           event.preventDefault()
           selectSide(next, true)

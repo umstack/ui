@@ -12,6 +12,7 @@
     truncate,
     clamp,
     wrap,
+    for: htmlFor,
     children,
     class: className,
     style,
@@ -31,6 +32,7 @@
 <svelte:element
   this={tag}
   {...rest}
+  for={tag === 'label' ? htmlFor : undefined}
   class={cls('typography-text', className as string | undefined)}
   data-size={size}
   data-weight={weight}

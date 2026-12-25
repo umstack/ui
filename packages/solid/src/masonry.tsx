@@ -1,5 +1,5 @@
 import '@umstack/core/css/masonry'
-import { createMemo, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, createMemo, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { MasonryController, masonryStyle, type MasonryOptions } from '@umstack/core'
 
@@ -30,11 +30,18 @@ export function Masonry(props: MasonryProps) {
   const vars = createMemo(() => masonryStyle(props))
   const style = createMemo(() => mergeStyle(vars(), props.style))
 
+  let controller: MasonryController | undefined
+
   onSettled(() => {
-    const controller = new MasonryController(() => props.rowUnit ?? 1)
-    untrack(() => controller.connect(root))
-    return () => controller.disconnect()
+    const current = controller = new MasonryController(() => props.rowUnit ?? 1)
+    untrack(() => current.connect(root))
+    return () => {
+      current.disconnect()
+      controller = undefined
+    }
   })
+
+  createEffect(() => [style(), props.rowUnit], () => { untrack(() => controller?.layout()) })
 
   return (
     <div

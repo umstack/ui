@@ -1,5 +1,5 @@
 import '@umstack/core/css/masonry'
-import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { MasonryController, cls, masonryStyle, type MasonryOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 
@@ -41,13 +41,23 @@ export function Masonry({
   const rowUnitRef = useRef(rowUnit)
   rowUnitRef.current = rowUnit
 
-  useEffect(() => {
+  const controllerRef = useRef<MasonryController | null>(null)
+
+  useLayoutEffect(() => {
     const el = internalRef.current
     if (!el) return
     const controller = new MasonryController(() => rowUnitRef.current)
+    controllerRef.current = controller
     controller.connect(el)
-    return () => controller.disconnect()
+    return () => {
+      controller.disconnect()
+      controllerRef.current = null
+    }
   }, [])
+
+  useLayoutEffect(() => {
+    controllerRef.current?.layout()
+  }, [columns, minItemWidth, gap, rowUnit])
 
   const vars = masonryStyle({ columns, minItemWidth, gap })
 

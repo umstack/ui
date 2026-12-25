@@ -2,7 +2,9 @@ import '@umstack/core/css/split-tabs'
 import {
   isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type ContainerBreakpoint,
   type SplitSide,
@@ -44,10 +46,8 @@ export class UmSplitTabs extends HTMLElement {
   private uid = `um-split-${Math.random().toString(36).slice(2, 9)}`
 
   connectedCallback() {
-    if (!this.hasAttribute('active-side') && this.getAttribute('default-active-side') === 'end') {
-      this.internalSide = 'end'
-    }
     if (!this.root) {
+      if (this.getAttribute('default-active-side') === 'end') this.internalSide = 'end'
       this.root = document.createElement('div')
       this.root.className = 'split-tabs'
 
@@ -99,12 +99,17 @@ export class UmSplitTabs extends HTMLElement {
     this.mutationObserver.observe(this, { childList: true })
     this.adopt()
     this.patch()
+    this.observeMode(this.root)
+  }
 
+  private observeMode(root: HTMLElement) {
     this.stopResize?.()
     this.stopResize = observeSplitTabsMode(
-      this.root,
+      root,
       () => this.parsedBreakpoint(),
       mode => {
+        const focused = mode === 'tabs' ? splitTabsFocusedSide(root) : undefined
+        if (focused) this.selectSide(focused)
         this.mode = mode
         this.patch()
         this.dispatchEvent(new CustomEvent('um-mode-change', {
@@ -122,8 +127,10 @@ export class UmSplitTabs extends HTMLElement {
     this.stopResize = undefined
   }
 
-  attributeChangedCallback() {
-    if (this.isConnected && this.root) this.patch()
+  attributeChangedCallback(name: string) {
+    if (!this.isConnected || !this.root) return
+    this.patch()
+    if (name === 'breakpoint') this.observeMode(this.root)
   }
 
   private adopt() {
@@ -172,7 +179,7 @@ export class UmSplitTabs extends HTMLElement {
 
   private onTablistKeyDown(event: KeyboardEvent) {
     if (!this.tablist) return
-    const next = splitTabsNextSide(this.currentSide(), event.key, this.tablist)
+    const next = splitTabsNextSide(this.currentSide(), event, this.tablist)
     if (!next) return
     event.preventDefault()
     this.selectSide(next, true)
@@ -184,9 +191,9 @@ export class UmSplitTabs extends HTMLElement {
     const startLabel = this.getAttribute('start-label') ?? 'Start'
     const endLabel = this.getAttribute('end-label') ?? 'End'
     const label = this.getAttribute('label') ?? 'Panels'
-    const bp = this.parsedBreakpoint()
+    const preset = splitTabsPreset(this.parsedBreakpoint())
 
-    if (isPresetSplitBreakpoint(bp)) this.root.dataset.breakpoint = bp
+    if (preset) this.root.dataset.breakpoint = preset
     else delete this.root.dataset.breakpoint
 
     if (this.mode) this.root.dataset.mode = this.mode

@@ -56,6 +56,7 @@ export class UmSnapRow extends HTMLElement {
 
       this.track = document.createElement('div')
       this.track.className = 'snap-row-track'
+      this.track.setAttribute('role', 'group')
       this.track.tabIndex = 0
 
       this.footer = document.createElement('div')
@@ -153,6 +154,7 @@ export class UmSnapRow extends HTMLElement {
     if (!this.root || !this.track) return
     const copy = snapRowLabels(this._labels, this.getAttribute('label') ?? undefined)
     this.root.setAttribute('aria-label', copy.label)
+    this.track.setAttribute('aria-label', copy.label)
     this.track.dataset.snapAlign = this.parsedAlign()
     applyStyleProps(this.track, snapRowStyle({
       itemWidth: this.getAttribute('item-width') ?? undefined,
@@ -168,8 +170,8 @@ export class UmSnapRow extends HTMLElement {
     this.controls.hidden = this.hasAttribute('hide-controls')
     this.prevBtn.setAttribute('aria-label', copy.previous)
     this.nextBtn.setAttribute('aria-label', copy.next)
-    this.prevBtn.disabled = index <= 0 || total <= 1
-    this.nextBtn.disabled = index >= total - 1 || total <= 1
+    this.prevBtn.ariaDisabled = String(index <= 0 || total <= 1)
+    this.nextBtn.ariaDisabled = String(index >= total - 1 || total <= 1)
 
     this.positionEl.textContent = snapRowPositionText(index, total, copy.position)
 

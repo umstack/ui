@@ -145,7 +145,7 @@ export class UmOverflowList extends HTMLElement {
     const { visible, hidden } = partitionOverflowItems(this._items, visibleCount, collapseFrom)
     const visibleKeys = new Set(visible.map(item => item.key))
 
-    this.root.setAttribute('aria-label', copy.listLabel)
+    this.track.setAttribute('aria-label', copy.listLabel)
     const styles = overflowListStyle({ gap: this.getAttribute('gap') ?? undefined })
     if (styles['--overflow-list-gap'] === undefined) this.track.style.removeProperty('--overflow-list-gap')
     else this.track.style.setProperty('--overflow-list-gap', styles['--overflow-list-gap'])
@@ -234,7 +234,8 @@ export class UmOverflowList extends HTMLElement {
       el.append(badge)
     }
     el.addEventListener('click', () => {
-      this.controller?.selectItem(item, inMenu)
+      // The list can hold a newer object for the same key.
+      this.controller?.selectItem(this._items.find(({ key }) => key === item.key) ?? item, inMenu)
     })
     return el
   }

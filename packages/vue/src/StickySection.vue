@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@umstack/core/css/sticky-section'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { StickySectionController, stickySectionStyle, type StickySectionOptions } from '@umstack/core'
+import { StickySectionController, stickySectionScrolls, stickySectionStyle, type StickySectionOptions } from '@umstack/core'
 
 export type StickySectionProps = StickySectionOptions
 
@@ -27,6 +27,7 @@ onBeforeUnmount(() => {
     ref="sectionRef"
     class="sticky-section"
     :aria-label="label"
+    :data-scrollable="stickySectionScrolls(props) ? '' : undefined"
     :data-bordered="bordered ? '' : undefined"
     :style="style"
   >

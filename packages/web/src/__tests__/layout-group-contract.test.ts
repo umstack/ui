@@ -32,6 +32,7 @@ layoutGroupContract('Web', (host, { onOverflowSelect, onSplitChange, onSnapChang
       <div style="height:600px">Scrollable content</div>
     </div>
     <um-text as="span" size="lg" weight="semibold" tone="primary" clamp="2">Body copy</um-text>
+    <um-text as="label" for="split-input-start">Draft</um-text>
     <um-heading level="3" size="3xl">Visual display heading</um-heading>
     <um-heading level="2">Default h2</um-heading>
     <um-visually-hidden>Screen reader status</um-visually-hidden>
@@ -55,7 +56,21 @@ layoutGroupContract('Web', (host, { onOverflowSelect, onSplitChange, onSnapChang
     onHeaderHiddenChange((event as CustomEvent<{ hidden: boolean }>).detail.hidden)
   })
 
+  const attributes = {
+    visibilityMinWidth: ['um-container-visibility[min-width]', 'min-width'],
+    masonryRowUnit: ['um-masonry', 'row-unit'],
+    splitBreakpoint: ['um-split-tabs', 'breakpoint'],
+    snapGap: ['um-snap-row', 'gap'],
+    snapIndex: ['um-snap-row', 'index'],
+  } as const
   return {
+    update({ overflowItems, ...props }) {
+      if (overflowItems) overflow.items = overflowItems
+      for (const [name, value] of Object.entries(props) as [keyof typeof attributes, string | number][]) {
+        const [tag, attribute] = attributes[name]
+        host.querySelector(tag)!.setAttribute(attribute, String(value))
+      }
+    },
     flush: () => Promise.resolve(),
     destroy: () => { host.replaceChildren() },
   }

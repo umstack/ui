@@ -77,14 +77,15 @@ onBeforeUnmount(() => {
   controller = undefined
 })
 
-watch(() => [props.items, props.maxVisible, props.minVisible, props.gap, props.collapseFrom], () => {
+// The items must be rendered before they are measured.
+watch(() => [...props.items, props.maxVisible, props.minVisible, props.gap, props.collapseFrom], () => {
   controller?.sync()
-})
+}, { flush: 'post' })
 </script>
 
 <template>
-  <div ref="rootRef" class="overflow-list" :aria-label="copy.listLabel">
-    <ul class="overflow-list-track" role="list" :style="trackStyle">
+  <div ref="rootRef" class="overflow-list">
+    <ul class="overflow-list-track" role="list" :aria-label="copy.listLabel" :style="trackStyle">
       <li v-if="collapseFrom === 'start'" class="overflow-list-entry" :hidden="hiddenItems.length === 0">
         <button
           type="button"

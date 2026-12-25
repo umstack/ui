@@ -3,9 +3,10 @@ import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import {
   cls,
-  isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type SplitSide,
   type SplitTabsMode,
@@ -22,23 +23,36 @@ export interface SplitTabsProps extends SplitTabsOptions {
 }
 
 export function SplitTabs(handle: Handle<SplitTabsProps>) {
-  const uid = `um-remix-split-${Math.random().toString(36).slice(2, 9)}`
+  const uid = `${handle.id}-split-tabs`
   let uncontrolledSide: SplitSide = handle.props.defaultActiveSide ?? 'start'
   let mode: SplitTabsMode | undefined
   let startTabNode: HTMLButtonElement | undefined
   let endTabNode: HTMLButtonElement | undefined
 
+  let observe: (() => void) | undefined
+  let observedBreakpoint = handle.props.breakpoint
+
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
-    const stop = observeSplitTabsMode(
-      node,
-      () => handle.props.breakpoint,
-      nextMode => {
-        mode = nextMode
-        handle.props.onModeChange?.(nextMode)
-        handle.update()
-      },
-    )
-    signal.addEventListener('abort', stop, { once: true })
+    let stop = () => {}
+    observe = () => {
+      stop()
+      stop = observeSplitTabsMode(
+        node,
+        () => handle.props.breakpoint,
+        nextMode => {
+          const focused = nextMode === 'tabs' ? splitTabsFocusedSide(node) : undefined
+          if (focused) selectSide(focused)
+          mode = nextMode
+          handle.props.onModeChange?.(nextMode)
+          handle.update()
+        },
+      )
+    }
+    observe()
+    signal.addEventListener('abort', () => {
+      stop()
+      observe = undefined
+    }, { once: true })
   })
 
   const bindStartTab = ref((node: HTMLButtonElement, signal: AbortSignal) => {
@@ -67,11 +81,15 @@ export function SplitTabs(handle: Handle<SplitTabsProps>) {
     const currentSide = props.activeSide ?? uncontrolledSide
     const startSelected = currentSide === 'start'
     const isTabs = mode === 'tabs'
+    if (props.breakpoint !== observedBreakpoint) {
+      observedBreakpoint = props.breakpoint
+      handle.queueTask(() => observe?.())
+    }
 
     return (
       <div
         class={cls('split-tabs', props.class)}
-        data-breakpoint={isPresetSplitBreakpoint(props.breakpoint) ? props.breakpoint : undefined}
+        data-breakpoint={splitTabsPreset(props.breakpoint)}
         data-mode={mode}
         style={splitTabsStyle(props)}
         mix={[bind, props.mix]}
@@ -81,8 +99,7 @@ export function SplitTabs(handle: Handle<SplitTabsProps>) {
           role="tablist"
           aria-label={props.label ?? 'Panels'}
           mix={on('keydown', event => {
-            const target = event.currentTarget as Element
-            const next = splitTabsNextSide(currentSide, event.key, target)
+            const next = splitTabsNextSide(currentSide, event, event.currentTarget)
             if (!next) return
             event.preventDefault()
             selectSide(next, true)

@@ -113,11 +113,14 @@ abstract class UmTypographyBase extends HTMLElement {
   private patch() {
     if (!this.root) return
     applyTypographyAttrs(this, this.root, this.resolvedSize())
+    const field = this.getAttribute('for')
+    if (field && this.root.tagName === 'LABEL') this.root.setAttribute('for', field)
+    else this.root.removeAttribute('for')
   }
 }
 
 export class UmText extends UmTypographyBase {
-  static observedAttributes = ['as', 'size', 'weight', 'tone', 'align', 'truncate', 'clamp', 'wrap']
+  static observedAttributes = ['as', 'for', 'size', 'weight', 'tone', 'align', 'truncate', 'clamp', 'wrap']
   protected readonly rootClassName = 'typography-text'
 
   protected desiredTag(): string {

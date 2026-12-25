@@ -29,6 +29,8 @@ function mergeClampStyle(clamp: number | undefined, style?: CSSProperties): CSSP
 }
 
 export interface TextProps extends TextOptions, HTMLAttributes<HTMLElement> {
+  /** Id of the field that `as="label"` names. */
+  htmlFor?: string
   children?: ReactNode
   ref?: Ref<HTMLElement>
 }
@@ -42,6 +44,7 @@ export function Text({
   truncate,
   clamp,
   wrap,
+  htmlFor,
   className,
   style,
   children,
@@ -55,6 +58,7 @@ export function Text({
     {
       ref,
       ...rest,
+      htmlFor: tag === 'label' ? htmlFor : undefined,
       className: cls('typography-text', className),
       'data-size': size,
       'data-weight': weight,

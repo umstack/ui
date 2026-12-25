@@ -1,6 +1,6 @@
-import { createApp, h, nextTick } from 'vue'
+import { createApp, h, nextTick, shallowReactive } from 'vue'
 import {
-  LAYOUT_GROUP_OVERFLOW_ITEMS,
+  LAYOUT_GROUP_PROPS,
   layoutGroupContract,
 } from '../../core/test-support/layout-group-contract.js'
 import { OverflowList } from '../src/overflow-list.js'
@@ -14,22 +14,23 @@ import { Heading, Text } from '../src/typography.js'
 import { VisuallyHidden } from '../src/visually-hidden.js'
 
 layoutGroupContract('Vue', (host, callbacks) => {
+  const props = shallowReactive({ ...LAYOUT_GROUP_PROPS })
   const app = createApp({
     render: () => h('div', [
       h(OverflowList, {
         label: 'Topics',
-        items: LAYOUT_GROUP_OVERFLOW_ITEMS,
+        items: props.overflowItems,
         maxVisible: 2,
         onSelect: callbacks.onOverflowSelect,
       }),
       h(ContainerVisibility, { above: 'md' }, { default: () => h('span', { id: 'cv-preset' }, 'Wide preset') }),
-      h(ContainerVisibility, { minWidth: 500 }, { default: () => h('span', { id: 'cv-custom' }, 'Custom threshold') }),
+      h(ContainerVisibility, { minWidth: props.visibilityMinWidth }, { default: () => h('span', { id: 'cv-custom' }, 'Custom threshold') }),
       h(StickySection, { label: 'Syllabus', maxHeight: 260, scrollMargin: 8, bordered: true }, {
         header: () => 'Course header',
         default: () => h('button', { id: 'sticky-body-btn', type: 'button' }, 'Focus me'),
         footer: () => 'Course footer',
       }),
-      h(Masonry, { columns: 3, gap: 16 }, {
+      h(Masonry, { columns: 3, gap: 16, rowUnit: props.masonryRowUnit }, {
         default: () => [
           h('article', { 'data-card': '1' }, [h('button', { type: 'button' }, 'Card 1')]),
           h('article', { 'data-card': '2' }, [h('button', { type: 'button' }, 'Card 2')]),
@@ -41,6 +42,7 @@ layoutGroupContract('Vue', (host, callbacks) => {
         endLabel: 'Preview',
         label: 'Workspace',
         defaultActiveSide: 'start',
+        breakpoint: props.splitBreakpoint,
         onActiveSideChange: callbacks.onSplitChange,
       }, {
         start: () => h('input', { id: 'split-input-start' }),
@@ -49,7 +51,8 @@ layoutGroupContract('Vue', (host, callbacks) => {
       h(SnapRow, {
         label: 'Featured courses',
         itemWidth: 240,
-        gap: 12,
+        gap: props.snapGap,
+        index: props.snapIndex,
         onIndexChange: callbacks.onSnapChange,
       }, {
         default: () => [
@@ -72,6 +75,7 @@ layoutGroupContract('Vue', (host, callbacks) => {
         h('div', { style: 'height:600px' }, 'Scrollable content'),
       ]),
       h(Text, { as: 'span', size: 'lg', weight: 'semibold', tone: 'primary', clamp: 2 }, { default: () => 'Body copy' }),
+      h(Text, { as: 'label', for: 'split-input-start' }, { default: () => 'Draft' }),
       h(Heading, { level: 3, size: '3xl' }, { default: () => 'Visual display heading' }),
       h(Heading, { level: 2 }, { default: () => 'Default h2' }),
       h(VisuallyHidden, {}, { default: () => 'Screen reader status' }),
@@ -79,5 +83,5 @@ layoutGroupContract('Vue', (host, callbacks) => {
     ]),
   })
   app.mount(host)
-  return { flush: nextTick, destroy: () => app.unmount() }
+  return { update: next => { Object.assign(props, next) }, flush: nextTick, destroy: () => app.unmount() }
 })

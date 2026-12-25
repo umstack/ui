@@ -19,21 +19,39 @@ export interface ContainerVisibilityProps extends ContainerVisibilityOptions {
 export function ContainerVisibility(handle: Handle<ContainerVisibilityProps>) {
   let visible = handle.props.defaultVisible ?? true
 
+  let observe: (() => void) | undefined
+  const rangeOf = ({ above, below, minWidth, maxWidth, mode }: ContainerVisibilityProps) =>
+    [above, below, minWidth, maxWidth, mode].join()
+  let observedRange = rangeOf(handle.props)
+
   const bind = ref((node: HTMLDivElement, signal: AbortSignal) => {
-    const stop = observeContainerVisibility(
-      node,
-      () => handle.props,
-      next => {
-        visible = next
-        handle.update()
-      },
-    )
-    signal.addEventListener('abort', stop, { once: true })
+    let stop = () => {}
+    observe = () => {
+      stop()
+      stop = observeContainerVisibility(
+        node,
+        () => handle.props,
+        next => {
+          visible = next
+          handle.update()
+        },
+      )
+    }
+    observe()
+    signal.addEventListener('abort', () => {
+      stop()
+      observe = undefined
+    }, { once: true })
   })
 
   return () => {
     const props = handle.props
     const custom = usesCustomContainerRange(props)
+    const range = rangeOf(props)
+    if (range !== observedRange) {
+      observedRange = range
+      handle.queueTask(() => observe?.())
+    }
     return (
       <div
         class={cls('container-visibility', props.class)}

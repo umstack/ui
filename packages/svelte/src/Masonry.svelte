@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/masonry'
+  import { untrack } from 'svelte'
   import { MasonryController, cls, masonryStyle } from '@umstack/core'
   import type { MasonryProps } from './masonry.js'
 
@@ -15,6 +16,7 @@
   }: MasonryProps = $props()
 
   let rootEl: HTMLDivElement | undefined = $state()
+  let controller: MasonryController | undefined
   const vars = $derived(masonryStyle({ columns, minItemWidth, gap }))
   const mergedStyle = $derived.by(() => {
     const parts: string[] = []
@@ -28,9 +30,19 @@
   $effect(() => {
     const el = rootEl
     if (!el) return
-    const controller = new MasonryController(() => rowUnit)
-    controller.connect(el)
-    return () => controller.disconnect()
+    const next = new MasonryController(() => rowUnit)
+    controller = next
+    untrack(() => next.connect(el))
+    return () => {
+      next.disconnect()
+      controller = undefined
+    }
+  })
+
+  $effect(() => {
+    void mergedStyle
+    void rowUnit
+    controller?.layout()
   })
 </script>
 

@@ -15,9 +15,10 @@ import {
 } from '@angular/core'
 import {
   cls,
-  isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type ContainerBreakpoint,
   type SplitSide,
@@ -125,10 +126,7 @@ export class UmSplitTabs {
   )
   protected readonly startSelected = computed(() => this.currentSide() === 'start')
   protected readonly isTabs = computed(() => this.mode() === 'tabs')
-  protected readonly presetBreakpoint = computed(() => {
-    const bp = this.breakpoint()
-    return isPresetSplitBreakpoint(bp) ? bp : null
-  })
+  protected readonly presetBreakpoint = computed(() => splitTabsPreset(this.breakpoint()) ?? null)
   protected readonly styles = computed(() => splitTabsStyle({ ratio: this.ratio(), gap: this.gap() }))
 
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
@@ -146,6 +144,8 @@ export class UmSplitTabs {
           node,
           () => this.breakpoint(),
           nextMode => {
+            const focused = nextMode === 'tabs' ? splitTabsFocusedSide(node) : undefined
+            if (focused) this.selectSide(focused)
             this.mode.set(nextMode)
             this.modeChange.emit(nextMode)
           },
@@ -166,7 +166,7 @@ export class UmSplitTabs {
   }
 
   protected onKeyDown(event: KeyboardEvent): void {
-    const next = splitTabsNextSide(this.currentSide(), event.key, event.currentTarget as Element)
+    const next = splitTabsNextSide(this.currentSide(), event, event.currentTarget as Element)
     if (!next) return
     event.preventDefault()
     this.selectSide(next, true)

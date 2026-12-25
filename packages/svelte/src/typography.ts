@@ -4,6 +4,8 @@ import type { HeadingOptions, TextOptions } from '@umstack/core'
 
 export interface TextProps
   extends TextOptions, Omit<HTMLAttributes<HTMLElement>, 'children' | keyof TextOptions> {
+  /** Id of the field that `as="label"` names. */
+  for?: string
   children?: Snippet
 }
 

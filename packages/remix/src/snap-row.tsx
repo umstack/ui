@@ -51,6 +51,8 @@ export function SnapRow(handle: Handle<SnapRowProps>) {
       <section class={cls('snap-row', props.class)} aria-label={copy.label} mix={props.mix}>
         <div
           class="snap-row-track"
+          role="group"
+          aria-label={copy.label}
           tabIndex={0}
           data-snap-align={props.snapAlign ?? 'start'}
           style={snapRowStyle(props)}
@@ -65,7 +67,7 @@ export function SnapRow(handle: Handle<SnapRowProps>) {
                 type="button"
                 class="snap-row-button"
                 aria-label={copy.previous}
-                disabled={activeIndex <= 0 || state.total <= 1}
+                aria-disabled={activeIndex <= 0 || state.total <= 1 ? 'true' : 'false'}
                 mix={on('click', () => controller?.step(-1))}
               >
                 <span aria-hidden="true" class="um-mirror-rtl">{'\u2190'}</span>
@@ -74,7 +76,7 @@ export function SnapRow(handle: Handle<SnapRowProps>) {
                 type="button"
                 class="snap-row-button"
                 aria-label={copy.next}
-                disabled={activeIndex >= state.total - 1 || state.total <= 1}
+                aria-disabled={activeIndex >= state.total - 1 || state.total <= 1 ? 'true' : 'false'}
                 mix={on('click', () => controller?.step(1))}
               >
                 <span aria-hidden="true" class="um-mirror-rtl">{'\u2192'}</span>

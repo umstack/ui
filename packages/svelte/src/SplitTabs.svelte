@@ -3,9 +3,10 @@
   import { untrack } from 'svelte'
   import {
     cls,
-    isPresetSplitBreakpoint,
     observeSplitTabsMode,
+    splitTabsFocusedSide,
     splitTabsNextSide,
+    splitTabsPreset,
     splitTabsStyle,
     type SplitSide,
     type SplitTabsMode,
@@ -55,14 +56,16 @@
     const el = rootEl
     if (!el) return
     void breakpoint
-    return observeSplitTabsMode(
+    return untrack(() => observeSplitTabsMode(
       el,
       () => breakpoint,
       nextMode => {
+        const focused = nextMode === 'tabs' ? splitTabsFocusedSide(el) : undefined
+        if (focused) selectSide(focused)
         mode = nextMode
         onModeChange?.(nextMode)
       },
-    )
+    ))
   })
 
   function selectSide(next: SplitSide, focusTab = false) {
@@ -73,7 +76,7 @@
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    const next = splitTabsNextSide(currentSide, event.key, event.currentTarget as Element)
+    const next = splitTabsNextSide(currentSide, event, event.currentTarget as Element)
     if (!next) return
     event.preventDefault()
     selectSide(next, true)
@@ -84,7 +87,7 @@
   bind:this={rootEl}
   {...rest}
   class={cls('split-tabs', className as string | undefined)}
-  data-breakpoint={isPresetSplitBreakpoint(breakpoint) ? breakpoint : undefined}
+  data-breakpoint={splitTabsPreset(breakpoint)}
   data-mode={mode}
   style={mergedStyle}
 >

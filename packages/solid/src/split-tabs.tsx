@@ -2,9 +2,10 @@ import '@umstack/core/css/split-tabs'
 import { createEffect, createMemo, createSignal, createUniqueId, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
-  isPresetSplitBreakpoint,
   observeSplitTabsMode,
+  splitTabsFocusedSide,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
   type SplitSide,
   type SplitTabsMode,
@@ -73,6 +74,8 @@ export function SplitTabs(props: SplitTabsProps) {
       root,
       () => props.breakpoint,
       nextMode => {
+        const focused = nextMode === 'tabs' ? splitTabsFocusedSide(root) : undefined
+        if (focused) selectSide(focused)
         setMode(nextMode)
         props.onModeChange?.(nextMode)
       },
@@ -98,7 +101,7 @@ export function SplitTabs(props: SplitTabsProps) {
       {...rest}
       ref={node => { root = node }}
       class={['split-tabs', props.class]}
-      data-breakpoint={isPresetSplitBreakpoint(props.breakpoint) ? props.breakpoint : undefined}
+      data-breakpoint={splitTabsPreset(props.breakpoint)}
       data-mode={mode()}
       style={style()}
     >
@@ -107,7 +110,7 @@ export function SplitTabs(props: SplitTabsProps) {
         role="tablist"
         aria-label={props.label ?? 'Panels'}
         onKeyDown={event => {
-          const next = splitTabsNextSide(currentSide(), event.key, event.currentTarget)
+          const next = splitTabsNextSide(currentSide(), event, event.currentTarget)
           if (!next) return
           event.preventDefault()
           selectSide(next, true)

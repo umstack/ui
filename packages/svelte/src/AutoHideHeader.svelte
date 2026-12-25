@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/auto-hide-header'
+  import { untrack } from 'svelte'
   import { AutoHideHeaderController, cls } from '@umstack/core'
   import type { AutoHideHeaderProps } from './auto-hide-header.js'
 
@@ -32,7 +33,8 @@
       onHiddenChange,
     }))
     controller = next
-    next.connect(el)
+    // Reading a prop here would start over with every change.
+    untrack(() => next.connect(el))
     return () => {
       next.disconnect()
       controller = undefined
@@ -44,7 +46,7 @@
     void delta
     void scrollTarget
     void disabled
-    controller?.sync()
+    untrack(() => controller?.sync())
   })
 </script>
 

@@ -23,6 +23,9 @@ export type {
 } from '@umstack/core'
 
 export interface TextProps extends TextOptions {
+  id?: string
+  /** Id of the field that `as="label"` names. */
+  for?: string
   class?: string
   children?: RemixNode
   mix?: MixValue<HTMLElement>
@@ -34,6 +37,7 @@ export function Text(handle: Handle<TextProps>) {
     const tag = normalizeTextElement(props.as)
     const style = typographyStyle({ clamp: props.clamp })
     const shared = {
+      id: props.id,
       class: cls('typography-text', props.class),
       'data-size': props.size ?? 'md',
       'data-weight': props.weight,
@@ -48,7 +52,7 @@ export function Text(handle: Handle<TextProps>) {
     switch (tag) {
       case 'span': return <span {...shared}>{props.children}</span>
       case 'div': return <div {...shared}>{props.children}</div>
-      case 'label': return <label {...shared}>{props.children}</label>
+      case 'label': return <label {...shared} for={props.for}>{props.children}</label>
       case 'strong': return <strong {...shared}>{props.children}</strong>
       case 'em': return <em {...shared}>{props.children}</em>
       case 'small': return <small {...shared}>{props.children}</small>
@@ -58,6 +62,7 @@ export function Text(handle: Handle<TextProps>) {
 }
 
 export interface HeadingProps extends HeadingOptions {
+  id?: string
   class?: string
   children?: RemixNode
   mix?: MixValue<HTMLHeadingElement>
@@ -69,6 +74,7 @@ export function Heading(handle: Handle<HeadingProps>) {
     const level = normalizeHeadingLevel(props.level)
     const style = typographyStyle({ clamp: props.clamp })
     const shared = {
+      id: props.id,
       class: cls('typography-heading', props.class),
       'data-size': resolveHeadingSize(level, props.size),
       'data-weight': props.weight,

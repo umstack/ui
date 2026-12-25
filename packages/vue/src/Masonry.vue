@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/masonry'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { MasonryController, masonryStyle, type MasonryOptions } from '@umstack/core'
 
 export type MasonryProps = MasonryOptions
@@ -24,6 +24,10 @@ onBeforeUnmount(() => {
   controller?.disconnect()
   controller = undefined
 })
+
+watch(() => [props.columns, props.minItemWidth, props.gap, props.rowUnit], () => {
+  controller?.layout()
+}, { flush: 'post' })
 </script>
 
 <template>

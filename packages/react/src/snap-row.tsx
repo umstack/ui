@@ -1,5 +1,5 @@
 import '@umstack/core/css/snap-row'
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import {
   SnapRowController,
   cls,
@@ -48,7 +48,7 @@ export function SnapRow({
   const [state, setState] = useState({ index: index ?? defaultIndex, total: 0 })
   const controllerRef = useRef<SnapRowController | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const track = trackRef.current
     if (!track) return
     const controller = new SnapRowController({
@@ -63,11 +63,11 @@ export function SnapRow({
     }
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     controllerRef.current?.syncControlled()
   }, [index])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     controllerRef.current?.syncCount()
   }, [children])
 
@@ -90,6 +90,8 @@ export function SnapRow({
       <div
         ref={trackRef}
         className="snap-row-track"
+        role="group"
+        aria-label={copy.label}
         tabIndex={0}
         data-snap-align={snapAlign}
         style={trackStyle}
@@ -103,7 +105,7 @@ export function SnapRow({
               type="button"
               className="snap-row-button"
               aria-label={copy.previous}
-              disabled={activeIndex <= 0 || state.total <= 1}
+              aria-disabled={activeIndex <= 0 || state.total <= 1}
               onClick={() => controllerRef.current?.step(-1)}
             >
               <span aria-hidden="true" className="um-mirror-rtl">{'\u2190'}</span>
@@ -112,7 +114,7 @@ export function SnapRow({
               type="button"
               className="snap-row-button"
               aria-label={copy.next}
-              disabled={activeIndex >= state.total - 1 || state.total <= 1}
+              aria-disabled={activeIndex >= state.total - 1 || state.total <= 1}
               onClick={() => controllerRef.current?.step(1)}
             >
               <span aria-hidden="true" className="um-mirror-rtl">{'\u2192'}</span>

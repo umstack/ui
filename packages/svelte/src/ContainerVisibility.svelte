@@ -29,11 +29,11 @@
     void minWidth
     void maxWidth
     void mode
-    return observeContainerVisibility(
+    return untrack(() => observeContainerVisibility(
       el,
       () => ({ above, below, minWidth, maxWidth, mode, defaultVisible, onVisibilityChange }),
       next => { visible = next },
-    )
+    ))
   })
 </script>
 
