@@ -82,11 +82,13 @@
   import { createSampleFiles } from './file-viewer-samples'
   import {
     activityFeedData,
+    addComment,
     commentThreadData,
     comparisonTableData,
     flowDiagramData,
     orgChartData,
     pivotTableData,
+    removeComment,
     seatMapData,
   } from './diagrams-and-tables-data'
 
@@ -97,6 +99,7 @@
   const compDemo = comparisonTableData[locale]
   const pivotDemo = pivotTableData[locale]
   const commentDemo = commentThreadData[locale]
+  let comments = $state.raw(commentDemo.comments)
   const activityDemo = activityFeedData[locale]
   const seatDemo = seatMapData[locale]
 
@@ -376,19 +379,25 @@
     <output>Showing file {fileIndex + 1}</output>
   </div>
 {:else if kind === 'org-chart'}
-  <OrgChart label={orgDemo.label} items={orgDemo.items} searchable />
+  <OrgChart label={orgDemo.label} labels={orgDemo.labels} items={orgDemo.items} searchable />
 {:else if kind === 'flow-diagram'}
-  <FlowDiagram label={flowDemo.label} nodes={flowDemo.nodes} edges={flowDemo.edges} defaultSelectedNodeId="legal" />
+  <FlowDiagram label={flowDemo.label} labels={flowDemo.labels} nodes={flowDemo.nodes} edges={flowDemo.edges} defaultSelectedNodeId="legal" />
 {:else if kind === 'comparison-table'}
-  <ComparisonTable label={compDemo.label} columns={compDemo.columns} rows={compDemo.rows} collapsibleGroups />
+  <ComparisonTable label={compDemo.label} labels={compDemo.labels} columns={compDemo.columns} rows={compDemo.rows} collapsibleGroups />
 {:else if kind === 'pivot-table'}
-  <PivotTable label={pivotDemo.label} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} />
+  <PivotTable label={pivotDemo.label} labels={pivotDemo.labels} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} locale={pivotDemo.locale} />
 {:else if kind === 'comment-thread'}
-  <CommentThread label={commentDemo.label} comments={commentDemo.comments} />
+  <CommentThread
+    label={commentDemo.label}
+    labels={commentDemo.labels}
+    {comments}
+    onReply={({ parentId, body }) => { comments = addComment(comments, parentId, body, locale) }}
+    onDelete={id => { comments = removeComment(comments, id) }}
+  />
 {:else if kind === 'activity-feed'}
-  <ActivityFeed label={activityDemo.label} items={activityDemo.items} filterable typeLabels={activityDemo.typeLabels} />
+  <ActivityFeed label={activityDemo.label} labels={activityDemo.labels} items={activityDemo.items} filterable typeLabels={activityDemo.typeLabels} />
 {:else if kind === 'seat-map'}
-  <SeatMap label={seatDemo.label} stageLabel={seatDemo.stageLabel} items={seatDemo.items} defaultSelectedIds={['a1']} />
+  <SeatMap label={seatDemo.label} labels={seatDemo.labels} stageLabel={seatDemo.stageLabel} items={seatDemo.items} defaultSelectedIds={['a1']} />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>

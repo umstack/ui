@@ -736,7 +736,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Raw tabular records aggregated in O(N) time.": "Вихідні табличні записи, що агрегуються за час O(N).",
   "One or more row dimension fields forming expandable subtotals.": "Одне або кілька полів рядків, що утворюють розгортувані проміжні підсумки.",
   "Optional column dimension fields.": "Необовʼязкові поля стовпців.",
-  "Numeric field to aggregate (optional when counting records).": "Числове поле для агрегації (необовʼязкове для підрахунку кількості).",
+  "Numeric field to aggregate. Values that are not numbers are left out, and a cell without any number shows a dash.": "Числове поле для обчислення. Нечислові значення пропускаються, а комірка без чисел показує риску.",
   "Aggregation function applied to cells and totals.": "Функція агрегації для комірок і підсумків.",
   "Render only the visible row window for very large pivot tables.": "Відображати лише видиме вікно рядків для дуже великих зведених таблиць.",
   "Interactive pivot notifications (Web: um-aggregator-change, um-sort-change, um-expanded-change, um-cell-select).": "Інтерактивні сповіщення зведеної таблиці (Web: um-aggregator-change, um-sort-change, um-expanded-change, um-cell-select).",
@@ -746,11 +746,11 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Enable per-comment resolve buttons.": "Увімкнути кнопки позначення вирішеними для окремих коментарів.",
   "Collapse resolved thread content behind a Show resolved button.": "Згортати вміст вирішеної гілки за кнопкою «Показати вирішене».",
   "Prevent replying, resolving, and deleting.": "Заборонити відповіді, вирішення та видалення.",
-  "Reply, resolve, and delete notifications (Web: um-reply, um-resolve-change, um-delete).": "Сповіщення про відповідь, зміну статусу та видалення (Web: um-reply, um-resolve-change, um-delete).",
+  "Reply, resolve, and delete notifications (Web: um-reply, um-resolve-change, um-delete). Return a promise from onReply, or call event.waitUntil, to keep the text until it is saved.": "Сповіщення про відповідь, зміну статусу та видалення (Web: um-reply, um-resolve-change, um-delete). Поверніть promise з onReply або викличте event.waitUntil, щоб текст лишився до збереження.",
   "Chronological activity feed that joins similar adjacent events into expandable groups, with type filtering, safe links, and pagination.": "Хронологічна стрічка активності, що обʼєднує подібні сусідні події в розгортувані групи, з фільтрацією за типом, безпечними посиланнями та пагінацією.",
   "Chronological stream of raw activity events.": "Хронологічний потік подій активності.",
   "Key rule for joining consecutive similar events.": "Правило обʼєднання сусідніх подібних подій.",
-  "Optional maximum time span between joined events when timestamps are set.": "Необовʼязковий максимальний інтервал часу між обʼєднаними подіями.",
+  "Longest gap between two joined events that have timestamps. Events of different days are never joined.": "Найдовша пауза між двома обʼєднаними подіями з часом. Події різних днів не обʼєднуються.",
   "Show event-type filter chips and control the active filter.": "Показувати фільтри за типом події та керувати активним фільтром.",
   "Paginate long feeds with a Show more control.": "Розбивати довгі стрічки кнопкою «Показати більше».",
   "Filter, group-expand, and load-more notifications (Web: um-filter-change, um-expanded-groups-change, um-load-more).": "Сповіщення про фільтрацію, розгортання груп і довантаження (Web: um-filter-change, um-expanded-groups-change, um-load-more).",
@@ -761,7 +761,11 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Selection mode and maximum seats allowed.": "Режим вибору та максимальна кількість вибраних місць.",
   "Controlled or initial selected seat/space IDs.": "Керовані або початкові ідентифікатори вибраних місць чи просторів.",
   "Native hidden form inputs, form reset restoration, and accessible error display.": "Нативні приховані поля форми, відновлення при скиданні та доступне повідомлення про помилку.",
-  "Selection and activation notifications (Web: um-selection-change, um-item-action).": "Сповіщення про вибір та активацію (Web: um-selection-change, um-item-action)."
+  "Selection and activation notifications (Web: um-selection-change, um-item-action).": "Сповіщення про вибір та активацію (Web: um-selection-change, um-item-action).",
+  "Language of the numbers, the same on the server and in the browser.": "Мова запису чисел, однакова на сервері та в браузері.",
+  "Make cells pressable. On by itself with onCellSelect in React, Remix, Svelte, and Solid; set it in Vue, Angular, and Web.": "Зробити комірки натискними. У React, Remix, Svelte і Solid вмикається разом з onCellSelect; у Vue, Angular і Web задайте явно.",
+  "Offer a delete button. On by itself with onDelete in React, Remix, Svelte, and Solid; set it in Vue, Angular, and Web.": "Показувати кнопку видалення. У React, Remix, Svelte і Solid вмикається разом з onDelete; у Vue, Angular і Web задайте явно.",
+  "Time zone whose midnight separates the days.": "Часовий пояс, опівночі якого починається новий день."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

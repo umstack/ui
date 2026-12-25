@@ -7,14 +7,15 @@ import type {
   UmPivotTable,
   UmSeatMap,
 } from '@umstack/web'
-import type { CommentItem } from '@umstack/core'
 import {
   activityFeedData,
+  addComment,
   commentThreadData,
   comparisonTableData,
   flowDiagramData,
   orgChartData,
   pivotTableData,
+  removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
 import type { DiagramsTablesSlug } from './remix-diagrams-and-tables'
@@ -34,16 +35,6 @@ const titles = {
     floorPlan: 'Режим плану приміщення',
     rtl: 'Справа наліво',
   },
-}
-
-function appendReply(list: readonly CommentItem[], parentId: string | null, body: string, author: string): CommentItem[] {
-  const created: CommentItem = { id: `reply-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, author, body, time: 'Just now' }
-  if (parentId === null) return [...list, created]
-  return list.map(item => {
-    if (item.id === parentId) return { ...item, replies: [...(item.replies ?? []), created] }
-    if (item.replies?.length) return { ...item, replies: appendReply(item.replies, parentId, body, author) }
-    return item
-  })
 }
 
 function mountRemixAsync(target: HTMLElement, slug: DiagramsTablesSlug): () => void {
@@ -70,18 +61,21 @@ export function orgChartPreview(c: HTMLElement) {
   )
   const main = document.createElement('um-org-chart') as UmOrgChart
   main.setAttribute('label', data.label)
+  main.labels = data.labels
   main.setAttribute('searchable', '')
   main.items = data.items
   c.querySelector('[data-slot="main"]')!.append(main)
 
   const horiz = document.createElement('um-org-chart') as UmOrgChart
   horiz.setAttribute('label', data.label)
+  horiz.labels = data.labels
   horiz.setAttribute('orientation', 'horizontal')
   horiz.items = data.items
   c.querySelector('[data-slot="horiz"]')!.append(horiz)
 
   const rtl = document.createElement('um-org-chart') as UmOrgChart
   rtl.setAttribute('label', data.label)
+  rtl.labels = data.labels
   rtl.items = data.items
   c.querySelector('[data-slot="rtl"]')!.append(rtl)
 
@@ -100,6 +94,7 @@ export function flowDiagramPreview(c: HTMLElement) {
   for (const slot of ['main', 'rtl']) {
     const el = document.createElement('um-flow-diagram') as UmFlowDiagram
     el.setAttribute('label', data.label)
+    el.labels = data.labels
     el.setAttribute('default-selected-node-id', 'legal')
     el.nodes = data.nodes
     el.edges = data.edges
@@ -119,6 +114,7 @@ export function comparisonTablePreview(c: HTMLElement) {
   )
   const el = document.createElement('um-comparison-table') as UmComparisonTable
   el.setAttribute('label', data.label)
+  el.labels = data.labels
   el.setAttribute('collapsible-groups', '')
   el.columns = data.columns
   el.rows = data.rows
@@ -131,6 +127,7 @@ export function comparisonTablePreview(c: HTMLElement) {
 
   const rtl = document.createElement('um-comparison-table') as UmComparisonTable
   rtl.setAttribute('label', data.label)
+  rtl.labels = data.labels
   rtl.columns = data.columns
   rtl.rows = data.rows
   c.querySelector('[data-slot="rtl"]')!.append(rtl)
@@ -150,7 +147,9 @@ export function pivotTablePreview(c: HTMLElement) {
   for (const slot of ['main', 'rtl']) {
     const el = document.createElement('um-pivot-table') as UmPivotTable
     el.setAttribute('label', data.label)
+    el.labels = data.labels
     el.setAttribute('value-field', data.valueField)
+    el.setAttribute('locale', data.locale)
     el.data = data.data
     el.rows = data.rows
     el.columns = data.columns
@@ -172,16 +171,23 @@ export function commentThreadPreview(c: HTMLElement) {
   let comments = data.comments
   const el = document.createElement('um-comment-thread') as UmCommentThread
   el.setAttribute('label', data.label)
+  el.labels = data.labels
   el.comments = comments
   el.addEventListener('um-reply', event => {
     const { parentId, body } = (event as CustomEvent<{ parentId: string | null; body: string }>).detail
-    comments = appendReply(comments, parentId, body, loc === 'uk' ? 'Ви' : 'You')
+    comments = addComment(comments, parentId, body, loc)
+    el.comments = comments
+  })
+  el.setAttribute('allow-delete', '')
+  el.addEventListener('um-delete', event => {
+    comments = removeComment(comments, (event as CustomEvent<{ commentId: string }>).detail.commentId)
     el.comments = comments
   })
   c.querySelector('[data-slot="main"]')!.append(el)
 
   const rtl = document.createElement('um-comment-thread') as UmCommentThread
   rtl.setAttribute('label', data.label)
+  rtl.labels = data.labels
   rtl.comments = data.comments
   c.querySelector('[data-slot="rtl"]')!.append(rtl)
 
@@ -200,6 +206,7 @@ export function activityFeedPreview(c: HTMLElement) {
   for (const slot of ['main', 'rtl']) {
     const el = document.createElement('um-activity-feed') as UmActivityFeed
     el.setAttribute('label', data.label)
+    el.labels = data.labels
     el.setAttribute('filterable', '')
     el.typeLabels = data.typeLabels
     el.items = data.items
@@ -220,6 +227,7 @@ export function seatMapPreview(c: HTMLElement) {
   )
   const seats = document.createElement('um-seat-map') as UmSeatMap
   seats.setAttribute('label', data.label)
+  seats.labels = data.labels
   seats.setAttribute('stage-label', data.stageLabel)
   seats.setAttribute('max-selected', '4')
   seats.items = data.items
@@ -228,6 +236,7 @@ export function seatMapPreview(c: HTMLElement) {
 
   const floor = document.createElement('um-seat-map') as UmSeatMap
   floor.setAttribute('label', data.floorLabel)
+  floor.labels = data.labels
   floor.setAttribute('mode', 'floor-plan')
   floor.setAttribute('selection-mode', 'single')
   floor.zones = data.floorZones
@@ -236,6 +245,7 @@ export function seatMapPreview(c: HTMLElement) {
 
   const rtl = document.createElement('um-seat-map') as UmSeatMap
   rtl.setAttribute('label', data.label)
+  rtl.labels = data.labels
   rtl.setAttribute('stage-label', data.stageLabel)
   rtl.items = data.items
   c.querySelector('[data-slot="rtl"]')!.append(rtl)

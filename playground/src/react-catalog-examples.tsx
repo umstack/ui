@@ -87,11 +87,13 @@ import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import {
   activityFeedData,
+  addComment,
   commentThreadData,
   comparisonTableData,
   flowDiagramData,
   orgChartData,
   pivotTableData,
+  removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
 
@@ -1069,6 +1071,21 @@ function HooksDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = useState(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments}
+      onReply={({ parentId, body }) => setComments(list => addComment(list, parentId, body, locale))}
+      onDelete={id => setComments(list => removeComment(list, id))}
+    />
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1108,13 +1125,13 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
-    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} items={d.items} searchable /> }
-    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
-    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} columns={d.columns} rows={d.rows} collapsibleGroups /> }
-    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} /> }
-    case 'comment-thread': { const d = commentThreadData[getLocale()]; return <CommentThread label={d.label} comments={d.comments} /> }
-    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} items={d.items} filterable typeLabels={d.typeLabels} /> }
-    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'comment-thread': return <CommentExample />
+    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
   }
 }
 

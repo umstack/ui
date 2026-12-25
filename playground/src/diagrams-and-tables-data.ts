@@ -1,18 +1,34 @@
 import type {
   ActivityEvent,
+  ActivityFeedLabels,
   CommentItem,
+  CommentThreadLabels,
   ComparisonColumn,
   ComparisonRow,
+  ComparisonTableLabels,
+  FlowDiagramLabels,
   FlowEdge,
   FlowNode,
+  OrgChartLabels,
   OrgChartNode,
+  PivotTableLabels,
   SeatMapItem,
+  SeatMapLabels,
   SeatMapZone,
 } from '@umstack/core'
+import {
+  activityFeedUk,
+  commentThreadUk,
+  comparisonTableUk,
+  flowDiagramUk,
+  orgChartUk,
+  pivotTableUk,
+  seatMapUk,
+} from './diagrams-and-tables-labels'
 
 export type DemoLocale = 'en' | 'uk'
 
-export const orgChartData: Record<DemoLocale, { label: string; items: OrgChartNode[] }> = {
+export const orgChartData: Record<DemoLocale, { label: string; labels?: OrgChartLabels; items: OrgChartNode[] }> = {
   en: {
     label: 'University leadership',
     items: [
@@ -54,6 +70,7 @@ export const orgChartData: Record<DemoLocale, { label: string; items: OrgChartNo
   },
   uk: {
     label: 'Структура університету',
+    labels: orgChartUk,
     items: [
       {
         value: 'rector',
@@ -93,7 +110,7 @@ export const orgChartData: Record<DemoLocale, { label: string; items: OrgChartNo
   },
 }
 
-export const flowDiagramData: Record<DemoLocale, { label: string; nodes: FlowNode[]; edges: FlowEdge[] }> = {
+export const flowDiagramData: Record<DemoLocale, { label: string; labels?: FlowDiagramLabels; nodes: FlowNode[]; edges: FlowEdge[] }> = {
   en: {
     label: 'Equipment purchase approval',
     nodes: [
@@ -113,6 +130,7 @@ export const flowDiagramData: Record<DemoLocale, { label: string; nodes: FlowNod
   },
   uk: {
     label: 'Погодження закупівлі обладнання',
+    labels: flowDiagramUk,
     nodes: [
       { id: 'request', label: 'Заявка на закупівлю', kind: 'start', status: 'approved', assignee: 'Олена Коваленко', timestamp: '09:15', description: 'Оновлення лабораторного сервера (78 000 ₴).' },
       { id: 'head', label: 'Завідувач кафедри', kind: 'step', status: 'approved', assignee: 'Тарас Мельник', timestamp: '10:02', description: 'Підтверджено навчальну потребу.' },
@@ -130,7 +148,7 @@ export const flowDiagramData: Record<DemoLocale, { label: string; nodes: FlowNod
   },
 }
 
-export const comparisonTableData: Record<DemoLocale, { label: string; columns: ComparisonColumn[]; rows: ComparisonRow[] }> = {
+export const comparisonTableData: Record<DemoLocale, { label: string; labels?: ComparisonTableLabels; columns: ComparisonColumn[]; rows: ComparisonRow[] }> = {
   en: {
     label: 'Campus plan comparison',
     columns: [
@@ -148,6 +166,7 @@ export const comparisonTableData: Record<DemoLocale, { label: string; columns: C
   },
   uk: {
     label: 'Порівняння тарифних планів',
+    labels: comparisonTableUk,
     columns: [
       { key: 'basic', label: 'Кафедра', price: '0 ₴', subtitle: 'Для невеликих груп', actionLabel: 'Почати безкоштовно' },
       { key: 'pro', label: 'Факультет', price: '1 890 ₴/міс', badge: 'Популярний', highlighted: true, actionLabel: 'Обрати Факультет' },
@@ -163,9 +182,10 @@ export const comparisonTableData: Record<DemoLocale, { label: string; columns: C
   },
 }
 
-export const pivotTableData: Record<DemoLocale, { label: string; rows: string[]; columns: string[]; valueField: string; data: Record<string, unknown>[] }> = {
+export const pivotTableData: Record<DemoLocale, { label: string; labels?: PivotTableLabels; locale: string; rows: string[]; columns: string[]; valueField: string; data: Record<string, unknown>[] }> = {
   en: {
     label: 'Course enrollment pivot',
+    locale: 'en-US',
     rows: ['faculty', 'department'],
     columns: ['semester'],
     valueField: 'students',
@@ -183,6 +203,8 @@ export const pivotTableData: Record<DemoLocale, { label: string; rows: string[];
   },
   uk: {
     label: 'Зведена таблиця запису на курси',
+    labels: pivotTableUk,
+    locale: 'uk-UA',
     rows: ['faculty', 'department'],
     columns: ['semester'],
     valueField: 'students',
@@ -200,7 +222,7 @@ export const pivotTableData: Record<DemoLocale, { label: string; rows: string[];
   },
 }
 
-export const commentThreadData: Record<DemoLocale, { label: string; comments: CommentItem[] }> = {
+export const commentThreadData: Record<DemoLocale, { label: string; labels?: CommentThreadLabels; comments: CommentItem[] }> = {
   en: {
     label: 'Syllabus review comments',
     comments: [
@@ -231,6 +253,7 @@ export const commentThreadData: Record<DemoLocale, { label: string; comments: Co
   },
   uk: {
     label: 'Коментарі до силабусу',
+    labels: commentThreadUk,
     comments: [
       {
         id: 'c1',
@@ -259,7 +282,22 @@ export const commentThreadData: Record<DemoLocale, { label: string; comments: Co
   },
 }
 
-export const activityFeedData: Record<DemoLocale, { label: string; items: ActivityEvent[]; typeLabels: Record<string, string> }> = {
+let posted = 0
+/** What an application does when a comment is sent: it adds the comment to its own data. */
+export function addComment(list: readonly CommentItem[], parentId: string | null, body: string, locale: DemoLocale): CommentItem[] {
+  const created: CommentItem = locale === 'uk'
+    ? { id: `new-${++posted}`, author: 'Ви', body, time: 'Щойно' }
+    : { id: `new-${++posted}`, author: 'You', body, time: 'Just now' }
+  const add = (items: readonly CommentItem[]): CommentItem[] => items.map(item => (
+    item.id === parentId ? { ...item, replies: [...item.replies ?? [], created] } : item.replies ? { ...item, replies: add(item.replies) } : item
+  ))
+  return parentId === null ? [...list, created] : add(list)
+}
+export function removeComment(list: readonly CommentItem[], id: string): CommentItem[] {
+  return list.filter(item => item.id !== id).map(item => (item.replies ? { ...item, replies: removeComment(item.replies, id) } : item))
+}
+
+export const activityFeedData: Record<DemoLocale, { label: string; labels?: ActivityFeedLabels; items: ActivityEvent[]; typeLabels: Record<string, string> }> = {
   en: {
     label: 'Course workspace activity',
     typeLabels: { edit: 'Edits', comment: 'Comments', publish: 'Published' },
@@ -273,6 +311,7 @@ export const activityFeedData: Record<DemoLocale, { label: string; items: Activi
   },
   uk: {
     label: 'Стрічка активності курсу',
+    labels: activityFeedUk,
     typeLabels: { edit: 'Зміни', comment: 'Коментарі', publish: 'Публікації' },
     items: [
       { id: 'a1', type: 'edit', actor: 'Олена Коваленко', target: 'Силабус', summary: 'Олена оновила список літератури 3-го тижня', time: '11:20', color: 'primary' },
@@ -286,6 +325,7 @@ export const activityFeedData: Record<DemoLocale, { label: string; items: Activi
 
 export const seatMapData: Record<DemoLocale, {
   label: string
+  labels?: SeatMapLabels
   stageLabel: string
   items: SeatMapItem[]
   floorLabel: string
@@ -320,6 +360,7 @@ export const seatMapData: Record<DemoLocale, {
   },
   uk: {
     label: 'Схема місць аудиторії А',
+    labels: seatMapUk,
     stageLabel: 'Екран та кафедра',
     items: [
       { id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available', price: '450 ₴' },

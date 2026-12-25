@@ -86,11 +86,13 @@ import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import {
   activityFeedData,
+  addComment,
   commentThreadData,
   comparisonTableData,
   flowDiagramData,
   orgChartData,
   pivotTableData,
+  removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
 
@@ -1058,6 +1060,21 @@ function HooksDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = createSignal(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments()}
+      onReply={({ parentId, body }) => { setComments(list => addComment(list, parentId, body, locale)) }}
+      onDelete={id => { setComments(list => removeComment(list, id)) }}
+    />
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1098,13 +1115,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
-      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} items={orgChartData[getLocale()].items} searchable /></Match>
-      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
-      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
-      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} /></Match>
-      <Match when={props.kind === 'comment-thread'}><CommentThread label={commentThreadData[getLocale()].label} comments={commentThreadData[getLocale()].comments} /></Match>
-      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
-      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} labels={orgChartData[getLocale()].labels} items={orgChartData[getLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} labels={flowDiagramData[getLocale()].labels} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} labels={comparisonTableData[getLocale()].labels} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} labels={pivotTableData[getLocale()].labels} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} locale={pivotTableData[getLocale()].locale} /></Match>
+      <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} labels={activityFeedData[getLocale()].labels} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} labels={seatMapData[getLocale()].labels} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
     </Switch>
   )
 }
