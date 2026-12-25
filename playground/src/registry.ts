@@ -2327,6 +2327,229 @@ import { UmIcon } from '@umstack/icons/react'
 const brand = generateThemeFromBrand('#0f766e')
 const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: ['Ready.'] }, { tokens: brand.light })`,
   },
+
+  // ── Extended Layout & Typography (610-618) ──────────────
+  {
+    name: 'OverflowList',
+    slug: 'overflow-list',
+    category: 'Layout',
+    description: 'Horizontal list that shows what fits and collapses remaining items into a "+N" button with an accessible keyboard menu.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly OverflowListItem[]', default: '[]', description: 'Items with key, label, optional href, disabled, and badge.' },
+      { name: 'label', type: 'string', default: "'Items'", description: 'Accessible name for the list.' },
+      { name: 'gap', type: 'number | string', default: "'0.5rem'", description: 'Gap between items.' },
+      { name: 'minVisible', type: 'number', default: '0', description: 'Minimum items kept visible in the row.' },
+      { name: 'maxVisible', type: 'number', default: '—', description: 'Maximum items shown before collapsing the rest.' },
+      { name: 'collapseFrom', type: "'end' | 'start'", default: "'end'", description: 'Which end collapses into the overflow menu.' },
+      { name: 'labels', type: 'Partial<OverflowListLabels>', default: '—', description: 'Localised labels. Texts with a count take "{count}" or a function for plural forms.' },
+      { name: 'onSelect', type: '(key: string, item: OverflowListItem) => void', default: '—', description: 'Called when a visible or overflow menu item is activated.' },
+    ],
+    example: `import { OverflowList } from '@umstack/react/overflow-list'
+
+<OverflowList
+  label="Course topics"
+  items={[
+    { key: 'algorithms', label: 'Algorithms' },
+    { key: 'a11y', label: 'Accessibility' },
+    { key: 'tokens', label: 'Design tokens' },
+    { key: 'testing', label: 'Testing' },
+  ]}
+/>`,
+  },
+  {
+    name: 'ContainerVisibility',
+    slug: 'container-visibility',
+    category: 'Layout',
+    description: 'Shows or hides content by container inline size using CSS container queries so hidden content also leaves the accessibility tree.',
+    status: 'stable',
+    props: [
+      { name: 'above', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: '—', description: 'Named minimum container width preset (inclusive).' },
+      { name: 'below', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: '—', description: 'Named maximum container width preset (exclusive).' },
+      { name: 'minWidth', type: 'number', default: '—', description: 'Custom minimum container width in pixels (inclusive).' },
+      { name: 'maxWidth', type: 'number', default: '—', description: 'Custom maximum container width in pixels (exclusive).' },
+      { name: 'mode', type: "'show' | 'hide'", default: "'show'", description: 'Show or hide when the container width matches the range.' },
+      { name: 'defaultVisible', type: 'boolean', default: 'true', description: 'Initial visibility during server rendering for custom pixel thresholds.' },
+    ],
+    example: `import { ContainerVisibility } from '@umstack/react/container-visibility'
+
+<ContainerVisibility above="sm">
+  <p>Full details when container is at least 480px wide.</p>
+</ContainerVisibility>
+<ContainerVisibility below="sm">
+  <p>Compact summary below 480px.</p>
+</ContainerVisibility>`,
+  },
+  {
+    name: 'StickySection',
+    slug: 'sticky-section',
+    category: 'Layout',
+    description: 'Section with sticky header and footer bars whose scroll padding and focus guard keep focused controls uncovered.',
+    status: 'stable',
+    props: [
+      { name: 'label', type: 'string', default: '—', description: 'Accessible name for the section landmark.' },
+      { name: 'maxHeight', type: 'number | string', default: '—', description: 'Makes the section scroll inside itself. Without it the bars stick to the page.' },
+      { name: 'scrollMargin', type: 'number | string', default: "'0.5rem'", description: 'Extra clearance around focused elements.' },
+      { name: 'headerOffset', type: 'number | string', default: "'0px'", description: 'Top sticky offset for the header.' },
+      { name: 'footerOffset', type: 'number | string', default: "'0px'", description: 'Bottom sticky offset for the footer.' },
+      { name: 'bordered', type: 'boolean', default: 'false', description: 'Draw a border around the section container.' },
+    ],
+    example: `import { StickySection } from '@umstack/react/sticky-section'
+
+<StickySection label="Checkpoints" maxHeight={260} bordered header={<strong>Syllabus</strong>} footer={<span>Saved</span>}>
+  <button type="button">Edit week 1</button>
+</StickySection>`,
+  },
+  {
+    name: 'Masonry',
+    slug: 'masonry',
+    category: 'Layout',
+    description: 'Uneven-height card wall built on CSS Grid row spanning so visual reading order and Tab order always match DOM order.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'number', default: '3', description: 'Fixed column count (ignored when minItemWidth is set).' },
+      { name: 'minItemWidth', type: 'number | string', default: '—', description: 'Minimum card width for responsive auto-fit columns.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between cards.' },
+      { name: 'rowUnit', type: 'number', default: '1', description: 'Grid row granularity in pixels for uneven spans.' },
+    ],
+    example: `import { Masonry } from '@umstack/react/masonry'
+
+<Masonry minItemWidth={200} gap={14}>
+  <article>Short note</article>
+  <article>Longer card with multiple paragraphs</article>
+  <article>Third card kept in Tab order</article>
+</Masonry>`,
+  },
+  {
+    name: 'SplitTabs',
+    slug: 'split-tabs',
+    category: 'Layout',
+    description: 'Two-column layout that turns into WAI-ARIA tabs on narrow containers while keeping both sides mounted with their state intact.',
+    status: 'stable',
+    props: [
+      { name: 'startLabel', type: 'string', default: '—', description: 'Label for the start column and first tab.' },
+      { name: 'endLabel', type: 'string', default: '—', description: 'Label for the end column and second tab.' },
+      { name: 'label', type: 'string', default: "'Panels'", description: 'Accessible name for the tablist.' },
+      { name: 'breakpoint', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | number", default: "'md'", description: 'Container width below which columns become tabs.' },
+      { name: 'ratio', type: 'string', default: "'1fr 1fr'", description: 'CSS grid template columns in split mode.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between the two columns.' },
+      { name: 'activeSide', type: "'start' | 'end'", default: '—', description: 'Controlled active tab when stacked.' },
+      { name: 'defaultActiveSide', type: "'start' | 'end'", default: "'start'", description: 'Initial active tab when uncontrolled.' },
+      { name: 'onActiveSideChange', type: "(side: 'start' | 'end') => void", default: '—', description: 'Called when switching tabs.' },
+    ],
+    example: `import { SplitTabs } from '@umstack/react/split-tabs'
+
+<SplitTabs
+  startLabel="Notes"
+  endLabel="Checklist"
+  breakpoint="md"
+  start={<textarea defaultValue="Draft" />}
+  end={<input defaultValue="Ready" />}
+/>`,
+  },
+  {
+    name: 'SnapRow',
+    slug: 'snap-row',
+    category: 'Layout',
+    description: 'Horizontal scroll-snap card strip that stops at each card, supports RTL-aware keyboard navigation, and shows the active position.',
+    status: 'stable',
+    props: [
+      { name: 'label', type: 'string', default: "'Card row'", description: 'Accessible name for the scrollable row region.' },
+      { name: 'itemWidth', type: 'number | string', default: '—', description: 'Fixed inline size for each card.' },
+      { name: 'gap', type: 'number | string', default: "'1rem'", description: 'Gap between cards.' },
+      { name: 'snapAlign', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Scroll-snap alignment per card.' },
+      { name: 'index', type: 'number', default: '—', description: 'Controlled active card index (0-based).' },
+      { name: 'defaultIndex', type: 'number', default: '0', description: 'Initial active card index when uncontrolled.' },
+      { name: 'hideControls', type: 'boolean', default: 'false', description: 'Hide the previous and next buttons.' },
+      { name: 'onIndexChange', type: '(index: number) => void', default: '—', description: 'Called when a button, key, swipe, or removed card changes the active card.' },
+    ],
+    example: `import { SnapRow } from '@umstack/react/snap-row'
+
+<SnapRow label="Featured modules" itemWidth={240} gap={12}>
+  <article>Linear Algebra</article>
+  <article>Algorithms</article>
+  <article>Accessibility</article>
+</SnapRow>`,
+  },
+  {
+    name: 'AutoHideHeader',
+    slug: 'auto-hide-header',
+    category: 'Layout',
+    description: 'Sticky header that hides on scroll down, comes back on scroll up or keyboard focus, and stays visible with reduced motion.',
+    status: 'stable',
+    props: [
+      { name: 'threshold', type: 'number', default: '48', description: 'Scroll distance from top (px) before the header can hide.' },
+      { name: 'delta', type: 'number', default: '8', description: 'Minimum directional scroll distance (px) before toggling.' },
+      { name: 'scrollTarget', type: "'window' | 'nearest' | HTMLElement", default: "'window'", description: 'Scroll container to observe.' },
+      { name: 'disabled', type: 'boolean', default: 'false', description: 'Keep the header always visible.' },
+      { name: 'bordered', type: 'boolean', default: 'false', description: 'Render a bottom hairline border.' },
+      { name: 'blurred', type: 'boolean', default: 'false', description: 'Apply translucent backdrop blur.' },
+      { name: 'onHiddenChange', type: '(hidden: boolean) => void', default: '—', description: 'Called when hidden state changes.' },
+    ],
+    example: `import { AutoHideHeader } from '@umstack/react/auto-hide-header'
+
+<AutoHideHeader scrollTarget="nearest" threshold={40} bordered blurred>
+  <strong>Course Reader</strong>
+</AutoHideHeader>`,
+  },
+  {
+    name: 'Text',
+    slug: 'text',
+    category: 'Layout',
+    description: 'Body and inline typography component sharing one unified size scale with Heading, plus logical alignment, tones, truncation, and clamping.',
+    status: 'stable',
+    props: [
+      { name: 'as', type: "'p' | 'span' | 'div' | 'label' | 'strong' | 'em' | 'small'", default: "'p'", description: 'Semantic HTML element rendered.' },
+      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'", default: "'md'", description: 'Visual size on the shared typography scale.' },
+      { name: 'weight', type: "'regular' | 'medium' | 'semibold' | 'bold'", default: "'regular'", description: 'Font weight.' },
+      { name: 'tone', type: "'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger'", default: "'default'", description: 'Semantic text colour tone.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Logical inline text alignment.' },
+      { name: 'truncate', type: 'boolean', default: 'false', description: 'Single-line ellipsis truncation.' },
+      { name: 'clamp', type: 'number', default: '—', description: 'Multi-line clamp count.' },
+      { name: 'wrap', type: "'normal' | 'balance' | 'pretty' | 'nowrap'", default: "'normal'", description: 'CSS text wrapping mode.' },
+    ],
+    example: `import { Text } from '@umstack/react/typography'
+
+<Text size="lg" weight="semibold">Course overview</Text>
+<Text size="sm" tone="muted" clamp={2}>Shared scale with Heading.</Text>`,
+  },
+  {
+    name: 'Heading',
+    slug: 'heading',
+    category: 'Layout',
+    description: 'Semantic heading (h1-h6) whose outline level is decoupled from its visual size on the shared typography scale.',
+    status: 'stable',
+    props: [
+      { name: 'level', type: '1 | 2 | 3 | 4 | 5 | 6', default: '2', description: 'Semantic HTML heading tag (h1-h6), independent from visual size.' },
+      { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'", default: 'by level', description: 'Visual size overriding the default for the heading level.' },
+      { name: 'weight', type: "'regular' | 'medium' | 'semibold' | 'bold'", default: "'bold'", description: 'Font weight.' },
+      { name: 'tone', type: "'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger'", default: "'default'", description: 'Semantic text colour tone.' },
+      { name: 'align', type: "'start' | 'center' | 'end'", default: "'start'", description: 'Logical inline text alignment.' },
+      { name: 'truncate', type: 'boolean', default: 'false', description: 'Single-line ellipsis truncation.' },
+      { name: 'clamp', type: 'number', default: '—', description: 'Multi-line clamp count.' },
+      { name: 'wrap', type: "'normal' | 'balance' | 'pretty' | 'nowrap'", default: "'balance'", description: 'CSS text wrapping mode.' },
+    ],
+    example: `import { Heading } from '@umstack/react/typography'
+
+<Heading level={3} size="3xl">Visual display heading as h3</Heading>
+<Heading level={1} size="lg">Compact page title as h1</Heading>`,
+  },
+  {
+    name: 'VisuallyHidden',
+    slug: 'visually-hidden',
+    category: 'Layout',
+    description: 'Hides content visually while keeping it available to screen readers, with an optional focusable mode that reveals on focus (such as skip links).',
+    status: 'stable',
+    props: [
+      { name: 'focusable', type: 'boolean', default: 'false', description: 'Reveal visibly on :focus, :focus-visible, or :focus-within.' },
+      { name: 'as', type: "'span' | 'div'", default: "'span'", description: 'Underlying HTML element.' },
+    ],
+    example: `import { VisuallyHidden } from '@umstack/react/visually-hidden'
+
+<VisuallyHidden focusable>
+  <a href="#main">Skip to main content</a>
+</VisuallyHidden>`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {

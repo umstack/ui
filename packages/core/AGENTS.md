@@ -61,6 +61,8 @@ the Web Components and framework adapters.
 - `src/color-vision.ts` and `src/motion.ts`: color blindness simulation for the chart palettes, and the
   names of the motion tokens.
 - `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
+- `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
+  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

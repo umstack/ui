@@ -45,6 +45,15 @@ import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
 import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
 import { mountUmIcon } from '@umstack/icons/angular'
+import { UmOverflowList } from '@umstack/angular/overflow-list'
+import { UmContainerVisibility } from '@umstack/angular/container-visibility'
+import { UmStickySection } from '@umstack/angular/sticky-section'
+import { UmMasonry } from '@umstack/angular/masonry'
+import { UmSplitTabs } from '@umstack/angular/split-tabs'
+import { UmSnapRow } from '@umstack/angular/snap-row'
+import { UmAutoHideHeader } from '@umstack/angular/auto-hide-header'
+import { UmHeading, UmText } from '@umstack/angular/typography'
+import { UmVisuallyHidden } from '@umstack/angular/visually-hidden'
 import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
@@ -86,6 +95,9 @@ import {
   tourSteps,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
@@ -1365,6 +1377,174 @@ Component({
   `,
 })(BarChartHost)
 
+class OverflowListHost {
+  readonly items = overflowTopics
+  readonly selected = signal('None')
+  onSelect(event: { item: { label: string } }) { this.selected.set(event.item.label) }
+}
+Component({
+  standalone: true,
+  imports: [UmOverflowList],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-overflow-list label="Angular course topics" [items]="items" (itemSelect)="onSelect($event)" />
+      <output aria-live="polite">Selected: {{ selected() }}</output>
+    </div>
+  `,
+})(OverflowListHost)
+
+class ContainerVisibilityHost {}
+Component({
+  standalone: true,
+  imports: [UmContainerVisibility],
+  template: `
+    <div style="padding:0.75rem;border:1px dashed var(--um-default-300);border-radius:8px">
+      <um-container-visibility above="sm"><div>Angular shown at &ge; 480px</div></um-container-visibility>
+      <um-container-visibility below="sm"><div>Angular compact below 480px</div></um-container-visibility>
+    </div>
+  `,
+})(ContainerVisibilityHost)
+
+class StickySectionHost {
+  readonly rows = [1, 2, 3, 4, 5, 6, 7, 8]
+}
+Component({
+  standalone: true,
+  imports: [UmStickySection],
+  template: `
+    <um-sticky-section label="Angular checkpoints" [maxHeight]="220" [bordered]="true">
+      <strong header>Angular Sticky Header</strong>
+      @for (row of rows; track row) {
+        <div style="padding-block:0.5rem;display:flex;justify-content:space-between">
+          <span>Module {{ row }}</span>
+          <button type="button">Inspect {{ row }}</button>
+        </div>
+      }
+      <span footer>Sticky Footer</span>
+    </um-sticky-section>
+  `,
+})(StickySectionHost)
+
+class MasonryHost {
+  readonly notes = masonryNotes.slice(0, 4)
+}
+Component({
+  standalone: true,
+  imports: [UmMasonry],
+  template: `
+    <um-masonry [minItemWidth]="180" [gap]="12">
+      @for (note of notes; track note.title; let idx = $index) {
+        <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+          <strong>{{ idx + 1 }}. {{ note.title }}</strong>
+          <p style="margin:0.25rem 0 0;font-size:0.875rem">{{ note.body }}</p>
+        </article>
+      }
+    </um-masonry>
+  `,
+})(MasonryHost)
+
+class SplitTabsHost {
+  readonly side = signal<'start' | 'end'>('start')
+}
+Component({
+  standalone: true,
+  imports: [UmSplitTabs],
+  template: `
+    <div style="display:grid;gap:0.5rem;max-inline-size:420px">
+      <um-split-tabs startLabel="Notes" endLabel="Checklist" label="Angular split workspace" breakpoint="md" (activeSideChange)="side.set($event)">
+        <input start aria-label="Angular note" value="Draft note" style="inline-size:100%" />
+        <input end aria-label="Angular status" value="Ready" style="inline-size:100%" />
+      </um-split-tabs>
+      <output aria-live="polite">Active side: {{ side() }}</output>
+    </div>
+  `,
+})(SplitTabsHost)
+
+class SnapRowHost {
+  readonly cards = snapCourseCards
+  readonly index = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmSnapRow],
+  template: `
+    <div style="display:grid;gap:0.5rem">
+      <um-snap-row label="Angular course strip" [itemWidth]="200" [gap]="12" (indexChange)="index.set($event)">
+        @for (card of cards; track card.title) {
+          <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+            <strong>{{ card.title }}</strong>
+            <div style="font-size:0.8125rem">{{ card.subtitle }}</div>
+          </article>
+        }
+      </um-snap-row>
+      <output aria-live="polite">Active card: {{ index() + 1 }}</output>
+    </div>
+  `,
+})(SnapRowHost)
+
+class AutoHideHeaderHost {
+  readonly hidden = signal(false)
+  readonly paragraphs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+}
+Component({
+  standalone: true,
+  imports: [UmAutoHideHeader],
+  template: `
+    <div style="display:grid;gap:0.5rem">
+      <div style="block-size:200px;overflow-y:auto;border:1px solid var(--um-divider);border-radius:8px">
+        <um-auto-hide-header scrollTarget="nearest" [threshold]="40" [delta]="8" [bordered]="true" (hiddenChange)="hidden.set($event)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Angular Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </um-auto-hide-header>
+        <div style="padding:0.75rem">
+          @for (p of paragraphs; track p) {
+            <p>Paragraph {{ p }}: scroll down to hide header.</p>
+          }
+        </div>
+      </div>
+      <output aria-live="polite">Header: {{ hidden() ? 'hidden' : 'visible' }}</output>
+    </div>
+  `,
+})(AutoHideHeaderHost)
+
+class TextHost {}
+Component({
+  standalone: true,
+  imports: [UmText],
+  template: `
+    <div style="display:grid;gap:0.375rem">
+      <um-text size="lg" weight="semibold">Angular Text (lg, semibold)</um-text>
+      <um-text size="sm" tone="muted">Secondary metadata on the same scale.</um-text>
+    </div>
+  `,
+})(TextHost)
+
+class HeadingHost {}
+Component({
+  standalone: true,
+  imports: [UmHeading],
+  template: `
+    <div style="display:grid;gap:0.375rem">
+      <um-heading [level]="3" size="2xl">Semantic h3 rendered at 2xl</um-heading>
+      <um-heading [level]="1" size="md" tone="muted">Semantic h1 rendered compact</um-heading>
+    </div>
+  `,
+})(HeadingHost)
+
+class VisuallyHiddenHost {}
+Component({
+  standalone: true,
+  imports: [UmVisuallyHidden],
+  template: `
+    <div style="display:flex;gap:0.75rem;align-items:center">
+      <um-visually-hidden [focusable]="true"><a href="#angular-skip">Skip to Angular demo</a></um-visually-hidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><um-visually-hidden>Bookmark item</um-visually-hidden></button>
+    </div>
+  `,
+})(VisuallyHiddenHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
   icons: IconsHost,
   stack: StackHost,
@@ -1408,6 +1588,16 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
   'natural-date-input': NaturalDateInputHost,
+  'overflow-list': OverflowListHost,
+  'container-visibility': ContainerVisibilityHost,
+  'sticky-section': StickySectionHost,
+  masonry: MasonryHost,
+  'split-tabs': SplitTabsHost,
+  'snap-row': SnapRowHost,
+  'auto-hide-header': AutoHideHeaderHost,
+  text: TextHost,
+  heading: HeadingHost,
+  'visually-hidden': VisuallyHiddenHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]
