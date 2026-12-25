@@ -2,8 +2,9 @@
 import {
   useId,
 } from 'vue'
-import { cls, statDirectionLabels, statDirectionSymbols } from '@umstack/core'
+import { cls, statDirectionLabel, statDirectionSymbols } from '@umstack/core'
 import type { StatOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stat'
 defineOptions({ inheritAttrs: false })
 type Props = StatOptions & {
@@ -16,6 +17,7 @@ type Props = StatOptions & {
 const p = defineProps<Props>()
 const slots = defineSlots<{ icon?: () => unknown; default?: () => unknown }>()
 const id = useId()
+const i18n = useI18n()
 </script>
 <template>
   <div
@@ -58,7 +60,7 @@ const id = useId()
               statDirectionSymbols[p.direction!]
             }}</span
             ><span class="stat-trend-direction">{{
-              statDirectionLabels[p.direction!]
+              statDirectionLabel(p.direction!, i18n)
             }}</span></template
           ><bdi>{{ p.trend }}</bdi>
         </p></template

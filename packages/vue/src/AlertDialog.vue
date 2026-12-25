@@ -3,6 +3,9 @@ import '@umstack/core/css/alert-dialog'
 import type { AlertDialogSize, ModalPlacement, ModalBackdrop } from '@umstack/core/types'
 import { useDialogBinding } from './dialog-binding'
 import type { VueDialogProps } from './dialog-binding'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const open = defineModel<boolean>('open')
 const emit = defineEmits<{ close: [event: Event] }>()
@@ -31,6 +34,7 @@ useDialogBinding('alert-dialog', open, props, () => ({
   <dialog
     ref="dialogRef"
     class="alert-dialog"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     role="alertdialog"
     aria-modal="true"
     :aria-label="ariaLabel"

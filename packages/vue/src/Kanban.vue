@@ -5,6 +5,7 @@ import { KanbanController, KanbanState } from '@umstack/core'
 import type { KanbanCard, KanbanCardView, KanbanMoveEvent, KanbanOptions } from '@umstack/core'
 import { computed, onMounted, onUnmounted, onUpdated, ref } from 'vue'
 import type { KanbanProps } from './kanban-types.js'
+import { useI18n } from './i18n.js'
 
 const props = defineProps<KanbanProps>()
 const emit = defineEmits<{
@@ -16,7 +17,8 @@ defineSlots<{
   card?: (props: { card: KanbanCard; view: KanbanCardView }) => unknown
 }>()
 
-const readOptions = (): KanbanOptions => ({ ...props, onMove: move => emit('move', move) })
+const i18n = useI18n()
+const readOptions = (): KanbanOptions => ({ ...props, i18n: props.i18n ?? i18n.value, onMove: move => emit('move', move) })
 const state = new KanbanState(readOptions())
 const version = ref(0)
 // Reads every card, so in-place edits of a reactive list are tracked here, not on each key press.
@@ -62,7 +64,7 @@ defineExpose({ focus: (options?: FocusOptions) => controller?.focus(options) })
         <p class="kanban-empty" :hidden="column.cards.length > 0">{{ view.empty }}</p>
       </div>
     </div>
-    <div v-if="!readOnly" class="kanban-menu dropdown" popover="auto" role="menu" :aria-label="view.menu.label">
+    <div v-if="!readOnly" class="kanban-menu dropdown" :dir="i18n.hasProvider ? i18n.direction : undefined" popover="auto" role="menu" :aria-label="view.menu.label">
       <button v-for="item in view.menu.items" :key="item.key" type="button" v-bind="item.attributes" class="dropdown-item" tabindex="-1">
         {{ item.label }}<span v-if="item.hint" class="kanban-menu-hint">{{ item.hint }}</span>
       </button>

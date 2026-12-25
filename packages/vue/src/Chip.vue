@@ -3,6 +3,9 @@ import '@umstack/core/css/chip'
 import { xIcon } from '@umstack/core'
 import type { ChipVariant, SemanticColor, Size, Radius } from '@umstack/core/types'
 import { computed } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   variant?: ChipVariant
@@ -39,7 +42,7 @@ const isDot = computed(() => props.variant === 'dot')
       v-if="closeable"
       type="button"
       class="chip-close"
-      aria-label="Close"
+      :aria-label="i18n.t('chip.close', 'Close')"
       :disabled="disabled || undefined"
       @click="emit('close')"
     >

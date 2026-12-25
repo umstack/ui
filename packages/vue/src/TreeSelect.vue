@@ -4,6 +4,7 @@ import '@umstack/core/css/tree-select'
 import { TreeSelectController, TreeSelectState } from '@umstack/core'
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import type { TreeSelectProps } from './tree-select-types.js'
+import { useI18n } from './i18n.js'
 
 const props = withDefaults(defineProps<TreeSelectProps>(), { variant: 'flat', size: 'md', fullWidth: true })
 const emit = defineEmits<{
@@ -13,11 +14,12 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-tree-select`
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new TreeSelectState(id, { ...props })
+const state = new TreeSelectState(id, { ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 // Indexing reads every item, so in-place edits of a reactive list are tracked here, not on each key press.
-const synced = computed(() => { state.sync({ ...props }); return {} })
+const synced = computed(() => { state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value }); return {} })
 const view = computed(() => {
   synced.value
   version.value
@@ -80,6 +82,7 @@ onUnmounted(() => abort.abort())
     <div
       :id="`${id}-popover`"
       class="tree-select-popover"
+      :dir="i18n.hasProvider ? i18n.direction : undefined"
       popover="auto"
       role="dialog"
       tabindex="-1"

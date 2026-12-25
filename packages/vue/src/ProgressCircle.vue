@@ -3,6 +3,9 @@ import { progressPercent } from '@umstack/core'
 import '@umstack/core/css/progress-circle'
 import { computed } from 'vue'
 import type { SemanticColor, Size } from '@umstack/core/types'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const RADIUS = 16
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
@@ -37,7 +40,7 @@ const offset = computed(() => props.indeterminate ? 0 : CIRCUMFERENCE - (pct.val
     :data-disable-animation="disableAnimation || undefined"
   >
     <progress class="progress-native" :max="100" :value="indeterminate ? undefined : pct"
-      :aria-label="label ?? 'Progress'" :aria-valuetext="indeterminate ? undefined : `${pct}%`" />
+      :aria-label="label ?? i18n.t('progressCircle.label', 'Progress')" :aria-valuetext="indeterminate ? undefined : `${pct}%`" />
     <svg aria-hidden="true" class="progress-circle-track" viewBox="0 0 36 36" fill="none">
       <circle
         class="progress-circle-bg"

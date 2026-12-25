@@ -14,16 +14,17 @@ import {
 import Toast from './Toast.vue'
 import ToastRegion from './ToastRegion.vue'
 import { TOAST_QUEUE_KEY, defaultToastQueue, type ToastContent } from './toast-queue.js'
+import { useI18n } from './i18n.js'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<{
+const i18n = useI18n()
+
+const props = defineProps<{
   queue?: ToastQueue<ToastContent>
   placement?: ToastPlacement
   label?: string
-}>(), {
-  label: 'Notifications',
-})
+}>()
 
 const activeQueue = computed(() => props.queue ?? defaultToastQueue)
 provide(TOAST_QUEUE_KEY, () => activeQueue.value)
@@ -122,7 +123,7 @@ function dismissToast(id: string) {
 
 <template>
   <slot />
-  <ToastRegion ref="regionComp" v-bind="$attrs" :placement="placement" :label="label">
+  <ToastRegion ref="regionComp" v-bind="$attrs" :placement="placement" :label="label ?? i18n.t('toast.notifications', 'Notifications')">
     <Toast
       v-for="item in snapshot.visible"
       :key="item.id"

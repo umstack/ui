@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectPhoneField, PhoneFieldState, syncPhoneField } from '@umstack/core'
 import type { PhoneFieldProps } from './phone-field-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/phone-field'
 
 const props = withDefaults(defineProps<PhoneFieldProps>(), {
@@ -17,13 +18,14 @@ const emit = defineEmits<{
 }>()
 
 const id = `${useId()}-phone-field`
+const i18n = useI18n()
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new PhoneFieldState(id, { ...props })
+const state = new PhoneFieldState(id, { ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
   return state.view
 })
 
@@ -76,7 +78,7 @@ onUnmounted(() => disconnect())
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <div :id="`${id}-popup`" class="phone-field-popup" popover="manual" role="dialog" :aria-label="view.labels.country">
+      <div :id="`${id}-popup`" class="phone-field-popup" :dir="i18n.hasProvider ? i18n.direction : undefined" popover="manual" role="dialog" :aria-label="view.labels.country">
         <input
           type="text"
           class="phone-field-search"

@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, useAttrs, useId } from 'vue'
 import { CalendarState, mergeAriaIds, isRtl } from '@umstack/core'
 import type { CalendarProps } from './date-collection-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/calendar'
 
 defineOptions({ inheritAttrs: false })
@@ -15,14 +16,15 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
+const i18n = useI18n()
 const id = `${useId()}-calendar`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new CalendarState({ ...props })
+const state = new CalendarState({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
   const months = state.months
   return {
     months,
@@ -42,7 +44,7 @@ const view = computed(() => {
 
 const hasHelper = computed(() => Boolean(props.errorMessage || props.description))
 const ariaLabel = computed(() =>
-  props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || 'Calendar',
+  props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || i18n.value.t('calendar.label', 'Calendar'),
 )
 const ariaLabelledby = computed(() =>
   props.ariaLabelledby || (attrs['aria-labelledby'] as string | undefined),
@@ -132,7 +134,7 @@ function onFocusin(event: FocusEvent) {
       <button
         type="button"
         class="calendar-nav-button"
-        aria-label="Previous month"
+        :aria-label="i18n.t('calendar.previousMonth', 'Previous month')"
         :disabled="view.previousDisabled"
         @click="page(-1)"
       >‹</button>
@@ -140,7 +142,7 @@ function onFocusin(event: FocusEvent) {
       <button
         type="button"
         class="calendar-nav-button"
-        aria-label="Next month"
+        :aria-label="i18n.t('calendar.nextMonth', 'Next month')"
         :disabled="view.nextDisabled"
         @click="page(1)"
       >›</button>
@@ -148,7 +150,7 @@ function onFocusin(event: FocusEvent) {
 
     <div v-if="showMonthAndYearPickers" class="calendar-pickers">
       <select
-        aria-label="Month"
+        :aria-label="i18n.t('calendar.month', 'Month')"
         :disabled="disabled"
         :value="String(view.month)"
         @change="pick(Number(($event.target as HTMLSelectElement).value), view.year)"
@@ -159,7 +161,7 @@ function onFocusin(event: FocusEvent) {
       </select>
       <input
         type="number"
-        aria-label="Year"
+        :aria-label="i18n.t('calendar.year', 'Year')"
         :min="1"
         :max="view.yearsInEra"
         :value="String(view.year)"

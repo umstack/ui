@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import '@umstack/core/css/breadcrumbs'
 import type { BreadcrumbUnderline, Size, Radius } from '@umstack/core/types'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   size?: Size
@@ -12,7 +15,7 @@ const props = withDefaults(defineProps<{
 </script>
 
 <template>
-  <nav aria-label="Breadcrumb">
+  <nav :aria-label="i18n.t('breadcrumbs.label', 'Breadcrumb')">
     <ol
       class="breadcrumbs"
       :data-size="size"

@@ -1,6 +1,8 @@
 import {
   computed,
+  defineComponent,
   getCurrentInstance,
+  h,
   inject,
   onMounted,
   onUnmounted,
@@ -10,6 +12,7 @@ import {
   type ComputedRef,
   type InjectionKey,
   type MaybeRefOrGetter,
+  type PropType,
 } from 'vue'
 import {
   createFilter,
@@ -42,10 +45,8 @@ import type {
   PartialLocalizedMessages,
   TextDirection,
 } from '@umstack/core'
-import I18nProvider from './I18nProvider.vue'
 
 export {
-  I18nProvider,
   createI18nContext,
   defaultI18nContext,
   defineLocale,
@@ -83,6 +84,34 @@ export function provideI18n(config: MaybeRefOrGetter<I18nConfig>): ComputedRef<I
   provide(i18nKey, ctx)
   return ctx
 }
+
+/** Component wrapper that provides a reactive localization context to its subtree. */
+export const I18nProvider = defineComponent({
+  name: 'I18nProvider',
+  props: {
+    locale: { type: String, default: undefined },
+    direction: { type: String as PropType<TextDirection>, default: undefined },
+    locales: { type: [Object, Array] as PropType<LocaleInput>, default: undefined },
+    messages: { type: Object as PropType<Readonly<PartialLocalizedMessages>>, default: undefined },
+    wrapper: { type: Boolean, default: true },
+  },
+  setup(props, { slots }) {
+    const ctx = provideI18n(() => ({
+      locale: props.locale,
+      direction: props.direction,
+      locales: props.locales,
+      messages: props.messages,
+    }))
+    return () => {
+      if (props.wrapper === false) return slots.default?.()
+      return h(
+        'div',
+        { 'data-um-locale': '', lang: ctx.value.locale, dir: ctx.value.direction, style: { display: 'contents' } },
+        slots.default?.(),
+      )
+    }
+  },
+})
 
 /** Access the active localization context as a `ComputedRef`. */
 export function useI18n(): ComputedRef<I18nContextValue> {

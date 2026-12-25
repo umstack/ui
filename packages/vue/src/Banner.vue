@@ -2,7 +2,10 @@
 import { ref } from 'vue'
 import { xIcon } from '@umstack/core'
 import type { BannerProps } from './layout-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/banner'
+
+const i18n = useI18n()
 
 const props = defineProps<BannerProps>()
 const slots = defineSlots<{
@@ -24,7 +27,7 @@ function dismiss() {
     v-if="!dismissed"
     class="banner"
     role="region"
-    :aria-label="label || 'Announcement'"
+    :aria-label="label || i18n.t('banner.region', 'Announcement')"
     :data-color="color"
     :data-dismissible="dismissible ? '' : undefined"
   >
@@ -34,7 +37,7 @@ function dismiss() {
       v-if="dismissible"
       type="button"
       class="banner-close"
-      :aria-label="closeLabel || 'Dismiss'"
+      :aria-label="closeLabel || i18n.t('banner.dismiss', 'Dismiss')"
       @click="dismiss"
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

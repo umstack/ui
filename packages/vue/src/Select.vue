@@ -3,6 +3,9 @@ import '@umstack/core/css/select'
 import { ref, computed, watchEffect, onMounted, onUnmounted, useId } from 'vue'
 import { mergeAriaIds, NativeSelectController } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement, SelectOption } from '@umstack/core'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   variant?: InputVariant
@@ -74,7 +77,7 @@ onUnmounted(() => dispose())
           <option v-if="resolvedValue && !options.some(option => option.value === resolvedValue)" :value="resolvedValue" hidden />
           <option v-for="option in options.filter(option => option.value !== '')" :key="option.value" :value="option.value" :disabled="option.disabled">{{ option.label }}</option>
         </select>
-        <button v-if="clearable && !disabled" type="button" class="select-clear-btn" aria-label="Clear selection" @click="controller.clear()">×</button>
+        <button v-if="clearable && !disabled" type="button" class="select-clear-btn" :aria-label="i18n.t('select.clear', 'Clear selection')" @click="controller.clear()">×</button>
       </div>
     </div>
     <div v-if="errorMessage || description" class="select-helper" :id="helperId">

@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { productTourView } from '@umstack/core'
 import type { ProductTourOptions, TourEndDetails, TourStep } from '@umstack/core'
 import type { ProductTourProps } from './product-tour.js'
+import { useI18n } from './i18n.js'
 import { useProductTour } from './use-product-tour.js'
 
 const props = defineProps<ProductTourProps>()
@@ -16,9 +17,11 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
+const i18n = useI18n()
 const view = useProductTour(root, false, state => {
   const options: ProductTourOptions = {
     ...props,
+    i18n: props.i18n ?? i18n.value,
     onOpenChange: open => {
       emit('update:open', open)
       emit('openChange', open)
@@ -31,7 +34,7 @@ const view = useProductTour(root, false, state => {
 </script>
 
 <template>
-  <div ref="root" class="product-tour" popover="manual" :hidden="!view.open" :data-disable-animation="disableAnimation ? '' : undefined">
+  <div ref="root" class="product-tour" :dir="i18n.hasProvider ? i18n.direction : undefined" popover="manual" :hidden="!view.open" :data-disable-animation="disableAnimation ? '' : undefined">
     <div class="product-tour-ring" aria-hidden="true" />
     <div class="product-tour-card" role="dialog" tabindex="-1" :aria-labelledby="view.labelledBy" :aria-describedby="view.describedBy">
       <div aria-live="polite" aria-atomic="true">

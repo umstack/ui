@@ -3,17 +3,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { FileViewerController, fileViewerDownloadIcon } from '@umstack/core'
 import type { FileViewerError } from '@umstack/core'
 import type { FileViewerProps } from './file-viewer-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/file-viewer'
 
 const props = defineProps<FileViewerProps>()
 const emit = defineEmits<{ 'update:index': [index: number]; indexChange: [index: number]; fileError: [error: FileViewerError] }>()
 
 const root = ref<HTMLElement>()
+const i18n = useI18n()
 const version = ref(0)
-const controller = new FileViewerController({ ...props })
+const controller = new FileViewerController({ ...props, i18n: props.i18n ?? i18n.value })
 const view = computed(() => {
   version.value
-  controller.sync({ ...props })
+  controller.sync({ ...props, i18n: props.i18n ?? i18n.value })
   return controller.view
 })
 

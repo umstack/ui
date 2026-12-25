@@ -3,8 +3,10 @@ import '@umstack/core/css/number-input'
 import { mergeAriaIds, stepNumberValue } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
 import { computed, ref, useId } from 'vue'
+import { useI18n } from './i18n.js'
 
 const fieldId = useId()
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   ariaLabel?: string
@@ -29,6 +31,7 @@ const props = withDefaults(defineProps<{
   required?: boolean
   hideStepper?: boolean
   fullWidth?: boolean
+  locale?: string
 }>(), {
   variant: 'flat',
   color: 'default',
@@ -66,7 +69,7 @@ function handleStep(direction: 1 | -1) {
   const input = inputEl.value
   if (!input || input.disabled || input.readOnly) return
 
-  const nextValue = stepNumberValue(input.value, direction, { step: props.step, min: props.min, max: props.max })
+  const nextValue = stepNumberValue(input.value, direction, { step: props.step, min: props.min, max: props.max, locale: props.locale ?? i18n.value.locale })
 
   input.value = nextValue
   input.focus()
@@ -120,7 +123,7 @@ function handleStep(direction: 1 | -1) {
           <button
             type="button"
             class="number-input-stepper"
-            aria-label="Increase value"
+            :aria-label="i18n.t('numberInput.increase', 'Increase value')"
             :disabled="disabled"
             @click="handleStep(1)"
           >
@@ -131,7 +134,7 @@ function handleStep(direction: 1 | -1) {
           <button
             type="button"
             class="number-input-stepper"
-            aria-label="Decrease value"
+            :aria-label="i18n.t('numberInput.decrease', 'Decrease value')"
             :disabled="disabled"
             @click="handleStep(-1)"
           >

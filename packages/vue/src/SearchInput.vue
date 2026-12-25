@@ -8,6 +8,7 @@ import {
 } from 'vue'
 import { cls, SearchInputController } from '@umstack/core'
 import type { SearchInputConfiguration } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/input'
 import '@umstack/core/css/search-input'
 defineOptions({ inheritAttrs: false })
@@ -15,6 +16,7 @@ type Props = SearchInputConfiguration & { class?: string }
 const p = withDefaults(defineProps<Props>(), { clearable: true })
 defineSlots<{}>()
 const id = useId()
+const i18n = useI18n()
 const input = ref<HTMLInputElement>()
 const value = ref(p.value ?? p.defaultValue ?? '')
 let controller: SearchInputController | undefined
@@ -88,10 +90,10 @@ function clear() {
           :id="p.id ?? id"
           :name="p.name"
           :form="p.form"
-          :placeholder="p.placeholder ?? 'Search…'"
+          :placeholder="p.placeholder ?? i18n.t('searchInput.placeholder', 'Search…')"
           :autocomplete="p.autoComplete ?? 'off'"
           :aria-label="
-            p.ariaLabel ?? (p.label || p.ariaLabelledby ? undefined : 'Search')
+            p.ariaLabel ?? (p.label || p.ariaLabelledby ? undefined : i18n.t('searchInput.label', 'Search'))
           "
           :aria-labelledby="p.ariaLabelledby"
           :aria-describedby="
@@ -110,7 +112,9 @@ function clear() {
             type="button"
             class="search-input-clear"
             :aria-label="
-              p.clearLabel ?? 'Clear ' + (p.label ?? p.ariaLabel ?? 'search')
+              p.clearLabel ?? ((p.label ?? p.ariaLabel)
+                ? i18n.t('searchInput.clear', 'Clear {label}', { label: (p.label ?? p.ariaLabel)! })
+                : i18n.t('searchInput.clearDefault', 'Clear search'))
             "
             :disabled="!value"
             :tabindex="value ? 0 : -1"

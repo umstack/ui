@@ -4,6 +4,9 @@ import { xIcon } from '@umstack/core'
 import type { DrawerSize, DrawerPlacement } from '@umstack/core/types'
 import { useDialogBinding } from './dialog-binding'
 import type { VueDialogProps } from './dialog-binding'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const open = defineModel<boolean>('open')
 const emit = defineEmits<{ close: [event: Event] }>()
@@ -29,6 +32,7 @@ useDialogBinding('drawer', open, props, () => ({
   <dialog
     ref="dialogRef"
     class="drawer"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     aria-modal="true"
     :aria-label="ariaLabel"
     :aria-labelledby="ariaLabelledby"
@@ -41,7 +45,7 @@ useDialogBinding('drawer', open, props, () => ({
       v-if="!hideCloseButton"
       type="button"
       class="drawer-close"
-      aria-label="Close"
+      :aria-label="i18n.t('dialog.close', 'Close')"
       data-dialog-close
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="xIcon" /></svg>

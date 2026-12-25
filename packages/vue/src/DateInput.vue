@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, onUpdated, ref, shallowRef,
 import { DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type { DateSegment, DateSegmentType } from '@umstack/core'
 import type { DateInputProps } from './date-collection-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/date-input'
 
 defineOptions({ inheritAttrs: false })
@@ -21,6 +22,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
+const i18n = useI18n()
 const id = `${useId()}-date-input`
 const rootRef = ref<HTMLDivElement | null>(null)
 const proxyRef = ref<HTMLInputElement | null>(null)
@@ -28,18 +30,18 @@ const version = ref(0)
 const noValidate = ref(false)
 const showValidation = ref(false)
 const editing = shallowRef<{ type: string; text: string } | undefined>(undefined)
-const state = new DateFieldState({ ...props })
+const state = new DateFieldState({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, locale: props.locale ?? i18n.value.locale, i18n: props.i18n ?? i18n.value })
   const behavior = props.validationBehavior ?? (noValidate.value ? 'aria' : 'native')
   const validation = props.errorMessage || state.validationMessage
   const error = props.errorMessage || (showValidation.value || behavior === 'aria' ? validation : '')
   const description = props.description ?? (state.empty ? props.placeholder : undefined)
   const segments = state.segments
   const firstEditable = segments.find(segment => segment.editable)?.type
-  const fieldName = props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || 'Date'
+  const fieldName = props.ariaLabel || (attrs['aria-label'] as string | undefined) || props.label || i18n.value.t('date.field', 'Date')
   const described = mergeAriaIds(
     props.ariaDescribedby,
     attrs['aria-describedby'] as string | undefined,
@@ -262,7 +264,7 @@ onUnmounted(() => {
               :aria-valuemin="segment.min"
               :aria-valuemax="segment.max"
               :aria-valuenow="segment.value"
-              :aria-valuetext="segment.valueText || 'Empty'"
+              :aria-valuetext="segment.valueText || i18n.t('date.empty', 'Empty')"
               @focus="onSegmentFocus"
               @blur="onSegmentBlur"
               @input="onSegmentInput(segment, $event)"
@@ -277,7 +279,7 @@ onUnmounted(() => {
           v-if="clearable && !view.empty"
           type="button"
           class="date-picker-clear-btn"
-          aria-label="Clear date"
+          :aria-label="i18n.t('date.clear', 'Clear date')"
           :disabled="disabled || readOnly"
           @click="onClear"
         >

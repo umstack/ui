@@ -24,6 +24,9 @@ import {
   type OverlayTriggerSlotProps,
   type PopoverRole,
 } from './overlay.js'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const open = defineModel<boolean | undefined>('open', { default: undefined })
 
@@ -135,6 +138,7 @@ function RenderTrigger({ content }: { content?: Slot }) {
     :id="resolvedId"
     ref="popoverRef"
     class="popover"
+    :dir="i18n.hasProvider ? i18n.direction : undefined"
     :popover="controlled ? 'manual' : 'auto'"
     :role="role"
     :data-placement="placement"

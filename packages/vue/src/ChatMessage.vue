@@ -2,12 +2,14 @@
 import { computed } from 'vue'
 import { chatMessageView } from '@umstack/core'
 import type { ChatMessageProps } from './chat-message-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chat-message'
 
 const props = defineProps<ChatMessageProps>()
 /** The default slot takes ready content. The avatar is decorative, because the author is named in text. */
 const slots = defineSlots<{ default?: () => unknown; avatar?: () => unknown; actions?: () => unknown }>()
-const view = computed(() => chatMessageView(props))
+const i18n = useI18n()
+const view = computed(() => chatMessageView({ ...props, i18n: props.i18n ?? i18n.value }))
 </script>
 
 <template>

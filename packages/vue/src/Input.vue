@@ -3,6 +3,9 @@ import '@umstack/core/css/input'
 import { mergeAriaIds, xIcon } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core/types'
 import { computed, ref, useId } from 'vue'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const fieldId = useId()
 
@@ -105,7 +108,7 @@ function clear() {
           v-if="clearable && !disabled && !readOnly"
           type="button"
           class="input-clear-btn"
-          aria-label="Clear input"
+          :aria-label="i18n.t('input.clear', 'Clear input')"
           @click="clear"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path :d="xIcon" /></svg>

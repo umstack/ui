@@ -4,6 +4,9 @@ import { ToastTimer, bindToastTimer } from '@umstack/core'
 import type { SemanticColor, ToastVariant } from '@umstack/core/types'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { ToastContent } from './toast-queue.js'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   title?: ToastContent
@@ -109,7 +112,7 @@ onUnmounted(() => {
       v-if="closeable"
       type="button"
       class="toast-close"
-      aria-label="Dismiss"
+      :aria-label="i18n.t('toast.dismiss', 'Dismiss')"
       @click="dismiss"
     >
       <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

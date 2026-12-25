@@ -13,6 +13,9 @@ import {
   xIcon,
 } from '@umstack/core'
 import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   ariaLabel?: string
@@ -35,6 +38,7 @@ const props = withDefaults(defineProps<{
   required?: boolean
   clearable?: boolean
   fullWidth?: boolean
+  locale?: string
 }>(), {
   labelPlacement: 'outside',
   placeholder: 'YYYY-MM-DD',
@@ -68,8 +72,9 @@ const minDate = computed(() => parseDatePickerValue(props.min))
 const maxDate = computed(() => parseDatePickerValue(props.max))
 const isInvalid = computed(() => props.errorMessage != null && props.errorMessage !== '')
 const isInside = computed(() => props.labelPlacement === 'inside')
-const weekdayLabels = computed(() => isOpen.value ? getDatePickerWeekdayLabels() : [])
-const calendarDays = computed(() => isOpen.value ? getDatePickerDays(displayedMonth.value, selectedDate.value, minDate.value, maxDate.value) : [])
+const resolvedLocale = computed(() => props.locale ?? i18n.value.locale)
+const weekdayLabels = computed(() => isOpen.value ? getDatePickerWeekdayLabels(resolvedLocale.value) : [])
+const calendarDays = computed(() => isOpen.value ? getDatePickerDays(displayedMonth.value, selectedDate.value, minDate.value, maxDate.value, resolvedLocale.value) : [])
 
 function syncPopover(show: boolean) {
   const el = popoverRef.value
@@ -167,7 +172,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
             <button
               type="button"
               class="date-picker-clear-btn"
-              aria-label="Clear date"
+              :aria-label="i18n.t('date.clear', 'Clear date')"
               tabindex="-1"
               @mousedown.prevent.stop
               @click.stop="clearDate"
@@ -180,7 +185,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
           <button
             type="button"
             class="date-picker-selector-button"
-            aria-label="Open calendar"
+            :aria-label="i18n.t('date.openCalendar', 'Open calendar')"
             :aria-controls="popoverId"
             aria-haspopup="dialog"
             tabindex="-1"
@@ -201,6 +206,7 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
         ref="popoverRef"
         :id="popoverId"
         class="date-picker-popover"
+        :dir="i18n.hasProvider ? i18n.direction : undefined"
         popover="manual"
         role="dialog"
         :style="{ positionAnchor: anchorName }"
@@ -208,10 +214,10 @@ function nextMonth() { displayedMonth.value = addDatePickerMonths(displayedMonth
         <div class="date-picker-calendar">
           <div class="date-picker-calendar-content">
             <div class="date-picker-calendar-header">
-              <div class="date-picker-calendar-title">{{ getDatePickerMonthTitle(displayedMonth) }}</div>
+              <div class="date-picker-calendar-title">{{ getDatePickerMonthTitle(displayedMonth, resolvedLocale) }}</div>
               <div class="date-picker-calendar-nav">
-                <button type="button" class="date-picker-calendar-nav-button" aria-label="Previous month" @click="prevMonth">&#8249;</button>
-                <button type="button" class="date-picker-calendar-nav-button" aria-label="Next month" @click="nextMonth">&#8250;</button>
+                <button type="button" class="date-picker-calendar-nav-button" :aria-label="i18n.t('calendar.previousMonth', 'Previous month')" @click="prevMonth">&#8249;</button>
+                <button type="button" class="date-picker-calendar-nav-button" :aria-label="i18n.t('calendar.nextMonth', 'Next month')" @click="nextMonth">&#8250;</button>
               </div>
             </div>
             <div class="date-picker-calendar-grid">

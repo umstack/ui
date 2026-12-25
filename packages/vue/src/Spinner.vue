@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import '@umstack/core/css/spinner'
 import type { SpinnerVariant, SemanticColor, Size } from '@umstack/core/types'
+import { useI18n } from './i18n.js'
+
+const i18n = useI18n()
 
 const props = withDefaults(defineProps<{
   variant?: SpinnerVariant
@@ -17,7 +20,7 @@ const props = withDefaults(defineProps<{
   <div
     class="spinner"
     role="status"
-    :aria-label="label || 'Loading'"
+    :aria-label="label || i18n.t('spinner.label', 'Loading')"
     :data-variant="variant !== 'default' ? variant : undefined"
     :data-color="color"
     :data-size="size"
