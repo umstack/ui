@@ -65,7 +65,7 @@ export function Progress(handle: Handle<ProgressProps & { setup?: ProgressSetup 
         <div aria-hidden="true" class="progress-track">
           <div
             class="progress-indicator"
-            style={indeterminate ? undefined : `--progress-value: ${pct}%`}
+            style={indeterminate ? undefined : { '--progress-value': `${pct}%` }}
           />
         </div>
       </div>

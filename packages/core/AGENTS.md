@@ -60,6 +60,9 @@ the Web Components and framework adapters.
   `inject*` hooks. Build new behavior on them; see [hooks](../../docs/hooks.md).
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
+- `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,
+  `src/popover-source.ts`, `src/csp.ts`, and `src/view-transition.ts`: progressive
+  browser-platform helpers with feature detection and explicit fallbacks (items 685–694).
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
   components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, PhoneField, right-to-left

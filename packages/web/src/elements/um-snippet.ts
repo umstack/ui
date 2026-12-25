@@ -1,4 +1,5 @@
 import '@umstack/core/css/snippet'
+import { createSvgIcon } from '@umstack/core'
 
 export class UmSnippet extends HTMLElement {
   static observedAttributes = [
@@ -60,10 +61,26 @@ export class UmSnippet extends HTMLElement {
     copyBtn.type = 'button'
     copyBtn.className = 'snippet-copy'
     copyBtn.setAttribute('aria-label', 'Copy to clipboard')
-    copyBtn.innerHTML = `
-      <span class="snippet-copy-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
-      <span class="snippet-check-icon"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
-    `
+    const copyIconWrap = document.createElement('span')
+    copyIconWrap.className = 'snippet-copy-icon'
+    copyIconWrap.append(createSvgIcon({
+      width: '1em',
+      height: '1em',
+      viewBox: '0 0 24 24',
+      children: [
+        { tag: 'rect', attrs: { x: '9', y: '9', width: '13', height: '13', rx: '2', ry: '2' } },
+        { tag: 'path', attrs: { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' } },
+      ],
+    }))
+    const checkIconWrap = document.createElement('span')
+    checkIconWrap.className = 'snippet-check-icon'
+    checkIconWrap.append(createSvgIcon({
+      width: '1em',
+      height: '1em',
+      viewBox: '0 0 24 24',
+      children: [{ tag: 'polyline', attrs: { points: '20 6 9 17 4 12' } }],
+    }))
+    copyBtn.append(copyIconWrap, checkIconWrap)
     copyBtn.addEventListener('click', async () => {
       const text = this._contentEl?.textContent ?? ''
       if (!navigator.clipboard?.writeText) return
