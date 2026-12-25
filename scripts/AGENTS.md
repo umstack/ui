@@ -10,6 +10,8 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `check-csp.mjs`: `pnpm check:csp`; fails on HTML or code from strings and on style attributes in `packages/*/src` that are not counted in `csp-exceptions.json`. The counts are exact, so lower them when you remove one. See [strict CSP](../docs/strict-csp.md). Covered by `tests/check-csp.test.mjs`, which CI runs.
 - `check-package-types.mjs`: `pnpm check:published-types`; packs every built package and runs `attw` on the tarball. `relevantProblems` lists the resolutions we do not support.
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
+- `build-examples.mjs`: `pnpm build:examples [names] [--keep]`; installs the packed packages and the real framework of each example in a temporary folder, builds, starts and requests it. `example-recipes.mjs` holds the steps and checks per example; its `proves` sentence must name only what they do. Needs the network and minutes, so it is not part of the tests.
+- `check-examples.mjs`: `pnpm check:examples`; quick check that imports and `um-*` tags in `examples/` exist. It builds nothing.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
@@ -36,7 +38,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - **`render.mjs` Web attribute rule:** Canonical examples use JSX syntax (`prop={expr}`). `render.mjs` converts `{expr}` for Vue (`:prop`), Angular (`[prop]`), and numeric literals for Web, and throws on non-numeric `{expr}` in Web — provide a literal HTML attribute or `variants.web` instead.
 - **Complete coverage gate:** Every public component exported by any adapter must appear in `component-examples/*.mjs`, and obsolete generated guides must be removed, or `pnpm docs:components --check` fails.
 - **`bundle-sizes.json` is generated:** Never edit it by hand, and update it only from a fresh build. A Vite, Svelte or Angular upgrade can move many rows at once; record those in the upgrade commit.
-- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). `bench/` alone loads the bundler and framework compilers the workspace packages already install.
+- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). `bench/` loads the bundler and framework compilers the workspace packages already install, and the example checks load the jsdom of `packages/web`.
 
 ## Verification
 

@@ -24,6 +24,7 @@ export const categories = [
   'Navigation',
   'Overlay',
   'Hooks',
+  'Frameworks',
 ] as const
 
 const dialogLifecycleProps: PropEntry[] = [
@@ -464,6 +465,7 @@ form.addEventListener('submit', event => {
       { name: 'value / defaultValue', type: 'string', description: 'Remix controlled digits or the initial uncontrolled digits.' },
       { name: 'onValueChange', type: '(value: string) => void', description: 'Remix digit changes from typing, paste, or deletion. Controlled owners accept changes by updating value.' },
       { name: 'length', type: 'number', default: '6', description: 'Number of digit cells.' },
+      { name: 'name', type: 'string', description: 'Submits the whole code as one value of the surrounding form. Reset restores the starting code.' },
       { name: 'disabled / readOnly', type: 'boolean', default: 'false', description: 'Prevent typing, pasting, and deleting digits.' },
     ],
     example: `import '@umstack/web'
@@ -2659,6 +2661,201 @@ const html = renderEmailHtml({ title: 'Welcome', heading: 'Hello', paragraphs: [
 <VisuallyHidden focusable>
   <a href="#main">Skip to main content</a>
 </VisuallyHidden>`,
+  },
+
+  // ── Frameworks ───────────────────────────────────────────
+  {
+    name: 'Next.js Guide',
+    slug: 'nextjs-guide',
+    category: 'Frameworks',
+    description: 'Use @umstack/react in Next.js 16: static components on the server, interactive ones in your own client files.',
+    status: 'stable',
+    props: [
+      { name: 'Card, Badge, Chip, Table, …', type: 'Server Components', default: 'Any server file', description: 'Import these straight into a server file. The browser downloads no code for them. The guide has the full list.' },
+      { name: '@umstack/core/css', type: 'Global CSS import', default: 'app/layout.tsx', description: 'Import the styles once, in the root layout.' },
+      { name: "'use client'", type: 'Directive', default: 'Interactive modules', description: 'Everything interactive, and also Button and Alert, needs a file of your own with this directive.' },
+    ],
+    example: `// app/layout.tsx (Server Component)
+import '@umstack/core/css'
+
+// app/page.tsx (Server Component)
+import { Card, CardBody } from '@umstack/react/card'
+
+// app/components/EnrollmentForm.tsx (Client Component)
+'use client'
+import { Input } from '@umstack/react/input'
+import { Button } from '@umstack/react/button'`,
+  },
+  {
+    name: 'Nuxt 4 Module',
+    slug: 'nuxt-module',
+    category: 'Frameworks',
+    description: 'A Nuxt 4 module that imports the @umstack/vue components and composables by itself and adds the styles.',
+    status: 'stable',
+    props: [
+      { name: 'prefix', type: 'string', default: "'Um'", description: 'Prefix added to auto-imported Vue component names such as UmButton.' },
+      { name: 'css', type: 'boolean', default: 'true', description: 'Add @umstack/core/css to nuxt.options.css automatically.' },
+      { name: 'composables', type: 'boolean', default: 'true', description: 'Imports the composables. One that Nuxt already has gets another name: useUmAnnouncer.' },
+      { name: 'include / exclude', type: 'string[]', description: 'Limit or filter which base component names are auto-imported.' },
+    ],
+    example: `// nuxt.config.ts (Nuxt 4)
+export default defineNuxtConfig({
+  modules: ['@umstack/vue/nuxt'],
+})
+
+// app/pages/index.vue
+<UmInput v-model="name" name="name" label="Name" />
+<UmSelect v-model:value="faculty" name="faculty" label="Faculty" :options="faculties" />`,
+  },
+  {
+    name: 'SvelteKit 3 Guide',
+    slug: 'sveltekit-guide',
+    category: 'Frameworks',
+    description: 'A SvelteKit 3 form with @umstack/svelte. The server checks it, and it also works without JavaScript.',
+    status: 'stable',
+    props: [
+      { name: 'sveltekit({ adapter })', type: 'Vite plugin', default: 'vite.config.ts', description: 'Configure the SvelteKit 3 adapter inside vite.config.ts without svelte.config.js.' },
+      { name: '#lib/*', type: 'package.json imports', default: './src/lib/*', description: 'Use native Node subpath imports instead of the removed $lib alias.' },
+      { name: 'form', type: 'Page prop', default: '+page.server.ts', description: 'The answer of the action. Pass its values and errors to the fields.' },
+    ],
+    example: `// vite.config.ts (SvelteKit 3)
+import adapter from '@sveltejs/adapter-node'
+import { sveltekit } from '@sveltejs/kit/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({ plugins: [sveltekit({ adapter: adapter() })] })
+
+// src/routes/+page.svelte
+<form method="POST" {@attach enhance()}>
+  <Input name="fullName" value={form?.values?.fullName ?? ''} errorMessage={form?.errors?.fullName} />
+</form>`,
+  },
+  {
+    name: 'Angular ng add',
+    slug: 'angular-ng-add',
+    category: 'Frameworks',
+    description: 'One command that adds @umstack/core, the stylesheet and, if you want, a theme to an Angular 22 application.',
+    status: 'stable',
+    props: [
+      { name: '--project', type: 'string', default: 'the only application', description: 'Which application to change. Needed when the workspace has several.' },
+      { name: '--theme', type: "'system' | 'light' | 'dark'", default: "'system'", description: 'Optionally write a data-theme attribute onto the root html element.' },
+      { name: '--skip-css', type: 'boolean', default: 'false', description: 'Skip inserting @umstack/core styles into angular.json.' },
+      { name: '--skip-package-json', type: 'boolean', default: 'false', description: 'Skip adding @umstack/core to package.json dependencies.' },
+    ],
+    example: `ng add @umstack/angular
+ng add @umstack/angular --project=web --theme=dark`,
+  },
+  {
+    name: 'ASP.NET Razor Guide',
+    slug: 'aspnet-razor-guide',
+    category: 'Frameworks',
+    description: 'um-* fields in a Razor Pages form on .NET 10 or 11. The server checks the values and shows the errors in the fields.',
+    status: 'stable',
+    props: [
+      { name: '<form method="post">', type: 'Form tag helper', description: 'Adds the anti-forgery token by itself when _ViewImports.cshtml has the ASP.NET tag helpers.' },
+      { name: 'error-message', type: 'HTML attribute', description: 'The error from ModelState. Razor leaves the attribute out when there is none.' },
+      { name: 'name / value', type: 'HTML attributes', description: 'The name of the PageModel property and its value. asp-for does nothing on these elements.' },
+    ],
+    example: `<form method="post">
+  <um-input name="FullName" label="Full name" value="@Model.FullName" error-message="@fullNameError" required></um-input>
+  <um-button type="submit" color="primary">Submit</um-button>
+</form>`,
+  },
+  {
+    name: 'Astro 7 Guide',
+    slug: 'astro-guide',
+    category: 'Frameworks',
+    description: 'Static HTML with the library styles, um-* elements and framework islands on one Astro 7 page.',
+    status: 'stable',
+    props: [
+      { name: '@umstack/core/css', type: 'Layout CSS import', default: 'BaseLayout.astro', description: 'Share design tokens and layers across static HTML and hydrated islands.' },
+      { name: '<script> import', type: 'Bundled script', description: 'Load individual @umstack/web subpaths without shipping a UI framework.' },
+      { name: 'vite.resolve.noExternal', type: '[/^@umstack\\//]', default: 'astro.config.mjs', description: 'Needed for islands. Without it the build stops at the .css files of the components.' },
+      { name: 'client:visible', type: 'Astro directive', description: 'Hydrate interactive @umstack/react, Vue, Svelte, or Solid islands on demand.' },
+    ],
+    example: `---
+import BaseLayout from '../layouts/BaseLayout.astro'
+import { ContactIsland } from '../components/ContactIsland'
+---
+<BaseLayout title="Astro 7 + umstack">
+  <um-alert color="primary" title="Zero-framework Web Component"></um-alert>
+  <ContactIsland client:visible />
+</BaseLayout>
+<script>import '@umstack/web/alert'</script>`,
+  },
+  {
+    name: 'One-File CDN Bundle',
+    slug: 'cdn-standalone',
+    category: 'Frameworks',
+    description: 'One script with every um-* element and all styles, for a page without a bundler. 215 kB with gzip.',
+    status: 'stable',
+    props: [
+      { name: 'umstack.cdn.js', type: 'IIFE bundle', default: 'packages/web/dist/umstack.cdn.js', description: 'Comes from the local build of @umstack/web. The CDN address works after the first release.' },
+      { name: 'integrity', type: 'string', default: 'umstack.cdn.integrity.json', description: 'Each build writes the value for this attribute. Use it with crossorigin="anonymous".' },
+      { name: 'nonce', type: 'string', description: 'Copied from the script to its style element, for a strict security policy.' },
+      { name: 'window.Umstack', type: 'Global API', description: 'Exposes ready flag, injectUmstackStyles, createToastQueue, and defaultToastQueue.' },
+    ],
+    example: `<!doctype html>
+<html lang="en">
+<head>
+  <script defer src="https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js"></script>
+</head>
+<body>
+  <um-button color="primary">Save</um-button>
+</body>
+</html>`,
+  },
+  {
+    name: 'TanStack Form Recipe',
+    slug: 'tanstack-form-recipe',
+    category: 'Frameworks',
+    description: 'TanStack Form with a Zod schema and umstack fields. No adapter package is needed.',
+    status: 'stable',
+    props: [
+      { name: 'validators.onDynamic', type: 'Standard Schema (Zod 4)', description: 'Validate the whole form directly with Zod 4 without @tanstack/zod-form-adapter.' },
+      { name: 'revalidateLogic', type: "{ mode: 'submit', modeAfterSubmission: 'change' }", description: 'Show errors on submit and revalidate live on change afterward.' },
+      { name: 'field.state.meta.errors', type: '{ message: string }[]', description: 'Pass the message of the first error to errorMessage.' },
+    ],
+    example: `const form = useForm({
+  defaultValues: { fullName: '', email: '' },
+  validationLogic: revalidateLogic({ mode: 'submit', modeAfterSubmission: 'change' }),
+  validators: { onDynamic: registrationSchema },
+  onSubmit: async ({ value }) => saveAccount(value),
+})`,
+  },
+  {
+    name: 'Angular Signal Forms',
+    slug: 'angular-signal-forms-recipe',
+    category: 'Frameworks',
+    description: 'Angular Signal Forms with umstack fields: a schema, submit() and two small components for [formField].',
+    status: 'stable',
+    props: [
+      { name: 'FormValueControl<T>', type: 'Interface (value = model<T>())', description: 'Bridge UmInput and other controlled inputs to the Angular 22 [formField] directive.' },
+      { name: 'FormCheckboxControl', type: 'Interface (checked = model<boolean>())', description: 'Bridge UmCheckbox to [formField] without exposing a conflicting value property.' },
+      { name: 'submit(form, action)', type: 'Function', description: 'Mark fields touched, run schema validators, and execute the handler only when valid.' },
+    ],
+    example: `readonly model = signal({ fullName: '', email: '', accepted: false })
+readonly registrationForm = form(this.model, (schema) => {
+  required(schema.fullName, { message: 'Full name is required.' })
+  email(schema.email, { message: 'Enter a valid email address.' })
+})`,
+  },
+  {
+    name: 'Plain HTML Form Participation',
+    slug: 'html-form-participation',
+    category: 'Frameworks',
+    description: 'um-* fields work in a plain HTML form: they add their value to FormData, reset, stop an invalid submit and show errors from the server.',
+    status: 'stable',
+    props: [
+      { name: 'new FormData(form, submitter)', type: 'Native browser API', description: 'Reads every named um-* field and submit button value without JavaScript wrappers.' },
+      { name: 'form.checkValidity()', type: 'boolean', description: 'Required empty um-* fields block native form submission automatically.' },
+      { name: 'disabled / readonly', type: 'HTML attributes', description: 'Disabled fields are omitted from FormData while readonly fields remain submitted.' },
+    ],
+    example: `<form id="enrollment">
+  <um-input name="student" label="Student" required></um-input>
+  <um-select name="faculty" label="Faculty" value="cs" options='[{"value":"cs","label":"CS"}]'></um-select>
+  <um-button type="submit" name="intent" value="save">Save</um-button>
+</form>`,
   },
 ]
 

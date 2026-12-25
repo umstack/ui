@@ -415,6 +415,10 @@
     "./video-player": {
       "types": "./dist/video-player.d.ts",
       "import": "./dist/video-player.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt.d.ts",
+      "import": "./dist/nuxt.js"
     }
   },
   "files": [

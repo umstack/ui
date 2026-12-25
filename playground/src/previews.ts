@@ -100,6 +100,18 @@ import {
   textPreview,
   visuallyHiddenPreview,
 } from './layout-group-previews'
+import {
+  angularNgAddPreview,
+  angularSignalFormsRecipePreview,
+  aspnetRazorGuidePreview,
+  astroGuidePreview,
+  cdnStandalonePreview,
+  htmlFormParticipationPreview,
+  nextjsGuidePreview,
+  nuxtModulePreview,
+  sveltekitGuidePreview,
+  tanstackFormRecipePreview,
+} from './frameworks-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -227,6 +239,16 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'image-compare': withCatalogPreview(imageComparePreview, 'image-compare'),
   'audio-player': withCatalogPreview(audioPlayerPreview, 'audio-player'),
   'video-player': withCatalogPreview(videoPlayerPreview, 'video-player'),
+  'nextjs-guide': nextjsGuidePreview,
+  'nuxt-module': nuxtModulePreview,
+  'sveltekit-guide': sveltekitGuidePreview,
+  'angular-ng-add': angularNgAddPreview,
+  'aspnet-razor-guide': aspnetRazorGuidePreview,
+  'astro-guide': astroGuidePreview,
+  'cdn-standalone': cdnStandalonePreview,
+  'tanstack-form-recipe': tanstackFormRecipePreview,
+  'angular-signal-forms-recipe': angularSignalFormsRecipePreview,
+  'html-form-participation': htmlFormParticipationPreview,
 }
 
 let activeCleanup: (() => void) | undefined

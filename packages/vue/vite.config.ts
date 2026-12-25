@@ -2,10 +2,12 @@ import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import dts from 'vite-plugin-dts'
+import { vueManifestPlugin } from './scripts/vue-manifest.mjs'
 
 export default defineConfig({
   plugins: [
     vue(),
+    vueManifestPlugin(import.meta.dirname),
     dts({ include: ['src'] }),
   ],
   build: {
@@ -48,6 +50,7 @@ export default defineConfig({
         'audio-player': resolve(import.meta.dirname, 'src/audio-player.ts'),
         'video-player': resolve(import.meta.dirname, 'src/video-player.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
+        nuxt: resolve(import.meta.dirname, 'src/nuxt.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
         pagination: resolve(import.meta.dirname, 'src/pagination.ts'),
