@@ -32,9 +32,8 @@ export function getMonthStart(date: Date): Date {
 }
 
 export function addDatePickerDays(date: Date, days: number): Date {
-  const result = new Date(date)
-  result.setDate(result.getDate() + days)
-  return result
+  // From midnight each time: where the clock skips midnight, one day starts at 01:00 and the next ones must not.
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
 }
 
 export function addDatePickerMonths(date: Date, months: number): Date {

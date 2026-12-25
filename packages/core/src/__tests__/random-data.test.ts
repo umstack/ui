@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { CalendarState } from '../calendar.js'
 import { calendarDate, dateValidation, parseDateValue } from '../date.js'
 import { DateFieldState } from '../date-field.js'
+import { formatDatePickerValue, getDatePickerDays, parseDatePickerValue } from '../date-picker-grid.js'
 import { InputMask, maskValue } from '../input-mask.js'
 import {
   compareDecimals,
@@ -13,7 +14,7 @@ import {
   stepMoney,
   toMinorUnits,
 } from '../money.js'
-import { createRng, forAll, type SeededRng } from './property-test.js'
+import { forAll, type SeededRng } from './property-test.js'
 
 const FUZZ_CHARS = [
   ...'0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -29,6 +30,13 @@ function formatIso(year: number, month: number, day: number): string {
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+const DAY = 86_400_000
+
+/** What a wall clock in this zone shows at that moment, from `Intl` and not from the code under test. */
+function clockIn(timeZone: string, moment: Date): string {
+  return moment.toLocaleString('sv-SE', { timeZone })
+}
+
 function randomValidDate(rng: SeededRng) {
   const edge = rng.int(0, 6)
   const year = edge === 0 ? rng.pick([1900, 1999, 2000, 2024, 2026, 2028, 2100]) : rng.int(1950, 2099)
@@ -40,7 +48,8 @@ function randomValidDate(rng: SeededRng) {
 
 function randomDecimal(rng: SeededRng, maxDigits: number, allowNegative = true): string {
   const sign = allowNegative && rng.bool(0.35) ? '-' : ''
-  const intLen = rng.int(1, 14)
+  // Well past 2^53, where a floating point number starts to lose units.
+  const intLen = rng.bool(0.2) ? rng.int(17, 38) : rng.int(1, 14)
   let whole = ''
   for (let i = 0; i < intLen; i++) {
     whole += String(i === 0 && intLen > 1 ? rng.int(1, 9) : rng.int(0, 9))
@@ -86,8 +95,10 @@ describe('random-data properties: dates', () => {
 
   it('round-trips random valid ISO dates, date-times, and zoned date-times', () => {
     forAll('parseDateValue round-trip', rng => {
-      const d = randomValidDate(rng)
       const kind = rng.pick(['date', 'datetime', 'zoned'] as const)
+      let d = randomValidDate(rng)
+      // Before 1996 these zones had offsets with seconds, and Kiritimati left out a whole day.
+      while (kind === 'zoned' && d.year < 1996) d = randomValidDate(rng)
       const hour = String(rng.int(0, 23)).padStart(2, '0')
       const minute = String(rng.int(0, 59)).padStart(2, '0')
       const second = String(rng.int(0, 59)).padStart(2, '0')
@@ -108,8 +119,42 @@ describe('random-data properties: dates', () => {
         const parsed = parseDateValue(iso)
         expect(parsed).toBeDefined()
         expect(calendarDate(iso, 'en-US', 'gregory')?.toString()).toBe(input.iso)
+        // The written value names one moment, and `Intl` shows the same clock for it. A skipped hour moves on by one hour.
+        const written = parsed!.toString()
+        const clock = clockIn(input.tz, new Date(written.slice(0, written.indexOf('['))))
+        const typed = `${input.iso} ${input.hour}:${input.minute}:${input.second}`
+        expect([typed, `${input.iso} ${String(Number(input.hour) + 1).padStart(2, '0')}:${input.minute}:${input.second}`]).toContain(clock)
+        expect(parseDateValue(written)!.toString()).toBe(written)
       }
     }, { iterations: 250 })
+  })
+
+  it.each([
+    ['spring in Kyiv skips 03:30', '2026-03-29T03:30[Europe/Kyiv]', '2026-03-29T04:30:00+03:00[Europe/Kyiv]'],
+    ['autumn in Kyiv has 03:30 twice, and the first is meant', '2026-10-25T03:30[Europe/Kyiv]', '2026-10-25T03:30:00+03:00[Europe/Kyiv]'],
+    ['the second 03:30 in Kyiv keeps its offset', '2026-10-25T03:30:00+02:00[Europe/Kyiv]', '2026-10-25T03:30:00+02:00[Europe/Kyiv]'],
+    ['spring in New York skips 02:30', '2026-03-08T02:30[America/New_York]', '2026-03-08T03:30:00-04:00[America/New_York]'],
+    ['autumn in New York has 01:30 twice', '2026-11-01T01:30[America/New_York]', '2026-11-01T01:30:00-04:00[America/New_York]'],
+  ])('reads a clock change: %s', (_, text, written) => {
+    expect(parseDateValue(text)!.toString()).toBe(written)
+    expect(calendarDate(text)!.toString()).toBe(text.slice(0, 10))
+  })
+
+  it('knows that the second 03:30 of an autumn night is later than the first', () => {
+    const [first, second] = ['2026-10-25T03:30:00+03:00[Europe/Kyiv]', '2026-10-25T03:30:00+02:00[Europe/Kyiv]']
+    expect(dateValidation(first, { min: second })).toContain('on or after')
+    expect(dateValidation(second, { min: first })).toBe('')
+    expect(dateValidation(second, { max: first })).toContain('on or before')
+  })
+
+  it('has 29 February only in leap years', () => {
+    forAll('leap years', rng => rng.pick([rng.int(1, 9999), 100 * rng.int(1, 99), 4 * rng.int(1, 2499)]), year => {
+      const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+      const iso = formatIso(year, 2, 29)
+      expect(parseDateValue(iso)?.toString()).toBe(leap ? iso : undefined)
+      if (year >= 1000) expect(maskValue('date', iso).complete).toBe(true)
+    }, { iterations: 300 })
+    expect([1900, 2000, 2024, 2026, 2100].filter(year => parseDateValue(`${year}-02-29`))).toEqual([2000, 2024])
   })
 
   it('enforces dateValidation min/max/unavailable/disabled invariants across random dates', () => {
@@ -155,29 +200,72 @@ describe('random-data properties: dates', () => {
     }, { iterations: 300 })
   })
 
-  it('preserves CalendarState grid structure and DateFieldState edits under random inputs', () => {
-    forAll('CalendarState and DateFieldState invariants', rng => {
-      const d = randomValidDate(rng)
-      const locale = rng.pick(LOCALES)
-      const steps = rng.int(-3, 3)
-      return { date: d.iso, locale, steps }
-    }, ({ date, locale, steps }) => {
-      const cal = new CalendarState({ defaultValue: date, locale })
-      if (steps !== 0) cal.page(steps > 0 ? 1 : -1)
-      const months = cal.months
-      expect(months.length).toBeGreaterThanOrEqual(1)
-      for (const month of months) {
-        expect(month.weekdays).toHaveLength(7)
-        for (const week of month.weeks) {
-          expect(week).toHaveLength(7)
-        }
-      }
-
-      const field = new DateFieldState({ defaultValue: date, locale })
-      expect(field.serializedValue).toBe(date)
-      field.step('day', 1)
-      expect(parseDateValue(field.serializedValue)).toBeDefined()
+  it('shows every day of a month once, in order and under its weekday', () => {
+    forAll('calendar grid', rng => ({
+      date: randomValidDate(rng).iso,
+      locale: rng.pick(LOCALES),
+      firstDayOfWeek: rng.pick([undefined, 'mon', 'sat', 'sun'] as const),
+      fixedWeeks: rng.bool(),
+      visibleMonths: rng.int(1, 3),
+      page: rng.pick([-1, 0, 1] as const),
+    }), ({ date, locale, firstDayOfWeek, fixedWeeks, visibleMonths, page }) => {
+      const calendar = new CalendarState({ defaultValue: date, locale, firstDayOfWeek, fixedWeeks, visibleMonths })
+      if (page) calendar.page(page)
+      const first = new Date(`${date.slice(0, 7)}-01T00:00Z`)
+      calendar.months.forEach((month, index) => {
+        const shown = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + page * visibleMonths + index, 1))
+        const year = shown.getUTCFullYear()
+        const number = shown.getUTCMonth() + 1
+        const cells = month.weeks.flat()
+        expect(cells.filter(cell => !cell.outside).map(cell => cell.value))
+          .toEqual(Array.from({ length: daysInMonth(year, number) }, (_, day) => formatIso(year, number, day + 1)))
+        const start = Date.parse(cells[0]!.value)
+        expect(cells.map(cell => Date.parse(cell.value))).toEqual(cells.map((_, day) => start + day * DAY))
+        expect(month.weeks.every(week => week.length === 7)).toBe(true)
+        if (fixedWeeks) expect(month.weeks).toHaveLength(6)
+        const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' })
+        expect(month.weekdays.map(day => day.long)).toEqual(cells.slice(0, 7).map(cell => weekday.format(new Date(cell.value))))
+      })
     }, { iterations: 120 })
+  })
+
+  it('steps a day through its month and keeps the month and the year', () => {
+    forAll('date field day step', rng => ({ ...randomValidDate(rng), locale: rng.pick(LOCALES), direction: rng.pick([-1, 1] as const) }),
+      ({ year, month, day, iso, locale, direction }) => {
+        const field = new DateFieldState({ defaultValue: iso, locale })
+        expect(field.serializedValue).toBe(iso)
+        const days = daysInMonth(year, month)
+        field.step('day', direction)
+        expect(field.serializedValue).toBe(formatIso(year, month, (day - 1 + direction + days) % days + 1))
+      }, { iterations: 200 })
+  })
+
+  describe('where the clock changes at midnight', () => {
+    const zone = process.env.TZ
+    afterEach(() => {
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    })
+
+    it.each(['UTC', 'Europe/Kyiv', 'Asia/Beirut', 'Africa/Cairo', 'America/Havana', 'America/Santiago', 'Asia/Tehran'])(
+      'the date picker shows every day once and allows min and max in %s', timeZone => {
+        process.env.TZ = timeZone
+        // Some versions of `Intl` still write Europe/Kiev.
+        expect(new Date().toLocaleString()).toBe(new Date().toLocaleString(undefined, { timeZone }))
+        forAll(`date picker grid in ${timeZone}`, rng => {
+          const { year, month } = randomValidDate(rng)
+          const days = [rng.int(1, 28), rng.int(1, 28)].sort((a, b) => a - b)
+          return { year, month, min: formatIso(year, month, days[0]!), max: formatIso(year, month, days[1]!) }
+        }, ({ year, month, min, max }) => {
+          const grid = getDatePickerDays(new Date(year, month - 1, 1), parseDatePickerValue(min), parseDatePickerValue(min), parseDatePickerValue(max))
+          const inMonth = grid.filter(day => !day.outside)
+          const all = Array.from({ length: daysInMonth(year, month) }, (_, day) => formatIso(year, month, day + 1))
+          expect(inMonth.map(day => day.key)).toEqual(all)
+          expect(inMonth.filter(day => !day.disabled).map(day => day.key)).toEqual(all.filter(day => day >= min && day <= max))
+          expect(inMonth.filter(day => day.selected).map(day => day.key)).toEqual([min])
+          expect(grid.map(day => formatDatePickerValue(day.date))).toEqual(grid.map(day => day.key))
+        }, { iterations: 400 })
+      })
   })
 })
 
@@ -198,6 +286,35 @@ describe('random-data properties: money', () => {
       expect(minor).toBeDefined()
       expect(fromMinorUnits(minor!, currency)).toBe(normalized)
     }, { iterations: 300 })
+  })
+
+  it('counts minor units by hand: no cents in JPY and KRW, three places in KWD, and more digits than a number can hold', () => {
+    expect(toMinorUnits('1500', 'JPY')).toBe(1500n)
+    expect(toMinorUnits('1500', 'UAH')).toBe(150000n)
+    expect(toMinorUnits('1.234', 'KWD')).toBe(1234n)
+    expect(fromMinorUnits(5n, 'JPY')).toBe('5')
+    expect(fromMinorUnits(-5n, 'UAH')).toBe('-0.05')
+    expect(toMinorUnits('90071992547409931234.56', 'UAH')).toBe(9007199254740993123456n)
+    expect(formatMoney('90071992547409931234.56', 'USD', 'en-US')).toBe('$90,071,992,547,409,931,234.56')
+    expect(formatMoney('90071992547409931234', 'JPY', 'en-US')).toBe('¥90,071,992,547,409,931,234')
+    expect(stepMoney('9007199254740993', 1, 'KRW')).toBe('9007199254740994')
+    expect(parseMoney('90 071 992 547 409 931 234,56 ₴', { currency: 'UAH', locale: 'uk-UA' }))
+      .toEqual({ kind: 'amount', value: '90071992547409931234.56', currency: 'UAH' })
+  })
+
+  it('never rounds: an amount with too many decimal places is refused', () => {
+    forAll('too many decimal places', rng => {
+      const currency = rng.pick(CURRENCIES)
+      const digits = currencyDigits(currency)
+      const extra = `${rng.string([...'0123456789'], digits, digits)}${rng.int(1, 9)}`
+      return { currency, digits, whole: randomDecimal(rng, 0), extra }
+    }, ({ currency, digits, whole, extra }) => {
+      expect(normalizeMoney(`${whole}.${extra}`, currency)).toBeUndefined()
+      expect(toMinorUnits(`${whole}.${extra}`, currency)).toBeUndefined()
+      expect(parseMoney(`${whole}.${extra}`, { currency, locale: 'en-US' }).kind).not.toBe('amount')
+      // Zeros at the end say nothing new.
+      expect(normalizeMoney(`${whole}.${'0'.repeat(digits + 1)}`, currency)).toBe(normalizeMoney(whole, currency))
+    }, { iterations: 200 })
   })
 
   it('maintains strict total order in compareDecimals agreeing with BigInt minor units', () => {
@@ -232,8 +349,7 @@ describe('random-data properties: money', () => {
       const currency = rng.pick(CURRENCIES)
       const locale = rng.pick(LOCALES)
       const digits = currencyDigits(currency)
-      // Keep amounts within practical human values (up to 10^10)
-      const whole = String(rng.int(0, 999_999_999))
+      const whole = rng.bool(0.2) ? randomDecimal(rng, 0, false) : String(rng.int(0, 999_999_999))
       const sign = rng.bool(0.3) && whole !== '0' ? '-' : ''
       const frac = digits > 0 ? `.${String(rng.int(0, 10 ** digits - 1)).padStart(digits, '0')}` : ''
       return { currency, locale, amount: `${sign}${whole}${frac}` }
@@ -368,9 +484,6 @@ describe('random-data properties: input masks', () => {
   it('rejects random foreign IBANs and normalizes random ISO/local dates in presets', () => {
     const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
     const digits = [...'0123456789']
-    const rngCheck = createRng(12345)
-    expect(rngCheck.int(1, 1)).toBe(1)
-
     forAll('iban foreign country rejection', rng => {
       let cc = rng.pick(letters) + rng.pick(letters)
       if (cc === 'UA') cc = 'DE'
