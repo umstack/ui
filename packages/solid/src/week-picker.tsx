@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
-import type { SemanticColor, WeekPickerOptions } from '@umstack/core'
+import type { I18nContextValue, SemanticColor, WeekPickerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/week-picker'
 
 export type { WeekPickerLabels } from '@umstack/core'
@@ -17,7 +18,7 @@ export interface WeekPickerProps extends FieldOptions, Omit<JSX.HTMLAttributes<H
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: WeekPickerProps): WeekPickerOptions => ({
+const fieldOptions = (props: WeekPickerProps, i18n: I18nContextValue): WeekPickerOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   focusedValue: props.focusedValue,
@@ -39,6 +40,7 @@ const fieldOptions = (props: WeekPickerProps): WeekPickerOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n: props.i18n ?? i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
@@ -48,17 +50,18 @@ export function WeekPicker(props: WeekPickerProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'focusedValue', 'defaultFocusedValue', 'min', 'max', 'unavailableWeeks', 'isWeekUnavailable',
-    'locale', 'today', 'firstDayOfWeek', 'fixedWeeks', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'locale', 'today', 'firstDayOfWeek', 'fixedWeeks', 'clearable', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'onFocusChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-week-picker`
-  const state = untrack(() => new WeekPickerState(id, fieldOptions(props)))
+  const contextI18n = useI18n()
+  const state = untrack(() => new WeekPickerState(id, fieldOptions(props, contextI18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     return state.view
   })
 

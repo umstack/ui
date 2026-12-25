@@ -3,21 +3,23 @@
   import { PivotTableController } from '@umstack/core'
   import type { PivotTableOptions } from '@umstack/core'
   import type { PivotTableProps } from './pivot-table.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/pivot-table'
 
   let {
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels, i18n,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect, class: className, ...rest
   }: PivotTableProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: PivotTableController | undefined
   const options: PivotTableOptions = $derived({
     data, rows, columns, valueField, aggregator, defaultAggregator, customAggregator,
     sort, defaultSort, expandedKeys, defaultExpandedKeys, showRowTotals, showColumnTotals,
-    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels,
+    showAggregatorControl, virtualized, rowHeight, maxHeight, formatValue, locale, selectableCells, label, labels, i18n: i18n ?? contextI18n.current,
     onAggregatorChange, onSortChange, onExpandedChange, onCellSelect,
   })
 
@@ -25,7 +27,7 @@
   const server = untrack(() => new PivotTableController(null, () => options).server())
 
   onMount(() => {
-    controller = new PivotTableController(root, () => options)
+    controller = new PivotTableController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

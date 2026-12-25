@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/flow-diagram'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface FlowDiagramProps extends FlowDiagramOptions {
 }
 
 export function FlowDiagram(handle: Handle<FlowDiagramProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: FlowDiagramController | undefined
-  const server = serverViewProps(new FlowDiagramController(null, () => handle.props))
+  const server = serverViewProps(new FlowDiagramController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new FlowDiagramController(node, () => handle.props)
+    const current = controller = new FlowDiagramController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

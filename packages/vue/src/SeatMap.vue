@@ -4,6 +4,7 @@ import { SeatMapController } from '@umstack/core'
 import type { SeatMapItem, SeatMapOptions } from '@umstack/core'
 import type { SeatMapProps } from './seat-map-types.js'
 import { useServerView } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/seat-map'
 
 const props = withDefaults(defineProps<SeatMapProps>(), {
@@ -21,8 +22,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: SeatMapController | undefined
 
+const contextI18n = useI18n()
 const options = (): SeatMapOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onSelectionChange(ids, items) { emit('update:selectedIds', ids); emit('selectionChange', ids, items) },
   onItemAction(item) { emit('itemAction', item) },
 })
@@ -31,7 +34,7 @@ onMounted(() => {
   controller = new SeatMapController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

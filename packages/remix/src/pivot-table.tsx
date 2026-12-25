@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, PivotTableController } from '@umstack/core'
 import type { PivotTableOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/pivot-table'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface PivotTableProps extends PivotTableOptions {
 }
 
 export function PivotTable(handle: Handle<PivotTableProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: PivotTableController | undefined
-  const server = serverViewProps(new PivotTableController(null, () => handle.props))
+  const server = serverViewProps(new PivotTableController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new PivotTableController(node, () => handle.props)
+    const current = controller = new PivotTableController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

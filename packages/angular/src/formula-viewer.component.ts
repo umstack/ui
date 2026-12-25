@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
 import type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { FormulaDisplay, FormulaViewerLabels }
 
@@ -36,6 +37,7 @@ export class UmFormulaViewer implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLSpanElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<FormulaViewerOptions>(() => ({
     formula: this.formula(),
     display: this.display(),
@@ -44,6 +46,7 @@ export class UmFormulaViewer implements AfterViewChecked {
     showSourceToggle: this.showSourceToggle(),
     maxLength: this.maxLength(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onCopy: formula => this.copy.emit(formula),
   }))
   private readonly renderOnServer = connectView(this.rootEl, this.options, formulaViewerView, FormulaViewerController)

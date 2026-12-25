@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { cls, EventCalendarController } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 import type {
   DayOfWeek,
   EventCalendarLabels,
@@ -69,6 +70,7 @@ export class UmEventCalendar implements AfterViewInit {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<EventCalendarOptions>(() => ({
     events: this.events(),
     view: this.view(),
@@ -86,6 +88,7 @@ export class UmEventCalendar implements AfterViewInit {
     label: this.ariaLabel() ?? this.label(),
     readOnly: this.readOnly(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onViewChange: view => this.viewChange.emit(view),
     onDateChange: date => this.dateChange.emit(date),
     onSelectEvent: event => this.selectEvent.emit(event),

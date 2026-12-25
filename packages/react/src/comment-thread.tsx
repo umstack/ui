@@ -3,6 +3,7 @@ import { cls, CommentThreadController } from '@umstack/core'
 import type { CommentThreadOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 import { useServerView } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/comment-thread'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
@@ -16,16 +17,18 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 export function CommentThread(props: CommentThreadProps) {
   const {
     comments, label, resolved, defaultResolved, allowCommentResolve, allowNewComment, allowDelete,
-    collapseWhenResolved, readOnly, disabled, labels, onReply, onResolveChange, onDelete,
+    collapseWhenResolved, readOnly, disabled, labels, i18n, onReply, onResolveChange, onDelete,
     className, ref, ...rest
   } = props
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef(options)
   const controller = useRef<CommentThreadController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useIsomorphicLayoutEffect(() => {
@@ -34,6 +37,6 @@ export function CommentThread(props: CommentThreadProps) {
     return () => current.disconnect()
   }, [])
 
-  const server = useServerView(() => new CommentThreadController(null, () => props))
+  const server = useServerView(() => new CommentThreadController(null, () => options))
   return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('comment-thread', className)} />
 }

@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, FormulaViewerController, formulaViewerView } from '@umstack/core'
 import type { FormulaViewerOptions } from '@umstack/core'
 import { ViewContent } from './view-content.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/formula-viewer'
 
 export type { FormulaDisplay, FormulaViewerLabels } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface FormulaViewerProps extends FormulaViewerOptions {
 }
 
 export function FormulaViewer(handle: Handle<FormulaViewerProps>) {
-  const view = formulaViewerView(handle.props)
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
+  const view = formulaViewerView(options())
   let controller: FormulaViewerController | undefined
   const bind = ref((node: HTMLSpanElement, signal: AbortSignal) => {
-    const current = controller = new FormulaViewerController(node, () => handle.props)
+    const current = controller = new FormulaViewerController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

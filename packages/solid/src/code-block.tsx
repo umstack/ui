@@ -1,8 +1,9 @@
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { CodeBlockController, codeBlockView } from '@umstack/core'
 import type { CodeBlockOptions } from '@umstack/core'
 import { firstContent } from './view-content.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/code-block'
 
 export type { CodeBlockLabels } from '@umstack/core'
@@ -12,18 +13,20 @@ export interface CodeBlockProps extends CodeBlockOptions, Omit<JSX.HTMLAttribute
 }
 
 export function CodeBlock(props: CodeBlockProps) {
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
   const rest = omit(props, 'code', 'language', 'title', 'label', 'showLineNumbers', 'startLine', 'markedLines',
-    'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'class', 'ref')
+    'wrapLines', 'hideCopyButton', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   let root!: HTMLElement
   let controller: CodeBlockController | undefined
-  const first = untrack(() => firstContent(() => codeBlockView(props)))
+  const first = untrack(() => firstContent(() => codeBlockView(options)))
   onSettled(() => {
-    const current = controller = new CodeBlockController(root, () => props)
+    const current = controller = new CodeBlockController(root, () => options)
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.code, props.language, props.title, props.label, props.showLineNumbers, props.startLine, props.markedLines, props.wrapLines, props.hideCopyButton, props.labels],
+    () => [props.code, props.language, props.title, props.label, props.showLineNumbers, props.startLine, props.markedLines, props.wrapLines, props.hideCopyButton, props.labels, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 

@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, ComparisonTableController } from '@umstack/core'
 import type { ComparisonTableOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/comparison-table'
 
 export type { ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface ComparisonTableProps extends ComparisonTableOptions {
 }
 
 export function ComparisonTable(handle: Handle<ComparisonTableProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: ComparisonTableController | undefined
-  const server = serverViewProps(new ComparisonTableController(null, () => handle.props))
+  const server = serverViewProps(new ComparisonTableController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new ComparisonTableController(node, () => handle.props)
+    const current = controller = new ComparisonTableController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

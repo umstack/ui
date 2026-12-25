@@ -17,6 +17,7 @@ import type {
   WorkingHoursSchedule,
 } from '@umstack/core'
 import { patchChildren, setAttr, setData } from './dom.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule }
 
@@ -42,6 +43,7 @@ export class UmWorkingHours extends HTMLElement {
   private _defaultSchedule: WorkingHoursSchedule | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<WorkingHoursLabels> | undefined
+  private _stopI18n: (() => void) | undefined
 
   private readonly _root = el('div', 'working-hours')
   private readonly _label = el('span', 'working-hours-label')
@@ -65,9 +67,13 @@ export class UmWorkingHours extends HTMLElement {
       onValueChange: value => this._emit('um-value-change', { value }),
       render: () => this._render(),
     })
+    this._stopI18n?.()
+    this._stopI18n = observeElementI18n(this, () => this._render())
   }
 
   disconnectedCallback() {
+    this._stopI18n?.()
+    this._stopI18n = undefined
     this._disconnect?.()
     this._disconnect = undefined
   }
@@ -126,6 +132,7 @@ export class UmWorkingHours extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labelOverrides,
+      i18n: getElementI18n(this),
     }
   }
 
@@ -317,9 +324,9 @@ export class UmWorkingHours extends HTMLElement {
       copyWeekend: view.copyWeekendLabel,
       copyApply: view.copyApplyLabel,
       copyCancel: view.copyCancelLabel,
-      closedText: this._labelOverrides?.closed ?? 'Closed',
-      addBreakText: this._labelOverrides?.addBreak ?? 'Add break',
-      copyText: this._labelOverrides?.copy ?? 'Copy to other days',
+      closedText: view.closedText,
+      addBreakText: view.addBreakText,
+      copyText: view.copyText,
     }
     const days = el('div', 'working-hours-days')
     days.append(...view.days.map(day => this._renderDay(day, view.locked, disabled, readOnly, uiLabels)))

@@ -3,19 +3,21 @@
   import { ActivityFeedController } from '@umstack/core'
   import type { ActivityFeedOptions } from '@umstack/core'
   import type { ActivityFeedProps } from './activity-feed.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/activity-feed'
 
   let {
     items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
-    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels,
+    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels, i18n,
     onFilterChange, onExpandedGroupsChange, onLoadMore, class: className, ...rest
   }: ActivityFeedProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: ActivityFeedController | undefined
   const options: ActivityFeedOptions = $derived({
     items, label, groupBy, groupWindowMs, timeZone, filterable, filter, defaultFilter,
-    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels,
+    expandedGroups, defaultExpandedGroups, pageSize, hasMore, loadingMore, typeLabels, labels, i18n: i18n ?? contextI18n.current,
     onFilterChange, onExpandedGroupsChange, onLoadMore,
   })
 
@@ -23,7 +25,7 @@
   const server = untrack(() => new ActivityFeedController(null, () => options).server())
 
   onMount(() => {
-    controller = new ActivityFeedController(root, () => options)
+    controller = new ActivityFeedController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

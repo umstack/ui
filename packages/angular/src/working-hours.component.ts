@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
 import type { DayOfWeek, ValidationBehavior, WorkingHoursLabels, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule }
 
@@ -45,14 +46,14 @@ let nextWorkingHoursId = 0
               <span class="working-hours-day-name">{{ day.label }}</span>
               <label class="working-hours-closed-toggle">
                 <input type="checkbox" [attr.data-wh-closed]="day.day" [checked]="day.closed" [disabled]="view().locked" [attr.aria-label]="day.closedLabel" />
-                <span>{{ labels()?.closed ?? 'Closed' }}</span>
+                <span>{{ view().closedText }}</span>
               </label>
               <div class="working-hours-actions">
                 @if (day.canAddBreak) {
-                  <button type="button" class="working-hours-btn" [attr.data-wh-add-break]="day.day" [attr.aria-label]="day.addBreakLabel">{{ labels()?.addBreak ?? 'Add break' }}</button>
+                  <button type="button" class="working-hours-btn" [attr.data-wh-add-break]="day.day" [attr.aria-label]="day.addBreakLabel">{{ view().addBreakText }}</button>
                 }
                 @if (!view().locked) {
-                  <button type="button" class="working-hours-btn" [attr.data-wh-copy-open]="day.day" [attr.aria-label]="day.copyLabel" [attr.aria-expanded]="day.copyOpen ? 'true' : 'false'">{{ labels()?.copy ?? 'Copy to other days' }}</button>
+                  <button type="button" class="working-hours-btn" [attr.data-wh-copy-open]="day.day" [attr.aria-label]="day.copyLabel" [attr.aria-expanded]="day.copyOpen ? 'true' : 'false'">{{ view().copyText }}</button>
                 }
               </div>
             </div>
@@ -135,6 +136,7 @@ export class UmWorkingHours {
 
   protected readonly cls = cls
   protected readonly id = `um-working-hours-${++nextWorkingHoursId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: WorkingHoursState | undefined
@@ -159,6 +161,7 @@ export class UmWorkingHours {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new WorkingHoursState(this.id, options)
     this.state.sync(options)

@@ -24,6 +24,7 @@ import {
   serializeStoredPreference,
   trapFocus,
 } from '@umstack/core'
+import { useI18n, type I18nHandle } from './i18n.js'
 import type {
   AnnouncementPoliteness,
   CopyState,
@@ -574,11 +575,12 @@ export interface DragResult {
 
 /** Mouse, touch, and keyboard dragging with live-region announcements. */
 export function useDrag(
-  handle: HookHandle,
+  handle: I18nHandle,
   target?: ElementTarget<HTMLElement>,
   options: MaybeAccessor<DragOptions> = {},
 ): DragResult {
   let current = initialDragState()
+  const contextI18n = useI18n(handle)
 
   const bind = (node: HTMLElement, localSignal?: AbortSignal) => {
     const handleSignal = handle.signal
@@ -587,6 +589,7 @@ export function useDrag(
       const opts = read(options)
       return {
         ...opts,
+        i18n: opts.i18n ?? contextI18n(),
         onStateChange: next => {
           if (handleSignal.aborted || localSignal?.aborted) return
           current = next

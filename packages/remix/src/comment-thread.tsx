@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, CommentThreadController } from '@umstack/core'
 import type { CommentThreadOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/comment-thread'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface CommentThreadProps extends CommentThreadOptions {
 }
 
 export function CommentThread(handle: Handle<CommentThreadProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: CommentThreadController | undefined
-  const server = serverViewProps(new CommentThreadController(null, () => handle.props))
+  const server = serverViewProps(new CommentThreadController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new CommentThreadController(node, () => handle.props)
+    const current = controller = new CommentThreadController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

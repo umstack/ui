@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectWeekPicker, syncWeekPicker, WeekPickerState } from '@umstack/core'
 import type { AccessibilityProps, SemanticColor, WeekPickerOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/week-picker'
 
 export type { WeekPickerLabels } from '@umstack/core'
@@ -29,7 +30,8 @@ export function WeekPicker({
   ...field
 }: WeekPickerProps) {
   const id = `um-wp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: WeekPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: WeekPickerOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new WeekPickerState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

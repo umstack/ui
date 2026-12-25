@@ -11,6 +11,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, MarkdownViewerController, markdownViewerView } from '@umstack/core'
 import type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { MarkdownViewerLabels }
 
@@ -35,6 +36,7 @@ export class UmMarkdownViewer implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<MarkdownViewerOptions>(() => ({
     content: this.content(),
     label: this.label(),
@@ -45,6 +47,7 @@ export class UmMarkdownViewer implements AfterViewChecked {
     allowTel: this.allowTel(),
     maxLength: this.maxLength(),
     labels: this.labels(),
+    i18n: this.i18n(),
   }))
   private readonly renderOnServer = connectView(this.rootEl, this.options, markdownViewerView, MarkdownViewerController)
 

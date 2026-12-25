@@ -3,6 +3,7 @@ import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 import { useServerView } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/org-chart'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
@@ -16,17 +17,19 @@ const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEff
 export function OrgChart(props: OrgChartProps) {
   const {
     items, label, orientation, selectionMode, selectedKeys, defaultSelectedKeys,
-    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels,
+    expandedKeys, defaultExpandedKeys, searchable, hideToolbar, disabled, labels, i18n,
     onSelectionChange, onExpandedChange, onAction,
     className, ref, ...rest
   } = props
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef(options)
   const controller = useRef<OrgChartController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useIsomorphicLayoutEffect(() => {
@@ -35,6 +38,6 @@ export function OrgChart(props: OrgChartProps) {
     return () => current.disconnect()
   }, [])
 
-  const server = useServerView(() => new OrgChartController(null, () => props))
+  const server = useServerView(() => new OrgChartController(null, () => options))
   return <section {...server} aria-label={label} {...rest} ref={mergedRef} className={cls('org-chart', className)} />
 }

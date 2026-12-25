@@ -4,6 +4,7 @@ import { CommentThreadController } from '@umstack/core'
 import type { CommentReplyEvent, CommentResolveEvent, CommentThreadOptions } from '@umstack/core'
 import type { CommentThreadProps } from './comment-thread-types.js'
 import { useServerView } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/comment-thread'
 
 const props = withDefaults(defineProps<CommentThreadProps>(), {
@@ -24,8 +25,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: CommentThreadController | undefined
 
+const contextI18n = useI18n()
 const options = (): CommentThreadOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onReply(event) { emit('reply', event) },
   onResolveChange(event) { if (event.commentId === null) emit('update:resolved', event.resolved); emit('resolveChange', event) },
   onDelete(id) { emit('delete', id) },
@@ -35,7 +38,7 @@ onMounted(() => {
   controller = new CommentThreadController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

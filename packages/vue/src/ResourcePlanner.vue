@@ -5,6 +5,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ResourcePlannerController } from '@umstack/core'
 import type { ResourceAllocation, ResourceAllocationMoveEvent, ResourcePlannerOptions, ResourcePlannerView } from '@umstack/core'
 import type { ResourcePlannerProps } from './resource-planner-types.js'
+import { useI18n } from './i18n.js'
 
 const props = defineProps<ResourcePlannerProps>()
 const emit = defineEmits<{
@@ -20,8 +21,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: ResourcePlannerController | undefined
 
+const contextI18n = useI18n()
 const options = (): ResourcePlannerOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onViewChange(view) {
     emit('update:view', view)
     emit('viewChange', view)
@@ -44,7 +47,7 @@ onMounted(() => {
   controller = new ResourcePlannerController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

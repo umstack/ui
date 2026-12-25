@@ -1,6 +1,7 @@
 import { h, onBeforeUnmount, onMounted, watch } from 'vue'
 import type { VNode } from 'vue'
-import type { View, ViewNode } from '@umstack/core'
+import type { I18nContextValue, View, ViewNode } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 interface Controller {
   connect: () => void
@@ -16,13 +17,14 @@ export const ViewContent = ({ nodes }: { nodes: readonly ViewNode[] }) => vueNod
 ViewContent.props = ['nodes']
 
 /** Connects a core controller that owns the content of an element. Vue writes only the first content. */
-export function useView<Props extends object, Options extends object>(
+export function useView<Props extends { i18n?: I18nContextValue }, Options extends object>(
   props: Props,
   events: Partial<Options>,
   createView: (options: Options) => View,
   Controller: new (root: HTMLElement, readOptions: () => Options) => Controller,
 ) {
-  const readOptions = () => ({ ...props, ...events }) as unknown as Options
+  const contextI18n = useI18n()
+  const readOptions = () => ({ ...props, i18n: props.i18n ?? contextI18n.value, ...events }) as unknown as Options
   let root: HTMLElement
   const view = createView(readOptions())
   let controller: Controller | undefined
@@ -31,7 +33,7 @@ export function useView<Props extends object, Options extends object>(
     controller = new Controller(root, readOptions)
     controller.connect()
   })
-  watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+  watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
   onBeforeUnmount(() => controller?.disconnect())
   return { view, setRoot(element: unknown) { if (element) root = element as HTMLElement } }
 }

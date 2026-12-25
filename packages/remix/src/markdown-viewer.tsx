@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, MarkdownViewerController, markdownViewerView } from '@umstack/core'
 import type { MarkdownViewerOptions } from '@umstack/core'
 import { ViewContent } from './view-content.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/markdown-viewer'
 
 export type { MarkdownViewerLabels } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface MarkdownViewerProps extends MarkdownViewerOptions {
 }
 
 export function MarkdownViewer(handle: Handle<MarkdownViewerProps>) {
-  const view = markdownViewerView(handle.props)
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
+  const view = markdownViewerView(options())
   let controller: MarkdownViewerController | undefined
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new MarkdownViewerController(node, () => handle.props)
+    const current = controller = new MarkdownViewerController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

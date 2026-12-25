@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
-import type { AccessibilityProps, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/working-hours'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule } from '@umstack/core'
@@ -14,8 +15,9 @@ export interface WorkingHoursProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: WorkingHoursProps): WorkingHoursOptions => ({
+const fieldOptions = (props: WorkingHoursProps, i18n: I18nContextValue): WorkingHoursOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
@@ -23,7 +25,8 @@ const fieldOptions = (props: WorkingHoursProps): WorkingHoursOptions => ({
 
 export function WorkingHours(handle: Handle<WorkingHoursProps>) {
   const id = `${handle.id}-working-hours`
-  const state = new WorkingHoursState(id, fieldOptions(handle.props))
+  const contextI18n = useI18n(handle)
+  const state = new WorkingHoursState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -39,12 +42,12 @@ export function WorkingHours(handle: Handle<WorkingHoursProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncWorkingHours(root, view) })
-    const closedText = props.labels?.closed ?? 'Closed'
-    const addBreakText = props.labels?.addBreak ?? 'Add break'
-    const copyText = props.labels?.copy ?? 'Copy to other days'
+    const closedText = view.closedText
+    const addBreakText = view.addBreakText
+    const copyText = view.copyText
 
     return (
       <div

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
 import type { AccessibilityProps, WorkingHoursOptions, WorkingHoursSchedule } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/working-hours'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule } from '@umstack/core'
@@ -25,7 +26,8 @@ export function WorkingHours({
   ...field
 }: WorkingHoursProps) {
   const id = `um-wh-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: WorkingHoursOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: WorkingHoursOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new WorkingHoursState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -47,9 +49,9 @@ export function WorkingHours({
     })
   }, [state])
 
-  const closedText = field.labels?.closed ?? 'Closed'
-  const addBreakText = field.labels?.addBreak ?? 'Add break'
-  const copyText = field.labels?.copy ?? 'Copy to other days'
+  const closedText = view.closedText
+  const addBreakText = view.addBreakText
+  const copyText = view.copyText
 
   return (
     <div

@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, SeatMapController } from '@umstack/core'
 import type { SeatMapOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/seat-map'
 
 export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface SeatMapProps extends SeatMapOptions {
 }
 
 export function SeatMap(handle: Handle<SeatMapProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: SeatMapController | undefined
-  const server = serverViewProps(new SeatMapController(null, () => handle.props))
+  const server = serverViewProps(new SeatMapController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new SeatMapController(node, () => handle.props)
+    const current = controller = new SeatMapController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

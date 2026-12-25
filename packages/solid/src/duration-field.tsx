@@ -1,7 +1,8 @@
 import { createEffect, createMemo, createSignal, createUniqueId, flush, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
-import type { DurationFieldOptions, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import type { DurationFieldOptions, I18nContextValue, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
 
@@ -25,7 +26,7 @@ export interface DurationFieldProps extends FieldOptions, Omit<JSX.HTMLAttribute
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
 
-const fieldOptions = (props: DurationFieldProps): DurationFieldOptions => ({
+const fieldOptions = (props: DurationFieldProps, i18n: I18nContextValue): DurationFieldOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
   minutes: props.minutes,
@@ -43,6 +44,7 @@ const fieldOptions = (props: DurationFieldProps): DurationFieldOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  i18n: props.i18n ?? i18n,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
@@ -52,18 +54,19 @@ export function DurationField(props: DurationFieldProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'minutes', 'defaultMinutes', 'min', 'max', 'step', 'allowZero', 'clearable',
-    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'i18n',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'color', 'size', 'radius', 'labelPlacement', 'hideStepper', 'fullWidth',
     'name', 'minutesName', 'onValueChange', 'onMinutesChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-duration-field`
-  const state = untrack(() => new DurationFieldState(id, fieldOptions(props)))
+  const contextI18n = useI18n()
+  const state = untrack(() => new DurationFieldState(id, fieldOptions(props, contextI18n())))
   const [version, setVersion] = createSignal(0)
   let root: HTMLDivElement | undefined
 
   const view = createMemo(() => {
     version()
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     return state.view
   })
   const inside = () => props.labelPlacement === 'inside'

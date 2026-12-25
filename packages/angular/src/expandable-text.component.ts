@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, ExpandableTextController, expandableTextView } from '@umstack/core'
 import type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { ExpandableTextLabels }
 
@@ -39,6 +40,7 @@ export class UmExpandableText implements AfterViewChecked {
   protected readonly cls = cls
   private readonly contentId = `um-expandable-text-content-${++nextContentId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLDivElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<ExpandableTextOptions>(() => ({
     text: this.text(),
     lines: this.lines(),
@@ -47,6 +49,7 @@ export class UmExpandableText implements AfterViewChecked {
     defaultExpanded: this.defaultExpanded(),
     label: this.label(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onExpandedChange: expanded => this.expandedChange.emit(expanded),
   }))
   private readonly renderOnServer = connectView(this.rootEl, this.options, options => expandableTextView(options, this.contentId), ExpandableTextController)

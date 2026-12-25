@@ -1,5 +1,6 @@
 import { PivotTableController } from '@umstack/core'
 import type { PivotAggregatorFn, PivotAggregatorName, PivotSort, PivotTableLabels, PivotTableOptions } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/pivot-table'
 
 export type { PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from '@umstack/core'
@@ -30,6 +31,7 @@ export class UmPivotTable extends HTMLElement {
   private _customAggregator: PivotAggregatorFn | undefined
   private _formatValue: ((value: number, aggregator: PivotAggregatorName) => string) | undefined
   private _labels: Partial<PivotTableLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: PivotTableController | undefined
 
@@ -71,9 +73,15 @@ export class UmPivotTable extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -121,6 +129,7 @@ export class UmPivotTable extends HTMLElement {
       formatValue: this._formatValue,
       label: this.getAttribute('label') ?? undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onAggregatorChange: aggregator => this.emit('um-aggregator-change', { aggregator }),
       onSortChange: sort => this.emit('um-sort-change', { sort }),
       onExpandedChange: keys => this.emit('um-expanded-change', { keys }),

@@ -12,6 +12,7 @@ import type { AfterViewChecked } from '@angular/core'
 import { cls, CodeBlockController, codeBlockView } from '@umstack/core'
 import type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { CodeBlockLabels }
 
@@ -39,6 +40,7 @@ export class UmCodeBlock implements AfterViewChecked {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<CodeBlockOptions>(() => ({
     code: this.code(),
     language: this.language(),
@@ -50,6 +52,7 @@ export class UmCodeBlock implements AfterViewChecked {
     wrapLines: this.wrapLines(),
     hideCopyButton: this.hideCopyButton(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onCopy: code => this.copy.emit(code),
   }))
   private readonly renderOnServer = connectView(this.rootEl, this.options, codeBlockView, CodeBlockController)

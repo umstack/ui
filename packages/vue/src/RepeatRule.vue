@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import { connectRepeatRule, RepeatRuleState, syncRepeatRule } from '@umstack/core'
 import type { RepeatRuleProps } from './date-fields-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/repeat-rule'
 
 const props = withDefaults(defineProps<RepeatRuleProps>(), { color: 'primary' })
@@ -13,11 +14,12 @@ const emit = defineEmits<{
 const id = `${useId()}-repeat-rule`
 const rootRef = ref<HTMLDivElement | null>(null)
 const version = ref(0)
-const state = new RepeatRuleState(id, { ...props })
+const contextI18n = useI18n()
+const state = new RepeatRuleState(id, { ...props, i18n: props.i18n ?? contextI18n.value })
 
 const view = computed(() => {
   version.value
-  state.sync({ ...props })
+  state.sync({ ...props, i18n: props.i18n ?? contextI18n.value })
   return state.view
 })
 

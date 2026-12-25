@@ -5,6 +5,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { GanttChartController } from '@umstack/core'
 import type { GanttChartOptions, GanttScale, GanttTask, GanttTaskChangeEvent } from '@umstack/core'
 import type { GanttChartProps } from './gantt-chart-types.js'
+import { useI18n } from './i18n.js'
 
 const props = defineProps<GanttChartProps>()
 const emit = defineEmits<{
@@ -16,8 +17,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: GanttChartController | undefined
 
+const contextI18n = useI18n()
 const options = (): GanttChartOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onScaleChange(scale) {
     emit('update:scale', scale)
     emit('scaleChange', scale)
@@ -32,7 +35,7 @@ onMounted(() => {
   controller = new GanttChartController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

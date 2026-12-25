@@ -7,6 +7,7 @@ import type { AfterViewInit } from '@angular/core'
 import { cls, SeatMapController } from '@umstack/core'
 import type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone } from '@umstack/core'
 import { injectServerView } from './server-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from '@umstack/core'
 
@@ -42,6 +43,7 @@ export class UmSeatMap implements AfterViewInit {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<SeatMapOptions>(() => ({
     items: this.items(),
     zones: this.zones(),
@@ -60,6 +62,7 @@ export class UmSeatMap implements AfterViewInit {
     showLegend: this.showLegend(),
     showZoom: this.showZoom(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onSelectionChange: (ids, items) => this.selectionChange.emit({ ids, items }),
     onItemAction: item => this.itemAction.emit(item),
   }))

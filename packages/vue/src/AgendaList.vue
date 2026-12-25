@@ -4,6 +4,7 @@ import { getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AgendaListController } from '@umstack/core'
 import type { AgendaListMoveEvent, AgendaListOptions, ScheduleEvent } from '@umstack/core'
 import type { AgendaListProps } from './agenda-list-types.js'
+import { useI18n } from './i18n.js'
 
 const props = defineProps<AgendaListProps>()
 const emit = defineEmits<{
@@ -16,8 +17,10 @@ let controller: AgendaListController | undefined
 
 const hasMoveListener = () => Boolean(instance?.vnode.props?.onEventMove)
 
+const contextI18n = useI18n()
 const options = (): AgendaListOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onSelectEvent(event) { emit('selectEvent', event) },
   onEventMove: hasMoveListener() ? move => emit('eventMove', move) : undefined,
 })
@@ -28,7 +31,7 @@ onMounted(() => {
   controller = new AgendaListController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

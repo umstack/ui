@@ -4,22 +4,24 @@
   import type { MarkdownViewerOptions } from '@umstack/core'
   import type { MarkdownViewerProps } from './markdown-viewer.js'
   import ViewContent from './ViewContent.svelte'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/markdown-viewer'
 
   let {
-    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
+    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels, i18n,
     class: className, ...rest
   }: MarkdownViewerProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: MarkdownViewerController | undefined
   const options: MarkdownViewerOptions = $derived({
-    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels,
+    content, label, headingOffset, openLinksInNewTab, allowImages, allowMailto, allowTel, maxLength, labels, i18n: i18n ?? contextI18n.current,
   })
   const view = untrack(() => markdownViewerView(options))
 
   onMount(() => {
-    controller = new MarkdownViewerController(root, () => options)
+    controller = new MarkdownViewerController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

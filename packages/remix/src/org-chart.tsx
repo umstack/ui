@@ -3,6 +3,7 @@ import type { Handle, MixValue } from '@remix-run/component'
 import { cls, OrgChartController } from '@umstack/core'
 import type { OrgChartOptions } from '@umstack/core'
 import { serverViewProps } from './server-view.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/org-chart'
 
 export type { OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from '@umstack/core'
@@ -14,10 +15,12 @@ export interface OrgChartProps extends OrgChartOptions {
 }
 
 export function OrgChart(handle: Handle<OrgChartProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: OrgChartController | undefined
-  const server = serverViewProps(new OrgChartController(null, () => handle.props))
+  const server = serverViewProps(new OrgChartController(null, options))
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new OrgChartController(node, () => handle.props)
+    const current = controller = new OrgChartController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })

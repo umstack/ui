@@ -15,6 +15,7 @@ import {
 } from '@angular/core'
 import { cls, connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
 import type { MonthPickerLabels, MonthPickerOptions, SemanticColor, ValidationBehavior } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { MonthPickerLabels }
 
@@ -116,6 +117,7 @@ export class UmMonthPicker {
 
   protected readonly cls = cls
   protected readonly id = `um-month-picker-${++nextMonthPickerId}`
+  private readonly i18n = injectI18n()
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
   private state: MonthPickerState | undefined
@@ -145,6 +147,7 @@ export class UmMonthPicker {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      i18n: this.i18n(),
     }
     this.state ??= new MonthPickerState(this.id, options)
     this.state.sync(options)

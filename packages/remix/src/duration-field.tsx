@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
-import type { AccessibilityProps, DurationFieldOptions, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import type { AccessibilityProps, DurationFieldOptions, I18nContextValue, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
 
@@ -24,8 +25,9 @@ export interface DurationFieldProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: DurationFieldProps): DurationFieldOptions => ({
+const fieldOptions = (props: DurationFieldProps, i18n: I18nContextValue): DurationFieldOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
@@ -44,7 +46,8 @@ function stepButton(step: '1' | '-1', label: string, path: string, disabled: boo
 
 export function DurationField(handle: Handle<DurationFieldProps>) {
   const id = `${handle.id}-duration-field`
-  const state = new DurationFieldState(id, fieldOptions(handle.props))
+  const contextI18n = useI18n(handle)
+  const state = new DurationFieldState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -62,7 +65,7 @@ export function DurationField(handle: Handle<DurationFieldProps>) {
   return () => {
     const props = handle.props
     const { variant = 'flat', color = 'default', size = 'md', radius, labelPlacement = 'outside', fullWidth = true, disabled } = props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncDurationField(root, view) })
     const inside = labelPlacement === 'inside'

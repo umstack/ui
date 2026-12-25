@@ -1,6 +1,7 @@
 import { CodeBlockController } from '@umstack/core'
 import type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/code-block'
 
 export type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
@@ -20,6 +21,7 @@ export class UmCodeBlock extends HTMLElement {
   private _code: string | undefined
   private _markedLines: readonly number[] | string | undefined
   private _labels: Partial<CodeBlockLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: CodeBlockController | undefined
 
@@ -45,9 +47,15 @@ export class UmCodeBlock extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null) {
     if (name === 'code') this._code = value ?? ''
@@ -79,6 +87,7 @@ export class UmCodeBlock extends HTMLElement {
       wrapLines: this.hasAttribute('wrap-lines') && this.getAttribute('wrap-lines') !== 'false',
       hideCopyButton: this.hasAttribute('hide-copy-button') && this.getAttribute('hide-copy-button') !== 'false',
       labels: this._labels,
+      i18n: getElementI18n(this),
       onCopy: code => { this.dispatchEvent(new CustomEvent('um-copy', { detail: { code }, bubbles: true, composed: true })) },
     }
   }

@@ -156,7 +156,7 @@ function read<T>(value: MaybeAccessor<T>): T {
   return typeof value === 'function' ? (value as () => T)() : value
 }
 
-type I18nHandle = Pick<Handle, 'queueTask' | 'signal' | 'update'> & {
+export type I18nHandle = Pick<Handle, 'queueTask' | 'signal' | 'update'> & {
   context: Pick<Handle['context'], 'get'>
 }
 

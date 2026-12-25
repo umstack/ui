@@ -5,6 +5,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { EventCalendarController } from '@umstack/core'
 import type { EventCalendarMoveEvent, EventCalendarOptions, EventCalendarView, ScheduleEvent } from '@umstack/core'
 import type { EventCalendarProps } from './event-calendar-types.js'
+import { useI18n } from './i18n.js'
 
 const props = defineProps<EventCalendarProps>()
 const emit = defineEmits<{
@@ -18,8 +19,10 @@ const emit = defineEmits<{
 const root = ref<HTMLElement>()
 let controller: EventCalendarController | undefined
 
+const contextI18n = useI18n()
 const options = (): EventCalendarOptions => ({
   ...props,
+  i18n: props.i18n ?? contextI18n.value,
   onViewChange(view) {
     emit('update:view', view)
     emit('viewChange', view)
@@ -38,7 +41,7 @@ onMounted(() => {
   controller = new EventCalendarController(root.value!, options)
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(() => ({ ...props, contextI18n: contextI18n.value }), () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

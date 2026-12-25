@@ -26,6 +26,7 @@ import {
   SERVER_VISUAL_VIEWPORT,
   trapFocus,
 } from '@umstack/core'
+import { useI18n } from './i18n.svelte.js'
 import type {
   AnnouncementPoliteness,
   CopyState,
@@ -459,12 +460,14 @@ export function useDrag(
   options?: MaybeGetter<DragOptions | undefined>,
 ): DragStore {
   const store = writable<DragState>(initialDragState())
+  const contextI18n = useI18n(target)
   const state = readonly(store)
 
   const bind = (element: HTMLElement) => observeDrag(element, () => {
     const opts = untrack(() => resolve(options)) ?? {}
     return {
       ...opts,
+      i18n: opts.i18n ?? untrack(() => contextI18n.current),
       onStateChange: (next) => {
         store.set(next)
         opts.onStateChange?.(next)

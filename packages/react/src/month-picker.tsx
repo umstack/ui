@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
 import type { AccessibilityProps, MonthPickerOptions, SemanticColor } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/month-picker'
 
 export type { MonthPickerLabels } from '@umstack/core'
@@ -29,7 +30,8 @@ export function MonthPicker({
   ...field
 }: MonthPickerProps) {
   const id = `um-mp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: MonthPickerOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: MonthPickerOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MonthPickerState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

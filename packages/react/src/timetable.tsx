@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type
 import { cls, TimetableController } from '@umstack/core'
 import type { TimetableOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 
 export { moveTimetableEntry } from '@umstack/core'
 export type {
@@ -28,18 +29,20 @@ export function Timetable(props: TimetableProps) {
   const {
     days, periods, entries, room, defaultRoom, onRoomChange, hideRoomFilter,
     week, defaultWeek, onWeekChange, hideWeekFilter, layout, today, headingLevel,
-    label, readOnly, onSelectEntry, onEntryMove, labels,
+    label, readOnly, onSelectEntry, onEntryMove, labels, i18n,
     className, 'aria-label': ariaLabel, ref, ...rest
   } = props
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef(options)
   const controller = useRef<TimetableController>(undefined)
   // The controller fills the element and takes over what the server sent, so React must not touch it again.
-  const [html] = useState(() => ({ __html: TimetableController.html(props) }))
+  const [html] = useState(() => ({ __html: TimetableController.html(options) }))
   const mergedRef = useMergedRef(root, ref)
 
   useIsomorphicLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useIsomorphicLayoutEffect(() => {

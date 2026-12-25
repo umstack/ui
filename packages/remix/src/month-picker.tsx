@@ -1,7 +1,8 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, connectMonthPicker, MonthPickerState, syncMonthPicker } from '@umstack/core'
-import type { AccessibilityProps, MonthPickerOptions, SemanticColor } from '@umstack/core'
+import type { AccessibilityProps, I18nContextValue, MonthPickerOptions, SemanticColor } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/month-picker'
 
 export type { MonthPickerLabels } from '@umstack/core'
@@ -16,8 +17,9 @@ export interface MonthPickerProps
   mix?: MixValue<HTMLDivElement>
 }
 
-const fieldOptions = (props: MonthPickerProps): MonthPickerOptions => ({
+const fieldOptions = (props: MonthPickerProps, i18n: I18nContextValue): MonthPickerOptions => ({
   ...props,
+  i18n: props.i18n ?? i18n,
   ariaLabel: props['aria-label'],
   ariaLabelledby: props['aria-labelledby'],
   ariaDescribedby: props['aria-describedby'],
@@ -25,7 +27,8 @@ const fieldOptions = (props: MonthPickerProps): MonthPickerOptions => ({
 
 export function MonthPicker(handle: Handle<MonthPickerProps>) {
   const id = `${handle.id}-month-picker`
-  const state = new MonthPickerState(id, fieldOptions(handle.props))
+  const contextI18n = useI18n(handle)
+  const state = new MonthPickerState(id, fieldOptions(handle.props, contextI18n()))
   let root: HTMLDivElement | undefined
   const bind = ref((node: HTMLDivElement, signal) => {
     root = node
@@ -42,7 +45,7 @@ export function MonthPicker(handle: Handle<MonthPickerProps>) {
 
   return () => {
     const props = handle.props
-    state.sync(fieldOptions(props))
+    state.sync(fieldOptions(props, contextI18n()))
     const view = state.view
     handle.queueTask(() => { if (root) syncMonthPicker(root, view) })
     return (

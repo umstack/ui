@@ -1,5 +1,6 @@
 import { FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramLabels, FlowDiagramOptions, FlowEdge, FlowNode } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/flow-diagram'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
@@ -20,6 +21,7 @@ export class UmFlowDiagram extends HTMLElement {
   private _edges: readonly FlowEdge[] = []
   private _selectedNodeId: string | null | undefined
   private _labels: Partial<FlowDiagramLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: FlowDiagramController | undefined
 
@@ -47,9 +49,15 @@ export class UmFlowDiagram extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -77,6 +85,7 @@ export class UmFlowDiagram extends HTMLElement {
       showDetails: this.boolAttr('show-details', true),
       disabled: this.hasAttribute('disabled'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onSelect: (nodeId, node) => this.emit('um-select', { nodeId, node }),
       onNodeAction: node => this.emit('um-node-action', { node }),
     }

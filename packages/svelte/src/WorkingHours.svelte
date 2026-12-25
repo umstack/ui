@@ -3,6 +3,7 @@
   import { cls, connectWorkingHours, syncWorkingHours, WorkingHoursState } from '@umstack/core'
   import type { WorkingHoursOptions } from '@umstack/core'
   import type { WorkingHoursProps } from './working-hours.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/working-hours'
 
   let {
@@ -20,6 +21,7 @@
     errorMessage,
     validationBehavior,
     labels,
+    i18n,
     name,
     onValueChange,
     class: className,
@@ -31,10 +33,11 @@
 
   const componentId = $props.id()
   const id = `${componentId}-working-hours`
+  const contextI18n = useI18n(() => root)
   function fieldOptions(): WorkingHoursOptions {
     return {
       value, defaultValue, locale, firstDayOfWeek, allowOvernight, maxShiftsPerDay,
-      required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels,
+      required, disabled, readOnly, label, description, errorMessage, validationBehavior, labels, i18n: i18n ?? contextI18n.current,
       ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined, ariaDescribedby: ariaDescribedby ?? undefined,
     }
   }
@@ -76,14 +79,14 @@
           <span class="working-hours-day-name">{day.label}</span>
           <label class="working-hours-closed-toggle">
             <input type="checkbox" data-wh-closed={day.day} checked={day.closed} disabled={view.locked} aria-label={day.closedLabel} />
-            <span>{labels?.closed ?? 'Closed'}</span>
+            <span>{view.closedText}</span>
           </label>
           <div class="working-hours-actions">
             {#if day.canAddBreak}
-              <button type="button" class="working-hours-btn" data-wh-add-break={day.day} aria-label={day.addBreakLabel}>{labels?.addBreak ?? 'Add break'}</button>
+              <button type="button" class="working-hours-btn" data-wh-add-break={day.day} aria-label={day.addBreakLabel}>{view.addBreakText}</button>
             {/if}
             {#if !view.locked}
-              <button type="button" class="working-hours-btn" data-wh-copy-open={day.day} aria-label={day.copyLabel} aria-expanded={day.copyOpen}>{labels?.copy ?? 'Copy to other days'}</button>
+              <button type="button" class="working-hours-btn" data-wh-copy-open={day.day} aria-label={day.copyLabel} aria-expanded={day.copyOpen}>{view.copyText}</button>
             {/if}
           </div>
         </div>

@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { cls, ResourcePlannerController } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 import type {
   DayOfWeek,
   PlannerResource,
@@ -74,6 +75,7 @@ export class UmResourcePlanner implements AfterViewInit {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<ResourcePlannerOptions>(() => ({
     resources: this.resources(),
     allocations: this.allocations(),
@@ -93,6 +95,7 @@ export class UmResourcePlanner implements AfterViewInit {
     label: this.ariaLabel() ?? this.label(),
     readOnly: this.readOnly(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onViewChange: view => this.viewChange.emit(view),
     onDateChange: date => this.dateChange.emit(date),
     onGroupChange: group => this.groupChange.emit(group),

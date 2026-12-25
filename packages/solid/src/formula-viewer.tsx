@@ -1,8 +1,9 @@
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { FormulaViewerController, formulaViewerView } from '@umstack/core'
 import type { FormulaViewerOptions } from '@umstack/core'
 import { firstContent } from './view-content.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/formula-viewer'
 
 export type { FormulaDisplay, FormulaViewerLabels } from '@umstack/core'
@@ -12,17 +13,19 @@ export interface FormulaViewerProps extends FormulaViewerOptions, Omit<JSX.HTMLA
 }
 
 export function FormulaViewer(props: FormulaViewerProps) {
-  const rest = omit(props, 'formula', 'display', 'label', 'showCopyButton', 'showSourceToggle', 'maxLength', 'onCopy', 'labels', 'class', 'ref')
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
+  const rest = omit(props, 'formula', 'display', 'label', 'showCopyButton', 'showSourceToggle', 'maxLength', 'onCopy', 'labels', 'i18n', 'class', 'ref')
   let root!: HTMLSpanElement
   let controller: FormulaViewerController | undefined
-  const first = untrack(() => firstContent(() => formulaViewerView(props)))
+  const first = untrack(() => firstContent(() => formulaViewerView(options)))
   onSettled(() => {
-    const current = controller = new FormulaViewerController(root, () => props)
+    const current = controller = new FormulaViewerController(root, () => options)
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.formula, props.display, props.label, props.showCopyButton, props.showSourceToggle, props.maxLength, props.labels],
+    () => [props.formula, props.display, props.label, props.showCopyButton, props.showSourceToggle, props.maxLength, props.labels, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 

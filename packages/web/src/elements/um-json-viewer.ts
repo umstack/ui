@@ -1,6 +1,7 @@
 import { JsonViewerController } from '@umstack/core'
 import type { JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/json-viewer'
 
 export type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
@@ -22,6 +23,7 @@ export class UmJsonViewer extends HTMLElement {
   private _expandedPaths: readonly string[] | undefined
   private _defaultExpandedPaths: readonly string[] | undefined
   private _labels: Partial<JsonViewerLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: JsonViewerController | undefined
 
@@ -56,9 +58,15 @@ export class UmJsonViewer extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback() { this.patch() }
 
@@ -92,6 +100,7 @@ export class UmJsonViewer extends HTMLElement {
       sortKeys: this.hasAttribute('sort-keys') && this.getAttribute('sort-keys') !== 'false',
       maxNodes: this.num('max-nodes'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onExpandedPathsChange: expandedPaths => { this.emit('um-expanded-paths-change', { expandedPaths }) },
       onCopy: json => { this.emit('um-copy', { json }) },
     }

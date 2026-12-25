@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type Ref } from 'react'
 import { cls, connectDurationField, DurationFieldState, syncDurationField } from '@umstack/core'
 import type { AccessibilityProps, DurationFieldOptions, InputVariant, LabelPlacement, Radius, SemanticColor, Size } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/number-input'
 import '@umstack/core/css/duration-field'
 
@@ -52,7 +53,8 @@ export function DurationField({
   ...field
 }: DurationFieldProps) {
   const id = `um-df-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
-  const options: DurationFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
+  const contextI18n = useI18n()
+  const options: DurationFieldOptions = { ...field, i18n: field.i18n ?? contextI18n, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new DurationFieldState(id, options))
   const [, setVersion] = useState(0)
   const rootRef = useRef<HTMLDivElement | null>(null)

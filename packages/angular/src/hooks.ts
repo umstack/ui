@@ -24,6 +24,7 @@ import {
   SERVER_VISUAL_VIEWPORT,
   trapFocus,
 } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 import type {
   AnnouncementPoliteness,
   CopyState,
@@ -379,6 +380,7 @@ export function injectDrag(
   options?: ReactiveInput<DragOptions | undefined>,
 ): Signal<DragState> {
   const state = signal<DragState>(initialDragState())
+  const contextI18n = injectI18n()
   afterRenderEffect((onCleanup) => {
     const element = unwrapElement(resolve(target))
     if (!(element instanceof HTMLElement)) return
@@ -386,6 +388,7 @@ export function injectDrag(
       const opts = untracked(() => resolve(options)) ?? {}
       return {
         ...opts,
+        i18n: opts.i18n ?? untracked(contextI18n),
         onStateChange: (next) => {
           state.set(next)
           opts.onStateChange?.(next)

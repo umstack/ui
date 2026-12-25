@@ -1,6 +1,7 @@
 import { ExpandableTextController } from '@umstack/core'
 import type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/expandable-text'
 
 export type { ExpandableTextLabels, ExpandableTextOptions } from '@umstack/core'
@@ -18,6 +19,7 @@ export class UmExpandableText extends HTMLElement {
 
   private _text: string | undefined
   private _labels: Partial<ExpandableTextLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: ExpandableTextController | undefined
 
@@ -40,9 +42,15 @@ export class UmExpandableText extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null) {
     if (name === 'text') this._text = value ?? ''
@@ -70,6 +78,7 @@ export class UmExpandableText extends HTMLElement {
       defaultExpanded: this.optBool('default-expanded'),
       label: this.getAttribute('label') ?? undefined,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onExpandedChange: expanded => {
         this.dispatchEvent(new CustomEvent('um-expanded-change', { detail: { expanded }, bubbles: true, composed: true }))
       },

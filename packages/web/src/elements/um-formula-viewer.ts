@@ -1,6 +1,7 @@
 import { FormulaViewerController } from '@umstack/core'
 import type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/formula-viewer'
 
 export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from '@umstack/core'
@@ -18,6 +19,7 @@ export class UmFormulaViewer extends HTMLElement {
 
   private _formula: string | undefined
   private _labels: Partial<FormulaViewerLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: FormulaViewerController | undefined
 
@@ -40,9 +42,15 @@ export class UmFormulaViewer extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null) {
     if (name === 'formula') this._formula = value ?? ''
@@ -67,6 +75,7 @@ export class UmFormulaViewer extends HTMLElement {
       showSourceToggle: this.hasAttribute('show-source-toggle') && this.getAttribute('show-source-toggle') !== 'false',
       maxLength: this.num('max-length'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onCopy: formula => { this.dispatchEvent(new CustomEvent('um-copy', { detail: { formula }, bubbles: true, composed: true })) },
     }
   }

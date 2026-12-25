@@ -18,6 +18,7 @@ import {
   viewChild,
 } from '@angular/core'
 import { cls, TimetableController } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 import type {
   TimetableDay,
   TimetableEntry,
@@ -71,6 +72,7 @@ export class UmTimetable implements AfterViewInit {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<TimetableOptions>(() => ({
     days: this.days(),
     periods: this.periods(),
@@ -87,6 +89,7 @@ export class UmTimetable implements AfterViewInit {
     label: this.ariaLabel() ?? this.label(),
     readOnly: this.readOnly(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onRoomChange: room => this.roomChange.emit(room),
     onWeekChange: week => this.weekChange.emit(week),
     onSelectEntry: entry => this.selectEntry.emit(entry),

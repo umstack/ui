@@ -1,6 +1,7 @@
 import { MarkdownViewerController } from '@umstack/core'
 import type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
 import { takeContent } from './text-content.js'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/markdown-viewer'
 
 export type { MarkdownViewerLabels, MarkdownViewerOptions } from '@umstack/core'
@@ -18,6 +19,7 @@ export class UmMarkdownViewer extends HTMLElement {
 
   private _content: string | undefined
   private _labels: Partial<MarkdownViewerLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: MarkdownViewerController | undefined
 
@@ -40,9 +42,15 @@ export class UmMarkdownViewer extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null) {
     if (name === 'content') this._content = value ?? ''
@@ -72,6 +80,7 @@ export class UmMarkdownViewer extends HTMLElement {
       allowTel: this.optBool('allow-tel'),
       maxLength: this.num('max-length'),
       labels: this._labels,
+      i18n: getElementI18n(this),
     }
   }
 

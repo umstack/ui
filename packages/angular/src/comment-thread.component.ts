@@ -7,6 +7,7 @@ import type { AfterViewInit } from '@angular/core'
 import { cls, CommentThreadController } from '@umstack/core'
 import type { CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
 import { injectServerView } from './server-view.js'
+import { injectI18n } from './i18n.js'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
 
@@ -38,6 +39,7 @@ export class UmCommentThread implements AfterViewInit {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<CommentThreadOptions>(() => ({
     comments: this.comments(),
     label: this.label(),
@@ -50,6 +52,7 @@ export class UmCommentThread implements AfterViewInit {
     readOnly: this.readOnly(),
     disabled: this.disabled(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onReply: event => this.reply.emit(event),
     onResolveChange: event => this.resolveChange.emit(event),
     onDelete: id => this.deleteComment.emit(id),

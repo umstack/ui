@@ -1,5 +1,6 @@
 import { ActivityFeedController } from '@umstack/core'
 import type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroupBy } from '@umstack/core'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import '@umstack/core/css/activity-feed'
 
 export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from '@umstack/core'
@@ -24,6 +25,7 @@ export class UmActivityFeed extends HTMLElement {
   private _defaultExpandedGroups: Iterable<string> | undefined
   private _typeLabels: Record<string, string> | undefined
   private _labels: Partial<ActivityFeedLabels> | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLElement | undefined
   private controller: ActivityFeedController | undefined
 
@@ -55,9 +57,15 @@ export class UmActivityFeed extends HTMLElement {
     }
     this.patch()
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null) {
     if (old === value) return
@@ -91,6 +99,7 @@ export class UmActivityFeed extends HTMLElement {
       loadingMore: this.hasAttribute('loading-more'),
       typeLabels: this._typeLabels,
       labels: this._labels,
+      i18n: getElementI18n(this),
       onFilterChange: filter => this.emit('um-filter-change', { filter }),
       onExpandedGroupsChange: keys => this.emit('um-expanded-groups-change', { keys }),
       onLoadMore: () => this.emit('um-load-more', {}),

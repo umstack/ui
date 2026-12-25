@@ -1,8 +1,9 @@
-import { createEffect, createUniqueId, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, createUniqueId, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ExpandableTextController, expandableTextView } from '@umstack/core'
 import type { ExpandableTextOptions } from '@umstack/core'
 import { firstContent } from './view-content.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/expandable-text'
 
 export type { ExpandableTextLabels } from '@umstack/core'
@@ -12,18 +13,20 @@ export interface ExpandableTextProps extends ExpandableTextOptions, Omit<JSX.HTM
 }
 
 export function ExpandableText(props: ExpandableTextProps) {
-  const rest = omit(props, 'text', 'lines', 'maxChars', 'expanded', 'defaultExpanded', 'onExpandedChange', 'label', 'labels', 'class', 'ref')
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
+  const rest = omit(props, 'text', 'lines', 'maxChars', 'expanded', 'defaultExpanded', 'onExpandedChange', 'label', 'labels', 'i18n', 'class', 'ref')
   let root!: HTMLDivElement
   let controller: ExpandableTextController | undefined
   const id = createUniqueId()
-  const first = untrack(() => firstContent(() => expandableTextView(props, id)))
+  const first = untrack(() => firstContent(() => expandableTextView(options, id)))
   onSettled(() => {
-    const current = controller = new ExpandableTextController(root, () => props)
+    const current = controller = new ExpandableTextController(root, () => options)
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.text, props.lines, props.maxChars, props.expanded, props.label, props.labels],
+    () => [props.text, props.lines, props.maxChars, props.expanded, props.label, props.labels, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 
