@@ -313,6 +313,30 @@ export function useStoredPreference<T>(
 
 export type ElementOrRef<T extends Element = HTMLElement> = RefObject<T | null> | T | null | undefined
 
+/**
+ * Bind behavior to the element behind a ref or value. A ref has no change event, so the element is compared after
+ * every render: one that mounts later, or is replaced, gets the behavior, and one that goes away is cleaned up.
+ */
+function useTargetEffect(
+  target: ElementOrRef<HTMLElement>,
+  bind: (element: HTMLElement) => () => void,
+  active = true,
+): void {
+  const boundRef = useRef<{ element: HTMLElement; stop: () => void } | undefined>(undefined)
+
+  useEffect(() => {
+    const element = !active || !target ? undefined : 'current' in target ? target.current : target
+    if (boundRef.current?.element === (element ?? undefined)) return
+    boundRef.current?.stop()
+    boundRef.current = element ? { element, stop: bind(element) } : undefined
+  })
+
+  useEffect(() => () => {
+    boundRef.current?.stop()
+    boundRef.current = undefined
+  }, [])
+}
+
 /** Roving tabindex inside a container (one Tab stop, arrow keys, RTL, disabled items). */
 export function useRovingFocus(
   target: ElementOrRef<HTMLElement>,
@@ -323,14 +347,7 @@ export function useRovingFocus(
     optionsRef.current = options
   })
 
-  const element = target && !('current' in target) ? target : undefined
-  const refObj = target && 'current' in target ? target : undefined
-
-  useEffect(() => {
-    const node = refObj ? refObj.current : element
-    if (!node) return
-    return observeRovingFocus(node, () => optionsRef.current ?? {})
-  }, [element, refObj])
+  useTargetEffect(target, element => observeRovingFocus(element, () => optionsRef.current ?? {}))
 }
 
 export interface UseFocusTrapOptions extends FocusTrapOptions {
@@ -348,16 +365,7 @@ export function useFocusTrap(
     optionsRef.current = options
   })
 
-  const active = options?.active ?? true
-  const element = target && !('current' in target) ? target : undefined
-  const refObj = target && 'current' in target ? target : undefined
-
-  useEffect(() => {
-    if (!active) return
-    const node = refObj ? refObj.current : element
-    if (!node) return
-    return trapFocus(node, () => optionsRef.current ?? {})
-  }, [active, element, refObj])
+  useTargetEffect(target, element => trapFocus(element, () => optionsRef.current ?? {}), options?.active ?? true)
 }
 
 /** Mouse, touch, and keyboard dragging with live-region announcements. */
@@ -371,20 +379,13 @@ export function useDrag(
     optionsRef.current = options
   })
 
-  const element = target && !('current' in target) ? target : undefined
-  const refObj = target && 'current' in target ? target : undefined
-
-  useEffect(() => {
-    const node = refObj ? refObj.current : element
-    if (!node) return
-    return observeDrag(node, () => ({
-      ...optionsRef.current,
-      onStateChange: next => {
-        setState(next)
-        optionsRef.current?.onStateChange?.(next)
-      },
-    }))
-  }, [element, refObj])
+  useTargetEffect(target, element => observeDrag(element, () => ({
+    ...optionsRef.current,
+    onStateChange: next => {
+      setState(next)
+      optionsRef.current?.onStateChange?.(next)
+    },
+  })))
 
   return state
 }
@@ -472,8 +473,9 @@ export function useRowSelection<K extends string | number = string>(
   const snapshot = selection.snapshot
   return {
     ...snapshot,
-    isSelected: useCallback((key: K) => selection.isSelected(key), [selection]),
-    isDisabled: useCallback((key: K) => selection.isDisabled(key), [selection]),
+    // New functions on every render: a caller (or the React Compiler) that memoizes on them must see a new selection.
+    isSelected: key => snapshot.selectedSet.has(key),
+    isDisabled: key => selection.isDisabled(key),
     toggle: useCallback((key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts), [selection]),
     selectRange: useCallback((from: K, to: K) => selection.selectRange(from, to), [selection]),
     toggleAll: useCallback(() => selection.toggleAll(), [selection]),
@@ -520,20 +522,13 @@ export function useLongPress(
     optionsRef.current = options
   })
 
-  const element = target && !('current' in target) ? target : undefined
-  const refObj = target && 'current' in target ? target : undefined
-
-  useEffect(() => {
-    const node = refObj ? refObj.current : element
-    if (!node) return
-    return observeLongPress(node, () => ({
-      ...optionsRef.current,
-      onPressingChange: next => {
-        setPressing(next)
-        optionsRef.current?.onPressingChange?.(next)
-      },
-    }))
-  }, [element, refObj])
+  useTargetEffect(target, element => observeLongPress(element, () => ({
+    ...optionsRef.current,
+    onPressingChange: next => {
+      setPressing(next)
+      optionsRef.current?.onPressingChange?.(next)
+    },
+  })))
 
   return { pressing }
 }
@@ -554,32 +549,25 @@ export function useSwipe(
     optionsRef.current = options
   })
 
-  const element = target && !('current' in target) ? target : undefined
-  const refObj = target && 'current' in target ? target : undefined
-
-  useEffect(() => {
-    const node = refObj ? refObj.current : element
-    if (!node) return
-    return observeSwipe(node, () => ({
-      ...optionsRef.current,
-      onSwipeStart: event => {
-        setState(prev => ({ ...prev, swiping: true }))
-        optionsRef.current?.onSwipeStart?.(event)
-      },
-      onSwipeMove: detail => {
-        setState(prev => (prev.direction === detail.direction && prev.swiping ? prev : { swiping: true, direction: detail.direction }))
-        optionsRef.current?.onSwipeMove?.(detail)
-      },
-      onSwipe: detail => {
-        setState({ swiping: false, direction: detail.direction })
-        optionsRef.current?.onSwipe?.(detail)
-      },
-      onSwipeCancel: () => {
-        setState(prev => (prev.swiping ? { ...prev, swiping: false } : prev))
-        optionsRef.current?.onSwipeCancel?.()
-      },
-    }))
-  }, [element, refObj])
+  useTargetEffect(target, element => observeSwipe(element, () => ({
+    ...optionsRef.current,
+    onSwipeStart: event => {
+      setState(prev => ({ ...prev, swiping: true }))
+      optionsRef.current?.onSwipeStart?.(event)
+    },
+    onSwipeMove: detail => {
+      setState(prev => (prev.direction === detail.direction && prev.swiping ? prev : { swiping: true, direction: detail.direction }))
+      optionsRef.current?.onSwipeMove?.(detail)
+    },
+    onSwipe: detail => {
+      setState({ swiping: false, direction: detail.direction })
+      optionsRef.current?.onSwipe?.(detail)
+    },
+    onSwipeCancel: () => {
+      setState(prev => (prev.swiping ? { ...prev, swiping: false } : prev))
+      optionsRef.current?.onSwipeCancel?.()
+    },
+  })))
 
   return state
 }

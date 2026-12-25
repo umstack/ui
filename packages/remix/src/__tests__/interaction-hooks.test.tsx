@@ -19,22 +19,26 @@ import {
 
 function InteractionDemo(handle: Handle) {
   let rows = ['a', 'b', 'c', 'd']
+  let locks = ['c']
   let trapActive = false
+  let trapLoose = false
+  let holdMounted = true
   let locked = false
   let longPressCount = 0
   let dropped: string[] = []
   let pasted: string[] = []
   let open = false
 
-  const selection = useRowSelection(handle, () => ({ keys: rows, disabledKeys: ['c'] }))
+  const selection = useRowSelection(handle, () => ({ keys: rows, disabledKeys: locks }))
   const roving = useRovingFocus(handle)
-  const trap = useFocusTrap(handle, undefined, {
-    active: () => trapActive,
+  const trap = useFocusTrap(handle, undefined, () => ({
+    active: trapActive,
+    allowOutsideFocus: trapLoose,
     onEscape: () => {
       trapActive = false
       void handle.update()
     },
-  })
+  }))
   const scrollLock = useScrollLock(handle, () => locked)
   const viewport = useVisualViewport(handle)
   const longPress = useLongPress(handle, undefined, {
@@ -80,11 +84,22 @@ function InteractionDemo(handle: Handle) {
         >
           Shrink
         </button>
+        <button
+          type="button"
+          data-ihook="row-lock"
+          mix={on('click', () => {
+            locks = ['b', 'c']
+            void handle.update()
+          })}
+        >
+          Lock b
+        </button>
         {rows.map(key => (
           <button
             key={key}
             type="button"
             data-ihook={`row-${key}`}
+            data-flags={`${selection.isSelected(key) ? 'selected' : ''}${selection.isDisabled(key) ? 'disabled' : ''}`}
             mix={on('click', event => { selection.toggle(key, { shiftKey: (event as MouseEvent).shiftKey }) })}
           >
             {key}
@@ -107,6 +122,16 @@ function InteractionDemo(handle: Handle) {
         >
           Trap
         </button>
+        <button
+          type="button"
+          data-ihook="trap-option"
+          mix={on('click', () => {
+            trapLoose = !trapLoose
+            void handle.update()
+          })}
+        >
+          Loose
+        </button>
         <div data-ihook="trap-box" mix={trap.mix}>
           <button type="button" data-ihook="trap-first">First</button>
           <button type="button" data-ihook="trap-last">Last</button>
@@ -124,7 +149,17 @@ function InteractionDemo(handle: Handle) {
         </button>
         <output data-ihook="viewport-state">{`${vp.keyboardOpen}:${vp.keyboardInset}`}</output>
 
-        <button type="button" data-ihook="longpress-btn" mix={longPress.mix}>Hold</button>
+        <button
+          type="button"
+          data-ihook="longpress-mount"
+          mix={on('click', () => {
+            holdMounted = !holdMounted
+            void handle.update()
+          })}
+        >
+          Mount
+        </button>
+        {holdMounted && <button key="hold" type="button" data-ihook="longpress-btn" mix={longPress.mix}>Hold</button>}
         <output data-ihook="longpress-count">{String(longPressCount)}</output>
 
         <div data-ihook="swipe-area" mix={swipe.mix}>Swipe</div>
@@ -150,14 +185,7 @@ function InteractionDemo(handle: Handle) {
         </button>
         <output data-ihook="presence-state">{`${isPresent}:${presenceState}`}</output>
         {isPresent && (
-          <div
-            data-ihook="presence-box"
-            data-state={presenceState}
-            style={{ animationName: 'um-appearance-out', animationDuration: '150ms' }}
-            mix={presence.mix}
-          >
-            Panel
-          </div>
+          <div data-ihook="presence-box" data-state={presenceState} mix={presence.mix}>Panel</div>
         )}
       </div>
     )

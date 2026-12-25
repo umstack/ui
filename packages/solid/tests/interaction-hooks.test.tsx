@@ -24,16 +24,23 @@ function InteractionDemo() {
   const [presenceEl, setPresenceEl] = createSignal<HTMLDivElement | undefined>(undefined)
 
   const [rows, setRows] = createSignal(['a', 'b', 'c', 'd'])
+  const [locks, setLocks] = createSignal(['c'])
   const [trapActive, setTrapActive] = createSignal(false)
+  const [trapLoose, setTrapLoose] = createSignal(false)
+  const [holdMounted, setHoldMounted] = createSignal(true)
   const [locked, setLocked] = createSignal(false)
   const [longPressCount, setLongPressCount] = createSignal(0)
   const [dropped, setDropped] = createSignal<string[]>([])
   const [pasted, setPasted] = createSignal<string[]>([])
   const [open, setOpen] = createSignal(false)
 
-  const selection = useRowSelection(() => ({ keys: rows(), disabledKeys: ['c'] }))
+  const selection = useRowSelection(() => ({ keys: rows(), disabledKeys: locks() }))
   useRovingFocus(rovingEl)
-  useFocusTrap(trapEl, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useFocusTrap(trapEl, () => ({
+    active: trapActive(),
+    allowOutsideFocus: trapLoose(),
+    onEscape: () => setTrapActive(false),
+  }))
   useScrollLock(locked)
   const viewport = useVisualViewport()
   useLongPress(longPressEl, { delay: 300, onLongPress: () => setLongPressCount(c => c + 1) })
@@ -47,11 +54,13 @@ function InteractionDemo() {
     <div>
       <button type="button" data-ihook="row-all" onClick={() => selection.toggleAll()}>All</button>
       <button type="button" data-ihook="row-shrink" onClick={() => setRows(['a', 'd'])}>Shrink</button>
+      <button type="button" data-ihook="row-lock" onClick={() => setLocks(['b', 'c'])}>Lock b</button>
       <For each={rows()}>
         {key => (
           <button
             type="button"
             data-ihook={`row-${key}`}
+            data-flags={`${selection.isSelected(key) ? 'selected' : ''}${selection.isDisabled(key) ? 'disabled' : ''}`}
             onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
           >
             {key}
@@ -66,6 +75,7 @@ function InteractionDemo() {
         <button type="button" data-ihook="roving-item">Three</button>
       </div>
       <button type="button" data-ihook="trap-toggle" onClick={() => setTrapActive(prev => !prev)}>Trap</button>
+      <button type="button" data-ihook="trap-option" onClick={() => setTrapLoose(prev => !prev)}>Loose</button>
       <div ref={setTrapEl} data-ihook="trap-box">
         <button type="button" data-ihook="trap-first">First</button>
         <button type="button" data-ihook="trap-last">Last</button>
@@ -74,7 +84,8 @@ function InteractionDemo() {
       <button type="button" data-ihook="lock-toggle" onClick={() => setLocked(prev => !prev)}>Lock</button>
       <output data-ihook="viewport-state">{`${viewport().keyboardOpen}:${viewport().keyboardInset}`}</output>
 
-      <button ref={setLongPressEl} type="button" data-ihook="longpress-btn">Hold</button>
+      <button type="button" data-ihook="longpress-mount" onClick={() => setHoldMounted(prev => !prev)}>Mount</button>
+      {holdMounted() && <button ref={setLongPressEl} type="button" data-ihook="longpress-btn">Hold</button>}
       <output data-ihook="longpress-count">{String(longPressCount())}</output>
 
       <div ref={setSwipeEl} data-ihook="swipe-area">Swipe</div>
@@ -93,14 +104,7 @@ function InteractionDemo() {
       </button>
       <output data-ihook="presence-state">{`${presence.present()}:${presence.state()}`}</output>
       {presence.present() && (
-        <div
-          ref={setPresenceEl}
-          data-ihook="presence-box"
-          data-state={presence.state()}
-          style={{ 'animation-name': 'um-appearance-out', 'animation-duration': '150ms' }}
-        >
-          Panel
-        </div>
+        <div ref={setPresenceEl} data-ihook="presence-box" data-state={presence.state()}>Panel</div>
       )}
     </div>
   )

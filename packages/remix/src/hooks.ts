@@ -643,7 +643,12 @@ export function usePresence(
       if (!syncing && !handle.signal.aborted) void handle.update()
     },
     onExitComplete: () => {
-      if (!handle.signal.aborted) read(options).onExitComplete?.()
+      const notify = () => {
+        if (!handle.signal.aborted) read(options).onExitComplete?.()
+      }
+      // Without motion the close ends while the component renders, when the owner must not update yet.
+      if (syncing) handle.queueTask(notify)
+      else notify()
     },
   })
 
@@ -921,8 +926,9 @@ export function useSwipe(
         },
         onSwipeMove: detail => {
           if (handleSignal.aborted || localSignal?.aborted) return
-          direction = detail.direction
           opts.onSwipeMove?.(detail)
+          if (direction === detail.direction) return
+          direction = detail.direction
           void handle.update()
         },
         onSwipe: detail => {

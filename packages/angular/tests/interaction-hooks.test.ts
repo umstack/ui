@@ -28,18 +28,20 @@ class InteractionExample {
   readonly rovingEl = signal<ElementRef<HTMLElement> | undefined>(undefined)
   readonly trapEl = signal<ElementRef<HTMLElement> | undefined>(undefined)
   readonly dragEl = signal<ElementRef<HTMLButtonElement> | undefined>(undefined)
-  readonly longPressEl = signal<ElementRef<HTMLButtonElement> | undefined>(undefined)
   readonly swipeEl = signal<ElementRef<HTMLElement> | undefined>(undefined)
 
   readonly rows = signal(['a', 'b', 'c', 'd'])
+  readonly locks = signal(['c'])
   readonly trapActive = signal(false)
+  readonly trapLoose = signal(false)
+  readonly holdMounted = signal(true)
   readonly locked = signal(false)
   readonly longPressCount = signal(0)
   readonly dropped = signal<string[]>([])
   readonly pasted = signal<string[]>([])
   readonly open = signal(false)
 
-  readonly selection = injectRowSelection(() => ({ keys: this.rows(), disabledKeys: ['c'] }))
+  readonly selection = injectRowSelection(() => ({ keys: this.rows(), disabledKeys: this.locks() }))
   readonly viewport = injectVisualViewport()
   readonly swipe = injectSwipe(this.swipeEl, { axis: 'horizontal', threshold: 40 })
   readonly drag = injectDrag(this.dragEl, { keyboardStep: 10, label: 'Task card' })
@@ -54,12 +56,13 @@ class InteractionExample {
 
   constructor() {
     injectRovingFocus(this.rovingEl)
-    injectFocusTrap(this.trapEl, {
-      active: this.trapActive,
+    injectFocusTrap(this.trapEl, () => ({
+      active: this.trapActive(),
+      allowOutsideFocus: this.trapLoose(),
       onEscape: () => this.trapActive.set(false),
-    })
+    }))
     injectScrollLock(this.locked)
-    injectLongPress(this.longPressEl, {
+    injectLongPress(() => this.holdMounted() ? this.hostRef.nativeElement.querySelector('[data-ihook="longpress-btn"]') : null, {
       delay: 300,
       onLongPress: () => this.longPressCount.update(c => c + 1),
     })
@@ -73,12 +76,15 @@ class InteractionExample {
     this.rovingEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-ihook="roving"]')!))
     this.trapEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-ihook="trap-box"]')!))
     this.dragEl.set(new ElementRef(root.querySelector<HTMLButtonElement>('[data-ihook="drag-item"]')!))
-    this.longPressEl.set(new ElementRef(root.querySelector<HTMLButtonElement>('[data-ihook="longpress-btn"]')!))
     this.swipeEl.set(new ElementRef(root.querySelector<HTMLElement>('[data-ihook="swipe-area"]')!))
   }
 
   toggleRow(key: string, event: MouseEvent): void {
     this.selection.toggle(key, { shiftKey: event.shiftKey })
+  }
+
+  lockRow(): void {
+    this.locks.set(['b', 'c'])
   }
 
   shrinkRows(): void {
@@ -87,6 +93,14 @@ class InteractionExample {
 
   toggleTrap(): void {
     this.trapActive.update(prev => !prev)
+  }
+
+  toggleTrapOption(): void {
+    this.trapLoose.update(prev => !prev)
+  }
+
+  toggleHold(): void {
+    this.holdMounted.update(prev => !prev)
   }
 
   toggleLock(): void {
@@ -103,8 +117,9 @@ Component({
   template: `
     <button type="button" data-ihook="row-all" (click)="selection.toggleAll()">All</button>
     <button type="button" data-ihook="row-shrink" (click)="shrinkRows()">Shrink</button>
+    <button type="button" data-ihook="row-lock" (click)="lockRow()">Lock b</button>
     @for (key of rows(); track key) {
-      <button type="button" [attr.data-ihook]="'row-' + key" (click)="toggleRow(key, $event)">{{ key }}</button>
+      <button type="button" [attr.data-ihook]="'row-' + key" [attr.data-flags]="(selection.isSelected(key) ? 'selected' : '') + (selection.isDisabled(key) ? 'disabled' : '')" (click)="toggleRow(key, $event)">{{ key }}</button>
     }
     <output data-ihook="row-state">{{ selection.selectAllState() }}:{{ selection.selectedKeys().join(',') }}</output>
 
@@ -114,6 +129,7 @@ Component({
       <button type="button" data-ihook="roving-item">Three</button>
     </div>
     <button type="button" data-ihook="trap-toggle" (click)="toggleTrap()">Trap</button>
+    <button type="button" data-ihook="trap-option" (click)="toggleTrapOption()">Loose</button>
     <div data-ihook="trap-box">
       <button type="button" data-ihook="trap-first">First</button>
       <button type="button" data-ihook="trap-last">Last</button>
@@ -122,7 +138,10 @@ Component({
     <button type="button" data-ihook="lock-toggle" (click)="toggleLock()">Lock</button>
     <output data-ihook="viewport-state">{{ viewport().keyboardOpen }}:{{ viewport().keyboardInset }}</output>
 
-    <button type="button" data-ihook="longpress-btn">Hold</button>
+    <button type="button" data-ihook="longpress-mount" (click)="toggleHold()">Mount</button>
+    @if (holdMounted()) {
+      <button type="button" data-ihook="longpress-btn">Hold</button>
+    }
     <output data-ihook="longpress-count">{{ longPressCount() }}</output>
 
     <div data-ihook="swipe-area">Swipe</div>
@@ -137,11 +156,7 @@ Component({
     <button type="button" data-ihook="presence-toggle" (click)="togglePresence()">Toggle panel</button>
     <output data-ihook="presence-state">{{ presence.present() }}:{{ presence.state() }}</output>
     @if (presence.present()) {
-      <div
-        data-ihook="presence-box"
-        [attr.data-state]="presence.state()"
-        style="animation-name: um-appearance-out; animation-duration: 150ms"
-      >Panel</div>
+      <div data-ihook="presence-box" [attr.data-state]="presence.state()">Panel</div>
     }
   `,
 })(InteractionExample)

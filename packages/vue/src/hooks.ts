@@ -514,18 +514,16 @@ export function useFocusTrap(
   let release: (() => void) | undefined
   onMounted(() => {
     stopWatch = watch(
-      () => {
-        const opts = toValue(options)
-        const active = opts?.active === undefined ? true : Boolean(toValue(opts.active))
-        return [toValue(target), active] as const
-      },
+      // Two sources, so another option that changes does not restart the trap and move focus.
+      [() => toValue(target), () => Boolean(toValue(toValue(options)?.active) ?? true)],
       ([element, active]) => {
         release?.()
         release = undefined
         if (!element || !active) return
         release = trapFocus(element, () => toValue(options) ?? {})
       },
-      { immediate: true },
+      // After the DOM update: a panel that the same change shows can take focus only then.
+      { immediate: true, flush: 'post' },
     )
   })
   onUnmounted(() => {
@@ -665,7 +663,16 @@ export function useRowSelection<K extends string | number = string>(
   })
 
   const stopWatch = watch(
-    () => toValue(options),
+    // Copy the lists, so an array that the owner changes in place, such as with `push`, is tracked too.
+    () => {
+      const { keys, disabledKeys, selectedKeys, ...rest } = toValue(options)
+      return {
+        ...rest,
+        keys: [...keys],
+        disabledKeys: disabledKeys && [...disabledKeys],
+        selectedKeys: selectedKeys && [...selectedKeys],
+      }
+    },
     nextOpts => {
       selection.sync(nextOpts)
       snap.value = selection.snapshot
@@ -685,7 +692,11 @@ export function useRowSelection<K extends string | number = string>(
     isAllSelected: computed(() => snap.value.isAllSelected),
     isIndeterminate: computed(() => snap.value.isIndeterminate),
     isSelected: (key: K) => snap.value.selectedSet.has(key),
-    isDisabled: (key: K) => selection.isDisabled(key),
+    isDisabled: (key: K) => {
+      // The snapshot is replaced whenever the options change, which makes this read reactive.
+      void snap.value
+      return selection.isDisabled(key)
+    },
     toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
     selectRange: (from: K, to: K) => selection.selectRange(from, to),
     toggleAll: () => selection.toggleAll(),
@@ -705,7 +716,7 @@ export function useScrollLock(
 
   onMounted(() => {
     stopWatch = watch(
-      () => [Boolean(toValue(locked)), toValue(options)] as const,
+      [() => Boolean(toValue(locked)), () => toValue(options)],
       ([isLocked, opts]) => {
         release?.()
         release = undefined

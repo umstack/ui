@@ -14,17 +14,21 @@
   } from '../src/hooks.js'
 
   let rows = $state(['a', 'b', 'c', 'd'])
+  let locks = $state(['c'])
   let trapActive = $state(false)
+  let trapLoose = $state(false)
+  let holdMounted = $state(true)
   let locked = $state(false)
   let longPressCount = $state(0)
   let dropped = $state<string[]>([])
   let pasted = $state<string[]>([])
   let open = $state(false)
 
-  const selection = useRowSelection(() => ({ keys: rows, disabledKeys: ['c'] }))
+  const selection = useRowSelection(() => ({ keys: rows, disabledKeys: locks }))
   const roving = useRovingFocus()
   const trap = useFocusTrap(undefined, () => ({
     active: trapActive,
+    allowOutsideFocus: trapLoose,
     onEscape: () => { trapActive = false },
   }))
   useScrollLock(() => locked)
@@ -50,10 +54,12 @@
 <div>
   <button type="button" data-ihook="row-all" onclick={() => selection.toggleAll()}>All</button>
   <button type="button" data-ihook="row-shrink" onclick={() => { rows = ['a', 'd'] }}>Shrink</button>
+  <button type="button" data-ihook="row-lock" onclick={() => { locks.push('b') }}>Lock b</button>
   {#each rows as key (key)}
     <button
       type="button"
       data-ihook={`row-${key}`}
+      data-flags={`${selection.isSelected(key) ? 'selected' : ''}${selection.isDisabled(key) ? 'disabled' : ''}`}
       onclick={(event) => selection.toggle(key, { shiftKey: event.shiftKey })}
     >
       {key}
@@ -67,6 +73,7 @@
     <button type="button" data-ihook="roving-item">Three</button>
   </div>
   <button type="button" data-ihook="trap-toggle" onclick={() => { trapActive = !trapActive }}>Trap</button>
+  <button type="button" data-ihook="trap-option" onclick={() => { trapLoose = !trapLoose }}>Loose</button>
   <div data-ihook="trap-box" {@attach trap.attach}>
     <button type="button" data-ihook="trap-first">First</button>
     <button type="button" data-ihook="trap-last">Last</button>
@@ -75,7 +82,10 @@
   <button type="button" data-ihook="lock-toggle" onclick={() => { locked = !locked }}>Lock</button>
   <output data-ihook="viewport-state">{`${$viewport.keyboardOpen}:${$viewport.keyboardInset}`}</output>
 
-  <button type="button" data-ihook="longpress-btn" {@attach longPress.attach}>Hold</button>
+  <button type="button" data-ihook="longpress-mount" onclick={() => { holdMounted = !holdMounted }}>Mount</button>
+  {#if holdMounted}
+    <button type="button" data-ihook="longpress-btn" {@attach longPress.attach}>Hold</button>
+  {/if}
   <output data-ihook="longpress-count">{String(longPressCount)}</output>
 
   <div data-ihook="swipe-area" {@attach swipe.attach}>Swipe</div>
@@ -90,13 +100,6 @@
   <button type="button" data-ihook="presence-toggle" onclick={() => { open = !open }}>Toggle panel</button>
   <output data-ihook="presence-state">{`${$isPresent}:${$presenceState}`}</output>
   {#if $isPresent}
-    <div
-      data-ihook="presence-box"
-      data-state={$presenceState}
-      style="animation-name: um-appearance-out; animation-duration: 150ms"
-      {@attach presence.attach}
-    >
-      Panel
-    </div>
+    <div data-ihook="presence-box" data-state={$presenceState} {@attach presence.attach}>Panel</div>
   {/if}
 </div>

@@ -20,6 +20,36 @@ function pointerEvent(type: string, init: PointerEventInit & { timeStamp?: numbe
   return event
 }
 
+function fileDrag(type: string) {
+  const event = new Event(type, { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files: [] } })
+  return event
+}
+
+/**
+ * jsdom runs no animations. This one runs on an element only while its `data-state` is `closing`, as the closing
+ * styles of a page would, so the adapter must render that state on the element that the hook watches.
+ */
+function stubClosingAnimation() {
+  let finish = () => {}
+  const animation = {
+    playState: 'running',
+    playbackRate: 1,
+    currentTime: 0,
+    effect: { getComputedTiming: () => ({ endTime: 5000 }) },
+    finished: new Promise<void>(resolve => { finish = resolve }),
+  }
+  HTMLElement.prototype.getAnimations = function () {
+    return this.getAttribute('data-state') === 'closing' ? [animation as unknown as Animation] : []
+  }
+  return {
+    finish() {
+      animation.playState = 'finished'
+      finish()
+    },
+  }
+}
+
 class MockVisualViewport extends EventTarget {
   width = 390
   height = 844
@@ -48,7 +78,7 @@ export function interactionHooksContract(
     const text = (hook: string) => find(hook)?.textContent?.trim()
 
     beforeEach(async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame'] })
       vv = new MockVisualViewport()
       vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(844)
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390)
@@ -64,6 +94,7 @@ export function interactionHooksContract(
       await app?.destroy()
       app = undefined
       document.body.replaceChildren()
+      Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations')
       document.documentElement.removeAttribute('style')
       document.documentElement.removeAttribute('data-um-scroll-locked')
       document.body.removeAttribute('style')
@@ -93,6 +124,17 @@ export function interactionHooksContract(
       find<HTMLButtonElement>('row-all')!.click()
       await app!.flush()
       expect(text('row-state')).toBe('none:')
+    })
+
+    it('625: isSelected and isDisabled update the rendered rows', async () => {
+      const flags = () => ['a', 'b', 'c', 'd'].map(key => find(`row-${key}`)!.dataset.flags)
+      expect(flags()).toEqual(['', '', 'disabled', ''])
+      find<HTMLButtonElement>('row-a')!.click()
+      await app!.flush()
+      expect(flags()).toEqual(['selected', '', 'disabled', ''])
+      find<HTMLButtonElement>('row-lock')!.click()
+      await app!.flush()
+      expect(flags()).toEqual(['selected', 'disabled', 'disabled', ''])
     })
 
     it('626: roving focus keeps one Tab stop and skips disabled items', async () => {
@@ -126,6 +168,29 @@ export function interactionHooksContract(
       last.dispatchEvent(esc)
       await app!.flush()
       expect(document.activeElement).toBe(toggle)
+    })
+
+    it('627: changing another option neither restarts the trap nor moves focus', async () => {
+      const toggle = find<HTMLButtonElement>('trap-toggle')!
+      const option = find<HTMLButtonElement>('trap-option')!
+      const last = find<HTMLButtonElement>('trap-last')!
+      toggle.focus()
+      toggle.click()
+      await app!.flush()
+      last.focus()
+
+      option.click()
+      await app!.flush()
+      expect(document.activeElement).toBe(last)
+      // The new value is in use at once: focus may leave now.
+      option.focus()
+      expect(document.activeElement).toBe(option)
+
+      option.click()
+      await app!.flush()
+      expect(document.activeElement).toBe(option)
+      toggle.focus()
+      expect(document.activeElement).toBe(last)
     })
 
     it('631: scroll lock locks page scroll and releases on toggle or unmount', async () => {
@@ -163,6 +228,23 @@ export function interactionHooksContract(
 
       // Keyboard sustained hold fires
       btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      await vi.advanceTimersByTimeAsync(300)
+      await app!.flush()
+      expect(text('longpress-count')).toBe('1')
+    })
+
+    it('633: long press follows an element that is removed and mounted again', async () => {
+      const mountToggle = find<HTMLButtonElement>('longpress-mount')!
+      const removed = find<HTMLButtonElement>('longpress-btn')!
+      mountToggle.click()
+      await app!.flush()
+      expect(find('longpress-btn')).toBeNull()
+      mountToggle.click()
+      await app!.flush()
+
+      const btn = find<HTMLButtonElement>('longpress-btn')!
+      expect(btn).not.toBe(removed)
+      btn.dispatchEvent(pointerEvent('pointerdown'))
       await vi.advanceTimersByTimeAsync(300)
       await app!.flush()
       expect(text('longpress-count')).toBe('1')
@@ -239,6 +321,7 @@ export function interactionHooksContract(
     })
 
     it('649: presence keeps element mounted during closing animation and handles interrupted close', async () => {
+      const closing = stubClosingAnimation()
       const toggle = find<HTMLButtonElement>('presence-toggle')!
       expect(find('presence-box')).toBeNull()
       expect(text('presence-state')).toBe('false:closed')
@@ -259,10 +342,68 @@ export function interactionHooksContract(
       await app!.flush()
       const closingBox = find('presence-box')!
       expect(closingBox.getAttribute('data-state')).toBe('closing')
-      closingBox.dispatchEvent(new Event('animationend', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(34)
+      await app!.flush()
+      expect(find('presence-box')).toBe(closingBox)
+
+      closing.finish()
+      await vi.advanceTimersByTimeAsync(0)
       await app!.flush()
       expect(find('presence-box')).toBeNull()
       expect(text('presence-state')).toBe('false:closed')
+    })
+
+    it('649: presence unmounts when the closing styles have no animation', async () => {
+      const toggle = find<HTMLButtonElement>('presence-toggle')!
+      HTMLElement.prototype.getAnimations = () => []
+      toggle.click()
+      await app!.flush()
+      toggle.click()
+      await app!.flush()
+      await vi.advanceTimersByTimeAsync(34)
+      await app!.flush()
+      expect(find('presence-box')).toBeNull()
+    })
+
+    it('leaves no listener, timer, or lock behind when unmounted in the middle of everything', async () => {
+      stubClosingAnimation()
+      const before = vi.getTimerCount()
+      for (const hook of ['lock-toggle', 'presence-toggle', 'trap-toggle']) find<HTMLButtonElement>(hook)!.click()
+      await app!.flush()
+      find<HTMLButtonElement>('presence-toggle')!.click()
+      find('longpress-btn')!.dispatchEvent(pointerEvent('pointerdown'))
+      find('swipe-area')!.dispatchEvent(pointerEvent('pointerdown', { pointerId: 2 }))
+      find('drag-item')!.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }))
+      window.dispatchEvent(fileDrag('dragenter'))
+      await app!.flush()
+      expect(text('drag-status')).toBe('true:keyboard:0,0')
+      expect(vi.getTimerCount()).toBeGreaterThan(before)
+
+      await app!.destroy()
+      app = undefined
+      // A few frames, for what jsdom and the framework schedule themselves. Every timer of the hooks above is longer.
+      await vi.advanceTimersByTimeAsync(50)
+      expect(vi.getTimerCount()).toBeLessThanOrEqual(before)
+      expect(isScrollLocked()).toBe(false)
+
+      const png = new File(['img'], 'clip.png', { type: 'image/png' })
+      const paste = new Event('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(paste, 'clipboardData', { value: { files: [png], items: [] } })
+      const leftovers = [
+        paste,
+        fileDrag('dragenter'),
+        fileDrag('dragover'),
+        fileDrag('drop'),
+        new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+        new MouseEvent('click', { bubbles: true, cancelable: true }),
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+        new Event('touchmove', { bubbles: true, cancelable: true }),
+        new Event('selectstart', { bubbles: true, cancelable: true }),
+      ]
+      for (const event of leftovers) document.body.dispatchEvent(event)
+      expect(leftovers.filter(event => event.defaultPrevented).map(event => event.type)).toEqual([])
     })
   })
 }

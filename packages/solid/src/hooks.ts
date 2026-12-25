@@ -314,18 +314,13 @@ export function useFocusTrap(
   target: MaybeAccessor<HTMLElement | null | undefined>,
   options?: MaybeAccessor<UseFocusTrapOptions | undefined>,
 ): void {
-  createEffect(
-    () => {
-      const opts = read(options)
-      const active = opts?.active === undefined ? true : Boolean(read(opts.active))
-      return { element: read(target), active }
-    },
-    ({ element, active }) => {
-      const node = element ?? untrack(() => read(target))
-      if (!active || !node) return
-      return trapFocus(node, () => untrack(() => read(options)) ?? {})
-    },
-  )
+  // One plain value, so another option that changes does not restart the trap and move focus.
+  const element = createMemo(() => (read(read(options)?.active) ?? true) ? read(target) ?? null : undefined)
+  createEffect(element, trapped => {
+    const node = trapped === null ? untrack(() => read(target)) : trapped
+    if (!node) return
+    return trapFocus(node, () => untrack(() => read(options)) ?? {})
+  })
 }
 
 /** Mouse, touch, and keyboard dragging with live-region announcements. */
@@ -436,7 +431,11 @@ export function useRowSelection<K extends string | number = string>(
     isAllSelected: () => snap().isAllSelected,
     isIndeterminate: () => snap().isIndeterminate,
     isSelected: (key: K) => snap().selectedSet.has(key),
-    isDisabled: (key: K) => selection.isDisabled(key),
+    isDisabled: (key: K) => {
+      // The snapshot is replaced whenever the options change, which makes this read reactive.
+      snap()
+      return selection.isDisabled(key)
+    },
     toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
     selectRange: (from: K, to: K) => selection.selectRange(from, to),
     toggleAll: () => selection.toggleAll(),
@@ -557,7 +556,7 @@ export interface PageDropHandle {
 export function usePageDrop(options?: MaybeAccessor<PageDropOptions | undefined>): PageDropHandle {
   const [dragging, setDragging] = createSignal(false)
   createEffect(
-    () => read(options)?.target,
+    createMemo(() => read(options)?.target),
     target => observePageDrop(() => {
       const opts = untrack(() => read(options)) ?? {}
       return {
@@ -576,7 +575,7 @@ export function usePageDrop(options?: MaybeAccessor<PageDropOptions | undefined>
 /** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
 export function usePasteImage(options?: MaybeAccessor<PasteImageOptions | undefined>): void {
   createEffect(
-    () => read(options)?.target,
+    createMemo(() => read(options)?.target),
     target => observePasteImage(() => ({
       ...untrack(() => read(options)),
       target,

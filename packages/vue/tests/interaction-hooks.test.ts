@@ -26,16 +26,23 @@ const DemoComponent = {
     const presenceRef = ref<HTMLDivElement | null>(null)
 
     const rows = ref(['a', 'b', 'c', 'd'])
+    const locks = ref(['c'])
     const trapActive = ref(false)
+    const trapLoose = ref(false)
+    const holdMounted = ref(true)
     const locked = ref(false)
     const longPressCount = ref(0)
     const dropped = ref<string[]>([])
     const pasted = ref<string[]>([])
     const open = ref(false)
 
-    const selection = useRowSelection(() => ({ keys: rows.value, disabledKeys: ['c'] }))
+    const selection = useRowSelection(() => ({ keys: rows.value, disabledKeys: locks.value }))
     useRovingFocus(rovingRef)
-    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useFocusTrap(trapRef, () => ({
+      active: trapActive.value,
+      allowOutsideFocus: trapLoose.value,
+      onEscape: () => { trapActive.value = false },
+    }))
     useScrollLock(locked)
     const viewport = useVisualViewport()
     useLongPress(longPressRef, { delay: 300, onLongPress: () => { longPressCount.value++ } })
@@ -48,11 +55,14 @@ const DemoComponent = {
     return () => h('div', [
       h('button', { type: 'button', 'data-ihook': 'row-all', onClick: selection.toggleAll }, 'All'),
       h('button', { type: 'button', 'data-ihook': 'row-shrink', onClick: () => { rows.value = ['a', 'd'] } }, 'Shrink'),
+      // Changed in place, as Vue owners often do.
+      h('button', { type: 'button', 'data-ihook': 'row-lock', onClick: () => { locks.value.push('b') } }, 'Lock b'),
       ...rows.value.map(key =>
         h('button', {
           key,
           type: 'button',
           'data-ihook': `row-${key}`,
+          'data-flags': `${selection.isSelected(key) ? 'selected' : ''}${selection.isDisabled(key) ? 'disabled' : ''}`,
           onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
         }, key),
       ),
@@ -64,6 +74,7 @@ const DemoComponent = {
         h('button', { type: 'button', 'data-ihook': 'roving-item' }, 'Three'),
       ]),
       h('button', { type: 'button', 'data-ihook': 'trap-toggle', onClick: () => { trapActive.value = !trapActive.value } }, 'Trap'),
+      h('button', { type: 'button', 'data-ihook': 'trap-option', onClick: () => { trapLoose.value = !trapLoose.value } }, 'Loose'),
       h('div', { ref: trapRef, 'data-ihook': 'trap-box' }, [
         h('button', { type: 'button', 'data-ihook': 'trap-first' }, 'First'),
         h('button', { type: 'button', 'data-ihook': 'trap-last' }, 'Last'),
@@ -72,7 +83,8 @@ const DemoComponent = {
       h('button', { type: 'button', 'data-ihook': 'lock-toggle', onClick: () => { locked.value = !locked.value } }, 'Lock'),
       h('output', { 'data-ihook': 'viewport-state' }, `${viewport.value.keyboardOpen}:${viewport.value.keyboardInset}`),
 
-      h('button', { ref: longPressRef, type: 'button', 'data-ihook': 'longpress-btn' }, 'Hold'),
+      h('button', { type: 'button', 'data-ihook': 'longpress-mount', onClick: () => { holdMounted.value = !holdMounted.value } }, 'Mount'),
+      holdMounted.value ? h('button', { ref: longPressRef, type: 'button', 'data-ihook': 'longpress-btn' }, 'Hold') : null,
       h('output', { 'data-ihook': 'longpress-count' }, String(longPressCount.value)),
 
       h('div', { ref: swipeRef, 'data-ihook': 'swipe-area' }, 'Swipe'),
@@ -91,7 +103,6 @@ const DemoComponent = {
             ref: presenceRef,
             'data-ihook': 'presence-box',
             'data-state': presence.state.value,
-            style: { animationName: 'um-appearance-out', animationDuration: '150ms' },
           }, 'Panel')
         : null,
     ])

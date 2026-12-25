@@ -429,36 +429,20 @@ export function useFocusTrap(
   target?: () => HTMLElement | null | undefined,
   options?: MaybeGetter<UseFocusTrapOptions | undefined>,
 ): FocusTrapHandle {
-  let attached: HTMLElement | null = null
-  let release: (() => void) | undefined
-
-  const sync = (element: HTMLElement | null | undefined, active: boolean) => {
-    release?.()
-    release = undefined
-    if (!element || !active) return
-    release = trapFocus(element, () => untrack(() => resolve(options)) ?? {})
-  }
+  let attached = $state.raw<HTMLElement | null>(null)
+  // Derived, so another option that changes does not restart the trap and move focus.
+  const active = $derived(Boolean(resolve(resolve(options)?.active) ?? true))
 
   $effect(() => {
-    const opts = resolve(options)
-    const active = opts?.active === undefined ? true : Boolean(resolve(opts.active))
     const element = target ? target() : attached
-    sync(element, active)
-    return () => {
-      release?.()
-      release = undefined
-    }
+    if (!element || !active) return
+    return trapFocus(element, () => untrack(() => resolve(options)) ?? {})
   })
 
   const attach: Attachment<HTMLElement> = (element) => {
     attached = element
-    const opts = untrack(() => resolve(options))
-    const active = opts?.active === undefined ? true : Boolean(untrack(() => resolve(opts.active)))
-    sync(element, active)
     return () => {
-      if (attached === element) attached = null
-      release?.()
-      release = undefined
+      if (untrack(() => attached) === element) attached = null
     }
   }
 
@@ -585,19 +569,28 @@ export function useRowSelection<K extends string | number = string>(
   options: MaybeGetter<RowSelectionOptions<K>>,
 ): RowSelectionStore<K> {
   const selection = new RowSelection(untrack(() => resolve(options)))
-  const store = writable<RowSelectionSnapshot<K>>(selection.snapshot)
+  let current = $state.raw(selection.snapshot)
+  const store = writable(selection.snapshot)
+  const publish = (next: RowSelectionSnapshot<K>) => {
+    current = next
+    store.set(next)
+  }
 
-  onMount(() => selection.subscribe((next) => store.set(next)))
+  onMount(() => selection.subscribe(publish))
 
   $effect(() => {
     selection.sync(resolve(options))
-    store.set(selection.snapshot)
+    publish(selection.snapshot)
   })
 
   return {
     subscribe: readonly(store).subscribe,
-    isSelected: (key: K) => selection.isSelected(key),
-    isDisabled: (key: K) => selection.isDisabled(key),
+    // Both read the current snapshot, so a template that calls them updates.
+    isSelected: (key: K) => current.selectedSet.has(key),
+    isDisabled: (key: K) => {
+      void current
+      return selection.isDisabled(key)
+    },
     toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
     selectRange: (from: K, to: K) => selection.selectRange(from, to),
     toggleAll: () => selection.toggleAll(),
@@ -746,8 +739,8 @@ export function usePageDrop(options?: MaybeGetter<PageDropOptions | undefined>):
   const store = writable(false)
   const dragging = readonly(store)
 
+  const target = $derived(resolve(options)?.target)
   $effect(() => {
-    const target = resolve(options)?.target
     return observePageDrop(() => {
       const opts = untrack(() => resolve(options)) ?? {}
       return {
@@ -769,8 +762,8 @@ export function usePageDrop(options?: MaybeGetter<PageDropOptions | undefined>):
 
 /** Intercept pasted clipboard images while leaving plain-text pastes untouched. */
 export function usePasteImage(options?: MaybeGetter<PasteImageOptions | undefined>): void {
+  const target = $derived(resolve(options)?.target)
   $effect(() => {
-    const target = resolve(options)?.target
     return observePasteImage(() => ({
       ...untrack(() => resolve(options)),
       target,

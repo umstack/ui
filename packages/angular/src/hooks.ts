@@ -363,11 +363,11 @@ export function injectFocusTrap(
   target: ReactiveInput<ElementTarget>,
   options?: ReactiveInput<InjectFocusTrapOptions | undefined>,
 ): void {
+  // Computed, so another option that changes does not restart the trap and move focus.
+  const active = computed(() => Boolean(resolve(resolve(options)?.active) ?? true))
   afterRenderEffect((onCleanup) => {
-    const opts = resolve(options)
-    const active = opts?.active === undefined ? true : Boolean(resolve(opts.active))
     const element = unwrapElement(resolve(target))
-    if (!active || !(element instanceof HTMLElement)) return
+    if (!active() || !(element instanceof HTMLElement)) return
     const release = trapFocus(element, () => untracked(() => resolve(options)) ?? {})
     onCleanup(release)
   })
@@ -482,7 +482,11 @@ export function injectRowSelection<K extends string | number = string>(
     isAllSelected: computed(() => snap().isAllSelected),
     isIndeterminate: computed(() => snap().isIndeterminate),
     isSelected: (key: K) => snap().selectedSet.has(key),
-    isDisabled: (key: K) => selection.isDisabled(key),
+    isDisabled: (key: K) => {
+      // The snapshot is replaced whenever the options change, which makes this read reactive.
+      snap()
+      return selection.isDisabled(key)
+    },
     toggle: (key: K, opts?: { shiftKey?: boolean }) => selection.toggle(key, opts),
     selectRange: (from: K, to: K) => selection.selectRange(from, to),
     toggleAll: () => selection.toggleAll(),
@@ -605,8 +609,9 @@ export function injectPageDrop(
   options?: ReactiveInput<PageDropOptions | undefined>,
 ): PageDropHookState {
   const dragging = signal(false)
+  const targetOption = computed(() => resolve(options)?.target)
   afterRenderEffect((onCleanup) => {
-    const target = resolve(options)?.target
+    const target = targetOption()
     const stop = observePageDrop(() => {
       const opts = untracked(() => resolve(options)) ?? {}
       return {
@@ -627,16 +632,10 @@ export function injectPageDrop(
 export function injectPasteImage(
   options?: ReactiveInput<PasteImageOptions | undefined>,
 ): void {
+  const targetOption = computed(() => resolve(options)?.target)
   afterRenderEffect((onCleanup) => {
-    const target = resolve(options)?.target
-    const stop = observePasteImage(() => ({
-      ...(untrackTargetSafe(options)),
-      target,
-    }))
+    const target = targetOption()
+    const stop = observePasteImage(() => ({ ...untracked(() => resolve(options)), target }))
     onCleanup(stop)
   })
-}
-
-function untrackTargetSafe(options?: ReactiveInput<PasteImageOptions | undefined>): PasteImageOptions {
-  return untracked(() => resolve(options)) ?? {}
 }

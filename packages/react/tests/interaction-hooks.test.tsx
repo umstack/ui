@@ -1,4 +1,4 @@
-import { act, StrictMode, useRef, useState } from 'react'
+import { act, StrictMode, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { expect, it } from 'vitest'
@@ -35,16 +35,19 @@ function InteractionDemo() {
   const swipeRef = useRef<HTMLDivElement>(null)
 
   const [rows, setRows] = useState(['a', 'b', 'c', 'd'])
+  const [locks, setLocks] = useState(['c'])
   const [trapActive, setTrapActive] = useState(false)
+  const [trapLoose, setTrapLoose] = useState(false)
+  const [holdMounted, setHoldMounted] = useState(true)
   const [locked, setLocked] = useState(false)
   const [longPressCount, setLongPressCount] = useState(0)
   const [dropped, setDropped] = useState<string[]>([])
   const [pasted, setPasted] = useState<string[]>([])
   const [open, setOpen] = useState(false)
 
-  const selection = useRowSelection({ keys: rows, disabledKeys: ['c'] })
+  const selection = useRowSelection({ keys: rows, disabledKeys: locks })
   useRovingFocus(rovingRef)
-  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useFocusTrap(trapRef, { active: trapActive, allowOutsideFocus: trapLoose, onEscape: () => setTrapActive(false) })
   useScrollLock(locked)
   const viewport = useVisualViewport()
   useLongPress(longPressRef, { delay: 300, onLongPress: () => setLongPressCount(c => c + 1) })
@@ -58,11 +61,13 @@ function InteractionDemo() {
     <div>
       <button type="button" data-ihook="row-all" onClick={selection.toggleAll}>All</button>
       <button type="button" data-ihook="row-shrink" onClick={() => setRows(['a', 'd'])}>Shrink</button>
+      <button type="button" data-ihook="row-lock" onClick={() => setLocks(['b', 'c'])}>Lock b</button>
       {rows.map(key => (
         <button
           key={key}
           type="button"
           data-ihook={`row-${key}`}
+          data-flags={`${selection.isSelected(key) ? 'selected' : ''}${selection.isDisabled(key) ? 'disabled' : ''}`}
           onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
         >
           {key}
@@ -77,6 +82,7 @@ function InteractionDemo() {
       </div>
 
       <button type="button" data-ihook="trap-toggle" onClick={() => setTrapActive(prev => !prev)}>Trap</button>
+      <button type="button" data-ihook="trap-option" onClick={() => setTrapLoose(prev => !prev)}>Loose</button>
       <div ref={trapRef} data-ihook="trap-box">
         <button type="button" data-ihook="trap-first">First</button>
         <button type="button" data-ihook="trap-last">Last</button>
@@ -85,7 +91,8 @@ function InteractionDemo() {
       <button type="button" data-ihook="lock-toggle" onClick={() => setLocked(prev => !prev)}>Lock</button>
       <output data-ihook="viewport-state">{`${viewport.keyboardOpen}:${viewport.keyboardInset}`}</output>
 
-      <button ref={longPressRef} type="button" data-ihook="longpress-btn">Hold</button>
+      <button type="button" data-ihook="longpress-mount" onClick={() => setHoldMounted(prev => !prev)}>Mount</button>
+      {holdMounted && <button ref={longPressRef} type="button" data-ihook="longpress-btn">Hold</button>}
       <output data-ihook="longpress-count">{String(longPressCount)}</output>
 
       <div ref={swipeRef} data-ihook="swipe-area">Swipe</div>
@@ -104,14 +111,7 @@ function InteractionDemo() {
       </button>
       <output data-ihook="presence-state">{`${presence.present}:${presence.state}`}</output>
       {presence.present && (
-        <div
-          ref={presence.ref}
-          data-ihook="presence-box"
-          data-state={presence.state}
-          style={{ animationName: 'um-appearance-out', animationDuration: '150ms' }}
-        >
-          Panel
-        </div>
+        <div ref={presence.ref} data-ihook="presence-box" data-state={presence.state}>Panel</div>
       )}
     </div>
   )
@@ -140,4 +140,20 @@ it('renders all 11 interaction hooks cleanly on the server', () => {
   const html = renderToString(<InteractionDemo />)
   expect(html).toContain('data-ihook="viewport-state">false:0</output>')
   expect(html).toContain('data-ihook="presence-state">false:closed</output>')
+})
+
+it('625: a value memoized on isSelected follows the selection, as the React Compiler does it', async () => {
+  function Row() {
+    const { isSelected, toggle } = useRowSelection({ keys: ['a'] })
+    const label = useMemo(() => (isSelected('a') ? 'selected' : 'free'), [isSelected])
+    return <button type="button" onClick={() => toggle('a')}>{label}</button>
+  }
+  const host = document.createElement('div')
+  document.body.append(host)
+  const root = createRoot(host)
+  await runAct(async () => { root.render(<Row />) })
+  await runAct(async () => { host.querySelector('button')!.click() })
+  expect(host.textContent).toBe('selected')
+  await runAct(async () => { root.unmount() })
+  host.remove()
 })
