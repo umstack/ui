@@ -22,6 +22,7 @@ export function MaskedInput({
   ref,
   ...options
 }: MaskedInputProps) {
+  'use no memo'
   const id = useId()
   const view = maskedInputView(id, options, ariaDescribedby)
   const [initial] = useState(view)

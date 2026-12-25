@@ -56,6 +56,7 @@ export function MoneyField({
   ref,
   ...field
 }: MoneyFieldProps) {
+  'use no memo'
   const id = `um-mf-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   const options: MoneyFieldOptions = { ...field, ariaLabel, ariaLabelledby, ariaDescribedby }
   const [state] = useState(() => new MoneyFieldState(id, options))

@@ -27,6 +27,7 @@ export interface CalendarProps extends CalendarOptions {
 }
 
 export function Calendar(props: CalendarProps) {
+  'use no memo'
   const {
     label,
     'aria-label': ariaLabel,

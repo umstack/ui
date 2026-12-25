@@ -54,6 +54,7 @@ type PendingFocus =
   | { type: 'select-active' }
 
 export function DateInput(props: DateInputProps) {
+  'use no memo'
   const {
     variant,
     color,

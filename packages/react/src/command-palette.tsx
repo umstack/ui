@@ -19,9 +19,10 @@ export interface CommandPaletteProps extends CommandPaletteOptions {
 }
 
 export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, className, ref, ...options }: CommandPaletteProps) {
+  'use no memo'
   const id = useId()
   const [state] = useState(() => new CommandPaletteState(id, defaultOpen))
-  const [revision, render] = useReducer((count: number) => count + 1, 0)
+  const [, render] = useReducer((count: number) => count + 1, 0)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -43,8 +44,7 @@ export function CommandPalette({ defaultOpen, renderIcon, disableAnimation, clas
 
   useLayoutEffect(() => { controller.current?.commit(options) })
 
-  // Read `revision` so React Compiler invalidates the derived view when the controller mutates `state`.
-  const view = revision === -1 ? state.view(options) : state.view(options)
+  const view = state.view(options)
   return (
     <dialog
       ref={setDialogRef}

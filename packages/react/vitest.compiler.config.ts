@@ -2,17 +2,19 @@ import { resolve } from 'node:path'
 import { transformSync } from '@babel/core'
 import babelPluginReactCompiler from 'babel-plugin-react-compiler'
 import { defineConfig } from 'vitest/config'
+import { htmlParityCases } from '../../scripts/component-examples/parity-cases.mjs'
 
 const reactSrcDir = resolve(import.meta.dirname, 'src')
 
 export default defineConfig({
   plugins: [
+    htmlParityCases('react', 'src/index.ts'),
     {
       name: 'umstack-react-compiler',
       enforce: 'pre',
       transform(code, id) {
         const cleanId = id.split('?')[0] ?? id
-        if (!cleanId.endsWith('.tsx') || !cleanId.startsWith(reactSrcDir)) return null
+        if (!/\.tsx?$/.test(cleanId) || !cleanId.startsWith(reactSrcDir)) return null
         const result = transformSync(code, {
           filename: cleanId,
           configFile: false,

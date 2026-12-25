@@ -15,9 +15,10 @@ export interface FeatureHintProps extends FeatureHintOptions {
 }
 
 function useTour(options: ProductTourOptions, passive: boolean) {
+  'use no memo'
   const id = useId()
   const [state] = useState(() => new ProductTourState(id))
-  const [revision, render] = useReducer((count: number) => count + 1, 0)
+  const [, render] = useReducer((count: number) => count + 1, 0)
   const ref = useRef<HTMLDivElement>(null)
   const controller = useRef<ProductTourController | null>(null)
 
@@ -32,13 +33,13 @@ function useTour(options: ProductTourOptions, passive: boolean) {
     }
   }, [state, passive])
   useLayoutEffect(() => { controller.current?.commit(options) })
-  return { state, ref, revision }
+  return { state, ref }
 }
 
 export function ProductTour({ className, ...options }: ProductTourProps) {
-  const { state, ref, revision } = useTour(options, false)
-  // Read `revision` so React Compiler recomputes the view when the controller mutates `state`.
-  const view = revision === -1 ? productTourView(state, options) : productTourView(state, options)
+  'use no memo'
+  const { state, ref } = useTour(options, false)
+  const view = productTourView(state, options)
   return (
     <div ref={ref} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
       <div className="product-tour-ring" aria-hidden="true" />
@@ -59,8 +60,9 @@ export function ProductTour({ className, ...options }: ProductTourProps) {
 }
 
 export function FeatureHint({ className, ...options }: FeatureHintProps) {
-  const { state, ref, revision } = useTour(featureHintTour(options), true)
-  const view = revision === -1 ? featureHintView(state, options) : featureHintView(state, options)
+  'use no memo'
+  const { state, ref } = useTour(featureHintTour(options), true)
+  const view = featureHintView(state, options)
   return (
     <div ref={ref} className={cls('product-tour', className)} popover="manual" hidden={!view.open} data-disable-animation={options.disableAnimation ? '' : undefined}>
       <div className="product-tour-card" role="group" aria-labelledby={view.labelledBy} aria-describedby={view.describedBy}>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { transformSync } from '@babel/core'
 import babelPluginReactCompiler from 'babel-plugin-react-compiler'
@@ -13,17 +13,33 @@ import { Tab, TabList, TabPanel, Tabs } from '../src/tabs.js'
 
 const srcDir = resolve(import.meta.dirname, '../src')
 
-function compileWithReactCompiler(filename: string) {
-  const fullPath = resolve(srcDir, filename)
-  const code = readFileSync(fullPath, 'utf8')
-  const result = transformSync(code, {
-    filename: fullPath,
-    configFile: false,
-    babelrc: false,
-    parserOpts: { plugins: ['typescript', 'jsx'] },
-    plugins: [[babelPluginReactCompiler, { target: '19' }]],
+interface CompilerEvent {
+  kind: string
+  fnName?: string | null
+  fnLoc?: { start: { line: number }; end: { line: number } } | null
+}
+
+/** A counter that nobody reads asks for a new render. The compiler sees no new input and shows the old result. */
+const unreadCounter = /const \[\s*,\s*\w+\] = use(State|Reducer)\b/
+
+/** The components and hooks that React Compiler changes, in the files where that can go wrong and in `button.tsx`. */
+function compileSources() {
+  return readdirSync(srcDir).filter(file => /\.tsx?$/.test(file)).flatMap(file => {
+    const filename = resolve(srcDir, file)
+    const code = readFileSync(filename, 'utf8')
+    if (file !== 'button.tsx' && !unreadCounter.test(code)) return []
+    const lines = code.split('\n')
+    const events: CompilerEvent[] = []
+    transformSync(code, {
+      filename,
+      configFile: false,
+      babelrc: false,
+      parserOpts: { plugins: ['typescript', 'jsx'] },
+      plugins: [[babelPluginReactCompiler, { target: '19', logger: { logEvent: (_: string | null, event: CompilerEvent) => events.push(event) } }]],
+    })
+    return events.filter(event => event.kind === 'CompileSuccess' && event.fnLoc)
+      .map(({ fnName, fnLoc }) => ({ name: `${file} ${fnName}`, source: lines.slice(fnLoc!.start.line - 1, fnLoc!.end.line).join('\n') }))
   })
-  return result?.code ?? ''
 }
 
 describe('React Compiler compatibility', () => {
@@ -31,23 +47,11 @@ describe('React Compiler compatibility', () => {
     document.body.replaceChildren()
   })
 
-  it('compiles pure React adapter components with react/compiler-runtime memoization', () => {
-    const components = [
-      'button.tsx',
-      'modal.tsx',
-      'pagination.tsx',
-      'tabs.tsx',
-      'alert.tsx',
-      'badge.tsx',
-      'card.tsx',
-      'command-palette.tsx',
-      'product-tour.tsx',
-    ]
-    for (const file of components) {
-      const compiled = compileWithReactCompiler(file)
-      expect(compiled, `${file} should import react/compiler-runtime`).toContain('react/compiler-runtime')
-      expect(compiled, `${file} should emit memo cache calls`).toMatch(/\b_c\(\d+\)/)
-    }
+  it('leaves out every component that renders from an object that changes in place', () => {
+    const compiled = compileSources()
+    expect(compiled.map(({ name }) => name)).toContain('button.tsx Button')
+    const stale = compiled.filter(({ source }) => unreadCounter.test(source))
+    expect(stale.map(({ name }) => name), "start these with 'use no memo'").toEqual([])
   })
 
   it('preserves interactive behavior across re-renders', () => {

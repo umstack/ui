@@ -22,6 +22,7 @@ export function FileViewer({
   files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile,
   onIndexChange, onFileError, className, ref, ...rest
 }: FileViewerProps) {
+  'use no memo'
   const options: FileViewerOptions = { files, index, defaultIndex, label, labels, hideDownload, maxTextSize, renderers, fetchFile }
   const [controller] = useState(() => new FileViewerController(options))
   const [, setVersion] = useState(0)
