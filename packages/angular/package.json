@@ -327,6 +327,10 @@
       "types": "./dist/product-tour.component.d.ts",
       "import": "./dist/product-tour.js"
     },
+    "./kanban": {
+      "types": "./dist/kanban.component.d.ts",
+      "import": "./dist/kanban.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

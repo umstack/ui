@@ -66,6 +66,7 @@ application descriptions remain attached.
 | Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, TransferList, TreeSelect, PhoneField, MoneyField, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
+| Kanban | Kanban | Board, column and card names, keyboard moves, a menu with the same moves, spoken updates, and focus that follows a moved card; see [Kanban](kanban.md) |
 | Carousel | Carousel, CarouselSlide | Region name without the word "carousel", slide names, focus in off-screen slides, and a visible pause button for rotation; see [Carousel](carousel.md) |
 | Collections | Table, Listbox, Menu, Dropdown, TreeView and compound parts | Native table structure or collection roles, headers, names, disabled items |
 | Overlays | Modal, Drawer, AlertDialog, CommandPalette, ProductTour, FeatureHint, Popover, Tooltip and compound parts | Trigger relationships, titles, descriptions, existing focus restoration and dismissal |

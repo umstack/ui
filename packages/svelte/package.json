@@ -398,6 +398,11 @@
       "svelte": "./dist/product-tour.js",
       "import": "./dist/product-tour.js"
     },
+    "./kanban": {
+      "types": "./dist/kanban.d.ts",
+      "svelte": "./dist/kanban.js",
+      "import": "./dist/kanban.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

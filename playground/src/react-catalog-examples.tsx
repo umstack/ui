@@ -11,6 +11,8 @@ import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
 import { TreeView } from '@umstack/react/tree-view'
 import { TransferList } from '@umstack/react/transfer-list'
+import { Kanban, moveKanbanCard } from '@umstack/react/kanban'
+import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
@@ -675,6 +677,30 @@ function TreeSelectDemo() {
   )
 }
 
+function KanbanDemo() {
+  const [texts] = useState(taskTexts)
+  const [labels] = useState(taskLabels)
+  const [columns, setColumns] = useState(taskColumns)
+  const [status, setStatus] = useState(texts.hint)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', minInlineSize: 0 }}>
+      <Kanban
+        label={`React: ${texts.name}`}
+        columns={columns}
+        labels={labels}
+        onMove={async move => {
+          setStatus(texts.saving)
+          const accepted = await saveTaskMove(move)
+          if (accepted) setColumns(current => moveKanbanCard(current, move))
+          setStatus(accepted ? texts.saved : texts.refused)
+        }}
+      />
+      <output>{status}</output>
+    </div>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = useState<string[]>(['week-1'])
   const [loadChildren] = useState(createArchiveLoader)
@@ -935,6 +961,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-select': return <TreeSelectDemo />
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
+    case 'kanban': return <KanbanDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'line-chart': return <LineChart {...enrollment} />

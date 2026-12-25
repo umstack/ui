@@ -88,6 +88,7 @@ export default defineConfig({
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.tsx'),
+        kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },
       formats: ['es'],

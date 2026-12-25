@@ -338,6 +338,10 @@
     "./product-tour": {
       "types": "./dist/elements/um-product-tour.d.ts",
       "import": "./dist/elements/um-product-tour.js"
+    },
+    "./kanban": {
+      "types": "./dist/elements/um-kanban.d.ts",
+      "import": "./dist/elements/um-kanban.js"
     }
   },
   "sideEffects": [

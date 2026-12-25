@@ -141,6 +141,9 @@ export type {
   DonutChartOptions,
   LineChartOptions,
 } from '@umstack/core'
+export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
+export type { KanbanCardRenderer } from './elements/um-kanban.js'
+export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from '@umstack/core'
 export type {
   LayoutAlign,
   LayoutJustify,

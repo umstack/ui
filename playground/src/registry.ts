@@ -1076,6 +1076,29 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
 //   items='[{"value":"lessons","label":"Lessons","children":[{"value":"intro","label":"Introduction"}]}]'></um-tree-view>`,
   },
   {
+    name: 'Kanban',
+    slug: 'kanban',
+    category: 'Data Display',
+    description: 'Board of columns and cards that move by pointer, touch, keyboard, or menu, with limits and spoken updates.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'KanbanColumn[] / JSON', default: '[]', description: 'Columns with a unique value, label, cards, and optional limit. Cards have a unique value, label, and optional description and disabled.' },
+      { name: 'label / aria-label / aria-labelledby', type: 'string', description: 'Accessible board name.' },
+      { name: 'read-only', type: 'boolean', default: 'false', description: 'Hide the controls that move cards. Framework adapters: readOnly.' },
+      { name: 'heading-level', type: 'number', default: '3', description: 'Level of the column headings. Framework adapters: headingLevel.' },
+      { name: 'labels', type: 'Partial<KanbanLabels>', description: 'Property only. Localize button names, menu items, counts, instructions, and spoken updates.' },
+      { name: 'renderCard', type: '(card, view) => content', description: 'Custom card content, which may contain links and buttons. Vue: card slot. Svelte: renderCard snippet. Angular: #card template.' },
+      { name: 'um-move', type: 'CustomEvent<KanbanMoveEvent>', description: 'A requested move with card, from, to, fromIndex, and index. Supply new columns to accept it, or leave them to put the card back. Pass a promise to waitUntil to answer later. React, Remix, Svelte, and Solid: onMove(move). Vue and Angular: move.' },
+      { name: '--kanban-column-size / --kanban-column-max-size / --kanban-list-max-size', type: 'CSS length', default: '16rem / 24rem / none', description: 'Column width limits, and the height after which a column scrolls.' },
+    ],
+    example: `import { moveKanbanCard } from '@umstack/web'
+
+// <um-kanban label="Course preparation"
+//   columns='[{"value":"todo","label":"To do","cards":[{"value":"outline","label":"Write the outline"}]},{"value":"done","label":"Done","limit":3,"cards":[]}]'></um-kanban>
+// const board = document.querySelector('um-kanban')
+// board.addEventListener('um-move', event => { board.columns = moveKanbanCard(board.columns, event.detail) })`,
+  },
+  {
     name: 'Table',
     slug: 'table',
     category: 'Data Display',

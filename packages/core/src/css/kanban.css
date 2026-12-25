@@ -1,0 +1,180 @@
+@layer components {
+  .kanban {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+  }
+
+  .kanban-columns {
+    display: flex;
+    gap: 0.75rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* Room for focus outlines, which the scroll container would cut. */
+    padding: 0.25rem;
+  }
+
+  .kanban-column {
+    display: flex;
+    flex: 1 0 var(--kanban-column-size, 16rem);
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: var(--kanban-column-max-size, 24rem);
+    padding: 0.5rem;
+    border: 2px solid transparent;
+    border-radius: var(--um-radius-large);
+    background-color: var(--um-default-100);
+    transition: border-color 100ms, opacity 100ms;
+
+    &[data-over="true"] { border-color: var(--um-primary); }
+    &[data-blocked="true"] { opacity: var(--um-opacity-disabled); }
+  }
+
+  .kanban-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.25rem 0.5rem;
+  }
+  .kanban-title { min-inline-size: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .kanban-count {
+    flex: none;
+    padding-inline: 0.5rem;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-default-200);
+    color: var(--um-default-700);
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--um-line-height-small);
+  }
+  .kanban-column[data-full="true"] .kanban-count { background-color: var(--um-warning); color: var(--um-warning-foreground); }
+  .kanban-column[data-over-limit="true"] .kanban-count { background-color: var(--um-danger-solid); color: var(--um-danger-solid-foreground); }
+
+  .kanban-list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-block-size: var(--kanban-list-max-size, none);
+    margin: 0;
+    padding: 0.5rem 0.25rem;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .kanban-card {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding: 0.5rem 0.25rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    color: var(--um-content1-foreground);
+    list-style: none;
+    /* Dragging with a mouse starts anywhere on the card. */
+    user-select: none;
+    cursor: grab;
+
+    &[data-disabled="true"], &[data-pending="true"] { cursor: default; }
+    &[data-pending="true"] { opacity: var(--um-opacity-disabled); }
+    &[data-lifted] { border-style: dashed; border-color: var(--um-primary); }
+    &[data-lifted="pointer"] { opacity: var(--um-opacity-disabled); }
+  }
+  .kanban[data-read-only="true"] .kanban-card { padding-inline: 0.75rem; user-select: auto; cursor: default; }
+
+  /* The line sits in the middle of the gap between two cards. */
+  .kanban-card[data-drop]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    block-size: 3px;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-primary);
+    pointer-events: none;
+  }
+  .kanban-card[data-drop="before"]::after { inset-block-start: calc(-0.25rem - 2.5px); }
+  .kanban-card[data-drop="after"]::after { inset-block-end: calc(-0.25rem - 2.5px); }
+  .kanban-list[data-drop="inside"] { border-block-start: 3px solid var(--um-primary); }
+
+  .kanban-content { flex: 1; min-inline-size: 0; padding-block: 0.25rem; overflow-wrap: anywhere; }
+  .kanban-description {
+    display: block;
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .kanban-control {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background-color: transparent;
+    color: var(--um-default-500);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:hover { background-color: var(--um-default-100); color: var(--um-foreground); }
+    &[aria-disabled="true"] { opacity: var(--um-opacity-disabled); cursor: default; }
+    /* Dots: two columns for the handle, one row for the menu. */
+    &::before {
+      content: "";
+      inline-size: 3px;
+      block-size: 3px;
+      border-radius: 50%;
+      background-color: currentColor;
+      box-shadow: -5px 0 currentColor, 5px 0 currentColor;
+    }
+  }
+  .kanban-handle {
+    /* A finger on the handle drags instead of scrolling. */
+    touch-action: none;
+    cursor: grab;
+
+    /* rtl: centers two equal columns of dots, so it is the same in both directions. */
+    &::before { translate: -2.5px; box-shadow: 0 -5px currentColor, 0 5px currentColor, 5px -5px currentColor, 5px 0 currentColor, 5px 5px currentColor; }
+  }
+  .kanban-card[data-lifted] .kanban-handle { background-color: var(--um-primary); color: var(--um-primary-foreground); }
+
+  .kanban-empty { margin: 0; padding: 0.5rem; color: var(--um-default-600); text-align: center; }
+
+  .kanban-ghost {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    overflow: visible;
+    box-shadow: var(--um-shadow-large);
+    font-size: var(--um-font-size-small);
+    cursor: grabbing;
+    pointer-events: none;
+  }
+
+  .kanban-menu-hint { margin-inline-start: auto; font-size: var(--um-font-size-tiny); }
+  .kanban-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (pointer: coarse) {
+    .kanban-control { inline-size: 2.75rem; block-size: 2.75rem; }
+  }
+
+  /* High-contrast modes drop backgrounds and shadows. */
+  @media (forced-colors: active) {
+    .kanban-column { border-color: CanvasText; }
+    .kanban-column[data-over="true"] { border-color: Highlight; }
+    .kanban-control::before { background-color: ButtonText; forced-color-adjust: none; }
+    .kanban-card[data-drop]::after { background-color: Highlight; forced-color-adjust: none; }
+    .kanban-card[data-lifted] { border-color: Highlight; }
+  }
+}

@@ -11,6 +11,8 @@ import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
 import { TreeView } from '@umstack/solid/tree-view'
 import { TransferList } from '@umstack/solid/transfer-list'
+import { Kanban, moveKanbanCard } from '@umstack/solid/kanban'
+import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
@@ -660,6 +662,29 @@ function TreeSelectDemo() {
   )
 }
 
+function KanbanDemo() {
+  const texts = taskTexts()
+  const [columns, setColumns] = createSignal(taskColumns())
+  const [status, setStatus] = createSignal(texts.hint)
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'min-inline-size': '0' }}>
+      <Kanban
+        label={`Solid: ${texts.name}`}
+        columns={columns()}
+        labels={taskLabels()}
+        onMove={async move => {
+          setStatus(texts.saving)
+          const accepted = await saveTaskMove(move)
+          if (accepted) setColumns(current => moveKanbanCard(current, move))
+          setStatus(accepted ? texts.saved : texts.refused)
+        }}
+      />
+      <output>{status()}</output>
+    </div>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = createSignal<string[]>(['week-1'])
   const loadChildren = createArchiveLoader()
@@ -914,6 +939,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'tree-select'}><TreeSelectDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'transfer-list'}><TransferListDemo /></Match>
+      <Match when={props.kind === 'kanban'}><KanbanDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>
       <Match when={props.kind === 'checkbox-group'}><CheckboxGroupDemo /></Match>
       <Match when={props.kind === 'pagination'}><PaginationDemo /></Match>

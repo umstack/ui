@@ -85,6 +85,7 @@ Names present only in Umstack relative to that local reference:
 - `phone-field`
 - `carousel` (exported by all seven adapters; [contract](components/carousel.md))
 - `product-tour`, `feature-hint` (exported by all seven adapters; [contract](components/product-tour.md))
+- `kanban` (exported by all seven adapters; [contract](components/kanban.md))
 - `progress-circle`
 - `signature-pad`
 - `textarea`

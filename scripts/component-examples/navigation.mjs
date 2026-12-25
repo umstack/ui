@@ -83,6 +83,9 @@ const menu = `<Menu aria-label="File actions">
 const treeItems = `[{ value: 'lessons', label: 'Lessons', children: [{ value: 'intro', label: 'Introduction' }] }]`
 const treeJson = '[{"value":"lessons","label":"Lessons","children":[{"value":"intro","label":"Introduction"}]}]'
 
+const kanbanColumns = `[{ value: 'todo', label: 'To do', cards: [{ value: 'outline', label: 'Write the outline' }] }, { value: 'done', label: 'Done', limit: 3, cards: [] }]`
+const kanbanJson = '[{"value":"todo","label":"To do","cards":[{"value":"outline","label":"Write the outline"}]},{"value":"done","label":"Done","limit":3,"cards":[]}]'
+
 export const examples = [
   {
     components: ['accordion', 'accordion-item'],
@@ -178,6 +181,14 @@ export const examples = [
     markup: `<TreeView label="Course files" selectionMode="single" defaultExpandedKeys={['lessons']} items={${treeItems}}></TreeView>`,
     variants: {
       web: `<TreeView label="Course files" selection-mode="single" default-expanded-keys='["lessons"]' items='${treeJson}'></TreeView>`,
+    },
+  },
+  {
+    components: ['kanban'],
+    notes: 'Name the board and give every column and card a unique value. The board never changes columns: apply each reported move with moveKanbanCard and supply the result, or leave columns as they are to refuse the move and put the card back. To answer later, return a promise from onMove, or pass it to move.waitUntil in Vue, Angular, and Web. Cards may contain links and buttons. Translate every name and spoken update through labels. See the [Kanban contract](../kanban.md).',
+    markup: `<Kanban label="Course preparation" columns={${kanbanColumns}}></Kanban>`,
+    variants: {
+      web: `<Kanban label="Course preparation" columns='${kanbanJson}'></Kanban>`,
     },
   },
   {

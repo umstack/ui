@@ -33,6 +33,7 @@ export default defineConfig({
         carousel: resolve(import.meta.dirname, 'src/carousel.ts'),
         chart: resolve(import.meta.dirname, 'src/chart.ts'),
         'product-tour': resolve(import.meta.dirname, 'src/product-tour.ts'),
+        kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),
