@@ -81,8 +81,9 @@ describe('emoji-picker core', () => {
   })
 
   it('makes one valid emoji of every skin tone', () => {
+    const oneEmoji = new RegExp('^\\p{RGI_Emoji}$', 'v')
     const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' })
     const toned = defaultEmojiCatalog.filter(item => item.skinTone).flatMap(item => emojiSkinTones.map(tone => applySkinTone(item, tone)))
-    expect(toned.filter(emoji => !/^\p{RGI_Emoji}$/v.test(emoji) || [...segmenter.segment(emoji)].length !== 1)).toEqual([])
+    expect(toned.filter(emoji => !oneEmoji.test(emoji) || [...segmenter.segment(emoji)].length !== 1)).toEqual([])
   })
 })
