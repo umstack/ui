@@ -44,7 +44,7 @@ pnpm dev                      # Start playground dev server (port 3000)
 - Build `@umstack/core` first before running targeted adapter typechecks or builds (`vite build && tsgo -p tsconfig.build.json --emitDeclarationOnly && cp src/css/*.css dist/`).
 - Build `@umstack/angular` before running `@umstack/angular` tests (they exercise `dist/`).
 - Avoid concurrent `pnpm build` / `@umstack/core` builds in a shared checkout (`packages/core/dist/` collisions). In a symlinked-`node_modules` worktree, do not run `pnpm`; call `node_modules/.bin/<tool>` directly.
-- Run `pnpm test:e2e` or browser automation **only when explicitly requested**.
+- Run `pnpm test:e2e`, `pnpm test:visual` ([docs/visual-tests.md](docs/visual-tests.md)) or browser automation **only when explicitly requested**.
 
 ## Key Gotchas
 

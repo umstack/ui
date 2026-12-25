@@ -72,7 +72,7 @@ Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`
 
 CI fails when a component outgrows its recorded bundle size, starts loading another component or stylesheet, or has no recorded size yet (every new export). If that is intended, run `pnpm size:update` (rebuilds, then records) and commit `scripts/bench/bundle-sizes.json`; resolve merge conflicts in that file the same way.
 
-The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
+The playground development command is `pnpm dev` (port 3000). Run local E2E or browser automation only when explicitly requested; the existing command is `pnpm test:e2e`. `pnpm test:visual` compares component screenshots in a container and is also run only on request; see [visual tests](docs/visual-tests.md). A build, typecheck, or jsdom test does not establish browser layout or native top-layer behavior. See [verification notes](docs/verification.md); dated checkpoints describe past runs, not current proof.
 
 ## Communication, shell, and security
 
