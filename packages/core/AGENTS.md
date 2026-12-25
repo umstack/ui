@@ -52,6 +52,11 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
+- `src/event-layout.ts`: shared schedule event layout (overlapping lanes, all-day tracks,
+  overnight splits, DST-aware hour grids, week starts, month ends, agenda grouping, and
+  resource conflict layout).
+- `src/event-calendar.ts`, `src/timetable.ts`, `src/agenda-list.ts`, `src/gantt-chart.ts`,
+  and `src/resource-planner.ts`: scheduling controllers with keyboard, pointer, and menu moves.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

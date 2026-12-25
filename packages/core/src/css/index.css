@@ -81,3 +81,8 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './event-calendar.css';
+@import './timetable.css';
+@import './agenda-list.css';
+@import './gantt-chart.css';
+@import './resource-planner.css';

@@ -1,0 +1,222 @@
+@layer components {
+  .timetable {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+  }
+
+  .timetable-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .timetable-filter-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+
+  .timetable-room-select {
+    min-block-size: 2rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    font: inherit;
+  }
+
+  .timetable-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-large);
+    background-color: var(--um-content1);
+  }
+
+  .timetable-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .timetable-corner,
+  .timetable-day-header {
+    padding: 0.5rem 0.625rem;
+    border-block-end: 1px solid var(--um-divider);
+    border-inline-end: 1px solid var(--um-divider);
+    background-color: var(--um-default-100);
+    color: var(--um-default-800);
+    font-weight: 600;
+    text-align: start;
+
+    &:last-child { border-inline-end: 0; }
+  }
+
+  .timetable-corner { inline-size: 6.5rem; }
+
+  .timetable-period-header {
+    display: table-cell;
+    padding: 0.5rem 0.625rem;
+    border-block-end: 1px solid var(--um-divider);
+    border-inline-end: 1px solid var(--um-divider);
+    background-color: var(--um-default-50);
+    vertical-align: top;
+    text-align: start;
+  }
+
+  .timetable-period-number {
+    display: block;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timetable-period-time {
+    display: block;
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timetable-cell {
+    min-inline-size: 9rem;
+    padding: 0.375rem;
+    border-block-end: 1px solid var(--um-divider);
+    border-inline-end: 1px solid var(--um-divider);
+    vertical-align: top;
+
+    &:last-child { border-inline-end: 0; }
+    &[data-drop-over="true"] { background-color: var(--um-primary-50); outline: 2px dashed var(--um-primary); outline-offset: -2px; }
+  }
+
+  .timetable-empty {
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .timetable-cell-entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  .timetable-entry {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--um-primary-200);
+    border-inline-start: 3px solid var(--um-primary);
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-primary-50);
+    user-select: none;
+
+    &[data-color="secondary"] { border-color: var(--um-secondary-200); border-inline-start-color: var(--um-secondary); background-color: var(--um-secondary-50); }
+    &[data-color="success"] { border-color: var(--um-success-200); border-inline-start-color: var(--um-success); background-color: var(--um-success-50); }
+    &[data-color="warning"] { border-color: var(--um-warning-200); border-inline-start-color: var(--um-warning); background-color: var(--um-warning-50); }
+    &[data-color="danger"] { border-color: var(--um-danger-200); border-inline-start-color: var(--um-danger); background-color: var(--um-danger-50); }
+    &[data-color="default"] { border-color: var(--um-default-300); border-inline-start-color: var(--um-default-600); background-color: var(--um-default-100); }
+    &[data-conflict="true"] { border-color: var(--um-danger); border-inline-start-color: var(--um-danger-solid); }
+    &[data-lifted="true"] { border-style: dashed; box-shadow: var(--um-shadow-medium); }
+  }
+
+  .timetable-entry-btn {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    min-block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .timetable-entry-title { font-weight: 600; overflow-wrap: anywhere; }
+  .timetable-entry-meta { color: var(--um-default-700); font-size: var(--um-font-size-tiny); }
+
+  .timetable-conflict-badge {
+    display: inline-block;
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--um-radius-full);
+    background-color: var(--um-danger-solid);
+    color: var(--um-danger-solid-foreground);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+
+  .timetable-entry-controls {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    gap: 0.125rem;
+  }
+
+  .timetable-control {
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-200); }
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: default; }
+  }
+
+  .timetable-menu {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 12rem;
+    padding: 0.25rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content1);
+    box-shadow: var(--um-shadow-medium);
+  }
+
+  .timetable-menu-item {
+    min-block-size: 2rem;
+    padding: 0.375rem 0.625rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover, &:focus-visible { background-color: var(--um-default-100); }
+  }
+
+  @media (pointer: coarse) {
+    .timetable-control,
+    .timetable-room-select { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  }
+
+  @media (forced-colors: active) {
+    .timetable-entry,
+    .timetable-menu,
+    .timetable-room-select { border: 1px solid ButtonText; }
+  }
+}

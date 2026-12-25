@@ -122,7 +122,12 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/event-calendar": "./dist/event-calendar.css",
+    "./css/timetable": "./dist/timetable.css",
+    "./css/agenda-list": "./dist/agenda-list.css",
+    "./css/gantt-chart": "./dist/gantt-chart.css",
+    "./css/resource-planner": "./dist/resource-planner.css"
   },
   "sideEffects": [
     "*.css"
