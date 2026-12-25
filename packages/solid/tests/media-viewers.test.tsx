@@ -15,9 +15,8 @@ function createHarness<P extends object>(draw: (props: () => P) => JSX.Element) 
   return async (initial: P) => {
     const container = document.createElement('div')
     document.body.append(container)
-    let current = initial
-    const [version, setVersion] = createSignal(0)
-    const destroy = render(() => { version(); return draw(() => current) }, container)
+    const [state, setState] = createSignal({ value: initial })
+    const destroy = render(() => draw(() => state().value), container)
     const flush = async () => { flushSolid(); await Promise.resolve(); await Promise.resolve() }
     await flush()
     return {
@@ -25,8 +24,7 @@ function createHarness<P extends object>(draw: (props: () => P) => JSX.Element) 
       flush,
       destroy,
       async update(next: Partial<P>) {
-        current = { ...current, ...next }
-        setVersion(v => v + 1)
+        setState(previous => ({ value: { ...previous.value, ...next } }))
         await flush()
       },
     }
