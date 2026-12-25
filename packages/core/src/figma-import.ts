@@ -76,6 +76,28 @@ export function parseThemeCssTokens(css: string): ParsedModeTokens {
   return { light, dark }
 }
 
+type FigmaTokenType = FigmaTokenDiff['type']
+
+/** The kind of value that theme.css has now, also behind a reference to another token. */
+function currentTokenType(tokens: ReadonlyMap<string, string>, name: string, steps = 0): FigmaTokenType | undefined {
+  const value = tokens.get(name)
+  if (value === undefined || steps > tokens.size) return undefined
+  const target = /^var\(\s*--um-([\w-]+)\s*\)$/.exec(value)?.[1]
+  if (target) return currentTokenType(tokens, target, steps + 1)
+  if (parseColor(value)) return 'color'
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:px|rem)$/.test(value) || (value === '0' && !name.startsWith('opacity-'))) return 'dimension'
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)m?s$/.test(value)) return 'duration'
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value) ? 'number' : undefined
+}
+
+/** Figma keeps lengths and times as plain numbers, in pixels and in seconds, and can export them that way. */
+function withThemeUnit(entry: { type: string; value: unknown; groupPath: string }, themeType: FigmaTokenType | undefined) {
+  if (entry.type !== 'number' || typeof entry.value !== 'number') return entry
+  if (themeType === 'dimension') return { ...entry, type: 'dimension', value: { value: entry.value, unit: 'px' } }
+  if (themeType === 'duration') return { ...entry, type: 'duration', value: { value: entry.value, unit: 's' } }
+  return entry
+}
+
 interface RawFigmaToken {
   readonly $type?: unknown
   readonly $value?: unknown
@@ -365,8 +387,18 @@ export function previewFigmaTokenImport(
         })
         continue
       }
-      const converted = convertFigmaValue(name, entry, existing, flat, scheme, errors)
+      const themeType = currentTokenType(currentMode, name)
+      const converted = convertFigmaValue(name, withThemeUnit(entry, themeType), existing, flat, scheme, errors)
       if (!converted) continue
+      if (converted.type !== themeType) {
+        errors.push({ severity: 'error', scheme, token: name, message: `Figma has a ${converted.type}, but theme.css has a ${themeType ?? 'value that is not imported'}.` })
+        continue
+      }
+      const target = /^var\(--um-([\w-]+)\)$/.exec(converted.cssValue)?.[1]
+      if (target !== undefined && !currentMode.has(target)) {
+        errors.push({ severity: 'error', scheme, token: name, message: `Links to "${target}", which does not exist in theme.css.` })
+        continue
+      }
       if (valuesEquivalent(converted.type, existing, converted.cssValue)) {
         unchangedCount++
         continue

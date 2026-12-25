@@ -1,14 +1,29 @@
 import { readFile, writeFile } from 'node:fs/promises'
+import { registerHooks } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { previewFigmaTokenImport } from '../packages/core/dist/index.js'
+
+// Node reads the TypeScript source, so this works before a build. The source imports `./color.js`.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const fromCore = context.parentURL?.includes('/packages/core/src/') && specifier.startsWith('./')
+    return nextResolve(fromCore ? specifier.replace(/\.js$/, '.ts') : specifier, context)
+  },
+})
+const { previewFigmaTokenImport } = await import('../packages/core/src/figma-import.ts')
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const args = process.argv.slice(2)
 
 function option(flag) {
   const index = args.indexOf(flag)
-  return index >= 0 ? args[index + 1] : undefined
+  if (index < 0) return
+  const value = args[index + 1]
+  if (value === undefined || value.startsWith('--')) {
+    console.error(`${flag} needs a file.`)
+    process.exit(1)
+  }
+  return value
 }
 
 const lightPath = option('--light')
@@ -37,6 +52,8 @@ if (lightPath) files.light = await readJson(lightPath, '--light')
 if (darkPath) files.dark = await readJson(darkPath, '--dark')
 
 const preview = previewFigmaTokenImport(currentCss, files)
+const wrote = write && preview.valid && preview.changes.length > 0
+if (wrote) await writeFile(themePath, preview.updatedThemeCss)
 
 if (jsonOutput) {
   console.log(JSON.stringify({
@@ -45,7 +62,7 @@ if (jsonOutput) {
     changes: preview.changes,
     errors: preview.errors,
     warnings: preview.warnings,
-    wrote: false,
+    wrote,
   }, null, 2))
 } else {
   console.log(`Figma import preview: ${preview.changes.length} changed, ${preview.unchangedCount} unchanged, ${preview.warnings.length} warnings, ${preview.errors.length} errors.`)
@@ -60,9 +77,7 @@ if (jsonOutput) {
   }
 }
 
-if (!preview.valid) {
-  process.exitCode = 1
-} else if (write && preview.changes.length > 0) {
-  await writeFile(themePath, preview.updatedThemeCss)
-  if (!jsonOutput) console.log(`Updated ${themePath}. Run \`pnpm tokens:figma && pnpm tokens:native\` to keep exports in sync.`)
+if (!preview.valid) process.exitCode = 1
+else if (wrote && !jsonOutput) {
+  console.log(`Updated ${themePath}. Run \`pnpm tokens:figma && pnpm tokens:native\` to keep exports in sync.`)
 }

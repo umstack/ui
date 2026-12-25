@@ -49,3 +49,21 @@ test('CLI previews zero diffs for unmodified Figma files and writes only on --wr
   assert.equal(failed.status, 1)
   assert.equal(await readFile(themeCopy, 'utf8'), updated)
 })
+
+test('the JSON report says whether the file was written, and a missing file name is an error', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'umstack-figma-import-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const theme = join(dir, 'theme.css')
+  const light = join(dir, 'light.json')
+  await writeFile(theme, await readFile(themeCssPath, 'utf8'))
+  await writeFile(light, JSON.stringify({ dimension: { 'radius-medium': { $type: 'dimension', $value: { value: 18, unit: 'px' } } } }))
+
+  const report = (...flags) => JSON.parse(spawnSync(process.execPath, [script, '--light', light, '--theme', theme, '--json', ...flags], { encoding: 'utf8' }).stdout)
+  assert.equal(report().wrote, false)
+  assert.equal(report('--write').wrote, true)
+  assert.match(await readFile(theme, 'utf8'), /--um-radius-medium: 18px;/)
+
+  const missing = spawnSync(process.execPath, [script, '--light', '--dark', light], { encoding: 'utf8' })
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /--light needs a file/)
+})

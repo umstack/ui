@@ -7,7 +7,7 @@ const themeCss = readFileSync(new URL('../css/theme.css', import.meta.url), 'utf
 const figmaLight = JSON.parse(readFileSync(new URL('../../../../docs/figma/light.tokens.json', import.meta.url), 'utf8'))
 const figmaDark = JSON.parse(readFileSync(new URL('../../../../docs/figma/dark.tokens.json', import.meta.url), 'utf8'))
 
-describe('Figma token import with diff preview and validation (item 683)', () => {
+describe('Figma token import with diff preview and validation', () => {
   it('treats unchanged exported Figma files as zero diffs with zero errors', () => {
     const preview = previewFigmaTokenImport(themeCss, { light: figmaLight, dark: figmaDark })
     expect(preview.valid).toBe(true)
@@ -74,5 +74,35 @@ describe('Figma token import with diff preview and validation (item 683)', () =>
     expect(preview.warnings[0]!.token).toBe('brand-custom-extra')
     // Must not rewrite theme.css when validation fails
     expect(preview.updatedThemeCss).toBe(themeCss)
+  })
+
+  it('does not replace a value with another kind of value', () => {
+    const preview = previewFigmaTokenImport(themeCss, {
+      light: {
+        dimension: { primary: { $type: 'dimension', $value: { value: 5, unit: 'px' } } },
+        color: { 'radius-medium': { $type: 'color', $value: '#ffffff' }, 'shadow-small': { $type: 'color', $value: '#ffffff' } },
+        number: { focus: { $type: 'number', $value: 3 } },
+      },
+    })
+    expect(preview.errors.map(({ token }) => token)).toEqual(['primary', 'radius-medium', 'shadow-small', 'focus'])
+    expect(preview.changes).toEqual([])
+    expect(preview.updatedThemeCss).toBe(themeCss)
+  })
+
+  it('does not link to a variable that exists only in Figma', () => {
+    const preview = previewFigmaTokenImport(themeCss, {
+      light: { color: { primary: { $type: 'color', $value: '{color.brand}' }, brand: { $type: 'color', $value: '#123456' } } },
+    })
+    expect(preview.errors).toEqual([expect.objectContaining({ token: 'primary', message: 'Links to "brand", which does not exist in theme.css.' })])
+    expect(preview.cssOverrides).toBe('')
+  })
+
+  it('gives plain Figma numbers the unit they have in the theme', () => {
+    const number = ($value: number) => ({ $type: 'number', $value })
+    const preview = previewFigmaTokenImport(themeCss, {
+      light: { number: { 'transition-duration': number(0.18), 'radius-medium': number(16), 'font-size-small': number(15), 'radius-small': number(8) } },
+    })
+    expect(preview.errors).toEqual([])
+    expect(preview.lightOverrides).toEqual({ 'transition-duration': '180ms', 'radius-medium': '16px', 'font-size-small': '0.9375rem' })
   })
 })
