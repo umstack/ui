@@ -36,7 +36,7 @@ export function expectServerViewers(page: ParentNode): void {
   expect(page.querySelector('.qr-code-caption')?.textContent).toBe('Scan to open')
 
   expect(page.querySelectorAll('.image-gallery-thumb')).toHaveLength(2)
-  expect(get('.image-gallery-thumb', 'aria-label')).toBe('Open Main hall (1 of 2)')
+  expect(get('.image-gallery-thumb', 'aria-label')).toBe('Open Kyiv. Main hall (1 of 2)')
   expect(get('.image-gallery-thumb img', 'src')).toBe('/hall.svg')
   expect(get('li:last-child .image-gallery-thumb img', 'src') ?? null).toBeNull()
 
