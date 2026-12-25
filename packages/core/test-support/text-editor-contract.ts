@@ -244,6 +244,7 @@ export function textEditorContract(
       // Dvorak: Cut sits on the physical key B. QWERTZ: Redo sits on the physical key Z.
       expect(await press({ key: 'x', code: 'KeyB', ctrlKey: true })).toBe(false)
       expect(await press({ key: 'ł', code: 'KeyB', ctrlKey: true, altKey: true, modifierAltGraph: true })).toBe(false)
+      expect(await press({ key: '™', code: 'Digit8', ctrlKey: true, altKey: true, shiftKey: true, modifierAltGraph: true })).toBe(false)
       expect(submitted()).toBe('<p>Text</p>')
       expect(await press({ key: 'b', code: 'KeyN', ctrlKey: true })).toBe(true)
       expect(submitted()).toBe('<p><strong>Text</strong></p>')

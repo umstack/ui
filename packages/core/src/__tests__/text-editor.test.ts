@@ -6,7 +6,7 @@ import {
   sanitizeEditorUrl,
   sanitizeRichTextHtml,
 } from '../text-editor-html.js'
-import { TextEditorState } from '../text-editor.js'
+import { connectTextEditor, syncTextEditor, TextEditorState } from '../text-editor.js'
 
 describe('text-editor HTML sanitizer', () => {
   it('strips scripts, styles, iframes, SVGs, event handlers, and inline styles while keeping safe formatting', () => {
@@ -207,4 +207,23 @@ describe('TextEditorState', () => {
     expect(state.view.linkDialog.error).toBe('')
     expect(state.validateLinkUrl()).toBe('https://umstack.dev')
   })
+})
+
+it('leaves the typed text alone while a controlled owner has not answered yet', () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<div class="text-editor-surface"></div>'
+  const surface = root.firstElementChild!
+  const state = new TextEditorState('t', { value: '<p>А</p>' })
+  const render = () => syncTextEditor(root, state.view, state)
+  render()
+  const stop = connectTextEditor(root, state, { render })
+  surface.innerHTML = '<p>Аб</p>'
+  surface.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  render()
+  expect(surface.textContent).toBe('Аб')
+  // The owner refuses the edit.
+  state.sync({ value: '<p>А</p>' })
+  render()
+  expect(surface.textContent).toBe('А')
+  stop()
 })
