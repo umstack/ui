@@ -4,27 +4,33 @@ Date: 2026-12-25
 
 ## Decision
 
-Implement the four components in the `wizard-and-editors` group across `@umstack/core` and all seven adapters (`web`, `react`, `remix`, `vue`, `svelte`, `solid`, `angular`), each with its own subpath export, CSS file, shared contract suite, playground demos in English and Ukrainian, visual scenes, and Playwright E2E spec:
+`TextEditor`, `MarkdownEditor`, `CodeField`, and `FormWizard` live in `@umstack/core` and all seven adapters. Each has its own subpath and stylesheet, and no new dependency. Contracts for application authors: [editors](../components/editors.md) and [form wizard](../components/form-wizard.md).
 
-1. **`TextEditor` (item 517)** — Zero-dependency small rich-text editor (`bold`, `italic`, `bulletList`, `orderedList`, validated inline `link`, `undo`, `redo`, `clearFormat`).
-   - **Zero runtime dependency & bundle isolation:** Pure TypeScript allowlist HTML parser/sanitizer (`packages/core/src/text-editor-html.ts`) and DOM/Range editing controller (`packages/core/src/text-editor.ts`) with no top-level side effects. Importing `@umstack/core` or any other component pulls 0 bytes of editor code or CSS.
-   - **Safe HTML paste & URL validation:** Untrusted HTML never touches `innerHTML`. Scripts, styles, iframes, SVGs, event handlers, and inline styles are stripped; only `http:`, `https:`, `mailto:`, `tel:`, and safe relative URLs are accepted (rejecting `javascript:`, `vbscript:`, `data:`, `//`, and entity/control-char obfuscations).
-   - **Ukrainian input & IME composition:** Tracks `compositionstart`/`compositionend` and `event.isComposing` so active IME input is never clobbered. Keyboard shortcuts inspect physical `event.code` (`KeyB`, `KeyI`, `KeyK`, `KeyZ`, `KeyY`, `Digit7`, `Digit8`) alongside `event.key` so Ukrainian keyboard layouts trigger the same shortcuts.
-   - **Keyboard accessibility:** Roving-tabindex toolbar with `inlineArrowStep` RTL support, accessible inline link bar instead of `window.prompt()`, and non-trapping `Tab` inside the editor.
+### TextEditor (517)
 
-2. **`MarkdownEditor` (item 518)** — Native `<textarea>` editor with formatting toolbar, `write`/`preview`/`split` modes, and an XSS-safe live preview (`renderMarkdownToSafeHtml`). Raw HTML is escaped and link targets reuse `sanitizeEditorUrl`.
+- The document is a flat list of blocks (list path, quote, runs of text with marks). Every edit that the browser cannot be trusted with, such as formatting, Enter, paste, drop, and undo, is a pure function on that list. The browser only types and deletes.
+- Reason: the first version edited DOM ranges. That broke paragraphs apart when a selection covered several of them, and lost the caret after each command.
+- HTML never goes into the page before it was parsed by the allowlist parser. The parser runs without a DOM, so the server cleans in the same way.
+- **The application still has to clean HTML on its server.** The editor protects the person who edits, not the people who read.
+- A shortcut follows the letter of the layout. Only a layout without Latin letters falls back to the physical key.
 
-3. **`CodeField` (item 519)** — Native `<textarea spellcheck="false" dir="ltr">` with scroll-synced line-number gutter, per-line severity markers (`error`/`warning`/`info`), clickable + `F8`/`Shift+F8` jump-to-diagnostic list, and non-trapping `Tab` by default (when `indentWithTab` is opted in, `Escape` exits tab capture).
+### MarkdownEditor (518) and CodeField (519)
 
-4. **`FormWizard` (item 533)** — Native `<form>` multi-step container matching `steps` metadata to projected `[data-wizard-step="<id>"]` panels across all seven adapters. Runs native HTML5 constraint validation together with `validateStep` and external `stepErrors`, marks failing steps with badges and a live alert summary, jumps to the first failing step on submit, and persists/recovers drafts via `draftKey`.
+- Both are native textareas. Buttons edit them in a way that keeps the browser's own undo.
+- `CodeField` draws all line numbers as one text and adds an element only for a line with a problem. One element for each line took too long with 5,000 lines.
 
-## Second-pass integration notes
+### FormWizard (533)
 
-Because all 27 umstack-250 groups run in parallel:
-- **Draft storage in `FormWizard`:** Currently uses small private `localStorage` helpers (`readWizardDraft`, `writeWizardDraft`, `removeWizardDraft`) inside `packages/core/src/form-wizard.ts`. After the `state-hooks` group (items 619-620) merges, these private helpers can be aligned with the shared draft/unsaved-changes primitives.
-- **Markdown preview renderer in `MarkdownEditor`:** Currently uses a small private XSS-safe renderer (`renderMarkdownToSafeHtml`) inside `packages/core/src/markdown-editor.ts`. After the `code-and-text` group (item 547, Safe Markdown viewer) merges, `MarkdownEditor` can share its safe renderer if desired.
+- Next and Submit are submit buttons of one native form, so Enter works and `action` gives a normal submit.
+- The fields in the page are the truth. Values are written into them only when the owner, a draft, or a reset changed them.
+- Errors of the server (`stepErrors`) and `errorMessage` of the editors are shown but never block a submit. This is the rule of the other fields.
+- A draft expires after 7 days and never holds passwords, codes, card data, or files. Reason: `localStorage` is readable by every script of the site and by the next person at a shared computer.
+
+## Second pass
+
+- **Markdown:** `renderMarkdownToSafeHtml` in `packages/core/src/markdown-editor.ts` repeats the parser that the `code-and-text` group (item 547) adds in `packages/core/src/markdown.ts`. Keep that parser, render its blocks in the preview, and delete this renderer. `sanitizeEditorUrl` and its URL check have to become one function, too.
+- **Drafts:** `packages/core/src/form-wizard.ts` stores drafts itself. When the `state-hooks` group (items 619-620) is in, move the storage there, and keep the exclusions, the expiry, and the rule that an offered draft is not overwritten.
 
 ## Verification limits
 
-- Unit tests, cross-adapter contract suites, SSR tests, typechecks, package builds, export checks, direction checks, lint, and unused checks run in Node/jsdom.
-- Visual scenes (`playground/visual/scenes/{text-editor,markdown-editor,code-field,form-wizard}.tsx`) and Playwright specs (`e2e/wizard-and-editors.spec.ts`) were authored but **not** executed in Chromium (browser/visual runs are deferred pending owner approval).
+Unit, contract, and server rendering tests run in Node and jsdom, which has no editing engine and no layout. `e2e/wizard-and-editors.spec.ts` and the visual scenes cover typing, Enter and Backspace, lists in lists, native undo, paste, drop, scrolling, and Enter in the wizard. They were written but not run.

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Match each step ID in steps to a child panel carrying data-wizard-step="<id>". Native HTML5 validation runs alongside validateStep and external stepErrors, and draftKey enables automatic draft persistence with restore/discard recovery.
+Match each step ID in steps to a child panel carrying data-wizard-step="<id>", and keep all panels in the page. Set action for a native submit with the fields of all steps, or handle the complete event. draftKey keeps a draft in this browser for 7 days without passwords, codes, card data, and files. Name other private fields in draftExclude, put the user ID in the key on shared computers, and check all values again on the server. See the [form wizard contract](../form-wizard.md).
 
 ## Web Components
 
@@ -15,7 +15,8 @@ Match each step ID in steps to a child panel carrying data-wizard-step="<id>". N
   import '@umstack/web'
 </script>
 
-<um-form-wizard label="Registration" draft-key="reg">
+<um-form-wizard label="Registration" draft-key="reg"
+  steps='[{"id":"account","title":"Account"},{"id":"details","title":"Details"}]'>
   <div data-wizard-step="account"><label>Full name <input name="fullName" required /></label></div>
   <div data-wizard-step="details"><label>City <input name="city" required /></label></div>
 </um-form-wizard>

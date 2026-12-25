@@ -52,11 +52,15 @@ the Web Components and framework adapters.
   controller that owns scroll position, unseen count, and announcements.
 - `src/file-viewer.ts`: FileViewer loading, safe object URLs, stage content, and
   render model. Treat file bytes, names, and types as untrusted.
-- `src/text-editor-html.ts` and `src/text-editor.ts`: allowlist HTML sanitizer,
-  safe URL check, and TextEditor state/controller with Ukrainian IME and safe paste.
-- `src/markdown-editor.ts`: XSS-safe Markdown renderer and MarkdownEditor state/controller.
-- `src/code-field.ts`: line/offset helpers, diagnostics ranking, and CodeField controller.
-- `src/form-wizard.ts`: multi-step form validation, per-step errors, and private draft storage.
+- `src/text-editor-html.ts` (HTML to a flat list of blocks and back, by allowlist), `src/text-editor-commands.ts`
+  (pure edits of that list), and `src/text-editor.ts` (state, undo, and the editable surface). Never put foreign
+  HTML into the page: parse it into blocks and render those.
+- `src/markdown-editor.ts` and `src/code-field.ts`: the two textarea editors. The Markdown renderer must always
+  finish: every branch has to consume at least one line.
+- `src/textarea.ts`: caret-safe writes and edits with the browser's own undo for textareas. `src/shortcut.ts`: shortcut
+  matching on layouts of any script. `src/toolbar.ts`: arrow keys of a toolbar with one tab stop.
+- `src/form-wizard.ts`: steps, errors for each step, native submit, and drafts. The fields in the page are the
+  truth; the state writes only values that the owner changed. Private fields never reach the storage.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

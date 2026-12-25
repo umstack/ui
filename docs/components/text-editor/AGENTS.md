@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the editor a visible label and form name. Pasted HTML is sanitized against an allowlist and unsafe URLs are rejected. Shortcuts use physical key codes so Ukrainian keyboard layouts work identically, and IME composition events are preserved without clobbering input.
+Give the editor a visible label and form name. It cleans its start value and everything that is pasted, but a request can skip the editor: always clean the submitted HTML again on your server with a maintained sanitizer before storing or showing it. Shortcuts follow the letter of the layout, and the physical key on layouts without Latin letters, such as Ukrainian. See the [editors contract](../editors.md).
 
 ## Web Components
 

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass line/column diagnostics to highlight lines in the gutter and render a jump-to-error list operable by click and F8. Tab stays non-trapping by default; when indentWithTab is enabled, Escape exits tab capture.
+Pass line and column diagnostics to mark lines and list the problems. A click or F8 goes to a problem. Tab leaves the field by default; with indentWithTab it indents, and Escape then Tab leaves. See the [editors contract](../editors.md).
 
 ## Web Components
 

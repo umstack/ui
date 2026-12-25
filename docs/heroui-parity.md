@@ -90,7 +90,7 @@ Names present only in Umstack relative to that local reference:
 - `chat-message` (exported by all seven adapters, not part of HeroUI; [contract](components/chat-message.md))
 - `diff-viewer` (exported by all seven adapters; [contract](components/diff-viewer.md))
 - `file-viewer` (exported by all seven adapters; [contract](components/file-viewer.md)); HeroUI has no counterpart
-- `text-editor`, `markdown-editor`, `code-field`, `form-wizard` (exported by all seven adapters; [decision](decisions/2026-12-25-wizard-and-editors.md)); HeroUI has no counterparts
+- `text-editor`, `markdown-editor`, `code-field`, `form-wizard` (exported by all seven adapters; [editors](components/editors.md), [wizard](components/form-wizard.md), [decision](decisions/2026-12-25-wizard-and-editors.md)); HeroUI has no counterparts
 - `progress-circle`
 - `signature-pad`
 - `textarea`

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Provide a visible label and form name so the native textarea submits raw Markdown. Raw HTML in the input is always escaped in preview, and links are validated against safe URL schemes.
+Provide a visible label and form name so the native textarea submits raw Markdown. The preview escapes raw HTML and refuses unsafe links, but the submitted text is what the person typed: turn off raw HTML in the renderer that shows it elsewhere. See the [editors contract](../editors.md).
 
 ## Web Components
 
