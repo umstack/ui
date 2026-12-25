@@ -1,7 +1,7 @@
 import { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
 import type { QrCodeEncoded, QrCodeLevel, QrCodeResult } from './qr-encode.js'
 
-export type { QrCodeEncoded, QrCodeError, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+export type { QrCodeEncoded, QrCodeLevel, QrCodeResult } from './qr-encode.js'
 
 export interface QrCodeLabels {
   /** Default accessible name when `label` is omitted. */
