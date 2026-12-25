@@ -3,13 +3,14 @@ import { dateLocale } from './date.js'
 /**
  * ISO 4217 currencies that do not have two decimal places. `Intl` is not used for this:
  * engines report CLDR's cash habits instead, and differ between versions (IQD, for example).
+ * Kept a plain literal: filling it in a loop would stay in the bundle of every component that imports core.
  */
-const digitExceptions = new Map<string, number>()
-for (const code of ['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'UYI', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']) {
-  digitExceptions.set(code, 0)
+const digitExceptions: Readonly<Record<string, number>> = {
+  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0,
+  RWF: 0, UGX: 0, UYI: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+  CLF: 4, UYW: 4,
 }
-for (const code of ['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']) digitExceptions.set(code, 3)
-for (const code of ['CLF', 'UYW']) digitExceptions.set(code, 4)
 
 /** Everyday abbreviations that `Intl` does not know. */
 const currencyAliases: Readonly<Record<string, readonly string[]>> = {
@@ -21,7 +22,7 @@ const maxTextLength = 100
 
 /** Decimal places of an ISO 4217 currency: 2 for UAH, 0 for JPY, 3 for KWD. */
 export function currencyDigits(currency: string): number {
-  return digitExceptions.get(currency.toUpperCase()) ?? 2
+  return digitExceptions[currency.toUpperCase()] ?? 2
 }
 
 /* ── Exact decimals ───────────────────────────── */
