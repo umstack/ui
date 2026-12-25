@@ -91,6 +91,12 @@ import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
 import { MoneyField } from '@umstack/solid/money-field'
 import { NaturalDateInput } from '@umstack/solid/natural-date-input'
+import { MonthPicker } from '@umstack/solid/month-picker'
+import { WeekPicker } from '@umstack/solid/week-picker'
+import { DurationField } from '@umstack/solid/duration-field'
+import { WorkingHours } from '@umstack/solid/working-hours'
+import { RepeatRule } from '@umstack/solid/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -1582,6 +1588,11 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'agenda-list'}><AgendaListDemo /></Match>
       <Match when={props.kind === 'gantt-chart'}><GanttChartDemo /></Match>
       <Match when={props.kind === 'resource-planner'}><ResourcePlannerDemo /></Match>
+      <Match when={props.kind === 'month-picker'}><MonthPickerDemo /></Match>
+      <Match when={props.kind === 'week-picker'}><WeekPickerDemo /></Match>
+      <Match when={props.kind === 'duration-field'}><DurationFieldDemo /></Match>
+      <Match when={props.kind === 'working-hours'}><WorkingHoursDemo /></Match>
+      <Match when={props.kind === 'repeat-rule'}><RepeatRuleDemo /></Match>
     </Switch>
   )
 }
@@ -1759,6 +1770,63 @@ function VisuallyHiddenDemo() {
     <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center' }}>
       <VisuallyHidden focusable><a href="#solid-skip">Skip to Solid demo</a></VisuallyHidden>
       <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
+  )
+}
+
+function MonthPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.month.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <MonthPicker name="month" label={`Solid: ${ex.month.label}`} locale={ex.locale} labels={ex.month.labels} value={value()} min={ex.month.min} max={ex.month.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Value: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function WeekPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.week.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <WeekPicker name="week" label={`Solid: ${ex.week.label}`} locale={ex.locale} labels={ex.week.labels} value={value()} min={ex.week.min} max={ex.week.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Week: {value() || '—'}</output>
+    </div>
+  )
+}
+
+function DurationFieldDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.duration.defaultValue)
+  const [minutes, setMinutes] = createSignal<number | null>(90)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '22rem' }}>
+      <DurationField name="duration" minutesName="minutes" label={`Solid: ${ex.duration.label}`} labels={ex.duration.labels} value={value()} step={ex.duration.step} clearable onValueChange={(next, mins) => { setValue(next); setMinutes(mins) }} />
+      <output aria-live="polite">ISO: {value() || '—'} · min: {minutes() ?? '—'}</output>
+    </div>
+  )
+}
+
+function WorkingHoursDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.workingHours.defaultValue)
+  const openDays = () => Object.values(value()).filter(day => !day.closed).length
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '36rem' }}>
+      <WorkingHours name="hours" label={`Solid: ${ex.workingHours.label}`} locale={ex.locale} labels={ex.workingHours.labels} value={value()} onValueChange={setValue} />
+      <output aria-live="polite">Open days: {openDays()} / 7</output>
+    </div>
+  )
+}
+
+function RepeatRuleDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = createSignal(ex.repeatRule.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '34rem' }}>
+      <RepeatRule name="rrule" label={`Solid: ${ex.repeatRule.label}`} locale={ex.locale} startDate={ex.repeatRule.startDate} value={value()} onValueChange={setValue} />
+      <output aria-live="polite">RRULE: {value()}</output>
     </div>
   )
 }

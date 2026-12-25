@@ -123,3 +123,8 @@ declare module '@umstack/core/css/timetable';
 declare module '@umstack/core/css/agenda-list';
 declare module '@umstack/core/css/gantt-chart';
 declare module '@umstack/core/css/resource-planner';
+declare module '@umstack/core/css/month-picker';
+declare module '@umstack/core/css/week-picker';
+declare module '@umstack/core/css/duration-field';
+declare module '@umstack/core/css/working-hours';
+declare module '@umstack/core/css/repeat-rule';

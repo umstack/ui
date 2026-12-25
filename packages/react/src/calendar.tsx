@@ -21,6 +21,7 @@ export interface CalendarProps extends CalendarOptions {
   errorMessage?: string
   showMonthAndYearPickers?: boolean
   onValueChange?: (value: string) => void
+  onValuesChange?: (values: string[]) => void
   onFocusChange?: (value: string) => void
   className?: string
   ref?: Ref<HTMLDivElement>
@@ -36,6 +37,7 @@ export function Calendar(props: CalendarProps) {
     errorMessage,
     showMonthAndYearPickers,
     onValueChange,
+    onValuesChange,
     onFocusChange,
     className,
     ref,
@@ -61,6 +63,17 @@ export function Calendar(props: CalendarProps) {
   const notifyFocus = () => onFocusChange?.(state.focusedValue)
 
   const select = (dayValue: string) => {
+    if (state.selectionMode === 'multiple') {
+      const next = state.toggle(dayValue)
+      if (next !== undefined) {
+        if (rootRef.current?.contains(document.activeElement)) {
+          pendingFocusRef.current = true
+        }
+        onValuesChange?.(next)
+      }
+      rerender()
+      return
+    }
     const selected = state.select(dayValue)
     if (selected !== undefined) {
       if (rootRef.current?.contains(document.activeElement)) {
@@ -178,6 +191,7 @@ export function Calendar(props: CalendarProps) {
             className="calendar-grid"
             role="grid"
             aria-label={month.title}
+            aria-multiselectable={state.selectionMode === 'multiple' ? 'true' : undefined}
             aria-readonly={calendarOptions.readOnly || undefined}
           >
             <thead>
@@ -219,6 +233,7 @@ export function Calendar(props: CalendarProps) {
           </table>
         ))}
       </div>
+      {state.selectionMode === 'multiple' && <p className="calendar-status" role="status">{state.status}</p>}
       {helper && (
         <p id={helperId} className="calendar-helper" data-invalid={errorMessage ? '' : undefined}>
           {helper}

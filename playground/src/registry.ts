@@ -512,19 +512,105 @@ form.addEventListener('submit', event => {
   },
   {
     name: 'Calendar', slug: 'calendar', category: 'Forms', status: 'stable',
-    description: 'Locale-aware date grid with keyboard navigation, multiple months, and unavailable dates.',
+    description: 'Locale-aware date grid with keyboard navigation, multiple separate dates, multiple months, and unavailable dates.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Selected ISO date. Remix value is controlled; defaultValue initializes local selection.' },
+      { name: 'selection-mode', type: "'single' | 'multiple'", default: "'single'", description: 'Select one date or toggle several separate dates. Adapters: selectionMode.' },
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO date in single mode. Adapters: value / defaultValue.' },
+      { name: 'values / default-values / max-selected', type: 'string[] / number', description: 'Selected ISO dates in multiple mode, kept sorted without duplicates, with an optional limit.' },
       { name: 'locale / calendar', type: 'string', description: 'Locale and calendar system for display; values remain ISO dates.' },
       { name: 'min / max / unavailable-dates', type: 'string / JSON string[]', description: 'Selection bounds and unavailable dates. Assign isDateUnavailable for a custom predicate.' },
+      { name: 'labels', type: 'Partial<CalendarLabels>', description: 'Texts of multiple mode: number of dates, added, removed, and limit reached. Property only in Web.' },
       { name: 'visible-months / fixed-weeks', type: 'number / boolean', description: 'Number of visible months and optional six-row grids.' },
       { name: 'show-month-and-year-pickers', type: 'boolean', description: 'Show direct month and year navigation controls.' },
-      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Selected date. Remix: onValueChange.' },
+      { name: 'um-value-change / um-values-change', type: 'CustomEvent<{ value } | { values }>', description: 'Selected date in single mode or sorted ISO list in multiple mode. Adapters: onValueChange / onValuesChange.' },
     ],
     example: `import '@umstack/web'
 
 // <um-calendar label="Travel dates" default-value="2026-09-15" locale="en-US"
-//   show-month-and-year-pickers></um-calendar>`,
+//   show-month-and-year-pickers></um-calendar>
+// <um-calendar label="Workshop dates" selection-mode="multiple"
+//   default-values='["2026-09-15","2026-09-18","2026-09-24"]'></um-calendar>`,
+  },
+  {
+    name: 'MonthPicker', slug: 'month-picker', category: 'Forms', status: 'stable',
+    description: 'Month and year picker grid submitting a plain ISO year-month (YYYY-MM) with keyboard navigation, bounds, and unavailable months.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO year-month (YYYY-MM). Adapters: value / defaultValue.' },
+      { name: 'min / max / unavailable-months', type: 'string / JSON string[]', description: 'Inclusive month bounds (YYYY-MM or YYYY-MM-DD) and unavailable months.' },
+      { name: 'locale / clearable', type: 'string / boolean', description: 'Locale for month names and optional clear action.' },
+      { name: 'today', type: 'string', description: 'Today as YYYY-MM-DD in the time zone of the user. Without it the browser date is used after the page has loaded.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation, validation, reset, and read-only lock.' },
+      { name: 'labels', type: 'Partial<MonthPickerLabels>', description: 'Translated UI names and validation messages.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted when the user picks or clears a month. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-month-picker label="Billing month" name="month" locale="uk-UA"
+//   default-value="2026-09" min="2026-01" max="2027-12" clearable required></um-month-picker>`,
+  },
+  {
+    name: 'WeekPicker', slug: 'week-picker', category: 'Forms', status: 'stable',
+    description: 'ISO 8601 week picker (YYYY-Www) rendered in a calendar grid with one whole week, Monday to Sunday, in each row.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Selected ISO 8601 week such as 2026-W53 or 2027-W01. Adapters: value / defaultValue.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Display locale, and another first column. A row then shows days of two ISO weeks, and a click picks the week of that day.' },
+      { name: 'today', type: 'string', description: 'Today as YYYY-MM-DD in the time zone of the user. Without it the browser date is used after the page has loaded.' },
+      { name: 'min / max / unavailable-weeks', type: 'string / JSON string[]', description: 'Inclusive bounds (YYYY-Www or YYYY-MM-DD) and unavailable ISO weeks.' },
+      { name: 'name / clearable / required / disabled / readonly', type: 'string / boolean', description: 'Native form submission, validation, clear button, and form reset.' },
+      { name: 'labels', type: 'Partial<WeekPickerLabels>', description: 'Translated headings, week labels, and validation messages.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted with the selected ISO week string. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-week-picker label="Sprint week" name="week" locale="uk-UA"
+//   default-value="2026-W53" clearable required></um-week-picker>`,
+  },
+  {
+    name: 'DurationField', slug: 'duration-field', category: 'Forms', status: 'stable',
+    description: 'Hours and minutes duration field exposing its value in both ISO 8601 (PT1H30M) and total minutes (90).',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'Duration as canonical ISO 8601 string such as PT1H30M. Adapters: value / defaultValue.' },
+      { name: 'minutes / default-minutes', type: 'number | null', description: 'Duration in whole minutes, synchronized with the ISO 8601 value.' },
+      { name: 'min / max / step / allow-zero', type: 'string | number / boolean', description: 'Bounds (ISO 8601 or minutes), step of the arrows and buttons in minutes (typed values are not rounded), and zero-duration validation.' },
+      { name: 'name / minutes-name', type: 'string', description: 'Hidden form field names for the ISO 8601 value and total minutes.' },
+      { name: 'variant / color / size / clearable / hide-stepper', type: 'string / boolean', description: 'Field appearance, clear action, and stepper visibility.' },
+      { name: 'um-value-change / um-minutes-change', type: 'CustomEvent<{ value, minutes }>', description: 'Emitted with both ISO 8601 text and whole minutes. Adapters: onValueChange / onMinutesChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-duration-field label="Lesson duration" name="duration" minutes-name="minutes"
+//   default-value="PT1H30M" min="PT15M" max="PT8H" step="15" clearable required></um-duration-field>`,
+  },
+  {
+    name: 'WorkingHours', slug: 'working-hours', category: 'Forms', status: 'stable',
+    description: 'Seven-day working-hours editor with breaks, closed days, copy to other days, overnight shifts past midnight, and overlap errors.',
+    props: [
+      { name: 'value / default-value', type: 'WorkingHoursSchedule', description: 'Seven-day schedule mapping mon..sun to closed flag and start/end shifts. A day that is missing is closed. 00:00 to 00:00 is the whole day.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Weekday names and row ordering.' },
+      { name: 'allow-overnight / max-shifts-per-day', type: 'boolean / number', description: 'Allow shifts running past midnight into the next day (default true) and cap shifts per day.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Submits canonical JSON in native forms and blocks submission on overlap errors.' },
+      { name: 'labels', type: 'Partial<WorkingHoursLabels>', description: 'Translated button, break, overnight, and overlap error texts.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: WorkingHoursSchedule }>', description: 'Emitted whenever shifts, breaks, closed days, or copied days change. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-working-hours label="Clinic hours" name="hours" locale="uk-UA" required></um-working-hours>`,
+  },
+  {
+    name: 'RepeatRule', slug: 'repeat-rule', category: 'Forms', status: 'stable',
+    description: 'Repeat rule editor outputting RFC 5545 RRULE text, a human-readable sentence in the interface language, and the next five dates preview.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'RFC 5545 RRULE string, empty when nothing repeats. Edits FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, and keeps WKST. Any other rule is shown as a custom rule and submitted unchanged until the user picks a frequency.' },
+      { name: 'start-date / preview-count', type: 'string / number', description: 'Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).' },
+      { name: 'min / max / unavailable-dates', type: 'string / JSON string[]', description: 'End-date bounds and unavailable dates flagged in the preview list.' },
+      { name: 'locale / first-day-of-week', type: 'string / DayOfWeek', description: 'Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form submission of the RRULE string, validation, and form reset.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-repeat-rule label="Lecture recurrence" name="rrule" locale="uk-UA"
+//   start-date="2026-01-05" default-value="FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20260630"></um-repeat-rule>`,
   },
   {
     name: 'ColorPicker', slug: 'color-picker', category: 'Forms', status: 'stable',
