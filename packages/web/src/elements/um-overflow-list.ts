@@ -1,4 +1,5 @@
 import '@umstack/core/css/overflow-list'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 import {
   OverflowListController,
   formatOverflowCount,
@@ -24,6 +25,7 @@ export class UmOverflowList extends HTMLElement {
   private _items: readonly OverflowListItem[] = []
   private _labels: Partial<OverflowListLabels> | undefined
   private controller: OverflowListController | undefined
+  private stopI18n: (() => void) | undefined
   private root: HTMLDivElement | undefined
   private track: HTMLUListElement | undefined
   private trigger: HTMLButtonElement | undefined
@@ -111,9 +113,17 @@ export class UmOverflowList extends HTMLElement {
 
     this.render()
     this.controller.connect(this.root)
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => {
+      this.render()
+      // Another language can change the width of the "more" button.
+      this.controller?.sync()
+    })
   }
 
   disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
     this.controller?.disconnect()
   }
 
@@ -137,7 +147,7 @@ export class UmOverflowList extends HTMLElement {
 
   private render() {
     if (!this.root || !this.track || !this.trigger || !this.menu) return
-    const copy = overflowListLabels(this._labels, this.getAttribute('label') ?? undefined)
+    const copy = overflowListLabels(this._labels, this.getAttribute('label') ?? undefined, getElementI18n(this))
     const collapseFrom: OverflowCollapseFrom = this.getAttribute('collapse-from') === 'start' ? 'start' : 'end'
     const visibleCount = this.controller?.state.visibleCount ?? this._items.length
     const menuOpen = this.controller?.state.menuOpen ?? false

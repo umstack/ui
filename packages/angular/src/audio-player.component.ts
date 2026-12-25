@@ -14,6 +14,7 @@ import {
 } from '@angular/core'
 import { AudioPlayerController, audioPlayerView, cls } from '@umstack/core'
 import type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from '@umstack/core'
+import { injectI18n } from './i18n.js'
 
 export type { AudioMarker, AudioPlayerLabels }
 
@@ -67,6 +68,7 @@ export class UmAudioPlayer {
 
   protected readonly cls = cls
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly i18n = injectI18n()
   private readonly options = computed<AudioPlayerOptions>(() => ({
     src: this.src(),
     title: this.title(),
@@ -84,6 +86,7 @@ export class UmAudioPlayer {
     defaultMuted: this.defaultMuted(),
     skipSeconds: this.skipSeconds(),
     labels: this.labels(),
+    i18n: this.i18n(),
     onPlayChange: playing => this.playChange.emit(playing),
     onTimeChange: time => this.timeChange.emit(time),
     onPlaybackRateChange: rate => this.playbackRateChange.emit(rate),

@@ -1,6 +1,7 @@
 import { ImageGalleryController } from '@umstack/core'
 import type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from '@umstack/core'
 import '@umstack/core/css/image-gallery'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions } from '@umstack/core'
 
@@ -29,6 +30,7 @@ export class UmImageGallery extends HTMLElement {
   private _labels: Partial<ImageGalleryLabels> | undefined
   private root: HTMLElement | undefined
   private controller: ImageGalleryController | undefined
+  private stopI18n: (() => void) | undefined
 
   get items(): readonly ImageGalleryItem[] {
     if (this._items !== undefined) return this._items
@@ -64,9 +66,15 @@ export class UmImageGallery extends HTMLElement {
       this.controller = new ImageGalleryController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string) {
     if (name === 'items') this._items = undefined
@@ -87,6 +95,7 @@ export class UmImageGallery extends HTMLElement {
       loop: parseBoolAttr(this, 'loop'),
       zoomable: parseBoolAttr(this, 'zoomable'),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onIndexChange: index => {
         this.dispatchEvent(new CustomEvent('um-index-change', { detail: { index }, bubbles: true, composed: true }))
       },

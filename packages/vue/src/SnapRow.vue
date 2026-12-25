@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/snap-row'
+import { useI18n } from './i18n.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   SnapRowController,
@@ -37,7 +38,8 @@ const currentIndex = ref(props.index ?? props.defaultIndex)
 const total = ref(0)
 let controller: SnapRowController | undefined
 
-const copy = computed(() => snapRowLabels(props.labels, props.label))
+const i18n = useI18n()
+const copy = computed(() => snapRowLabels(props.labels, props.label, i18n.value))
 const trackStyle = computed(() => snapRowStyle(props))
 const activeIndex = computed(() => (props.index !== undefined ? props.index : currentIndex.value))
 const indices = computed(() => Array.from({ length: total.value }, (_, i) => i))

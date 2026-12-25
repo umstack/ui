@@ -1,7 +1,8 @@
-import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ImageCompareController, imageCompareView } from '@umstack/core'
 import type { ImageCompareOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-compare'
 
 export type { ImageCompareLabels, ImageCompareOrientation } from '@umstack/core'
@@ -11,24 +12,26 @@ export interface ImageCompareProps extends ImageCompareOptions, Omit<JSX.HTMLAtt
 }
 
 export function ImageCompare(props: ImageCompareProps) {
-  const rest = omit(props, 'beforeSrc', 'beforeAlt', 'afterSrc', 'afterAlt', 'beforeLabel', 'afterLabel', 'label', 'position', 'defaultPosition', 'step', 'orientation', 'disabled', 'readOnly', 'name', 'onPositionChange', 'labels', 'class', 'ref')
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
+  const rest = omit(props, 'beforeSrc', 'beforeAlt', 'afterSrc', 'afterAlt', 'beforeLabel', 'afterLabel', 'label', 'position', 'defaultPosition', 'step', 'orientation', 'disabled', 'readOnly', 'name', 'onPositionChange', 'labels', 'i18n', 'class', 'ref')
   // The first render only, also on the server. After that the controller owns everything inside the root.
-  const initial = untrack(() => ({ ...imageCompareView(props), name: props.name, disabled: props.disabled, readOnly: props.readOnly }))
+  const initial = untrack(() => ({ ...imageCompareView(options), name: props.name, disabled: props.disabled, readOnly: props.readOnly }))
   let root!: HTMLElement
   let controller: ImageCompareController | undefined
   onSettled(() => {
-    const current = controller = new ImageCompareController(root, () => props)
+    const current = controller = new ImageCompareController(root, () => options)
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.beforeSrc, props.beforeAlt, props.afterSrc, props.afterAlt, props.beforeLabel, props.afterLabel, props.label, props.position, props.step, props.orientation, props.disabled, props.readOnly, props.name, props.labels],
+    () => [props.beforeSrc, props.beforeAlt, props.afterSrc, props.afterAlt, props.beforeLabel, props.afterLabel, props.label, props.position, props.step, props.orientation, props.disabled, props.readOnly, props.name, props.labels, options.i18n],
     () => { untrack(() => controller?.sync()) },
   )
 
   return (
     <section
-      aria-label={imageCompareView(props).label}
+      aria-label={imageCompareView(options).label}
       data-orientation={props.orientation === 'vertical' ? 'vertical' : 'horizontal'}
       data-disabled={props.disabled ? 'true' : undefined}
       data-readonly={props.readOnly ? 'true' : undefined}

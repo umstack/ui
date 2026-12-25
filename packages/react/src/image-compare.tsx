@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type Ref } from 'react'
 import { cls, ImageCompareController, imageCompareView } from '@umstack/core'
 import type { ImageCompareOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/image-compare'
 
@@ -11,17 +12,19 @@ export interface ImageCompareProps extends ImageCompareOptions, Omit<HTMLAttribu
 }
 
 export function ImageCompare(props: ImageCompareProps) {
+  const contextI18n = useI18n()
+  const options = { ...props, i18n: props.i18n ?? contextI18n }
   const {
     beforeSrc, beforeAlt, afterSrc, afterAlt, beforeLabel, afterLabel, label, position, defaultPosition, step,
-    orientation, disabled, readOnly, name, onPositionChange, labels, className, ref, ...rest
+    orientation, disabled, readOnly, name, onPositionChange, labels, i18n, className, ref, ...rest
   } = props
   const root = useRef<HTMLElement>(null)
-  const latest = useRef(props)
+  const latest = useRef(options)
   const controller = useRef<ImageCompareController>(undefined)
   const mergedRef = useMergedRef(root, ref)
 
   useLayoutEffect(() => {
-    latest.current = props
+    latest.current = options
     controller.current?.sync()
   })
   useLayoutEffect(() => {
@@ -30,7 +33,7 @@ export function ImageCompare(props: ImageCompareProps) {
     return () => current.disconnect()
   }, [])
 
-  const view = imageCompareView(props)
+  const view = imageCompareView(options)
   // The first render only, also on the server. After that the controller owns everything inside the root.
   const [content] = useState(() => (
     <div className="image-compare-stage" style={{ '--image-compare-position': `${view.position}%` } as CSSProperties}>

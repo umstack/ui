@@ -1,4 +1,5 @@
 import '@umstack/core/css/snap-row'
+import { useI18n } from './i18n.js'
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue, RemixNode } from '@remix-run/component'
 import {
@@ -20,6 +21,7 @@ export interface SnapRowProps extends SnapRowOptions {
 }
 
 export function SnapRow(handle: Handle<SnapRowProps>) {
+  const i18n = useI18n(handle)
   let controller: SnapRowController | undefined
   let state = { index: handle.props.index ?? handle.props.defaultIndex ?? 0, total: 0 }
 
@@ -40,7 +42,7 @@ export function SnapRow(handle: Handle<SnapRowProps>) {
 
   return () => {
     const props = handle.props
-    const copy = snapRowLabels(props.labels, props.label)
+    const copy = snapRowLabels(props.labels, props.label, i18n())
     const activeIndex = props.index !== undefined ? props.index : state.index
     handle.queueTask(() => {
       controller?.syncControlled()

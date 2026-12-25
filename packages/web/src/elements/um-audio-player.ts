@@ -1,6 +1,7 @@
 import { AudioPlayerController } from '@umstack/core'
 import type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from '@umstack/core'
 import '@umstack/core/css/audio-player'
+import { getElementI18n, observeElementI18n } from './um-locale.js'
 
 export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions } from '@umstack/core'
 
@@ -34,6 +35,7 @@ export class UmAudioPlayer extends HTMLElement {
   private _labels: Partial<AudioPlayerLabels> | undefined
   private root: HTMLElement | undefined
   private controller: AudioPlayerController | undefined
+  private stopI18n: (() => void) | undefined
 
   get markers(): readonly AudioMarker[] {
     if (this._markers !== undefined) return this._markers
@@ -83,9 +85,15 @@ export class UmAudioPlayer extends HTMLElement {
       this.controller = new AudioPlayerController(this.root, () => this.options())
     }
     this.controller!.connect()
+    this.stopI18n?.()
+    this.stopI18n = observeElementI18n(this, () => this.controller?.sync())
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.stopI18n?.()
+    this.stopI18n = undefined
+    this.controller?.disconnect()
+  }
 
   attributeChangedCallback(name: string) {
     if (name === 'markers') this._markers = undefined
@@ -116,6 +124,7 @@ export class UmAudioPlayer extends HTMLElement {
       defaultMuted: parseBoolAttr(this, 'default-muted'),
       skipSeconds: parseNum(this.getAttribute('skip-seconds')),
       labels: this._labels,
+      i18n: getElementI18n(this),
       onPlayChange: playing => this.emit('um-play-change', { playing }),
       onTimeChange: time => this.emit('um-time-change', { time }),
       onPlaybackRateChange: rate => this.emit('um-playback-rate-change', { rate }),

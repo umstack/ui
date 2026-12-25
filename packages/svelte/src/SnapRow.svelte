@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/snap-row'
+  import { useI18n } from './i18n.svelte.js'
   import { untrack } from 'svelte'
   import {
     SnapRowController,
@@ -31,7 +32,8 @@
   let total = $state(0)
   let controller: SnapRowController | undefined
 
-  const copy = $derived(snapRowLabels(labels, label))
+  const i18n = useI18n(() => trackEl)
+  const copy = $derived(snapRowLabels(labels, label, i18n.current))
   const activeIndex = $derived(index !== undefined ? index : currentIndex)
   const indices = $derived(Array.from({ length: total }, (_, i) => i))
   const trackStyle = $derived.by(() => {

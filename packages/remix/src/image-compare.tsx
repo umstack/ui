@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { cls, ImageCompareController, imageCompareView } from '@umstack/core'
 import type { ImageCompareOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/image-compare'
 
 export type { ImageCompareLabels, ImageCompareOrientation } from '@umstack/core'
@@ -13,20 +14,22 @@ export interface ImageCompareProps extends ImageCompareOptions {
 }
 
 export function ImageCompare(handle: Handle<ImageCompareProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: ImageCompareController | undefined
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new ImageCompareController(node, () => handle.props)
+    const current = controller = new ImageCompareController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })
 
   // The first render only, also on the server. After that the controller owns everything inside the root.
-  const initialProps = { ...handle.props }
+  const initialProps = options()
   const initial = imageCompareView(initialProps)
 
   return () => {
     const { id, disabled, readOnly, class: className, mix } = handle.props
-    const view = imageCompareView(handle.props)
+    const view = imageCompareView(options())
     handle.queueTask(() => controller?.sync())
     return (
       <section

@@ -1,7 +1,8 @@
-import { createEffect, createMemo, omit, onSettled, untrack } from 'solid-js'
+import { createEffect, createMemo, merge, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { QrCodeController, qrCodeStyle, qrCodeView } from '@umstack/core'
 import type { QrCodeOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/qr-code'
 
 export type { QrCodeEncoded, QrCodeError, QrCodeLabels, QrCodeLevel, QrCodeResult } from '@umstack/core'
@@ -12,19 +13,21 @@ export interface QrCodeProps extends QrCodeOptions, Omit<JSX.HTMLAttributes<HTML
 }
 
 export function QrCode(props: QrCodeProps) {
-  const rest = omit(props, 'value', 'level', 'size', 'quietZone', 'label', 'caption', 'showDownload', 'downloadName', 'onDownload', 'labels', 'class', 'style', 'ref')
+  const contextI18n = useI18n()
+  const options = merge(props, { get i18n() { return props.i18n ?? contextI18n() } })
+  const rest = omit(props, 'value', 'level', 'size', 'quietZone', 'label', 'caption', 'showDownload', 'downloadName', 'onDownload', 'labels', 'i18n', 'class', 'style', 'ref')
   // The first render only, also on the server. After that the controller owns everything inside the root.
-  const initial = untrack(() => qrCodeView(props))
-  const view = createMemo(() => qrCodeView(props))
+  const initial = untrack(() => qrCodeView(options))
+  const view = createMemo(() => qrCodeView(options))
   let root!: HTMLElement
   let controller: QrCodeController | undefined
   onSettled(() => {
-    const current = controller = new QrCodeController(root, () => props)
+    const current = controller = new QrCodeController(root, () => options)
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.value, props.level, props.size, props.quietZone, props.label, props.caption, props.showDownload, props.downloadName, props.labels, props.style],
+    () => [props.value, props.level, props.size, props.quietZone, props.label, props.caption, props.showDownload, props.downloadName, props.labels, options.i18n, props.style],
     () => { untrack(() => controller?.sync()) },
   )
 

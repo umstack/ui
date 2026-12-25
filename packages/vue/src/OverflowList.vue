@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import '@umstack/core/css/overflow-list'
+import { useI18n } from './i18n.js'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import {
   OverflowListController,
@@ -43,7 +44,8 @@ const menuOpen = ref(false)
 const activeMenuIndex = ref(-1)
 let controller: OverflowListController | undefined
 
-const copy = computed(() => overflowListLabels(props.labels, props.label))
+const i18n = useI18n()
+const copy = computed(() => overflowListLabels(props.labels, props.label, i18n.value))
 const partitioned = computed(() => partitionOverflowItems(props.items, visibleCount.value, props.collapseFrom))
 const visibleKeys = computed(() => new Set(partitioned.value.visible.map(item => item.key)))
 const hiddenItems = computed(() => partitioned.value.hidden)

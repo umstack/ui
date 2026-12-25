@@ -2,6 +2,7 @@ import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import { AudioPlayerController, audioPlayerView, cls } from '@umstack/core'
 import type { AudioPlayerOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/audio-player'
 
 export type { AudioMarker, AudioPlayerLabels } from '@umstack/core'
@@ -13,19 +14,21 @@ export interface AudioPlayerProps extends AudioPlayerOptions {
 }
 
 export function AudioPlayer(handle: Handle<AudioPlayerProps>) {
+  const contextI18n = useI18n(handle)
+  const options = () => ({ ...handle.props, i18n: handle.props.i18n ?? contextI18n() })
   let controller: AudioPlayerController | undefined
   const bind = ref((node: HTMLElement, signal: AbortSignal) => {
-    const current = controller = new AudioPlayerController(node, () => handle.props)
+    const current = controller = new AudioPlayerController(node, options)
     current.connect()
     signal.addEventListener('abort', () => { current.disconnect(); controller = undefined }, { once: true })
   })
 
   // The first render only, also on the server. After that the controller owns everything inside the root.
-  const initial = audioPlayerView(handle.props)
+  const initial = audioPlayerView(options())
 
   return () => {
     const { id, class: className, mix } = handle.props
-    const view = audioPlayerView(handle.props)
+    const view = audioPlayerView(options())
     handle.queueTask(() => controller?.sync())
     return (
       <section id={id} class={cls('audio-player', className)} aria-label={view.label} mix={[bind, mix]}>

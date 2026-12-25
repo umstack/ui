@@ -3,25 +3,28 @@
   import { ImageCompareController, imageCompareView } from '@umstack/core'
   import type { ImageCompareOptions } from '@umstack/core'
   import type { ImageCompareProps } from './image-compare.js'
+  import { useI18n } from './i18n.svelte.js'
   import '@umstack/core/css/image-compare'
 
   let {
     beforeSrc, beforeAlt, afterSrc, afterAlt, beforeLabel, afterLabel, label, position, defaultPosition, step,
-    orientation, disabled, readOnly, name, onPositionChange, labels, class: className, ...rest
+    orientation, disabled, readOnly, name, onPositionChange, labels, i18n, class: className, ...rest
   }: ImageCompareProps = $props()
 
-  let root: HTMLElement
+  let root: HTMLElement | undefined = $state()
+  const contextI18n = useI18n(() => root)
   let controller: ImageCompareController | undefined
   const options: ImageCompareOptions = $derived({
     beforeSrc, beforeAlt, afterSrc, afterAlt, beforeLabel, afterLabel, label, position, defaultPosition, step,
     orientation, disabled, readOnly, name, onPositionChange, labels,
+    i18n: i18n ?? contextI18n.current,
   })
   const view = $derived(imageCompareView(options))
   // The first render only, also on the server. After that the controller owns everything inside the root.
   const initial = untrack(() => ({ ...view, name, disabled, readOnly }))
 
   onMount(() => {
-    controller = new ImageCompareController(root, () => options)
+    controller = new ImageCompareController(root!, () => options)
     controller.connect()
     return () => controller?.disconnect()
   })

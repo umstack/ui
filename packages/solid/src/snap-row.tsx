@@ -1,4 +1,5 @@
 import '@umstack/core/css/snap-row'
+import { useI18n } from './i18n.js'
 import { For, Show, createEffect, createMemo, createSignal, omit, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
@@ -27,7 +28,8 @@ export function SnapRow(props: SnapRowProps) {
     total: 0,
   })
 
-  const copy = createMemo(() => snapRowLabels(props.labels, props.label))
+  const i18n = useI18n()
+  const copy = createMemo(() => snapRowLabels(props.labels, props.label, i18n()))
   const trackStyle = createMemo(() => snapRowStyle(props))
   const activeIndex = createMemo(() => (props.index !== undefined ? props.index : state().index))
   const indices = createMemo(() => Array.from({ length: state().total }, (_, i) => i))

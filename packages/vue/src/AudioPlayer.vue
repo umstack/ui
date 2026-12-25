@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AudioPlayerController, audioPlayerView } from '@umstack/core'
 import type { AudioMarker } from '@umstack/core'
 import type { AudioPlayerProps } from './audio-player-types.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/audio-player'
 
 const props = withDefaults(defineProps<AudioPlayerProps>(), {
@@ -20,7 +21,9 @@ const emit = defineEmits<{
   markerSelect: [marker: AudioMarker, index: number]
   error: [message: string]
 }>()
-const view = computed(() => audioPlayerView(props))
+const contextI18n = useI18n()
+const options = computed(() => ({ ...props, i18n: props.i18n ?? contextI18n.value }))
+const view = computed(() => audioPlayerView(options.value))
 // `v-once`: the first render only, also on the server. After that the controller owns everything inside the root.
 const initial = view.value
 const root = ref<HTMLElement>()
@@ -28,7 +31,7 @@ let controller: AudioPlayerController | undefined
 
 onMounted(() => {
   controller = new AudioPlayerController(root.value!, () => ({
-    ...props,
+    ...options.value,
     onPlayChange(playing) { emit('playChange', playing) },
     onTimeChange(time) { emit('timeChange', time) },
     onPlaybackRateChange(rate) {
@@ -44,7 +47,7 @@ onMounted(() => {
   }))
   controller.connect()
 })
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
+watch(options, () => controller?.sync(), { flush: 'post' })
 onBeforeUnmount(() => controller?.disconnect())
 </script>
 

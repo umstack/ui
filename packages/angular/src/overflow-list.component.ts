@@ -1,4 +1,5 @@
 import '@umstack/core/css/overflow-list'
+import { injectI18n } from './i18n.js'
 import {
   afterRenderEffect,
   ChangeDetectionStrategy,
@@ -156,7 +157,8 @@ export class UmOverflowList {
 
   protected readonly cls = cls
   protected readonly menuId = `um-ng-overflow-${++nextOverflowId}`
-  protected readonly copy = computed(() => overflowListLabels(this.labels(), this.label()))
+  private readonly i18n = injectI18n()
+  protected readonly copy = computed(() => overflowListLabels(this.labels(), this.label(), this.i18n()))
   protected readonly trackStyle = computed(() => overflowListStyle({ gap: this.gap() }))
 
   protected readonly visibleCount = signal<number | undefined>(undefined)
