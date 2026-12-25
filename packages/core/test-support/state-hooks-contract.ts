@@ -7,8 +7,16 @@ export interface StateHooksHarness {
 }
 
 export interface StateHooksContractEnv {
-  runAsyncAction: () => Promise<string>
+  runAsyncAction: (signal?: AbortSignal) => Promise<string>
+  navigate: () => void
 }
+
+/** Global events the hooks listen to; frameworks register none of them on `window` or `document`. */
+const HOOK_EVENTS = new Set([
+  'afterprint', 'beforeunload', 'pagehide', 'popstate', 'storage', 'online', 'offline', 'visibilitychange',
+  'fullscreenchange', 'fullscreenerror', 'scroll', 'mousemove', 'pointermove', 'pointerdown', 'mousedown', 'wheel',
+  'touchstart', 'keydown',
+])
 
 /**
  * Shared cross-adapter contract covering all 20 state & browser capability hooks
@@ -23,12 +31,16 @@ export function stateHooksContract(
     let app: StateHooksHarness | undefined
     let intersectionRecords: { callback: IntersectionObserverCallback; elements: Set<Element>; disconnected: boolean }[]
     let resolveAction: ((value: string) => void) | undefined
+    let rejectAction: ((reason: Error) => void) | undefined
+    let actionSignal: AbortSignal | undefined
+    let navigations: number
+    let globalListeners: string[]
     let actionCalls: number
     let originalCreateObjectUrl: typeof URL.createObjectURL
     let originalRevokeObjectUrl: typeof URL.revokeObjectURL
     let createdUrls: string[]
     let revokedUrls: string[]
-    let speechRecognitionsStarted: number
+    let recognitions: FakeRecognition[]
     let fakeHidden: boolean
 
     const find = <T extends HTMLElement = HTMLElement>(key: string) => host.querySelector<T>(`[data-sh="${key}"]`)!
@@ -93,38 +105,53 @@ export function stateHooksContract(
       vi.stubGlobal('speechSynthesis', undefined)
       vi.stubGlobal('SpeechSynthesisUtterance', undefined)
 
-      speechRecognitionsStarted = 0
-      vi.stubGlobal('SpeechRecognition', class extends EventTarget {
-        lang = ''
-        continuous = false
-        interimResults = true
-        onstart: ((event: Event) => void) | null = null
-        onend: ((event: Event) => void) | null = null
-        onresult: ((event: Event) => void) | null = null
-        onerror: ((event: Event) => void) | null = null
-        start() {
-          speechRecognitionsStarted += 1
-          this.onstart?.(new Event('start'))
+      recognitions = []
+      vi.stubGlobal('SpeechRecognition', class extends FakeRecognition {
+        constructor() {
+          super()
+          recognitions.push(this)
         }
-        stop() { this.onend?.(new Event('end')) }
-        abort() { this.onend?.(new Event('end')) }
       })
 
       actionCalls = 0
       resolveAction = undefined
+      rejectAction = undefined
+      actionSignal = undefined
+      navigations = 0
+      globalListeners = []
+      for (const target of [window, document]) {
+        const add = target.addEventListener.bind(target)
+        const remove = target.removeEventListener.bind(target)
+        const name = target === window ? 'window' : 'document'
+        vi.spyOn(target, 'addEventListener').mockImplementation((type: string, ...rest: unknown[]) => {
+          if (HOOK_EVENTS.has(type)) globalListeners.push(`${name}:${type}`)
+          add(type, ...(rest as [EventListener]))
+        })
+        vi.spyOn(target, 'removeEventListener').mockImplementation((type: string, ...rest: unknown[]) => {
+          const index = globalListeners.indexOf(`${name}:${type}`)
+          if (index >= 0) globalListeners.splice(index, 1)
+          remove(type, ...(rest as [EventListener]))
+        })
+      }
+      await start()
+    })
 
+    const start = async () => {
       host = document.createElement('div')
       document.body.append(host)
       app = await mount(host, {
-        runAsyncAction: () => {
+        runAsyncAction: (signal) => {
           actionCalls += 1
-          return new Promise<string>((resolve) => {
+          actionSignal = signal
+          return new Promise<string>((resolve, reject) => {
             resolveAction = resolve
+            rejectAction = reject
           })
         },
+        navigate: () => { navigations += 1 },
       })
       await app.flush()
-    })
+    }
 
     afterEach(async () => {
       await app?.destroy()
@@ -135,6 +162,7 @@ export function stateHooksContract(
       document.head.querySelectorAll('[data-um-print-style]').forEach(el => el.remove())
       localStorage.clear()
       window.history.replaceState(null, '', '/')
+      vi.restoreAllMocks()
       vi.unstubAllGlobals()
       vi.useRealTimers()
     })
@@ -156,6 +184,23 @@ export function stateHooksContract(
       expect(dispatchUnload()).toBe(false)
     })
 
+    it('619: asks before a router change only while there is unsaved text', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      await click('leave')
+      expect(navigations).toBe(1)
+      expect(confirm).not.toHaveBeenCalled()
+
+      await click('dirty-toggle')
+      await click('leave')
+      expect(navigations).toBe(1)
+      expect(text('dirty')).toBe('true')
+
+      confirm.mockReturnValue(true)
+      await click('leave')
+      expect(confirm).toHaveBeenCalledTimes(2)
+      expect(navigations).toBe(2)
+    })
+
     it('620: offers stored draft, restores it, and never persists password fields', async () => {
       expect(text('draft-has')).toBe('true')
       await click('draft-restore')
@@ -166,6 +211,15 @@ export function stateHooksContract(
       const stored = localStorage.getItem('sh-contract-draft') ?? ''
       expect(stored).toContain('Геометрія')
       expect(stored).not.toContain('secret')
+    })
+
+    it('620: forgets the draft after submit, also when the form unmounts', async () => {
+      await click('draft-restore')
+      await click('draft-save')
+      await click('draft-clear')
+      await app!.destroy()
+      app = undefined
+      expect(localStorage.getItem('sh-contract-draft')).toBeNull()
     })
 
     it('621: ignores double clicks while busy and updates on completion', async () => {
@@ -180,6 +234,31 @@ export function stateHooksContract(
       await Promise.resolve()
       await app!.flush()
       expect(text('action-status')).toBe('success')
+    })
+
+    it('621: reports an error, cancels, and stops the request on unmount', async () => {
+      await click('action-run')
+      rejectAction?.(new Error('no connection'))
+      await Promise.resolve()
+      await app!.flush()
+      expect(text('action-status')).toBe('error')
+
+      await click('action-run')
+      const cancelled = actionSignal
+      const lateAnswer = resolveAction
+      await click('action-cancel')
+      expect(cancelled?.aborted).toBe(true)
+      expect(text('action-status')).toBe('idle')
+      lateAnswer?.('late')
+      await Promise.resolve()
+      await app!.flush()
+      expect(text('action-status')).toBe('idle')
+
+      await click('action-run')
+      expect(actionSignal?.aborted).toBe(false)
+      await app!.destroy()
+      app = undefined
+      expect(actionSignal?.aborted).toBe(true)
     })
 
     it('622: delays spinner display and keeps it visible for minimum duration', async () => {
@@ -215,6 +294,21 @@ export function stateHooksContract(
       expect(text('table-state')).toBe('name:asc:2:20')
       await click('table-sort')
       expect(text('table-state')).toBe('name:desc:1:20')
+    })
+
+    it('624: keeps other parameters and follows the back button and a client router', async () => {
+      window.history.replaceState({ router: 7 }, '', '/courses?tab=all#list')
+      await click('table-sync')
+      expect(text('table-state')).toBe('none:none:1:20')
+      await click('table-sort')
+      expect(window.location.search).toBe('?tab=all&sort=name&dir=asc')
+      expect(window.location.hash).toBe('#list')
+      expect(window.history.state).toEqual({ router: 7 })
+
+      window.history.replaceState(null, '', '/courses?sort=credits&dir=desc&page=3')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+      await app!.flush()
+      expect(text('table-state')).toBe('credits:desc:3:20')
     })
 
     it('628 & 639: tracks honest network quality and page visibility', async () => {
@@ -253,6 +347,14 @@ export function stateHooksContract(
       expect(intersectionRecords.every(entry => entry.disconnected)).toBe(true)
     })
 
+    it('630: follows the page by default, but not while its own target is not on the page yet', async () => {
+      vi.stubGlobal('scrollY', 80)
+      window.dispatchEvent(new Event('scroll'))
+      await app!.flush()
+      expect(text('page-scroll')).toBe('80:down')
+      expect(text('missing-scroll')).toBe('0:none')
+    })
+
     it('638, 643, 644: handles fullscreen toggle, share copy fallback, and print section', async () => {
       const fsBox = find('fs-box')
       let activeFs: Element | null = null
@@ -282,6 +384,10 @@ export function stateHooksContract(
       vi.stubGlobal('print', printSpy)
       await click('print-btn')
       expect(printSpy).toHaveBeenCalledTimes(1)
+      expect(document.querySelector('[data-um-print-style]')).not.toBeNull()
+      window.dispatchEvent(new Event('afterprint'))
+      await app!.flush()
+      expect(document.querySelector('[data-um-print-style]')).toBeNull()
     })
 
     it('640 & 641: tracks idle timeout and wall-clock countdown accurately', async () => {
@@ -337,18 +443,120 @@ export function stateHooksContract(
       expect(revokedUrls).toEqual(['blob:contract-1', 'blob:contract-2'])
     })
 
-    it('647 & 648: reports unavailable speech synthesis and blocks cloud dictation until disclosure is acknowledged', async () => {
+    it('647: reads text aloud with a matching voice and stops on unmount', async () => {
       expect(text('speech-status')).toBe('unavailable')
+      await app!.destroy()
+      host.remove()
 
+      const spoken: { text: string; lang: string; voice: { name: string } | null; onstart?: (event: Event) => void }[] = []
+      const cancel = vi.fn()
+      vi.stubGlobal('SpeechSynthesisUtterance', class {
+        lang = ''
+        voice = null
+        constructor(public text: string) {}
+      })
+      vi.stubGlobal('speechSynthesis', Object.assign(new EventTarget(), {
+        speaking: false,
+        paused: false,
+        pending: false,
+        getVoices: () => [
+          { name: 'English', lang: 'en-US', voiceURI: 'en', localService: true, default: true },
+          { name: 'Леся', lang: 'uk-UA', voiceURI: 'uk', localService: true, default: false },
+        ],
+        speak: (utterance: (typeof spoken)[number]) => {
+          spoken.push(utterance)
+          utterance.onstart?.(new Event('start'))
+        },
+        cancel,
+        pause() {},
+        resume() {},
+      }))
+      await start()
+      expect(text('speech-status')).toBe('idle')
+      await click('speech-speak')
+      expect(text('speech-status')).toBe('speaking')
+      expect(spoken).toHaveLength(1)
+      expect(spoken[0]).toMatchObject({ text: 'Привіт', lang: 'uk-UA', voice: { name: 'Леся' } })
+
+      cancel.mockClear()
+      await app!.destroy()
+      app = undefined
+      expect(cancel).toHaveBeenCalledTimes(1)
+    })
+
+    it('648: records only after the person agreed to send sound to a server, and stops on unmount', async () => {
       expect(text('dictation-status')).toBe('idle:false')
       await click('dictation-start')
-      expect(speechRecognitionsStarted).toBe(0)
+      expect(recognitions.some(item => item.started)).toBe(false)
       expect(text('dictation-status')).toBe('consent-required:false')
 
       await click('dictation-allow')
       await click('dictation-start')
-      expect(speechRecognitionsStarted).toBe(1)
+      const recognition = recognitions.find(item => item.started)!
       expect(text('dictation-status')).toBe('listening:false')
+
+      await click('dictation-stop')
+      recognition.say('Доброго дня')
+      recognition.onend?.(new Event('end'))
+      await app!.flush()
+      expect(text('dictation-text')).toBe('Доброго дня')
+      expect(text('dictation-status')).toBe('idle:false')
+
+      await click('dictation-start')
+      await app!.destroy()
+      app = undefined
+      expect(recognitions.filter(item => item.started)).toHaveLength(2)
+      expect(recognitions.at(-1)!.aborted).toBe(true)
+    })
+
+    it('leaves no timers or global listeners behind on unmount', async () => {
+      expect(globalListeners).toEqual(expect.arrayContaining(['window:popstate', 'window:online', 'document:visibilitychange']))
+      // Angular runs one start-up check of its own after 200 ms.
+      await advance(250)
+      await click('dirty-toggle')
+      await click('loading-on')
+      await click('countdown-start')
+      await click('throttle-btn')
+      await click('throttle-btn')
+      await click('draft-save')
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+      const closeChannel = vi.spyOn(BroadcastChannel.prototype, 'close')
+      await app!.destroy()
+      app = undefined
+      expect(globalListeners).toEqual([])
+      expect(closeChannel).toHaveBeenCalledTimes(1)
+      // Remix keeps one zero-delay timer of its own.
+      await vi.advanceTimersByTimeAsync(0)
+      expect(vi.getTimerCount()).toBe(0)
     })
   })
+}
+
+class FakeRecognition extends EventTarget {
+  lang = ''
+  continuous = false
+  interimResults = true
+  started = false
+  aborted = false
+  onstart: ((event: Event) => void) | null = null
+  onend: ((event: Event) => void) | null = null
+  onresult: ((event: Event) => void) | null = null
+  onerror: ((event: Event) => void) | null = null
+
+  start() {
+    this.started = true
+    this.onstart?.(new Event('start'))
+  }
+
+  /** Browsers send the last words and `end` some time after `stop()`. */
+  stop() {}
+
+  abort() {
+    this.aborted = true
+  }
+
+  say(transcript: string) {
+    const result = Object.assign([{ transcript, confidence: 1 }], { isFinal: true })
+    this.onresult?.(Object.assign(new Event('result'), { resultIndex: 0, results: [result] }))
+  }
 }
