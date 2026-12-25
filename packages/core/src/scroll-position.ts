@@ -22,6 +22,7 @@ export interface ScrollPositionOptions {
 function readMetrics(target: Window | Element): { x: number; y: number; maxY: number } {
   if (typeof Window !== 'undefined' && target instanceof Window) {
     const doc = target.document?.documentElement
+    // rtl: DOM scrollX/scrollLeft are the browser APIs for raw horizontal scroll coordinates
     const x = typeof target.scrollX === 'number' ? target.scrollX : (doc?.scrollLeft ?? 0)
     const y = typeof target.scrollY === 'number' ? target.scrollY : (doc?.scrollTop ?? 0)
     const scrollHeight = doc?.scrollHeight ?? 0
@@ -30,6 +31,7 @@ function readMetrics(target: Window | Element): { x: number; y: number; maxY: nu
   }
   const el = target as Element
   return {
+    // rtl: DOM scrollLeft is the browser API for raw horizontal scroll offset
     x: el.scrollLeft,
     y: el.scrollTop,
     maxY: Math.max(0, el.scrollHeight - el.clientHeight),
