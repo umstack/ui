@@ -4,7 +4,14 @@
 
 This guide covers `packages/cli/`, published as `@umstack/cli` with the `library` executable. Read the [root guide](../../AGENTS.md) first.
 
-- [src/index.ts](src/index.ts) parses `add`, `list`, and `-o`/`--output`, copies files, and prints required peer dependencies. It loads `migrate` on demand.
+- [src/index.ts](src/index.ts) parses `add`, `list`, `doctor`, `init`, `codemod`, `report`, `snippets`, `migrate`, and `-o`/`--output`, loading subcommands on demand.
+- [src/doctor.ts](src/doctor.ts) checks `@umstack/*` version alignment, framework peer minimums, duplicate installs, and missing `@umstack/core/css` imports.
+- [src/init.ts](src/init.ts) sets up shared styles and a theme CSS file with dry-run preview by default and idempotent `--write`.
+- [src/codemod.ts](src/codemod.ts) and `src/codemods/` (`from-heroui.ts`, `from-react-aria.ts`, `shared.ts`) migrate HeroUI / NextUI v2 and React Aria Components codebases with dry-run preview, Git cleanliness checks, and idempotency verification.
+- [src/report.ts](src/report.ts) reports per-app component, prop, and package version usage (text, JSON, Markdown) and cross-app version drift.
+- [src/snippets.ts](src/snippets.ts) writes `.vscode/umstack.code-snippets` generated from live workspace exports.
+- [src/catalog.ts](src/catalog.ts) exposes build-time workspace metadata injected by [vite.config.ts](vite.config.ts) from `scripts/component-catalog-source.mjs` and `scripts/vscode-snippets.mjs`.
+- [src/files.ts](src/files.ts) holds shared Git safety and project file discovery helpers.
 - [src/migrate.ts](src/migrate.ts) runs `library migrate`: options, the Git check, file selection, the preview, and writing.
 - [src/migrations/](src/migrations/index.ts) holds one file per migration and their ordered list. [src/syntax.ts](src/syntax.ts) wraps `@babel/parser`; [src/edits.ts](src/edits.ts) applies and prints text edits.
 - [src/registry.ts](src/registry.ts) defines `RegistryEntry` and embeds the component source templates. The registry currently contains `counter` and `toggle`; it is not the full adapter catalog.

@@ -2,8 +2,12 @@ import { spawnSync } from 'node:child_process'
 import { lstatSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { applyEdits, describeEdits, lineAt } from './edits'
+import { fromHeroUI } from './codemods/from-heroui'
+import { fromReactAria } from './codemods/from-react-aria'
 import { migrations } from './migrations/index'
 import type { Migration } from './migrations/index'
+
+const OPTIONAL_CODEMODS: readonly Migration[] = [fromHeroUI, fromReactAria]
 
 const USAGE = 'Usage: library migrate [directory] [--write] [--allow-dirty] [--only <name>] [--list]'
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', 'coverage'])
@@ -101,7 +105,7 @@ function parseOptions(args: string[]): Options | { error: string } {
     else if (arg === '--only' || arg.startsWith('--only=')) {
       let name = arg === '--only' ? args[++i] : arg.slice('--only='.length)
       if (!name) return { error: 'Missing value for --only' }
-      let found = migrations.find((item) => item.name === name)
+      let found = [...migrations, ...OPTIONAL_CODEMODS].find((item) => item.name === name)
       if (!found) return { error: `Unknown migration: ${name}\nAvailable: ${migrations.map((item) => item.name).join(', ')}` }
       options.selected = [found]
     } else if (arg.startsWith('-')) return { error: `Unknown option: ${arg}` }

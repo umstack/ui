@@ -16,6 +16,31 @@ switch (command) {
   case 'list':
     list()
     break
+  case 'doctor': {
+    let { doctor } = await import('./doctor')
+    process.exitCode = doctor(args)
+    break
+  }
+  case 'init': {
+    let { init } = await import('./init')
+    process.exitCode = init(args)
+    break
+  }
+  case 'codemod': {
+    let { codemod } = await import('./codemod')
+    process.exitCode = codemod(args)
+    break
+  }
+  case 'report': {
+    let { report } = await import('./report')
+    process.exitCode = report(args)
+    break
+  }
+  case 'snippets': {
+    let { snippets } = await import('./snippets')
+    process.exitCode = snippets(args)
+    break
+  }
   case 'migrate': {
     // Loaded on demand so the other commands do not pay for the parser.
     let { migrate } = await import('./migrate')
@@ -117,20 +142,27 @@ function list() {
 }
 
 function printHelp() {
-  console.log(`library — Add Remix 3 components to your app
+  console.log(`library — Developer tools and templates for umstack apps
 
 Commands:
-  add <component...> [-o dir]   Copy components into your project
+  add <component...> [-o dir]   Copy starter components into your project
   list                          Show available components
+  doctor [dir]                  Check versions, missing styles, and duplicate packages
+  init [dir]                    Set up shared styles and a theme file (dry run by default)
+  codemod <name> [dir]          Migrate from HeroUI or React Aria Components
+  report [dir...]               Report component, prop, and version usage across apps
+  snippets [dir]                Install VS Code autocomplete snippets (.vscode/umstack.code-snippets)
   migrate [dir]                 Preview updates for umstack breaking changes
 
 Options:
   -o, --output <dir>  Output directory (default: components)
+  --write             Write planned changes (init, codemod, snippets, migrate)
+  --dry-run           Preview changes without writing files
+  --allow-dirty       Write even with uncommitted changes or without Git
+  --json              Emit machine-readable JSON (doctor, report)
   -h, --help          Show this help
 
 Migrate options:
-  --write             Change the files instead of previewing
-  --allow-dirty       Write even with uncommitted changes or without Git
   --only <name>       Run one migration
   --list              Show the migrations
 
@@ -138,6 +170,12 @@ Examples:
   npx @umstack/cli add counter
   npx @umstack/cli add counter toggle -o src/components
   npx @umstack/cli list
+  npx @umstack/cli doctor
+  npx @umstack/cli init --accent #2563eb --write
+  npx @umstack/cli codemod heroui src --write
+  npx @umstack/cli codemod react-aria src --write
+  npx @umstack/cli report apps/web apps/admin --markdown
+  npx @umstack/cli snippets --write
   npx @umstack/cli migrate
   npx @umstack/cli migrate src --write`)
 }
