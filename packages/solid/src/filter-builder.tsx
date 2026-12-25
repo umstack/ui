@@ -75,15 +75,18 @@ export function FilterBuilder(props: FilterBuilderProps) {
   })
 
   createEffect(view, () => { controller?.sync() })
+  // Solid forbids flush() inside effects, where the picker connects. It renders those changes by itself.
+  let connecting = true
   onSettled(() => {
     const current = controller = new FilterBuilderController(root!, state, {
       onValueChange: group => props.onValueChange?.(group),
       render: () => {
         setVersion(v => v + 1)
-        flush()
+        if (!connecting) flush()
       },
     })
     untrack(() => current.connect())
+    connecting = false
     return () => {
       current.disconnect()
       controller = undefined
