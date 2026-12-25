@@ -11,7 +11,7 @@ const recordedFile = new URL('bundle-sizes.json', import.meta.url)
 const list = (title, items) => items.length ? `${title}\n${items.map(item => `  - ${item}`).join('\n')}\n` : ''
 
 /** Verify every `src/css/*.css` file in `@umstack/core` is exported so no component CSS escapes size checks. */
-export async function findUnexportedCssFiles(coreTarget) {
+async function findUnexportedCssFiles(coreTarget) {
   const cssDir = resolve(fileURLToPath(coreTarget.directory), 'src/css')
   const files = (await readdir(cssDir)).filter(file => file.endsWith('.css')).sort()
   const exported = new Set(Object.keys(coreTarget.manifest.exports ?? {}))
