@@ -104,7 +104,7 @@
   }
   .carousel-previous { grid-area: previous; margin-inline-end: 0.5rem; }
   .carousel-next { grid-area: next; margin-inline-start: 0.5rem; }
-  :is(.carousel-previous, .carousel-next):dir(rtl) svg { transform: scaleX(-1); }
+  :is(.carousel-previous, .carousel-next) svg { transform: scaleX(var(--um-inline-sign)); }
   .carousel-rotation {
     grid-area: rotation;
     margin-block-start: 0.5rem;

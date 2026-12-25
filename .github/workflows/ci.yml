@@ -39,6 +39,34 @@ jobs:
         with:
           report-suffix: -node${{ matrix.node }}
 
+  visual:
+    name: visual regression
+    # Native arm64, the platform the committed images are made on.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24'
+
+      - run: pnpm install --frozen-lockfile --strict-peer-dependencies
+
+      - name: Compare component screenshots
+        run: pnpm test:visual
+
+      - name: Upload image differences
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-differences-${{ github.run_id }}-${{ github.run_attempt }}
+          path: playwright-report/visual/
+          if-no-files-found: ignore
+          retention-days: 7
+
   rehearse-publish:
     name: rehearse publish (local registry)
     runs-on: ubuntu-latest

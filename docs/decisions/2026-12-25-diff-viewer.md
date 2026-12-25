@@ -22,4 +22,8 @@ The request is item 344 in the owner's list: two texts side by side or in one co
 
 ## Verification
 
-VERIFICATION
+- The workspace build with its export check, every type check, all package test suites, the script tests, the reading-direction check, and the playground build pass on the merged base.
+- The shared contract runs in all seven adapters. Core tests rebuild both texts from 400 random comparisons and cover hostile long input, Ukrainian words, slices, cancelled comparisons, parts, and focus.
+- A read-only accessibility review found ten defects, such as focus lost on updates and a change late in a long line that was never read. All are fixed. The behavior fixes have tests; the style fixes do not.
+- No browser run was authorized. Layout, scrolling, sticky headings, touch, dark theme, forced colors, right-to-left rendering, and screen readers are unverified.
+- The visual scene `playground/visual/scenes/diff-viewer.tsx` has no committed image yet, so the visual regression job fails until someone runs `pnpm test:visual --update -g diff-viewer` and reviews the result.

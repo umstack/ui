@@ -15,7 +15,8 @@ export { progressPercent } from './progress.js'
 export { clickOnActivationKey } from './activation.js'
 export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
-export { cssLength, tooltipPlacementSide, updateScrollShadow, observeScrollShadow } from './layout.js'
+export { cssLength, tooltipPlacementSide, scrollShadowState, updateScrollShadow, observeScrollShadow } from './layout.js'
+export type { ScrollShadowState } from './layout.js'
 export { ToastTimer, bindToastTimer } from './toast-timer.js'
 export { restoreToastFocus } from './toast-focus.js'
 export { controlledDismiss } from './controlled-dismiss.js'
@@ -52,6 +53,7 @@ export function cls(...parts: (string | false | null | undefined)[]): string {
 }
 
 export { xIcon } from './icons.js'
+export { inlineArrowStep, isRtl } from './direction.js'
 export { triggerRipple, attachRipple } from './ripple.js'
 export type { RippleOptions } from './ripple.js'
 
@@ -171,3 +173,24 @@ export { compareTexts, compareTextsInSteps, compareWords, textDiffMaxLength } fr
 export type { CompareTextsOptions, ComparedTexts, TextDiff, TextDiffBlock, TextDiffPair, TextDiffPart } from './text-diff.js'
 export { DiffViewerController, diffViewerLabels } from './diff-viewer.js'
 export type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from './diff-viewer.js'
+export { barChartView, donutChartView, lineChartView } from './chart.js'
+export type {
+  BarChartOptions,
+  CartesianChartOptions,
+  ChartColor,
+  ChartKey,
+  ChartLabels,
+  ChartMark,
+  ChartOptions,
+  ChartPoint,
+  ChartSeries,
+  ChartSummary,
+  ChartTable,
+  ChartValue,
+  ChartView,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from './chart.js'
+export { ChartController, initialChartState } from './chart-controller.js'
+export type { ChartState } from './chart-controller.js'

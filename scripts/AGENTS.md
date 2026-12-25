@@ -6,6 +6,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 
 - `workspace-packages.mjs`: shared discovery of `packages/*/package.json` manifests.
 - `check-package-exports.mjs`: verifies every `exports`, `main`, `module`, `types`, `svelte`, and `bin` target exists as a file on disk (run at the end of `pnpm build`).
+- `check-direction.mjs`: `pnpm check:direction`; fails on physical left/right rules in `packages/*/src` stylesheets and scripts that have no `rtl: <reason>` comment. CI runs it through `tests/check-direction.test.mjs`.
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
@@ -15,7 +16,8 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `release-notes.mjs`: renders changelog sections, and lists unreleased notes for `check-release.mjs`. `check-release.mjs` runs before `pnpm install` in CI, so this file must not import Changesets.
 - `publish-tarballs.mjs`: publishes packed tarballs in dependency order and skips versions already on the registry (used by both release workflows). `--stage` uploads them for approval on npm instead of making them public.
 - `rehearse-publish.mjs`: `pnpm rehearse:publish`; publishes to and installs from a throwaway localhost Verdaccio registry. It must keep refusing other hosts.
-- `bench/`: on-demand jsdom timings and bundle sizes for core, Web and Remix (Vue and Svelte keep theirs in `packages/*/benchmarks/`). Not part of `pnpm test`; compare two revisions, not absolute times.
+- `bench/bundle-size.mjs`: `pnpm size` measures every public entry of core and the seven adapters from `dist/` and compares it with `bench/bundle-sizes.json`; `pnpm size:update` rebuilds and records. Entries come from each manifest's `exports`. `measure-bundles.mjs` bundles, `compare-sizes.mjs` holds the allowance and messages.
+- `bench/perf.bench.tsx`: on-demand jsdom timings for core, Web and Remix (Vue and Svelte keep theirs in `packages/*/benchmarks/`). Not part of `pnpm test`; compare two revisions, not absolute times.
 - `tests/*.test.mjs`: `node:test` suites covering these scripts and agent guidance. `tests/support/fake-npm-registry.mjs` is a localhost npm with staging and trusted publishing; never let these tests reach a real registry or create provenance.
 
 ## Traps
@@ -23,7 +25,8 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - **Text-only barrel parsing:** `component-exports.ts` runs without compiling or importing UI runtimes. Keep barrel exports in plain `export { Name } from './file.js'` or `export * from './file.js'` forms; non-standard re-export syntax breaks both guide generation and `@umstack/mcp`.
 - **`render.mjs` Web attribute rule:** Canonical examples use JSX syntax (`prop={expr}`). `render.mjs` converts `{expr}` for Vue (`:prop`), Angular (`[prop]`), and numeric literals for Web, and throws on non-numeric `{expr}` in Web — provide a literal HTML attribute or `variants.web` instead.
 - **Complete coverage gate:** Every public component exported by any adapter must appear in `component-examples/*.mjs`, and obsolete generated guides must be removed, or `pnpm docs:components --check` fails.
-- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`).
+- **`bundle-sizes.json` is generated:** Never edit it by hand, and update it only from a fresh build. A Vite, Svelte or Angular upgrade can move many rows at once; record those in the upgrade commit.
+- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). `bench/` alone loads the bundler and framework compilers the workspace packages already install.
 
 ## Verification
 

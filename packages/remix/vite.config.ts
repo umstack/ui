@@ -25,6 +25,7 @@ export default defineConfig({
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         'diff-viewer': resolve(import.meta.dirname, 'src/diff-viewer.tsx'),
+        chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.tsx'),
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),

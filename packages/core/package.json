@@ -111,7 +111,8 @@
     "./css/command-palette": "./dist/command-palette.css",
     "./css/tree-view": "./dist/tree-view.css",
     "./css/carousel": "./dist/carousel.css",
-    "./css/diff-viewer": "./dist/diff-viewer.css"
+    "./css/diff-viewer": "./dist/diff-viewer.css",
+    "./css/chart": "./dist/chart.css"
   },
   "sideEffects": [
     "*.css"

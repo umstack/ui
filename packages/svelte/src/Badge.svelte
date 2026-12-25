@@ -49,5 +49,5 @@
     data-dot={dot ? '' : undefined}
     data-one-char={isOneChar && !dot ? '' : undefined}
     data-disable-animation={disableAnimation ? '' : undefined}
-  >{dot ? '' : contentStr}</span>
+  >{#if !dot}<bdi>{contentStr}</bdi>{/if}</span>
 </div>

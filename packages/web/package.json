@@ -311,6 +311,10 @@
       "types": "./dist/elements/um-carousel.d.ts",
       "import": "./dist/elements/um-carousel.js"
     },
+    "./chart": {
+      "types": "./dist/elements/um-chart.d.ts",
+      "import": "./dist/elements/um-chart.js"
+    },
     "./diff-viewer": {
       "types": "./dist/elements/um-diff-viewer.d.ts",
       "import": "./dist/elements/um-diff-viewer.js"

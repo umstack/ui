@@ -299,6 +299,10 @@
       "types": "./dist/carousel.component.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.component.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./diff-viewer": {
       "types": "./dist/diff-viewer.component.d.ts",
       "import": "./dist/diff-viewer.js"

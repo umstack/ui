@@ -120,6 +120,18 @@ export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export { UmDiffViewer } from './elements/um-diff-viewer.js'
+export { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
+export type {
+  BarChartOptions,
+  ChartColor,
+  ChartLabels,
+  ChartSeries,
+  ChartSummary,
+  ChartValue,
+  DonutChartItem,
+  DonutChartOptions,
+  LineChartOptions,
+} from '@umstack/core'
 export type {
   LayoutAlign,
   LayoutJustify,

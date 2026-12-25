@@ -30,14 +30,12 @@
       block-size: 0.5rem;
       border-block-end: 2px solid currentColor;
       border-inline-end: 2px solid currentColor;
-      transform: translateY(-25%) rotate(45deg);
+      transform: translateY(-25%) rotate(calc(var(--um-inline-sign) * 45deg));
       transition: transform var(--um-transition-duration) var(--um-transition-easing);
     }
-    &:dir(rtl)::after { transform: translateY(-25%) rotate(-45deg); }
     &:hover { background: var(--um-default-100); }
   }
-  .sidebar-nav-group[open] > .sidebar-nav-title::after { transform: translateY(25%) rotate(225deg); }
-  .sidebar-nav-group[open] > .sidebar-nav-title:dir(rtl)::after { transform: translateY(25%) rotate(-225deg); }
+  .sidebar-nav-group[open] > .sidebar-nav-title::after { transform: translateY(25%) rotate(calc(var(--um-inline-sign) * 225deg)); }
   .sidebar-nav-items {
     display: flex;
     flex-direction: column;

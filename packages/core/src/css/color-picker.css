@@ -111,6 +111,8 @@
 
     &::placeholder { color: var(--um-foreground-600); }
   }
+  /* rtl: color values stay left to right, but still start next to the color well. */
+  .color-picker:dir(rtl) .color-picker-input { text-align: right; }
 
   /* ── Painted colors ──────────────────────── */
 
@@ -137,6 +139,7 @@
     }
     /* A diagonal line marks "no color", which a plain gray square would not. */
     &[data-empty="true"] {
+      /* rtl: the mark is the same on every page. */
       background: linear-gradient(to top right, transparent calc(50% - 1px), var(--um-danger) 0 calc(50% + 1px), transparent 0) var(--um-background);
     }
   }
@@ -173,8 +176,6 @@
     font-variant-numeric: tabular-nums;
   }
   .color-picker-range {
-    --color-picker-direction: to right;
-
     appearance: none;
     flex: 1;
     min-inline-size: 0;
@@ -183,12 +184,11 @@
     border: 1px solid var(--um-default-400);
     border-radius: 9999px;
     background:
-      linear-gradient(var(--color-picker-direction), transparent, var(--color-picker-opaque, transparent)),
+      linear-gradient(to var(--um-side-end), transparent, var(--color-picker-opaque, transparent)),
       var(--color-picker-checker);
     cursor: pointer;
     touch-action: pan-y;
 
-    &:dir(rtl) { --color-picker-direction: to left; }
     &:disabled { cursor: default; opacity: var(--um-opacity-disabled); }
     &::-webkit-slider-thumb {
       appearance: none;
