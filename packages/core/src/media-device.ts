@@ -1,7 +1,5 @@
 import { safeMediaUrl } from './media-time.js'
 
-export type MediaDeviceKind = 'camera' | 'microphone'
-
 export type MediaDeviceErrorReason =
   | 'insecure'
   | 'unsupported'
