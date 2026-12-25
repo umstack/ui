@@ -1,10 +1,9 @@
 /**
- * Item 662: Truthful accessibility status model for every component page.
- * Reports ONLY what an automated check or a recorded human test actually proved.
- * "not-checked" is a valid and explicit status for checks that have not been run yet.
+ * The accessibility status of a component page. Every "passed" comes from accessibility-evidence.json, which
+ * scripts/generate-a11y-evidence.mjs writes from checks that ran. Without evidence a row is "not-checked".
  */
 import evidenceData from './accessibility-evidence.json'
-import { getComponentKeyboardSpec } from './accessibility-keyboard'
+import { componentKeyIds, getComponentKeyboardSpec } from './accessibility-keyboard'
 
 export type AccessibilityCheckState = 'passed' | 'not-checked' | 'not-applicable' | 'issue'
 
@@ -30,18 +29,18 @@ interface ManualPlatformBucket {
 }
 
 interface ComponentEvidenceEntry {
-  readonly unitTests: readonly string[]
-  readonly drag: {
-    readonly status: string
-    readonly alternative: string
-    readonly evidence: string
-  } | null
-  readonly reflowException: string | null
+  /** Ids of the keys that were pressed in the live preview and did what the table says. */
+  readonly keyboard: readonly string[]
+  /** Languages in which the page and its live preview passed the heading, region and name checks. */
+  readonly structure: readonly string[]
+  readonly drag: { readonly alternative: string; readonly alternativeUk: string; readonly test: string } | null
+  readonly reflowException: boolean
 }
 
-interface AccessibilityEvidenceManifest {
-  readonly browserChecksExecuted: boolean
-  readonly visualChecksExecuted: boolean
+type BrowserCheck = 'targetSize' | 'reflow' | 'textSpacing'
+
+export interface AccessibilityEvidenceManifest {
+  readonly browserResults: Readonly<Partial<Record<BrowserCheck, { readonly date: string; readonly components: readonly string[] }>>>
   readonly manualResults: {
     readonly voiceControl: {
       readonly windows: ManualPlatformBucket
@@ -109,166 +108,121 @@ function summarizeManualCheck(
   }
 }
 
-/** Build the truthful accessibility status rows for any registry slug (including future ones). */
+type Result = Pick<AccessibilityStatusItem, 'state' | 'detail' | 'detailUk'>
+
+const result = (state: AccessibilityCheckState, detail: string, detailUk: string): Result => ({ state, detail, detailUk })
+
+function keyboardResult(slug: string, proven: readonly string[]): Result {
+  const spec = getComponentKeyboardSpec(slug)
+  if (spec.kind === 'undocumented') {
+    return result('not-checked', 'The keys are not documented yet.', 'Клавіші ще не описано.')
+  }
+  if (spec.kind === 'non-interactive') {
+    return result('not-applicable', 'The component handles no keys.', 'Компонент не обробляє клавіш.')
+  }
+  const own = [...new Set(componentKeyIds(spec))]
+  if (own.length === 0) {
+    return result(
+      'not-checked',
+      'The browser handles every key of this component. They are not tested in a real browser yet.',
+      'Усі клавіші цього компонента обробляє браузер. У справжньому браузері їх ще не перевірено.',
+    )
+  }
+  const missing = own.filter(id => !proven.includes(id))
+  if (missing.length > 0) {
+    return result('not-checked', 'Not every key in the table has a test.', 'Не для кожної клавіші з таблиці є тест.')
+  }
+  const native = spec.bindings.some(binding => binding.native)
+  return result(
+    'passed',
+    `A test pressed every key that the component handles (${own.length}) in the Web Components example.${native ? ' Browser keys are not tested.' : ''}`,
+    `Тест натиснув кожну клавішу, яку обробляє компонент (${own.length}), у прикладі Web Components.${native ? ' Клавіші браузера не перевірено.' : ''}`,
+  )
+}
+
+/** Components built on the browser's own slider, which people can also click or move with keys. */
+const nativeSliders = new Set(['slider', 'color-picker'])
+
+function dragResult(slug: string, entry: ComponentEvidenceEntry | undefined): Result {
+  if (!entry) return result('not-checked', 'Not checked yet.', 'Ще не перевірено.')
+  if (entry.drag) {
+    return result(
+      'passed',
+      `${entry.drag.alternative} Proven by a unit test of the shared code.`,
+      `${entry.drag.alternativeUk} Доведено модульним тестом спільного коду.`,
+    )
+  }
+  return nativeSliders.has(slug)
+    ? result('not-applicable', 'Uses the slider of the browser, which also works with clicks and keys.', 'Використовує повзунок браузера, який працює також від натискань і клавіш.')
+    : result('not-applicable', 'Nothing in the component is dragged.', 'У компоненті нічого не перетягують.')
+}
+
+function structureResult(entry: ComponentEvidenceEntry | undefined): Result {
+  return entry?.structure.includes('en') && entry.structure.includes('uk')
+    ? result(
+        'passed',
+        'This page with its Web Components example passed in English and Ukrainian.',
+        'Ця сторінка з прикладом Web Components пройшла перевірку англійською та українською.',
+      )
+    : result('not-checked', 'No result for this page.', 'Для цієї сторінки немає результату.')
+}
+
+/** Build the accessibility status rows for any registry slug, including future ones. */
 export function getComponentAccessibilityStatus(
   slug: string,
-  overrideManifest: AccessibilityEvidenceManifest = manifest,
+  evidence: AccessibilityEvidenceManifest = manifest,
 ): AccessibilityStatusItem[] {
-  const entry = overrideManifest.components[slug]
-  const keyboard = getComponentKeyboardSpec(slug)
-
-  const keyboardRow: AccessibilityStatusItem =
-    keyboard.kind === 'interactive'
-      ? {
-          id: 'keyboard-table',
-          label: 'Keyboard shortcuts table',
-          labelUk: 'Таблиця клавіш',
-          state: 'passed',
-          detail: `${keyboard.bindings.length} keyboard interactions documented against component behavior.`,
-          detailUk: `Задокументовано ${keyboard.bindings.length} клавіатурних дій відповідно до реалізації компонента.`,
-        }
-      : keyboard.kind === 'non-interactive'
-        ? {
-            id: 'keyboard-table',
-            label: 'Keyboard shortcuts table',
-            labelUk: 'Таблиця клавіш',
-            state: 'not-applicable',
-            detail: 'Non-interactive component; no component-specific keyboard shortcuts.',
-            detailUk: 'Неінтерактивний компонент; власних клавіатурних скорочень немає.',
-          }
-        : {
-            id: 'keyboard-table',
-            label: 'Keyboard shortcuts table',
-            labelUk: 'Таблиця клавіш',
-            state: 'not-checked',
-            detail: 'Keyboard table has not been documented for this component yet.',
-            detailUk: 'Таблицю клавіш для цього компонента ще не задокументовано.',
-          }
-
-  const unitTests = entry?.unitTests ?? []
-  const unitRow: AccessibilityStatusItem = unitTests.length > 0
-    ? {
-        id: 'unit-tests',
-        label: 'Automated unit & contract tests',
-        labelUk: 'Автоматичні модульні та контрактні тести',
-        state: 'passed',
-        detail: `Covered by ${unitTests.length} test suite(s): ${unitTests.map(path => path.split('/').at(-1)).join(', ')}.`,
-        detailUk: `Покрито ${unitTests.length} набором(ами) тестів: ${unitTests.map(path => path.split('/').at(-1)).join(', ')}.`,
-      }
-    : {
-        id: 'unit-tests',
-        label: 'Automated unit & contract tests',
-        labelUk: 'Автоматичні модульні та контрактні тести',
-        state: 'not-checked',
-        detail: 'No component-specific unit test file linked in this check yet.',
-        detailUk: 'Окремий файл модульних тестів для цього компонента ще не прив’язано.',
-      }
-
-  const dragRow: AccessibilityStatusItem = entry?.drag
-    ? {
-        id: 'drag-alternative',
-        label: 'Button alternative for dragging',
-        labelUk: 'Кнопкова альтернатива перетягуванню',
-        state: 'passed',
-        detail: `${entry.drag.alternative} Verified by drag-alternatives.test.ts.`,
-        detailUk: `Одноклікова альтернатива перетягуванню підтверджена автоматичним тестом drag-alternatives.test.ts.`,
-      }
-    : {
-        id: 'drag-alternative',
-        label: 'Button alternative for dragging',
-        labelUk: 'Кнопкова альтернатива перетягуванню',
-        state: 'not-applicable',
-        detail: 'Component does not rely on dragging movements.',
-        detailUk: 'Компонент не використовує перетягування.',
-      }
-
-  const shellStructureRow: AccessibilityStatusItem = {
-    id: 'headings-regions-shell',
-    label: 'Headings, regions & label in name (page shell)',
-    labelUk: 'Заголовки, регіони та назва у мітці (оболонка сторінки)',
-    state: 'passed',
-    detail: 'Playground page shell verified in jsdom (accessibility-audit.test.mjs). Live preview browser check written, not run yet.',
-    detailUk: 'Оболонку сторінки перевірено в jsdom (accessibility-audit.test.mjs). Браузерну перевірку живого демо написано, але ще не запущено.',
+  const entry = evidence.components[slug]
+  const inBrowser = (check: BrowserCheck, note = '', noteUk = ''): Result => {
+    const run = evidence.browserResults[check]
+    return run?.components.includes(slug)
+      ? result('passed', `Passed in a browser on ${run.date}.${note}`, `Пройдено в браузері ${run.date}.${noteUk}`)
+      : result('not-checked', `The browser test exists but has no recorded result.${note}`, `Браузерний тест є, але його результат не записано.${noteUk}`)
   }
-
-  const targetSizeRow: AccessibilityStatusItem = {
-    id: 'target-size',
-    label: 'Minimum 24px target size',
-    labelUk: 'Мінімальний розмір цілі 24 px',
-    state: 'not-checked',
-    detail: 'Playwright check written (e2e/accessibility-targets.spec.ts); browser run not authorized yet.',
-    detailUk: 'Перевірку Playwright написано (e2e/accessibility-targets.spec.ts); запуск браузера ще не дозволено.',
-  }
-
-  const reflowRow: AccessibilityStatusItem = {
-    id: 'reflow-400',
-    label: '400% zoom & 320px reflow',
-    labelUk: 'Масштаб 400% та ширина 320 px',
-    state: 'not-checked',
-    detail: entry?.reflowException
-      ? `Playwright check written (e2e/accessibility-reflow.spec.ts), not run yet. Documented 2D scroll exception: ${entry.reflowException}`
-      : 'Playwright check written (e2e/accessibility-reflow.spec.ts); browser run not authorized yet.',
-    detailUk: entry?.reflowException
-      ? 'Перевірку Playwright написано (e2e/accessibility-reflow.spec.ts), ще не запущено. Задокументовано виняток 2D-прокручування.'
-      : 'Перевірку Playwright написано (e2e/accessibility-reflow.spec.ts); запуск браузера ще не дозволено.',
-  }
-
-  const textSpacingRow: AccessibilityStatusItem = {
-    id: 'text-spacing',
-    label: 'Wider letter & line spacing',
-    labelUk: 'Збільшений міжлітерний і міжрядковий інтервал',
-    state: 'not-checked',
-    detail: 'Playwright check written (e2e/accessibility-text-spacing.spec.ts); browser run not authorized yet.',
-    detailUk: 'Перевірку Playwright написано (e2e/accessibility-text-spacing.spec.ts); запуск браузера ще не дозволено.',
-  }
-
-  const visualA11yRow: AccessibilityStatusItem = {
-    id: 'visual-high-contrast-reduced-motion',
-    label: 'High-contrast & reduced-motion visuals',
-    labelUk: 'Візуальні тести високого контрасту й зменшеного руху',
-    state: 'not-checked',
-    detail: 'Visual spec written (e2e/visual/accessibility.visual.ts); container run not authorized yet.',
-    detailUk: 'Візуальну специфікацію написано (e2e/visual/accessibility.visual.ts); запуск у контейнері ще не дозволено.',
-  }
-
-  const voice = summarizeManualCheck(
-    slug,
-    [
-      { platform: 'Windows Voice Access', platformUk: 'Windows Voice Access', bucket: overrideManifest.manualResults.voiceControl.windows },
-      { platform: 'macOS Voice Control', platformUk: 'macOS Voice Control', bucket: overrideManifest.manualResults.voiceControl.mac },
-    ],
-    'docs/accessibility/voice-control.md',
-  )
-
-  const oneSwitch = summarizeManualCheck(
-    slug,
-    [
-      { platform: 'iOS Switch Control', platformUk: 'iOS Switch Control', bucket: overrideManifest.manualResults.oneSwitchPhone.ios },
-      { platform: 'Android Switch Access', platformUk: 'Android Switch Access', bucket: overrideManifest.manualResults.oneSwitchPhone.android },
-    ],
-    'docs/accessibility/switch-control.md',
-  )
+  const { voiceControl, oneSwitchPhone } = evidence.manualResults
 
   return [
-    keyboardRow,
-    unitRow,
-    shellStructureRow,
-    dragRow,
-    targetSizeRow,
-    reflowRow,
-    textSpacingRow,
-    visualA11yRow,
+    { id: 'keyboard-table', label: 'Keyboard', labelUk: 'Клавіатура', ...keyboardResult(slug, entry?.keyboard ?? []) },
+    {
+      id: 'headings-regions-names',
+      label: 'Headings, page regions and spoken names',
+      labelUk: 'Заголовки, області сторінки та озвучені назви',
+      ...structureResult(entry),
+    },
+    { id: 'drag-alternative', label: 'Works without dragging', labelUk: 'Працює без перетягування', ...dragResult(slug, entry) },
+    { id: 'target-size', label: 'Targets of at least 24 px', labelUk: 'Цілі щонайменше 24 px', ...inBrowser('targetSize') },
+    {
+      id: 'reflow-400',
+      label: '400% zoom (320 px wide)',
+      labelUk: 'Масштаб 400% (ширина 320 px)',
+      ...(entry?.reflowException
+        ? inBrowser('reflow', ' The component may scroll sideways inside its own area.', ' Компонент може прокручуватися вбік у власній області.')
+        : inBrowser('reflow')),
+    },
+    { id: 'text-spacing', label: 'Wider letter and line spacing', labelUk: 'Збільшені відстані між літерами й рядками', ...inBrowser('textSpacing') },
+    {
+      id: 'visual-high-contrast-reduced-motion',
+      label: 'High contrast and reduced motion pictures',
+      labelUk: 'Зображення з високим контрастом і зменшеним рухом',
+      ...result('not-checked', 'The picture tests exist but have no approved pictures yet.', 'Тести зображень є, але затверджених зображень ще немає.'),
+    },
     {
       id: 'voice-control',
-      label: 'Voice control (Windows & Mac)',
+      label: 'Voice control (Windows and Mac)',
       labelUk: 'Голосове керування (Windows і Mac)',
-      ...voice,
+      ...summarizeManualCheck(slug, [
+        { platform: 'Windows Voice Access', platformUk: 'Windows Voice Access', bucket: voiceControl.windows },
+        { platform: 'macOS Voice Control', platformUk: 'macOS Voice Control', bucket: voiceControl.mac },
+      ], 'docs/accessibility/voice-control.md'),
     },
     {
       id: 'one-switch-phone',
       label: 'One-switch phone control',
-      labelUk: 'Керування одним перемикачем на телефоні',
-      ...oneSwitch,
+      labelUk: 'Керування телефоном одним перемикачем',
+      ...summarizeManualCheck(slug, [
+        { platform: 'iOS Switch Control', platformUk: 'iOS Switch Control', bucket: oneSwitchPhone.ios },
+        { platform: 'Android Switch Access', platformUk: 'Android Switch Access', bucket: oneSwitchPhone.android },
+      ], 'docs/accessibility/switch-control.md'),
     },
   ]
 }

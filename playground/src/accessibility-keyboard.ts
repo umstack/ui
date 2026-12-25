@@ -1,322 +1,344 @@
 /**
- * Item 655: One table of keyboard interactions for every component in the registry.
- * Keys match the real component implementations in @umstack/core and the adapters.
+ * Keyboard tables shown on the component pages.
+ *
+ * `own` keys are handled by the component. tests/accessibility-proofs.test.mjs presses each of them in the
+ * real Web preview and fails when the table and the behavior differ, in either direction.
+ * `browser` keys come from the native element. jsdom cannot run them, so the page says so and no test claims them.
  */
 
 export interface KeyBinding {
   readonly keys: readonly string[]
   readonly action: string
   readonly actionUk: string
+  /** The browser gives this key its behavior, not the component. */
+  readonly native?: true
+  /** Names the part when one key does different things in two parts of a component. Used by the tests. */
+  readonly on?: string
 }
 
 export interface ComponentKeyboardSpec {
   readonly kind: 'interactive' | 'non-interactive' | 'undocumented'
   readonly summary?: string
   readonly summaryUk?: string
-  /** True when horizontal arrow keys automatically reverse in right-to-left (RTL) layouts. */
+  /** True when the left and right arrow keys follow the reading direction. */
   readonly rtlArrows?: boolean
   readonly bindings: readonly KeyBinding[]
 }
 
-const buttonKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Move focus to or away from the button.', actionUk: 'Перемістити фокус на кнопку або за її межі.' },
-  { keys: ['Enter', 'Space'], action: 'Activate the button.', actionUk: 'Активувати кнопку.' },
-]
+const own = (keys: readonly string[], action: string, actionUk: string, on?: string): KeyBinding =>
+  ({ keys, action, actionUk, ...(on && { on }) })
 
-const toggleKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Move focus to the toggle button.', actionUk: 'Перемістити фокус на кнопку-перемикач.' },
-  { keys: ['Enter', 'Space'], action: 'Toggle the pressed state.', actionUk: 'Перемкнути натиснутий стан.' },
-]
+const browser = (keys: readonly string[], action: string, actionUk: string): KeyBinding =>
+  ({ keys, action, actionUk, native: true })
 
-const textInputKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Move focus into the text field (and to its clear button when shown).', actionUk: 'Перемістити фокус у текстове поле (і на кнопку очищення, якщо вона показана).' },
-  { keys: ['Enter'], action: 'Submit the enclosing form.', actionUk: 'Надіслати зовнішню форму.' },
-]
-
-const checkboxKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Move focus to the checkbox.', actionUk: 'Перемістити фокус на прапорець.' },
-  { keys: ['Space'], action: 'Toggle the checked state.', actionUk: 'Перемкнути стан вибору.' },
-]
-
-const dialogKeys: readonly KeyBinding[] = [
-  { keys: ['Tab', 'Shift + Tab'], action: 'Move focus between interactive elements inside the open dialog.', actionUk: 'Переміщати фокус між інтерактивними елементами відкритого діалогу.' },
-  { keys: ['Escape'], action: 'Request closing the dialog and restore focus to the trigger.', actionUk: 'Надіслати запит на закриття діалогу та повернути фокус на кнопку відкриття.' },
-]
-
-const collectionKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Enter or leave the collection (single Tab stop).', actionUk: 'Увійти в колекцію або вийти з неї (одна зупинка Tab).' },
-  { keys: ['ArrowDown', 'ArrowUp'], action: 'Move focus to the next or previous enabled item.', actionUk: 'Перемістити фокус на наступний або попередній доступний елемент.' },
-  { keys: ['Home', 'End'], action: 'Move focus to the first or last enabled item.', actionUk: 'Перемістити фокус на перший або останній доступний елемент.' },
-  { keys: ['Enter', 'Space'], action: 'Activate or select the focused item.', actionUk: 'Активувати або вибрати елемент у фокусі.' },
-  { keys: ['A–Z'], action: 'Type characters to jump to a matching item.', actionUk: 'Введіть символи, щоб перейти до відповідного елемента.' },
-]
-
-const comboboxKeys: readonly KeyBinding[] = [
-  { keys: ['ArrowDown', 'ArrowUp'], action: 'Open suggestions or move the highlighted option.', actionUk: 'Відкрити підказки або перемістити підсвічений варіант.' },
-  { keys: ['Home', 'End'], action: 'Jump to the first or last matching option.', actionUk: 'Перейти до першого або останнього знайденого варіанта.' },
-  { keys: ['Enter'], action: 'Select the highlighted option.', actionUk: 'Вибрати підсвічений варіант.' },
-  { keys: ['Escape'], action: 'Close the popup (or clear the query when closed).', actionUk: 'Закрити список (або очистити запит, якщо список закрито).' },
-]
-
-const chartKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Focus the chart plot area and optional data table toggle.', actionUk: 'Сфокусувати область графіка та перемикач таблиці даних.' },
-  { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move between data points or categories.', actionUk: 'Переходити між точками даних або категоріями.' },
-  { keys: ['ArrowUp', 'ArrowDown'], action: 'Switch between series when multiple series are shown.', actionUk: 'Перемикатися між рядами, якщо показано кілька рядів.' },
-  { keys: ['Home', 'End'], action: 'Jump to the first or last data point.', actionUk: 'Перейти до першої або останньої точки даних.' },
-  { keys: ['Escape'], action: 'Clear the active point announcement.', actionUk: 'Зняти виділення активної точки.' },
-]
-
-const dismissibleKeys: readonly KeyBinding[] = [
-  { keys: ['Tab'], action: 'Move focus to the close or action button when present.', actionUk: 'Перемістити фокус на кнопку закриття або дії, якщо вона є.' },
-  { keys: ['Enter', 'Space'], action: 'Activate the focused button.', actionUk: 'Активувати кнопку у фокусі.' },
-]
-
-const nonInteractive = (summary: string, summaryUk: string): ComponentKeyboardSpec => ({
-  kind: 'non-interactive',
-  summary,
-  summaryUk,
-  bindings: [],
-})
+const keys = (...bindings: KeyBinding[]): ComponentKeyboardSpec => ({ kind: 'interactive', bindings })
+const rtlKeys = (...bindings: KeyBinding[]): ComponentKeyboardSpec => ({ kind: 'interactive', rtlArrows: true, bindings })
+const described = (summary: string, summaryUk: string, spec: ComponentKeyboardSpec): ComponentKeyboardSpec =>
+  ({ ...spec, summary, summaryUk })
+const nonInteractive = (summary: string, summaryUk: string): ComponentKeyboardSpec =>
+  ({ kind: 'non-interactive', summary, summaryUk, bindings: [] })
 
 const staticDisplay = nonInteractive(
-  'Static display component with no component-specific keyboard shortcuts. Interactive children keep their native keyboard behavior.',
-  'Статичний компонент відображення без окремих клавіатурних скорочень. Інтерактивні дочірні елементи зберігають нативну клавіатурну поведінку.',
+  'Shows content only and handles no keys. Links and buttons placed inside it keep their own keys.',
+  'Лише показує вміст і не обробляє клавіш. Посилання й кнопки всередині зберігають власні клавіші.',
 )
-
 const staticLayout = nonInteractive(
-  'Layout container with no component-specific keyboard shortcuts. Focus moves directly through interactive descendants in DOM order.',
-  'Контейнер компонування без окремих клавіатурних скорочень. Фокус переміщається безпосередньо між інтерактивними нащадками в порядку DOM.',
+  'Arranges its content and handles no keys. Focus moves through the controls inside it in document order.',
+  'Розміщує вміст і не обробляє клавіш. Фокус переходить між елементами керування всередині в порядку документа.',
+)
+const staticFeedback = nonInteractive(
+  'Shows progress or a waiting state and never takes focus.',
+  'Показує перебіг або очікування й ніколи не отримує фокус.',
 )
 
-const staticFeedback = nonInteractive(
-  'Non-interactive status or loading indicator. Announcements are exposed through ARIA status/progressbar semantics without taking focus.',
-  'Неінтерактивний індикатор стану або завантаження. Зміни передаються через ARIA-семантику без захоплення фокуса.',
+const tab = (action: string, actionUk: string) => browser(['Tab'], action, actionUk)
+const press = (action: string, actionUk: string) => browser(['Enter', 'Space'], action, actionUk)
+const follow = browser(['Enter'], 'Open the focused link.', 'Відкрити посилання у фокусі.')
+const submit = browser(['Enter'], 'Submit the form around the field.', 'Надіслати форму, у якій стоїть поле.')
+
+const button = keys(
+  tab('Move focus to the button.', 'Перейти до кнопки.'),
+  press('Activate the button.', 'Натиснути кнопку.'),
 )
+const toggle = keys(
+  tab('Move focus to the button.', 'Перейти до кнопки.'),
+  press('Turn the pressed state on or off.', 'Увімкнути або вимкнути натиснутий стан.'),
+)
+const copy = keys(
+  tab('Move focus to the copy button.', 'Перейти до кнопки копіювання.'),
+  press('Copy the text. The result is announced.', 'Скопіювати текст. Результат буде оголошено.'),
+)
+const closable = (summary: string, summaryUk: string) => described(summary, summaryUk, keys(
+  tab('Move focus to the close or action button, when there is one.', 'Перейти до кнопки закриття або дії, якщо вона є.'),
+  press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+))
+
+const step = own(
+  ['ArrowUp', 'ArrowDown'],
+  'Raise or lower the value by one step.',
+  'Збільшити або зменшити значення на один крок.',
+)
+
+const dialogTab = own(
+  ['Tab', 'Shift + Tab'],
+  'Move to the next or previous control. Focus stays inside the open dialog.',
+  'Перейти до наступного або попереднього елемента. Фокус лишається у відкритому діалозі.',
+)
+const dialog = keys(
+  dialogTab,
+  own(
+    ['Escape'],
+    'Close the dialog, unless it does not allow that. Focus returns to the control that opened it.',
+    'Закрити діалог, якщо це дозволено. Фокус повертається до елемента, який його відкрив.',
+  ),
+)
+
+const suggestions = [
+  own(['ArrowDown', 'ArrowUp'], 'Open the suggestions, then move between them.', 'Відкрити підказки, а потім переходити між ними.'),
+  own(
+    ['Home', 'End'],
+    'Go to the first or last suggestion while the list is open (Web Components, Solid and Remix). Elsewhere the keys move the text cursor.',
+    'Перейти до першої або останньої підказки, поки список відкрито (Web Components, Solid і Remix). В інших адаптерах клавіші рухають текстовий курсор.',
+  ),
+  own(['Enter'], 'Choose the highlighted suggestion.', 'Вибрати підсвічену підказку.'),
+  own(['Escape'], 'Close the open list. The typed text stays.', 'Закрити відкритий список. Введений текст лишається.'),
+] as const
+
+const typeahead = own(['A–Z'], 'Go to the next item that starts with the typed letters.', 'Перейти до наступного елемента, що починається з введених літер.')
+const range = own(
+  ['Shift + ArrowDown', 'Shift + ArrowUp', 'Shift + Home', 'Shift + End'],
+  'Extend the selection when several items can be selected.',
+  'Розширити вибір, якщо можна вибрати кілька елементів.',
+)
+const selectAll = own(
+  ['Ctrl/Cmd + A'],
+  'Select every item, or clear the selection, when several items can be selected.',
+  'Вибрати всі елементи або зняти вибір, якщо можна вибрати кілька елементів.',
+)
+
+const listItems = [
+  tab('Enter or leave the list. The whole list is one stop.', 'Увійти до списку або вийти з нього. Увесь список — одна зупинка.'),
+  own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous item and wrap around at the ends.', 'Перейти до наступного або попереднього елемента, з переходом по колу.'),
+  own(['Home', 'End'], 'Move to the first or last item.', 'Перейти до першого або останнього елемента.'),
+] as const
+
+const seriesChart = described(
+  'The plot is one slider for the keyboard. It is always drawn from left to right, so the arrows never reverse.',
+  'Для клавіатури графік — це один повзунок. Він завжди намальований зліва направо, тому стрілки не змінюють напрямок.',
+  keys(
+    tab('Move focus to the plot.', 'Перейти до графіка.'),
+    browser(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next value.', 'Перейти до попереднього або наступного значення.'),
+    browser(['Home', 'End'], 'Move to the first or last value.', 'Перейти до першого або останнього значення.'),
+    own(['Escape'], 'Hide the shown values.', 'Сховати показані значення.'),
+  ),
+)
+const plotFocus = tab('Move focus to the plot.', 'Перейти до графіка.')
+const hideValue = own(['Escape'], 'Hide the shown value.', 'Сховати показане значення.')
 
 const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
-  // ── Workflows & Actions ──
-  'umsystem-workflow': {
-    kind: 'interactive',
-    summary: 'Combines native form controls, tabs, and action buttons.',
-    summaryUk: 'Поєднує нативні поля форми, вкладки та кнопки дій.',
-    bindings: [
-      { keys: ['Tab', 'Shift + Tab'], action: 'Move across form fields, tabs, and submit/reset buttons.', actionUk: 'Переміщатися між полями форми, вкладками та кнопками надсилання й скидання.' },
-      { keys: ['Enter'], action: 'Submit the form from a text field or activate the focused button.', actionUk: 'Надіслати форму з текстового поля або активувати кнопку у фокусі.' },
-      { keys: ['Space'], action: 'Activate buttons, switches, or checkboxes.', actionUk: 'Активувати кнопки, перемикачі або прапорці.' },
-    ],
-  },
-  button: { kind: 'interactive', bindings: buttonKeys },
-  'icon-button': { kind: 'interactive', bindings: buttonKeys },
-  toggle: { kind: 'interactive', bindings: toggleKeys },
-  'toggle-button': { kind: 'interactive', bindings: toggleKeys },
-  'button-group': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab', 'Shift + Tab'], action: 'Move focus between enabled buttons in the group.', actionUk: 'Переміщати фокус між доступними кнопками групи.' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused button.', actionUk: 'Активувати кнопку у фокусі.' },
-    ],
-  },
-  'copy-button': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the copy button.', actionUk: 'Перемістити фокус на кнопку копіювання.' },
-      { keys: ['Enter', 'Space'], action: 'Copy the text to the clipboard and announce the result.', actionUk: 'Скопіювати текст у буфер обміну та озвучити результат.' },
-    ],
-  },
-  'floating-action': { kind: 'interactive', bindings: buttonKeys },
+  // ── Workflows and actions ──
+  'umsystem-workflow': described(
+    'A form made of other components. Its tabs and number fields use the keys listed on their own pages.',
+    'Форма, складена з інших компонентів. Її вкладки й числові поля використовують клавіші, описані на їхніх сторінках.',
+    rtlKeys(
+      browser(['Tab', 'Shift + Tab'], 'Move between fields, tabs and buttons.', 'Переходити між полями, вкладками й кнопками.'),
+      own(['ArrowLeft', 'ArrowRight', 'Home', 'End'], 'Move between the tabs and open the focused one.', 'Переходити між вкладками й відкривати вкладку у фокусі.'),
+      step,
+      browser(['Enter'], 'Submit the form from a text field, or activate the focused button.', 'Надіслати форму з текстового поля або натиснути кнопку у фокусі.'),
+      browser(['Space'], 'Change the focused checkbox or switch, or activate the focused button.', 'Змінити прапорець чи перемикач у фокусі або натиснути кнопку.'),
+    ),
+  ),
+  button,
+  'icon-button': button,
+  toggle,
+  'button-group': keys(
+    browser(['Tab', 'Shift + Tab'], 'Move between the enabled buttons.', 'Переходити між доступними кнопками.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  ),
+  'copy-button': copy,
+  'floating-action': button,
 
   // ── Forms ──
-  form: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab', 'Shift + Tab'], action: 'Move through form controls in document order.', actionUk: 'Переміщатися між елементами форми в порядку документа.' },
-      { keys: ['Enter'], action: 'Submit the form from single-line inputs or activate the submit button.', actionUk: 'Надіслати форму з однорядкових полів або активувати кнопку надсилання.' },
-    ],
-  },
-  input: { kind: 'interactive', bindings: textInputKeys },
-  textarea: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus into or out of the multi-line text field.', actionUk: 'Перемістити фокус у багаторядкове поле або за його межі.' },
-      { keys: ['Enter'], action: 'Insert a new line.', actionUk: 'Вставити новий рядок.' },
-    ],
-  },
-  select: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the native select control.', actionUk: 'Перемістити фокус на нативний список вибору.' },
-      { keys: ['Space', 'Alt + ArrowDown'], action: 'Open the option list.', actionUk: 'Відкрити список варіантів.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move through available options.', actionUk: 'Переходити між доступними варіантами.' },
-      { keys: ['Enter'], action: 'Confirm the selected option.', actionUk: 'Підтвердити вибраний варіант.' },
-      { keys: ['Escape'], action: 'Close the option list without changing selection.', actionUk: 'Закрити список без зміни вибору.' },
-    ],
-  },
-  'checkbox-group': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab', 'Shift + Tab'], action: 'Move focus between checkboxes in the group.', actionUk: 'Переміщати фокус між прапорцями групи.' },
-      { keys: ['Space'], action: 'Toggle the focused checkbox.', actionUk: 'Перемкнути прапорець у фокусі.' },
-    ],
-  },
-  checkbox: { kind: 'interactive', bindings: checkboxKeys },
-  radio: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus into or out of the radio group (checked option or first enabled option).', actionUk: 'Перемістити фокус у групу радіокнопок або за її межі (вибраний або перший доступний варіант).' },
-      { keys: ['ArrowDown', 'ArrowRight'], action: 'Select the next enabled option.', actionUk: 'Вибрати наступний доступний варіант.' },
-      { keys: ['ArrowUp', 'ArrowLeft'], action: 'Select the previous enabled option.', actionUk: 'Вибрати попередній доступний варіант.' },
-      { keys: ['Space'], action: 'Select the focused option if none is selected.', actionUk: 'Вибрати варіант у фокусі, якщо жоден не вибрано.' },
-    ],
-  },
-  switch: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the switch.', actionUk: 'Перемістити фокус на перемикач.' },
-      { keys: ['Space'], action: 'Toggle the switch on or off.', actionUk: 'Увімкнути або вимкнути перемикач.' },
-    ],
-  },
-  slider: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['ArrowRight', 'ArrowUp'], action: 'Increase the value by one step.', actionUk: 'Збільшити значення на один крок.' },
-      { keys: ['ArrowLeft', 'ArrowDown'], action: 'Decrease the value by one step.', actionUk: 'Зменшити значення на один крок.' },
-      { keys: ['PageUp', 'PageDown'], action: 'Increase or decrease the value by a larger step.', actionUk: 'Збільшити або зменшити значення на більший крок.' },
-      { keys: ['Home', 'End'], action: 'Set the value to the minimum or maximum.', actionUk: 'Встановити мінімальне або максимальне значення.' },
-    ],
-  },
-  'number-input': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Increment or decrement the value by one step.', actionUk: 'Збільшити або зменшити значення на один крок.' },
-      { keys: ['Tab'], action: 'Move between the numeric input and the stepper buttons.', actionUk: 'Переміщатися між числовим полем і кнопками кроку.' },
-      { keys: ['Enter'], action: 'Commit the value and submit the enclosing form.', actionUk: 'Підтвердити значення та надіслати форму.' },
-    ],
-  },
-  'input-otp': {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['0–9'], action: 'Type a digit and advance focus to the next cell.', actionUk: 'Ввести цифру та перемістити фокус до наступної комірки.' },
-      { keys: ['Backspace'], action: 'Clear the current cell or move back and clear the previous cell.', actionUk: 'Очистити поточну комірку або повернутися й очистити попередню.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move focus between digit cells.', actionUk: 'Переміщати фокус між комірками цифр.' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last digit cell.', actionUk: 'Перейти до першої або останньої комірки.' },
-    ],
-  },
-  autocomplete: { kind: 'interactive', bindings: comboboxKeys },
-  'multi-autocomplete': {
-    kind: 'interactive',
-    bindings: [
-      ...comboboxKeys,
-      { keys: ['Backspace'], action: 'Remove the last selected tag when the input is empty.', actionUk: 'Видалити останній вибраний тег, коли поле порожнє.' },
-    ],
-  },
-  calendar: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move focus to the previous or next day.', actionUk: 'Перемістити фокус на попередній або наступний день.' },
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Move focus to the same weekday in the previous or next week.', actionUk: 'Перемістити фокус на той самий день попереднього або наступного тижня.' },
-      { keys: ['PageUp', 'PageDown'], action: 'Move to the previous or next month (hold Shift for year).', actionUk: 'Перейти до попереднього або наступного місяця (із Shift — на рік).' },
-      { keys: ['Home', 'End'], action: 'Move to the first or last day of the current week.', actionUk: 'Перейти до першого або останнього дня поточного тижня.' },
-      { keys: ['Enter', 'Space'], action: 'Select the focused date.', actionUk: 'Вибрати дату у фокусі.' },
-    ],
-  },
-  'color-picker': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between the native color button, hex/CSS text field, opacity slider, and swatch buttons.', actionUk: 'Переміщатися між нативним вибором кольору, текстовим полем, повзунком непрозорості та зразками.' },
-      { keys: ['Enter'], action: 'Commit the typed color or activate the focused swatch.', actionUk: 'Застосувати введений колір або вибрати зразок у фокусі.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Adjust the opacity slider when focused.', actionUk: 'Змінити непрозорість, коли повзунок у фокусі.' },
-    ],
-  },
-  'masked-input': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus into or out of the masked input.', actionUk: 'Перемістити фокус у поле з маскою або за його межі.' },
-      { keys: ['Backspace', 'Delete'], action: 'Delete editable characters while keeping fixed mask literals intact.', actionUk: 'Видаляти змінювані символи, зберігаючи постійні роздільники маски.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move the caret across characters.', actionUk: 'Переміщати курсор між символами.' },
-    ],
-  },
-  'signature-pad': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between the typed-name alternative field, Undo button, and Clear button.', actionUk: 'Переміщатися між текстовим полем підпису, кнопкою скасування та кнопкою очищення.' },
-      { keys: ['Enter', 'Space'], action: 'Activate Undo or Clear when focused.', actionUk: 'Активувати «Скасувати» або «Очистити» у фокусі.' },
-    ],
-  },
-  'transfer-list': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between search fields, the two item lists, and the move action buttons.', actionUk: 'Переміщатися між полями пошуку, двома списками та кнопками перенесення.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move focus across items inside the active list.', actionUk: 'Переміщати фокус між елементами активного списку.' },
-      { keys: ['Space'], action: 'Toggle selection of the focused item.', actionUk: 'Перемкнути вибір елемента у фокусі.' },
-      { keys: ['Enter'], action: 'Activate the focused move button or transfer the item.', actionUk: 'Активувати кнопку перенесення у фокусі.' },
-    ],
-  },
-  'tree-select': {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Enter', 'Space', 'ArrowDown'], action: 'Open the tree popup from the trigger.', actionUk: 'Відкрити дерево варіантів із кнопки виклику.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move focus between visible tree options.', actionUk: 'Переміщати фокус між видимими вузлами дерева.' },
-      { keys: ['ArrowRight', 'ArrowLeft'], action: 'Expand or collapse branches in the tree.', actionUk: 'Розгорнути або згорнути гілки дерева.' },
-      { keys: ['Escape'], action: 'Close the popup and restore focus to the trigger.', actionUk: 'Закрити спливне дерево та повернути фокус на кнопку виклику.' },
-    ],
-  },
-  'phone-field': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between the country selector button and the phone number input.', actionUk: 'Переміщатися між вибором країни та полем номера телефону.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Navigate countries when the country list is open.', actionUk: 'Переміщатися списком країн, коли він відкритий.' },
-      { keys: ['Enter'], action: 'Choose the highlighted country or submit the form.', actionUk: 'Вибрати підсвічену країну або надіслати форму.' },
-      { keys: ['Escape'], action: 'Close the country list.', actionUk: 'Закрити список країн.' },
-    ],
-  },
-  'money-field': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between the amount input, optional currency select, and step buttons.', actionUk: 'Переміщатися між полем суми, вибором валюти та кнопками кроку.' },
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Increase or decrease the amount by one step when stepping is enabled.', actionUk: 'Збільшити або зменшити суму на один крок, якщо крок увімкнено.' },
-      { keys: ['Enter'], action: 'Format the amount and submit the form.', actionUk: 'Відформатувати суму та надіслати форму.' },
-    ],
-  },
-  'date-input': {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move between date segments (day, month, year, time).', actionUk: 'Переміщатися між сегментами дати (день, місяць, рік, час).' },
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Increment or decrement the focused date segment.', actionUk: 'Збільшити або зменшити значення сегмента у фокусі.' },
-      { keys: ['0–9'], action: 'Type a numeric value directly into the focused segment.', actionUk: 'Ввести числове значення безпосередньо у сегмент у фокусі.' },
-      { keys: ['Backspace'], action: 'Clear the focused segment.', actionUk: 'Очистити сегмент у фокусі.' },
-    ],
-  },
-  'date-picker': {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move between date segments (or days when the calendar popup is open).', actionUk: 'Переміщатися між сегментами дати (або днями, коли відкрито календар).' },
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Adjust the focused segment (or move by week inside the calendar).', actionUk: 'Змінити сегмент у фокусі (або переміститися на тиждень у календарі).' },
-      { keys: ['Enter', 'Space'], action: 'Open the calendar from its trigger button or pick the focused day.', actionUk: 'Відкрити календар із кнопки або вибрати день у фокусі.' },
-      { keys: ['Escape'], action: 'Close the calendar popup and return focus.', actionUk: 'Закрити спливний календар і повернути фокус.' },
-    ],
-  },
-  'file-upload': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the file chooser control and any file remove buttons.', actionUk: 'Перемістити фокус на кнопку вибору файлів та кнопки видалення файлів.' },
-      { keys: ['Enter', 'Space'], action: 'Open the system file picker or remove a selected file.', actionUk: 'Відкрити системний вибір файлів або видалити вибраний файл.' },
-    ],
-  },
-  'search-input': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the search field and the clear button when a query is entered.', actionUk: 'Перемістити фокус у поле пошуку та на кнопку очищення за наявності запиту.' },
-      { keys: ['Enter'], action: 'Submit the search query.', actionUk: 'Надіслати пошуковий запит.' },
-      { keys: ['Escape'], action: 'Clear the current search query.', actionUk: 'Очистити поточний пошуковий запит.' },
-    ],
-  },
+  form: keys(
+    browser(['Tab', 'Shift + Tab'], 'Move between the fields in document order.', 'Переходити між полями в порядку документа.'),
+    browser(['Enter'], 'Submit the form from a one-line field or the submit button.', 'Надіслати форму з однорядкового поля або кнопки надсилання.'),
+  ),
+  input: keys(
+    tab('Move focus to the field, then to its clear button when it is shown.', 'Перейти до поля, а потім до кнопки очищення, якщо її показано.'),
+    submit,
+  ),
+  textarea: keys(
+    tab('Move focus into or out of the field.', 'Увійти до поля або вийти з нього.'),
+    browser(['Enter'], 'Start a new line.', 'Почати новий рядок.'),
+  ),
+  select: described(
+    'The native select element. The exact keys depend on the operating system.',
+    'Нативний елемент select. Точні клавіші залежать від операційної системи.',
+    keys(
+      tab('Move focus to the field.', 'Перейти до поля.'),
+      browser(['Space', 'Alt + ArrowDown'], 'Open the options.', 'Відкрити варіанти.'),
+      browser(['ArrowDown', 'ArrowUp'], 'Move between the options.', 'Переходити між варіантами.'),
+      browser(['Enter'], 'Choose the highlighted option.', 'Вибрати підсвічений варіант.'),
+      browser(['Escape'], 'Close the options without a change.', 'Закрити варіанти без змін.'),
+    ),
+  ),
+  'checkbox-group': keys(
+    browser(['Tab', 'Shift + Tab'], 'Move between the checkboxes.', 'Переходити між прапорцями.'),
+    browser(['Space'], 'Turn the focused checkbox on or off.', 'Увімкнути або вимкнути прапорець у фокусі.'),
+  ),
+  checkbox: keys(
+    tab('Move focus to the checkbox.', 'Перейти до прапорця.'),
+    browser(['Space'], 'Turn the checkbox on or off.', 'Увімкнути або вимкнути прапорець.'),
+  ),
+  radio: keys(
+    tab('Enter or leave the group. The whole group is one stop.', 'Увійти до групи або вийти з неї. Уся група — одна зупинка.'),
+    browser(['ArrowDown', 'ArrowRight'], 'Select the next option.', 'Вибрати наступний варіант.'),
+    browser(['ArrowUp', 'ArrowLeft'], 'Select the previous option.', 'Вибрати попередній варіант.'),
+    browser(['Space'], 'Select the focused option.', 'Вибрати варіант у фокусі.'),
+  ),
+  switch: keys(
+    tab('Move focus to the switch.', 'Перейти до перемикача.'),
+    browser(['Space'], 'Turn the switch on or off.', 'Увімкнути або вимкнути перемикач.'),
+  ),
+  slider: rtlKeys(
+    tab('Move focus to the slider.', 'Перейти до повзунка.'),
+    browser(['ArrowRight', 'ArrowUp'], 'Raise the value by one step.', 'Збільшити значення на один крок.'),
+    browser(['ArrowLeft', 'ArrowDown'], 'Lower the value by one step.', 'Зменшити значення на один крок.'),
+    browser(['PageUp', 'PageDown'], 'Raise or lower the value by a larger step.', 'Збільшити або зменшити значення на більший крок.'),
+    browser(['Home', 'End'], 'Set the lowest or highest value.', 'Встановити найменше або найбільше значення.'),
+  ),
+  'number-input': keys(
+    tab('Move focus to the field and its step buttons.', 'Перейти до поля та кнопок кроку.'),
+    step,
+    submit,
+  ),
+  'toggle-button': toggle,
+  'input-otp': described(
+    'A code is always written from left to right, so the arrows never reverse.',
+    'Код завжди пишуть зліва направо, тому стрілки не змінюють напрямок.',
+    keys(
+      own(['0–9'], 'Fill the cell and move to the next one.', 'Заповнити клітинку й перейти до наступної.'),
+      own(['Backspace'], 'Clear the cell. In an empty cell, clear the previous one and move there.', 'Очистити клітинку. У порожній клітинці — очистити попередню й перейти до неї.'),
+      own(['ArrowLeft', 'ArrowRight'], 'Move to the cell on the left or right.', 'Перейти до клітинки ліворуч або праворуч.'),
+    ),
+  ),
+  autocomplete: keys(...suggestions),
+  'multi-autocomplete': rtlKeys(
+    ...suggestions,
+    own(['Backspace'], 'Remove the last tag when the field is empty.', 'Вилучити останню позначку, коли поле порожнє.'),
+    own(['ArrowLeft'], 'Move from the start of an empty field to the tags.', 'Перейти з початку порожнього поля до позначок.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Move between the tags and back to the field.', 'Переходити між позначками й назад до поля.', 'tag'),
+    own(['Backspace', 'Delete'], 'Remove the focused tag.', 'Вилучити позначку у фокусі.', 'tag'),
+  ),
+  calendar: rtlKeys(
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next day.', 'Перейти до попереднього або наступного дня.'),
+    own(['ArrowUp', 'ArrowDown'], 'Move to the same day of the previous or next week.', 'Перейти до того самого дня попереднього або наступного тижня.'),
+    own(['Home', 'End'], 'Move to the first or last day of the week.', 'Перейти до першого або останнього дня тижня.'),
+    own(['PageUp', 'PageDown'], 'Move to the previous or next month.', 'Перейти до попереднього або наступного місяця.'),
+    own(['Shift + PageUp', 'Shift + PageDown'], 'Move to the previous or next year.', 'Перейти до попереднього або наступного року.'),
+    press('Select the focused day.', 'Вибрати день у фокусі.'),
+  ),
+  'color-picker': keys(
+    tab('Move between the color button, the text field, the opacity slider and the swatches.', 'Переходити між кнопкою кольору, текстовим полем, повзунком прозорості та зразками.'),
+    browser(['Enter'], 'Apply the typed color, or choose the focused swatch.', 'Застосувати введений колір або вибрати зразок у фокусі.'),
+    browser(['ArrowLeft', 'ArrowRight'], 'Change the opacity on its slider.', 'Змінити прозорість на повзунку.'),
+  ),
+  'masked-input': keys(
+    tab('Move focus into or out of the field.', 'Увійти до поля або вийти з нього.'),
+    browser(['Backspace', 'Delete'], 'Delete a typed character. The fixed characters of the mask stay.', 'Видалити введений символ. Сталі символи маски лишаються.'),
+    browser(['ArrowLeft', 'ArrowRight'], 'Move the text cursor.', 'Перемістити текстовий курсор.'),
+  ),
+  'signature-pad': described(
+    'A signature can be typed instead of drawn.',
+    'Підпис можна ввести текстом, а не малювати.',
+    keys(
+      tab('Move between the name field and the Undo and Clear buttons.', 'Переходити між полем імені та кнопками скасування й очищення.'),
+      press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+    ),
+  ),
+  'transfer-list': keys(
+    tab('Move between the search fields, the two lists and the move buttons.', 'Переходити між полями пошуку, двома списками та кнопками переміщення.'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous item.', 'Перейти до наступного або попереднього елемента.'),
+    own(['Home', 'End'], 'Move to the first or last item.', 'Перейти до першого або останнього елемента.'),
+    own(['Space'], 'Select the focused item or clear its selection.', 'Вибрати елемент у фокусі або зняти вибір.'),
+    own(['Shift + ArrowDown', 'Shift + ArrowUp', 'Shift + Home', 'Shift + End'], 'Extend the selection.', 'Розширити вибір.'),
+    own(['Ctrl/Cmd + A'], 'Select every shown item, or clear the selection.', 'Вибрати всі показані елементи або зняти вибір.'),
+    own(['Enter'], 'Move the selected items to the other list.', 'Перемістити вибрані елементи до іншого списку.'),
+    own(
+      ['Alt + ArrowUp', 'Alt + ArrowDown'],
+      'Move the focused item up or down in the chosen list, when its order can change.',
+      'Перемістити елемент у фокусі вище або нижче у вибраному списку, якщо його порядок можна змінювати.',
+    ),
+    typeahead,
+  ),
+  'tree-select': rtlKeys(
+    own(['ArrowDown', 'ArrowUp'], 'Open the tree from the button.', 'Відкрити дерево з кнопки.', 'button'),
+    browser(['Enter', 'Space'], 'Open or close the tree from the button.', 'Відкрити або закрити дерево кнопкою.'),
+    own(['ArrowDown', 'Enter'], 'Move from the search field to the tree.', 'Перейти з поля пошуку до дерева.', 'search'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous shown item.', 'Перейти до наступного або попереднього показаного елемента.', 'tree'),
+    own(['ArrowRight'], 'Open a closed branch, or move to its first item.', 'Розгорнути гілку або перейти до її першого елемента.', 'tree'),
+    own(['ArrowLeft'], 'Close an open branch, or move to its parent.', 'Згорнути гілку або перейти до батьківського елемента.', 'tree'),
+    own(['Home', 'End'], 'Move to the first or last shown item.', 'Перейти до першого або останнього показаного елемента.', 'tree'),
+    own(['Enter', 'Space'], 'Choose the focused item.', 'Вибрати елемент у фокусі.', 'tree'),
+    browser(['Escape'], 'Close the tree and return to the button.', 'Закрити дерево й повернутися до кнопки.'),
+  ),
+  'phone-field': keys(
+    tab('Move between the country button and the number.', 'Переходити між кнопкою країни та номером.'),
+    own(['ArrowDown', 'ArrowUp'], 'Open the countries from the button.', 'Відкрити країни з кнопки.', 'button'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous country.', 'Перейти до наступної або попередньої країни.', 'search'),
+    own(['PageDown', 'PageUp'], 'Move ten countries down or up.', 'Перейти на десять країн нижче або вище.', 'search'),
+    own(['Enter'], 'Choose the highlighted country.', 'Вибрати підсвічену країну.', 'search'),
+    own(['Escape'], 'Close the countries and return to the button.', 'Закрити країни й повернутися до кнопки.', 'search'),
+  ),
+  'money-field': keys(
+    tab('Move between the amount, the currency and the step buttons.', 'Переходити між сумою, валютою та кнопками кроку.'),
+    step,
+    submit,
+  ),
+  'date-input': rtlKeys(
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next part of the date.', 'Перейти до попередньої або наступної частини дати.'),
+    own(['ArrowUp', 'ArrowDown'], 'Raise or lower the focused part.', 'Збільшити або зменшити частину у фокусі.'),
+    own(['Home', 'End'], 'Set the lowest or highest value of the part.', 'Встановити найменше або найбільше значення частини.'),
+    own(['0–9'], 'Type the value of the part.', 'Ввести значення частини.'),
+    own(['Backspace', 'Delete'], 'Clear the part.', 'Очистити частину.'),
+  ),
+  'date-picker': rtlKeys(
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next part of the date.', 'Перейти до попередньої або наступної частини дати.'),
+    own(['ArrowUp', 'ArrowDown'], 'Raise or lower the focused part.', 'Збільшити або зменшити частину у фокусі.'),
+    own(['Home', 'End'], 'Set the lowest or highest value of the part.', 'Встановити найменше або найбільше значення частини.'),
+    own(['0–9'], 'Type the value of the part.', 'Ввести значення частини.'),
+    own(['Backspace', 'Delete'], 'Clear the part.', 'Очистити частину.'),
+    browser(['Enter', 'Space'], 'Open the calendar from its button, or choose the focused day.', 'Відкрити календар кнопкою або вибрати день у фокусі.'),
+    own(['Alt + ArrowDown', 'F4'], 'Open the calendar from the field (Web Components and Remix).', 'Відкрити календар із поля (Web Components і Remix).'),
+    own(
+      ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'],
+      'Move by one day, or by one week.',
+      'Перейти на один день або на один тиждень.',
+      'calendar',
+    ),
+    own(
+      ['Home', 'End', 'PageUp', 'PageDown'],
+      'Move to the start or end of the week, or to another month (Web Components and Remix).',
+      'Перейти до початку чи кінця тижня або до іншого місяця (Web Components і Remix).',
+      'calendar',
+    ),
+    own(
+      ['Shift + PageUp', 'Shift + PageDown'],
+      'Move to the previous or next year (Web Components and Remix).',
+      'Перейти до попереднього або наступного року (Web Components і Remix).',
+      'calendar',
+    ),
+    own(['Escape'], 'Close the calendar and return to the field.', 'Закрити календар і повернутися до поля.', 'calendar'),
+  ),
+  'file-upload': keys(
+    tab('Move between the file button and the buttons of the chosen files.', 'Переходити між кнопкою вибору та кнопками вибраних файлів.'),
+    press('Open the file window, or activate the focused button.', 'Відкрити вікно вибору файлів або натиснути кнопку у фокусі.'),
+  ),
+  'search-input': keys(
+    tab('Move focus to the field, then to its clear button when it is shown.', 'Перейти до поля, а потім до кнопки очищення, якщо її показано.'),
+    own(['Enter'], 'Search at once, without the typing delay.', 'Шукати одразу, без затримки введення.'),
+    browser(['Escape'], 'Clear the text in browsers that support it for search fields.', 'Очистити текст у браузерах, які підтримують це для полів пошуку.'),
+  ),
 
   // ── Layout ──
   stack: staticLayout,
@@ -325,292 +347,251 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
   divider: staticLayout,
   spacer: staticLayout,
   'aspect-ratio': staticLayout,
-  'scroll-area': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Focus the scrollable region when keyboard scrolling is enabled.', actionUk: 'Сфокусувати область прокручування, коли ввімкнено прокручування з клавіатури.' },
-      { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], action: 'Scroll the container incrementally.', actionUk: 'Прокручувати вміст невеликими кроками.' },
-      { keys: ['PageUp', 'PageDown', 'Home', 'End'], action: 'Scroll by page or jump to the start/end.', actionUk: 'Прокручувати сторінками або перейти на початок чи в кінець.' },
-    ],
-  },
+  'scroll-area': keys(
+    tab('Move focus to the scrolling area.', 'Перейти до області прокручування.'),
+    browser(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], 'Scroll a little.', 'Трохи прокрутити.'),
+    browser(['PageUp', 'PageDown', 'Home', 'End'], 'Scroll by a page, or to the start or end.', 'Прокрутити на сторінку або до початку чи кінця.'),
+  ),
 
-  // ── Data Display ──
-  card: {
-    kind: 'interactive',
-    summary: 'Non-interactive by default; when pressable, activates like a native button.',
-    summaryUk: 'Типово неінтерактивна; коли натискна, працює як нативна кнопка.',
-    bindings: [
-      { keys: ['Tab'], action: 'Focus the card when pressable, or move through interactive elements inside it.', actionUk: 'Сфокусувати картку, якщо вона натискна, або перейти до інтерактивних елементів усередині.' },
-      { keys: ['Enter', 'Space'], action: 'Activate a pressable card.', actionUk: 'Активувати натискну картку.' },
-    ],
-  },
+  // ── Data display ──
+  card: described(
+    'Takes focus only when the whole card can be pressed.',
+    'Отримує фокус, лише якщо можна натиснути всю картку.',
+    keys(
+      tab('Move focus to the card, or to the controls inside it.', 'Перейти до картки або до елементів керування в ній.'),
+      press('Activate the card.', 'Натиснути картку.'),
+    ),
+  ),
   avatar: staticDisplay,
   user: staticDisplay,
   badge: staticDisplay,
-  chip: {
-    kind: 'interactive',
-    summary: 'Static unless dismissible.',
-    summaryUk: 'Статичний, якщо не має кнопки видалення.',
-    bindings: dismissibleKeys,
-  },
+  chip: closable('Handles keys only when it has a close button.', 'Обробляє клавіші, лише якщо має кнопку закриття.'),
   code: staticDisplay,
   kbd: staticDisplay,
-  snippet: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the copy button.', actionUk: 'Перемістити фокус на кнопку копіювання.' },
-      { keys: ['Enter', 'Space'], action: 'Copy the command or snippet to the clipboard.', actionUk: 'Скопіювати команду або фрагмент у буфер обміну.' },
-    ],
-  },
+  snippet: copy,
   image: staticDisplay,
-  tag: {
-    kind: 'interactive',
-    summary: 'Static unless a remove button is rendered.',
-    summaryUk: 'Статичний, якщо не має кнопки видалення.',
-    bindings: dismissibleKeys,
-  },
-  counter: staticDisplay,
-  list: { kind: 'interactive', rtlArrows: true, bindings: collectionKeys },
-  'tree-view': {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move focus to the next or previous visible node.', actionUk: 'Перемістити фокус на наступний або попередній видимий вузол.' },
-      { keys: ['ArrowRight'], action: 'Expand a collapsed branch or move to its first child (reversed in RTL).', actionUk: 'Розгорнути згорнуту гілку або перейти до першого нащадка (у RTL дзеркально).' },
-      { keys: ['ArrowLeft'], action: 'Collapse an expanded branch or move to its parent (reversed in RTL).', actionUk: 'Згорнути розгорнуту гілку або перейти до батьківського вузла (у RTL дзеркально).' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last visible node.', actionUk: 'Перейти до першого або останнього видимого вузла.' },
-      { keys: ['Enter', 'Space'], action: 'Select or activate the focused node.', actionUk: 'Вибрати або активувати вузол у фокусі.' },
-    ],
-  },
-  kanban: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move between card handles, card move-menu buttons, and card content.', actionUk: 'Переміщатися між ручками карток, кнопками меню перенесення та вмістом карток.' },
-      { keys: ['Space', 'Enter'], action: 'Lift or drop a card from its handle, or open the single-click move menu.', actionUk: 'Підняти чи опустити картку з ручки або відкрити меню перенесення в один клік.' },
-      { keys: ['ArrowUp', 'ArrowDown'], action: 'Move a lifted card up or down within its column.', actionUk: 'Перемістити підняту картку вгору або вниз у колонці.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move a lifted card to the adjacent column.', actionUk: 'Перемістити підняту картку до сусідньої колонки.' },
-      { keys: ['Escape'], action: 'Cancel the in-progress move and return the card to its original place.', actionUk: 'Скасувати переміщення та повернути картку на початкове місце.' },
-    ],
-  },
-  table: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move across sortable column headers, row checkboxes, and interactive cell controls.', actionUk: 'Переміщатися між заголовками сортування, прапорцями рядків і елементами комірок.' },
-      { keys: ['Enter', 'Space'], action: 'Toggle column sorting or row selection.', actionUk: 'Перемкнути сортування стовпця або вибір рядка.' },
-    ],
-  },
+  tag: closable('Handles keys only when it has a remove button.', 'Обробляє клавіші, лише якщо має кнопку вилучення.'),
+  counter: described(
+    'The badge itself takes no focus. The number field of this example changes the count.',
+    'Сам лічильник не отримує фокус. Число змінює числове поле цього прикладу.',
+    keys(step),
+  ),
+  list: rtlKeys(
+    ...listItems,
+    own(['Enter', 'Space'], 'Select or activate the focused item.', 'Вибрати або активувати елемент у фокусі.'),
+    typeahead,
+    range,
+    selectAll,
+  ),
+  'tree-view': rtlKeys(
+    tab('Enter or leave the tree. The whole tree is one stop.', 'Увійти до дерева або вийти з нього. Усе дерево — одна зупинка.'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous shown item.', 'Перейти до наступного або попереднього показаного елемента.'),
+    own(['ArrowRight'], 'Open a closed branch, or move to its first item.', 'Розгорнути гілку або перейти до її першого елемента.'),
+    own(['ArrowLeft'], 'Close an open branch, or move to its parent.', 'Згорнути гілку або перейти до батьківського елемента.'),
+    own(['Home', 'End'], 'Move to the first or last shown item.', 'Перейти до першого або останнього показаного елемента.'),
+    own(['Enter', 'Space'], 'Select or activate the focused item.', 'Вибрати або активувати елемент у фокусі.'),
+    own(['*'], 'Open every branch on the same level.', 'Розгорнути всі гілки цього рівня.'),
+    typeahead,
+    range,
+    selectAll,
+  ),
+  kanban: rtlKeys(
+    tab('Enter or leave the board. All cards together are one stop.', 'Увійти до дошки або вийти з неї. Усі картки разом — одна зупинка.'),
+    own(['ArrowUp', 'ArrowDown'], 'Move focus to the card above or below.', 'Перейти до картки вище або нижче.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Move focus to the previous or next column.', 'Перейти до попередньої або наступної колонки.'),
+    own(['Home', 'End'], 'Move focus to the first or last card of the column.', 'Перейти до першої або останньої картки колонки.'),
+    own(['Enter', 'Space'], 'Pick up the card.', 'Підняти картку.'),
+    own(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], 'Choose a new place for the picked-up card.', 'Вибрати нове місце для піднятої картки.', 'lifted'),
+    own(['Enter', 'Space'], 'Drop the card in the chosen place.', 'Покласти картку на вибране місце.', 'lifted'),
+    own(['Escape'], 'Return the card to its old place.', 'Повернути картку на попереднє місце.', 'lifted'),
+    own(['ArrowDown', 'ArrowUp', 'Home', 'End'], 'Move between the items of the open “Move” menu.', 'Переходити між пунктами відкритого меню переміщення.', 'menu'),
+    own(['Escape'], 'Close the “Move” menu.', 'Закрити меню переміщення.', 'menu'),
+  ),
+  table: keys(
+    tab('Move between the sort buttons, the row checkboxes and the controls in cells.', 'Переходити між кнопками сортування, прапорцями рядків та елементами в клітинках.'),
+    press('Sort by the focused column.', 'Сортувати за колонкою у фокусі.'),
+    browser(['Space'], 'Select the row of the focused checkbox.', 'Вибрати рядок із прапорцем у фокусі.'),
+  ),
   stat: staticDisplay,
   timeline: staticDisplay,
   'key-value': staticDisplay,
-  carousel: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move between the Pause/Play button, Previous/Next buttons, active slide controls, and slide indicators.', actionUk: 'Переміщатися між кнопкою паузи, кнопками «Назад»/«Далі», вмістом активного слайда та індикаторами.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move to the previous or next slide when indicators or controls have focus.', actionUk: 'Перейти до попереднього або наступного слайда.' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last slide.', actionUk: 'Перейти до першого або останнього слайда.' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused control or pause/resume rotation.', actionUk: 'Активувати кнопку у фокусі або призупинити чи відновити автопрокручування.' },
-    ],
-  },
-  'diff-viewer': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between fold/expand buttons, next/previous change buttons, and the scrollable diff region.', actionUk: 'Переміщатися між кнопками згортання, кнопками переходу до змін та областю прокручування.' },
-      { keys: ['Enter', 'Space'], action: 'Expand unchanged context lines or jump to the next/previous change.', actionUk: 'Розгорнути незмінені рядки або перейти до наступної чи попередньої зміни.' },
-    ],
-  },
-  'line-chart': { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  'bar-chart': { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  'donut-chart': { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  sparkline: { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  heatmap: { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  'calendar-heatmap': { kind: 'interactive', rtlArrows: true, bindings: chartKeys },
-  'chat-message': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus across source links, message actions, and the Jump-to-latest button.', actionUk: 'Переміщати фокус між посиланнями джерел, діями повідомлення та кнопкою переходу до останніх.' },
-      { keys: ['Enter', 'Space'], action: 'Open a source link or activate the focused action.', actionUk: 'Відкрити посилання джерела або активувати дію у фокусі.' },
-    ],
-  },
-  'file-viewer': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between Previous/Next, Zoom, Rotate, Download buttons, and the scrollable stage.', actionUk: 'Переміщатися між кнопками навігації, масштабу, повороту, завантаження та областю перегляду.' },
-      { keys: ['+', '-', '0'], action: 'Zoom in, zoom out, or reset zoom when the image stage is focused.', actionUk: 'Збільшити, зменшити або скинути масштаб, коли область зображення у фокусі.' },
-      { keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], action: 'Scroll a zoomed image or document inside the focused stage.', actionUk: 'Прокручувати збільшене зображення або документ у фокусі.' },
-    ],
-  },
+  carousel: rtlKeys(
+    tab('Move between the pause button, the slides, the arrow buttons and the dots.', 'Переходити між кнопкою паузи, слайдами, кнопками-стрілками та крапками.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Show the previous or next slide while the slide area has focus.', 'Показати попередній або наступний слайд, коли область слайдів у фокусі.'),
+    own(['Home', 'End'], 'Show the first or last slide while the slide area has focus.', 'Показати перший або останній слайд, коли область слайдів у фокусі.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  ),
+  'diff-viewer': keys(
+    tab('Move between the change buttons, the hidden lines and the scrolling area.', 'Переходити між кнопками змін, прихованими рядками та областю прокручування.'),
+    press('Go to another change, or show the hidden lines.', 'Перейти до іншої зміни або показати приховані рядки.'),
+  ),
+  'line-chart': seriesChart,
+  'bar-chart': seriesChart,
+  'donut-chart': seriesChart,
+  'chat-message': keys(
+    tab('Move between the links and buttons of the messages.', 'Переходити між посиланнями та кнопками повідомлень.'),
+    press('Open the focused link or activate the focused button.', 'Відкрити посилання або натиснути кнопку у фокусі.'),
+  ),
+  sparkline: nonInteractive(
+    'A small picture of a trend. It takes no focus, and its text summary is read by screen readers.',
+    'Маленьке зображення тенденції. Воно не отримує фокус, а його текстовий опис читають програми екранного доступу.',
+  ),
+  heatmap: keys(
+    plotFocus,
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the cell on the left or right.', 'Перейти до клітинки ліворуч або праворуч.'),
+    own(['ArrowUp', 'ArrowDown'], 'Move to the row above or below.', 'Перейти до рядка вище або нижче.'),
+    own(['Home', 'End'], 'Move to the first or last cell of the row.', 'Перейти до першої або останньої клітинки рядка.'),
+    own(['Ctrl + Home', 'Ctrl + End'], 'Move to the first or last cell of the map.', 'Перейти до першої або останньої клітинки карти.'),
+    own(['PageUp', 'PageDown'], 'Move to the first or last row.', 'Перейти до першого або останнього рядка.'),
+    hideValue,
+  ),
+  'calendar-heatmap': keys(
+    plotFocus,
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next week.', 'Перейти до попереднього або наступного тижня.'),
+    own(['ArrowUp', 'ArrowDown'], 'Move to the previous or next day.', 'Перейти до попереднього або наступного дня.'),
+    own(['Home', 'End'], 'Move to the first or last day of the week.', 'Перейти до першого або останнього дня тижня.'),
+    own(['Ctrl + Home', 'Ctrl + End'], 'Move to the first or last day of the map.', 'Перейти до першого або останнього дня карти.'),
+    own(['PageUp', 'PageDown'], 'Move to the previous or next month.', 'Перейти до попереднього або наступного місяця.'),
+    hideValue,
+  ),
+  'file-viewer': keys(
+    tab('Move between the buttons and the page area.', 'Переходити між кнопками та областю сторінки.'),
+    own(['+', '=', '-'], 'Zoom in or out while the page area has focus.', 'Збільшити або зменшити масштаб, коли область сторінки у фокусі.'),
+    own(['0'], 'Return to the normal size.', 'Повернути звичайний розмір.'),
+    browser(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], 'Scroll a zoomed page.', 'Прокрутити збільшену сторінку.'),
+  ),
 
   // ── Feedback ──
-  alert: {
-    kind: 'interactive',
-    summary: 'Static status banner unless dismissible or containing actions.',
-    summaryUk: 'Статичне сповіщення, якщо не містить кнопки закриття чи дій.',
-    bindings: dismissibleKeys,
-  },
-  toast: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the toast action or dismiss button (pauses auto-dismiss timer while focused).', actionUk: 'Перемістити фокус на кнопку дії або закриття (автозакриття призупиняється у фокусі).' },
-      { keys: ['Enter', 'Space'], action: 'Trigger the toast action or dismiss the toast.', actionUk: 'Виконати дію або закрити сповіщення.' },
-    ],
-  },
+  alert: closable('Handles keys only when it has buttons.', 'Обробляє клавіші, лише якщо має кнопки.'),
+  toast: described(
+    'A message with focus inside does not close by itself.',
+    'Повідомлення з фокусом усередині не закривається саме.',
+    keys(
+      tab('Move focus to the action or close button.', 'Перейти до кнопки дії або закриття.'),
+      press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+    ),
+  ),
   progress: staticFeedback,
   spinner: staticFeedback,
   'progress-circle': staticFeedback,
   skeleton: staticFeedback,
-  banner: {
-    kind: 'interactive',
-    summary: 'Static banner unless dismissible or containing action links.',
-    summaryUk: 'Статичний банер, якщо не містить кнопки закриття чи посилань.',
-    bindings: dismissibleKeys,
-  },
+  banner: closable('Handles keys only when it has buttons or links.', 'Обробляє клавіші, лише якщо має кнопки або посилання.'),
   'empty-state': staticDisplay,
 
   // ── Navigation ──
-  tabs: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus into the active tab, then into its tab panel.', actionUk: 'Перемістити фокус на активну вкладку, а потім у її панель.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move between horizontal tabs (ArrowUp/ArrowDown for vertical tabs).', actionUk: 'Перемикатися між горизонтальними вкладками (ArrowUp/ArrowDown для вертикальних).' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last enabled tab.', actionUk: 'Перейти до першої або останньої доступної вкладки.' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused tab in manual activation mode.', actionUk: 'Активувати вкладку у фокусі в ручному режимі.' },
-    ],
-  },
-  accordion: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus between accordion item headers and open panel content.', actionUk: 'Переміщати фокус між заголовками акордеона та вмістом відкритих панелей.' },
-      { keys: ['Enter', 'Space'], action: 'Expand or collapse the focused accordion item.', actionUk: 'Розгорнути або згорнути елемент акордеона у фокусі.' },
-    ],
-  },
-  breadcrumb: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus across breadcrumb links.', actionUk: 'Переміщати фокус між посиланнями навігаційного шляху.' },
-      { keys: ['Enter'], action: 'Follow the focused link.', actionUk: 'Перейти за посиланням у фокусі.' },
-    ],
-  },
-  navbar: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus through brand link, navigation links, actions, and the mobile menu button.', actionUk: 'Переміщати фокус між логотипом, посиланнями, діями та кнопкою мобільного меню.' },
-      { keys: ['Enter', 'Space'], action: 'Follow links or open/close the mobile menu toggle.', actionUk: 'Перейти за посиланням або відкрити чи закрити мобільне меню.' },
-      { keys: ['Escape'], action: 'Close the open mobile menu.', actionUk: 'Закрити відкрите мобільне меню.' },
-    ],
-  },
-  link: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the link.', actionUk: 'Перемістити фокус на посилання.' },
-      { keys: ['Enter'], action: 'Follow the link.', actionUk: 'Перейти за посиланням.' },
-    ],
-  },
-  'nav-link': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus to the navigation link.', actionUk: 'Перемістити фокус на навігаційне посилання.' },
-      { keys: ['Enter'], action: 'Navigate to the link destination.', actionUk: 'Перейти за адресою посилання.' },
-    ],
-  },
-  menu: { kind: 'interactive', bindings: collectionKeys },
-  pagination: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus across Previous, page number, and Next buttons.', actionUk: 'Переміщати фокус між кнопками «Попередня», номерами сторінок і «Наступна».' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move focus between adjacent pagination controls.', actionUk: 'Переміщати фокус між сусідніми кнопками пагінації.' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last page control.', actionUk: 'Перейти до першої або останньої сторінки.' },
-      { keys: ['Enter', 'Space'], action: 'Select the focused page.', actionUk: 'Перейти на сторінку у фокусі.' },
-    ],
-  },
-  stepper: {
-    kind: 'interactive',
-    rtlArrows: true,
-    bindings: [
-      { keys: ['Tab'], action: 'Move focus across interactive step buttons.', actionUk: 'Переміщати фокус між інтерактивними кроками.' },
-      { keys: ['ArrowLeft', 'ArrowRight'], action: 'Move focus between horizontal steps (ArrowUp/ArrowDown when vertical).', actionUk: 'Переміщати фокус між горизонтальними кроками (ArrowUp/ArrowDown для вертикальних).' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused step.', actionUk: 'Перейти до кроку у фокусі.' },
-    ],
-  },
-  'sidebar-nav': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move through sidebar groups and navigation links.', actionUk: 'Переміщатися між групами та посиланнями бічної навігації.' },
-      { keys: ['Enter', 'Space'], action: 'Expand/collapse a section or follow a navigation link.', actionUk: 'Розгорнути/згорнути розділ або перейти за посиланням.' },
-    ],
-  },
+  tabs: rtlKeys(
+    tab('Move focus to the open tab, then into its panel.', 'Перейти до відкритої вкладки, а потім до її вмісту.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next tab and open it.', 'Перейти до попередньої або наступної вкладки й відкрити її.'),
+    own(['Home', 'End'], 'Move to the first or last tab and open it.', 'Перейти до першої або останньої вкладки й відкрити її.'),
+  ),
+  accordion: keys(
+    tab('Move between the headers and the open content.', 'Переходити між заголовками та відкритим вмістом.'),
+    press('Open or close the focused item.', 'Відкрити або закрити елемент у фокусі.'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous header (Web Components and Remix).', 'Перейти до наступного або попереднього заголовка (Web Components і Remix).'),
+    own(['Home', 'End'], 'Move to the first or last header (Web Components and Remix).', 'Перейти до першого або останнього заголовка (Web Components і Remix).'),
+  ),
+  breadcrumb: keys(tab('Move between the links.', 'Переходити між посиланнями.'), follow),
+  navbar: keys(
+    tab('Move between the links and buttons of the bar.', 'Переходити між посиланнями та кнопками панелі.'),
+    press('Open a link, or open and close the menu.', 'Відкрити посилання або відкрити чи закрити меню.'),
+    own(['Escape'], 'Close the open menu (Web Components).', 'Закрити відкрите меню (Web Components).'),
+  ),
+  link: keys(tab('Move focus to the link.', 'Перейти до посилання.'), follow),
+  menu: keys(
+    ...listItems,
+    own(['Enter', 'Space'], 'Activate the focused item.', 'Активувати пункт у фокусі.'),
+    own(['Escape'], 'Ask the page to close the menu.', 'Попросити сторінку закрити меню.'),
+    typeahead,
+    range,
+    selectAll,
+  ),
+  pagination: rtlKeys(
+    tab('Move between the page buttons.', 'Переходити між кнопками сторінок.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Open the previous or next page.', 'Відкрити попередню або наступну сторінку.'),
+    own(['Home', 'End'], 'Open the first or last page.', 'Відкрити першу або останню сторінку.'),
+    press('Open the focused page.', 'Відкрити сторінку у фокусі.'),
+  ),
+  stepper: rtlKeys(
+    tab('Enter or leave the steps. All steps together are one stop.', 'Увійти до кроків або вийти з них. Усі кроки разом — одна зупинка.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Open the previous or next step. A vertical stepper uses the up and down arrows.', 'Відкрити попередній або наступний крок. Вертикальний варіант використовує стрілки вгору та вниз.'),
+    own(['Home', 'End'], 'Open the first or last step.', 'Відкрити перший або останній крок.'),
+    press('Open the focused step.', 'Відкрити крок у фокусі.'),
+  ),
+  'nav-link': keys(tab('Move focus to the link.', 'Перейти до посилання.'), follow),
+  'sidebar-nav': keys(
+    tab('Move between the groups and links.', 'Переходити між групами та посиланнями.'),
+    press('Open or close a group, or open a link.', 'Відкрити або закрити групу чи відкрити посилання.'),
+  ),
 
-  // ── Overlay ──
-  modal: { kind: 'interactive', bindings: dialogKeys },
-  drawer: { kind: 'interactive', bindings: dialogKeys },
-  'alert-dialog': { kind: 'interactive', bindings: dialogKeys },
-  'command-palette': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Cmd/Ctrl + K'], action: 'Open the command palette when bound to a global hotkey.', actionUk: 'Відкрити палітру команд за глобальним скороченням.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move the highlighted command.', actionUk: 'Перемістити підсвічену команду.' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last matching command.', actionUk: 'Перейти до першої або останньої знайденої команди.' },
-      { keys: ['Enter'], action: 'Run the highlighted command.', actionUk: 'Виконати підсвічену команду.' },
-      { keys: ['Escape'], action: 'Close the palette and restore focus.', actionUk: 'Закрити палітру та повернути фокус.' },
-    ],
-  },
-  'product-tour': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move between Back, Next/Done, and Skip buttons in the tour step.', actionUk: 'Переміщатися між кнопками «Назад», «Далі»/«Готово» та «Пропустити».' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused tour button.', actionUk: 'Активувати кнопку туру у фокусі.' },
-      { keys: ['Escape'], action: 'Dismiss the tour and restore focus.', actionUk: 'Закрити тур і повернути фокус.' },
-    ],
-  },
-  'feature-hint': {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Move to the dismiss or action button without trapping page focus.', actionUk: 'Перейти до кнопки закриття або дії без блокування фокуса сторінки.' },
-      { keys: ['Escape'], action: 'Dismiss the hint.', actionUk: 'Закрити підказку.' },
-    ],
-  },
-  popover: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Enter', 'Space'], action: 'Open or close the popover from its trigger button.', actionUk: 'Відкрити або закрити спливну панель із кнопки виклику.' },
-      { keys: ['Tab'], action: 'Move focus through interactive content inside the popover.', actionUk: 'Переміщати фокус між інтерактивними елементами панелі.' },
-      { keys: ['Escape'], action: 'Close the popover and restore focus to the trigger.', actionUk: 'Закрити панель і повернути фокус на кнопку виклику.' },
-    ],
-  },
-  tooltip: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Tab'], action: 'Focus the trigger element to show its tooltip description.', actionUk: 'Сфокусувати елемент-тригер, щоб показати підказку.' },
-      { keys: ['Escape'], action: 'Dismiss the visible tooltip while keeping focus on the trigger.', actionUk: 'Приховати видиму підказку, залишаючи фокус на тригері.' },
-    ],
-  },
-  dropdown: {
-    kind: 'interactive',
-    bindings: [
-      { keys: ['Enter', 'Space', 'ArrowDown'], action: 'Open the dropdown menu from its trigger.', actionUk: 'Відкрити випадне меню з кнопки виклику.' },
-      { keys: ['ArrowDown', 'ArrowUp'], action: 'Move focus between menu items.', actionUk: 'Переміщати фокус між пунктами меню.' },
-      { keys: ['Home', 'End'], action: 'Jump to the first or last enabled menu item.', actionUk: 'Перейти до першого або останнього доступного пункту.' },
-      { keys: ['Enter', 'Space'], action: 'Activate the focused menu item.', actionUk: 'Активувати пункт меню у фокусі.' },
-      { keys: ['Escape'], action: 'Close the menu and return focus to the trigger.', actionUk: 'Закрити меню та повернути фокус на кнопку виклику.' },
-    ],
-  },
+  // ── Overlays ──
+  modal: dialog,
+  drawer: dialog,
+  'alert-dialog': keys(
+    dialogTab,
+    own(
+      ['Escape'],
+      'Nothing by default: the person has to choose a button. Closes the dialog only when the page turns that on.',
+      'Типово нічого: людина має вибрати кнопку. Закриває діалог, лише якщо сторінка це дозволила.',
+    ),
+  ),
+  'command-palette': described(
+    'The page chooses a shortcut that opens the palette. There is none by default.',
+    'Сторінка сама вибирає скорочення, яке відкриває палітру. Типово його немає.',
+    keys(
+      own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous command and wrap around at the ends.', 'Перейти до наступної або попередньої команди, з переходом по колу.'),
+      own(['PageDown', 'PageUp'], 'Move ten commands down or up.', 'Перейти на десять команд нижче або вище.'),
+      own(['Home', 'End'], 'Move to the first or last command.', 'Перейти до першої або останньої команди.'),
+      own(['Enter'], 'Run the highlighted command.', 'Виконати підсвічену команду.'),
+      ...dialog.bindings,
+    ),
+  ),
+  'product-tour': keys(
+    tab('Move between the buttons of the step.', 'Переходити між кнопками кроку.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+    own(['Escape'], 'End the tour. Focus returns to where it was.', 'Завершити тур. Фокус повертається туди, де був.'),
+  ),
+  'feature-hint': keys(
+    tab('Move to the buttons of the hint. The rest of the page stays reachable.', 'Перейти до кнопок підказки. Решта сторінки лишається доступною.'),
+    own(['Escape'], 'Close the hint.', 'Закрити підказку.'),
+  ),
+  popover: keys(
+    press('Open or close the popover from its button.', 'Відкрити або закрити вікно його кнопкою.'),
+    tab('Move through the controls in the popover.', 'Переходити між елементами у вікні.'),
+    browser(['Escape'], 'Close the popover and return to its button.', 'Закрити вікно й повернутися до його кнопки.'),
+  ),
+  tooltip: keys(
+    tab('Move focus to the control. Its tooltip appears.', 'Перейти до елемента. З’явиться його підказка.'),
+    own(['Escape'], 'Hide the tooltip. Focus stays.', 'Сховати підказку. Фокус лишається.'),
+  ),
+  dropdown: keys(
+    press('Open or close the menu from its button.', 'Відкрити або закрити меню його кнопкою.'),
+    own(['ArrowDown', 'ArrowUp'], 'Open the menu from its button.', 'Відкрити меню з його кнопки.', 'button'),
+    own(['ArrowDown', 'ArrowUp'], 'Move to the next or previous item and wrap around at the ends.', 'Перейти до наступного або попереднього пункту, з переходом по колу.', 'menu'),
+    own(['Home', 'End'], 'Move to the first or last item.', 'Перейти до першого або останнього пункту.', 'menu'),
+    own(['Enter', 'Space'], 'Activate the focused item.', 'Активувати пункт у фокусі.', 'menu'),
+    own(['Escape'], 'Close the menu and return to its button.', 'Закрити меню й повернутися до його кнопки.', 'menu'),
+    own(['Tab'], 'Close the menu and move on.', 'Закрити меню й перейти далі.', 'menu'),
+  ),
 
   // ── Hooks ──
-  hooks: nonInteractive(
-    'Utility hooks provide browser media queries, reduced motion, hotkeys, and stored preferences; keyboard behavior depends on the component using each hook.',
-    'Допоміжні хуки надають медіазапити, зменшення руху, гарячі клавіші та збереження налаштувань; клавіатурна поведінка залежить від компонента, який їх використовує.',
+  hooks: described(
+    'Hooks have no keys of their own. This demo registers one shortcut with the hotkey hook.',
+    'Хуки не мають власних клавіш. Ця демонстрація реєструє одне скорочення через хук гарячих клавіш.',
+    keys(own(['Ctrl/Cmd + K'], 'Run the shortcut of the demo.', 'Виконати скорочення демонстрації.')),
   ),
 }
 
-/** Look up the keyboard table for any registry slug, falling back cleanly for newly added components. */
 export function getComponentKeyboardSpec(slug: string): ComponentKeyboardSpec {
   return keyboardSpecs[slug] ?? {
     kind: 'undocumented',
-    summary: 'Keyboard shortcuts have not been documented for this component yet.',
-    summaryUk: 'Клавіатурні скорочення для цього компонента ще не задокументовано.',
+    summary: 'The keys of this component are not documented yet.',
+    summaryUk: 'Клавіші цього компонента ще не описано.',
     bindings: [],
   }
+}
+
+/** Ids of the keys the component handles itself, such as `ArrowDown` or `menu:Escape`. */
+export function componentKeyIds(spec: ComponentKeyboardSpec): string[] {
+  return spec.bindings.filter(binding => !binding.native)
+    .flatMap(binding => binding.keys.map(key => binding.on ? `${binding.on}:${key}` : key))
 }

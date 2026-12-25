@@ -77,41 +77,52 @@ test('every component in the registry has a documented keyboard spec with Englis
   }
 })
 
-test('unknown future registry slugs fall back safely without throwing or fabricating status', () => {
-  const unknownKeyboard = getComponentKeyboardSpec('future-widget-999')
-  assert.equal(unknownKeyboard.kind, 'undocumented')
-  assert.deepEqual(unknownKeyboard.bindings, [])
+const rowsOf = (slug, evidence) => new Map(getComponentAccessibilityStatus(slug, evidence).map(row => [row.id, row]))
+const noManual = {
+  voiceControl: { windows: { runs: [], components: {} }, mac: { runs: [], components: {} } },
+  oneSwitchPhone: { ios: { runs: [], components: {} }, android: { runs: [], components: {} } },
+}
 
-  const rows = getComponentAccessibilityStatus('future-widget-999')
-  const byId = new Map(rows.map(row => [row.id, row]))
-  assert.equal(byId.get('keyboard-table')?.state, 'not-checked')
-  assert.equal(byId.get('unit-tests')?.state, 'not-checked')
-  assert.equal(byId.get('target-size')?.state, 'not-checked')
-  assert.equal(byId.get('voice-control')?.state, 'not-checked')
-  assert.equal(byId.get('one-switch-phone')?.state, 'not-checked')
+test('a component without any evidence has no passed or not-applicable row', () => {
+  const unknown = getComponentKeyboardSpec('future-widget-999')
+  assert.equal(unknown.kind, 'undocumented')
+  assert.deepEqual(unknown.bindings, [])
+  for (const [id, row] of rowsOf('future-widget-999')) assert.equal(row.state, 'not-checked', id)
+
+  // The same must happen to a known component when its proofs disappear.
+  const empty = { browserResults: {}, manualResults: noManual, components: {} }
+  for (const [id, row] of rowsOf('kanban', empty)) assert.equal(row.state, 'not-checked', id)
 })
 
-test('accessibility status reports only proven results and keeps unrun browser and manual checks as not-checked', () => {
-  const kanbanRows = new Map(getComponentAccessibilityStatus('kanban').map(row => [row.id, row]))
-  assert.equal(kanbanRows.get('keyboard-table')?.state, 'passed')
-  assert.equal(kanbanRows.get('unit-tests')?.state, 'passed')
-  assert.equal(kanbanRows.get('drag-alternative')?.state, 'passed')
-  assert.equal(kanbanRows.get('target-size')?.state, 'not-checked')
-  assert.equal(kanbanRows.get('reflow-400')?.state, 'not-checked')
-  assert.equal(kanbanRows.get('text-spacing')?.state, 'not-checked')
-  assert.equal(kanbanRows.get('visual-high-contrast-reduced-motion')?.state, 'not-checked')
-  assert.equal(kanbanRows.get('voice-control')?.state, 'not-checked')
-  assert.equal(kanbanRows.get('one-switch-phone')?.state, 'not-checked')
+test('the keyboard row passes only while every key of the component in its table is proven', () => {
+  const evidence = keyboard => ({
+    browserResults: {}, manualResults: noManual, components: { tabs: { keyboard, structure: [], drag: null, reflowException: false } },
+  })
+  const state = keyboard => rowsOf('tabs', evidence(keyboard)).get('keyboard-table').state
+  assert.equal(state(['ArrowLeft', 'ArrowRight', 'Home', 'End']), 'passed')
+  assert.equal(state(['ArrowLeft', 'ArrowRight', 'Home']), 'not-checked')
+  assert.equal(rowsOf('button').get('keyboard-table').state, 'not-checked', 'Browser keys are not claimed as tested')
+  assert.equal(rowsOf('badge').get('keyboard-table').state, 'not-applicable')
+})
 
-  const badgeRows = new Map(getComponentAccessibilityStatus('badge').map(row => [row.id, row]))
-  assert.equal(badgeRows.get('keyboard-table')?.state, 'not-applicable')
-  assert.equal(badgeRows.get('drag-alternative')?.state, 'not-applicable')
+test('the other rows need their own evidence', () => {
+  const components = { slider: { keyboard: [], structure: ['en'], drag: null, reflowException: false } }
+  const rows = rowsOf('slider', {
+    browserResults: { targetSize: { date: '2026-12-26', components: ['slider'] }, reflow: { date: '2026-12-26', components: ['button'] } },
+    manualResults: noManual,
+    components,
+  })
+  assert.equal(rows.get('headings-regions-names').state, 'not-checked', 'One language is not enough')
+  assert.equal(rows.get('target-size').state, 'passed')
+  assert.match(rows.get('target-size').detail, /2026-12-26/)
+  assert.equal(rows.get('reflow-400').state, 'not-checked', 'Another component passed, not this one')
+  assert.equal(rows.get('text-spacing').state, 'not-checked')
+  assert.match(rows.get('drag-alternative').detail, /slider of the browser/)
 })
 
 test('accessibility status reflects recorded human test runs accurately when present', () => {
-  const mockManifest = {
-    browserChecksExecuted: false,
-    visualChecksExecuted: false,
+  const evidence = {
+    browserResults: {},
     manualResults: {
       voiceControl: {
         windows: { runs: [], components: { button: { status: 'passed', date: '2026-12-26' } } },
@@ -124,7 +135,7 @@ test('accessibility status reflects recorded human test runs accurately when pre
     },
     components: {},
   }
-  const rows = new Map(getComponentAccessibilityStatus('button', mockManifest).map(row => [row.id, row]))
+  const rows = rowsOf('button', evidence)
   assert.equal(rows.get('voice-control')?.state, 'passed')
   assert.match(rows.get('voice-control')?.detail ?? '', /Windows Voice Access.*macOS Voice Control/)
   assert.equal(rows.get('one-switch-phone')?.state, 'issue')
@@ -140,11 +151,13 @@ test('component page renders keyboard table, accessibility status, TOC links, an
   assert.ok(kbSection, 'Keyboard section should render')
   assert.ok(kbSection.querySelectorAll('kbd.a11y-kbd').length >= 4)
   assert.match(kbSection.textContent ?? '', /right-to-left/i)
+  assert.match(kbSection.querySelector('tbody tr')?.textContent ?? '', /^Tab.*\(browser\)$/)
+  assert.doesNotMatch(kbSection.querySelectorAll('tbody tr')[1]?.textContent ?? '', /browser/)
 
   const a11ySection = main.querySelector('#section-accessibility')
   assert.ok(a11ySection, 'Accessibility status section should render')
   const badges = [...a11ySection.querySelectorAll('[data-a11y-state]')]
-  assert.ok(badges.length >= 8)
+  assert.equal(badges.length, 9)
   assert.ok(badges.some(node => node.getAttribute('data-a11y-state') === 'not-checked'))
 
   const tocHrefs = [...main.querySelectorAll('.page__toc-link')].map(link => link.getAttribute('href'))

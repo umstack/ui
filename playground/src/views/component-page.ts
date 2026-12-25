@@ -856,7 +856,6 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     pageContent.appendChild(propsSection)
   }
 
-  // Keyboard shortcuts table (item 655)
   const locale = getLocale()
   const keyboardSpec = getComponentKeyboardSpec(entry.slug)
   const keyboardHeading = el(
@@ -880,6 +879,10 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     : null
   const keyboardRtlNote = keyboardSpec.rtlArrows
     ? el('p', { className: 'a11y-section__note' }, t('page.keyboardRtlNote'))
+    : null
+
+  const keyboardNativeNote = keyboardSpec.bindings.some(binding => binding.native)
+    ? el('p', { className: 'a11y-section__note' }, t('page.keyboardNativeNote'))
     : null
 
   let keyboardBody: HTMLElement | null = null
@@ -906,7 +909,12 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           'tr',
           null,
           el('td', { 'data-label': t('page.keyboardKeys') }, keysWrap),
-          el('td', { 'data-label': t('page.keyboardAction') }, locale === 'uk' ? binding.actionUk : binding.action),
+          el(
+            'td',
+            { 'data-label': t('page.keyboardAction') },
+            locale === 'uk' ? binding.actionUk : binding.action,
+            binding.native ? el('span', { className: 'a11y-keys__native' }, ` ${t('page.keyboardNative')}`) : null,
+          ),
         ),
       )
     }
@@ -928,11 +936,11 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
     keyboardHeading,
     keyboardSummary,
     keyboardRtlNote,
+    keyboardNativeNote,
     keyboardBody,
   )
   pageContent.appendChild(keyboardSection)
 
-  // Accessibility status table (item 662)
   const statusItems = getComponentAccessibilityStatus(entry.slug)
   const a11yHeading = el(
     'div',

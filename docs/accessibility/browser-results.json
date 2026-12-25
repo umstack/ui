@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "note": "Filled only by `node scripts/generate-a11y-evidence.mjs --browser-report <report.json>` from a real Playwright JSON report. Do not edit by hand.",
+  "results": {}
+}

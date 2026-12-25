@@ -713,6 +713,10 @@
   font-size: 0.78rem;
 }
 
+.a11y-keys__native {
+  color: var(--text-3);
+}
+
 .a11y-kbd {
   display: inline-flex;
   align-items: center;
