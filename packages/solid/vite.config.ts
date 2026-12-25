@@ -97,6 +97,8 @@ export default defineConfig({
         'bottom-nav': resolve(import.meta.dirname, 'src/bottom-nav.tsx'),
         'page-header': resolve(import.meta.dirname, 'src/page-header.tsx'),
         'tab-bar': resolve(import.meta.dirname, 'src/tab-bar.tsx'),
+        'table-of-contents': resolve(import.meta.dirname, 'src/table-of-contents.tsx'),
+        'navigation-progress': resolve(import.meta.dirname, 'src/navigation-progress.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
       },
       formats: ['es'],

@@ -1,0 +1,84 @@
+@layer components {
+  .toc {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+  }
+
+  .toc-title {
+    margin: 0;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--um-default-500);
+  }
+
+  .toc-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-inline-start: var(--um-border-width-medium) solid var(--um-divider);
+  }
+
+  .toc-item {
+    min-inline-size: 0;
+  }
+
+  .toc-link {
+    display: flex;
+    align-items: center;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline-end: 0.5rem;
+    padding-inline-start: 0.875rem;
+    margin-inline-start: calc(var(--um-border-width-medium) * -1);
+    border-inline-start: var(--um-border-width-medium) solid transparent;
+    color: var(--um-default-600);
+    line-height: var(--um-line-height-small);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: color var(--um-transition-duration) var(--um-transition-easing),
+      border-color var(--um-transition-duration) var(--um-transition-easing);
+
+    &[data-depth="1"] { padding-inline-start: 1.625rem; }
+    &[data-depth="2"] { padding-inline-start: 2.375rem; }
+    &[data-depth="3"] { padding-inline-start: 3.125rem; }
+
+    &:hover {
+      color: var(--um-foreground);
+    }
+
+    &[data-active="true"] {
+      color: var(--um-primary);
+      border-inline-start-color: var(--um-primary);
+      font-weight: 600;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .toc-link {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc-link {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .toc-list {
+      border-inline-start-color: ButtonText;
+    }
+    .toc-link[data-active="true"] {
+      border-inline-start-color: Highlight;
+    }
+  }
+}

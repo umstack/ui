@@ -1,0 +1,78 @@
+<script lang="ts">
+  import '@umstack/core/css/navigation-progress'
+  import { untrack } from 'svelte'
+  import {
+    cls,
+    NavigationProgressController,
+    type NavigationProgressOptions,
+    type NavigationProgressSnapshot,
+  } from '@umstack/core'
+  import type { NavigationProgressProps } from './navigation-progress.js'
+
+  let {
+    active,
+    value,
+    useNavigationApi = true,
+    delay = 120,
+    position = 'fixed',
+    color = 'primary',
+    label = 'Page loading',
+    navigation,
+    onProgressChange,
+    class: className,
+    ...rest
+  }: NavigationProgressProps = $props()
+
+  const readOptions = (): NavigationProgressOptions => ({
+    active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
+  })
+
+  let controller: NavigationProgressController | undefined
+  let snapshot = $state<NavigationProgressSnapshot>(
+    untrack(() => new NavigationProgressController(readOptions(), () => {}).snapshot),
+  )
+
+  $effect(() => {
+    const nextController = new NavigationProgressController(untrack(readOptions), next => {
+      snapshot = next
+    })
+    controller = nextController
+    untrack(() => {
+      nextController.connect()
+      snapshot = nextController.snapshot
+    })
+    return () => {
+      nextController.disconnect()
+      if (controller === nextController) controller = undefined
+    }
+  })
+
+  $effect(() => {
+    const opts = readOptions()
+    untrack(() => {
+      controller?.update(opts)
+      if (controller) snapshot = controller.snapshot
+    })
+  })
+
+  export function start() { controller?.start() }
+  export function set(v: number) { controller?.set(v) }
+  export function done() { controller?.done() }
+  export function reset() { controller?.reset() }
+</script>
+
+<div
+  {...rest}
+  role="progressbar"
+  class={cls('navigation-progress', className as string | undefined)}
+  aria-label={rest['aria-label'] ?? label}
+  aria-valuemin={0}
+  aria-valuemax={100}
+  aria-valuenow={snapshot.value}
+  aria-hidden={!snapshot.visible}
+  data-position={position}
+  data-color={color}
+  data-visible={snapshot.visible ? 'true' : undefined}
+>
+  <div class="navigation-progress-bar" style={`--navigation-progress-scale:${snapshot.value / 100}`}></div>
+</div>

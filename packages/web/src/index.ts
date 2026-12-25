@@ -162,6 +162,10 @@ export { UmPageHeader } from './elements/um-page-header.js'
 export type { PageHeaderBreadcrumb, PageHeaderHeadingLevel, PageHeaderOptions, PageHeaderTab, PageHeaderVariant } from './elements/um-page-header.js'
 export { UmTabBar, nextTabAfterClose, reorderTabBarItems } from './elements/um-tab-bar.js'
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent } from './elements/um-tab-bar.js'
+export { UmTableOfContents } from './elements/um-table-of-contents.js'
+export type { FlatTocItem, TableOfContentsOptions, TocItem } from './elements/um-table-of-contents.js'
+export { UmNavigationProgress } from './elements/um-navigation-progress.js'
+export type { NavigationApiLike, NavigationProgressOptions, NavigationProgressPosition, NavigationProgressSnapshot } from './elements/um-navigation-progress.js'
 export type {
   LayoutAlign,
   LayoutJustify,

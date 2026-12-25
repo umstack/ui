@@ -443,6 +443,16 @@
       "svelte": "./dist/tab-bar.js",
       "import": "./dist/tab-bar.js"
     },
+    "./table-of-contents": {
+      "types": "./dist/table-of-contents.d.ts",
+      "svelte": "./dist/table-of-contents.js",
+      "import": "./dist/table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/navigation-progress.d.ts",
+      "svelte": "./dist/navigation-progress.js",
+      "import": "./dist/navigation-progress.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "svelte": "./dist/hooks.js",

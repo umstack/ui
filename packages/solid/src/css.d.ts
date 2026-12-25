@@ -83,3 +83,5 @@ declare module '@umstack/core/css/app-frame';
 declare module '@umstack/core/css/bottom-nav';
 declare module '@umstack/core/css/page-header';
 declare module '@umstack/core/css/tab-bar';
+declare module '@umstack/core/css/table-of-contents';
+declare module '@umstack/core/css/navigation-progress';

@@ -374,6 +374,14 @@
     "./tab-bar": {
       "types": "./dist/elements/um-tab-bar.d.ts",
       "import": "./dist/elements/um-tab-bar.js"
+    },
+    "./table-of-contents": {
+      "types": "./dist/elements/um-table-of-contents.d.ts",
+      "import": "./dist/elements/um-table-of-contents.js"
+    },
+    "./navigation-progress": {
+      "types": "./dist/elements/um-navigation-progress.d.ts",
+      "import": "./dist/elements/um-navigation-progress.js"
     }
   },
   "sideEffects": [

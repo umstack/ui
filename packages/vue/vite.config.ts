@@ -46,6 +46,8 @@ export default defineConfig({
         'bottom-nav': resolve(import.meta.dirname, 'src/bottom-nav.ts'),
         'page-header': resolve(import.meta.dirname, 'src/page-header.ts'),
         'tab-bar': resolve(import.meta.dirname, 'src/tab-bar.ts'),
+        'table-of-contents': resolve(import.meta.dirname, 'src/table-of-contents.ts'),
+        'navigation-progress': resolve(import.meta.dirname, 'src/navigation-progress.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

@@ -1,0 +1,65 @@
+@layer components {
+  .navigation-progress {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--navigation-progress-height, 3px);
+    overflow: hidden;
+    background: color-mix(in oklch, var(--um-default) 25%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms var(--um-ease-out);
+    z-index: 70;
+
+    &[data-position="fixed"],
+    &:not([data-position]) {
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline: 0;
+    }
+
+    &[data-position="sticky"] {
+      position: sticky;
+      inset-block-start: 0;
+    }
+
+    &[data-position="static"] {
+      position: relative;
+    }
+
+    &[data-visible="true"] {
+      opacity: 1;
+    }
+  }
+
+  .navigation-progress-bar {
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--um-primary);
+    transform-origin: var(--um-side-start) center;
+    transform: scaleX(var(--navigation-progress-scale, 0));
+    transition: transform 180ms var(--um-ease-out);
+
+    .navigation-progress[data-color="secondary"] & { background: var(--um-secondary); }
+    .navigation-progress[data-color="success"] & { background: var(--um-success); }
+    .navigation-progress[data-color="warning"] & { background: var(--um-warning); }
+    .navigation-progress[data-color="danger"] & { background: var(--um-danger); }
+    .navigation-progress[data-color="default"] & { background: var(--um-foreground); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .navigation-progress,
+    .navigation-progress-bar {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .navigation-progress {
+      background: Canvas;
+      border-block-end: 1px solid ButtonText;
+    }
+    .navigation-progress-bar {
+      background: Highlight;
+    }
+  }
+}

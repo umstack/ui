@@ -350,3 +350,27 @@ export type {
   TabBarRenderView,
   TabBarReorderEvent,
 } from './tab-bar.js'
+export {
+  flattenTocItems,
+  resolveActiveTocId,
+  resolveTocActiveId,
+  TableOfContentsController,
+} from './table-of-contents.js'
+export type {
+  FlatTocItem,
+  TableOfContentsOptions,
+  TocItem,
+  TocSectionPosition,
+} from './table-of-contents.js'
+export {
+  clampNavigationProgress,
+  NavigationProgressController,
+  nextTrickleValue,
+} from './navigation-progress.js'
+export type {
+  NavigateEventLike,
+  NavigationApiLike,
+  NavigationProgressOptions,
+  NavigationProgressPosition,
+  NavigationProgressSnapshot,
+} from './navigation-progress.js'
