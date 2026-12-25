@@ -16,6 +16,7 @@ import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
 import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
+import { MoneyField } from '@umstack/solid/money-field'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -58,6 +59,7 @@ import {
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -480,6 +482,48 @@ function PhoneFieldDemo() {
   )
 }
 
+function MoneyFieldDemo() {
+  const example = moneyExample()
+  const [value, setValue] = createSignal(example.defaultPrice)
+  const [currency, setCurrency] = createSignal(example.defaultCurrency)
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <form
+      style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultPrice)
+        setCurrency(example.defaultCurrency)
+        setSubmitted('')
+      }}
+    >
+      <MoneyField
+        name="price"
+        currencyName="currency"
+        label={`Solid: ${example.price}`}
+        description={example.priceHelp}
+        locale={example.locale}
+        labels={example.labels}
+        currencies={example.currencies}
+        value={value()}
+        currency={currency()}
+        required
+        onValueChange={setValue}
+        onCurrencyChange={setCurrency}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style="margin:0">{submitted() || example.describe(value(), currency())}</p>
+    </form>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -825,6 +869,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'signature-pad'}><SignaturePadDemo /></Match>
       <Match when={props.kind === 'phone-field'}><PhoneFieldDemo /></Match>
+      <Match when={props.kind === 'money-field'}><MoneyFieldDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-select'}><TreeSelectDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>

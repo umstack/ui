@@ -1,5 +1,6 @@
 import { mergeAriaIds } from './a11y.js'
 import { formatColor, parseColor } from './color.js'
+import { connectFieldLifecycle } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 export interface ColorSwatch {
@@ -321,7 +322,6 @@ export interface ColorPickerBinding {
 export function connectColorPicker(root: HTMLElement, state: ColorPickerState, binding: ColorPickerBinding): () => void {
   const events = new AbortController()
   const { signal } = events
-  const resets = new Set<ReturnType<typeof setTimeout>>()
   const update = (value?: string) => {
     syncColorPicker(root, state.view)
     if (value !== undefined) binding.onValueChange(value)
@@ -357,48 +357,26 @@ export function connectColorPicker(root: HTMLElement, state: ColorPickerState, b
     state.announce()
     update(value)
   }, { signal })
-  root.addEventListener('focusout', event => {
-    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return
-    queueMicrotask(() => {
-      // Opening the native picker or switching windows keeps the same active element.
-      if (signal.aborted || root.contains(document.activeElement)) return
+  connectFieldLifecycle(root, signal, {
+    leave: () => {
       state.commit()
       state.showValidation()
       update()
-    })
-  }, { signal })
-  // `invalid` does not bubble. The browser still focuses the field and shows its own message.
-  root.addEventListener('invalid', () => {
-    state.showValidation()
-    update()
-  }, { capture: true, signal })
-
-  const form = root.closest('form')
-  if (form) {
-    form.addEventListener('reset', event => {
-      // Wait for later listeners, which may cancel, and for the browser's own reset.
-      const task = setTimeout(() => {
-        resets.delete(task)
-        if (event.defaultPrevented) return
-        state.reset()
-        update()
-      }, 0)
-      resets.add(task)
-    }, { signal })
-    const readNoValidate = () => {
-      if (state.noValidate === form.noValidate) return
-      state.noValidate = form.noValidate
+    },
+    invalid: () => {
+      state.showValidation()
       update()
-    }
-    const observer = new MutationObserver(readNoValidate)
-    observer.observe(form, { attributes: true, attributeFilter: ['novalidate'] })
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true })
-    readNoValidate()
-  }
+    },
+    reset: () => {
+      state.reset()
+      update()
+    },
+    noValidateChange: noValidate => {
+      if (state.noValidate === noValidate) return
+      state.noValidate = noValidate
+      update()
+    },
+  })
 
-  return () => {
-    events.abort()
-    for (const task of resets) clearTimeout(task)
-    resets.clear()
-  }
+  return () => events.abort()
 }

@@ -8,6 +8,8 @@ export { parseSignature, SignaturePad, signatureToPng } from './signature-pad.js
 export type { SignaturePadProps, SignaturePadLabels, SignaturePadVariant, Signature, SignaturePngOptions } from './signature-pad.js'
 export { PhoneField } from './phone-field.js'
 export type { PhoneFieldProps, PhoneFieldLabels } from './phone-field.js'
+export { MoneyField } from './money-field.js'
+export type { MoneyFieldProps, MoneyFieldLabels } from './money-field.js'
 export { DateInput } from './date-input.js'
 export type { DateInputSetup, DateInputProps } from './date-input.js'
 export { CheckboxGroup } from './checkbox-group.js'

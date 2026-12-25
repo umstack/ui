@@ -16,6 +16,7 @@ import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
+import { MoneyField } from '@umstack/react/money-field'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -58,6 +59,7 @@ import {
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -495,6 +497,48 @@ function PhoneFieldDemo() {
   )
 }
 
+function MoneyFieldDemo() {
+  const [example] = useState(moneyExample)
+  const [value, setValue] = useState(example.defaultPrice)
+  const [currency, setCurrency] = useState(example.defaultCurrency)
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <form
+      style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '22rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultPrice)
+        setCurrency(example.defaultCurrency)
+        setSubmitted('')
+      }}
+    >
+      <MoneyField
+        name="price"
+        currencyName="currency"
+        label={`React: ${example.price}`}
+        description={example.priceHelp}
+        locale={example.locale}
+        labels={example.labels}
+        currencies={example.currencies}
+        value={value}
+        currency={currency}
+        required
+        onValueChange={setValue}
+        onCurrencyChange={setCurrency}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{submitted || example.describe(value, currency)}</p>
+    </form>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = useState(calendarRange.defaultValue)
   const [submitted, setSubmitted] = useState('Not submitted yet')
@@ -842,6 +886,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'color-picker': return <ColorPickerDemo />
     case 'signature-pad': return <SignaturePadDemo />
     case 'phone-field': return <PhoneFieldDemo />
+    case 'money-field': return <MoneyFieldDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />

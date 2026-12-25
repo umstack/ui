@@ -16,6 +16,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | ColorPicker | Native color input for the popup, plus a text input, optional `input type="range"` for opacity, and swatch buttons with `aria-pressed`. See [ColorPicker](color-picker.md). |
 | SignaturePad | `button` for undo and clear, and a text input that is the equal alternative to drawing. The pad is an SVG image with pointer events, because HTML has no drawing control. See [SignaturePad](signature-pad.md). |
 | PhoneField | `input type="tel"` for the number, a `button` that opens a popover with a search input (`role="combobox"`) and a listbox of countries, and a hidden input with the international number. See [PhoneField](phone-field.md). |
+| MoneyField | Text input with `inputmode="decimal"`, a native `select` when the currency can change, and step buttons. `input type="number"` cannot show grouping or a currency's decimal places. See [MoneyField](money-field.md). |
 | Slider | `input type="range"`; do not replace its native keyboard behavior with an ARIA slider. |
 | Select | **Changed:** visible `select`/`option` in all seven adapters, replacing simulated combobox/listbox pickers and hidden form surrogates. |
 | Autocomplete, MultiAutocomplete | Native text input plus ARIA listbox and native selected-value form fields. Keep the custom suggestion layer: filtering, async results and removable multiple selections exceed the single-choice Select contract. |

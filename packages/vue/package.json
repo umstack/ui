@@ -260,6 +260,10 @@
       "types": "./dist/phone-field.d.ts",
       "import": "./dist/phone-field.js"
     },
+    "./money-field": {
+      "types": "./dist/money-field.d.ts",
+      "import": "./dist/money-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"

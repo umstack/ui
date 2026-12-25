@@ -24,7 +24,7 @@ const coarse = (name: string) => {
 }
 
 describe('mobile form and picker CSS contracts', () => {
-  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'signature-pad', 'phone-field', 'checkbox', 'radio', 'switch', 'slider', 'upload', 'transfer-list'])(
+  it.each(['button', 'toggle-button', 'input', 'textarea', 'number-input', 'money-field', 'search-input', 'input-otp', 'select', 'autocomplete', 'calendar', 'date-input', 'date-picker', 'color-picker', 'signature-pad', 'phone-field', 'checkbox', 'radio', 'switch', 'slider', 'upload', 'transfer-list'])(
     '%s keeps its touch rules in the component layer', name => {
       expect(coarse(name)).toContain('2.75rem')
     },
@@ -53,7 +53,7 @@ describe('mobile form and picker CSS contracts', () => {
     ['input-otp', '.input-otp-cell'], ['autocomplete', '.autocomplete-input'],
     ['date-input', '.date-input-segment'], ['select', '.select-native'],
     ['color-picker', '.color-picker-input'], ['transfer-list', '.transfer-list-search'],
-    ['phone-field', '.phone-field-input'],
+    ['phone-field', '.phone-field-input'], ['money-field', '.money-field-select'],
   ])('%s uses readable touch input text without disabling page zoom', (name, selector) => {
     expect(block(coarse(name), selector)).toContain('font-size: max(1rem, 16px);')
     expect(readCss(name)).not.toMatch(/touch-action:\s*none/)

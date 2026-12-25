@@ -7,6 +7,8 @@ export { parseSignature, signatureToPng, UmSignaturePad } from './elements/um-si
 export type { Signature, SignaturePadLabels, SignaturePngOptions } from './elements/um-signature-pad.js'
 export { UmPhoneField } from './elements/um-phone-field.js'
 export type { PhoneFieldLabels } from './elements/um-phone-field.js'
+export { UmMoneyField } from './elements/um-money-field.js'
+export type { MoneyFieldLabels } from './elements/um-money-field.js'
 export { UmDateInput } from './elements/um-date-input.js'
 export { UmCheckboxGroup } from './elements/um-checkbox-group.js'
 export { UmPagination } from './elements/um-pagination.js'

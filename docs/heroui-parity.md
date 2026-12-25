@@ -394,3 +394,7 @@ HeroUI has no transfer list, so this is an Umstack addition in all seven adapter
 ### PhoneField
 
 HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapters. It covers a searchable country list, formatting while typing, pasted international numbers, and one international form value. Checking that a number really exists is left to an optional `validate` function. See the [contract](components/phone-field.md) and [decision](decisions/2026-12-25-phone-field.md).
+
+### MoneyField
+
+Added in every adapter on NumberInput's frame, with grouping and decimal marks by language, a fixed or selectable currency, and an exact decimal string as the value. HeroUI has no counterpart; its NumberInput formats currencies but keeps a JavaScript number. See the [contract](components/money-field.md) and [decision](decisions/2026-12-25-money-field.md).

@@ -14,6 +14,7 @@
   import { ColorPicker } from '@umstack/svelte/color-picker'
   import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { PhoneField } from '@umstack/svelte/phone-field'
+  import { MoneyField } from '@umstack/svelte/money-field'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -56,6 +57,7 @@
   import { signaturePadTexts } from './signature-pad-texts'
   import { transferListExample } from './transfer-list-example'
   import { getLocale } from './i18n'
+  import { moneyExample } from './money-example'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -84,6 +86,9 @@
   let phone = $state('')
   let phoneCountry = $state<string | undefined>('UA')
   const phoneExample = phoneExamples[getLocale()]
+  const money = moneyExample()
+  let price = $state(money.defaultPrice)
+  let priceCurrency = $state(money.defaultCurrency)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let audience = $state(defaultAudience)
@@ -451,6 +456,40 @@
     </form>
     <output aria-live="polite">{phoneCountry}: {phone || '—'} · FormData: {result || '—'}</output>
   </div>
+{:else if kind === 'money-field'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:22rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = money.describeSubmission(event.currentTarget)
+    }}
+    onreset={() => {
+      price = money.defaultPrice
+      priceCurrency = money.defaultCurrency
+      result = ''
+    }}
+  >
+    <MoneyField
+      name="price"
+      currencyName="currency"
+      label={`Svelte: ${money.price}`}
+      description={money.priceHelp}
+      locale={money.locale}
+      labels={money.labels}
+      currencies={money.currencies}
+      value={price}
+      currency={priceCurrency}
+      required
+      onValueChange={(next) => { price = next }}
+      onCurrencyChange={(next) => { priceCurrency = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{money.submit}</button>
+      <button type="reset">{money.reset}</button>
+    </div>
+    <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
+    <p role="status" style="margin:0">{result || money.describe(price, priceCurrency)}</p>
+  </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
     <form

@@ -43,6 +43,17 @@ export type {
 export { formatPhoneNumber, parsePhoneNumber } from './phone.js'
 export type { PhoneNumber } from './phone.js'
 export { PhoneFieldState, connectPhoneField, syncPhoneField } from './phone-field.js'
+export { compareDecimals, currencyDigits, formatMoney, fromMinorUnits, normalizeMoney, parseMoney, toMinorUnits } from './money.js'
+export type { ParsedMoney, ParseMoneyOptions } from './money.js'
+export { connectMoneyField, MoneyFieldState, syncMoneyField } from './money-field.js'
+export type {
+  MoneyFieldBinding,
+  MoneyFieldChange,
+  MoneyFieldCurrencyOption,
+  MoneyFieldLabels,
+  MoneyFieldOptions,
+  MoneyFieldView,
+} from './money-field.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

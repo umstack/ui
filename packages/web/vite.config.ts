@@ -32,6 +32,7 @@ export default defineConfig({
         'elements/um-color-picker': resolve(import.meta.dirname, 'src/elements/um-color-picker.ts'),
         'elements/um-signature-pad': resolve(import.meta.dirname, 'src/elements/um-signature-pad.ts'),
         'elements/um-phone-field': resolve(import.meta.dirname, 'src/elements/um-phone-field.ts'),
+        'elements/um-money-field': resolve(import.meta.dirname, 'src/elements/um-money-field.ts'),
         'elements/um-date-input': resolve(import.meta.dirname, 'src/elements/um-date-input.ts'),
         'elements/um-checkbox-group': resolve(import.meta.dirname, 'src/elements/um-checkbox-group.ts'),
         'elements/um-toast': resolve(import.meta.dirname, 'src/elements/um-toast.ts'),

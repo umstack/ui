@@ -14,6 +14,7 @@ import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
 import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
+import { MoneyField } from '@umstack/vue/money-field'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -56,6 +57,7 @@ import {
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -195,6 +197,9 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const enrolled = ref(transferList.enrolled)
   const phone = ref('')
   const phoneCountry = ref<string | undefined>('UA')
+  const money = moneyExample()
+  const price = ref(money.defaultPrice)
+  const priceCurrency = ref(money.defaultCurrency)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -608,6 +613,45 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           ),
           h('output', { 'aria-live': 'polite' }, `${phoneCountry.value}: ${phone.value || '—'} · FormData: ${result.value || '—'}`),
         ])
+      }
+
+      if (kind === 'money-field') {
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;max-inline-size:22rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              result.value = money.describeSubmission(event.currentTarget as HTMLFormElement)
+            },
+            onReset: () => {
+              price.value = money.defaultPrice
+              priceCurrency.value = money.defaultCurrency
+              result.value = ''
+            },
+          },
+          [
+            h(MoneyField, {
+              name: 'price',
+              currencyName: 'currency',
+              label: `Vue: ${money.price}`,
+              description: money.priceHelp,
+              locale: money.locale,
+              labels: money.labels,
+              currencies: money.currencies,
+              value: price.value,
+              currency: priceCurrency.value,
+              required: true,
+              'onUpdate:value': (next: string) => { price.value = next },
+              'onUpdate:currency': (next: string) => { priceCurrency.value = next },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, money.submit),
+              h('button', { type: 'reset' }, money.reset),
+            ]),
+            h('p', { role: 'status', style: 'margin:0' }, result.value || money.describe(price.value, priceCurrency.value)),
+          ],
+        )
       }
 
       if (kind === 'date-input') {

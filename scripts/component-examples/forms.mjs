@@ -134,6 +134,16 @@ export const examples = [
     markup: '<PhoneField label="Contact phone" name="phone" defaultCountry="UA" required></PhoneField>',
   },
   {
+    components: ['money-field'],
+    notes: 'Set the locale of the page and the currency, or a list of currencies to choose from. The value and the form entry are an exact decimal string such as 1234.50. Send that string to the server, or convert it with toMinorUnits from @umstack/core; never parse it into a floating point number to calculate. Limits are decimal strings in the current currency, so update them when the currency changes. Amounts below zero need allowNegative or a negative min.',
+    markup: `<MoneyField label="Course price" name="price" currencyName="currency" locale="uk-UA"
+  currencies={['UAH', 'USD', 'EUR']} defaultValue="1234.50" min="0.01" required></MoneyField>`,
+    variants: {
+      web: `<MoneyField label="Course price" name="price" currencyName="currency" locale="uk-UA"
+  currencies="UAH USD EUR" defaultValue="1234.50" min="0.01" required></MoneyField>`,
+    },
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

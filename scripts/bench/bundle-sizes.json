@@ -455,6 +455,13 @@
       "loads": [
         "css/phone-field"
       ]
+    },
+    "money-field": {
+      "size": 6802,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
+      ]
     }
   },
   "@umstack/core": {
@@ -694,6 +701,9 @@
     },
     "css/phone-field": {
       "size": 1374
+    },
+    "css/money-field": {
+      "size": 408
     }
   },
   "@umstack/react": {
@@ -1148,6 +1158,13 @@
       "size": 7975,
       "loads": [
         "css/phone-field"
+      ]
+    },
+    "money-field": {
+      "size": 5665,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
       ]
     }
   },
@@ -1607,6 +1624,13 @@
       "loads": [
         "css/phone-field"
       ]
+    },
+    "money-field": {
+      "size": 5524,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
+      ]
     }
   },
   "@umstack/solid": {
@@ -2059,6 +2083,13 @@
       "loads": [
         "css/phone-field"
       ]
+    },
+    "money-field": {
+      "size": 6425,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2509,6 +2540,13 @@
       "size": 8504,
       "loads": [
         "css/phone-field"
+      ]
+    },
+    "money-field": {
+      "size": 6346,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
       ]
     }
   },
@@ -2964,6 +3002,13 @@
       "size": 8286,
       "loads": [
         "css/phone-field"
+      ]
+    },
+    "money-field": {
+      "size": 5964,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
       ]
     }
   },
@@ -3427,6 +3472,13 @@
       "size": 8780,
       "loads": [
         "css/phone-field"
+      ]
+    },
+    "money-field": {
+      "size": 6405,
+      "loads": [
+        "css/money-field",
+        "css/number-input"
       ]
     }
   }

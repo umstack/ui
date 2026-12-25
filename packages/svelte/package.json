@@ -318,6 +318,11 @@
       "svelte": "./dist/phone-field.js",
       "import": "./dist/phone-field.js"
     },
+    "./money-field": {
+      "types": "./dist/money-field.d.ts",
+      "svelte": "./dist/money-field.js",
+      "import": "./dist/money-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "svelte": "./dist/date-input.js",

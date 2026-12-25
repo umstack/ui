@@ -1,10 +1,14 @@
 import '@angular/compiler'
 import {
+  afterNextRender,
   type AfterViewInit,
+  ApplicationRef,
   Component,
   createComponent,
   ElementRef,
   inject,
+  inputBinding,
+  outputBinding,
   provideZonelessChangeDetection,
   signal,
   type Type,
@@ -20,6 +24,7 @@ import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmPhoneField } from '@umstack/angular/phone-field'
+import { UmMoneyField } from '@umstack/angular/money-field'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -68,6 +73,7 @@ import {
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getLocale } from './i18n'
+import { moneyExample } from './money-example'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -552,6 +558,70 @@ Component({
   `,
 })(PhoneFieldHost)
 
+class MoneyFieldHost {
+  readonly example = moneyExample()
+  readonly value = signal(this.example.defaultPrice)
+  readonly currency = signal(this.example.defaultCurrency)
+  readonly submitted = signal('')
+
+  constructor() {
+    const app = inject(ApplicationRef)
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+    const { example } = this
+    // On a `div`, not in the template: the catalog also registers the Web element, which would draw in the same tag again.
+    afterNextRender(() => {
+      const ref = createComponent(UmMoneyField, {
+        environmentInjector: app.injector,
+        hostElement: host.querySelector('[data-money-field]')!,
+        bindings: [
+          inputBinding('name', () => 'price'),
+          inputBinding('currencyName', () => 'currency'),
+          inputBinding('label', () => `Angular: ${example.price}`),
+          inputBinding('description', () => example.priceHelp),
+          inputBinding('locale', () => example.locale),
+          inputBinding('labels', () => example.labels),
+          inputBinding('currencies', () => example.currencies),
+          inputBinding('required', () => true),
+          inputBinding('value', this.value),
+          inputBinding('currency', this.currency),
+          outputBinding<string>('valueChange', value => this.value.set(value)),
+          outputBinding<string>('currencyChange', currency => this.currency.set(currency)),
+        ],
+      })
+      app.attachView(ref.hostView)
+    })
+  }
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
+  }
+
+  onReset(): void {
+    this.value.set(this.example.defaultPrice)
+    this.currency.set(this.example.defaultCurrency)
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <div data-money-field></div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ example.submit }}</button>
+        <button type="reset">{{ example.reset }}</button>
+      </div>
+      <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
+      <p role="status" style="margin:0">{{ submitted() || example.describe(value(), currency()) }}</p>
+    </form>
+  `,
+})(MoneyFieldHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -946,6 +1016,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'color-picker': ColorPickerHost,
   'signature-pad': SignaturePadHost,
   'phone-field': PhoneFieldHost,
+  'money-field': MoneyFieldHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-select': TreeSelectHost,

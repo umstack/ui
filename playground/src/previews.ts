@@ -42,6 +42,7 @@ import {
 } from './form-previews'
 import { signaturePadPreview } from './signature-pad-previews'
 import { phoneFieldPreview } from './phone-field-previews'
+import { moneyFieldPreview } from './money-field-previews'
 import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
 import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
 import {
@@ -80,6 +81,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'signature-pad': withCatalogPreview(signaturePadPreview, 'signature-pad'),
   'tree-select': withCatalogPreview(treeSelectPreview, 'tree-select'),
   'phone-field': withCatalogPreview(phoneFieldPreview, 'phone-field'),
+  'money-field': withCatalogPreview(moneyFieldPreview, 'money-field'),
   'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),
