@@ -8,6 +8,7 @@ installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 
 
 const { registry } = await import('../src/registry.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { exampleScreens } = await import('../src/app-showcase-model.ts')
 const { appPictures } = await import('../src/app-pictures.ts')
 const { renderRealAppsPage } = await import('../src/views/app-showcase.ts')
@@ -15,14 +16,14 @@ const { renderRealAppsPage } = await import('../src/views/app-showcase.ts')
 const main = document.querySelector('main')
 const slugs = new Set(registry.map(entry => entry.slug))
 
-afterEach(() => {
+afterEach(async () => {
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
-test('every invented screen says that it is invented, in both languages, also to screen readers', () => {
+test('every invented screen says that it is invented, in both languages, also to screen readers', async () => {
   for (const [locale, badge, drawing] of [['en', 'Invented example', /^Drawing, not a real application: \S/], ['uk', 'Вигаданий приклад', /^Малюнок, а не справжній застосунок: \S/]]) {
-    setLocale(locale)
+    await setLocale(locale)
     renderRealAppsPage(main)
     const cards = [...main.querySelectorAll('.app-shot__card')]
     assert.equal(cards.length, exampleScreens.length)

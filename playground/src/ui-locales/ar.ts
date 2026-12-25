@@ -172,5 +172,7 @@ export const uiLocale: PlaygroundUiBundle<'zero' | 'one' | 'two' | 'few' | 'many
     Navigation: 'التنقل',
     Overlay: 'النوافذ المنبثقة',
     Hooks: 'الخطافات',
+    Frameworks: 'أطر العمل',
+    Screens: 'الشاشات',
   },
 }

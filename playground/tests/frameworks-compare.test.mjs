@@ -118,12 +118,12 @@ const { renderFrameworksCompare, setLocale } = await load('page')
 const main = document.querySelector('main')
 let cleanup
 
-afterEach(() => {
+afterEach(async () => {
   cleanup?.()
   cleanup = undefined
   main.replaceChildren()
   localStorage.clear()
-  setLocale('en')
+  await setLocale('en')
 })
 
 async function until(check, message) {
@@ -199,7 +199,7 @@ for (const fw of FRAMEWORK_IDS) {
     assert.equal(main.querySelectorAll('form').length, 1)
     cleanup()
 
-    setLocale('uk')
+    await setLocale('uk')
     cleanup = renderFrameworksCompare(main)
     assert.equal(main.querySelector('h1').textContent, 'Один екран у семи фреймворках')
     await until(() => form() && buttons().length === 2, 'no Ukrainian form')

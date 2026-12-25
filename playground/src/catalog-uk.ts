@@ -1169,21 +1169,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "RFC 5545 RRULE string, empty when nothing repeats. Edits FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT, and keeps WKST. Any other rule is shown as a custom rule and submitted unchanged until the user picks a frequency.": "Рядок RFC 5545 RRULE, порожній, коли нічого не повторюється. Редагує FREQ, INTERVAL, BYDAY, BYMONTHDAY, BYMONTH, UNTIL, COUNT і зберігає WKST. Будь-яке інше правило показує як власне й надсилає без змін, доки користувач не обере частоту.",
   "Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).": "Опорна ISO-дата (YYYY-MM-DD) і кількість дат у попередньому перегляді (типово 5).",
   "End-date bounds and unavailable dates flagged in the preview list.": "Межі кінцевої дати та недоступні дати, позначені у списку перегляду.",
-  "Language of the weekday chips, the preview dates, and the summary sentence. The sentence and texts are built in for English and Ukrainian; pass labels and formatSentence for other languages.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Речення й тексти вбудовано для англійської та української; для інших мов передайте labels і formatSentence.",
+  "Language of the weekday chips, the preview dates, and the summary sentence. By default it is the language of the localization provider; pass formatSentence for your own wording.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Типово це мова провайдера локалізації; для власного формулювання передайте formatSentence.",
   "Native form submission of the RRULE string, validation, and form reset.": "Надсилання рядка RRULE нативною формою, перевірка та скидання форми.",
   "Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.": "Надсилається з оновленим рядком RFC 5545 RRULE. В адаптерах: onValueChange."
-}
-
-/** Ukrainian category labels, shared by the interface and the bilingual search index. */
-export const categoryNamesUk: Readonly<Record<string, string>> = {
-  Actions: "Дії",
-  Forms: "Форми",
-  Layout: "Компонування",
-  "Data Display": "Відображення даних",
-  Feedback: "Зворотний зв’язок",
-  Navigation: "Навігація",
-  Overlay: "Накладки",
-  Hooks: "Хуки",
-  Frameworks: "Фреймворки",
-  Screens: "Екрани",
 }

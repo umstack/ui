@@ -27,7 +27,10 @@ export async function openScreens() {
   }
   // jsdom reports an attempt to leave the page, so a form that really submits is a problem as well.
   window.HTMLFormElement.prototype.submit = () => note('A form left the page')
-  return { ...await buildScreens(), problems }
+  const screens = await buildScreens()
+  // The page loads its language before it draws anything.
+  await screens.setLocale('en')
+  return { ...screens, problems }
 }
 
 const visible = element => !element.closest('[hidden], [aria-hidden="true"], template')

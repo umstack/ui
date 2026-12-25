@@ -19,16 +19,17 @@ registerHooks({
 })
 
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const { getBySlug } = await import('../src/registry.ts')
 const { renderComponentPage } = await import('../src/views/component-page.ts')
 const { getAppPictures, renderAppPictures } = await import('../src/app-pictures.ts')
 
 const main = document.querySelector('main')
 
-afterEach(() => {
+afterEach(async () => {
   window.dispatchEvent(new window.Event('hashchange'))
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 async function until(read) {
@@ -41,7 +42,7 @@ async function until(read) {
 }
 
 test('a component page shows its good and bad example and its changes', async () => {
-  setLocale('uk')
+  await setLocale('uk')
   renderComponentPage(main, getBySlug('carousel'))
   // The section is there at once, so a link to it works before the examples arrive.
   assert.ok(main.querySelector('#section-good-bad h2'))
@@ -58,8 +59,8 @@ test('a component without a real picture has no empty section for pictures', () 
   assert.doesNotMatch(main.querySelector('.page__toc').textContent, /real apps/i)
 })
 
-test('a real picture keeps its size, alternative text and caption', () => {
-  setLocale('uk')
+test('a real picture keeps its size, alternative text and caption', async () => {
+  await setLocale('uk')
   const picture = { src: '/app-shots/a.webp', width: 1280, height: 720, alt: { en: 'A form', uk: 'Форма' }, caption: { en: 'Caption', uk: 'Підпис' } }
   main.append(renderAppPictures(getAppPictures('form', { form: [picture] })))
   const image = main.querySelector('img')

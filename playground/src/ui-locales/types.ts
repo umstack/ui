@@ -12,6 +12,8 @@ export type PlaygroundCategory =
   | 'Navigation'
   | 'Overlay'
   | 'Hooks'
+  | 'Frameworks'
+  | 'Screens'
 
 export interface PlaygroundUiMessages {
   readonly 'app.title': string

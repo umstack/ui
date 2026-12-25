@@ -29,7 +29,8 @@ export interface SearchMatch<T extends SearchableComponent = SearchableComponent
  * Normalize text for cross-language search:
  * - NFKD + strip combining accents (French/Spanish/Polish/German diacritics)
  * - Fold special Latin letters (`ł` -> `l`, `ß` -> `ss`, `đ` -> `d`, `ø` -> `o`)
- * - Strip Arabic tashkeel/diacritics & tatweel and normalize Alef/Teh Marbuta/Alef Maksura/Hamza forms
+ * - Strip Arabic tashkeel/diacritics & tatweel (NFKD splits hamza and madda from their letter) and
+ *   normalize Teh Marbuta, Alef Maksura and Alef Wasla
  */
 export function normalizeSearchText(value: string): string {
   return value
@@ -40,11 +41,9 @@ export function normalizeSearchText(value: string): string {
     .replace(/ß/g, 'ss')
     .replace(/[đ]/g, 'd')
     .replace(/[ø]/g, 'o')
-    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ٱ/g, 'ا')
     .replace(/ة/g, 'ه')
     .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
     .trim()
 }
 

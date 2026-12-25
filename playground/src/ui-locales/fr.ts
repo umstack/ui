@@ -169,5 +169,7 @@ export const uiLocale: PlaygroundUiBundle<'one' | 'other'> = {
     Navigation: 'Navigation',
     Overlay: 'Superpositions',
     Hooks: 'Hooks',
+    Frameworks: 'Frameworks',
+    Screens: 'Écrans',
   },
 }

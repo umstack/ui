@@ -112,6 +112,7 @@ export function configureLocaleLoaders(overrides: Partial<LocaleLoaders>): void 
 }
 
 const storageKey = 'umstack-playground-locale'
+const urlParameter = 'lang'
 const listeners = new Set<() => void>()
 
 const uiCache = new Map<RealLocale, PlaygroundUiBundle<PluralCategory>>()
@@ -128,8 +129,6 @@ let locale: Locale = resolveInitialLocale()
 let loading = false
 let loadError: LocaleLoadError | null = null
 let activeRequestId = 0
-
-const urlParameter = 'lang'
 
 /** The language of a shared link, such as `?lang=pl#button`. */
 function urlLocale(): Locale | null {

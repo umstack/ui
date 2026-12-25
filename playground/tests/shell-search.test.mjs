@@ -10,7 +10,8 @@ function moduleUrl(file) {
 
 const search = await import(moduleUrl('../src/shell-search.ts'))
 const { categories, registry } = await import(moduleUrl('../src/registry.ts'))
-const { catalogUk, categoryNamesUk } = await import(moduleUrl('../src/catalog-uk.ts'))
+const { catalogUk } = await import(moduleUrl('../src/catalog-uk.ts'))
+const { categories: categoryNamesUk } = (await import(moduleUrl('../src/ui-locales/uk.ts'))).uiLocale
 
 const fullIndex = search.buildSearchIndex(registry, catalogUk, categoryNamesUk)
 
@@ -86,4 +87,30 @@ test('suggests close matches for misspelled unknown slugs', () => {
 
   const none = search.suggestSimilarComponents(fullIndex, 'zzzzqqqqxxxx9999', 4)
   assert.equal(none.length, 0)
+})
+
+test('finds words of every language with or without accents and Arabic vowel signs', () => {
+  const cases = [
+    ['Übung ist groß', 'ubung ist gross'],
+    ['Łódź', 'lodz'],
+    ['Données à venir', 'donnees a venir'],
+    ['Selección', 'SELECCION'],
+    ['الأزرار', 'الازرار'],
+    ['لوحة', 'لوحه'],
+    ['مسؤول ٱلنص', 'مسوول النص'],
+    ['قَائِمَة', 'قائمة'],
+  ]
+  for (const [text, query] of cases) {
+    assert.equal(search.normalizeSearchText(text), search.normalizeSearchText(query))
+  }
+})
+
+test('the category names of the chosen language find their components', async () => {
+  for (const [code, query] of [['fr', 'donnees'], ['es', 'navegacion'], ['ar', 'النماذج'], ['ar', 'الاجراءات']]) {
+    const { categories: names } = (await import(moduleUrl(`../src/ui-locales/${code}.ts`))).uiLocale
+    const index = search.buildSearchIndex(registry, {}, names)
+    const found = search.searchComponents(index, query)
+    assert.ok(found.length > 0, `${code}: ${query}. Names: ${Object.values(names).join(', ')}`)
+    assert.ok(search.normalizeSearchText(names[found[0].entry.category]).includes(search.normalizeSearchText(query)))
+  }
 })

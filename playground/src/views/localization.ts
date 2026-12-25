@@ -1,5 +1,6 @@
 import {
   createFilter,
+  definePartialLocale,
   getCollator,
   getDateFormatter,
   getListFormatter,
@@ -19,12 +20,26 @@ import { es } from '../locales/es'
 import { ar } from '../locales/ar'
 import { getActiveDemoI18n, getContentLocale, getLocaleDirection, subscribeLocale } from '../i18n'
 import { clear, el } from '../ui'
+import { docsPageTitle } from '../docs-pages'
+import { normalizeSearchText } from '../shell-search'
 import './localization.css'
 
 const SAMPLE_DATE = new Date(Date.UTC(2026, 2, 15, 14, 30))
 const SAMPLE_NUMBER = 12345.67
 const SAMPLE_LIST = ['Kyiv', 'Lviv', 'Odesa']
 const SAMPLE_SORT = ['zebra', 'apple', 'Їжак', 'Єнот', 'Äpfel', 'Apfel', 'Ґалаґан']
+
+const SEARCH_WORDS = ['Apfel', 'Äpfel', 'Café', 'Єнот', 'Ґалаґан', 'Їжак', 'Łódź', 'Mañana', 'Straße', 'Übung', 'Zebra', 'أرنب', 'تفاح', 'قهوة']
+
+/** A language that neither the library nor the playground has. */
+const italian = definePartialLocale('it', {
+  'pagination.label': 'Paginazione',
+  'pagination.previous': 'Pagina precedente',
+  'pagination.next': 'Pagina successiva',
+  'pagination.page': 'Pagina {page}',
+  'numberInput.increase': 'Aumenta valore',
+  'numberInput.decrease': 'Riduci valore',
+})
 
 const SLAVIC_CODES = new Set(['uk', 'pl'])
 const ARABIC_CODES = new Set(['ar'])
@@ -49,7 +64,6 @@ const CATALOG_LOCALES: readonly {
 ]
 
 const copyEn = {
-  title: 'Localization',
   back: 'Back to components',
   intro: 'Built-in localization catalog, live format & direction preview, and setup guides for every umstack adapter. Built-in packs (@umstack/core/locales/{en,uk,pl,de}) ship with the library; French, Spanish, and Arabic are added by the playground through the public defineLocale() API.',
   demoTitle: 'Live language & format preview',
@@ -93,10 +107,27 @@ const copyEn = {
   guide4Body: 'Localization state never uses a mutable module global. Concurrent server requests render in complete isolation by passing each request’s locale and dictionaries to the provider. Pass wrapper={false} when rendering around <html>, and omit providers safely: no-provider mode matches "en"/"ltr" on the server and hydrates cleanly before syncing browser language.',
   guide5Title: '05 / Bundle size',
   guide5Body: 'Each built-in language lives at its own subpath export (@umstack/core/locales/en, /uk, /pl, /de). Importing a component never loads any language pack; your app ships only the locales you explicitly import — no bundler plugin required.',
+  guide6Title: '06 / Change the language',
+  guide6Body: 'Keep the language in your own state and pass it to the provider. Every component below changes its texts, formats and direction at once, and keeps what the user typed, selected or opened. Save the choice yourself: the library does not write to storage or to the address.',
+  guide7Title: '07 / Numbers, dates and plurals',
+  guide7Body: 'The formatter hooks use the language of the nearest provider and keep one Intl formatter per language and options. Use plural forms for every text with a count: Ukrainian and Polish need one, few, many and other, and Arabic needs all six forms.',
+  guide8Title: '08 / Search and sort',
+  guide8Body: 'useCollator sorts by the alphabet of the language. useFilter compares without case and accents, so “cafe” finds “Café” and “strasse” finds “Straße”. Do not use toLowerCase() and includes() for words that people read.',
+  guide9Title: '09 / Right to left',
+  guide9Body: 'Arabic, Hebrew, Persian and Urdu turn the subtree right to left, with windows, menus and arrow keys. In your own CSS write margin-inline-start and inset-inline-end instead of left and right. Set direction on the provider only when it must differ from the language, and dir="ltr" on code, phone numbers and formulas.',
+  guide10Title: '10 / For AI agents',
+  guide10Body: 'Give these rules to a coding agent. The same rules are in the umstack-components skill, and the MCP server returns this component as “locale”.',
+  searchHeading: 'Search and sort by language',
+  searchLabel: 'Search words',
+  searchHint: 'Try “cafe”, “lodz” or “strasse”. The order follows the alphabet of the active language.',
+  searchEmpty: 'No words found.',
+  ownHeading: 'Your own language: Italian',
+  ownBody: 'This block has a small Italian pack from definePartialLocale() in a nested provider. Hover the arrows to read the names. Texts that the pack does not have stay in English.',
+  dateLabel: 'Date',
+  amountLabel: 'Amount',
 } as const
 
 const copyUk = {
-  title: 'Локалізація',
   back: 'До компонентів',
   intro: 'Каталог усіх вбудованих текстів бібліотеки, інтерактивне демо форматів і напрямку письма та посібники для кожного адаптера umstack. Бібліотека постачає словники @umstack/core/locales/{en,uk,pl,de}, а французьку, іспанську й арабську додає сам майданчик через публічний API defineLocale().',
   demoTitle: 'Інтерактивна перевірка мови та форматів',
@@ -140,6 +171,24 @@ const copyUk = {
   guide4Body: 'Локалізація не зберігає спільного глобального стану. Одночасні запити на сервері ізольовані, бо кожен запит передає власні locale і locales у провайдер. Використовуйте wrapper={false} навколо <html>; без провайдера сервер рендерить "en"/"ltr", а клієнт синхронізує мову браузера після гідратації.',
   guide5Title: '05 / Розмір бандлу',
   guide5Body: 'Кожна мова — це окремий підшлях експорту (@umstack/core/locales/en, /uk, /pl, /de). Імпорт компонента не тягне жодного словника; у бандл потрапляють лише явно імпортовані мови — без окремих плагінів для збирача.',
+  guide6Title: '06 / Як змінити мову',
+  guide6Body: 'Тримайте мову у власному стані й передавайте її провайдеру. Усі компоненти всередині одразу змінюють тексти, формати й напрямок і зберігають усе, що людина ввела, вибрала чи відкрила. Збережіть вибір самостійно: бібліотека не пише ні в сховище, ні в адресу.',
+  guide7Title: '07 / Числа, дати й множина',
+  guide7Body: 'Хуки форматування беруть мову найближчого провайдера й тримають один форматер Intl на кожну мову та набір параметрів. Для кожного тексту з кількістю давайте форми множини: українській і польській потрібні one, few, many та other, арабській — усі шість.',
+  guide8Title: '08 / Пошук і сортування',
+  guide8Body: 'useCollator сортує за абеткою мови. useFilter порівнює без урахування регістру й діакритики: «cafe» знаходить «Café», а «strasse» — «Straße». Не застосовуйте toLowerCase() та includes() до слів, які читають люди.',
+  guide9Title: '09 / Письмо справа наліво',
+  guide9Body: 'Арабська, іврит, перська й урду розвертають усю частину сторінки справа наліво разом із вікнами, меню та стрілками клавіатури. У власному CSS пишіть margin-inline-start та inset-inline-end замість left і right. Задавайте direction на провайдері лише тоді, коли він відрізняється від мови, а dir="ltr" — для коду, номерів телефонів і формул.',
+  guide10Title: '10 / Для ШІ-агентів',
+  guide10Body: 'Дайте ці правила агенту, який пише код. Вони ж є у навичці umstack-components, а сервер MCP повертає цей компонент за назвою «locale».',
+  searchHeading: 'Пошук і сортування за мовою',
+  searchLabel: 'Пошук слів',
+  searchHint: 'Спробуйте «cafe», «lodz» або «strasse». Порядок відповідає абетці активної мови.',
+  searchEmpty: 'Слів не знайдено.',
+  ownHeading: 'Власна мова: італійська',
+  ownBody: 'Цей блок має невеликий італійський словник із definePartialLocale() у вкладеному провайдері. Наведіть курсор на стрілки, щоб прочитати назви. Тексти, яких у словнику немає, лишаються англійськими.',
+  dateLabel: 'Дата',
+  amountLabel: 'Сума',
 } as const
 
 function copy() {
@@ -153,6 +202,17 @@ export interface CatalogRow {
   readonly cells: Record<string, { value: string | PluralMessage | undefined; gap: boolean; missingForms: string[] }>
   readonly hasGap: boolean
 }
+
+const AGENT_RULES = `# umstack localization rules
+- Put one provider at the root: I18nProvider (React, Vue, Svelte, Solid, Remix), provideUmI18n (Angular), <um-locale> (Web Components).
+- Built-in languages: en, uk, pl, de, each at @umstack/core/locales/<code>. Import only the languages the app ships.
+- For another language use defineLocale (complete, checked by TypeScript) or definePartialLocale (missing texts stay English).
+- Do not translate built-in texts with props. Use provider messages for one text everywhere, and a prop for one place.
+- Format with useDateFormatter, useNumberFormatter, useListFormatter and useRelativeTimeFormatter, never with string concatenation.
+- Give texts with a count every plural form of the language.
+- Sort with useCollator and search with useFilter.
+- Use logical CSS properties and test one page in Arabic.
+- On a server pass the same locale and locales as in the browser. Do not read navigator.language while rendering.`
 
 /** Build the complete localization matrix directly from the source dictionaries. */
 export function buildLocalizationCatalog(): {
@@ -265,7 +325,7 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
     'header',
     { className: 'localization-page__header' },
     el('a', { className: 'localization-page__back', href: '#' }, `← ${c.back}`),
-    el('h1', null, c.title),
+    el('h1', null, docsPageTitle('localization')),
     el('p', { className: 'localization-page__intro' }, c.intro),
   )
 
@@ -318,13 +378,13 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
   )
 
   const dateInput = document.createElement('um-date-input')
-  dateInput.setAttribute('label', 'Date')
+  dateInput.setAttribute('label', c.dateLabel)
   dateInput.setAttribute('value', '2026-03-15')
   dateInput.setAttribute('clearable', '')
 
   const numberInput = document.createElement('um-number-input')
-  numberInput.setAttribute('label', 'Amount')
-  numberInput.setAttribute('value', '12,5')
+  numberInput.setAttribute('label', c.amountLabel)
+  numberInput.setAttribute('value', '12.5')
   numberInput.setAttribute('step', '0.5')
 
   const pagination = document.createElement('um-pagination')
@@ -346,7 +406,38 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
   }, c.openModal)
 
   const widgets = el('div', { className: 'localization-demo__widgets' }, dateInput, numberInput, pagination, openModalBtn, modal)
-  const stage = el('div', { className: 'localization-demo__stage' }, formatGrid, el('h3', null, c.widgetsHeading), widgets)
+
+  const wordSearch = el('input', {
+    type: 'search',
+    className: 'localization-catalog__search',
+    'aria-label': c.searchLabel,
+    placeholder: c.searchLabel,
+  }) as HTMLInputElement
+  const wordList = el('p', { className: 'localization-demo__card-value', role: 'status' })
+  const syncWords = () => {
+    const { locale } = localeScope.context
+    const filter = createFilter(locale)
+    const found = SEARCH_WORDS.filter(word => filter.contains(word, wordSearch.value.trim())).sort(getCollator(locale).compare)
+    wordList.textContent = found.length ? getListFormatter(locale, { type: 'unit' }).format(found) : c.searchEmpty
+  }
+  wordSearch.addEventListener('input', syncWords)
+
+  const ownScope = document.createElement('um-locale') as UmLocale
+  ownScope.locales = [italian]
+  ownScope.lang = 'it'
+  const ownPagination = pagination.cloneNode() as HTMLElement
+  const ownNumber = numberInput.cloneNode() as HTMLElement
+  ownNumber.setAttribute('label', 'Importo')
+  ownScope.append(el('div', { className: 'localization-demo__widgets' }, ownPagination, ownNumber))
+
+  const stage = el(
+    'div',
+    { className: 'localization-demo__stage' },
+    formatGrid,
+    el('h3', null, c.widgetsHeading), widgets,
+    el('h3', null, c.searchHeading), el('p', null, c.searchHint), wordSearch, wordList,
+    el('h3', null, c.ownHeading), el('p', null, c.ownBody), ownScope,
+  )
   localeScope.append(stage)
 
   const syncDemo = () => {
@@ -366,6 +457,7 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
     pluralOut.textContent = [0, 1, 2, 5, 11, 21]
       .map(count => ctx.t('autocomplete.results', { one: '{count} suggestion available.', other: '{count} suggestions available.' }, { count }))
       .join(' · ')
+    syncWords()
   }
 
   const demoSection = el(
@@ -396,18 +488,18 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
   const tbody = document.createElement('tbody')
 
   const renderRows = () => {
-    const query = searchInput.value.trim().toLowerCase()
+    const query = normalizeSearchText(searchInput.value)
     const comp = componentSelect.value
     const onlyGaps = gapsCheckbox.checked
     const filtered = rows.filter(row => {
       if (comp && row.component !== comp) return false
       if (onlyGaps && !row.hasGap) return false
       if (!query) return true
-      if (row.key.toLowerCase().includes(query)) return true
+      if (normalizeSearchText(row.key).includes(query)) return true
       return Object.values(row.cells).some(cell => {
-        if (typeof cell.value === 'string') return cell.value.toLowerCase().includes(query)
+        if (typeof cell.value === 'string') return normalizeSearchText(cell.value).includes(query)
         if (cell.value && typeof cell.value === 'object') {
-          return Object.values(cell.value).some(v => v?.toLowerCase().includes(query))
+          return Object.values(cell.value).some(v => v && normalizeSearchText(v).includes(query))
         }
         return false
       })
@@ -525,6 +617,55 @@ export function renderRequest(reqLocale: string) {
     guideCode(`// Import only the languages your app ships:
 import { uk } from '@umstack/core/locales/uk'
 // @umstack/core/locales/de, /pl, /en are never bundled unless imported.`),
+
+    el('h3', null, c.guide6Title),
+    el('p', null, c.guide6Body),
+    guideCode(`const packs = { uk: () => import('@umstack/core/locales/uk'), pl: () => import('@umstack/core/locales/pl') }
+
+const [language, setLanguage] = useState({ locale: 'en', locales: [] })
+
+async function choose(locale) {
+  // Load the texts first, so the page never shows English in between.
+  const pack = (await packs[locale]())[locale]
+  setLanguage({ locale, locales: [pack] })
+  document.documentElement.lang = locale
+}
+
+<I18nProvider {...language}><App /></I18nProvider>`),
+
+    el('h3', null, c.guide7Title),
+    el('p', null, c.guide7Body),
+    guideCode(`const date = useDateFormatter({ dateStyle: 'medium' })
+const number = useNumberFormatter({ maximumFractionDigits: 2 })
+const i18n = useI18n()
+
+date.format(new Date())          // 25 груд. 2026 р.
+number.format(12345.67)          // 12 345,67
+parseLocalizedNumber('12 345,67', 'uk')  // 12345.67
+
+formatPlural(5, { one: 'файл', few: 'файли', many: 'файлів', other: 'файла' }, { locale: i18n.locale })  // 5 файлів`),
+
+    el('h3', null, c.guide8Title),
+    el('p', null, c.guide8Body),
+    guideCode(`const collator = useCollator()
+const filter = useFilter()
+
+const shown = names
+  .filter(name => filter.contains(name, query))
+  .sort(collator.compare)`),
+
+    el('h3', null, c.guide9Title),
+    el('p', null, c.guide9Body),
+    guideCode(`<I18nProvider locale="ar" locales={[ar]}>  {/* dir="rtl" comes with the language */}
+  <App />
+  <code dir="ltr">pnpm add @umstack/react</code>
+</I18nProvider>
+
+.card { margin-inline-start: 1rem; text-align: start; }`),
+
+    el('h3', null, c.guide10Title),
+    el('p', null, c.guide10Body),
+    guideCode(AGENT_RULES),
   )
 
   container.append(el('article', { className: 'localization-page' }, header, statsGrid, demoSection, catalogSection, guidesSection))

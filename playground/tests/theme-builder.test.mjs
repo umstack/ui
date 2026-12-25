@@ -7,6 +7,8 @@ import './support/source-modules.mjs'
 installPage('<!doctype html><html lang="en"><body><main></main></body></html>', 'http://localhost:3000/#theme-builder')
 
 const { renderThemeBuilder } = await import('../src/views/theme-builder.ts')
+const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 const main = document.querySelector('main')
 let dispose
 
@@ -24,13 +26,13 @@ function type(input, value, ...events) {
   for (const name of events) input.dispatchEvent(new window.Event(name, { bubbles: true }))
 }
 
-afterEach(() => {
+afterEach(async () => {
   dispose?.()
   dispose = undefined
   main.replaceChildren()
+  await setLocale('en')
   window.localStorage.clear()
   window.history.replaceState(null, '', '#theme-builder')
-  document.documentElement.lang = 'en'
 })
 
 test('editing a colour updates the matching preview, contrast, CSS, address and storage', () => {
@@ -132,8 +134,8 @@ test('a link wins over the saved theme, and its invalid values are reported', ()
   assert.equal(window.localStorage.getItem('umstack.playground.theme-builder'), 'light.primary=22c55e')
 })
 
-test('the page is available in Ukrainian and names every control', () => {
-  document.documentElement.lang = 'uk'
+test('the page is available in Ukrainian and names every control', async () => {
+  await setLocale('uk')
   open()
   assert.equal(main.querySelector('h1').textContent, 'Конструктор теми')
   assert.ok(control('Колір, Основний, Світла'))

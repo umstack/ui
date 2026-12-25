@@ -17,12 +17,13 @@ const { renderMarkdownToDom } = await import('../src/guide-markdown.ts')
 const { renderGuidePage, renderGuidesIndex } = await import('../src/views/guide-page.ts')
 const { getAllGuides, getGuideSearchIndex, getKnownGuideIds } = await import('../src/guide-loader.ts')
 const { setLocale } = await import('../src/i18n.ts')
+await setLocale('en')
 
 const main = document.querySelector('main')
 
-afterEach(() => {
+afterEach(async () => {
   main.replaceChildren()
-  setLocale('en')
+  await setLocale('en')
 })
 
 const render = (markdown, links = { guidePath: 'docs/hooks.md', knownGuideIds: new Set() }) => {
@@ -153,8 +154,8 @@ test('every section found by the search exists on its guide page', () => {
   }
 })
 
-test('the guides page finds text inside guides, clears with Escape, and works in Ukrainian', () => {
-  setLocale('uk')
+test('the guides page finds text inside guides, clears with Escape, and works in Ukrainian', async () => {
+  await setLocale('uk')
   renderGuidesIndex(main)
   assert.equal(main.querySelector('h1').textContent, 'Посібники')
   const input = main.querySelector('#guides-search-input')
