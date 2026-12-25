@@ -13,6 +13,8 @@ export interface InputOTPProps {
   value?: string
   defaultValue?: string
   length?: number
+  /** Submits the whole code under this name in the surrounding form. */
+  name?: string
   disabled?: boolean
   readOnly?: boolean
   onValueChange?: (value: string) => void
@@ -30,6 +32,7 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
   let currentCells: string[] = []
   let lastCompleted: string | null = null
   let initialized = false
+  let initialValue = ''
   const inputRefs: Array<HTMLInputElement | undefined> = []
 
   const fromValue = (value: string) => {
@@ -62,13 +65,28 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
     handle.update()
   }
 
+  const bindForm = ref((node: HTMLDivElement, signal) => {
+    node.closest('form')?.addEventListener('reset', event => setTimeout(() => {
+      // The browser clears the cells after the event, and a later listener may still cancel it.
+      if (event.defaultPrevented || signal.aborted) return
+      if (props.value === undefined) {
+        cells = fromValue(initialValue)
+        lastCompleted = cells.every(Boolean) ? cells.join('') : null
+      }
+      void handle.update()
+    }, 0), { signal })
+  })
+
   return () => {
     const current = handle.props
 
     props = current
     const requestedLength = current.length ?? 6
     length = Number.isFinite(requestedLength) ? Math.max(1, Math.floor(requestedLength)) : 6
-    if (!cells) cells = fromValue(current.defaultValue ?? '')
+    if (!cells) {
+      initialValue = current.defaultValue ?? ''
+      cells = fromValue(initialValue)
+    }
     currentCells = current.value !== undefined
       ? fromValue(current.value)
       : Array.from({ length }, (_, index) => cells![index] ?? '')
@@ -91,7 +109,9 @@ export function InputOTP(handle: Handle<InputOTPProps & { setup?: InputOTPSetup 
         data-size={size}
         data-disabled={current.disabled ? 'true' : undefined}
         data-readonly={current.readOnly ? 'true' : undefined}
+        mix={[bindForm]}
       >
+        {current.name && <input type="hidden" name={current.name} value={joined} disabled={current.disabled} />}
         {Array.from({ length }, (_, i) => (
           <input
             class="input-otp-cell"

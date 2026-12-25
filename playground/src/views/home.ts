@@ -1,5 +1,6 @@
 import { categories, registry } from '../registry'
 import { gettingStartedLabel } from './getting-started'
+import { developerToolsLabel } from './developer-tools'
 import { themeBuilderLabel } from './theme-builder-messages'
 import { agentToolsLabel } from './agent-tools-messages'
 import { propsManifestLabel } from './props-manifest-messages'
@@ -55,6 +56,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
       el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
       el('a', { className: 'getting-started-link', href: '#agent-tools' }, agentToolsLabel()),
       el('a', { className: 'getting-started-link', href: '#props-manifest' }, propsManifestLabel()),
+      el('a', { className: 'getting-started-link', href: '#developer-tools' }, developerToolsLabel()),
     ),
   )
 

@@ -1,7 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compiledFrameworks, compileExamples } from '../../scripts/compile-examples.mjs'
+import { compiledFrameworks, compileExamples } from '../../scripts/compile-samples.mjs'
 import { unmetRequirements } from './requirements.mjs'
 import { checkCode, readScreen } from './source-checker.mjs'
 

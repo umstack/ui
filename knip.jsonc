@@ -4,18 +4,22 @@
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
+      "ignore": [
+        // Standalone framework examples keep their own dependencies outside the workspace.
+        "examples/**",
+        // Sample good and bad screens read as files by evals/agent-screens/score.mjs and scripts/check-samples.mjs.
+        "evals/agent-screens/fixtures/**"
+      ],
       "entry": [
         ".claude/hooks/*.mjs",
         "scripts/*.mjs",
+        // scripts/tests/server-components.test.mjs starts it in a process of its own.
+        "scripts/tests/support/render-server-components.mjs",
         "scripts/bench/*.{mjs,bench.tsx}",
         "scripts/bench/vitest.config.ts",
         // An entry, not a Playwright config: it refuses to load outside its container.
         "playwright.visual.config.ts",
         "e2e/visual/*.visual.ts"
-      ],
-      "ignore": [
-        // Sample good and bad screens read as files by evals/agent-screens/score.mjs and scripts/check-examples.mjs.
-        "evals/agent-screens/fixtures/**"
       ],
       "ignoreDependencies": [
         // scripts/rehearse-publish.mjs starts it by path.
@@ -24,6 +28,8 @@
         "@arethetypeswrong/cli",
         // scripts/bench runs with the Vitest installed in packages/remix.
         "vitest",
+        // scripts/tests/support/render-server-components.mjs runs inside packages/react.
+        "react",
         // tsconfig.base.json names the JSX runtime; each package installs its own.
         "@remix-run/component"
       ],

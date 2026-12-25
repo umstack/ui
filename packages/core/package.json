@@ -34,9 +34,18 @@
     "./types": {
       "types": "./dist/types.d.ts"
     },
-    "./css": "./dist/index.css",
-    "./css/a11y": "./dist/a11y.css",
-    "./css/preflight": "./dist/preflight.css",
+    "./css": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/index.css"
+    },
+    "./css/a11y": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/a11y.css"
+    },
+    "./css/preflight": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/preflight.css"
+    },
     "./css/button": "./dist/button.css",
     "./css/input": "./dist/input.css",
     "./css/modal": "./dist/modal.css",
@@ -98,8 +107,14 @@
     "./css/checkbox-group": "./dist/checkbox-group.css",
     "./css/calendar": "./dist/calendar.css",
     "./css/date-input": "./dist/date-input.css",
-    "./css/theme": "./dist/theme.css",
-    "./css/animations": "./dist/animations.css",
+    "./css/theme": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/theme.css"
+    },
+    "./css/animations": {
+      "types": "./dist/stylesheet.d.ts",
+      "default": "./dist/animations.css"
+    },
     "./css/empty-state": "./dist/empty-state.css",
     "./css/stat": "./dist/stat.css",
     "./css/copy-button": "./dist/copy-button.css",
@@ -164,7 +179,12 @@
     "./css/snap-row": "./dist/snap-row.css",
     "./css/auto-hide-header": "./dist/auto-hide-header.css",
     "./css/typography": "./dist/typography.css",
-    "./css/visually-hidden": "./dist/visually-hidden.css"
+    "./css/visually-hidden": "./dist/visually-hidden.css",
+    "./css/qr-code": "./dist/qr-code.css",
+    "./css/image-gallery": "./dist/image-gallery.css",
+    "./css/image-compare": "./dist/image-compare.css",
+    "./css/audio-player": "./dist/audio-player.css",
+    "./css/video-player": "./dist/video-player.css"
   },
   "sideEffects": [
     "*.css"

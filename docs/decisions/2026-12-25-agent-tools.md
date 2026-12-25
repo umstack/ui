@@ -26,7 +26,7 @@ Implemented the `agent-tools` group (items 727–731) on branch `feat/250-agent-
    - `evals/agent-screens/tasks.json` defines ten realistic screen prompts spanning all seven frameworks.
    - `evals/agent-screens/score.mjs` (`pnpm eval:screens`) gives up to 100 points: component choice 20, behavior 30, public API & props 20, accessibility 20, styling & domain 10. Each task lists `requirements` (state, conditions, repeated items, places), and the screen must compile. Naming the right components is not enough to pass.
    - Ten good and ten bad screens are saved in `evals/agent-screens/fixtures/`; `scripts/tests/agent-screens-eval.test.mjs` also breaks the good ones one mistake at a time.
-   - `pnpm check:examples` compiles the good screens, the skill samples, and the component guides with each framework's compiler in CI.
+   - `pnpm check:samples` compiles the good screens, the skill samples, and the component guides with each framework's compiler in CI.
    - No paid API or external agent is invoked automatically; `evals/agent-screens/README.md` documents how the owner runs baseline and MCP-assisted agent runs locally and compares scores.
 
 5. **Playground pages:**

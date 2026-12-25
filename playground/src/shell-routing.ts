@@ -4,6 +4,7 @@ export type ShellRoute =
   | { kind: 'theme-builder'; theme?: string }
   | { kind: 'agent-tools' }
   | { kind: 'props-manifest' }
+  | { kind: 'developer-tools'; section?: string }
   | { kind: 'component'; slug: string; section?: string }
   | { kind: 'not-found'; slug: string }
 
@@ -13,6 +14,7 @@ export interface RouteTitleLabels {
   themeBuilder: string
   agentTools: string
   propsManifest: string
+  developerTools?: string
   notFound: string
   componentName?: string
 }
@@ -46,6 +48,12 @@ export function parseRoute(hash: string, hasComponent: (slug: string) => boolean
   if (lower === 'props-manifest') {
     return { kind: 'props-manifest' }
   }
+  const devToolsMatch = /^developer-tools(?:\/([^/]+))?$/i.exec(trimmed)
+  if (devToolsMatch) {
+    return devToolsMatch[1]
+      ? { kind: 'developer-tools', section: devToolsMatch[1].toLowerCase() }
+      : { kind: 'developer-tools' }
+  }
 
   // `#button/section-props` opens a section of the button page.
   const [name = '', ...rest] = trimmed.split('/')
@@ -70,6 +78,8 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return `${labels.agentTools} — ${labels.appTitle}`
     case 'props-manifest':
       return `${labels.propsManifest} — ${labels.appTitle}`
+    case 'developer-tools':
+      return `${labels.developerTools ?? 'Developer tools'} — ${labels.appTitle}`
     case 'component':
       return `${labels.componentName ?? route.slug} — ${labels.appTitle}`
     case 'not-found':

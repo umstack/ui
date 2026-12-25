@@ -30,6 +30,16 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   icons: null,
   'native-tokens': null,
   'email-styles': null,
+  'nextjs-guide': null,
+  'nuxt-module': null,
+  'sveltekit-guide': null,
+  'angular-ng-add': null,
+  'aspnet-razor-guide': null,
+  'astro-guide': null,
+  'cdn-standalone': null,
+  'tanstack-form-recipe': null,
+  'angular-signal-forms-recipe': null,
+  'html-form-participation': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -55,6 +65,16 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   icons: null,
   'native-tokens': null,
   'email-styles': null,
+  'nextjs-guide': null,
+  'nuxt-module': './nuxt',
+  'sveltekit-guide': null,
+  'angular-ng-add': null,
+  'aspnet-razor-guide': null,
+  'astro-guide': null,
+  'cdn-standalone': null,
+  'tanstack-form-recipe': null,
+  'angular-signal-forms-recipe': null,
+  'html-form-participation': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {

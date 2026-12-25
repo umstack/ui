@@ -2,7 +2,12 @@ import type { CommandItem, UmCommandPalette } from '@umstack/web'
 import { registry } from '../registry'
 import { catalogUk, categoryNamesUk } from '../catalog-uk'
 import { categoryLabel, componentCount, getLocale, t, translateDescription } from '../i18n'
-import { buildSearchIndex, searchComponents } from '../shell-search'
+import { buildSearchIndex, searchComponents, type SearchableComponent } from '../shell-search'
+import {
+  developerToolSearchCategory,
+  developerToolSearchEntries,
+  developerToolUkDescriptions,
+} from './developer-tools-data'
 import { agentToolsLabel } from './agent-tools-messages'
 import { propsManifestLabel } from './props-manifest-messages'
 
@@ -21,7 +26,10 @@ export interface SearchPaletteHandle {
 
 /** Site search on `um-command-palette`. The shell search ranks the results, because it matches both languages. */
 export function createSearchPalette(options: SearchPaletteOptions): SearchPaletteHandle {
-  const index = buildSearchIndex(registry, catalogUk, categoryNamesUk)
+  const searchEntries: SearchableComponent[] = [...registry, ...developerToolSearchEntries]
+  const ukDescriptions = { ...catalogUk, ...developerToolUkDescriptions }
+  const ukCategories = { ...categoryNamesUk, [developerToolSearchCategory.en]: developerToolSearchCategory.uk }
+  const index = buildSearchIndex(searchEntries, ukDescriptions, ukCategories)
   const palette = document.createElement('um-command-palette') as UmCommandPalette
   let query = ''
 
@@ -55,17 +63,19 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
         : { value: page.value, label: page.label, description: page.description, section: toolsSection })
 
     palette.setAttribute('empty-content', `${t('search.emptyTitle', { query: trimmed })}. ${t('search.emptyHint')}`)
-    palette.items = [
-      ...matchedTools,
-      ...searchComponents(index, query).map(({ entry }): CommandItem => {
-        const category = categoryLabel(entry.category)
-        const description = translateDescription(entry.description)
-        // Headings would regroup ranked results, so a search names the category in each row instead.
-        return trimmed
-          ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
-          : { value: entry.slug, label: entry.name, description, section: category }
-      }),
-    ]
+    const matchedComponents = searchComponents(index, query).map(({ entry }): CommandItem => {
+      const category = entry.category === developerToolSearchCategory.en
+        ? (isUk ? developerToolSearchCategory.uk : developerToolSearchCategory.en)
+        : categoryLabel(entry.category)
+      const description = isUk
+        ? (ukDescriptions[entry.description] ?? translateDescription(entry.description))
+        : translateDescription(entry.description)
+      // Headings would regroup ranked results, so a search names the category in each row instead.
+      return trimmed
+        ? { value: entry.slug, label: entry.name, description: `${category} · ${description}` }
+        : { value: entry.slug, label: entry.name, description, section: category }
+    })
+    palette.items = [...matchedTools, ...matchedComponents]
   }
 
   function updateLocale() {

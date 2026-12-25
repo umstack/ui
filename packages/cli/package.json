@@ -1,7 +1,7 @@
 {
   "name": "@umstack/cli",
   "version": "0.1.0",
-  "description": "CLI to add library components into your Remix 3 app",
+  "description": "Setup, checks, codemods, usage reports and templates for umstack applications",
   "keywords": [
     "umstack",
     "cli",

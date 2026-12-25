@@ -38,13 +38,14 @@ pnpm test                     # Run test scripts across all 13 workspace package
 pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
-pnpm check:examples           # After a build: compiles the examples of guides, skills and evals with each framework's compiler
+pnpm check:samples            # After a build: compiles the code samples of guides, skills and evals with each framework's compiler
 pnpm docs:components --check  # Verify generated docs/components/<slug>/AGENTS.md guides
 pnpm props:manifest --check   # Verify docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
 pnpm tokens:native --check    # Verify docs/native/ (Swift, Kotlin) against the --um-* CSS
 pnpm css:scales --check       # Verify density.css and text-size.css against the component stylesheets
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)
 ```
@@ -71,5 +72,5 @@ pnpm dev                      # Start playground dev server (port 3000)
 - Bug and regression fixes are **test-first** (failing test before the change, passing after) and open their report with a short **root-cause** paragraph (`file:line`, mechanism, and confirmation level).
 - **Release notes:** a change that users of a public package notice gets a note (`pnpm changeset`; `pnpm changeset --empty` when a shipped file changed with no visible effect). While `0.x`, breaking changes are `minor`. `pnpm version:packages` is a release step only. See [.changeset/README.md](.changeset/README.md) and [docs/publishing.md](docs/publishing.md#cut-a-release).
 - Lint with **Oxlint** only (no ESLint, Prettier or Biome). There is no formatter: match the surrounding code and do not reformat files.
-- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `pnpm lint`, `pnpm check:unused`, `scripts/tests`, `pnpm docs:components --check`, `pnpm props:manifest --check`, `pnpm build`, `pnpm size`, `pnpm typecheck`, `pnpm check:published-types`, `pnpm check:examples`, `pnpm test`, and Playwright E2E. `dependency-audit.yml` runs `pnpm check:dependencies` weekly and on lockfile changes. **CD** (`.github/workflows/publish.yml`) stages `@umstack/*` packages on npm on `v*` tags; a maintainer approves them before users can install them.
+- **CI** (`.github/workflows/ci.yml` + `.github/actions/verify/action.yml`) runs on Node 24 and 26: frozen strict-peer install, `pnpm peers check`, `pnpm lint`, `pnpm check:unused`, `scripts/tests`, `pnpm docs:components --check`, `pnpm props:manifest --check`, `pnpm build`, `pnpm size`, `pnpm typecheck`, `pnpm check:published-types`, `pnpm check:samples`, `pnpm test`, and Playwright E2E. `dependency-audit.yml` runs `pnpm check:dependencies` weekly and on lockfile changes. **CD** (`.github/workflows/publish.yml`) stages `@umstack/*` packages on npm on `v*` tags; a maintainer approves them before users can install them.
 - Follow [AGENTS.md](AGENTS.md) for English replies, findings-before-dialog, Neon default agents, zsh quoting/arrays, secret and `~/.t3` boundaries, scoped dirty-tree commits, Conventional Commits (`type(scope): summary`), decision records in `docs/decisions/`, and omitting `Co-Authored-By` trailers.

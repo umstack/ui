@@ -67,13 +67,14 @@ pnpm test                     # Runs test scripts across all workspace packages
 pnpm lint                     # Oxlint: mistakes and import boundaries, no style rules (.oxlintrc.json)
 pnpm check:unused             # knip: unused files, exports and dependencies (knip.jsonc)
 pnpm check:published-types    # After a build: packs every package and checks that its types resolve for users
-pnpm check:examples           # After a build: compiles the examples of guides, skills and evals with each framework's compiler
+pnpm check:samples            # After a build: compiles the code samples of guides, skills and evals with each framework's compiler
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
 pnpm props:manifest --check   # Verifies docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
 pnpm tokens:native --check    # Verifies docs/native/ (Swift, Kotlin) against the --um-* CSS
 pnpm css:scales --check       # Verifies density.css and text-size.css (when a component stylesheet changes)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 

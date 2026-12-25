@@ -1,6 +1,6 @@
 import type { FrameworkId } from '../../../packages/mcp/src/tools.js'
 
-/** Code for the checker on the Agent tools page. `pnpm check:examples` compiles every good sample. */
+/** Code for the checker on the Agent tools page. `pnpm check:samples` compiles every good sample. */
 export const SAMPLE_SNIPPETS: Record<FrameworkId, { bad: string; good: string }> = {
   react: {
     bad: `import { AlertDialog, AlertDialogHeader, Button, Input } from '@umstack/react'
