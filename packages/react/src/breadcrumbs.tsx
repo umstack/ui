@@ -8,7 +8,9 @@ import {
   type Size,
   type Radius,
 } from '@umstack/core'
-import { useEffect, useRef, type ReactNode, type Ref } from 'react'
+// The server build of React has no hooks, and a named import of one would fail there even for a plain path.
+import * as React from 'react'
+import type { ReactNode, Ref } from 'react'
 
 export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
   size?: Size
@@ -21,52 +23,9 @@ export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
   ref?: Ref<HTMLElement>
 }
 
-export function Breadcrumbs({
-  size,
-  radius,
-  color,
-  underline,
-  disabled,
-  maxItems,
-  itemsBeforeCollapse,
-  itemsAfterCollapse,
-  expandLabel,
-  collapsedMenuLabel,
-  className,
-  children,
-  ref,
-}: BreadcrumbsProps) {
-  const listRef = useRef<HTMLOListElement>(null)
-  const controllerRef = useRef<BreadcrumbsCollapseController | null>(null)
+type BreadcrumbsTrailProps = Omit<BreadcrumbsProps, keyof BreadcrumbsCollapseOptions> & { listRef?: Ref<HTMLOListElement> }
 
-  useEffect(() => {
-    const list = listRef.current
-    if (!list) return
-    if (maxItems === undefined) {
-      controllerRef.current?.disconnect()
-      controllerRef.current = null
-      return
-    }
-    const options: BreadcrumbsCollapseOptions = {
-      maxItems,
-      itemsBeforeCollapse,
-      itemsAfterCollapse,
-      expandLabel,
-      collapsedMenuLabel,
-    }
-    if (!controllerRef.current) {
-      controllerRef.current = new BreadcrumbsCollapseController(list, options)
-      controllerRef.current.connect()
-    } else {
-      controllerRef.current.update(options)
-    }
-  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, disabled, children])
-
-  useEffect(() => () => {
-    controllerRef.current?.disconnect()
-    controllerRef.current = null
-  }, [])
-
+function BreadcrumbsTrail({ size, radius, color, underline, disabled, className, children, ref, listRef }: BreadcrumbsTrailProps) {
   return (
     <nav ref={ref} aria-label="Breadcrumb">
       <ol
@@ -82,6 +41,37 @@ export function Breadcrumbs({
       </ol>
     </nav>
   )
+}
+
+function CollapsingBreadcrumbs({
+  maxItems,
+  itemsBeforeCollapse,
+  itemsAfterCollapse,
+  expandLabel,
+  collapsedMenuLabel,
+  ...trail
+}: BreadcrumbsProps) {
+  const listRef = React.useRef<HTMLOListElement>(null)
+  const controllerRef = React.useRef<BreadcrumbsCollapseController>(null)
+  const options = { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel }
+
+  React.useEffect(() => {
+    const controller = new BreadcrumbsCollapseController(listRef.current!, options)
+    controllerRef.current = controller
+    controller.connect()
+    return () => controller.disconnect()
+  }, [])
+
+  React.useEffect(() => {
+    controllerRef.current?.update(options)
+  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, trail.disabled, trail.children])
+
+  return <BreadcrumbsTrail {...trail} listRef={listRef} />
+}
+
+/** Without `maxItems` this has no state, so a Server Component can render it. */
+export function Breadcrumbs(props: BreadcrumbsProps) {
+  return props.maxItems === undefined ? <BreadcrumbsTrail {...props} /> : <CollapsingBreadcrumbs {...props} />
 }
 
 export interface BreadcrumbItemProps {
