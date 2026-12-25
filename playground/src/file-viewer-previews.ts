@@ -16,6 +16,7 @@ export function fileViewerPreview(c: HTMLElement) {
     section('Plugged-in renderer', '<um-file-viewer id="file-viewer-custom" label="Grades" style="inline-size:100%;--file-viewer-block-size:16rem"></um-file-viewer>'),
     section('Ukrainian labels', '<um-file-viewer id="file-viewer-uk" lang="uk" label="Вкладення курсу" style="inline-size:100%;--file-viewer-block-size:20rem"></um-file-viewer>'),
     section('Right to left', '<div dir="rtl" style="inline-size:100%"><um-file-viewer id="file-viewer-rtl" label="Right-to-left attachments" style="--file-viewer-block-size:20rem"></um-file-viewer></div>'),
+    section('Remix', '<div id="remix-file-viewer-demo" style="inline-size:100%"></div>'),
   )
   const viewer = (id: string) => c.querySelector<UmFileViewer>(`#file-viewer-${id}`)!
   const attachments = viewer('attachments')
@@ -48,4 +49,11 @@ export function fileViewerPreview(c: HTMLElement) {
   ukrainian.labels = fileViewerLabelsUk
   ukrainian.files = createSampleFiles()
   viewer('rtl').files = [campusMapFile(), ...createSampleFiles().slice(2)]
+
+  let disposed = false
+  let dispose: (() => void) | undefined
+  void import('./remix-file-viewer').then(({ mountRemixFileViewer }) => {
+    if (!disposed) dispose = mountRemixFileViewer(c.querySelector('#remix-file-viewer-demo')!)
+  })
+  return () => { disposed = true; dispose?.() }
 }
