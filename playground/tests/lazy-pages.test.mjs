@@ -24,6 +24,7 @@ test('the first load of the site leaves out the code and texts of the docs pages
     if (seen.has(file)) return
     seen.add(file)
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
+      .replace(/`(?:\\[^]|[^`\\])*`/g, '``') // Code samples import files that do not exist here.
     for (const [, target] of source.matchAll(/^(?:import|export)\s(?!type\b)(?:[^'"]*?\sfrom\s+)?['"](\.[^'"?]+)['"]/gm)) {
       if (/\.(?:css|json|svelte)$/.test(target)) continue
       const path = new URL(target, `file:///${file}`).pathname.slice(1)

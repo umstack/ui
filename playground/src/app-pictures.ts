@@ -1,5 +1,5 @@
 import type { BilingualText } from './app-showcase-model'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { el } from './ui'
 
 /** A picture of a component in a real application, without personal data. */
@@ -23,7 +23,7 @@ export function getAppPictures(slug: string, pictures = appPictures): readonly A
 }
 
 export function renderAppPictures(pictures: readonly AppPicture[]): HTMLElement {
-  const locale = getLocale()
+  const locale = getContentLocale()
   return el('div', { className: 'app-pictures' }, ...pictures.map(picture =>
     el('figure', { className: 'app-pictures__item' },
       el('img', {

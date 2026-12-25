@@ -1,7 +1,7 @@
 import { appPictures, renderAppPictures } from '../app-pictures'
 import { exampleScreens, type ExampleScreen, type MockupKind } from '../app-showcase-model'
 import { docsPageTitle } from '../docs-pages'
-import { getLocale } from '../i18n'
+import { getContentLocale } from '../i18n'
 import { getBySlug } from '../registry'
 import { clear, el } from '../ui'
 import './app-showcase.css'
@@ -25,7 +25,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
@@ -132,7 +132,7 @@ function renderInventedMockupSvg(kind: MockupKind, title: string): SVGElement {
 }
 
 function renderScreen(screen: ExampleScreen): HTMLElement {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const title = screen.screenTitle[locale]
   return el('figure', { className: 'app-shot__card' },
     el('div', { className: 'app-shot__media' },

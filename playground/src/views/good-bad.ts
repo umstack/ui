@@ -1,5 +1,5 @@
 import { getGoodBadExample, type ExampleSide } from '../good-bad-examples'
-import { getLocale, t } from '../i18n'
+import { getContentLocale, t } from '../i18n'
 import type { ComponentEntry } from '../registry'
 import { el } from '../ui'
 
@@ -7,7 +7,7 @@ import { el } from '../ui'
 export function renderGoodBadCards(entry: Pick<ComponentEntry, 'slug' | 'name'>): HTMLElement[] {
   const example = getGoodBadExample(entry.slug)
   if (!example) return []
-  const locale = getLocale()
+  const locale = getContentLocale()
 
   const card = (kind: 'good' | 'bad', side: ExampleSide) => {
     const label = t(kind === 'good' ? 'page.good' : 'page.bad')
