@@ -1,5 +1,5 @@
 import { copyTextToClipboard } from './clipboard'
-import { guideHeadingText, resolveMarkdownHref, type MarkdownLinkTargets } from './guide-search'
+import { resolveMarkdownHref, stripMarkdown, type MarkdownLinkTargets } from './guide-search'
 import { createSectionSlugger } from './section-anchors'
 import { el } from './ui'
 
@@ -162,7 +162,7 @@ export function renderMarkdownToDom(
         const level = heading[1]!.length
         // The page shows the first-level heading as its title.
         if (level > 1) {
-          const id = level <= 3 ? slugger(guideHeadingText(heading[2]!), 'section') : null
+          const id = level <= 3 ? slugger(stripMarkdown(heading[2]!), 'section') : null
           const node = el(`h${level}`, { id, className: 'guide__heading' })
           appendInlineMarkdown(node, heading[2]!, links)
           if (id) toc.push({ id, label: node.textContent, level })

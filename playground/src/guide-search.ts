@@ -51,9 +51,6 @@ export function stripMarkdown(markdown: string): string {
     .trim()
 }
 
-/** Text of a heading. The reader and the search index build section ids from it, so links always meet. */
-export const guideHeadingText = stripMarkdown
-
 export function extractGuideTitle(markdown: string, fallbackId: string): string {
   const heading = /^#\s+(.+)$/m.exec(markdown)
   if (heading?.[1]) return stripMarkdown(heading[1])
@@ -145,7 +142,7 @@ export function splitGuideSections(markdown: string): ParsedGuideSection[] {
       const headingMatch = /^(#{2,3})\s+(.+)$/.exec(trimmed)
       if (headingMatch?.[1] && headingMatch[2]) {
         if (current.lines.length > 0 || current.heading) sections.push(current)
-        const headingText = guideHeadingText(headingMatch[2])
+        const headingText = stripMarkdown(headingMatch[2])
         const sectionId = slugger(headingText, 'section')
         current = { sectionId, heading: headingText, level: headingMatch[1].length, lines: [] }
         continue
