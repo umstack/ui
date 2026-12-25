@@ -311,3 +311,5 @@ export type {
 } from '@umstack/core'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
+export { Kanban, moveKanbanCard } from './kanban.js'
+export type { KanbanProps, KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from './kanban.js'

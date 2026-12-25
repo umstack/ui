@@ -16,6 +16,8 @@ the Web Components and framework adapters.
 - `src/dialog.ts`, `src/avatar.ts`, `src/upload.ts`, `src/copy-button.ts`,
   `src/toast-timer.ts`, `src/layout.ts`, and `src/ripple.ts`: shared controllers
   and DOM helpers with explicit lifecycle responsibilities.
+- `src/kanban.ts`: Kanban moves, limits, menu, pointer dragging and announcements,
+  and the `moveKanbanCard` helper for the owner of the data.
 - `src/command-palette.ts` and `src/search-text.ts`: command palette state and
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker

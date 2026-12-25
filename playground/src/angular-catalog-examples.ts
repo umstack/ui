@@ -37,6 +37,8 @@ import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
 import { UmSidebarNav, UmSidebarNavGroup } from '@umstack/angular/sidebar-nav'
 import { UmTreeView } from '@umstack/angular/tree-view'
+import { moveKanbanCard, UmKanban, type KanbanMove } from '@umstack/angular/kanban'
+import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { UmTimeline, UmTimelineItem } from '@umstack/angular/timeline'
 import {
   accentSwatches,
@@ -543,6 +545,34 @@ Component({
   `,
 })(CommandPaletteHost)
 
+class KanbanHost {
+  readonly texts = taskTexts()
+  readonly labels = taskLabels()
+  readonly columns = signal(taskColumns())
+  readonly status = signal(this.texts.hint)
+  async save(move: KanbanMove) {
+    this.status.set(this.texts.saving)
+    const accepted = await saveTaskMove(move)
+    if (accepted) this.columns.update(current => moveKanbanCard(current, move))
+    this.status.set(accepted ? this.texts.saved : this.texts.refused)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmKanban],
+  template: `
+    <div style="display:grid;gap:0.75rem;min-inline-size:0">
+      <um-kanban
+        [label]="'Angular: ' + texts.name"
+        [columns]="columns()"
+        [labels]="labels"
+        (move)="$event.waitUntil(save($event))"
+      />
+      <output>{{ status() }}</output>
+    </div>
+  `,
+})(KanbanHost)
+
 class TreeViewHost {
   readonly items = courseTree
   readonly expanded = ['lessons']
@@ -759,6 +789,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-view': TreeViewHost,
+  kanban: KanbanHost,
   'checkbox-group': CheckboxGroupHost,
   pagination: PaginationHost,
   'command-palette': CommandPaletteHost,

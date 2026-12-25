@@ -7,6 +7,8 @@
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeView } from '@umstack/svelte/tree-view'
+  import { Kanban, moveKanbanCard, type KanbanMove } from '@umstack/svelte/kanban'
+  import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
@@ -66,6 +68,15 @@
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
   const loadArchive = createArchiveLoader()
+  const boardTexts = taskTexts()
+  let boardColumns = $state.raw(taskColumns())
+  let boardStatus = $state(boardTexts.hint)
+  async function saveBoard(move: KanbanMove) {
+    boardStatus = boardTexts.saving
+    const accepted = await saveTaskMove(move)
+    if (accepted) boardColumns = moveKanbanCard(boardColumns, move)
+    boardStatus = accepted ? boardTexts.saved : boardTexts.refused
+  }
   let page = $state(1)
   let paletteOpen = $state(false)
 
@@ -420,6 +431,11 @@
       onAction={(_, item) => { result = `Ran: ${item.label}` }}
     />
     <output aria-live="polite">{result || 'No command yet'}</output>
+  </div>
+{:else if kind === 'kanban'}
+  <div style="display:grid;gap:0.75rem;min-inline-size:0">
+    <Kanban label={`Svelte: ${boardTexts.name}`} columns={boardColumns} labels={taskLabels()} onMove={saveBoard} />
+    <output>{boardStatus}</output>
   </div>
 {:else if kind === 'tree-view'}
   <div style="display:grid;gap:0.75rem;max-inline-size:24rem">

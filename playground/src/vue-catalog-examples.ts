@@ -7,6 +7,8 @@ import { Carousel, CarouselSlide } from '@umstack/vue/carousel'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
+import { Kanban, moveKanbanCard, type KanbanMoveEvent } from '@umstack/vue/kanban'
+import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
@@ -180,6 +182,15 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const paletteOpen = ref(false)
   const selectedFiles = ref<string[]>(['week-1'])
   const loadArchive = createArchiveLoader()
+  const boardTexts = taskTexts()
+  const boardColumns = ref(taskColumns())
+  const boardStatus = ref(boardTexts.hint)
+  const saveBoard = async (move: KanbanMoveEvent) => {
+    boardStatus.value = boardTexts.saving
+    const accepted = await saveTaskMove(move)
+    if (accepted) boardColumns.value = moveKanbanCard(boardColumns.value, move)
+    boardStatus.value = accepted ? boardTexts.saved : boardTexts.refused
+  }
   const page = ref(1)
 
   const app = createApp({
@@ -578,6 +589,18 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             onAction: (_value: string, item: CommandItem) => { result.value = `Ran: ${item.label}` },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'No command yet'),
+        ])
+      }
+
+      if (kind === 'kanban') {
+        return h('div', { style: 'display:grid;gap:0.75rem;min-inline-size:0' }, [
+          h(Kanban, {
+            label: `Vue: ${boardTexts.name}`,
+            columns: boardColumns.value,
+            labels: taskLabels(),
+            onMove: (move: KanbanMoveEvent) => { move.waitUntil(saveBoard(move)) },
+          }),
+          h('output', boardStatus.value),
         ])
       }
 

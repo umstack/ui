@@ -54,6 +54,7 @@ import {
   userPreview,
 } from './data-display-previews'
 import { listPreview, menuPreview, treeViewPreview } from './collection-previews'
+import { kanbanPreview } from './kanban-previews'
 import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, spinnerPreview, toastPreview } from './feedback-previews'
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
@@ -125,6 +126,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   list: listPreview,
   menu: menuPreview,
   'tree-view': withCatalogPreview(treeViewPreview, 'tree-view'),
+  kanban: withCatalogPreview(kanbanPreview, 'kanban'),
   'scroll-area': scrollAreaPreview,
   stack: withCatalogPreview(stackPreview, 'stack'),
   grid: withCatalogPreview(gridPreview, 'grid'),

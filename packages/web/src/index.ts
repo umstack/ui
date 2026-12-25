@@ -119,6 +119,9 @@ export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
+export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
+export type { KanbanCardRenderer } from './elements/um-kanban.js'
+export type { KanbanCard, KanbanCardView, KanbanColumn, KanbanLabels, KanbanMove, KanbanMoveEvent } from '@umstack/core'
 export type {
   LayoutAlign,
   LayoutJustify,

@@ -41,6 +41,11 @@ export { CollectionState, CollectionTypeahead, CollectionController } from './co
 export type { CollectionItem, CollectionOptions } from './collection.js'
 export { TreeState, TreeController } from './tree.js'
 export type { TreeItem, TreeOptions, TreeRow, TreeRowKind } from './tree.js'
+export { KanbanState, KanbanController, moveKanbanCard } from './kanban.js'
+export type {
+  KanbanCard, KanbanCardView, KanbanColumn, KanbanColumnView, KanbanLabels, KanbanMenuItem, KanbanMenuView,
+  KanbanMove, KanbanMoveEvent, KanbanOptions, KanbanPlace,
+} from './kanban.js'
 export { CheckboxGroupState } from './checkbox-group.js'
 export type { CheckboxGroupOptions, CheckboxGroupConfiguration, CheckboxGroupSnapshot, CheckboxGroupBinding } from './checkbox-group.js'
 export { clampPage, pageCount, paginationItems, paginationTarget, paginationKeyTarget, paginationControls } from './pagination.js'
