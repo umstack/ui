@@ -148,6 +148,10 @@
       "types": "./dist/pseudo-locale.d.ts",
       "import": "./dist/pseudo-locale.js"
     },
+    "./time-zone-cities-uk": {
+      "types": "./dist/time-zone-cities-uk.d.ts",
+      "import": "./dist/time-zone-cities-uk.js"
+    },
     "./natural-date": {
       "types": "./dist/natural-date.d.ts",
       "import": "./dist/natural-date.js"
@@ -156,6 +160,7 @@
     "./css/view-transition": "./dist/view-transition.css",
     "./css/mention-field": "./dist/mention-field.css",
     "./css/filter-builder": "./dist/filter-builder.css",
+    "./css/catalog-picker": "./dist/catalog-picker.css",
     "./css/country-picker": "./dist/country-picker.css",
     "./css/language-picker": "./dist/language-picker.css",
     "./css/time-zone-picker": "./dist/time-zone-picker.css",

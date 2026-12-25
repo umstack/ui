@@ -12,12 +12,13 @@ export function countryPickerContract(
 ): void {
   runCatalogPickerContract(adapter, {
     componentName: 'CountryPicker',
-    prefix: 'country-picker',
     initialValue: 'PL',
     pickValue: 'UA',
     searchQuery: 'ukraine',
     expectedLabelFragment: 'Ukraine',
     extraProps: { countries: ['UA', 'PL', 'DE', 'GB', 'US'], locale: 'en' },
+    unlisted: ['AN', 'AN'],
+    wrongLayoutQuery: 'глкфшту',
     controlled: options.controlled,
   }, mount)
 }

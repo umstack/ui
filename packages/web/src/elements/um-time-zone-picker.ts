@@ -11,6 +11,7 @@ export class UmTimeZonePicker extends UmCatalogPickerBase<TimeZonePickerOptions>
 
   protected readonly pickerConfig = timeZonePickerConfig
   private fixedNow: Date | number | undefined
+  private cities: Readonly<Record<string, string>> | undefined
 
   get timeZones(): readonly string[] | undefined { return this.parseListAttr('time-zones') }
   set timeZones(next: readonly string[] | undefined) { this.setListProp('time-zones', next) }
@@ -21,8 +22,15 @@ export class UmTimeZonePicker extends UmCatalogPickerBase<TimeZonePickerOptions>
     this.syncView()
   }
 
+  /** Translated city and region names. See `cityNames` of the other adapters. */
+  get cityNames(): Readonly<Record<string, string>> | undefined { return this.cities }
+  set cityNames(next: Readonly<Record<string, string>> | undefined) {
+    this.cities = next
+    this.syncView()
+  }
+
   override connectedCallback(): void {
-    this.upgradeProps(['timeZones', 'now'])
+    this.upgradeProps(['timeZones', 'now', 'cityNames'])
     super.connectedCallback()
   }
 
@@ -37,6 +45,7 @@ export class UmTimeZonePicker extends UmCatalogPickerBase<TimeZonePickerOptions>
     return {
       timeZones: this.timeZones,
       preferred: this.preferred,
+      cityNames: this.cities,
       hour12: hour12Attr === null ? undefined : hour12Attr !== 'false',
       now: Number.isNaN(parsedNow) ? undefined : parsedNow,
       showCurrentTime: this.getAttribute('show-current-time') !== 'false',

@@ -1,5 +1,7 @@
 import {
   CatalogPickerState,
+  catalogName,
+  catalogOrder,
   connectCatalogPicker,
   orderPreferredItems,
   syncCatalogPicker,
@@ -14,7 +16,7 @@ import type {
 } from './catalog-picker.js'
 
 /** Curated BCP-47 language codes kept as one compact literal for tree-shaking. */
-const defaultLanguageData = 'uk en pl de fr es it pt nl cs sk ro hu bg hr sr sl lt lv et fi sv nb da is el tr he ar fa hi bn ur zh zh-Hans zh-Hant ja ko vi th id ms tl ka hy az kk uz ky tg tk mn be sw am af ca eu gl cy ga mt sq mk bs en-US en-GB pt-BR es-MX fr-CA'
+const defaultLanguageData = 'uk en pl de fr es it pt nl cs sk ro hu bg hr sr sl lt lv et fi sv nb da is el tr he ar fa hi bn ur zh zh-Hans zh-Hant ja ko vi th id ms tl ka hy az kk uz ky tg tk mn be sw am af ca eu gl cy ga mt sq mk bs en-US en-GB pt-BR es-MX fr-CA pt-PT ne ta te mr gu kn ml pa si my km lo ps ku sd ug tt crh fil jv su ceb yo ig ha zu xh so rw sn mg nn lb fy gd br oc rm eo yi ht mi sm to qu gn bo dz as or'
 
 export type LanguagePickerLabels = CatalogPickerLabels
 export type LanguagePickerItem = CatalogPickerItem
@@ -40,14 +42,13 @@ const defaultLanguageLabels: LanguagePickerLabels = {
   empty: 'No languages found.',
   results: count => `${count} ${count === 1 ? 'language' : 'languages'} available.`,
   required: 'Choose a language.',
-  invalid: 'Choose a valid language.',
 }
 
-let defaultLanguagesCache: readonly string[] | undefined
+const defaultLanguages: readonly string[] = /* @__PURE__ */ defaultLanguageData.split(' ')
 
 /** Returns the built-in BCP-47 language tags. */
 export function languageCodes(): readonly string[] {
-  return (defaultLanguagesCache ??= defaultLanguageData.split(' '))
+  return defaultLanguages
 }
 
 /** Normalizes a BCP-47 language tag (e.g. `en_gb` -> `en-GB`, `UK` -> `uk`). */
@@ -61,71 +62,41 @@ export function normalizeLanguageTag(tag: string): string {
   }
 }
 
-function safeDisplayName(displayLocale: string, code: string): string | undefined {
-  try {
-    return new Intl.DisplayNames([displayLocale, 'en'], { type: 'language' }).of(code)
-  } catch {
-    return undefined
-  }
-}
+type LanguageListOptions = Pick<LanguagePickerOptions, 'languages' | 'preferred' | 'locale' | 'showNativeName' | 'showCode'>
 
-function nativeLanguageName(code: string): string | undefined {
-  try {
-    return new Intl.DisplayNames([code], { type: 'language' }).of(code)
-  } catch {
-    return undefined
+function languageItem(code: string, { locale = 'en', showNativeName = true, showCode = true }: LanguageListOptions): LanguagePickerItem | undefined {
+  const label = catalogName('language', code, locale)
+  if (!label) return undefined
+  const autonym = catalogName('language', code, code)
+  const secondary = showNativeName && autonym && autonym.toLowerCase() !== label.toLowerCase() ? autonym : undefined
+  return {
+    value: code,
+    label,
+    secondary,
+    secondaryLang: secondary ? code : undefined,
+    trailing: showCode ? code : undefined,
+    trailingDir: 'ltr',
+    keywords: [catalogName('language', code, 'en') ?? code, ...(autonym ? [autonym] : [])],
   }
 }
 
 /** Builds localized, sorted language picker items with optional native autonyms. */
-export function listLanguages(
-  options: Pick<LanguagePickerOptions, 'languages' | 'preferred' | 'locale' | 'showNativeName' | 'showCode'> = {},
-): LanguagePickerItem[] {
-  const locale = options.locale ?? 'en'
-  const showNativeName = options.showNativeName !== false
-  const showCode = options.showCode !== false
-  const rawList = options.languages?.length ? options.languages : languageCodes()
-  const unique: string[] = []
-  const seen = new Set<string>()
-  for (const tag of rawList) {
-    const normalized = normalizeLanguageTag(tag)
-    if (!normalized || seen.has(normalized)) continue
-    seen.add(normalized)
-    unique.push(normalized)
-  }
-
-  const collator = new Intl.Collator([locale, 'en'])
-  const items: LanguagePickerItem[] = unique
-    .map(code => {
-      const name = safeDisplayName(locale, code) ?? code
-      const english = safeDisplayName('en', code) ?? code
-      const autonym = nativeLanguageName(code)
-      const secondary = showNativeName && autonym && autonym.toLowerCase() !== name.toLowerCase() ? autonym : undefined
-      return {
-        value: code,
-        label: name,
-        secondary,
-        secondaryLang: secondary ? code : undefined,
-        trailing: showCode ? code : undefined,
-        trailingDir: 'ltr' as const,
-        keywords: [english, ...(autonym ? [autonym] : [])],
-      }
-    })
-    .sort((a, b) => collator.compare(a.label, b.label))
-
+export function listLanguages(options: LanguageListOptions = {}): LanguagePickerItem[] {
+  const codes = new Set((options.languages?.length ? options.languages : defaultLanguages).map(normalizeLanguageTag).filter(Boolean))
+  const compare = catalogOrder(options.locale ?? 'en')
+  const items = [...codes]
+    .map(code => languageItem(code, options) ?? { value: code, label: code })
+    .sort((a, b) => compare(a.label, b.label))
   return orderPreferredItems(items, options.preferred, normalizeLanguageTag)
 }
 
 export const languagePickerConfig: CatalogPickerConfig<LanguagePickerOptions> = {
   prefix: 'language-picker',
   defaultLabels: defaultLanguageLabels,
-  resolveItems: options => listLanguages(options),
-  normalizeValue: (raw, items) => {
-    const normalized = normalizeLanguageTag(raw)
-    if (!normalized) return ''
-    const exact = items.find(item => item.value.toLowerCase() === normalized.toLowerCase())
-    return exact ? exact.value : normalized
-  },
+  resolveItems: listLanguages,
+  describe: languageItem,
+  listOptions: ['languages', 'preferred', 'locale', 'showNativeName', 'showCode'],
+  normalizeValue: normalizeLanguageTag,
 }
 
 /** Creates a `CatalogPickerState` configured for languages. */

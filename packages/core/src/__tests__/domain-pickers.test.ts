@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   countryCodes,
   countryFlag,
@@ -25,6 +25,7 @@ import {
   normalizeTimeZone,
   supportedTimeZones,
 } from '../time-zone-picker.js'
+import { ukrainianTimeZoneCities } from '../time-zone-cities-uk.js'
 
 describe('country-picker core', () => {
   it('builds regional-indicator flags and rejects malformed codes', () => {
@@ -146,5 +147,135 @@ describe('currency-picker core', () => {
     expect(state.view.entries[0]!.value).toBe('UAH')
     state.search('€')
     expect(state.view.entries[0]!.value).toBe('EUR')
+  })
+})
+
+describe('time zone rules', () => {
+  const at = (zone: string, now: number) => describeTimeZone(zone, { now, locale: 'en-GB', hour12: false })
+  const winter = Date.UTC(2026, 0, 15, 12, 0)
+
+  it('knows half-hour and 45-minute offsets, and half an hour of summer time', () => {
+    const offsets = Object.fromEntries(['Asia/Kolkata', 'Asia/Kathmandu', 'America/St_Johns', 'Australia/Lord_Howe', 'Pacific/Chatham'].map(zone => {
+      const info = at(zone, winter)!
+      return [zone, [info.offset, info.currentTime]]
+    }))
+    expect(offsets).toEqual({
+      'Asia/Kolkata': ['UTC+05:30', '17:30'],
+      'Asia/Kathmandu': ['UTC+05:45', '17:45'],
+      'America/St_Johns': ['UTC-03:30', '08:30'],
+      'Australia/Lord_Howe': ['UTC+11:00', '23:00'],
+      'Pacific/Chatham': ['UTC+13:45', '01:45'],
+    })
+    expect(at('Australia/Lord_Howe', Date.UTC(2026, 6, 15, 12, 0))!.offset).toBe('UTC+10:30')
+  })
+
+  it('changes the offset in the minute when summer time starts and ends in Kyiv', () => {
+    const start = Date.UTC(2026, 2, 29, 1, 0)
+    expect([at('Europe/Kyiv', start - 60_000)!, at('Europe/Kyiv', start)!].map(info => [info.offset, info.currentTime]))
+      .toEqual([['UTC+02:00', '02:59'], ['UTC+03:00', '04:00']])
+    const end = Date.UTC(2026, 9, 25, 1, 0)
+    expect([at('Europe/Kyiv', end - 60_000)!, at('Europe/Kyiv', end)!].map(info => [info.offset, info.currentTime]))
+      .toEqual([['UTC+03:00', '03:59'], ['UTC+02:00', '03:00']])
+  })
+
+  it('offers each place once under its current name, and shows a stored old name', () => {
+    const zones = supportedTimeZones()
+    expect(new Set(zones).size).toBe(zones.length)
+    expect(zones).toEqual(expect.arrayContaining(['UTC', 'Europe/Kyiv', 'Asia/Kolkata']))
+    for (const old of ['Europe/Kiev', 'Asia/Calcutta', 'Etc/UTC', 'GMT']) expect(zones).not.toContain(old)
+    const state = createTimeZonePickerState('tz', { defaultValue: 'Europe/Kiev', now: winter, timeZones: ['Europe/Kiev', 'Europe/Kyiv'] })
+    expect(state.view.value).toBe('Europe/Kyiv')
+    expect(state.view.displayText).toContain('Kyiv')
+    state.show()
+    expect(state.view.entries.map(entry => [entry.value, entry.selected])).toEqual([['Europe/Kyiv', true]])
+  })
+
+  it.each([
+    ['+2', 'Europe/Kyiv'],
+    ['UTC+02:00', 'Europe/Kyiv'],
+    ['gmt+2', 'Europe/Kyiv'],
+    ['\u22125', 'America/New_York'],
+    ['+5:30', 'Asia/Kolkata'],
+    ['kyiv', 'Europe/Kyiv'],
+    ['Kiev', 'Europe/Kyiv'],
+    ['Київ', 'Europe/Kyiv'],
+    ['new york', 'America/New_York'],
+    ['calcutta', 'Asia/Kolkata'],
+  ])('finds %s', (query, expected) => {
+    const state = createTimeZonePickerState('tz', { now: winter, timeZones: ['Asia/Tokyo', 'America/New_York', 'Pacific/Honolulu', 'Asia/Kolkata', 'Europe/Kyiv'] })
+    state.show()
+    state.search(query)
+    expect(state.view.entries.map(entry => entry.value)).toEqual([expected])
+  })
+
+  it('names cities and regions in Ukrainian, sorts them by the Ukrainian alphabet, and finds them', () => {
+    const options = { locale: 'uk', cityNames: ukrainianTimeZoneCities, now: winter, timeZones: ['Europe/Helsinki', 'Europe/Kyiv', 'Europe/Athens', 'Asia/Tokyo', 'Europe/Chisinau'] }
+    expect(listTimeZones(options).map(item => item.label)).toEqual(['Афіни (Європа)', 'Гельсінкі (Європа)', 'Київ (Європа)', 'Кишинів (Європа)', 'Токіо (Азія)'])
+    const state = createTimeZonePickerState('tz', options)
+    state.show()
+    for (const [query, zone] of [['токіо', 'Asia/Tokyo'], ['tokyo', 'Asia/Tokyo'], ['njrsj', 'Asia/Tokyo']]) {
+      state.search(query!)
+      expect(state.view.entries[0]!.value, query).toBe(zone)
+    }
+  })
+
+  it('has a Ukrainian name for every zone that the browser supports', () => {
+    const missing = supportedTimeZones().filter(zone => zone !== 'UTC' && !zone.startsWith('Etc/') && !ukrainianTimeZoneCities[zone])
+    expect(missing).toEqual([])
+  })
+
+  it('writes no time before the browser gives one, because the clock of a server is another one', () => {
+    const state = createTimeZonePickerState('tz', { defaultValue: 'Europe/Kyiv', hour12: false, locale: 'en-GB' })
+    expect(state.view.selected!.trailing).toBeUndefined()
+    expect(state.tick(winter)).toBe(true)
+    expect(state.view.selected!.trailing).toBe('14:00')
+  })
+})
+
+describe('picker lists', () => {
+  it('builds nothing for a closed picker, and one list while its options stay the same', () => {
+    const names = vi.spyOn(Intl.DisplayNames.prototype, 'of')
+    try {
+      const options = { countries: ['UA', 'PL', 'DE'], preferred: ['UA'] }
+      const state = createCountryPickerState('cp', options)
+      expect(state.view.entries).toEqual([])
+      expect(names).not.toHaveBeenCalled()
+      state.show()
+      const { items } = state
+      expect(state.view.entries).toHaveLength(3)
+      state.sync({ ...options, countries: [...options.countries], label: 'Country', disabled: false })
+      expect(state.items).toBe(items)
+      state.sync({ ...options, locale: 'uk' })
+      expect(state.items.map(item => item.label)).toEqual(['Україна', 'Німеччина', 'Польща'])
+    } finally {
+      names.mockRestore()
+    }
+  })
+
+  it('sorts by the Ukrainian alphabet', () => {
+    const labels = listCountries({ locale: 'uk', countries: ['IE', 'IS', 'YE', 'IT', 'GH', 'GR', 'DE', 'ZW'] }).map(item => item.label)
+    expect(labels).toEqual(['Гана', 'Греція', 'Ємен', 'Зімбабве', 'Ірландія', 'Ісландія', 'Італія', 'Німеччина'])
+  })
+
+  it('offers the currencies that are in use, and still names a stored old one', () => {
+    const codes = currencyCodes()
+    expect(new Set(codes).size).toBe(codes.length)
+    for (const code of ['UAH', 'XCG', 'ZWG', 'SLE', 'VES']) expect(codes).toContain(code)
+    for (const code of ['HRK', 'BGN', 'ANG', 'XAU', 'XXX']) expect(codes).not.toContain(code)
+    const state = createCurrencyPickerState('curr', { defaultValue: 'hrk' })
+    expect(state.view).toMatchObject({ value: 'HRK', displayText: 'Croatian Kuna' })
+  })
+
+  it('keeps an unknown value as it was stored', () => {
+    for (const state of [
+      createCountryPickerState('a', { defaultValue: 'Narnia', required: true }),
+      createCurrencyPickerState('b', { defaultValue: 'gold bars', required: true }),
+      createTimeZonePickerState('c', { defaultValue: 'Mars/Olympus', required: true }),
+      createLanguagePickerState('d', { defaultValue: 'not a tag', required: true }),
+    ]) {
+      const { value, displayText, customValidity, empty } = state.view
+      expect([displayText, customValidity, empty]).toEqual([value, '', false])
+    }
+    expect(createCountryPickerState('a', { defaultValue: 'Narnia' }).value).toBe('Narnia')
   })
 })

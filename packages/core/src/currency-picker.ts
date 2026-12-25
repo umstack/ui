@@ -1,5 +1,7 @@
 import {
   CatalogPickerState,
+  catalogName,
+  catalogOrder,
   connectCatalogPicker,
   orderPreferredItems,
   syncCatalogPicker,
@@ -14,8 +16,11 @@ import type {
 } from './catalog-picker.js'
 import { currencyDigits } from './money.js'
 
-/** Active ISO 4217 currency codes fallback kept as one compact literal for tree-shaking. */
-const defaultCurrencyData = 'UAH USD EUR GBP PLN CHF CZK HUF RON BGN SEK NOK DKK ISK TRY CAD AUD NZD JPY CNY HKD SGD KRW INR BRL MXN ARS CLP COP PEN ZAR EGP AED SAR ILS QAR KWD BHD OMR JOD THB VND IDR MYR PHP TWD GEL AMD AZN KZT UZS MDL RSD BAM MKD ALL'
+/**
+ * Active ISO 4217 currencies in 2026, without funds and metals. The browser's own list is not used: it still has
+ * withdrawn currencies, such as HRK and BGN, and misses new ones, such as XCG.
+ */
+const currencyData = 'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF GTQ GYD HKD HNL HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG'
 
 const currencyAliases: Readonly<Record<string, readonly string[]>> = {
   UAH: ['грн', 'гривня', 'гривні', 'гривень', 'hryvnia', 'hrn'],
@@ -53,24 +58,13 @@ const defaultCurrencyLabels: CurrencyPickerLabels = {
   empty: 'No currencies found.',
   results: count => `${count} ${count === 1 ? 'currency' : 'currencies'} available.`,
   required: 'Choose a currency.',
-  invalid: 'Choose a valid currency.',
 }
 
-let allCurrenciesCache: readonly string[] | undefined
+const allCurrencies: readonly string[] = /* @__PURE__ */ currencyData.split(' ')
 
 /** Returns the built-in active ISO 4217 currency codes. */
 export function currencyCodes(): readonly string[] {
-  if (allCurrenciesCache) return allCurrenciesCache
-  const intlWithSupported = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
-  let codes: string[]
-  try {
-    const supported = intlWithSupported.supportedValuesOf?.('currency')
-    codes = supported?.length ? supported : defaultCurrencyData.split(' ')
-  } catch {
-    codes = defaultCurrencyData.split(' ')
-  }
-  allCurrenciesCache = codes
-  return codes
+  return allCurrencies
 }
 
 /** Extracts the narrow symbol for an ISO 4217 currency code (e.g. `UAH` -> `₴`, `USD` -> `$`). */
@@ -90,57 +84,43 @@ export function currencySymbol(code: string, locale = 'en'): string {
   }
 }
 
-function currencyName(code: string, locale: string): string {
-  try {
-    return new Intl.DisplayNames([locale, 'en'], { type: 'currency' }).of(code) ?? code
-  } catch {
-    return code
+const standardCode = (code: string) => code.trim().toUpperCase()
+
+type CurrencyListOptions = Pick<CurrencyPickerOptions, 'currencies' | 'preferred' | 'locale' | 'showSymbol' | 'showCode'>
+
+function currencyItem(code: string, { locale = 'en', showSymbol = true, showCode = true }: CurrencyListOptions): CurrencyPickerItem | undefined {
+  const label = catalogName('currency', code, locale)
+  // A browser that is older than the currency has no name for it.
+  if (!label && !allCurrencies.includes(code)) return undefined
+  const symbol = currencySymbol(code, locale)
+  return {
+    value: code,
+    label: label ?? code,
+    badge: showSymbol ? symbol : undefined,
+    trailing: showCode ? code : undefined,
+    trailingDir: 'ltr',
+    keywords: [symbol, catalogName('currency', code, 'en') ?? code, ...(currencyAliases[code] ?? [])],
   }
 }
 
 /** Builds localized, sorted currency picker items with symbols and ISO codes. */
-export function listCurrencies(
-  options: Pick<CurrencyPickerOptions, 'currencies' | 'preferred' | 'locale' | 'showSymbol' | 'showCode'> = {},
-): CurrencyPickerItem[] {
-  const locale = options.locale ?? 'en'
-  const showSymbol = options.showSymbol !== false
-  const showCode = options.showCode !== false
-  const rawList = options.currencies?.length ? options.currencies : currencyCodes()
-
-  const seen = new Set<string>()
-  const codes: string[] = []
-  for (const raw of rawList) {
-    const code = raw.trim().toUpperCase()
-    if (!/^[A-Z]{3}$/.test(code) || seen.has(code)) continue
-    seen.add(code)
-    codes.push(code)
-  }
-
-  const collator = new Intl.Collator([locale, 'en'])
-  const items: CurrencyPickerItem[] = codes
-    .map(code => {
-      const name = currencyName(code, locale)
-      const english = currencyName(code, 'en')
-      const symbol = currencySymbol(code, locale)
-      return {
-        value: code,
-        label: name,
-        badge: showSymbol ? symbol : undefined,
-        trailing: showCode ? code : undefined,
-        trailingDir: 'ltr' as const,
-        keywords: [code, symbol, english, ...(currencyAliases[code] ?? [])],
-      }
-    })
-    .sort((a, b) => collator.compare(a.label, b.label))
-
-  return orderPreferredItems(items, options.preferred, value => value.trim().toUpperCase())
+export function listCurrencies(options: CurrencyListOptions = {}): CurrencyPickerItem[] {
+  const codes = new Set((options.currencies?.length ? options.currencies : allCurrencies).map(standardCode))
+  const compare = catalogOrder(options.locale ?? 'en')
+  const items = [...codes]
+    .filter(code => /^[A-Z]{3}$/.test(code))
+    .map(code => currencyItem(code, options) ?? { value: code, label: code })
+    .sort((a, b) => compare(a.label, b.label))
+  return orderPreferredItems(items, options.preferred, standardCode)
 }
 
 export const currencyPickerConfig: CatalogPickerConfig<CurrencyPickerOptions> = {
   prefix: 'currency-picker',
   defaultLabels: defaultCurrencyLabels,
-  resolveItems: options => listCurrencies(options),
-  normalizeValue: raw => raw.trim().toUpperCase(),
+  resolveItems: listCurrencies,
+  describe: currencyItem,
+  listOptions: ['currencies', 'preferred', 'locale', 'showSymbol', 'showCode'],
+  normalizeValue: raw => /^[A-Z]{3}$/.test(standardCode(raw)) ? standardCode(raw) : raw,
 }
 
 /** Creates a `CatalogPickerState` configured for ISO 4217 currencies. */

@@ -45,14 +45,20 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
   const entryMap = createMemo(() => new Map(view().entries.map(entry => [entry.value, entry])))
 
   createEffect(view, () => { if (root) syncCatalogPicker(root, state) })
-  onSettled(() => connectCatalogPicker(root!, state, {
-    onValueChange: value => props.pickerProps.onValueChange?.(value),
-    onOpenChange: open => props.pickerProps.onOpenChange?.(open),
-    render: () => {
-      setVersion(v => v + 1)
-      flush()
-    },
-  }))
+  // Solid forbids flush() inside effects, where the picker connects. It renders those changes by itself.
+  let connecting = true
+  onSettled(() => {
+    const disconnect = connectCatalogPicker(root!, state, {
+      onValueChange: value => props.pickerProps.onValueChange?.(value),
+      onOpenChange: open => props.pickerProps.onOpenChange?.(open),
+      render: () => {
+        setVersion(v => v + 1)
+        if (!connecting) flush()
+      },
+    })
+    connecting = false
+    return disconnect
+  })
 
   return (
     <div
@@ -60,7 +66,7 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
         root = node
         untrack(() => props.pickerProps.ref?.(node))
       }}
-      class={[prefix, props.pickerProps.class]}
+      class={['catalog-picker', prefix, props.pickerProps.class]}
       data-variant={props.pickerProps.variant ?? 'flat'}
       data-size={props.pickerProps.size ?? 'md'}
       data-radius={props.pickerProps.radius}
@@ -70,14 +76,18 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
       data-invalid={view().error ? 'true' : undefined}
     >
       <Show when={props.pickerProps.label}>
-        <label id={`${id}-label`} for={`${id}-trigger`} class={`${prefix}-label`}>{props.pickerProps.label}</label>
+        <label id={`${id}-label`} for={`${id}-trigger`} class="catalog-picker-label">{props.pickerProps.label}</label>
       </Show>
-      <div class={`${prefix}-control`}>
+      <div class="catalog-picker-control">
         <button
           type="button"
           id={`${id}-trigger`}
-          class={`${prefix}-trigger`}
-          disabled={view().locked}
+          class="catalog-picker-trigger"
+          role="combobox"
+          disabled={props.pickerProps.disabled}
+          aria-required={props.pickerProps.required ? 'true' : undefined}
+          aria-readonly={props.pickerProps.readOnly ? 'true' : undefined}
+          aria-invalid={view().error ? 'true' : undefined}
           data-empty={view().empty ? 'true' : undefined}
           aria-haspopup="dialog"
           aria-expanded={view().open ? 'true' : 'false'}
@@ -86,38 +96,38 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
           aria-labelledby={view().triggerLabelledby}
           aria-describedby={view().describedBy}
         >
-          <span class={`${prefix}-trigger-main`}>
+          <span class="catalog-picker-trigger-main">
             <Show when={view().selected?.badge}>
-              <span class={`${prefix}-badge`} aria-hidden="true">{view().selected?.badge}</span>
+              <span class="catalog-picker-badge" aria-hidden="true">{view().selected?.badge}</span>
             </Show>
             <span>{view().displayText}</span>
           </span>
           <Show when={view().selected?.trailing}>
-            <span class={`${prefix}-code`} dir={view().selected?.trailingDir ?? 'ltr'}>{view().selected?.trailing}</span>
+            <span class="catalog-picker-code" dir={view().selected?.trailingDir ?? 'ltr'}>{view().selected?.trailing}</span>
           </Show>
-          <svg class={`${prefix}-chevron`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
         <Show when={view().showClear}>
-          <button type="button" class={`${prefix}-clear`} aria-label={view().labels.clear}>×</button>
+          <button type="button" class="catalog-picker-clear" aria-label={view().labels.clear}>×</button>
         </Show>
         <input
           type="text"
-          class={`${prefix}-value`}
+          class="catalog-picker-value"
           name={props.pickerProps.name}
           value={view().value}
           disabled={props.pickerProps.disabled}
-          required={view().behavior === 'native' && props.pickerProps.required}
+          required={view().required}
           tabindex={-1}
           aria-hidden="true"
           autocomplete="off"
         />
       </div>
-      <div id={`${id}-popup`} class={`${prefix}-popup`} popover="manual" role="dialog" aria-label={view().labels.field} hidden={!view().open}>
+      <div id={`${id}-popup`} class="catalog-picker-popup" popover="manual" role="dialog" aria-label={view().name} hidden={!view().open}>
         <input
           type="text"
-          class={`${prefix}-search`}
+          class="catalog-picker-search"
           role="combobox"
           autocomplete="off"
           autocapitalize="none"
@@ -130,13 +140,13 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
           aria-label={view().labels.search}
           placeholder={view().labels.search}
         />
-        <div id={`${id}-list`} class={`${prefix}-list`} role="listbox" aria-label={view().labels.field} hidden={!view().entries.length}>
+        <div id={`${id}-list`} class="catalog-picker-list" role="listbox" aria-label={view().name} hidden={!view().entries.length}>
           <For each={values()}>{val => {
             const entry = createMemo<CatalogPickerEntry>(previous => entryMap().get(val) ?? previous!)
             return (
               <div
                 id={entry().id}
-                class={`${prefix}-option`}
+                class="catalog-picker-option"
                 role="option"
                 aria-selected={entry().selected ? 'true' : 'false'}
                 aria-disabled={entry().disabled ? 'true' : undefined}
@@ -144,31 +154,31 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>(props:
                 data-active={entry().active ? 'true' : undefined}
               >
                 <Show when={entry().badge}>
-                  <span class={`${prefix}-badge`} aria-hidden="true">{entry().badge}</span>
+                  <span class="catalog-picker-badge" aria-hidden="true">{entry().badge}</span>
                 </Show>
                 <Show
                   when={entry().secondary}
-                  fallback={<span class={`${prefix}-option-label`}>{entry().label}</span>}
+                  fallback={<span class="catalog-picker-option-label">{entry().label}</span>}
                 >
-                  <span class={`${prefix}-option-text`}>
-                    <span class={`${prefix}-option-label`}>{entry().label}</span>
-                    <span class={`${prefix}-secondary`} lang={entry().secondaryLang} dir={entry().secondaryLang ? 'auto' : undefined}>{entry().secondary}</span>
+                  <span class="catalog-picker-option-text">
+                    <span class="catalog-picker-option-label">{entry().label}</span>
+                    <span class="catalog-picker-secondary" lang={entry().secondaryLang} dir={entry().secondaryLang ? 'auto' : undefined}>{entry().secondary}</span>
                   </span>
                 </Show>
                 <Show when={entry().trailing}>
-                  <span class={`${prefix}-code`} dir={entry().trailingDir ?? 'ltr'}>{entry().trailing}</span>
+                  <span class="catalog-picker-code" dir={entry().trailingDir ?? 'ltr'}>{entry().trailing}</span>
                 </Show>
               </div>
             )
           }}</For>
         </div>
-        <p class={`${prefix}-empty`} aria-hidden="true" hidden={view().entries.length > 0}>{view().labels.empty}</p>
+        <p class="catalog-picker-empty" aria-hidden="true" hidden={view().entries.length > 0}>{view().labels.empty}</p>
       </div>
       <Show when={props.pickerProps.description}>
-        <p id={`${id}-description`} class={`${prefix}-description`}>{props.pickerProps.description}</p>
+        <p id={`${id}-description`} class="catalog-picker-description">{props.pickerProps.description}</p>
       </Show>
-      <p id={`${id}-error`} class={`${prefix}-error`} aria-live="polite" hidden={!view().error}>{view().error}</p>
-      <p class={`${prefix}-status`} role="status">{view().status}</p>
+      <p id={`${id}-error`} class="catalog-picker-error" aria-live="polite" hidden={!view().error}>{view().error}</p>
+      <p class="catalog-picker-status" role="status">{view().status}</p>
     </div>
   )
 }

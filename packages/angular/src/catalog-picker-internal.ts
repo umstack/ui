@@ -25,7 +25,7 @@ let nextCatalogPickerId = 0
   template: `
     <div
       #rootEl
-      [class]="cls(prefix(), class())"
+      [class]="cls('catalog-picker', prefix(), class())"
       [attr.data-variant]="variant() ?? 'flat'"
       [attr.data-size]="size() ?? 'md'"
       [attr.data-radius]="radius() ?? null"
@@ -35,14 +35,18 @@ let nextCatalogPickerId = 0
       [attr.data-invalid]="view().error ? 'true' : null"
     >
       @if (options().label) {
-        <label [id]="id + '-label'" [for]="id + '-trigger'" [class]="prefix() + '-label'">{{ options().label }}</label>
+        <label [id]="id + '-label'" [for]="id + '-trigger'" class="catalog-picker-label">{{ options().label }}</label>
       }
-      <div [class]="prefix() + '-control'">
+      <div class="catalog-picker-control">
         <button
           type="button"
           [id]="id + '-trigger'"
-          [class]="prefix() + '-trigger'"
-          [disabled]="view().locked"
+          class="catalog-picker-trigger"
+          role="combobox"
+          [disabled]="!!options().disabled"
+          [attr.aria-required]="options().required ? 'true' : null"
+          [attr.aria-readonly]="options().readOnly ? 'true' : null"
+          [attr.aria-invalid]="view().error ? 'true' : null"
           [attr.data-empty]="view().empty ? 'true' : null"
           aria-haspopup="dialog"
           [attr.aria-expanded]="view().open"
@@ -51,38 +55,38 @@ let nextCatalogPickerId = 0
           [attr.aria-labelledby]="view().triggerLabelledby ?? null"
           [attr.aria-describedby]="view().describedBy ?? null"
         >
-          <span [class]="prefix() + '-trigger-main'">
+          <span class="catalog-picker-trigger-main">
             @if (view().selected?.badge) {
-              <span [class]="prefix() + '-badge'" aria-hidden="true">{{ view().selected?.badge }}</span>
+              <span class="catalog-picker-badge" aria-hidden="true">{{ view().selected?.badge }}</span>
             }
             <span>{{ view().displayText }}</span>
           </span>
           @if (view().selected?.trailing) {
-            <span [class]="prefix() + '-code'" [attr.dir]="view().selected?.trailingDir ?? 'ltr'">{{ view().selected?.trailing }}</span>
+            <span class="catalog-picker-code" [attr.dir]="view().selected?.trailingDir ?? 'ltr'">{{ view().selected?.trailing }}</span>
           }
-          <svg [class]="prefix() + '-chevron'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
         @if (view().showClear) {
-          <button type="button" [class]="prefix() + '-clear'" [attr.aria-label]="view().labels.clear">×</button>
+          <button type="button" class="catalog-picker-clear" [attr.aria-label]="view().labels.clear">×</button>
         }
         <input
           type="text"
-          [class]="prefix() + '-value'"
+          class="catalog-picker-value"
           [attr.name]="name() ?? null"
           [value]="view().value"
           [disabled]="!!options().disabled"
-          [required]="view().behavior === 'native' && !!options().required"
+          [required]="view().required"
           tabindex="-1"
           aria-hidden="true"
           autocomplete="off"
         />
       </div>
-      <div [id]="id + '-popup'" [class]="prefix() + '-popup'" popover="manual" role="dialog" [attr.aria-label]="view().labels.field" [hidden]="!view().open">
+      <div [id]="id + '-popup'" class="catalog-picker-popup" popover="manual" role="dialog" [attr.aria-label]="view().name" [hidden]="!view().open">
         <input
           type="text"
-          [class]="prefix() + '-search'"
+          class="catalog-picker-search"
           role="combobox"
           autocomplete="off"
           autocapitalize="none"
@@ -95,11 +99,11 @@ let nextCatalogPickerId = 0
           [attr.aria-label]="view().labels.search"
           [attr.placeholder]="view().labels.search"
         />
-        <div [id]="id + '-list'" [class]="prefix() + '-list'" role="listbox" [attr.aria-label]="view().labels.field" [hidden]="!view().entries.length">
+        <div [id]="id + '-list'" class="catalog-picker-list" role="listbox" [attr.aria-label]="view().name" [hidden]="!view().entries.length">
           @for (entry of view().entries; track entry.value) {
             <div
               [id]="entry.id"
-              [class]="prefix() + '-option'"
+              class="catalog-picker-option"
               role="option"
               [attr.aria-selected]="entry.selected"
               [attr.aria-disabled]="entry.disabled ? 'true' : null"
@@ -107,29 +111,29 @@ let nextCatalogPickerId = 0
               [attr.data-active]="entry.active ? 'true' : null"
             >
               @if (entry.badge) {
-                <span [class]="prefix() + '-badge'" aria-hidden="true">{{ entry.badge }}</span>
+                <span class="catalog-picker-badge" aria-hidden="true">{{ entry.badge }}</span>
               }
               @if (entry.secondary) {
-                <span [class]="prefix() + '-option-text'">
-                  <span [class]="prefix() + '-option-label'">{{ entry.label }}</span>
-                  <span [class]="prefix() + '-secondary'" [attr.lang]="entry.secondaryLang ?? null" [attr.dir]="entry.secondaryLang ? 'auto' : null">{{ entry.secondary }}</span>
+                <span class="catalog-picker-option-text">
+                  <span class="catalog-picker-option-label">{{ entry.label }}</span>
+                  <span class="catalog-picker-secondary" [attr.lang]="entry.secondaryLang ?? null" [attr.dir]="entry.secondaryLang ? 'auto' : null">{{ entry.secondary }}</span>
                 </span>
               } @else {
-                <span [class]="prefix() + '-option-label'">{{ entry.label }}</span>
+                <span class="catalog-picker-option-label">{{ entry.label }}</span>
               }
               @if (entry.trailing) {
-                <span [class]="prefix() + '-code'" [attr.dir]="entry.trailingDir ?? 'ltr'">{{ entry.trailing }}</span>
+                <span class="catalog-picker-code" [attr.dir]="entry.trailingDir ?? 'ltr'">{{ entry.trailing }}</span>
               }
             </div>
           }
         </div>
-        <p [class]="prefix() + '-empty'" aria-hidden="true" [hidden]="view().entries.length > 0">{{ view().labels.empty }}</p>
+        <p class="catalog-picker-empty" aria-hidden="true" [hidden]="view().entries.length > 0">{{ view().labels.empty }}</p>
       </div>
       @if (options().description) {
-        <p [id]="id + '-description'" [class]="prefix() + '-description'">{{ options().description }}</p>
+        <p [id]="id + '-description'" class="catalog-picker-description">{{ options().description }}</p>
       }
-      <p [id]="id + '-error'" [class]="prefix() + '-error'" aria-live="polite" [hidden]="!view().error">{{ view().error }}</p>
-      <p [class]="prefix() + '-status'" role="status">{{ view().status }}</p>
+      <p [id]="id + '-error'" class="catalog-picker-error" aria-live="polite" [hidden]="!view().error">{{ view().error }}</p>
+      <p class="catalog-picker-status" role="status">{{ view().status }}</p>
     </div>
   `,
 })

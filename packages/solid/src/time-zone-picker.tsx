@@ -19,6 +19,7 @@ export function TimeZonePicker(props: TimeZonePickerProps) {
         defaultValue: props.defaultValue,
         timeZones: props.timeZones,
         preferred: props.preferred,
+        cityNames: props.cityNames,
         hour12: props.hour12,
         now: props.now,
         showCurrentTime: props.showCurrentTime,

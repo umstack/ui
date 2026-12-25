@@ -56,7 +56,7 @@ onUnmounted(() => disconnect())
 <template>
   <div
     ref="rootRef"
-    :class="prefix"
+    :class="['catalog-picker', prefix]"
     :data-variant="variant"
     :data-size="size"
     :data-radius="radius"
@@ -65,13 +65,17 @@ onUnmounted(() => disconnect())
     :data-required="options.required ? 'true' : undefined"
     :data-invalid="view.error ? 'true' : undefined"
   >
-    <label v-if="options.label" :id="`${id}-label`" :for="`${id}-trigger`" :class="`${prefix}-label`">{{ options.label }}</label>
-    <div :class="`${prefix}-control`">
+    <label v-if="options.label" :id="`${id}-label`" :for="`${id}-trigger`" class="catalog-picker-label">{{ options.label }}</label>
+    <div class="catalog-picker-control">
       <button
         type="button"
         :id="`${id}-trigger`"
-        :class="`${prefix}-trigger`"
-        :disabled="view.locked"
+        class="catalog-picker-trigger"
+        role="combobox"
+        :disabled="options.disabled"
+        :aria-required="options.required ? 'true' : undefined"
+        :aria-readonly="options.readOnly ? 'true' : undefined"
+        :aria-invalid="view.error ? 'true' : undefined"
         :data-empty="view.empty ? 'true' : undefined"
         aria-haspopup="dialog"
         :aria-expanded="view.open"
@@ -80,32 +84,32 @@ onUnmounted(() => disconnect())
         :aria-labelledby="view.triggerLabelledby"
         :aria-describedby="view.describedBy"
       >
-        <span :class="`${prefix}-trigger-main`">
-          <span v-if="view.selected?.badge" :class="`${prefix}-badge`" aria-hidden="true">{{ view.selected.badge }}</span>
+        <span class="catalog-picker-trigger-main">
+          <span v-if="view.selected?.badge" class="catalog-picker-badge" aria-hidden="true">{{ view.selected.badge }}</span>
           <span>{{ view.displayText }}</span>
         </span>
-        <span v-if="view.selected?.trailing" :class="`${prefix}-code`" :dir="view.selected.trailingDir ?? 'ltr'">{{ view.selected.trailing }}</span>
-        <svg :class="`${prefix}-chevron`" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <span v-if="view.selected?.trailing" class="catalog-picker-code" :dir="view.selected.trailingDir ?? 'ltr'">{{ view.selected.trailing }}</span>
+        <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <button v-if="view.showClear" type="button" :class="`${prefix}-clear`" :aria-label="view.labels.clear">×</button>
+      <button v-if="view.showClear" type="button" class="catalog-picker-clear" :aria-label="view.labels.clear">×</button>
       <input
         type="text"
-        :class="`${prefix}-value`"
+        class="catalog-picker-value"
         :name="name"
         :value="view.value"
         :disabled="options.disabled"
-        :required="view.behavior === 'native' && options.required"
+        :required="view.required"
         tabindex="-1"
         aria-hidden="true"
         autocomplete="off"
       />
     </div>
-    <div :id="`${id}-popup`" :class="`${prefix}-popup`" popover="manual" role="dialog" :aria-label="view.labels.field" :hidden="!view.open">
+    <div :id="`${id}-popup`" class="catalog-picker-popup" popover="manual" role="dialog" :aria-label="view.name" :hidden="!view.open">
       <input
         type="text"
-        :class="`${prefix}-search`"
+        class="catalog-picker-search"
         role="combobox"
         autocomplete="off"
         autocapitalize="none"
@@ -118,31 +122,31 @@ onUnmounted(() => disconnect())
         :aria-label="view.labels.search"
         :placeholder="view.labels.search"
       />
-      <div :id="`${id}-list`" :class="`${prefix}-list`" role="listbox" :aria-label="view.labels.field" :hidden="!view.entries.length">
+      <div :id="`${id}-list`" class="catalog-picker-list" role="listbox" :aria-label="view.name" :hidden="!view.entries.length">
         <div
           v-for="entry in view.entries"
           :key="entry.value"
           :id="entry.id"
-          :class="`${prefix}-option`"
+          class="catalog-picker-option"
           role="option"
           :aria-selected="entry.selected"
           :aria-disabled="entry.disabled || undefined"
           :data-value="entry.value"
           :data-active="entry.active ? 'true' : undefined"
         >
-          <span v-if="entry.badge" :class="`${prefix}-badge`" aria-hidden="true">{{ entry.badge }}</span>
-          <span v-if="entry.secondary" :class="`${prefix}-option-text`">
-            <span :class="`${prefix}-option-label`">{{ entry.label }}</span>
-            <span :class="`${prefix}-secondary`" :lang="entry.secondaryLang" :dir="entry.secondaryLang ? 'auto' : undefined">{{ entry.secondary }}</span>
+          <span v-if="entry.badge" class="catalog-picker-badge" aria-hidden="true">{{ entry.badge }}</span>
+          <span v-if="entry.secondary" class="catalog-picker-option-text">
+            <span class="catalog-picker-option-label">{{ entry.label }}</span>
+            <span class="catalog-picker-secondary" :lang="entry.secondaryLang" :dir="entry.secondaryLang ? 'auto' : undefined">{{ entry.secondary }}</span>
           </span>
-          <span v-else :class="`${prefix}-option-label`">{{ entry.label }}</span>
-          <span v-if="entry.trailing" :class="`${prefix}-code`" :dir="entry.trailingDir ?? 'ltr'">{{ entry.trailing }}</span>
+          <span v-else class="catalog-picker-option-label">{{ entry.label }}</span>
+          <span v-if="entry.trailing" class="catalog-picker-code" :dir="entry.trailingDir ?? 'ltr'">{{ entry.trailing }}</span>
         </div>
       </div>
-      <p :class="`${prefix}-empty`" aria-hidden="true" :hidden="view.entries.length > 0">{{ view.labels.empty }}</p>
+      <p class="catalog-picker-empty" aria-hidden="true" :hidden="view.entries.length > 0">{{ view.labels.empty }}</p>
     </div>
-    <p v-if="options.description" :id="`${id}-description`" :class="`${prefix}-description`">{{ options.description }}</p>
-    <p :id="`${id}-error`" :class="`${prefix}-error`" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>
-    <p :class="`${prefix}-status`" role="status">{{ view.status }}</p>
+    <p v-if="options.description" :id="`${id}-description`" class="catalog-picker-description">{{ options.description }}</p>
+    <p :id="`${id}-error`" class="catalog-picker-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>
+    <p class="catalog-picker-status" role="status">{{ view.status }}</p>
   </div>
 </template>

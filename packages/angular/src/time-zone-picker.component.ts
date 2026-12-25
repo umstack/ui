@@ -32,6 +32,7 @@ export class UmTimeZonePicker {
   readonly defaultValue = input<string | undefined>(undefined)
   readonly timeZones = input<readonly string[] | undefined>(undefined)
   readonly preferred = input<readonly string[] | undefined>(undefined)
+  readonly cityNames = input<Readonly<Record<string, string>> | undefined>(undefined)
   readonly hour12 = input<boolean | undefined>(undefined)
   readonly now = input<Date | number | undefined>(undefined)
   readonly showCurrentTime = input<boolean | undefined>(undefined)
@@ -66,6 +67,7 @@ export class UmTimeZonePicker {
     defaultValue: this.defaultValue(),
     timeZones: this.timeZones(),
     preferred: this.preferred(),
+    cityNames: this.cityNames(),
     hour12: this.hour12(),
     now: this.now(),
     showCurrentTime: this.showCurrentTime(),

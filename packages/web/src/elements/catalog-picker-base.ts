@@ -1,5 +1,5 @@
 import { CatalogPickerState, connectCatalogPicker, syncCatalogPicker } from '@umstack/core'
-import type { CatalogPickerConfig, CatalogPickerLabels, CatalogPickerOptions, ValidationBehavior } from '@umstack/core'
+import type { CatalogPickerConfig, CatalogPickerEntry, CatalogPickerLabels, CatalogPickerOptions, ValidationBehavior } from '@umstack/core'
 
 let uid = 0
 
@@ -33,7 +33,9 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
   protected root: HTMLDivElement | undefined
   private disconnectBinding: (() => void) | undefined
   private customLabels: Partial<CatalogPickerLabels> | undefined
-  private controlledValue: string | undefined
+  private assignedValue: string | undefined
+  /** What a form reset returns to without `default-value`. */
+  private initialValue: string | undefined
   private listCache = new Map<string, readonly string[]>()
 
   protected abstract readonly pickerConfig: CatalogPickerConfig<TOptions>
@@ -57,9 +59,11 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
     this.syncView()
   }
 
-  get value(): string { return this.state?.value ?? this.controlledValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
+  /** Current code. Assigning one replaces the user's choice and fires no event. */
+  get value(): string { return this.state?.value ?? this.assignedValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
   set value(next: string) {
-    this.controlledValue = next
+    this.assignedValue = next
+    this.state?.setValue(next)
     this.syncView()
   }
 
@@ -73,12 +77,10 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
   }
 
   protected buildOptions(): TOptions {
-    const attrValue = this.getAttribute('value')
     const rawBehavior = this.getAttribute('validation-behavior')
     const validationBehavior: ValidationBehavior | undefined = rawBehavior === 'aria' || rawBehavior === 'native' ? rawBehavior : undefined
     return {
-      value: this.controlledValue !== undefined ? this.controlledValue : (attrValue ?? undefined),
-      defaultValue: this.getAttribute('default-value') ?? undefined,
+      defaultValue: this.getAttribute('default-value') ?? this.initialValue,
       locale: this.getAttribute('locale') ?? undefined,
       clearable: this.hasAttribute('clearable'),
       required: this.hasAttribute('required'),
@@ -101,7 +103,9 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
     const prefix = this.pickerConfig.prefix
     if (!this.root) {
       this.upgradeProps(['value', 'preferred', 'labels'])
+      this.initialValue = this.assignedValue ?? this.getAttribute('value') ?? undefined
       this.state = new CatalogPickerState(this.pickerId, this.pickerConfig, this.buildOptions())
+      if (this.initialValue !== undefined) this.state.setValue(this.initialValue)
       this.root = this.buildDom(prefix)
       this.append(this.root)
     }
@@ -125,7 +129,10 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
   }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null): void {
-    if (name === 'value') this.controlledValue = value ?? undefined
+    if (name === 'value') {
+      this.assignedValue = value ?? undefined
+      this.state?.setValue(value ?? '')
+    }
     this.syncView()
   }
 
@@ -148,33 +155,32 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
   private buildDom(prefix: string): HTMLDivElement {
     const doc = this.ownerDocument
     const root = doc.createElement('div')
-    root.className = prefix
+    root.className = `catalog-picker ${prefix}`
     root.innerHTML = `
-      <label id="${this.pickerId}-label" for="${this.pickerId}-trigger" class="${prefix}-label" hidden></label>
-      <div class="${prefix}-control">
-        <button type="button" id="${this.pickerId}-trigger" class="${prefix}-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-popup">
-          <span class="${prefix}-trigger-main"></span>
-          <span class="${prefix}-code" dir="ltr" hidden></span>
-          <svg class="${prefix}-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+      <label id="${this.pickerId}-label" for="${this.pickerId}-trigger" class="catalog-picker-label" hidden></label>
+      <div class="catalog-picker-control">
+        <button type="button" id="${this.pickerId}-trigger" class="catalog-picker-trigger" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-popup">
+          <span class="catalog-picker-trigger-main"></span>
+          <span class="catalog-picker-code" dir="ltr" hidden></span>
+          <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
-        <button type="button" class="${prefix}-clear" hidden>×</button>
-        <input type="text" class="${prefix}-value" tabindex="-1" aria-hidden="true" autocomplete="off" />
+        <button type="button" class="catalog-picker-clear" hidden>×</button>
+        <input type="text" class="catalog-picker-value" tabindex="-1" aria-hidden="true" autocomplete="off" />
       </div>
-      <div id="${this.pickerId}-popup" class="${prefix}-popup" popover="manual" role="dialog" hidden>
-        <input type="text" class="${prefix}-search" role="combobox" autocomplete="off" autocapitalize="none" spellcheck="false" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.pickerId}-list" />
-        <div id="${this.pickerId}-list" class="${prefix}-list" role="listbox" hidden></div>
-        <p class="${prefix}-empty" aria-hidden="true" hidden></p>
+      <div id="${this.pickerId}-popup" class="catalog-picker-popup" popover="manual" role="dialog" hidden>
+        <input type="text" class="catalog-picker-search" role="combobox" autocomplete="off" autocapitalize="none" spellcheck="false" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.pickerId}-list" />
+        <div id="${this.pickerId}-list" class="catalog-picker-list" role="listbox" hidden></div>
+        <p class="catalog-picker-empty" aria-hidden="true" hidden></p>
       </div>
-      <p id="${this.pickerId}-description" class="${prefix}-description" hidden></p>
-      <p id="${this.pickerId}-error" class="${prefix}-error" aria-live="polite" hidden></p>
-      <p class="${prefix}-status" role="status"></p>
+      <p id="${this.pickerId}-description" class="catalog-picker-description" hidden></p>
+      <p id="${this.pickerId}-error" class="catalog-picker-error" aria-live="polite" hidden></p>
+      <p class="catalog-picker-status" role="status"></p>
     `
     return root
   }
 
   private patch(): void {
     if (!this.root || !this.state) return
-    const prefix = this.pickerConfig.prefix
     const { view } = this.state
     const root = this.root
     const setAttr = (el: Element, name: string, val: string | undefined) => {
@@ -190,24 +196,27 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
     setAttr(root, 'data-required', this.hasAttribute('required') ? 'true' : undefined)
     setAttr(root, 'data-invalid', view.error ? 'true' : undefined)
 
-    const labelEl = root.querySelector<HTMLLabelElement>(`.${prefix}-label`)!
+    const labelEl = root.querySelector<HTMLLabelElement>(`.catalog-picker-label`)!
     const labelText = this.getAttribute('label') ?? ''
     labelEl.hidden = !labelText
     labelEl.textContent = labelText
 
-    const trigger = root.querySelector<HTMLButtonElement>(`.${prefix}-trigger`)!
-    trigger.disabled = view.locked
+    const trigger = root.querySelector<HTMLButtonElement>(`.catalog-picker-trigger`)!
+    trigger.disabled = this.hasAttribute('disabled')
+    setAttr(trigger, 'aria-required', this.hasAttribute('required') ? 'true' : undefined)
+    setAttr(trigger, 'aria-readonly', this.hasAttribute('readonly') ? 'true' : undefined)
+    setAttr(trigger, 'aria-invalid', view.error ? 'true' : undefined)
     trigger.setAttribute('aria-expanded', String(view.open))
     setAttr(trigger, 'data-empty', view.empty ? 'true' : undefined)
     setAttr(trigger, 'aria-label', view.triggerLabel)
     setAttr(trigger, 'aria-labelledby', view.triggerLabelledby)
     setAttr(trigger, 'aria-describedby', view.describedBy)
 
-    const triggerMain = root.querySelector<HTMLElement>(`.${prefix}-trigger-main`)!
+    const triggerMain = root.querySelector<HTMLElement>(`.catalog-picker-trigger-main`)!
     triggerMain.replaceChildren()
     if (view.selected?.badge) {
       const badge = this.ownerDocument.createElement('span')
-      badge.className = `${prefix}-badge`
+      badge.className = `catalog-picker-badge`
       badge.setAttribute('aria-hidden', 'true')
       badge.textContent = view.selected.badge
       triggerMain.append(badge)
@@ -216,7 +225,7 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
     textSpan.textContent = view.displayText
     triggerMain.append(textSpan)
 
-    const triggerCode = root.querySelector<HTMLElement>(`.${prefix}-trigger > .${prefix}-code`)!
+    const triggerCode = root.querySelector<HTMLElement>(`.catalog-picker-trigger > .catalog-picker-code`)!
     if (view.selected?.trailing) {
       triggerCode.hidden = false
       triggerCode.dir = view.selected.trailingDir ?? 'ltr'
@@ -226,91 +235,106 @@ export abstract class UmCatalogPickerBase<TOptions extends CatalogPickerOptions>
       triggerCode.textContent = ''
     }
 
-    const clearBtn = root.querySelector<HTMLButtonElement>(`.${prefix}-clear`)!
+    const clearBtn = root.querySelector<HTMLButtonElement>(`.catalog-picker-clear`)!
     clearBtn.hidden = !view.showClear
     clearBtn.setAttribute('aria-label', view.labels.clear)
 
-    const hidden = root.querySelector<HTMLInputElement>(`.${prefix}-value`)!
+    const hidden = root.querySelector<HTMLInputElement>(`.catalog-picker-value`)!
     const formName = this.getAttribute('name')
     if (formName) hidden.name = formName
     else hidden.removeAttribute('name')
     hidden.disabled = this.hasAttribute('disabled')
-    hidden.required = view.behavior === 'native' && this.hasAttribute('required')
+    hidden.required = view.required
     if (hidden.value !== view.value) hidden.value = view.value
 
-    const popup = root.querySelector<HTMLElement>(`.${prefix}-popup`)!
-    popup.setAttribute('aria-label', view.labels.field)
+    const popup = root.querySelector<HTMLElement>(`.catalog-picker-popup`)!
+    popup.setAttribute('aria-label', view.name)
 
-    const search = root.querySelector<HTMLInputElement>(`.${prefix}-search`)!
+    const search = root.querySelector<HTMLInputElement>(`.catalog-picker-search`)!
     search.setAttribute('aria-label', view.labels.search)
     search.placeholder = view.labels.search
     search.setAttribute('aria-expanded', String(view.entries.length > 0))
     setAttr(search, 'aria-activedescendant', view.activeId)
 
-    const list = root.querySelector<HTMLElement>(`.${prefix}-list`)!
-    list.setAttribute('aria-label', view.labels.field)
+    const list = root.querySelector<HTMLElement>(`.catalog-picker-list`)!
+    list.setAttribute('aria-label', view.name)
     list.hidden = view.entries.length === 0
-    list.replaceChildren(...view.entries.map(entry => {
-      const row = this.ownerDocument.createElement('div')
-      row.id = entry.id
-      row.className = `${prefix}-option`
-      row.setAttribute('role', 'option')
-      row.setAttribute('aria-selected', String(entry.selected))
-      row.dataset.value = entry.value
-      if (entry.active) row.dataset.active = 'true'
-      if (entry.disabled) row.setAttribute('aria-disabled', 'true')
-      if (entry.badge) {
-        const badge = this.ownerDocument.createElement('span')
-        badge.className = `${prefix}-badge`
-        badge.setAttribute('aria-hidden', 'true')
-        badge.textContent = entry.badge
-        row.append(badge)
-      }
-      if (entry.secondary) {
-        const textWrap = this.ownerDocument.createElement('span')
-        textWrap.className = `${prefix}-option-text`
-        const primary = this.ownerDocument.createElement('span')
-        primary.className = `${prefix}-option-label`
-        primary.textContent = entry.label
-        const secondary = this.ownerDocument.createElement('span')
-        secondary.className = `${prefix}-secondary`
-        if (entry.secondaryLang) {
-          secondary.lang = entry.secondaryLang
-          secondary.dir = 'auto'
-        }
-        secondary.textContent = entry.secondary
-        textWrap.append(primary, secondary)
-        row.append(textWrap)
-      } else {
-        const primary = this.ownerDocument.createElement('span')
-        primary.className = `${prefix}-option-label`
-        primary.textContent = entry.label
-        row.append(primary)
-      }
-      if (entry.trailing) {
-        const code = this.ownerDocument.createElement('span')
-        code.className = `${prefix}-code`
-        code.dir = entry.trailingDir ?? 'ltr'
-        code.textContent = entry.trailing
-        row.append(code)
-      }
-      return row
-    }))
+    this.patchList(list, view.entries)
 
-    const empty = root.querySelector<HTMLElement>(`.${prefix}-empty`)!
+    const empty = root.querySelector<HTMLElement>(`.catalog-picker-empty`)!
     empty.hidden = view.entries.length > 0
     empty.textContent = view.labels.empty
 
-    const descEl = root.querySelector<HTMLElement>(`.${prefix}-description`)!
+    const descEl = root.querySelector<HTMLElement>(`.catalog-picker-description`)!
     const descText = this.getAttribute('description') ?? ''
     descEl.hidden = !descText
     descEl.textContent = descText
 
-    const errorEl = root.querySelector<HTMLElement>(`.${prefix}-error`)!
+    const errorEl = root.querySelector<HTMLElement>(`.catalog-picker-error`)!
     errorEl.hidden = !view.error
     errorEl.textContent = view.error
 
-    const statusEl = root.querySelector<HTMLElement>(`.${prefix}-status`)!
+    const statusEl = root.querySelector<HTMLElement>(`.catalog-picker-status`)!
     statusEl.textContent = view.status
+  }
+
+  /** Keeps the rows that stay, so that their scroll position and the screen reader's place in them stay too. */
+  private patchList(list: HTMLElement, entries: readonly CatalogPickerEntry[]): void {
+    const rows = new Map(Array.from(list.children, row => [(row as HTMLElement).dataset.value!, row as HTMLElement]))
+    const text = (className: string, content: string) => {
+      const span = this.ownerDocument.createElement('span')
+      span.className = `catalog-picker-${className}`
+      span.textContent = content
+      return span
+    }
+    const wanted = new Set(entries.map(entry => entry.value))
+    for (const [value, row] of rows) if (!wanted.has(value)) row.remove()
+    let cursor = list.firstElementChild
+    for (const entry of entries) {
+      let row = rows.get(entry.value)
+      const content = JSON.stringify([entry.badge, entry.label, entry.secondary])
+      if (!row || row.dataset.content !== content) {
+        const next = this.ownerDocument.createElement('div')
+        next.className = 'catalog-picker-option'
+        next.setAttribute('role', 'option')
+        next.dataset.value = entry.value
+        next.dataset.content = content
+        if (entry.badge) {
+          const badge = text('badge', entry.badge)
+          badge.setAttribute('aria-hidden', 'true')
+          next.append(badge)
+        }
+        if (entry.secondary) {
+          const secondary = text('secondary', entry.secondary)
+          if (entry.secondaryLang) {
+            secondary.lang = entry.secondaryLang
+            secondary.dir = 'auto'
+          }
+          const both = text('option-text', '')
+          both.append(text('option-label', entry.label), secondary)
+          next.append(both)
+        } else {
+          next.append(text('option-label', entry.label))
+        }
+        if (row && row === cursor) cursor = row.nextElementSibling
+        row?.remove()
+        row = next
+      }
+      row.id = entry.id
+      row.setAttribute('aria-selected', String(entry.selected))
+      if (entry.active) row.dataset.active = 'true'
+      else delete row.dataset.active
+      if (entry.disabled) row.setAttribute('aria-disabled', 'true')
+      else row.removeAttribute('aria-disabled')
+      const code = row.querySelector<HTMLElement>(':scope > .catalog-picker-code')
+      if (!entry.trailing) code?.remove()
+      else if (!code) {
+        const added = text('code', entry.trailing)
+        added.dir = entry.trailingDir ?? 'ltr'
+        row.append(added)
+      } else if (code.textContent !== entry.trailing) code.textContent = entry.trailing
+      if (row === cursor) cursor = cursor.nextElementSibling
+      else list.insertBefore(row, cursor)
+    }
   }
 }

@@ -12,12 +12,13 @@ export function currencyPickerContract(
 ): void {
   runCatalogPickerContract(adapter, {
     componentName: 'CurrencyPicker',
-    prefix: 'currency-picker',
     initialValue: 'USD',
     pickValue: 'UAH',
     searchQuery: 'грн',
     expectedLabelFragment: 'Hryvnia',
     extraProps: { currencies: ['UAH', 'USD', 'EUR', 'GBP', 'PLN'], locale: 'en' },
+    unlisted: ['HRK', 'Croatian'],
+    wrongLayoutQuery: 'uhy',
     controlled: options.controlled,
   }, mount)
 }

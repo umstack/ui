@@ -86,6 +86,7 @@
 @import './view-transition.css';
 @import './mention-field.css';
 @import './filter-builder.css';
+@import './catalog-picker.css';
 @import './country-picker.css';
 @import './language-picker.css';
 @import './time-zone-picker.css';

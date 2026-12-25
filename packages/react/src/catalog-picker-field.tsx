@@ -69,7 +69,7 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
   return (
     <div
       ref={setRootRef}
-      className={cls(prefix, className)}
+      className={cls('catalog-picker', prefix, className)}
       data-variant={variant}
       data-size={size}
       data-radius={radius}
@@ -79,14 +79,18 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
       data-invalid={view.error ? 'true' : undefined}
     >
       {options.label && (
-        <label id={`${id}-label`} htmlFor={`${id}-trigger`} className={`${prefix}-label`}>{options.label}</label>
+        <label id={`${id}-label`} htmlFor={`${id}-trigger`} className="catalog-picker-label">{options.label}</label>
       )}
-      <div className={`${prefix}-control`}>
+      <div className="catalog-picker-control">
         <button
           type="button"
           id={`${id}-trigger`}
-          className={`${prefix}-trigger`}
-          disabled={view.locked}
+          className="catalog-picker-trigger"
+          role="combobox"
+          disabled={options.disabled}
+          aria-required={options.required ? 'true' : undefined}
+          aria-readonly={options.readOnly ? 'true' : undefined}
+          aria-invalid={view.error ? 'true' : undefined}
           data-empty={view.empty ? 'true' : undefined}
           aria-haspopup="dialog"
           aria-expanded={view.open}
@@ -95,36 +99,36 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
           aria-labelledby={view.triggerLabelledby}
           aria-describedby={view.describedBy}
         >
-          <span className={`${prefix}-trigger-main`}>
-            {view.selected?.badge && <span className={`${prefix}-badge`} aria-hidden="true">{view.selected.badge}</span>}
+          <span className="catalog-picker-trigger-main">
+            {view.selected?.badge && <span className="catalog-picker-badge" aria-hidden="true">{view.selected.badge}</span>}
             <span>{view.displayText}</span>
           </span>
           {view.selected?.trailing && (
-            <span className={`${prefix}-code`} dir={view.selected.trailingDir ?? 'ltr'}>{view.selected.trailing}</span>
+            <span className="catalog-picker-code" dir={view.selected.trailingDir ?? 'ltr'}>{view.selected.trailing}</span>
           )}
-          <svg className={`${prefix}-chevron`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg className="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m6 9 6 6 6-6" />
           </svg>
         </button>
         {view.showClear && (
-          <button type="button" className={`${prefix}-clear`} aria-label={view.labels.clear}>×</button>
+          <button type="button" className="catalog-picker-clear" aria-label={view.labels.clear}>×</button>
         )}
         <input
           type="text"
-          className={`${prefix}-value`}
+          className="catalog-picker-value"
           name={name}
           defaultValue={view.value}
           disabled={options.disabled}
-          required={view.behavior === 'native' && options.required}
+          required={view.required}
           tabIndex={-1}
           aria-hidden="true"
           autoComplete="off"
         />
       </div>
-      <div id={`${id}-popup`} className={`${prefix}-popup`} popover="manual" role="dialog" aria-label={view.labels.field} hidden={!view.open}>
+      <div id={`${id}-popup`} className="catalog-picker-popup" popover="manual" role="dialog" aria-label={view.name} hidden={!view.open}>
         <input
           type="text"
-          className={`${prefix}-search`}
+          className="catalog-picker-search"
           role="combobox"
           autoComplete="off"
           autoCapitalize="none"
@@ -137,36 +141,36 @@ export function CatalogPickerField<TOptions extends CatalogPickerOptions>({
           aria-label={view.labels.search}
           placeholder={view.labels.search}
         />
-        <div id={`${id}-list`} className={`${prefix}-list`} role="listbox" aria-label={view.labels.field} hidden={!view.entries.length}>
+        <div id={`${id}-list`} className="catalog-picker-list" role="listbox" aria-label={view.name} hidden={!view.entries.length}>
           {view.entries.map(entry => (
             <div
               key={entry.value}
               id={entry.id}
-              className={`${prefix}-option`}
+              className="catalog-picker-option"
               role="option"
               aria-selected={entry.selected}
               aria-disabled={entry.disabled || undefined}
               data-value={entry.value}
               data-active={entry.active ? 'true' : undefined}
             >
-              {entry.badge && <span className={`${prefix}-badge`} aria-hidden="true">{entry.badge}</span>}
+              {entry.badge && <span className="catalog-picker-badge" aria-hidden="true">{entry.badge}</span>}
               {entry.secondary ? (
-                <span className={`${prefix}-option-text`}>
-                  <span className={`${prefix}-option-label`}>{entry.label}</span>
-                  <span className={`${prefix}-secondary`} lang={entry.secondaryLang} dir={entry.secondaryLang ? 'auto' : undefined}>{entry.secondary}</span>
+                <span className="catalog-picker-option-text">
+                  <span className="catalog-picker-option-label">{entry.label}</span>
+                  <span className="catalog-picker-secondary" lang={entry.secondaryLang} dir={entry.secondaryLang ? 'auto' : undefined}>{entry.secondary}</span>
                 </span>
               ) : (
-                <span className={`${prefix}-option-label`}>{entry.label}</span>
+                <span className="catalog-picker-option-label">{entry.label}</span>
               )}
-              {entry.trailing && <span className={`${prefix}-code`} dir={entry.trailingDir ?? 'ltr'}>{entry.trailing}</span>}
+              {entry.trailing && <span className="catalog-picker-code" dir={entry.trailingDir ?? 'ltr'}>{entry.trailing}</span>}
             </div>
           ))}
         </div>
-        <p className={`${prefix}-empty`} aria-hidden="true" hidden={view.entries.length > 0}>{view.labels.empty}</p>
+        <p className="catalog-picker-empty" aria-hidden="true" hidden={view.entries.length > 0}>{view.labels.empty}</p>
       </div>
-      {options.description && <p id={`${id}-description`} className={`${prefix}-description`}>{options.description}</p>}
-      <p id={`${id}-error`} className={`${prefix}-error`} aria-live="polite" hidden={!view.error}>{view.error}</p>
-      <p className={`${prefix}-status`} role="status">{view.status}</p>
+      {options.description && <p id={`${id}-description`} className="catalog-picker-description">{options.description}</p>}
+      <p id={`${id}-error`} className="catalog-picker-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
+      <p className="catalog-picker-status" role="status">{view.status}</p>
     </div>
   )
 }

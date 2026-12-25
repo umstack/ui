@@ -12,12 +12,13 @@ export function languagePickerContract(
 ): void {
   runCatalogPickerContract(adapter, {
     componentName: 'LanguagePicker',
-    prefix: 'language-picker',
     initialValue: 'en',
     pickValue: 'uk',
     searchQuery: 'українська',
     expectedLabelFragment: 'Ukrainian',
     extraProps: { languages: ['uk', 'en', 'pl', 'de', 'ar'], locale: 'en' },
+    unlisted: ['sv', 'Swedish'],
+    wrongLayoutQuery: 'erhf]ycmrf',
     controlled: options.controlled,
   }, mount)
 }

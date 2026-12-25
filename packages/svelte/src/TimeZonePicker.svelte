@@ -6,7 +6,7 @@
   import '@umstack/core/css/time-zone-picker'
 
   let {
-    value, defaultValue, timeZones, preferred, hour12, now, showCurrentTime, showOffset, locale, clearable,
+    value, defaultValue, timeZones, preferred, cityNames, hour12, now, showCurrentTime, showOffset, locale, clearable,
     required, disabled, readOnly, label, placeholder, description, errorMessage,
     validationBehavior, labels, variant = 'flat', size = 'md', radius, fullWidth = true,
     name, onValueChange, onOpenChange, class: className,
@@ -14,7 +14,7 @@
   }: TimeZonePickerProps = $props()
 
   const options = $derived<TimeZonePickerOptions>({
-    value, defaultValue, timeZones, preferred, hour12, now, showCurrentTime, showOffset, locale, clearable,
+    value, defaultValue, timeZones, preferred, cityNames, hour12, now, showCurrentTime, showOffset, locale, clearable,
     required, disabled, readOnly, label, placeholder, description, errorMessage,
     validationBehavior, labels, ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
     ariaDescribedby: ariaDescribedby ?? undefined,

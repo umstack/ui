@@ -1,7 +1,9 @@
 import { mergeAriaIds } from './a11y.js'
+import { connectFieldLifecycle } from './field-lifecycle.js'
 import { observeInteractOutside } from './interact-outside.js'
-import { foldSearchText } from './search-text.js'
+import { alternateSearchText, foldSearchText } from './search-text.js'
 import type { ValidationBehavior } from './types.js'
+import { createUkrainianCollator } from './ukrainian-sort.js'
 
 /** One selectable item inside a searchable domain picker. */
 export interface CatalogPickerItem {
@@ -39,7 +41,6 @@ export interface CatalogPickerLabels {
   /** Announced by screen readers after filtering. */
   results: (count: number) => string
   required: string
-  invalid: string
 }
 
 export interface CatalogPickerOptions {
@@ -63,6 +64,7 @@ export interface CatalogPickerOptions {
 
 export interface CatalogPickerView {
   value: string
+  /** The chosen item, also when the list does not offer it. A value that nobody knows is shown as it is. */
   selected: CatalogPickerItem | undefined
   displayText: string
   empty: boolean
@@ -71,56 +73,105 @@ export interface CatalogPickerView {
   entries: CatalogPickerEntry[]
   activeId: string | undefined
   labels: CatalogPickerLabels
+  /** Name of the popup and its list. */
+  name: string
   triggerLabel: string | undefined
   triggerLabelledby: string | undefined
   describedBy: string | undefined
   error: string
   customValidity: string
   behavior: ValidationBehavior
+  /** Whether the browser itself has to require a value. */
+  required: boolean
   locked: boolean
   showClear: boolean
   status: string
 }
 
 export interface CatalogPickerConfig<TOptions extends CatalogPickerOptions = CatalogPickerOptions> {
+  /** Class of the root element, next to the shared `catalog-picker`. */
   prefix: string
   defaultLabels: CatalogPickerLabels
+  /** All choices. Called when the list opens, not for a closed picker. */
   resolveItems: (options: TOptions) => readonly CatalogPickerItem[]
-  normalizeValue?: (value: string, items: readonly CatalogPickerItem[]) => string
-  searchItems?: (items: readonly CatalogPickerItem[], query: string, locale: string) => CatalogPickerItem[]
-  /** Optional interval (ms) to re-resolve dynamic items (such as live times) while the popup is open. */
-  refreshIntervalMs?: number
+  /** One value, even if the list does not offer it. Return `undefined` for a value that has no name. */
+  describe: (value: string, options: TOptions) => CatalogPickerItem | undefined
+  /** Options that change the list. The other ones do not build it again. */
+  listOptions: readonly (keyof TOptions & string)[]
+  /** Writes a known value in its standard form and leaves an unknown one as it is. */
+  normalizeValue?: (value: string) => string
+  /** Text that depends on the current minute. It replaces `trailing`, and only it changes when time goes on. */
+  liveText?: (item: CatalogPickerItem, options: TOptions, now: number) => string | undefined
 }
 
-/** Default ranked search across value, label, secondary text, trailing code, and keywords. */
-export function filterCatalogItems(
-  items: readonly CatalogPickerItem[],
-  query: string,
-  locale = 'en',
-): CatalogPickerItem[] {
-  const text = foldSearchText(query.trim(), locale)
-  if (!text) return [...items]
-  const words = text.split(/\s+/)
-  const rank = (item: CatalogPickerItem): number => {
-    const value = foldSearchText(item.value, locale)
-    const label = foldSearchText(item.label, locale)
-    const secondary = item.secondary ? foldSearchText(item.secondary, locale) : ''
-    const trailing = item.trailing ? foldSearchText(item.trailing, locale) : ''
-    const keywords = item.keywords?.map(keyword => foldSearchText(keyword, locale)) ?? []
+const nameFormats = new Map<string, Intl.DisplayNames>()
 
-    if (value === text || trailing === text || keywords.includes(text)) return 0
-    if (label.startsWith(text) || secondary.startsWith(text) || value.startsWith(text)) return 1
-    if (keywords.some(keyword => keyword.startsWith(text))) return 2
-    const combined = `${label} ${secondary} ${value} ${trailing} ${keywords.join(' ')}`
-    if (words.every(word => combined.includes(word))) return 3
-    return -1
+/** Localized name of a code from the browser's own data, or `undefined` when it has none. */
+export function catalogName(type: 'region' | 'language' | 'currency', code: string, locale: string): string | undefined {
+  const key = `${type}|${locale}`
+  let format = nameFormats.get(key)
+  if (!format) nameFormats.set(key, format = new Intl.DisplayNames([locale, 'en'], { type, fallback: 'none' }))
+  try {
+    return format.of(code)
+  } catch {
+    // The code does not have the right form.
+    return undefined
   }
-  const buckets: CatalogPickerItem[][] = [[], [], [], []]
-  for (const item of items) {
-    const score = rank(item)
-    if (score >= 0) buckets[score]!.push(item)
+}
+
+const collators = new Map<string, (a: string, b: string) => number>()
+
+/** Alphabetical order of a language. */
+export function catalogOrder(locale: string): (a: string, b: string) => number {
+  let compare = collators.get(locale)
+  if (!compare) {
+    compare = /^uk\b/i.test(locale) ? createUkrainianCollator() : new Intl.Collator([locale, 'en']).compare
+    collators.set(locale, compare)
   }
-  return buckets.flat()
+  return compare
+}
+
+interface FoldedItem {
+  names: string[]
+  exact: string[]
+  all: string
+}
+
+const foldedItems = new WeakMap<CatalogPickerItem, FoldedItem>()
+
+function foldItem(item: CatalogPickerItem, locale: string): FoldedItem {
+  let folded = foldedItems.get(item)
+  if (!folded) {
+    const fold = (text: string) => foldSearchText(text, locale)
+    const names = [item.label, item.secondary ?? '', item.value].map(fold)
+    const exact = [item.value, ...(item.keywords ?? [])].map(fold)
+    foldedItems.set(item, folded = { names, exact, all: [...names, ...exact].join(' ') })
+  }
+  return folded
+}
+
+/**
+ * Finds items by value, name and keywords, and puts exact matches first. When nothing matches, tries the query as
+ * typed on the other keyboard layout: "erhf" finds "Україна".
+ */
+export function filterCatalogItems(items: readonly CatalogPickerItem[], query: string, locale = 'en'): CatalogPickerItem[] {
+  const find = (text: string): CatalogPickerItem[] => {
+    const words = text.split(/\s+/)
+    const ranks: CatalogPickerItem[][] = [[], [], [], []]
+    for (const item of items) {
+      const { names, exact, all } = foldItem(item, locale)
+      if (exact.includes(text)) ranks[0]!.push(item)
+      else if (names.some(name => name.startsWith(text))) ranks[1]!.push(item)
+      else if (exact.some(keyword => keyword.startsWith(text))) ranks[2]!.push(item)
+      else if (words.every(word => all.includes(word))) ranks[3]!.push(item)
+    }
+    return ranks.flat()
+  }
+  const typed = query.trim().replaceAll('\u2212', '-')
+  if (!typed) return [...items]
+  const matches = find(foldSearchText(typed, locale))
+  const alternate = matches.length ? undefined : alternateSearchText(typed, locale)
+  return alternate === undefined ? matches : find(alternate)
 }
 
 /** Pins preferred values at the top of a list without duplicating them. */
@@ -163,8 +214,10 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
   private activeValue: string | undefined
   private touched = false
   private status = ''
-  private cachedItems: readonly CatalogPickerItem[] = []
-  private itemsDirty = true
+  private listKey = ''
+  private list: readonly CatalogPickerItem[] = []
+  /** Set in the browser only, so that the server and the first client render show the same. */
+  private clock: number | undefined
 
   constructor(id: string, config: CatalogPickerConfig<TOptions>, options: TOptions) {
     this.id = id
@@ -179,31 +232,34 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
 
   get open(): boolean { return this.openState }
 
+  /** All choices in their unfiltered order. */
   get items(): readonly CatalogPickerItem[] {
-    if (this.itemsDirty) {
-      this.cachedItems = this.config.resolveItems(this.options)
-      this.itemsDirty = false
+    const key = JSON.stringify(this.config.listOptions.map(name => this.options[name] ?? null))
+    if (key !== this.listKey) {
+      this.listKey = key
+      this.list = this.config.resolveItems(this.options)
     }
-    return this.cachedItems
-  }
-
-  invalidateItems(): void {
-    this.itemsDirty = true
-  }
-
-  private normalize(raw: string): string {
-    if (!raw) return ''
-    return this.config.normalizeValue ? this.config.normalizeValue(raw, this.items) : raw
+    return this.list
   }
 
   get value(): string {
-    const raw = this.options.value !== undefined ? this.options.value : this.internalValue
-    return this.normalize(raw)
+    const raw = this.options.value ?? this.internalValue
+    return raw && this.config.normalizeValue ? this.config.normalizeValue(raw) : raw
+  }
+
+  /** Replaces the value without a request to the owner. Has no effect on a controlled `value`. */
+  setValue(value: string): void {
+    this.internalValue = value
+  }
+
+  /** Tells the picker the current time. Returns whether anything that it shows depends on it. */
+  tick(now: number): boolean {
+    this.clock = now
+    return !!this.config.liveText && (this.openState || !!this.value)
   }
 
   sync(options: TOptions): void {
     this.options = options
-    this.itemsDirty = true
     if (this.locked && this.openState) this.close()
   }
 
@@ -211,7 +267,9 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
     if (this.locked) return false
     this.openState = true
     this.queryState = ''
-    this.activeValue = this.value || this.firstEnabled(this.items)?.value
+    // Its order may depend on the time of day.
+    if (this.config.liveText) this.listKey = ''
+    this.activeValue = this.value
     this.revealActive = true
     this.status = ''
     return true
@@ -228,8 +286,8 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
   search(query: string): void {
     this.queryState = query
     const matches = this.filteredItems()
-    const current = this.activeValue ? matches.find(item => item.value === this.activeValue && !item.disabled) : undefined
-    this.activeValue = current?.value ?? this.firstEnabled(matches)?.value
+    // Enter takes the best match. Without a query, the chosen item is the place to start from.
+    this.activeValue = query.trim() ? this.firstEnabled(matches)?.value : this.value
     this.revealActive = true
     this.status = matches.length ? this.labels.results(matches.length) : this.labels.empty
   }
@@ -295,35 +353,37 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
 
   private filteredItems(): CatalogPickerItem[] {
     if (!this.openState) return []
-    const search = this.config.searchItems ?? filterCatalogItems
-    return search(this.items, this.queryState, this.locale)
+    return filterCatalogItems(this.items, this.queryState, this.locale)
+  }
+
+  private live(item: CatalogPickerItem): CatalogPickerItem {
+    const { liveText } = this.config
+    return liveText && this.clock !== undefined ? { ...item, trailing: liveText(item, this.options, this.clock) } : item
   }
 
   get view(): CatalogPickerView {
-    const labels = this.labels
-    const value = this.value
-    const items = this.items
-    const selected = value ? items.find(item => item.value === value) : undefined
-    const placeholder = this.options.placeholder ?? labels.placeholder
+    const { labels, value, options } = this
+    const known = value ? this.config.describe(value, options) ?? { value, label: value } : undefined
+    const selected = known && this.live(known)
     const filtered = this.filteredItems()
     const active = this.activeValue && filtered.some(item => item.value === this.activeValue && !item.disabled)
       ? this.activeValue
       : this.firstEnabled(filtered)?.value
 
-    const entries: CatalogPickerEntry[] = filtered.map((item, index) => ({
-      ...item,
-      id: `${this.id}-opt-${index}`,
+    const entries: CatalogPickerEntry[] = filtered.map(item => ({
+      ...this.live(item),
+      // Made from the value, so that a screen reader hears of a new active option after the list was filtered.
+      id: `${this.id}-opt-${item.value.replace(/[^\w-]/g, '_')}`,
       active: item.value === active,
       selected: item.value === value,
     }))
     const activeEntry = entries.find(entry => entry.active)
 
-    const behavior: ValidationBehavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
-    let validationError = ''
-    if (this.options.required && !value) validationError = labels.required
-    else if (value && !selected) validationError = labels.invalid
-
-    const externalError = this.options.errorMessage ?? ''
+    const behavior: ValidationBehavior = options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
+    // As with native controls, a field that nobody can edit is not checked.
+    const required = !!options.required && !this.locked
+    const validationError = required && !value ? labels.required : ''
+    const externalError = options.errorMessage ?? ''
     const error = externalError || (this.touched ? validationError : '')
     const customValidity = behavior === 'native' ? (externalError || validationError) : ''
 
@@ -339,19 +399,21 @@ export class CatalogPickerState<TOptions extends CatalogPickerOptions = CatalogP
     return {
       value,
       selected,
-      displayText: selected ? selected.label : placeholder,
+      displayText: selected ? selected.label : options.placeholder ?? labels.placeholder,
       empty: !selected,
       open: this.openState,
       query: this.queryState,
       entries,
       activeId: activeEntry?.id,
       labels,
+      name: options.label ?? options.ariaLabel ?? labels.field,
       triggerLabel,
       triggerLabelledby,
       describedBy,
       error,
       customValidity,
       behavior,
+      required: required && behavior === 'native',
       locked: this.locked,
       showClear: !!(this.options.clearable && value && !this.locked),
       status: this.status,
@@ -365,12 +427,14 @@ export interface CatalogPickerBinding {
   render(): void
 }
 
-function queryPart<T extends HTMLElement = HTMLElement>(root: HTMLElement, prefix: string, name: string): T | null {
-  return root.querySelector<T>(`.${prefix}-${name}`)
+function queryPart<T extends HTMLElement = HTMLElement>(root: HTMLElement, name: string): T | null {
+  return root.querySelector<T>(`.catalog-picker-${name}`)
 }
 
 function syncPopover(popup: HTMLElement | null, open: boolean): void {
   if (!popup?.isConnected) return
+  // The adapter sets it with its next render, but a hidden popup cannot take focus before that.
+  popup.hidden = !open
   if (typeof popup.showPopover === 'function') {
     try {
       if (popup.matches(':popover-open') === open) return
@@ -378,10 +442,9 @@ function syncPopover(popup: HTMLElement | null, open: boolean): void {
       else popup.hidePopover()
       return
     } catch {
-      // Fall back to hidden attribute when popover API is unavailable or blocked.
+      // The hidden attribute alone is enough when the popover API is blocked.
     }
   }
-  popup.hidden = !open
 }
 
 /** Applies live DOM values, native validity, popover state, and active-item scrolling. */
@@ -389,17 +452,16 @@ export function syncCatalogPicker<TOptions extends CatalogPickerOptions>(
   root: HTMLElement,
   state: CatalogPickerState<TOptions>,
 ): void {
-  const { prefix } = state.config
   const { view } = state
-  const hiddenInput = queryPart<HTMLInputElement>(root, prefix, 'value')
+  const hiddenInput = queryPart<HTMLInputElement>(root, 'value')
   if (hiddenInput) {
     if (hiddenInput.value !== view.value) hiddenInput.value = view.value
     hiddenInput.setCustomValidity(view.customValidity)
   }
-  const searchInput = queryPart<HTMLInputElement>(root, prefix, 'search')
+  const searchInput = queryPart<HTMLInputElement>(root, 'search')
   if (searchInput && searchInput.value !== view.query) searchInput.value = view.query
 
-  const popup = queryPart(root, prefix, 'popup')
+  const popup = queryPart(root, 'popup')
   syncPopover(popup, view.open)
 
   if (!state.revealActive || !view.open || !view.activeId) return
@@ -415,31 +477,12 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
   state: CatalogPickerState<TOptions>,
   binding: CatalogPickerBinding,
 ): () => void {
-  const { prefix, refreshIntervalMs } = state.config
   const events = new AbortController()
   const { signal } = events
-  const resets = new Set<ReturnType<typeof setTimeout>>()
-  let tickTimer: ReturnType<typeof setInterval> | undefined
-
-  const trigger = () => queryPart<HTMLButtonElement>(root, prefix, 'trigger')
-  const clearBtn = () => queryPart<HTMLButtonElement>(root, prefix, 'clear')
-  const search = () => queryPart<HTMLInputElement>(root, prefix, 'search')
-  const popup = () => queryPart(root, prefix, 'popup')
-
-  const stopRefresh = () => {
-    if (tickTimer !== undefined) {
-      clearInterval(tickTimer)
-      tickTimer = undefined
-    }
-  }
-  const startRefresh = () => {
-    if (!refreshIntervalMs || tickTimer !== undefined) return
-    tickTimer = setInterval(() => {
-      if (!state.open) return stopRefresh()
-      state.invalidateItems()
-      refresh()
-    }, refreshIntervalMs)
-  }
+  const trigger = () => queryPart<HTMLButtonElement>(root, 'trigger')
+  const clearBtn = () => queryPart<HTMLButtonElement>(root, 'clear')
+  const search = () => queryPart<HTMLInputElement>(root, 'search')
+  const popup = () => queryPart(root, 'popup')
 
   const refresh = () => {
     syncCatalogPicker(root, state)
@@ -449,7 +492,6 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
   const close = (restoreFocus = false) => {
     if (!state.open) return
     state.close()
-    stopRefresh()
     syncPopover(popup(), false)
     if (restoreFocus) trigger()?.focus()
     binding.onOpenChange?.(false)
@@ -459,7 +501,6 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
   const open = () => {
     if (state.open || !state.show()) return
     syncPopover(popup(), true)
-    startRefresh()
     binding.onOpenChange?.(true)
     refresh()
     search()?.focus()
@@ -468,7 +509,6 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
   const choose = (value?: string) => {
     const wasOpen = state.open
     const { changed, nextValue } = state.select(value)
-    stopRefresh()
     syncCatalogPicker(root, state)
     if (wasOpen && !state.open) binding.onOpenChange?.(false)
     if (changed) binding.onValueChange(nextValue)
@@ -484,7 +524,7 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
     trigger()?.focus()
   }
 
-  const control = queryPart(root, prefix, 'control')
+  const control = queryPart(root, 'control')
   const popupEl = popup()
   const triggerEl = trigger()
   if (control && popupEl && triggerEl?.id) {
@@ -505,29 +545,31 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
       else open()
       return
     }
-    const option = event.target.closest<HTMLElement>(`.${prefix}-option`)
+    const option = event.target.closest<HTMLElement>(`.catalog-picker-option`)
     if (option?.dataset.value && root.contains(option)) choose(option.dataset.value)
   }, { signal })
 
   root.addEventListener('mousedown', event => {
-    if (event.target instanceof Element && event.target.closest(`.${prefix}-option, .${prefix}-empty`)) {
+    if (event.target instanceof Element && event.target.closest(`.catalog-picker-option, .catalog-picker-empty`)) {
       event.preventDefault()
     }
   }, { signal })
 
   root.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse' || !(event.target instanceof Element)) return
-    const option = event.target.closest<HTMLElement>(`.${prefix}-option`)
+    const option = event.target.closest<HTMLElement>(`.catalog-picker-option`)
     if (!option?.dataset.value || option.dataset.active === 'true') return
     state.highlight(option.dataset.value)
     refresh()
   }, { signal })
 
+  // The search field is not part of the form value, so its edits stay inside.
+  root.addEventListener('change', event => { if (event.target === search()) event.stopPropagation() }, { signal })
   root.addEventListener('input', event => {
-    if (event.target === search()) {
-      state.search((event.target as HTMLInputElement).value)
-      refresh()
-    }
+    if (event.target !== search()) return
+    event.stopPropagation()
+    state.search((event.target as HTMLInputElement).value)
+    refresh()
   }, { signal })
 
   root.addEventListener('keydown', event => {
@@ -571,60 +613,51 @@ export function connectCatalogPicker<TOptions extends CatalogPickerOptions>(
     }
   }, { signal })
 
-  root.addEventListener('focusout', event => {
-    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return
-    queueMicrotask(() => {
-      if (signal.aborted) return
-      const active = root.ownerDocument.activeElement
-      if (root.contains(active)) return
-      if (state.open) close(false)
-      state.showValidation()
-      refresh()
-    })
+  // The browser focuses the form input when it rejects it. The trigger is the part to use.
+  root.addEventListener('focusin', event => {
+    if (event.target === queryPart(root, 'value')) trigger()?.focus()
   }, { signal })
 
-  root.addEventListener('invalid', () => {
+  const validate = () => {
     state.showValidation()
     refresh()
-    trigger()?.focus()
-  }, { capture: true, signal })
+  }
+  root.closest('form')?.addEventListener('submit', validate, { signal })
+  connectFieldLifecycle(root, signal, {
+    leave: () => {
+      close()
+      validate()
+    },
+    invalid: validate,
+    reset: () => {
+      state.reset()
+      refresh()
+    },
+    noValidateChange: noValidate => {
+      if (state.noValidate === noValidate) return
+      state.noValidate = noValidate
+      refresh()
+    },
+  })
 
   const stopOutside = observeInteractOutside(() => [popup(), trigger()], () => {
     if (state.open) close(false)
   })
   signal.addEventListener('abort', stopOutside, { once: true })
 
-  const form = root.closest('form')
-  if (form) {
-    form.addEventListener('submit', () => {
-      state.showValidation()
-      refresh()
-    }, { signal })
-    form.addEventListener('reset', event => {
-      const task = setTimeout(() => {
-        resets.delete(task)
-        if (event.defaultPrevented) return
-        state.reset()
-        refresh()
-      }, 0)
-      resets.add(task)
-    }, { signal })
-    const readNoValidate = () => {
-      if (state.noValidate === form.noValidate) return
-      state.noValidate = form.noValidate
-      refresh()
+  if (state.config.liveText) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = () => {
+      const now = Date.now()
+      if (state.tick(now)) binding.render()
+      timer = setTimeout(tick, 60_000 - now % 60_000)
     }
-    const observer = new MutationObserver(readNoValidate)
-    observer.observe(form, { attributes: true, attributeFilter: ['novalidate'] })
-    signal.addEventListener('abort', () => observer.disconnect(), { once: true })
-    readNoValidate()
+    tick()
+    signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
   }
 
   return () => {
     events.abort()
-    stopRefresh()
-    for (const task of resets) clearTimeout(task)
-    resets.clear()
-    if (state.open) state.close()
+    state.close()
   }
 }

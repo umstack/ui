@@ -54,7 +54,7 @@
 
 <div
   bind:this={root}
-  class={cls(prefix, className)}
+  class={cls('catalog-picker', prefix, className)}
   data-variant={variant}
   data-size={size}
   data-radius={radius}
@@ -64,14 +64,18 @@
   data-invalid={view.error ? 'true' : undefined}
 >
   {#if options.label}
-    <label id={`${id}-label`} for={`${id}-trigger`} class={`${prefix}-label`}>{options.label}</label>
+    <label id={`${id}-label`} for={`${id}-trigger`} class="catalog-picker-label">{options.label}</label>
   {/if}
-  <div class={`${prefix}-control`}>
+  <div class="catalog-picker-control">
     <button
       type="button"
       id={`${id}-trigger`}
-      class={`${prefix}-trigger`}
-      disabled={view.locked}
+      class="catalog-picker-trigger"
+      role="combobox"
+      disabled={options.disabled}
+      aria-required={options.required ? 'true' : undefined}
+      aria-readonly={options.readOnly ? 'true' : undefined}
+      aria-invalid={view.error ? 'true' : undefined}
       data-empty={view.empty ? 'true' : undefined}
       aria-haspopup="dialog"
       aria-expanded={view.open}
@@ -80,38 +84,38 @@
       aria-labelledby={view.triggerLabelledby}
       aria-describedby={view.describedBy}
     >
-      <span class={`${prefix}-trigger-main`}>
+      <span class="catalog-picker-trigger-main">
         {#if view.selected?.badge}
-          <span class={`${prefix}-badge`} aria-hidden="true">{view.selected.badge}</span>
+          <span class="catalog-picker-badge" aria-hidden="true">{view.selected.badge}</span>
         {/if}
         <span>{view.displayText}</span>
       </span>
       {#if view.selected?.trailing}
-        <span class={`${prefix}-code`} dir={view.selected.trailingDir ?? 'ltr'}>{view.selected.trailing}</span>
+        <span class="catalog-picker-code" dir={view.selected.trailingDir ?? 'ltr'}>{view.selected.trailing}</span>
       {/if}
-      <svg class={`${prefix}-chevron`} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="catalog-picker-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="m6 9 6 6 6-6" />
       </svg>
     </button>
     {#if view.showClear}
-      <button type="button" class={`${prefix}-clear`} aria-label={view.labels.clear}>×</button>
+      <button type="button" class="catalog-picker-clear" aria-label={view.labels.clear}>×</button>
     {/if}
     <input
       type="text"
-      class={`${prefix}-value`}
+      class="catalog-picker-value"
       {name}
       value={view.value}
       disabled={options.disabled}
-      required={view.behavior === 'native' && options.required}
+      required={view.required}
       tabindex={-1}
       aria-hidden="true"
       autocomplete="off"
     />
   </div>
-  <div id={`${id}-popup`} class={`${prefix}-popup`} popover="manual" role="dialog" aria-label={view.labels.field} hidden={!view.open}>
+  <div id={`${id}-popup`} class="catalog-picker-popup" popover="manual" role="dialog" aria-label={view.name} hidden={!view.open}>
     <input
       type="text"
-      class={`${prefix}-search`}
+      class="catalog-picker-search"
       role="combobox"
       autocomplete="off"
       autocapitalize="none"
@@ -124,11 +128,11 @@
       aria-label={view.labels.search}
       placeholder={view.labels.search}
     />
-    <div id={`${id}-list`} class={`${prefix}-list`} role="listbox" aria-label={view.labels.field} hidden={!view.entries.length}>
+    <div id={`${id}-list`} class="catalog-picker-list" role="listbox" aria-label={view.name} hidden={!view.entries.length}>
       {#each view.entries as entry (entry.value)}
         <div
           id={entry.id}
-          class={`${prefix}-option`}
+          class="catalog-picker-option"
           role="option"
           aria-selected={entry.selected}
           aria-disabled={entry.disabled || undefined}
@@ -136,27 +140,27 @@
           data-active={entry.active ? 'true' : undefined}
         >
           {#if entry.badge}
-            <span class={`${prefix}-badge`} aria-hidden="true">{entry.badge}</span>
+            <span class="catalog-picker-badge" aria-hidden="true">{entry.badge}</span>
           {/if}
           {#if entry.secondary}
-            <span class={`${prefix}-option-text`}>
-              <span class={`${prefix}-option-label`}>{entry.label}</span>
-              <span class={`${prefix}-secondary`} lang={entry.secondaryLang} dir={entry.secondaryLang ? 'auto' : undefined}>{entry.secondary}</span>
+            <span class="catalog-picker-option-text">
+              <span class="catalog-picker-option-label">{entry.label}</span>
+              <span class="catalog-picker-secondary" lang={entry.secondaryLang} dir={entry.secondaryLang ? 'auto' : undefined}>{entry.secondary}</span>
             </span>
           {:else}
-            <span class={`${prefix}-option-label`}>{entry.label}</span>
+            <span class="catalog-picker-option-label">{entry.label}</span>
           {/if}
           {#if entry.trailing}
-            <span class={`${prefix}-code`} dir={entry.trailingDir ?? 'ltr'}>{entry.trailing}</span>
+            <span class="catalog-picker-code" dir={entry.trailingDir ?? 'ltr'}>{entry.trailing}</span>
           {/if}
         </div>
       {/each}
     </div>
-    <p class={`${prefix}-empty`} aria-hidden="true" hidden={view.entries.length > 0}>{view.labels.empty}</p>
+    <p class="catalog-picker-empty" aria-hidden="true" hidden={view.entries.length > 0}>{view.labels.empty}</p>
   </div>
   {#if options.description}
-    <p id={`${id}-description`} class={`${prefix}-description`}>{options.description}</p>
+    <p id={`${id}-description`} class="catalog-picker-description">{options.description}</p>
   {/if}
-  <p id={`${id}-error`} class={`${prefix}-error`} aria-live="polite" hidden={!view.error}>{view.error}</p>
-  <p class={`${prefix}-status`} role="status">{view.status}</p>
+  <p id={`${id}-error`} class="catalog-picker-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
+  <p class="catalog-picker-status" role="status">{view.status}</p>
 </div>

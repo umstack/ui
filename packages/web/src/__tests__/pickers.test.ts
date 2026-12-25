@@ -111,10 +111,10 @@ function mountWeb<TProps extends object>(tag: string) {
   }
 }
 
-countryPickerContract('Web', mountWeb('um-country-picker'))
-languagePickerContract('Web', mountWeb('um-language-picker'))
-timeZonePickerContract('Web', mountWeb('um-time-zone-picker'))
-currencyPickerContract('Web', mountWeb('um-currency-picker'))
+countryPickerContract('Web', mountWeb('um-country-picker'), { controlled: false })
+languagePickerContract('Web', mountWeb('um-language-picker'), { controlled: false })
+timeZonePickerContract('Web', mountWeb('um-time-zone-picker'), { controlled: false })
+currencyPickerContract('Web', mountWeb('um-currency-picker'), { controlled: false })
 mentionFieldContract('Web', mountWeb('um-mention-field'))
 filterBuilderContract('Web', mountWeb('um-filter-builder'), { controlled: false })
 emojiPickerContract('Web', mountWeb('um-emoji-picker'))
@@ -133,8 +133,8 @@ it('keeps one DOM tree and one listener set when moving a picker across forms', 
   expect(new FormData(second).get('country')).toBe('UA')
   expect(picker.querySelectorAll('.country-picker')).toHaveLength(1)
 
-  picker.querySelector<HTMLButtonElement>('.country-picker-trigger')!.click()
-  picker.querySelector<HTMLElement>('.country-picker-option[data-value="PL"]')!.click()
+  picker.querySelector<HTMLButtonElement>('.catalog-picker-trigger')!.click()
+  picker.querySelector<HTMLElement>('.catalog-picker-option[data-value="PL"]')!.click()
   expect(onChange).toHaveBeenCalledOnce()
   expect(new FormData(second).get('country')).toBe('PL')
 })
@@ -161,5 +161,27 @@ it('takes an assigned filter, keeps later edits, and gives two builders their ow
   first.value = createFilterGroup('or', [], 'root')
   expect(first.querySelectorAll('.filter-builder-rule')).toHaveLength(0)
   expect(JSON.parse(String(new FormData(form).get('one')))).toEqual({ id: 'root', kind: 'group', combinator: 'or', items: [] })
+  expect(onChange).toHaveBeenCalledOnce()
+})
+
+it('takes an assigned code, keeps a later choice, and names cities from a table', () => {
+  const form = document.createElement('form')
+  document.body.append(form)
+  const picker = document.createElement('um-time-zone-picker') as UmTimeZonePicker
+  picker.setAttribute('name', 'zone')
+  picker.setAttribute('time-zones', 'Europe/Kyiv Asia/Tokyo')
+  picker.cityNames = { 'Europe/Kyiv': 'Київ', Europe: 'Європа' }
+  picker.value = 'Europe/Kyiv'
+  form.append(picker)
+  const onChange = vi.fn()
+  picker.addEventListener('um-value-change', onChange)
+  const trigger = picker.querySelector<HTMLButtonElement>('.catalog-picker-trigger')!
+  expect(trigger.textContent).toContain('Київ (Європа)')
+
+  trigger.click()
+  picker.querySelector<HTMLElement>('[data-value="Asia/Tokyo"]')!.click()
+  expect([picker.value, new FormData(form).get('zone')]).toEqual(['Asia/Tokyo', 'Asia/Tokyo'])
+  picker.setAttribute('value', 'Europe/Kiev')
+  expect([picker.value, new FormData(form).get('zone')]).toEqual(['Europe/Kyiv', 'Europe/Kyiv'])
   expect(onChange).toHaveBeenCalledOnce()
 })

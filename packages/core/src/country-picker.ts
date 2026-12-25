@@ -1,5 +1,7 @@
 import {
   CatalogPickerState,
+  catalogName,
+  catalogOrder,
   connectCatalogPicker,
   orderPreferredItems,
   syncCatalogPicker,
@@ -53,14 +55,13 @@ const defaultCountryLabels: CountryPickerLabels = {
   empty: 'No countries found.',
   results: count => `${count} ${count === 1 ? 'country' : 'countries'} available.`,
   required: 'Choose a country.',
-  invalid: 'Choose a valid country.',
 }
 
-let allCodesCache: readonly string[] | undefined
+const allCodes: readonly string[] = /* @__PURE__ */ isoCountryData.split(' ')
 
 /** Returns all built-in ISO 3166-1 alpha-2 country codes. */
 export function countryCodes(): readonly string[] {
-  return (allCodesCache ??= isoCountryData.split(' '))
+  return allCodes
 }
 
 /** Converts a two-letter ISO 3166-1 alpha-2 code (such as `UA`) into its regional-indicator flag (`🇺🇦`). */
@@ -70,61 +71,40 @@ export function countryFlag(code: string): string {
   return String.fromCodePoint(0x1f1e6 + normalized.charCodeAt(0) - 65, 0x1f1e6 + normalized.charCodeAt(1) - 65)
 }
 
-interface CountryLocaleEntry {
-  code: string
-  name: string
-  english: string
-}
+const standardCode = (code: string) => code.trim().toUpperCase()
 
-const localeCache = new Map<string, readonly CountryLocaleEntry[]>()
+type CountryListOptions = Pick<CountryPickerOptions, 'countries' | 'preferred' | 'locale' | 'showFlags' | 'showCode'>
 
-function resolveLocaleCountries(locale: string): readonly CountryLocaleEntry[] {
-  const cached = localeCache.get(locale)
-  if (cached) return cached
-  const local = new Intl.DisplayNames([locale, 'en'], { type: 'region' })
-  const english = new Intl.DisplayNames(['en'], { type: 'region' })
-  const collator = new Intl.Collator([locale, 'en'])
-  const entries = countryCodes()
-    .map((code): CountryLocaleEntry => ({
-      code,
-      name: local.of(code) ?? code,
-      english: english.of(code) ?? code,
-    }))
-    .sort((a, b) => collator.compare(a.name, b.name))
-  localeCache.set(locale, entries)
-  return entries
+function countryItem(code: string, { locale = 'en', showFlags = true, showCode = true }: CountryListOptions): CountryPickerItem {
+  return {
+    value: code,
+    label: catalogName('region', code, locale) ?? code,
+    badge: showFlags ? countryFlag(code) : undefined,
+    trailing: showCode ? code : undefined,
+    trailingDir: 'ltr',
+    keywords: [catalogName('region', code, 'en') ?? code, ...(countryAliases[code] ?? [])],
+  }
 }
 
 /** Builds localized, sorted country picker items for the given options. */
-export function listCountries(options: Pick<CountryPickerOptions, 'countries' | 'preferred' | 'locale' | 'showFlags' | 'showCode'> = {}): CountryPickerItem[] {
-  const locale = options.locale ?? 'en'
-  const showFlags = options.showFlags !== false
-  const showCode = options.showCode !== false
-  const entries = resolveLocaleCountries(locale)
-
-  let selected = entries
-  if (options.countries?.length) {
-    const allowed = new Set(options.countries.map(code => code.trim().toUpperCase()))
-    selected = entries.filter(entry => allowed.has(entry.code))
-  }
-
-  const items: CountryPickerItem[] = selected.map(entry => ({
-    value: entry.code,
-    label: entry.name,
-    badge: showFlags ? countryFlag(entry.code) : undefined,
-    trailing: showCode ? entry.code : undefined,
-    trailingDir: 'ltr',
-    keywords: [entry.english, ...(countryAliases[entry.code] ?? [])],
-  }))
-
-  return orderPreferredItems(items, options.preferred, value => value.trim().toUpperCase())
+export function listCountries(options: CountryListOptions = {}): CountryPickerItem[] {
+  const allowed = options.countries?.length ? new Set(options.countries.map(standardCode)) : undefined
+  const compare = catalogOrder(options.locale ?? 'en')
+  const items = allCodes
+    .filter(code => !allowed || allowed.has(code))
+    .map(code => countryItem(code, options))
+    .sort((a, b) => compare(a.label, b.label))
+  return orderPreferredItems(items, options.preferred, standardCode)
 }
 
 export const countryPickerConfig: CatalogPickerConfig<CountryPickerOptions> = {
   prefix: 'country-picker',
   defaultLabels: defaultCountryLabels,
-  resolveItems: options => listCountries(options),
-  normalizeValue: raw => raw.trim().toUpperCase(),
+  resolveItems: listCountries,
+  // A code outside the list, such as AN, may have a misleading name: browsers name one of its successors.
+  describe: (value, options) => allCodes.includes(value) ? countryItem(value, options) : undefined,
+  listOptions: ['countries', 'preferred', 'locale', 'showFlags', 'showCode'],
+  normalizeValue: raw => allCodes.includes(standardCode(raw)) ? standardCode(raw) : raw,
 }
 
 /** Creates a `CatalogPickerState` configured for countries. */
