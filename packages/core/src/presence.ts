@@ -18,64 +18,46 @@ export interface PresenceControllerOptions {
   onExitComplete?: () => void
 }
 
-/** Parse a CSS comma-separated time list (e.g. `'150ms, 0.2s'`) into its maximum duration in ms. */
-function maxCssTimeMs(raw: string | undefined): number {
-  if (!raw) return 0
-  let max = 0
-  for (const part of raw.split(',')) {
-    const trimmed = part.trim().toLowerCase()
-    if (!trimmed) continue
-    if (trimmed.endsWith('ms')) {
-      const value = Number.parseFloat(trimmed.slice(0, -2))
-      if (Number.isFinite(value) && value > max) max = value
-    } else if (trimmed.endsWith('s')) {
-      const value = Number.parseFloat(trimmed.slice(0, -1)) * 1000
-      if (Number.isFinite(value) && value > max) max = value
-    }
+/** Time to wait past the expected end, for a browser that delays or drops the end of an animation. */
+const GRACE_MS = 100
+
+/** Longest `duration + delay` of the CSS lists, for environments without the Web Animations API. */
+function cssMotionMs(element: Element): number {
+  const style = getComputedStyle(element)
+  const longest = (durations = '', delays = '') => {
+    const ms = (value = '') => (Number.parseFloat(value) || 0) * (value.trim().endsWith('ms') ? 1 : 1000)
+    const delayList = delays.split(',')
+    return Math.max(...durations.split(',').map((duration, index) =>
+      ms(duration) > 0 ? ms(duration) + ms(delayList[index % delayList.length]) : 0))
   }
-  return max
+  return Math.max(
+    style.animationName && style.animationName !== 'none' ? longest(style.animationDuration, style.animationDelay) : 0,
+    longest(style.transitionDuration, style.transitionDelay),
+  )
 }
 
-function exitMotionBudgetMs(element: Element): number {
-  if (typeof getComputedStyle !== 'function') return 0
-  const style = getComputedStyle(element)
-  const hasAnimation = style.animationName && style.animationName !== 'none'
-  const animDuration = hasAnimation ? maxCssTimeMs(style.animationDuration) : 0
-  const animDelay = hasAnimation ? maxCssTimeMs(style.animationDelay) : 0
+/** Animations and transitions of the element itself that will end. An endless one, such as a pulse, is not a closing animation. */
+function exitAnimations(element: Element): Animation[] {
+  return element.getAnimations().filter(({ playState, effect }) =>
+    playState !== 'finished' && playState !== 'idle' && Number.isFinite(Number(effect?.getComputedTiming().endTime)))
+}
 
-  const hasTransition = style.transitionProperty && style.transitionProperty !== 'none'
-  const transDuration = hasTransition ? maxCssTimeMs(style.transitionDuration) : 0
-  const transDelay = hasTransition ? maxCssTimeMs(style.transitionDelay) : 0
-
-  const cssTotal = Math.max(animDuration > 0 ? animDuration + animDelay : 0, transDuration > 0 ? transDuration + transDelay : 0)
-
-  if (typeof element.getAnimations === 'function') {
-    try {
-      const running = element.getAnimations().filter(anim => anim.playState !== 'finished' && anim.playState !== 'idle')
-      if (running.length > 0 && cssTotal === 0) {
-        return 1000
-      }
-    } catch {
-      // Ignore environments with partial Web Animations API implementations.
-    }
-  }
-
-  return cssTotal
+function remainingMs({ effect, currentTime, playbackRate }: Animation): number {
+  const left = Number(effect?.getComputedTiming().endTime) - Number(currentTime ?? 0)
+  return Math.max(0, left / (Math.abs(playbackRate) || 1))
 }
 
 /**
- * Keeps an element mounted while its closing CSS animation or transition plays.
- * Unmounts immediately when `prefers-reduced-motion: reduce` is active or no closing animation runs,
- * and cleanly cancels exit cleanup if `open` turns back to `true` mid-close.
+ * Keeps an element mounted while its closing CSS animations and transitions play, until the last of them ends.
+ * Animations of its children do not count. Unmounts at once when `prefers-reduced-motion: reduce` is active, after
+ * two frames when nothing animates, and cleanly cancels exit cleanup if `open` turns back to `true` mid-close.
  */
 export class PresenceController {
   private open: boolean
   private state: PresenceState
   private element: Element | null = null
-  private generation = 0
-  private exitAbort: AbortController | undefined
-  private fallbackTimer: ReturnType<typeof setTimeout> | undefined
-  private stopMotionWatch: (() => void) | undefined
+  /** Aborted when the current close ends or is interrupted. */
+  private exit: AbortController | undefined
   private disposed = false
 
   constructor(private readonly options: PresenceControllerOptions) {
@@ -84,59 +66,40 @@ export class PresenceController {
   }
 
   get snapshot(): PresenceSnapshot {
-    return {
-      present: this.state !== 'closed',
-      state: this.state,
-    }
+    return { present: this.state !== 'closed', state: this.state }
   }
 
   setElement(element: Element | null): void {
-    if (this.element === element) return
+    if (this.disposed || this.element === element) return
     this.element = element
-    if (this.state === 'closing') {
-      if (!element) {
-        this.finishClose()
-      } else {
-        this.watchExit(element)
-      }
-    }
+    if (this.state !== 'closing') return
+    if (element) this.watchExit(element)
+    else this.finishClose()
   }
 
   setOpen(nextOpen: boolean): void {
-    const desired = Boolean(nextOpen)
-    if (this.disposed) return
-    if (desired === this.open) return
-    this.open = desired
-
-    if (desired) {
-      this.cancelExit()
+    const open = Boolean(nextOpen)
+    if (this.disposed || open === this.open) return
+    this.open = open
+    if (open) {
+      this.exit?.abort()
       this.transition('open')
       return
     }
-
-    if (this.state === 'closed') return
-
-    // Reduced motion or missing element closes without waiting for exit motion.
-    if (this.isReducedMotion() || !this.element || !this.element.isConnected) {
-      this.cancelExit()
-      this.transition('closed')
-      this.options.onExitComplete?.()
+    // Nothing on the page can animate, or the user asked for no motion.
+    if (!this.element?.isConnected || createMediaQuery(reducedMotionQuery).getSnapshot()) {
+      this.finishClose()
       return
     }
-
     this.transition('closing')
-    this.watchExit(this.element)
+    // The owner may have reopened, disposed, or swapped the element from its callback.
+    if (this.state === 'closing' && !this.disposed && this.element) this.watchExit(this.element)
   }
 
   dispose(): void {
     this.disposed = true
-    this.cancelExit()
+    this.exit?.abort()
     this.element = null
-  }
-
-  private isReducedMotion(): boolean {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-    return createMediaQuery(reducedMotionQuery, false).getSnapshot()
   }
 
   private transition(next: PresenceState): void {
@@ -145,64 +108,57 @@ export class PresenceController {
     this.options.onChange?.(this.snapshot)
   }
 
-  private cancelExit(): void {
-    this.generation++
-    this.exitAbort?.abort()
-    this.exitAbort = undefined
-    clearTimeout(this.fallbackTimer)
-    this.fallbackTimer = undefined
-    this.stopMotionWatch?.()
-    this.stopMotionWatch = undefined
-  }
-
   private finishClose(): void {
-    if (this.disposed || this.state !== 'closing') return
-    this.cancelExit()
+    this.exit?.abort()
     this.transition('closed')
-    this.options.onExitComplete?.()
+    if (this.state === 'closed') this.options.onExitComplete?.()
   }
 
   private watchExit(element: Element): void {
-    this.cancelExit()
-    const currentGen = this.generation
-    const abort = new AbortController()
-    this.exitAbort = abort
-    const { signal } = abort
-
-    const onEnd = (event: Event) => {
-      if (event.target !== element || currentGen !== this.generation) return
-      this.finishClose()
+    this.exit?.abort()
+    const exit = this.exit = new AbortController()
+    const { signal } = exit
+    const finish = () => {
+      if (!signal.aborted) this.finishClose()
+    }
+    const wait = (ms: number, next: () => void) => {
+      const timer = setTimeout(next, ms)
+      signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
     }
 
-    for (const type of ['animationend', 'animationcancel', 'transitionend', 'transitioncancel'] as const) {
-      element.addEventListener(type, onEnd, { signal })
-    }
+    signal.addEventListener('abort', createMediaQuery(reducedMotionQuery).subscribe(reduced => {
+      if (reduced) finish()
+    }), { once: true })
 
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      this.stopMotionWatch = createMediaQuery(reducedMotionQuery, false).subscribe(reduced => {
-        if (reduced && currentGen === this.generation && this.state === 'closing') {
-          this.finishClose()
-        }
-      })
-    }
-
-    // Check computed closing motion after the DOM has reflected `state = 'closing'`.
-    queueMicrotask(() => {
-      if (signal.aborted || currentGen !== this.generation || this.state !== 'closing') return
-      if (this.isReducedMotion() || !element.isConnected) {
-        this.finishClose()
+    let deadline: ReturnType<typeof setTimeout> | undefined
+    signal.addEventListener('abort', () => clearTimeout(deadline), { once: true })
+    const settle = () => {
+      if (signal.aborted) return
+      if (!element.isConnected) return finish()
+      if (typeof element.getAnimations !== 'function') {
+        wait(cssMotionMs(element), finish)
         return
       }
-      const budget = exitMotionBudgetMs(element)
-      if (budget <= 0) {
-        this.finishClose()
-        return
-      }
-      this.fallbackTimer = setTimeout(() => {
-        if (currentGen === this.generation && this.state === 'closing') {
-          this.finishClose()
-        }
-      }, budget + 50)
-    })
+      const running = exitAnimations(element)
+      if (!running.length) return finish()
+      clearTimeout(deadline)
+      deadline = setTimeout(finish, Math.max(...running.map(remainingMs)) + GRACE_MS)
+      // A cancelled animation may have been replaced by another one, so look again when all of them settle.
+      void Promise.allSettled(running.map(animation => animation.finished)).then(settle)
+    }
+
+    // The closing styles apply only after the owner has rendered `closing`, which a framework may do in a later task.
+    // Until then an opening animation can still run. A hidden page paints no frames, so a timer goes on without them.
+    let frame = 0
+    let begun = false
+    const begin = () => {
+      if (begun) return
+      begun = true
+      cancelAnimationFrame(frame)
+      settle()
+    }
+    signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true })
+    frame = requestAnimationFrame(() => { frame = requestAnimationFrame(begin) })
+    wait(GRACE_MS, begin)
   }
 }
