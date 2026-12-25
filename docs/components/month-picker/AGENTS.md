@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-The value and submitted form field are a plain ISO year-month string (YYYY-MM). Set min, max, and unavailableMonths with plain year-month or ISO date strings; pass translated labels when the page is not in English.
+The value and submitted form field are a plain ISO year-month string (YYYY-MM). Set min, max, and unavailableMonths with plain year-month or ISO date strings. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

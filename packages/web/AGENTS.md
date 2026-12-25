@@ -36,6 +36,8 @@ native custom elements backed by `@umstack/core` styles and shared behavior.
   Finish DOM and form-value synchronization before emitting change callbacks.
 - Preserve each documented custom-event name, `detail` shape, bubbling,
   composition, and cancellation behavior; these are consumer-facing APIs.
+- Read built-in texts from `getElementI18n(this)` and redraw them in `observeElementI18n(this, …)`, stopped in
+  `disconnectedCallback`. Markup may be on the page before `um-locale` starts; the observer handles it.
 - Dialog elements build on `UmDialogBase` and the core `DialogController`.
   Preserve accepted/rejected close requests, native form semantics, focus
   restoration, and cleanup rather than creating an independent overlay model.

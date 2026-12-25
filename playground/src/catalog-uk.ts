@@ -1170,6 +1170,12 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Plain ISO anchor date (YYYY-MM-DD) and number of preview occurrences (default 5).": "Опорна ISO-дата (YYYY-MM-DD) і кількість дат у попередньому перегляді (типово 5).",
   "End-date bounds and unavailable dates flagged in the preview list.": "Межі кінцевої дати та недоступні дати, позначені у списку перегляду.",
   "Language of the weekday chips, the preview dates, and the summary sentence. By default it is the language of the localization provider; pass formatSentence for your own wording.": "Мова кнопок днів тижня, дат перегляду та речення-підсумку. Типово це мова провайдера локалізації; для власного формулювання передайте formatSentence.",
+  "Sets the language, reading direction and built-in texts of every component inside it.": "Задає мову, напрямок письма й вбудовані тексти всіх компонентів усередині.",
+  "Language of the subtree, such as \"uk\" or \"de-AT\". The Web element uses the native lang attribute.": "Мова цієї частини сторінки, наприклад «uk» або «de-AT». Вебелемент використовує нативний атрибут lang.",
+  "Language packs that the application imports from @umstack/core/locales or makes with defineLocale().": "Словники, які застосунок імпортує з @umstack/core/locales або створює через defineLocale().",
+  "Single texts that replace those of the language pack in the whole subtree.": "Окремі тексти, які замінюють тексти словника в усій цій частині сторінки.",
+  "Reading direction. By default it comes from the language.": "Напрямок письма. Типово визначається мовою.",
+  "React, Remix, Vue, Svelte and Solid: renders an element with lang and dir. Turn it off around <html> and set both there.": "React, Remix, Vue, Svelte і Solid: створює елемент із lang і dir. Вимкніть навколо <html> і задайте обидва атрибути там.",
   "Native form submission of the RRULE string, validation, and form reset.": "Надсилання рядка RRULE нативною формою, перевірка та скидання форми.",
   "Emitted with the updated RFC 5545 RRULE string. Adapters: onValueChange.": "Надсилається з оновленим рядком RFC 5545 RRULE. В адаптерах: onValueChange."
 }

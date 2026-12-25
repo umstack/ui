@@ -1213,6 +1213,20 @@ if (response.ok) skeleton.toggleAttribute('loaded', true)`,
 </um-dropdown>`,
   ),
 
+  locale: pair(
+    'Set the language once, around the whole application', 'Задайте мову один раз навколо всього застосунку',
+    'Every component inside gets its texts, dates, numbers and reading direction from it, also the ones you add later.', 'Усі компоненти всередині беруть звідси тексти, дати, числа й напрямок письма, також ті, які ви додасте пізніше.',
+    `<um-locale lang="uk">
+  <um-pagination total="8" page="2"></um-pagination>
+  <um-date-input label="Дата"></um-date-input>
+</um-locale>`,
+    'Translate the same button in every place', 'Перекладати ту саму кнопку в кожному місці',
+    'One forgotten place stays in English, and dates and direction do not change at all.', 'Одне забуте місце лишиться англійською, а дати й напрямок письма взагалі не зміняться.',
+    `<um-banner dismissible close-label="Закрити">Нові правила</um-banner>
+<um-command-palette close-label="Закрити"></um-command-palette>
+<um-date-input label="Дата"></um-date-input>`,
+  ),
+
   hooks: pair(
     'Use the ready function and stop it when it is not needed', 'Візьміть готову функцію й зупиніть її, коли вона не потрібна',
     'It gives the current value at once. In framework packages, the hook stops by itself.', 'Вона одразу повертає поточне значення. У пакетах для фреймворків хук зупиняється сам.',

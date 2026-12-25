@@ -2,7 +2,7 @@ import type { LocaleDictionary } from '@umstack/core'
 import { pseudolocalize } from '@umstack/core/pseudo-locale'
 import type { MessageKey, PlaygroundCategory, PlaygroundUiBundle, PluralCategory } from './ui-locales/types'
 
-export type { MessageKey, PlaygroundCategory, PlaygroundUiBundle, PluralCategory }
+export type { MessageKey, PlaygroundUiBundle, PluralCategory }
 
 export type RealLocale = 'en' | 'uk' | 'pl' | 'de' | 'fr' | 'es' | 'ar'
 export type Locale = RealLocale | 'pseudo'
@@ -106,7 +106,10 @@ let activeLoaders: LocaleLoaders = {
   },
 }
 
-/** Override dynamic loaders (intended for tests covering lazy loading, failures, and retry). */
+/**
+ * Override dynamic loaders (intended for tests covering lazy loading, failures, and retry).
+ * @public The tests import a new copy of this module for each visit, which knip cannot follow.
+ */
 export function configureLocaleLoaders(overrides: Partial<LocaleLoaders>): void {
   activeLoaders = { ...activeLoaders, ...overrides }
 }

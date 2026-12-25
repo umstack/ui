@@ -43,6 +43,7 @@ pnpm tokens:figma --check     # Verify docs/figma/ against the --um-* CSS
 pnpm tokens:native --check    # Verify docs/native/ (Swift, Kotlin) against the --um-* CSS
 pnpm css:scales --check       # Verify density.css and text-size.css against the component stylesheets
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
+pnpm check:localization       # Find hard-coded English, missing texts and missing plural forms
 pnpm build:examples           # After a build: installs and builds examples/ with their real frameworks (network, minutes)
 pnpm peers check              # Verify declared peer dependency ranges
 pnpm dev                      # Start playground dev server (port 3000)

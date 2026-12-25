@@ -50,6 +50,7 @@ test('every path gives one answer and at most three special cases, each with its
 const notOffered = {
   'umsystem-workflow': 'an example of a whole screen',
   hooks: 'functions, not a component',
+  locale: 'a setting for a whole page, not something that people see',
   toggle: 'the same element as ToggleButton',
   counter: 'NumberInput with other settings',
 }

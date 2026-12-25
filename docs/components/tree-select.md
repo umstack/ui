@@ -54,7 +54,7 @@ All other keys are those of TreeView. On touch screens the search field does not
 
 The field follows the [combobox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/) with a dialog popup, and the popup the [tree view pattern](https://www.w3.org/WAI/ARIA/apg/patterns/treeview/) with `aria-checked`, including `mixed`. The number of matches, an empty result, and loading are announced.
 
-All built-in text is English. Pass `labels` to translate it (a property in Web Components). `labels.matches` is a function, so it can use the plural forms of the language.
+Built-in text follows the [language of the page](./localization.md) and is English without a language pack. `labels` replaces single texts (a property in Web Components). `labels.matches` is a function, so it can use the plural forms of the language.
 
 ## Not included
 

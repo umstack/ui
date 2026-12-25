@@ -64,7 +64,7 @@ The first renderer that matches wins over the built-in display. The viewer keeps
 - The image and text area takes focus and scrolls with the arrow keys. `+`, `-`, and `0` zoom an image while it has focus.
 - A polite status announces a move, zoom, rotation, download, or failure. It stays silent for the first successful load.
 - Browser page zoom by pinching is left alone. A trackpad pinch over an image zooms the image.
-- All built-in text is English. Pass `labels` to translate it, including `size` for file sizes.
+- Built-in text and file sizes follow the [language of the page](./localization.md). `labels` replaces single texts, including `size` for file sizes.
 
 ## Limits
 

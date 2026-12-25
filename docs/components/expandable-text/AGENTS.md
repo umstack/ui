@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.
+Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

@@ -8,6 +8,7 @@ Applies to this package and every component in `src/`. Also read the [root guida
 - Preserve React-facing names such as `className`, `children: ReactNode`, typed callbacks, and ref props. Merge internal refs with both callback and object refs via `useMergedRef` in `src/merge-refs.ts` when a component needs its own DOM access so stable refs do not detach and reattach across re-renders.
 - All components in this package render native HTML controls directly and use React handlers, context, and hooks; none wrap `um-*` custom elements.
 - When programmatically updating an `<input>` or `<textarea>` value (such as clearing or stepping), use the shared `setNativeValue` helper in `src/native-value.ts` so React's change tracker reports the update once. For uncontrolled controls that track React state alongside native form elements, subscribe to form resets via `observeFormReset` in `src/form-reset.ts`.
+- Components without hooks of their own stay usable in Server Components. They import `useI18n` from `./i18n.js`, which the build turns into the `#i18n` condition of `package.json`: `src/i18n-server.ts` for `react-server`, the provider otherwise. `scripts/tests/server-components.test.mjs` checks it.
 - Effects that install listeners must remove them and track current callback dependencies. Keep imperative DOM properties, such as a checkbox's `indeterminate`, synchronized with props.
 - Preserve controlled/default-value behavior, disabled/read-only guards, form semantics, keyboard navigation, accessible names, and focus behavior.
 

@@ -14,6 +14,7 @@ const { docsPageTitle } = await import('../src/docs-pages.ts')
 const { parseRoute } = await import('../src/shell-routing.ts')
 const { renderPageText } = await import('../src/views/page-text.ts')
 const { buildLocalizationCatalog, renderLocalizationPage } = await import('../src/views/localization.ts')
+const { localePreview } = await import('../src/locale-preview.ts')
 
 const main = document.querySelector('main')
 let dispose
@@ -142,4 +143,15 @@ test('the guides cover the whole topic, for people and for agents, in both langu
     dispose()
     main.replaceChildren()
   }
+})
+
+test('the demo of the provider has a pack of the library, a pack of the app and one replaced text', async () => {
+  await setLocale('en')
+  dispose = localePreview(main)
+  const next = scope => [...main.querySelectorAll(`${scope} um-pagination button`)].map(button => button.getAttribute('aria-label'))
+  for (let turn = 0; turn < 50 && !next('[lang="ar"]').some(name => /[\u0600-\u06ff]/.test(name)); turn++) await settle()
+  assert.ok(next('[lang="uk"]').includes('Наступна сторінка'), next('[lang="uk"]').join())
+  assert.ok(next('[lang="ar"]').some(name => /[\u0600-\u06ff]/.test(name)))
+  assert.equal(main.querySelector('um-locale[lang="ar"]').getAttribute('dir'), 'rtl')
+  assert.ok(next('[data-own-text]').includes('More courses') && next('[data-own-text]').includes('Previous page'))
 })

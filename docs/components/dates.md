@@ -79,7 +79,7 @@ Polish and German day words, weekdays, and month names work too. In any other la
 
 A date without a year belongs to the current year, also when it has passed. Set `preferFuture` for deadlines and bookings: `15 січня` typed in December is then next January, and `29 лютого` is in the next leap year. "Today" comes from the clock of the device; pass `referenceDate` when it must come from elsewhere.
 
-`errorMessage` marks the field but does not block submission, as in MoneyField. All built-in text is English; pass `labels` to translate it.
+`errorMessage` marks the field but does not block submission, as in MoneyField. Built-in text follows the [language of the page](./localization.md); `labels` replaces single texts.
 
 ## Validation and forms
 

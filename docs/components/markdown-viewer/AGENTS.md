@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.
+The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.
 
 ## Web Components
 

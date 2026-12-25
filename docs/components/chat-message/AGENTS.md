@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give messages stable keys, oldest first. Pass ready content: the component never parses HTML or Markdown, so sanitize rendered Markdown before it becomes children. Set status to "streaming" while an answer grows and remove it when the answer is complete, because that is when the list announces it. In Web Components, stream into your own child element. The list follows new text only while the reader is at the end; followOwn also returns there when the reader sends a message. Set --chat-message-list-block-size for the height. Translate every string through labels.
+Give messages stable keys, oldest first. Pass ready content: the component never parses HTML or Markdown, so sanitize rendered Markdown before it becomes children. Set status to "streaming" while an answer grows and remove it when the answer is complete, because that is when the list announces it. In Web Components, stream into your own child element. The list follows new text only while the reader is at the end; followOwn also returns there when the reader sends a message. Set --chat-message-list-block-size for the height. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

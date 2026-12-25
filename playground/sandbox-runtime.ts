@@ -17,17 +17,26 @@ function inlineCssEntry(entryFile: string, seen = new Set<string>()): string {
   })
 }
 
+// The full entry registers the elements and gives examples what they import from the package.
+const entry = resolve(packages, 'web/dist/index.js')
+const languagePacks = ['en', 'uk', 'pl', 'de']
+  .map(code => `\nexport { ${code} } from ${JSON.stringify(resolve(packages, `core/dist/locales/${code}.js`))}`)
+  .join('')
+
 /** Builds the styles and the script of the live example editor from the built packages. */
 export async function buildSandboxRuntime(): Promise<{ runtimeCss: string; runtimeJs: string }> {
   const result = await build({
     configFile: false,
     logLevel: 'silent',
+    plugins: [{
+      name: 'umstack-sandbox-language-packs',
+      transform: (code, id) => id === entry ? code + languagePacks : null,
+    }],
     resolve: { alias: [{ find: /^@umstack\/core$/, replacement: resolve(packages, 'core/dist/index.js') }] },
     build: {
       write: false,
       lib: {
-        // The full entry registers the elements and gives examples what they import from the package.
-        entry: resolve(packages, 'web/dist/index.js'),
+        entry,
         formats: ['iife'],
         name: '__umstackSandboxWeb',
         fileName: () => 'sandbox-web.js',

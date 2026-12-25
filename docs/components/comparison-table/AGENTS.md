@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.
+Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

@@ -98,6 +98,7 @@ import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, pagina
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
 import { languagesPreview, naturalDateInputPreview } from './languages-previews'
+import { localePreview } from './locale-preview'
 import { browserFeaturesPreview } from './browser-features-previews'
 import {
   chartColorblindPreview,
@@ -254,6 +255,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
   'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
   languages: languagesPreview,
+  locale: localePreview,
   density: densityPreview,
   'motion-tokens': motionTokensPreview,
   'chart-colorblind': chartColorblindPreview,

@@ -53,9 +53,21 @@ Because 26 parallel branches add new components concurrently, new components mer
 5. On overlays/popups/dialogs/menus/tooltips/portals, set `dir={i18n.hasProvider ? i18n.direction : undefined}` so moved/top-layer overlays mirror in RTL.
 6. Run `pnpm check:localization` and `pnpm check:direction` and add a focused localization assertion to the adapter tests.
 
+## Decisions after the Merges
+
+- **Later components.** The components that came with the merges are connected as well: media viewers, diagrams and tables, code and text, schedules, date fields, layout, and typography. Their default `labels` are built with `labelTable()`, once per language context.
+- **Without a provider** components follow the nearest `lang` attribute, `<html lang>`, and then the browser. Charts and tables used `en-US` before; they now follow the same order.
+- **`check:localization` reads the source.** It compares each English fallback with the English pack, finds texts that nothing uses, and scans core as well as the adapters. Exceptions live in one file, `scripts/localization-exceptions.json`, each with its reason. An exception that is not needed any more is an error.
+- **Natural dates** take the names of months, weekdays, and "tomorrow" from `Intl` for languages without their own phrase list, so the field can read every date that it shows. Phrases such as "in 3 days" need a list.
+- **React Server Components.** The provider needs context, which does not exist there. The build points components to `#i18n`, and the `react-server` condition of the package gives them a version without hooks that returns English. The alternative was `'use client'` on every component, which would have taken Spinner, Chip, or Kbd out of server components.
+- **Order of registration in Web Components.** Markup is usually on the page before the script. `um-locale` is registered first, and `observeElementI18n` waits for it when an application registers elements in its own order.
+- **The playground** takes the language from `?lang=`, then the saved choice, then the browser. A choice goes to storage and to the address; a detected language goes to neither. Each language is its own file, and a language that does not load leaves the page as it is.
+- **Not translated by design:** the spoken text and the error messages of formulas, and `amountInWords`, which exists in Ukrainian and English only.
+
 ## Translation Review Status & Verification Limits
 
 - **Ukrainian (`uk`)**: Authored for natural Ukrainian phrasing without russisms or literal calques.
 - **Polish (`pl`), German (`de`), French (`fr`), Spanish (`es`), Arabic (`ar`)**: **Not checked by a native speaker.**
+- **Page texts of the playground** (getting started, theme builder, developer tools, chooser, migration, changelog, examples of applications, comparison, guides, and this localization page) exist in English and Ukrainian. The other languages show the English text, marked with `lang="en"`, and a note.
 - **Playground component catalog descriptions**: `catalog-uk.ts` covers Ukrainian; `pl`, `de`, `fr`, `es`, `ar` currently display English descriptions marked with `lang="en"` and an interface note, with a per-language catalog loader ready for the second-pass translation.
 - **Browser / visual verification**: Playwright (`e2e/localization.spec.ts`) and visual regression (`playground/visual/scenes/localization.tsx`) files are added but were not executed locally in this pass (per repository/owner instructions).

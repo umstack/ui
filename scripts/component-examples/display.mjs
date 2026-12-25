@@ -434,7 +434,7 @@ export const examples = [
   },
   {
     components: ['carousel', 'carousel-slide'],
-    notes: 'Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. loop continues endlessly and sets CSS order on the slides, so do not set it yourself. orientation="vertical" takes its height from --carousel-block-size. mouseDrag is opt-in because it replaces selecting text. A slide thumbnail is an image URL shown in its indicator. autoplay is off by default and always renders a pause button. Translate every name through labels.',
+    notes: 'Name the region with label and leave out the word "carousel", which is announced as its role. Slides scroll natively and off-screen slides stay in the Tab order; focusing one scrolls it into view. Use index with onIndexChange to own the position, or defaultIndex to leave it to the component. For a responsive count, omit slidesPerView and set --carousel-slides-per-view in CSS. loop continues endlessly and sets CSS order on the slides, so do not set it yourself. orientation="vertical" takes its height from --carousel-block-size. mouseDrag is opt-in because it replaces selecting text. A slide thumbnail is an image URL shown in its indicator. autoplay is off by default and always renders a pause button. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<Carousel label="Campus news" slidesPerView={2}>
   <CarouselSlide label="Open day">Meet the teachers on 12 September.</CarouselSlide>
   <CarouselSlide label="Library">The reading room is open until 22:00.</CarouselSlide>
@@ -443,7 +443,7 @@ export const examples = [
   },
   {
     components: ['chat-message', 'chat-message-list'],
-    notes: 'Give messages stable keys, oldest first. Pass ready content: the component never parses HTML or Markdown, so sanitize rendered Markdown before it becomes children. Set status to "streaming" while an answer grows and remove it when the answer is complete, because that is when the list announces it. In Web Components, stream into your own child element. The list follows new text only while the reader is at the end; followOwn also returns there when the reader sends a message. Set --chat-message-list-block-size for the height. Translate every string through labels.',
+    notes: 'Give messages stable keys, oldest first. Pass ready content: the component never parses HTML or Markdown, so sanitize rendered Markdown before it becomes children. Set status to "streaming" while an answer grows and remove it when the answer is complete, because that is when the list announces it. In Web Components, stream into your own child element. The list follows new text only while the reader is at the end; followOwn also returns there when the reader sends a message. Set --chat-message-list-block-size for the height. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<ChatMessageList label="Course assistant">
   <ChatMessage author="You" side="end" status="read" time="10:24">When is the exam?</ChatMessage>
   <ChatMessage author="Assistant" variant="plain" time="10:25">The exam is on Monday at 09:00.</ChatMessage>
@@ -451,12 +451,12 @@ export const examples = [
   },
   {
     components: ['diff-viewer'],
-    notes: 'oldText and newText are plain strings; separate lines with a newline character. Text is never parsed as HTML. Changed lines carry a sign and hidden words for screen readers, and changed words are struck through or underlined, so color is never the only signal. Unchanged lines beyond context (3) fold behind a button. Omit view to let the viewer choose: one column below 640 pixels, side by side above. Each text may have up to 1,000,000 characters; above maxLength nothing is compared, a message explains the limit, and onCompare reports status "too-long". Texts are compared in short steps and at most 300 rows are in the page at a time. Translate every string through labels; its count functions handle plural forms. Set textLang when the texts are in another language than the labels. Set --diff-viewer-max-block-size and --diff-viewer-font-family to change the height and font.',
+    notes: 'oldText and newText are plain strings; separate lines with a newline character. Text is never parsed as HTML. Changed lines carry a sign and hidden words for screen readers, and changed words are struck through or underlined, so color is never the only signal. Unchanged lines beyond context (3) fold behind a button. Omit view to let the viewer choose: one column below 640 pixels, side by side above. Each text may have up to 1,000,000 characters; above maxLength nothing is compared, a message explains the limit, and onCompare reports status "too-long". Texts are compared in short steps and at most 300 rows are in the page at a time. Built-in texts follow the localization provider; labels replace single texts, and its count functions handle plural forms. Set textLang when the texts are in another language than the labels. Set --diff-viewer-max-block-size and --diff-viewer-font-family to change the height and font.',
     markup: `<DiffViewer label="Changes in the course rules" oldText="Lectures start at 9:00 in room 214." newText="Lectures start at 9:30 in room 214."></DiffViewer>`,
   },
   {
     components: ['file-viewer'],
-    notes: 'Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size, and translate every name through labels.',
+    notes: 'Pass URLs, File objects, or { src, name, type, alt, encoding } in files. Keep the same File objects between renders, because a new one loads again. URLs other than images are requested with fetch, so another origin must allow it; use fetchFile to add an authorization header. The browser shows PDF files; use renderers to plug in a PDF engine or another format. HTML and other markup is always shown as text. Give images an alt text. Set the height with --file-viewer-block-size. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<FileViewer label="Attachments"
   files={['/files/course-plan.pdf', { src: '/files/campus-map.png', alt: 'Campus map' }]}></FileViewer>`,
     variants: {
@@ -466,7 +466,7 @@ export const examples = [
   },
   {
     components: ['overflow-list'],
-    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Translate texts with labels; a text with a count takes {count} or a function, for languages with several plural forms.',
+    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Built-in texts follow the localization provider; labels replace single texts; a text with a count takes {count} or a function, for languages with several plural forms.',
     markup: `<OverflowList
   label="Course topics"
   maxVisible={3}
@@ -579,7 +579,7 @@ export const examples = [
   },
   {
     components: ['qr-code'],
-    notes: 'Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Translate messages through labels.',
+    notes: 'Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" showDownload></QrCode>`,
     variants: {
       web: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" show-download></QrCode>`,
@@ -587,7 +587,7 @@ export const examples = [
   },
   {
     components: ['image-gallery'],
-    notes: 'Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom; arrows move around an enlarged image. Describe every image in alt, because the viewer announces it. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Translate every control name through labels.',
+    notes: 'Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom; arrows move around an enlarged image. Describe every image in alt, because the viewer announces it. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<ImageGallery label="Campus photos" items={[{ src: '/media/campus-hall.svg', alt: 'Main university hall', caption: 'Kyiv campus' }]}></ImageGallery>`,
     variants: {
       web: `<ImageGallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main university hall","caption":"Kyiv campus"}]'></ImageGallery>`,
@@ -595,7 +595,7 @@ export const examples = [
   },
   {
     components: ['image-compare'],
-    notes: 'Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Translate corner badges and spoken value text through labels.',
+    notes: 'Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<ImageCompare label="Renovation comparison" beforeSrc="/media/room-before.svg" beforeAlt="Before renovation" afterSrc="/media/room-after.svg" afterAlt="After renovation"></ImageCompare>`,
     variants: {
       web: `<ImageCompare label="Renovation comparison" before-src="/media/room-before.svg" before-alt="Before renovation" after-src="/media/room-after.svg" after-alt="After renovation"></ImageCompare>`,
@@ -603,7 +603,7 @@ export const examples = [
   },
   {
     components: ['audio-player'],
-    notes: 'Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Translate every string through labels.',
+    notes: 'Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration={9} markers={[{ time: 0, label: 'Introduction' }, { time: 3, label: 'Vector basis' }]}></AudioPlayer>`,
     variants: {
       web: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration="9" markers='[{"time":0,"label":"Introduction"},{"time":3,"label":"Vector basis"}]'></AudioPlayer>`,
@@ -611,7 +611,7 @@ export const examples = [
   },
   {
     components: ['video-player'],
-    notes: 'Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, full screen, and picture in picture; buttons the browser cannot serve are hidden. Pass the text of a track in vtt or cues to get the styled captions and the transcript; a track with src alone is drawn by the browser. Without a default track, captions start in the page language. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Set crossOrigin when caption files come from another origin. Translate every label through labels.',
+    notes: 'Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, full screen, and picture in picture; buttons the browser cannot serve are hidden. Pass the text of a track in vtt or cues to get the styled captions and the transcript; a track with src alone is drawn by the browser. Without a default track, captions start in the page language. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Set crossOrigin when caption files come from another origin. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks={[{ src: '/media/demo-en.vtt', srcLang: 'en', label: 'English', default: true }]}></VideoPlayer>`,
     variants: {
       web: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></VideoPlayer>`,
@@ -619,7 +619,7 @@ export const examples = [
   },
   {
     components: ['locale'],
-    notes: 'Sets the language and reading direction for the components inside it: built-in texts, dates, numbers, sorting, first day of the week and overlays. Import only the language packs the application uses from @umstack/core/locales; en, uk, pl and de are ready, and defineLocale() from @umstack/core/i18n adds any other. A text prop on a component wins over messages, messages over the language pack, and the pack over English. Providers can be nested and changed at any time without losing component state. For server rendering pass the same locale and packs on the server and in the browser. Set wrapper={false} when the provider is around <html>, and put lang and dir on <html> yourself. In Angular use provideUmI18n() for a whole application. See docs/localization.md.',
+    notes: 'Sets the language and reading direction for the components inside it: built-in texts, dates, numbers, sorting, first day of the week and overlays. Import only the language packs the application uses from @umstack/core/locales; en, uk, pl and de are ready, and defineLocale() from @umstack/core/i18n adds any other. A text prop on a component wins over messages, messages over the language pack, and the pack over English. Providers can be nested and changed at any time without losing component state. For server rendering pass the same locale and packs on the server and in the browser. Set wrapper={false} when the provider is around <html>, and put lang and dir on <html> yourself. In Angular use provideUmI18n() for a whole application. See the [localization guide](../localization.md).',
     markup: `<I18nProvider locale="uk" locales={[uk]}>
   <Pagination total={8} page={2} />
 </I18nProvider>`,
@@ -649,7 +649,7 @@ export const examples = [
   },
   {
     components: ['org-chart'],
-    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate UI copy through labels.',
+    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<OrgChart label="University leadership" searchable
   items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [{ value: 'dean', label: 'Taras Melnyk', title: 'Dean' }] }]}></OrgChart>`,
     variants: {
@@ -659,7 +659,7 @@ export const examples = [
   },
   {
     components: ['flow-diagram'],
-    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<FlowDiagram label="Purchase approval"
   nodes={[{ id: 'draft', label: 'Request', status: 'approved' }, { id: 'legal', label: 'Legal review', status: 'active' }]}
   edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}></FlowDiagram>`,
@@ -671,7 +671,7 @@ export const examples = [
   },
   {
     components: ['comparison-table'],
-    notes: 'Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    notes: 'Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<ComparisonTable label="Plan comparison"
   columns={[{ key: 'free', label: 'Starter', price: '$0' }, { key: 'pro', label: 'Pro', price: '$29', highlighted: true }]}
   rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}></ComparisonTable>`,
@@ -683,7 +683,7 @@ export const examples = [
   },
   {
     components: ['pivot-table'],
-    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Every total is computed from the records, so an average is not an average of averages. Values that are not numbers are left out, and a cell without any number shows a dash instead of zero. Numbers follow locale, which defaults to en-US on both the server and the client; set it to the language of the page, or pass formatValue. Tables above 100 visible rows draw only the rows in view. Cells become buttons with onCellSelect; in Vue, Angular, and Web set selectableCells as well. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Every total is computed from the records, so an average is not an average of averages. Values that are not numbers are left out, and a cell without any number shows a dash instead of zero. Numbers follow locale, which comes from the localization provider, or from the page without one; pass formatValue for your own format. Tables above 100 visible rows draw only the rows in view. Cells become buttons with onCellSelect; in Vue, Angular, and Web set selectableCells as well. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<PivotTable label="Course enrollment"
   data={[{ faculty: 'CS', semester: 'Autumn', students: 145 }]}
   rows={['faculty']} columns={['semester']} valueField="students"></PivotTable>`,
@@ -695,7 +695,7 @@ export const examples = [
   },
   {
     components: ['comment-thread'],
-    notes: 'Pass nested comments with optional replies, in the order to show. The text of a comment is never HTML, and only http and https addresses in it become links. Return a promise from onReply, or call event.waitUntil(promise), to keep the text in the field until the comment is saved; a rejected promise shows an error and loses nothing. Ctrl/Cmd+Enter posts and Escape closes a reply, whose draft stays. Update comments yourself in onReply, onResolveChange, and onDelete. In Vue, Angular, and Web set allowDelete to show the delete button. There is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    notes: 'Pass nested comments with optional replies, in the order to show. The text of a comment is never HTML, and only http and https addresses in it become links. Return a promise from onReply, or call event.waitUntil(promise), to keep the text in the field until the comment is saved; a rejected promise shows an error and loses nothing. Ctrl/Cmd+Enter posts and Escape closes a reply, whose draft stays. Update comments yourself in onReply, onResolveChange, and onDelete. In Vue, Angular, and Web set allowDelete to show the delete button. There is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<CommentThread label="Syllabus review"
   comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}></CommentThread>`,
     variants: {
@@ -715,7 +715,7 @@ export const examples = [
   },
   {
     components: ['seat-map'],
-    notes: 'Render auditorium seating (mode="seats") or a floor plan (mode="floor-plan") with labeled zones. Every place is a native button whose state is written in its name and shown by a mark, not only by color. Arrow keys move in two dimensions and follow the reading direction. A chosen place that becomes occupied, reserved, or disabled in new items leaves the choice, and onSelectionChange reports it. Set name to send the choice with a form, and required to stop a form without one; a reset restores the first choice. A place has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    notes: 'Render auditorium seating (mode="seats") or a floor plan (mode="floor-plan") with labeled zones. Every place is a native button whose state is written in its name and shown by a mark, not only by color. Arrow keys move in two dimensions and follow the reading direction. A chosen place that becomes occupied, reserved, or disabled in new items leaves the choice, and onSelectionChange reports it. Set name to send the choice with a form, and required to stop a form without one; a reset restores the first choice. A place has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<SeatMap label="Lecture Hall A" stageLabel="Stage" name="seats" maxSelected={4}
   items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available', price: '$20' }]}></SeatMap>`,
     variants: {
@@ -725,7 +725,7 @@ export const examples = [
   },
   {
     components: ['json-viewer'],
-    notes: 'Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<JsonViewer label="API response" value={{ service: 'umstack', active: true }} defaultExpandDepth={2}></JsonViewer>`,
     variants: {
       web: `<JsonViewer label="API response" default-expand-depth="2" source='{"service":"umstack","active":true}'></JsonViewer>`,
@@ -733,7 +733,7 @@ export const examples = [
   },
   {
     components: ['log-viewer'],
-    notes: 'Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<LogViewer label="Server logs" entries={[{ level: 'info', timestamp: '09:14:03', message: 'Ready' }]}></LogViewer>`,
     variants: {
       web: `<LogViewer label="Server logs" text="09:14:03 [INFO] Ready"></LogViewer>`,
@@ -741,7 +741,7 @@ export const examples = [
   },
   {
     components: ['code-block'],
-    notes: 'The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\\nconst b = 2'}></CodeBlock>`,
     variants: {
       web: `<CodeBlock title="demo.ts" language="ts" marked-lines="2">
@@ -752,7 +752,7 @@ export const examples = [
   },
   {
     components: ['markdown-viewer'],
-    notes: 'The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\\n\\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>`,
     variants: {
       web: `<MarkdownViewer label="Release notes" heading-offset="2">
@@ -764,7 +764,7 @@ export const examples = [
   },
   {
     components: ['formula-viewer'],
-    notes: 'Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<FormulaViewer label="Quadratic formula" formula={'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>`,
     variants: {
       web: `<FormulaViewer label="Quadratic formula" show-copy-button>x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}</FormulaViewer>`,
@@ -776,7 +776,7 @@ export const examples = [
   },
   {
     components: ['expandable-text'],
-    notes: 'Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    notes: 'Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Built-in texts follow the localization provider; labels replace single texts. See docs/components/code-and-text.md for limits.',
     markup: `<ExpandableText label="Course overview" lines={3} text="Long course description text..."></ExpandableText>`,
   },
   {

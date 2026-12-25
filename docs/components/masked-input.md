@@ -66,7 +66,7 @@ The form receives the raw value under `name`. `submitValue="masked"` sends the s
 - Give the field a `label`, and describe the format in `description`. A placeholder disappears and is often not announced.
 - Refused characters are not announced, as with `maxlength`. The description is what tells people what fits.
 - The text runs left to right on right-to-left pages, because the parts of a code must not change places. It is aligned to the right there.
-- Built-in text is one browser message in English. Pass `incompleteMessage` in the page's language.
+- The only built-in text is one browser message. It follows the [language of the page](./localization.md); `incompleteMessage` replaces it.
 
 ## Without the component
 

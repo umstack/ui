@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Name the board and give every column and card a unique value. The board never changes columns: apply each reported move with moveKanbanCard and supply the result, or leave columns as they are to refuse the move and put the card back. To answer later, return a promise from onMove, or pass it to move.waitUntil in Vue, Angular, and Web. Cards may contain links and buttons. Translate every name and spoken update through labels. See the [Kanban contract](../kanban.md).
+Name the board and give every column and card a unique value. The board never changes columns: apply each reported move with moveKanbanCard and supply the result, or leave columns as they are to refuse the move and put the card back. To answer later, return a promise from onMove, or pass it to move.waitUntil in Vue, Angular, and Web. Cards may contain links and buttons. Built-in texts follow the localization provider; labels replace single texts. See the [Kanban contract](../kanban.md).
 
 ## Web Components
 

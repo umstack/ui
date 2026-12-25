@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.
+Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

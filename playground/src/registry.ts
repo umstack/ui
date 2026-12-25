@@ -2795,6 +2795,34 @@ stop()
 ></um-natural-date-input>`,
   },
   {
+    name: 'Locale',
+    slug: 'locale',
+    category: 'Hooks',
+    description: 'Sets the language, reading direction and built-in texts of every component inside it.',
+    status: 'stable',
+    props: [
+      { name: 'locale / lang', type: 'string', description: 'Language of the subtree, such as "uk" or "de-AT". The Web element uses the native lang attribute.' },
+      { name: 'locales', type: 'LocaleDictionary | LocaleDictionary[]', description: 'Language packs that the application imports from @umstack/core/locales or makes with defineLocale().' },
+      { name: 'messages', type: 'PartialLocalizedMessages', description: 'Single texts that replace those of the language pack in the whole subtree.' },
+      { name: 'direction / dir', type: "'ltr' | 'rtl'", description: 'Reading direction. By default it comes from the language.' },
+      { name: 'wrapper', type: 'boolean', default: 'true', description: 'React, Remix, Vue, Svelte and Solid: renders an element with lang and dir. Turn it off around <html> and set both there.' },
+    ],
+    example: `<um-locale lang="de" id="app-locale">
+  <um-pagination total="8" page="2" show-controls></um-pagination>
+  <um-date-input label="Datum" value="2026-03-15"></um-date-input>
+</um-locale>
+
+<script type="module">
+  import '@umstack/web'
+
+  // A finished language: import { de } from '@umstack/core/locales/de' and set locales = [de].
+  document.getElementById('app-locale').messages = {
+    'pagination.previous': 'Vorherige Seite',
+    'pagination.next': 'Nächste Seite',
+  }
+</script>`,
+  },
+  {
     name: 'Language Helpers',
     slug: 'languages',
     category: 'Hooks',

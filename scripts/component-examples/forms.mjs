@@ -95,7 +95,7 @@ export const examples = [
   },
   {
     components: ['color-picker'],
-    notes: 'Give the field a visible label and a form name. The form submits canonical hex, whatever notation the user types. Label the swatches so their names are announced, and pass translated labels when the page is not in English.',
+    notes: 'Give the field a visible label and a form name. The form submits canonical hex, whatever notation the user types. Label the swatches so their names are announced. Built-in texts follow the localization provider; labels replace single texts.',
     markup: `<ColorPicker label="Course color" name="accent" defaultValue="#006fee" required
   swatches={[{ value: '#006fee', label: 'Blue' }, { value: '#17c964', label: 'Green' }]}></ColorPicker>`,
     variants: {
@@ -119,7 +119,7 @@ export const examples = [
   },
   {
     components: ['transfer-list'],
-    notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
+    notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Built-in texts follow the localization provider; labels replace single texts. See the [transfer list contract](../transfer-list.md).',
     markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required
   items={${studentItems}}></TransferList>`,
     variants: {
@@ -139,7 +139,7 @@ export const examples = [
   },
   {
     components: ['phone-field'],
-    notes: 'Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country, and pass `locale` and translated labels when the page is not in English. The built-in check covers only the number of digits, so verify the number on the server.',
+    notes: 'Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country. Built-in texts and country names follow the localization provider; labels replace single texts. The built-in check covers only the number of digits, so verify the number on the server.',
     markup: '<PhoneField label="Contact phone" name="phone" defaultCountry="UA" required></PhoneField>',
   },
   {
@@ -169,7 +169,7 @@ export const examples = [
   },
   {
     components: ['month-picker'],
-    notes: 'The value and submitted form field are a plain ISO year-month string (YYYY-MM). Set min, max, and unavailableMonths with plain year-month or ISO date strings; pass translated labels when the page is not in English.',
+    notes: 'The value and submitted form field are a plain ISO year-month string (YYYY-MM). Set min, max, and unavailableMonths with plain year-month or ISO date strings. Built-in texts follow the localization provider; labels replace single texts.',
     markup: '<MonthPicker label="Billing month" name="month" locale="uk-UA" defaultValue="2026-09" min="2026-01" max="2027-12" clearable required></MonthPicker>',
   },
   {

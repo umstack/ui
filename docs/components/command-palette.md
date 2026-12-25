@@ -32,7 +32,7 @@ For another kind of icon use `renderIcon(item)` in React, Remix, Solid and the W
 | `locale` | `locale` | Locale for letter case. Defaults to the browser's. |
 | `loading` | `loading` | Shows progress and announces the loading text. |
 | `closeOnSelect` | `keep-open` | Set `closeOnSelect={false}`, or `keep-open`, to run several commands in a row. |
-| `label`, `placeholder`, `emptyContent`, `loadingContent`, `closeLabel` | kebab-case | Translate every one of them. The defaults are English. |
+| `label`, `placeholder`, `emptyContent`, `loadingContent`, `closeLabel` | kebab-case | Replace the built-in texts, which follow the [language of the page](./localization.md). |
 | `formatResults(count)` | `.formatResults` | Result count that screen readers announce. |
 
 | Event | React, Remix, Solid, Svelte | Vue | Angular | Web |

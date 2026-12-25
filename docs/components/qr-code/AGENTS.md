@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Translate messages through labels.
+Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

@@ -11,6 +11,7 @@ Read `AGENTS.md` and the relevant package's `AGENTS.md` before changing code. Fo
 - [Repository README](README.md): Consumer installation, adapters, styling, CLI, and MCP overview.
 - [Onboarding guide](docs/onboarding.md): Fresh-checkout setup and end-to-end change walkthrough.
 - [Framework support](docs/framework-support.md): Authoritative peer dependency ranges and toolchain notes.
+- [Localization](docs/components/localization.md): Languages, providers, formats, own language packs, and server rendering.
 - [HeroUI parity notes](docs/heroui-parity.md): Component scope and open cross-adapter parity backlog.
 
 ## Package guides

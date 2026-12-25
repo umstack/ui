@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Give the field a visible label and a form name. The form submits canonical hex, whatever notation the user types. Label the swatches so their names are announced, and pass translated labels when the page is not in English.
+Give the field a visible label and a form name. The form submits canonical hex, whatever notation the user types. Label the swatches so their names are announced. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate UI copy through labels.
+Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Built-in texts follow the localization provider; labels replace single texts.
 
 ## Web Components
 

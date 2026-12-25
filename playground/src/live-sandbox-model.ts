@@ -44,12 +44,12 @@ const SCRIPT = /(<script\b([^>]*)>)([\s\S]*?)(<\/script\s*>|$)/gi
 const isJavaScript = (attributes: string) =>
   !/\bsrc\s*=/i.test(attributes) && !/\btype\s*=\s*["']?(?!module\b|text\/javascript\b)[\w/+-]/i.test(attributes)
 
-/** Reads `import … from '@umstack/web'` from the runtime inside the frame. Line breaks stay in place. */
+/** Reads `import … from '@umstack/web'` and the language packs from the runtime inside the frame. Line breaks stay in place. */
 function resolveImports(code: string): string {
   return code.replace(/(^|[;\n])([ \t]*)import\s+(?:([^'";]*?)\s*from\s*)?(['"])([^'"\n]+)\4[ \t]*;?/g,
     (_statement, before: string, indent: string, names: string | undefined, _quote: string, specifier: string) => {
       const lines = '\n'.repeat((names ?? '').split('\n').length - 1)
-      if (!/^@umstack\/web(?:\/|$)/.test(specifier)) {
+      if (!/^@umstack\/(?:web(?:\/|$)|core\/locales\/(?:en|uk|pl|de)$)/.test(specifier)) {
         return `${before}${indent}throw new Error(${JSON.stringify(`"${specifier}" is not available here. Import from "@umstack/web".`)});${lines}`
       }
       if (!names) return `${before}${indent}`
