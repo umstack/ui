@@ -1,3 +1,4 @@
+import { contentWidth } from './child-size.js'
 import { containerBreakpoints, type ContainerBreakpoint } from './container-visibility.js'
 import { inlineArrowStep } from './direction.js'
 import { cssLength } from './layout.js'
@@ -12,7 +13,10 @@ export interface SplitTabsOptions {
   endLabel: string
   /** Accessible label for the tablist and split container. Defaults to "Panels". */
   label?: string
-  /** Breakpoint preset or pixel width below which columns become tabs. Defaults to "md" (640px). */
+  /**
+   * Breakpoint preset or pixel width below which columns become tabs. Defaults to "md" (640px).
+   * CSS alone applies a preset, so the first paint is right without a script. A pixel width uses the nearest preset until then.
+   */
   breakpoint?: ContainerBreakpoint | number
   /** Two-column CSS grid template ratio. Defaults to "1fr 1fr". */
   ratio?: string
@@ -24,7 +28,7 @@ export interface SplitTabsOptions {
   defaultActiveSide?: SplitSide
   /** Called when the user switches tabs. */
   onActiveSideChange?: (side: SplitSide) => void
-  /** Called when container width crosses between split and tabs modes. */
+  /** Called with the first measured mode, and again when the container crosses the breakpoint. */
   onModeChange?: (mode: SplitTabsMode) => void
 }
 
@@ -42,18 +46,39 @@ export function isPresetSplitBreakpoint(breakpoint?: string | number): breakpoin
   return typeof breakpoint === 'string' && breakpoint in containerBreakpoints
 }
 
+/** Preset for the stylesheet, which cannot read an arbitrary number: the nearest one for a pixel width. */
+export function splitTabsPreset(breakpoint?: ContainerBreakpoint | number): ContainerBreakpoint | undefined {
+  if (isPresetSplitBreakpoint(breakpoint)) return breakpoint
+  if (typeof breakpoint !== 'number' || !Number.isFinite(breakpoint)) return undefined
+  const presets = Object.entries(containerBreakpoints) as [ContainerBreakpoint, number][]
+  return presets.reduce((best, next) => Math.abs(next[1] - breakpoint) < Math.abs(best[1] - breakpoint) ? next : best)[0]
+}
+
+/** The side that holds focus. Show it when the columns become tabs, or the reader's field would disappear while they type. */
+export function splitTabsFocusedSide(root: HTMLElement): SplitSide | undefined {
+  const active = document.activeElement
+  for (const side of ['start', 'end'] as const) {
+    if (root.querySelector(`:scope > .split-tabs-panels > [data-side="${side}"]`)?.contains(active)) return side
+  }
+  return undefined
+}
+
 export function splitTabsMode(width: number, breakpoint?: ContainerBreakpoint | number): SplitTabsMode {
   const safeWidth = Number.isFinite(width) ? Math.max(0, width) : 0
   return safeWidth < resolveSplitBreakpoint(breakpoint) ? 'tabs' : 'split'
 }
 
-export function splitTabsNextSide(current: SplitSide, key: string, direction: Element | boolean): SplitSide | undefined {
+export function splitTabsNextSide(
+  current: SplitSide,
+  event: Pick<KeyboardEvent, 'key' | 'altKey' | 'ctrlKey' | 'metaKey'>,
+  tablist: Element,
+): SplitSide | undefined {
+  // Alt with an arrow goes back in browser history.
+  if (event.altKey || event.ctrlKey || event.metaKey) return undefined
+  const { key } = event
   if (key === 'Home') return 'start'
   if (key === 'End') return 'end'
-  const step = typeof direction === 'boolean'
-    ? (key === 'ArrowLeft' || key === 'ArrowRight' ? ((key === 'ArrowLeft') === direction ? 1 : -1) : undefined)
-    : inlineArrowStep(key, direction)
-  if (step === undefined) return undefined
+  if (inlineArrowStep(key, tablist) === undefined) return undefined
   return current === 'start' ? 'end' : 'start'
 }
 
@@ -74,7 +99,7 @@ export function observeSplitTabsMode(
 ): () => void {
   let lastMode: SplitTabsMode | undefined
   const evaluate = (measuredWidth?: number) => {
-    const width = measuredWidth ?? element.getBoundingClientRect().width
+    const width = measuredWidth ?? contentWidth(element)
     if (width <= 0) return
     const mode = splitTabsMode(width, getBreakpoint())
     if (mode !== lastMode) {
@@ -88,7 +113,6 @@ export function observeSplitTabsMode(
       const entry = entries[0]
       const width = entry?.contentBoxSize?.[0]?.inlineSize
         ?? entry?.contentRect?.width
-        ?? element.getBoundingClientRect().width
       evaluate(width)
     })
     observer.observe(element)

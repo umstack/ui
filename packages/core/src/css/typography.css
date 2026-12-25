@@ -84,6 +84,13 @@
 
   .typography-text {
     font-weight: 400;
+
+    /* An ellipsis needs a box with a width, which inline elements do not have. */
+    &:is(span, label, strong, em, small)[data-truncate] {
+      display: inline-block;
+      max-inline-size: 100%;
+      vertical-align: bottom;
+    }
   }
 
   .typography-heading {

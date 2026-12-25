@@ -16,7 +16,6 @@
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 0.25rem;
     padding-block: 0.25rem;
     min-inline-size: 0;
     inline-size: 100%;
@@ -45,10 +44,14 @@
     flex-wrap: wrap;
   }
 
+  .snap-row[data-static] > .snap-row-footer { display: none; }
+
   .snap-row-controls {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+
+    &[hidden] { display: none; }
   }
 
   .snap-row-button {
@@ -67,11 +70,11 @@
     cursor: pointer;
     transition: background-color var(--um-transition-duration) var(--um-transition-easing);
 
-    &:hover:not(:disabled) {
+    &:hover:not([aria-disabled="true"]) {
       background-color: var(--um-default-100);
     }
 
-    &:disabled {
+    &[aria-disabled="true"] {
       opacity: var(--um-opacity-disabled);
       cursor: not-allowed;
     }
@@ -129,9 +132,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .snap-row-track {
-      scroll-behavior: auto;
-    }
     .snap-row-button,
     .snap-row-dot::before {
       transition: none;

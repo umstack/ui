@@ -1,3 +1,4 @@
+import { observeChildSizes } from './child-size.js'
 import { inlineArrowStep, isRtl } from './direction.js'
 import { cssLength } from './layout.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
@@ -34,7 +35,7 @@ export interface SnapRowOptions {
   hideControls?: boolean
   /** Override UI labels for localisation. */
   labels?: Partial<SnapRowLabels>
-  /** Called when the active snapped card index changes. */
+  /** Called when a button, key, swipe, or a removed card changes the active card. */
   onIndexChange?: (index: number) => void
 }
 
@@ -72,10 +73,15 @@ export function clampSnapIndex(index: number, total: number): number {
   return Math.max(0, Math.min(total - 1, Math.floor(index)))
 }
 
-/** Finds the nearest snapped card index for a scroll offset (supports negative RTL scrollLeft). */
-export function snapRowIndexFromScroll(scrollOffset: number, offsets: readonly number[]): number {
+/**
+ * Finds the nearest snapped card index for a scroll offset (supports negative RTL scrollLeft).
+ * With `limit`, the furthest the row scrolls, a row at its end reports the last card:
+ * with several cards in view the last ones never reach their own snap position.
+ */
+export function snapRowIndexFromScroll(scrollOffset: number, offsets: readonly number[], limit?: number): number {
   if (offsets.length === 0) return 0
   const pos = Number.isFinite(scrollOffset) ? Math.abs(scrollOffset) : 0
+  if (limit !== undefined && limit > 1 && pos >= limit - 1) return offsets.length - 1
   let bestIndex = 0
   let bestDistance = Math.abs((offsets[0] ?? 0) - pos)
   for (let i = 1; i < offsets.length; i++) {
@@ -89,18 +95,13 @@ export function snapRowIndexFromScroll(scrollOffset: number, offsets: readonly n
 }
 
 /** Resolves keyboard navigation target index for Arrow keys (RTL-aware), Home, End, PageUp, PageDown. */
-export function snapRowStepTarget(current: number, total: number, key: string, direction: Element | boolean): number | undefined {
+export function snapRowStepTarget(current: number, total: number, key: string, track: Element): number | undefined {
   if (total <= 0) return undefined
   const safe = clampSnapIndex(current, total)
   if (key === 'Home') return 0
   if (key === 'End') return total - 1
-  if (key === 'PageUp') return clampSnapIndex(safe - 1, total)
-  if (key === 'PageDown') return clampSnapIndex(safe + 1, total)
-  const step = typeof direction === 'boolean'
-    ? (key === 'ArrowLeft' || key === 'ArrowRight' ? ((key === 'ArrowLeft') === direction ? 1 : -1) : undefined)
-    : inlineArrowStep(key, direction)
-  if (step === undefined) return undefined
-  return clampSnapIndex(safe + step, total)
+  const step = key === 'PageUp' ? -1 : key === 'PageDown' ? 1 : inlineArrowStep(key, track)
+  return step === undefined ? undefined : clampSnapIndex(safe + step, total)
 }
 
 export function snapRowPositionText(index: number, total: number, template = '{current} / {total}'): string {
@@ -118,21 +119,27 @@ export interface SnapRowControllerOptions {
   onUpdate: (state: { index: number; total: number }) => void
 }
 
+/** Two scroll positions this close are the same place. */
+const samePlace = 2
+
 export class SnapRowController {
   private track: HTMLElement | undefined
-  private mutationObserver: MutationObserver | undefined
+  private stopSizes: (() => void) | undefined
+  private listeners: AbortController | undefined
   private activeIndex: number
   private total = 0
+  /** Whether the first cards have been shown at the initial index. */
+  private placed = false
+  /** Card a scroll started here is moving to. The cards it passes are not the reader's choice. */
+  private scrollingTo: number | undefined
+  /** Card the reader scrolled to that a controlled owner has not answered for yet. */
+  private requested: number | undefined
   private readonly options: SnapRowControllerOptions
-  private readonly handleScroll: () => void
-  private readonly handleKeyDown: (event: KeyboardEvent) => void
 
   constructor(options: SnapRowControllerOptions) {
     this.options = options
     const init = options.getOptions()
     this.activeIndex = init.index ?? init.defaultIndex ?? 0
-    this.handleScroll = () => this.syncFromScroll()
-    this.handleKeyDown = (event: KeyboardEvent) => this.onKeyDown(event)
   }
 
   get state() {
@@ -142,48 +149,62 @@ export class SnapRowController {
   connect(track: HTMLElement) {
     this.disconnect()
     this.track = track
-    track.addEventListener('scroll', this.handleScroll, { passive: true })
-    track.addEventListener('keydown', this.handleKeyDown)
-    if (typeof MutationObserver !== 'undefined') {
-      this.mutationObserver = new MutationObserver(() => this.syncCount())
-      this.mutationObserver.observe(track, { childList: true })
+    this.listeners = new AbortController()
+    const { signal } = this.listeners
+    const passive = { signal, passive: true }
+    track.addEventListener('scroll', () => this.syncFromScroll(), passive)
+    track.addEventListener('scrollend', () => this.settle(), passive)
+    track.addEventListener('keydown', event => this.onKeyDown(event), { signal })
+    // Once the reader takes over, wherever the scroll goes is their choice.
+    for (const name of ['wheel', 'touchmove', 'pointerdown'] as const) {
+      track.addEventListener(name, () => { this.scrollingTo = undefined }, passive)
     }
+    this.stopSizes = observeChildSizes(track, () => { this.syncCount(); this.syncStatic() })
     this.syncCount()
+    this.syncStatic()
   }
 
   disconnect() {
-    if (this.track) {
-      this.track.removeEventListener('scroll', this.handleScroll)
-      this.track.removeEventListener('keydown', this.handleKeyDown)
-    }
-    this.mutationObserver?.disconnect()
-    this.mutationObserver = undefined
+    this.listeners?.abort()
+    this.listeners = undefined
+    this.stopSizes?.()
+    this.stopSizes = undefined
+    this.scrollingTo = undefined
+    this.requested = undefined
     this.track = undefined
   }
 
   syncControlled() {
-    const opts = this.options.getOptions()
-    if (opts.index !== undefined) {
-      const clamped = clampSnapIndex(opts.index, this.total)
-      if (clamped !== this.activeIndex) {
-        this.activeIndex = clamped
-        this.scrollToItem(clamped)
-        this.options.onUpdate(this.state)
-      }
-    }
+    const { index } = this.options.getOptions()
+    if (index === undefined || this.total === 0) return
+    const clamped = clampSnapIndex(index, this.total)
+    if (clamped === this.activeIndex) return
+    const scrolledHere = this.requested === clamped
+    this.requested = undefined
+    this.activeIndex = clamped
+    // The reader's own scroll already brought this card into place.
+    if (!scrolledHere) this.scrollToItem(clamped)
+    this.options.onUpdate(this.state)
   }
 
   syncCount() {
-    const track = this.track
+    const { track } = this
     if (!track) return
     const nextTotal = track.children.length
     const opts = this.options.getOptions()
-    const desired = opts.index !== undefined ? opts.index : this.activeIndex
-    const nextIndex = clampSnapIndex(desired, nextTotal)
-    if (nextTotal !== this.total || nextIndex !== this.activeIndex) {
+    const desired = opts.index ?? this.activeIndex
+    // Cards can arrive after the row, so an index without cards waits for them.
+    const nextIndex = nextTotal > 0 ? clampSnapIndex(desired, nextTotal) : this.activeIndex
+    const moved = nextIndex !== this.activeIndex
+    if (nextTotal !== this.total || moved) {
       this.total = nextTotal
       this.activeIndex = nextIndex
       this.options.onUpdate(this.state)
+      if (moved && this.placed && opts.index === undefined) opts.onIndexChange?.(nextIndex)
+    }
+    if (!this.placed && nextTotal > 0) {
+      this.placed = true
+      if (nextIndex > 0) this.scrollToItem(nextIndex, true)
     }
   }
 
@@ -203,63 +224,111 @@ export class SnapRowController {
     opts.onIndexChange?.(next)
   }
 
+  /** Move to the next card that changes what is in view. */
   step(delta: -1 | 1) {
-    this.goTo(this.activeIndex + delta)
+    const { stops, limit } = this.measure()
+    if (limit <= 1) {
+      this.goTo(this.activeIndex + delta)
+      return
+    }
+    const from = stops[this.activeIndex] ?? 0
+    if (delta === 1) {
+      const next = stops.findIndex((stop, index) => index > this.activeIndex && stop > from + samePlace)
+      // The last cards share the end of the row, so reaching it means reaching the last one.
+      this.goTo(next === -1 || stops[next]! >= limit - 1 ? this.total - 1 : next)
+    } else {
+      let previous = this.activeIndex - 1
+      while (previous > 0 && stops[previous]! >= from - samePlace) previous -= 1
+      this.goTo(previous)
+    }
   }
 
-  onKeyDown(event: KeyboardEvent) {
-    if (!this.track) return
-    // Do not hijack arrow keys inside nested interactive controls like inputs.
-    const target = event.target as HTMLElement | null
-    if (target && target !== this.track && target.matches('input, textarea, select')) return
-    const next = snapRowStepTarget(this.activeIndex, this.total, event.key, this.track)
+  private onKeyDown(event: KeyboardEvent) {
+    const { track } = this
+    // Keys belong to the cards' own controls unless the row itself has focus.
+    if (!track || event.target !== track) {
+      this.scrollingTo = undefined
+      return
+    }
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const next = snapRowStepTarget(this.activeIndex, this.total, event.key, track)
     if (next === undefined) return
     event.preventDefault()
-    this.goTo(next)
+    if (event.key === 'Home' || event.key === 'End') this.goTo(next)
+    else if (next !== this.activeIndex) this.step(next > this.activeIndex ? 1 : -1)
+  }
+
+  /** Scroll position that puts each card in place, from the start edge in both text directions. */
+  private measure(): { stops: number[]; limit: number; position: number } {
+    const { track } = this
+    if (!track) return { stops: [], limit: 0, position: 0 }
+    const cards = Array.from(track.children) as HTMLElement[]
+    const limit = Math.max(0, track.scrollWidth - track.clientWidth)
+    const align = this.options.getOptions().snapAlign ?? 'start'
+    const rtl = isRtl(track)
+    // Distances between cards do not depend on where the row sits on the page.
+    // rtl: a card starts at its right edge there.
+    const start = (card: HTMLElement) => card.offsetLeft + (rtl ? card.offsetWidth : 0)
+    const first = cards[0] ? start(cards[0]) : 0
+    const stops = cards.map(card => {
+      const free = track.clientWidth - card.offsetWidth
+      const lead = align === 'center' ? free / 2 : align === 'end' ? free : 0
+      return Math.min(limit, Math.max(0, Math.abs(start(card) - first) - lead))
+    })
+    return { stops, limit, position: Math.abs(track.scrollLeft) }
   }
 
   private syncFromScroll() {
-    const track = this.track
-    if (!track) return
-    const children = Array.from(track.children).filter((el): el is HTMLElement => el instanceof HTMLElement)
-    if (children.length === 0) return
-    const rtl = isRtl(track)
-    const offsets = children.map(child => {
-      // rtl: DOM offsetLeft has no logical equivalent; RTL offset is measured from the inline-end edge.
-      const inlinePos = child.offsetLeft
-      if (!rtl) return inlinePos
-      return Math.max(0, track.scrollWidth - inlinePos - child.offsetWidth)
-    })
-    // rtl: DOM scrollLeft is negative in RTL; snapRowIndexFromScroll normalizes with Math.abs.
-    const measured = snapRowIndexFromScroll(track.scrollLeft, offsets)
-    if (measured !== this.activeIndex) {
-      const opts = this.options.getOptions()
-      if (opts.index === undefined) {
-        this.activeIndex = measured
-        this.options.onUpdate(this.state)
-      }
-      opts.onIndexChange?.(measured)
+    const { stops, limit, position } = this.measure()
+    if (stops.length === 0) return
+    if (this.scrollingTo !== undefined) {
+      if (Math.abs(position - (stops[this.scrollingTo] ?? 0)) < samePlace) this.scrollingTo = undefined
+      return
     }
+    const shown = this.requested ?? this.activeIndex
+    // Cards that share the end of the row are all in place there.
+    if (Math.abs(position - (stops[shown] ?? 0)) < samePlace) return
+    const measured = snapRowIndexFromScroll(position, stops, limit)
+    if (measured === shown) return
+    const opts = this.options.getOptions()
+    if (opts.index === undefined) {
+      this.activeIndex = measured
+      this.options.onUpdate(this.state)
+    } else {
+      this.requested = measured
+    }
+    opts.onIndexChange?.(measured)
   }
 
-  private scrollToItem(index: number) {
-    const track = this.track
-    if (!track) return
-    const child = track.children[index] as HTMLElement | undefined
-    if (!child) return
-    const reduced = createMediaQuery(reducedMotionQuery).getSnapshot()
-    const rtl = isRtl(track)
-    // rtl: DOM offsetLeft and scrollTo({ left }) have no logical equivalent; RTL uses negative offset.
-    const inlinePos = child.offsetLeft
-    const offset = rtl
-      ? -(Math.max(0, track.scrollWidth - inlinePos - child.offsetWidth))
-      : inlinePos
-    if (typeof track.scrollTo === 'function') {
-      // rtl: ScrollToOptions only exposes `left`; sign is computed from isRtl(track).
-      track.scrollTo({ left: offset, behavior: reduced ? 'auto' : 'smooth' })
-    } else {
-      // rtl: DOM scrollLeft sign is computed from isRtl(track).
-      track.scrollLeft = offset
+  private settle() {
+    this.scrollingTo = undefined
+    this.syncFromScroll()
+    if (this.requested === undefined || this.requested === this.activeIndex) {
+      this.requested = undefined
+      return
     }
+    // The owner kept its card, so show that one again.
+    this.requested = undefined
+    this.scrollToItem(this.activeIndex)
+  }
+
+  /** A row whose cards all fit has nothing to scroll, so the stylesheet removes its controls. */
+  private syncStatic() {
+    const { track } = this
+    if (!track || track.clientWidth === 0) return
+    const fits = track.scrollWidth - track.clientWidth <= 1
+    track.parentElement?.toggleAttribute('data-static', fits)
+  }
+
+  private scrollToItem(index: number, instant = false) {
+    const { track } = this
+    const { stops, position } = this.measure()
+    const stop = stops[index]
+    if (!track || stop === undefined) return
+    if (this.scrollingTo === undefined && Math.abs(position - stop) < samePlace) return
+    this.scrollingTo = index
+    const reduced = instant || createMediaQuery(reducedMotionQuery).getSnapshot()
+    // rtl: scroll positions count down from zero there.
+    track.scrollTo({ left: isRtl(track) ? -stop : stop, behavior: reduced ? 'instant' : 'smooth' })
   }
 }

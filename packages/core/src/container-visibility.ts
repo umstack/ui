@@ -1,3 +1,5 @@
+import { contentWidth } from './child-size.js'
+
 export type ContainerBreakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export type ContainerVisibilityMode = 'show' | 'hide'
 
@@ -28,7 +30,7 @@ export interface ContainerVisibilityOptions {
   mode?: ContainerVisibilityMode
   /** Initial visibility used during SSR when custom pixel bounds are set. Defaults to true. */
   defaultVisible?: boolean
-  /** Called when measured container visibility changes. */
+  /** Called with the first measured visibility, and again when it changes. */
   onVisibilityChange?: (visible: boolean, width: number) => void
 }
 
@@ -71,7 +73,7 @@ export function observeContainerVisibility(
 ): () => void {
   let lastVisible: boolean | undefined
   const evaluate = (measuredWidth?: number) => {
-    const width = measuredWidth ?? element.getBoundingClientRect().width
+    const width = measuredWidth ?? contentWidth(element)
     if (width <= 0) return
     const opts = getOptions()
     const visible = matchesContainerWidth(width, opts)
@@ -88,7 +90,6 @@ export function observeContainerVisibility(
       const entry = entries[0]
       const inlineSize = entry?.contentBoxSize?.[0]?.inlineSize
         ?? entry?.contentRect?.width
-        ?? element.getBoundingClientRect().width
       evaluate(inlineSize)
     })
     observer.observe(element)

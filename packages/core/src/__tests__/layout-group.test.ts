@@ -5,12 +5,10 @@ import {
   OverflowListController,
   SnapRowController,
   StickySectionController,
-  calculateMasonryColumns,
   calculateMasonryRowSpan,
   calculateMasonrySpans,
   calculateOverflowCount,
   clampSnapIndex,
-  computeStickyFocusScroll,
   containerBreakpoints,
   defaultHeadingSize,
   formatOverflowCount,
@@ -24,7 +22,6 @@ import {
   observeContainerVisibility,
   overflowListLabels,
   partitionOverflowItems,
-  planMasonryPlacements,
   resolveContainerRange,
   resolveHeadingSize,
   resolveSplitBreakpoint,
@@ -40,6 +37,7 @@ import {
   usesCustomContainerRange,
   type OverflowListItem,
 } from '../index.js'
+import { computeStickyFocusScroll } from '../focus-clearance.js'
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -240,7 +238,9 @@ describe('612 StickySection core logic', () => {
     })).toBe(50) // maxShift = 68 - 58 = 10 -> 40 + 10 = 50
   })
 
-  it('tracks sticky edge flags, style mapping, and focusin scrolling', () => {
+  it('tracks sticky edge flags, style mapping, and focus scrolling', () => {
+    const frames: FrameRequestCallback[] = []
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => frames.push(callback))
     expect(stickyEdgeState(0, 200, 200)).toEqual({ headerStuck: false, footerStuck: false })
     expect(stickyEdgeState(0, 600, 200)).toEqual({ headerStuck: false, footerStuck: true })
     expect(stickyEdgeState(100, 600, 200)).toEqual({ headerStuck: true, footerStuck: true })
@@ -252,6 +252,7 @@ describe('612 StickySection core logic', () => {
 
     const section = document.createElement('section')
     section.className = 'sticky-section'
+    section.dataset.scrollable = ''
     section.innerHTML = `
       <header class="sticky-section-header">Header</header>
       <div class="sticky-section-body"><button id="target" type="button">Edit</button></div>
@@ -274,17 +275,15 @@ describe('612 StickySection core logic', () => {
     expect(section.style.getPropertyValue('--sticky-header-height')).toBe('48px')
     expect(section.style.getPropertyValue('--sticky-footer-height')).toBe('48px')
 
-    target.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    target.focus()
+    frames.splice(0).forEach(run => run(0))
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 148 }))
     controller.disconnect()
   })
 })
 
 describe('613 Masonry core logic', () => {
-  it('computes column counts, row spans, and preserves reading order in placements', () => {
-    expect(calculateMasonryColumns(900, { minItemWidth: 260, gap: 16 })).toBe(3)
-    expect(calculateMasonryColumns(200, { minItemWidth: 260, gap: 16 })).toBe(1)
-    expect(calculateMasonryColumns(800, { columns: 4 })).toBe(4)
+  it('computes row spans and style variables', () => {
     expect(calculateMasonryRowSpan(120, 16, 1)).toBe(136)
     expect(calculateMasonryRowSpan(0, 16, 1)).toBe(1)
     expect(calculateMasonrySpans([100, 180, 90], 12)).toEqual([112, 192, 102])
@@ -293,13 +292,6 @@ describe('613 Masonry core logic', () => {
       '--masonry-min': undefined,
       '--masonry-gap': '16px',
     })
-
-    // 3 columns: items 0,1,2 go to cols 0,1,2; item 3 goes to shortest col (col 2, height 80)
-    const placements = planMasonryPlacements([200, 140, 80, 120, 100], 3, 16)
-    expect(placements.map(p => p.index)).toEqual([0, 1, 2, 3, 4])
-    expect(placements.map(p => p.column)).toEqual([0, 1, 2, 2, 1])
-    expect(placements[3]!.top).toBe(96)
-    expect(placements[4]!.top).toBe(156)
   })
 
   it('applies row spans without changing DOM child order and cleans up on disconnect', () => {
@@ -327,18 +319,26 @@ describe('613 Masonry core logic', () => {
 
 describe('614 SplitTabs core logic', () => {
   it('switches between split and tabs at breakpoint and navigates in LTR and RTL', () => {
+    const ltr = document.createElement('div')
+    const rtl = document.createElement('div')
+    rtl.dir = 'rtl'
+    document.body.append(ltr, rtl)
+    const key = (name: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: name, ...init })
+
     expect(resolveSplitBreakpoint('sm')).toBe(480)
     expect(resolveSplitBreakpoint(undefined)).toBe(640)
     expect(resolveSplitBreakpoint(540)).toBe(540)
     expect(splitTabsMode(639, 'md')).toBe('tabs')
     expect(splitTabsMode(640, 'md')).toBe('split')
 
-    expect(splitTabsNextSide('start', 'ArrowRight', false)).toBe('end')
-    expect(splitTabsNextSide('end', 'ArrowLeft', false)).toBe('start')
-    expect(splitTabsNextSide('start', 'ArrowLeft', true)).toBe('end')
-    expect(splitTabsNextSide('start', 'End', false)).toBe('end')
-    expect(splitTabsNextSide('end', 'Home', false)).toBe('start')
-    expect(splitTabsNextSide('start', 'Enter', false)).toBeUndefined()
+    expect(splitTabsNextSide('start', key('ArrowRight'), ltr)).toBe('end')
+    expect(splitTabsNextSide('end', key('ArrowLeft'), ltr)).toBe('start')
+    expect(splitTabsNextSide('start', key('ArrowLeft'), rtl)).toBe('end')
+    expect(splitTabsNextSide('start', key('End'), ltr)).toBe('end')
+    expect(splitTabsNextSide('end', key('Home'), ltr)).toBe('start')
+    expect(splitTabsNextSide('start', key('Enter'), ltr)).toBeUndefined()
+    // Alt with an arrow belongs to the browser history.
+    expect(splitTabsNextSide('start', key('ArrowRight', { altKey: true }), ltr)).toBeUndefined()
   })
 })
 
@@ -354,13 +354,17 @@ describe('615 SnapRow core logic', () => {
     expect(snapRowIndexFromScroll(-510, offsets)).toBe(2) // negative RTL scrollLeft
     expect(snapRowIndexFromScroll(999, offsets)).toBe(3)
 
-    expect(snapRowStepTarget(0, 4, 'ArrowRight', false)).toBe(1)
-    expect(snapRowStepTarget(0, 4, 'ArrowLeft', true)).toBe(1) // RTL forward
-    expect(snapRowStepTarget(1, 4, 'ArrowRight', true)).toBe(0) // RTL backward
-    expect(snapRowStepTarget(1, 4, 'End', false)).toBe(3)
-    expect(snapRowStepTarget(3, 4, 'Home', false)).toBe(0)
-    expect(snapRowStepTarget(1, 4, 'PageDown', false)).toBe(2)
-    expect(snapRowStepTarget(1, 4, 'PageUp', false)).toBe(0)
+    const ltr = document.createElement('div')
+    const rtl = document.createElement('div')
+    rtl.dir = 'rtl'
+    document.body.append(ltr, rtl)
+    expect(snapRowStepTarget(0, 4, 'ArrowRight', ltr)).toBe(1)
+    expect(snapRowStepTarget(0, 4, 'ArrowLeft', rtl)).toBe(1) // RTL forward
+    expect(snapRowStepTarget(1, 4, 'ArrowRight', rtl)).toBe(0) // RTL backward
+    expect(snapRowStepTarget(1, 4, 'End', ltr)).toBe(3)
+    expect(snapRowStepTarget(3, 4, 'Home', ltr)).toBe(0)
+    expect(snapRowStepTarget(1, 4, 'PageDown', ltr)).toBe(2)
+    expect(snapRowStepTarget(1, 4, 'PageUp', ltr)).toBe(0)
 
     expect(snapRowPositionText(1, 5)).toBe('2 / 5')
     expect(snapRowPositionText(0, 0)).toBe('0 / 0')

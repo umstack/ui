@@ -48,36 +48,45 @@
     .container-visibility[data-below="xl"]:not([data-mode="hide"]):not([data-custom-range]) > .container-visibility-content { display: none; }
   }
 
-  /* Hide mode: hide content when inside a single-threshold container query. */
-  @container (min-width: 320px) {
-    .container-visibility[data-mode="hide"][data-above="xs"]:not([data-below]):not([data-custom-range]) > .container-visibility-content { display: none; }
-  }
-  @container (min-width: 480px) {
-    .container-visibility[data-mode="hide"][data-above="sm"]:not([data-below]):not([data-custom-range]) > .container-visibility-content { display: none; }
-  }
-  @container (min-width: 640px) {
-    .container-visibility[data-mode="hide"][data-above="md"]:not([data-below]):not([data-custom-range]) > .container-visibility-content { display: none; }
-  }
-  @container (min-width: 768px) {
-    .container-visibility[data-mode="hide"][data-above="lg"]:not([data-below]):not([data-custom-range]) > .container-visibility-content { display: none; }
-  }
-  @container (min-width: 1024px) {
-    .container-visibility[data-mode="hide"][data-above="xl"]:not([data-below]):not([data-custom-range]) > .container-visibility-content { display: none; }
+  /*
+   * Hide mode: hide content inside the range. Each threshold the container is outside of brings the content back,
+   * so one threshold and a pair of them follow the same rule.
+   */
+  .container-visibility[data-mode="hide"]:not([data-custom-range]) > .container-visibility-content {
+    --cv-below-start: initial;
+    --cv-past-end: initial;
+    display: var(--cv-below-start, var(--cv-past-end, none));
   }
 
   @container (max-width: 319.98px) {
-    .container-visibility[data-mode="hide"][data-below="xs"]:not([data-above]):not([data-custom-range]) > .container-visibility-content { display: none; }
+    .container-visibility[data-mode="hide"][data-above="xs"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
   }
   @container (max-width: 479.98px) {
-    .container-visibility[data-mode="hide"][data-below="sm"]:not([data-above]):not([data-custom-range]) > .container-visibility-content { display: none; }
+    .container-visibility[data-mode="hide"][data-above="sm"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
   }
   @container (max-width: 639.98px) {
-    .container-visibility[data-mode="hide"][data-below="md"]:not([data-above]):not([data-custom-range]) > .container-visibility-content { display: none; }
+    .container-visibility[data-mode="hide"][data-above="md"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
   }
   @container (max-width: 767.98px) {
-    .container-visibility[data-mode="hide"][data-below="lg"]:not([data-above]):not([data-custom-range]) > .container-visibility-content { display: none; }
+    .container-visibility[data-mode="hide"][data-above="lg"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
   }
   @container (max-width: 1023.98px) {
-    .container-visibility[data-mode="hide"][data-below="xl"]:not([data-above]):not([data-custom-range]) > .container-visibility-content { display: none; }
+    .container-visibility[data-mode="hide"][data-above="xl"]:not([data-custom-range]) > .container-visibility-content { --cv-below-start: block; }
+  }
+
+  @container (min-width: 320px) {
+    .container-visibility[data-mode="hide"][data-below="xs"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 480px) {
+    .container-visibility[data-mode="hide"][data-below="sm"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 640px) {
+    .container-visibility[data-mode="hide"][data-below="md"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 768px) {
+    .container-visibility[data-mode="hide"][data-below="lg"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
+  }
+  @container (min-width: 1024px) {
+    .container-visibility[data-mode="hide"][data-below="xl"]:not([data-custom-range]) > .container-visibility-content { --cv-past-end: block; }
   }
 }

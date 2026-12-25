@@ -17,6 +17,8 @@
     &[data-masonry-ready] {
       grid-auto-rows: var(--masonry-row-unit, 1px);
       row-gap: 0;
+      /* Every span ends with the gap, so the last row would leave one below the wall. */
+      margin-block-end: calc(-1 * var(--masonry-gap, 1rem));
     }
 
     & > * {

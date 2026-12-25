@@ -314,6 +314,7 @@ export type {
   OverflowCollapseFrom,
   OverflowCountOptions,
   OverflowCountResult,
+  OverflowCountText,
   OverflowListControllerOptions,
   OverflowListItem,
   OverflowListLabels,
@@ -335,33 +336,29 @@ export type {
 } from './container-visibility.js'
 export {
   StickySectionController,
-  computeStickyFocusScroll,
   stickyEdgeState,
+  stickySectionScrolls,
   stickySectionStyle,
 } from './sticky-section.js'
 export type {
   StickyEdgeState,
-  StickyScrollInput,
   StickySectionOptions,
 } from './sticky-section.js'
 export {
   MasonryController,
-  calculateMasonryColumns,
   calculateMasonryRowSpan,
   calculateMasonrySpans,
   masonryStyle,
-  planMasonryPlacements,
 } from './masonry.js'
-export type {
-  MasonryOptions,
-  MasonryPlacement,
-} from './masonry.js'
+export type { MasonryOptions } from './masonry.js'
 export {
   isPresetSplitBreakpoint,
   observeSplitTabsMode,
   resolveSplitBreakpoint,
+  splitTabsFocusedSide,
   splitTabsMode,
   splitTabsNextSide,
+  splitTabsPreset,
   splitTabsStyle,
 } from './split-tabs.js'
 export type {
@@ -387,7 +384,6 @@ export type {
 } from './snap-row.js'
 export {
   AutoHideHeaderController,
-  findScrollContainer,
   initialAutoHideState,
   nextAutoHideState,
 } from './auto-hide-header.js'

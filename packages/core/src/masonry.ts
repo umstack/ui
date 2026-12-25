@@ -11,14 +11,6 @@ export interface MasonryOptions {
   rowUnit?: number
 }
 
-export interface MasonryPlacement {
-  index: number
-  column: number
-  top: number
-  height: number
-  span: number
-}
-
 export function masonryStyle({ columns, minItemWidth, gap }: MasonryOptions): Record<
   '--masonry-columns' | '--masonry-min' | '--masonry-gap',
   string | undefined
@@ -29,23 +21,6 @@ export function masonryStyle({ columns, minItemWidth, gap }: MasonryOptions): Re
     '--masonry-min': cssLength(minItemWidth),
     '--masonry-gap': cssLength(gap),
   }
-}
-
-/** Computes how many columns fit in `containerWidth` given fixed or min-width rules. */
-export function calculateMasonryColumns(
-  containerWidth: number,
-  options: { columns?: number; minItemWidth?: number; gap?: number } = {},
-): number {
-  const safeGap = options.gap !== undefined && Number.isFinite(options.gap) ? Math.max(0, options.gap) : 16
-  if (options.minItemWidth !== undefined && Number.isFinite(options.minItemWidth) && options.minItemWidth > 0) {
-    const safeWidth = Number.isFinite(containerWidth) ? Math.max(0, containerWidth) : 0
-    if (safeWidth <= 0) return 1
-    return Math.max(1, Math.floor((safeWidth + safeGap) / (options.minItemWidth + safeGap)))
-  }
-  if (options.columns !== undefined && Number.isFinite(options.columns)) {
-    return Math.max(1, Math.floor(options.columns))
-  }
-  return 3
 }
 
 /** Computes the CSS Grid `grid-row-end: span N` value for one card. */
@@ -59,35 +34,6 @@ export function calculateMasonryRowSpan(contentHeight: number, gap: number, rowU
 
 export function calculateMasonrySpans(heights: readonly number[], gap: number, rowUnit = 1): number[] {
   return heights.map(height => calculateMasonryRowSpan(height, gap, rowUnit))
-}
-
-/**
- * Pure simulation of reading-order masonry packing: iterates items strictly in
- * DOM / Tab order (0..n-1) and places each card into the first shortest column.
- */
-export function planMasonryPlacements(
-  heights: readonly number[],
-  columns: number,
-  gap = 16,
-  rowUnit = 1,
-): MasonryPlacement[] {
-  const colCount = Number.isFinite(columns) ? Math.max(1, Math.floor(columns)) : 1
-  const safeGap = Number.isFinite(gap) ? Math.max(0, gap) : 0
-  const columnHeights = new Array<number>(colCount).fill(0)
-  const placements: MasonryPlacement[] = []
-
-  for (let index = 0; index < heights.length; index++) {
-    const height = Number.isFinite(heights[index]) ? Math.max(0, heights[index]!) : 0
-    let targetCol = 0
-    for (let c = 1; c < colCount; c++) {
-      if (columnHeights[c]! < columnHeights[targetCol]!) targetCol = c
-    }
-    const top = columnHeights[targetCol]!
-    const span = calculateMasonryRowSpan(height, safeGap, rowUnit)
-    placements.push({ index, column: targetCol, top, height, span })
-    columnHeights[targetCol] = top + height + safeGap
-  }
-  return placements
 }
 
 export class MasonryController {
@@ -149,6 +95,7 @@ export class MasonryController {
     this.layout()
   }
 
+  /** Measure the cards again. Call when the gap, columns, or row unit change. */
   layout() {
     const root = this.root
     if (!root) return

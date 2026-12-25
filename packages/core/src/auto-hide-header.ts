@@ -1,3 +1,4 @@
+import { findScrollContainer, guardCoveredFocus, readScrollTop } from './focus-clearance.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 
 export type AutoHideScrollTarget = 'window' | 'nearest' | HTMLElement
@@ -80,6 +81,8 @@ export function nextAutoHideState(state: AutoHideHeaderState, input: AutoHideScr
   }
 
   let hidden = state.hidden
+  // Losing focus or new options also land here; only movement may change the header.
+  if (!movingDown && !movingUp) return { hidden, elevated, lastScrollTop: scrollTop, anchorY }
   if (scrollTop - anchorY >= delta) {
     hidden = true
     anchorY = scrollTop
@@ -91,24 +94,6 @@ export function nextAutoHideState(state: AutoHideHeaderState, input: AutoHideScr
   return { hidden, elevated, lastScrollTop: scrollTop, anchorY }
 }
 
-/** Finds the nearest vertically scrollable ancestor, falling back to `window`. */
-export function findScrollContainer(element: HTMLElement): HTMLElement | Window {
-  let parent = element.parentElement
-  while (parent && parent !== document.body && parent !== document.documentElement) {
-    const overflowY = getComputedStyle(parent).overflowY
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
-      return parent
-    }
-    parent = parent.parentElement
-  }
-  return window
-}
-
-function readScrollTop(target: HTMLElement | Window): number {
-  if (target === window) return window.scrollY || document.documentElement.scrollTop || 0
-  return (target as HTMLElement).scrollTop
-}
-
 export class AutoHideHeaderController {
   private header: HTMLElement | undefined
   private scroller: HTMLElement | Window | undefined
@@ -116,6 +101,7 @@ export class AutoHideHeaderController {
   private focusWithin = false
   private reducedMotion = false
   private stopMotion: (() => void) | undefined
+  private stopGuard: (() => void) | undefined
   private readonly getOptions: () => AutoHideHeaderOptions
   private readonly handleScroll: () => void
   private readonly handleFocusIn: () => void
@@ -142,7 +128,6 @@ export class AutoHideHeaderController {
   connect(header: HTMLElement) {
     this.disconnect()
     this.header = header
-    const opts = this.getOptions()
     const motion = createMediaQuery(reducedMotionQuery)
     this.reducedMotion = motion.getSnapshot()
     this.stopMotion = motion.subscribe(matches => {
@@ -150,16 +135,14 @@ export class AutoHideHeaderController {
       this.evaluate()
     })
 
-    const target = opts.scrollTarget
-    if (target instanceof HTMLElement) this.scroller = target
-    else if (target === 'nearest') this.scroller = findScrollContainer(header)
-    else this.scroller = window
+    this.scroller = this.wantedScroller(header)
 
     this.focusWithin = header.contains(document.activeElement)
     this.state = initialAutoHideState(readScrollTop(this.scroller))
     this.scroller.addEventListener('scroll', this.handleScroll, { passive: true })
     header.addEventListener('focusin', this.handleFocusIn)
     header.addEventListener('focusout', this.handleFocusOut)
+    this.stopGuard = guardCoveredFocus(this.scroller, target => this.coveredBy(target))
     this.applyAttributes()
   }
 
@@ -169,20 +152,19 @@ export class AutoHideHeaderController {
     this.header?.removeEventListener('focusout', this.handleFocusOut)
     this.stopMotion?.()
     this.stopMotion = undefined
+    this.stopGuard?.()
+    this.stopGuard = undefined
     this.scroller = undefined
     this.header = undefined
   }
 
   sync() {
     if (!this.header) return
-    const opts = this.getOptions()
-    const desired = opts.scrollTarget instanceof HTMLElement
-      ? opts.scrollTarget
-      : opts.scrollTarget === 'nearest'
-        ? findScrollContainer(this.header)
-        : window
-    if (desired !== this.scroller) {
+    if (this.wantedScroller(this.header) !== this.scroller) {
+      const wasHidden = this.state.hidden
       this.connect(this.header)
+      // The new container starts with the header shown.
+      if (wasHidden) this.getOptions().onHiddenChange?.(false)
       return
     }
     this.evaluate()
@@ -204,6 +186,24 @@ export class AutoHideHeaderController {
     if (this.state.hidden !== prevHidden) {
       opts.onHiddenChange?.(this.state.hidden)
     }
+  }
+
+  private wantedScroller(header: HTMLElement): HTMLElement | Window {
+    const target = this.getOptions().scrollTarget
+    if (target instanceof HTMLElement) return target
+    return target === 'nearest' ? findScrollContainer(header) : window
+  }
+
+  /** Tabbing backwards scrolls up, which brings the header back over the focused element. */
+  private coveredBy(target: HTMLElement) {
+    const { header } = this
+    if (!header || this.state.hidden || header.contains(target)) return
+    // Only what follows the header scrolls under it.
+    if (!(header.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING)) return
+    const bar = header.getBoundingClientRect()
+    const rect = target.getBoundingClientRect()
+    if (rect.right <= bar.left || rect.left >= bar.right) return
+    return { header: header.offsetHeight || bar.height, footer: 0, margin: 8 }
   }
 
   private applyAttributes() {

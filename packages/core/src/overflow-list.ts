@@ -1,3 +1,5 @@
+import { observeChildSizes } from './child-size.js'
+import { isRtl } from './direction.js'
 import { cssLength } from './layout.js'
 
 export type OverflowCollapseFrom = 'end' | 'start'
@@ -23,15 +25,18 @@ export interface OverflowCountResult {
   overflowed: boolean
 }
 
+/** A text with `{count}`, or a function for languages whose words change with the number. */
+export type OverflowCountText = string | ((count: number) => string)
+
 export interface OverflowListLabels {
-  /** Accessible name for the list region. */
+  /** Accessible name for the list. */
   listLabel: string
-  /** Accessible label for the "+N" trigger button. `{count}` is replaced with the hidden count. */
-  overflowTriggerLabel: string
+  /** Accessible label for the "+N" trigger button. */
+  overflowTriggerLabel: OverflowCountText
   /** Accessible name for the overflow menu popup. */
   overflowMenuLabel: string
-  /** Visible text inside the overflow trigger button. `{count}` is replaced with the hidden count. */
-  moreText: string
+  /** Visible text inside the overflow trigger button. */
+  moreText: OverflowCountText
 }
 
 export interface OverflowListOptions {
@@ -56,7 +61,7 @@ export interface OverflowListOptions {
 
 const DEFAULT_OVERFLOW_LABELS: OverflowListLabels = {
   listLabel: 'Items',
-  overflowTriggerLabel: 'Show {count} more items',
+  overflowTriggerLabel: count => count === 1 ? 'Show 1 more item' : `Show ${count} more items`,
   overflowMenuLabel: 'More items',
   moreText: '+{count}',
 }
@@ -70,9 +75,9 @@ export function overflowListLabels(labels?: Partial<OverflowListLabels>, listLab
   }
 }
 
-export function formatOverflowCount(hiddenCount: number, template = '+{count}'): string {
+export function formatOverflowCount(hiddenCount: number, text: OverflowCountText = '+{count}'): string {
   const safe = Number.isFinite(hiddenCount) ? Math.max(0, Math.floor(hiddenCount)) : 0
-  return template.replaceAll('{count}', String(safe))
+  return typeof text === 'function' ? text(safe) : text.replaceAll('{count}', String(safe))
 }
 
 function sanitizeLength(value: number | undefined, fallback = 0): number {
@@ -189,12 +194,10 @@ function defaultMeasure(root: HTMLElement): OverflowMeasureResult | null {
 
   const itemEls = [...track.querySelectorAll<HTMLElement>('[data-overflow-item]')]
   const trigger = track.querySelector<HTMLElement>('.overflow-list-trigger')
-
-  const wasHidden = itemEls.map(el => el.hidden)
-  const triggerWasHidden = trigger?.hidden ?? true
-
-  for (const el of itemEls) el.hidden = false
-  if (trigger) trigger.hidden = false
+  const triggerEntry = trigger?.closest<HTMLElement>('.overflow-list-entry')
+  // A hidden element has no width, so show everything for the measurement. Nothing paints in between.
+  const shown = [...itemEls, trigger, triggerEntry].filter((el): el is HTMLElement => Boolean(el?.hidden))
+  for (const el of shown) el.hidden = false
 
   const itemWidths = itemEls.map(el => el.getBoundingClientRect().width || el.offsetWidth)
   const overflowWidth = trigger ? (trigger.getBoundingClientRect().width || trigger.offsetWidth || 44) : 44
@@ -202,16 +205,20 @@ function defaultMeasure(root: HTMLElement): OverflowMeasureResult | null {
   const parsedGap = Number.parseFloat(style.columnGap || style.gap || '8')
   const gap = Number.isFinite(parsedGap) ? parsedGap : 8
 
-  for (let i = 0; i < itemEls.length; i++) itemEls[i]!.hidden = wasHidden[i]!
-  if (trigger) trigger.hidden = triggerWasHidden
+  for (const el of shown) el.hidden = true
 
   return { containerWidth, itemWidths, overflowWidth, gap }
 }
 
 export class OverflowListController {
   private root: HTMLElement | undefined
-  private resizeObserver: ResizeObserver | undefined
+  private stopSizes: (() => void) | undefined
   private visibleCount: number
+  private reported: OverflowCountResult
+  /** Whether a real layout has been measured. A list in a closed tab has none and keeps its last result. */
+  private measured = false
+  /** The focused row item is about to be hidden. */
+  private losingFocus = false
   private menuOpen = false
   private activeMenuIndex = -1
   private readonly options: OverflowListControllerOptions
@@ -225,6 +232,7 @@ export class OverflowListController {
     this.visibleCount = max !== undefined && Number.isFinite(max)
       ? Math.min(Math.max(0, Math.floor(max)), initial.items.length)
       : initial.items.length
+    this.reported = this.result(initial.items.length)
 
     this.handleDocumentPointerDown = (event: Event) => {
       if (!this.menuOpen || !this.root) return
@@ -253,34 +261,24 @@ export class OverflowListController {
   connect(root: HTMLElement) {
     this.disconnect()
     this.root = root
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => this.measure())
-      this.resizeObserver.observe(root)
-    }
+    const track = root.querySelector<HTMLElement>('.overflow-list-track')
+    if (track) this.stopSizes = observeChildSizes(track, () => { this.rescueFocus(); this.measure() })
     document.addEventListener('pointerdown', this.handleDocumentPointerDown, true)
     document.addEventListener('keydown', this.handleDocumentKeyDown)
     this.measure()
   }
 
   disconnect() {
-    this.resizeObserver?.disconnect()
-    this.resizeObserver = undefined
+    this.stopSizes?.()
+    this.stopSizes = undefined
+    this.losingFocus = false
     document.removeEventListener('pointerdown', this.handleDocumentPointerDown, true)
     document.removeEventListener('keydown', this.handleDocumentKeyDown)
     this.root = undefined
   }
 
+  /** Apply the current options. Call after the items are rendered. */
   sync() {
-    const opts = this.options.getOptions()
-    const total = opts.items.length
-    if (opts.maxVisible !== undefined && Number.isFinite(opts.maxVisible)) {
-      const clamped = Math.min(Math.max(0, Math.floor(opts.maxVisible)), total)
-      if (this.visibleCount > clamped) {
-        this.visibleCount = clamped
-      }
-    } else if (this.visibleCount > total) {
-      this.visibleCount = total
-    }
     this.measure()
   }
 
@@ -288,19 +286,19 @@ export class OverflowListController {
     if (!this.root) return
     const opts = this.options.getOptions()
     const total = opts.items.length
-    if (total === 0) {
-      this.setVisibleCount(0)
-      return
-    }
     const measured = (this.options.measure ?? defaultMeasure)(this.root)
-    if (!measured || measured.itemWidths.length !== total) {
-      const fallbackMax = opts.maxVisible !== undefined && Number.isFinite(opts.maxVisible)
-        ? Math.min(Math.max(0, Math.floor(opts.maxVisible)), total)
+    if (total === 0 || !measured || measured.itemWidths.length !== total) {
+      const max = opts.maxVisible !== undefined && Number.isFinite(opts.maxVisible)
+        ? Math.max(0, Math.floor(opts.maxVisible))
         : total
-      this.setVisibleCount(fallbackMax)
+      this.setVisibleCount(Math.min(max, this.measured ? this.visibleCount : total))
       return
     }
-    const result = calculateOverflowCount(measured.itemWidths, measured.containerWidth, {
+    this.measured = true
+    this.root.dataset.measured = ''
+    // The row keeps the items next to the end that does not collapse.
+    const widths = opts.collapseFrom === 'start' ? [...measured.itemWidths].reverse() : measured.itemWidths
+    const result = calculateOverflowCount(widths, measured.containerWidth, {
       gap: measured.gap,
       overflowWidth: measured.overflowWidth,
       minVisible: opts.minVisible,
@@ -309,24 +307,48 @@ export class OverflowListController {
     this.setVisibleCount(result.visibleCount)
   }
 
+  private result(total: number): OverflowCountResult {
+    const hiddenCount = total - this.visibleCount
+    return { visibleCount: this.visibleCount, hiddenCount, overflowed: hiddenCount > 0 }
+  }
+
   private setVisibleCount(next: number) {
     const opts = this.options.getOptions()
     const total = opts.items.length
-    const clamped = Math.max(0, Math.min(total, next))
-    const hiddenCount = total - clamped
-    if (hiddenCount === 0 && this.menuOpen) {
+    const visibleCount = Math.max(0, Math.min(total, next))
+    const changed = visibleCount !== this.visibleCount
+    // Hiding the focused item would drop focus to the page.
+    if (changed && document.activeElement?.closest('.overflow-list-track') === this.track) this.losingFocus = true
+    this.visibleCount = visibleCount
+    // The menu lost its last item, or the one that has focus.
+    const closing = this.menuOpen && this.activeMenuIndex >= this.hiddenItems().length
+    if (closing) {
       this.menuOpen = false
       this.activeMenuIndex = -1
+      this.losingFocus = true
     }
-    if (clamped !== this.visibleCount) {
-      this.visibleCount = clamped
-      opts.onOverflowChange?.({
-        visibleCount: clamped,
-        hiddenCount,
-        overflowed: hiddenCount > 0,
-      })
-      this.notify()
+    if (changed || closing) this.notify()
+    const result = this.result(total)
+    if (result.visibleCount !== this.reported.visibleCount || result.hiddenCount !== this.reported.hiddenCount) {
+      this.reported = result
+      opts.onOverflowChange?.(result)
     }
+  }
+
+  private get track(): HTMLElement | null | undefined {
+    return this.root?.querySelector<HTMLElement>('.overflow-list-track')
+  }
+
+  /** Runs once the new counts are rendered, which changes the size of the entries. */
+  private rescueFocus() {
+    if (!this.losingFocus) return
+    this.losingFocus = false
+    const active = document.activeElement
+    if (active && active !== document.body && !active.closest('[hidden]')) return
+    const controls = [...this.track?.querySelectorAll<HTMLElement>('.overflow-list-item, .overflow-list-trigger') ?? []]
+      .filter(control => !control.closest('[hidden]') && !control.matches(':disabled'))
+    const target = controls.find(control => control.matches('.overflow-list-trigger')) ?? controls.at(-1)
+    target?.focus()
   }
 
   toggleMenu() {
@@ -342,8 +364,20 @@ export class OverflowListController {
     this.activeMenuIndex = focusIndex !== undefined && focusIndex >= 0 && focusIndex < hidden.length
       ? focusIndex
       : firstEnabled
+    this.placeMenu()
     this.notify()
     queueMicrotask(() => this.focusActiveMenuItem())
+  }
+
+  /** The button follows the last visible item, so the menu ends under it instead of at the far edge. */
+  private placeMenu() {
+    const trigger = this.track?.querySelector('.overflow-list-trigger')
+    const menu = this.root?.querySelector<HTMLElement>('.overflow-list-menu')
+    if (!this.root || !trigger || !menu) return
+    const root = this.root.getBoundingClientRect()
+    const button = trigger.getBoundingClientRect()
+    const end = isRtl(this.root) ? button.left - root.left : root.right - button.right
+    menu.style.setProperty('--overflow-list-menu-end', `${Math.max(0, Math.round(end))}px`)
   }
 
   closeMenu(restoreFocus = false) {
