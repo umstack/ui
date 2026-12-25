@@ -225,7 +225,7 @@ export function breadcrumbPreview(c: HTMLElement) {
       </um-breadcrumbs>`
     ),
     section('Underline variants', [
-      item('none', `<um-breadcrumbs underline="none">
+      item('none', `<um-breadcrumbs>
         <um-breadcrumb-item href="#">Root</um-breadcrumb-item>
         <um-breadcrumb-item current>None</um-breadcrumb-item>
       </um-breadcrumbs>`),
@@ -285,7 +285,7 @@ export function navbarPreview(c: HTMLElement) {
     section('With toggle (mobile)',
       `<um-navbar bordered>
         <um-navbar-content>
-          <um-navbar-toggle></um-navbar-toggle>
+          <um-navbar-menu-toggle></um-navbar-menu-toggle>
           <um-navbar-brand>umstack</um-navbar-brand>
         </um-navbar-content>
         <um-navbar-content justify="end">

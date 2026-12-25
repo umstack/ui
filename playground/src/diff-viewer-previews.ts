@@ -28,8 +28,8 @@ export function diffViewerPreview(c: HTMLElement) {
     section(text.edit, `
       <div style="display:grid;gap:1rem;inline-size:100%">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1rem">
-          <um-textarea id="diff-oldText" label="${text.before}" min-rows="6" max-rows="10"></um-textarea>
-          <um-textarea id="diff-newText" label="${text.after}" min-rows="6" max-rows="10"></um-textarea>
+          <um-textarea id="diff-oldText" label="${text.before}" rows="6"></um-textarea>
+          <um-textarea id="diff-newText" label="${text.after}" rows="6"></um-textarea>
         </div>
         <um-diff-viewer id="diff-editor" label="${text.editor}" style="${wide}"></um-diff-viewer>
       </div>`),
