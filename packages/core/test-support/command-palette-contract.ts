@@ -256,5 +256,83 @@ export function commandPaletteContract(
       expect(dialog().open).toBe(false)
       expect(document.activeElement).toBe(opener)
     })
+
+    it('navigates into nested command pages and pops back with Backspace, Back button, and Escape (item 602)', async () => {
+      const onAction = vi.fn()
+      const onPageChange = vi.fn()
+      const nestedItems: CommandItem[] = [
+        {
+          value: 'theme-menu',
+          label: 'Change theme',
+          pageTitle: 'Theme',
+          children: [
+            { value: 'theme-light', label: 'Light mode' },
+            { value: 'theme-dark', label: 'Dark mode' },
+          ],
+        },
+        { value: 'help', label: 'Help' },
+      ]
+      await start({ defaultOpen: true, items: nestedItems, onAction, onPageChange })
+      expect(names()).toEqual(['Change theme', 'Help'])
+
+      // Choosing a parent item opens its nested page instead of closing.
+      await press({ key: 'Enter' })
+      expect(dialog().open).toBe(true)
+      expect(onAction).not.toHaveBeenCalled()
+      expect(names()).toEqual(['Light mode', 'Dark mode'])
+      expect(host.querySelector('.command-palette-pages')).not.toBeNull()
+      expect(onPageChange).toHaveBeenLastCalledWith([expect.objectContaining({ value: 'theme-menu', title: 'Theme' })])
+
+      // Backspace on empty query returns to root page.
+      await press({ key: 'Backspace' })
+      expect(names()).toEqual(['Change theme', 'Help'])
+      expect(host.querySelector('.command-palette-pages')).toBeNull()
+
+      // Navigate in again; Escape pops the page instead of closing the dialog.
+      await press({ key: 'Enter' })
+      expect(names()).toEqual(['Light mode', 'Dark mode'])
+      await cancel()
+      expect(dialog().open).toBe(true)
+      expect(names()).toEqual(['Change theme', 'Help'])
+
+      // Navigate in and execute a nested leaf command.
+      await press({ key: 'Enter' })
+      await press({ key: 'ArrowDown' })
+      await press({ key: 'Enter' })
+      expect(onAction).toHaveBeenCalledExactlyOnceWith('theme-dark', expect.objectContaining({ value: 'theme-dark' }))
+      expect(dialog().open).toBe(false)
+    })
+
+    it('tracks recent commands and toggles favourite commands without closing (item 603)', async () => {
+      const onRecentChange = vi.fn()
+      const onFavoriteChange = vi.fn()
+      const onAction = vi.fn()
+      await start({
+        defaultOpen: true,
+        closeOnSelect: false,
+        showRecent: true,
+        allowFavorites: true,
+        onAction,
+        onRecentChange,
+        onFavoriteChange,
+      })
+
+      // Toggle favourite on "Dark theme" without running it.
+      const favButton = host.querySelector<HTMLButtonElement>('[data-command-favorite="theme"]')!
+      expect(favButton).not.toBeNull()
+      favButton.click()
+      await app!.flush()
+      expect(onAction).not.toHaveBeenCalled()
+      expect(onFavoriteChange).toHaveBeenCalledWith(['theme'])
+      const groupLabels = () => [...host.querySelectorAll('.command-palette-group')].map(g => g.getAttribute('aria-label'))
+      expect(groupLabels()[0]).toBe('Favourites')
+      expect(names()[0]).toBe('Dark theme')
+
+      // Execute "Мій профіль" so it appears in Recent.
+      options().find(el => accessibleName(el) === 'Мій профіль')!.click()
+      await app!.flush()
+      expect(onRecentChange).toHaveBeenCalledWith(['profile'])
+      expect(groupLabels().slice(0, 2)).toEqual(['Favourites', 'Recent'])
+    })
   })
 }

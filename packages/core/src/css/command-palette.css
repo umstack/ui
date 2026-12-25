@@ -136,10 +136,77 @@
     white-space: nowrap;
   }
 
+  /* ── Nested pages bar (602) & favourites (603) ── */
+
+  .command-palette-pages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-block-end: 1px solid var(--um-divider);
+    background-color: var(--um-content2);
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+
+  .command-palette-back,
+  .command-palette-crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 1.5rem;
+    padding: 0.125rem 0.5rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-200); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+  }
+
+  .command-palette-page-current {
+    font-weight: 600;
+    color: var(--um-foreground);
+  }
+
+  .command-palette-favorite {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--um-radius-small);
+    background: transparent;
+    color: var(--um-default-500);
+    cursor: pointer;
+
+    &:hover { background-color: var(--um-default-200); color: var(--um-foreground); }
+    &[aria-pressed="true"] { color: var(--um-warning); }
+    &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+    & > svg { inline-size: 1rem; block-size: 1rem; }
+  }
+
+  .command-palette-chevron {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: var(--um-default-500);
+    & > svg { inline-size: 1rem; block-size: 1rem; }
+  }
+
   @media (pointer: coarse) {
     .command-palette-input { font-size: max(1rem, 16px); }
     .command-palette-item { min-block-size: 2.75rem; }
     .command-palette-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+    .command-palette-back,
+    .command-palette-favorite { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   }
 
   @media (forced-colors: active) {

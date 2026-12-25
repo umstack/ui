@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { CommandPalettePage } from '@umstack/core'
 import { commandPaletteContract } from '../../../core/test-support/command-palette-contract.js'
 import type { CommandPaletteContractProps } from '../../../core/test-support/command-palette-contract.js'
 import { UmCommandPalette } from '../elements/um-command-palette.js'
@@ -21,6 +22,12 @@ commandPaletteContract('Web', (host, initial) => {
     }
     palette.toggleAttribute('loading', !!next.loading)
     palette.toggleAttribute('keep-open', next.closeOnSelect === false)
+    palette.toggleAttribute('show-recent', !!next.showRecent)
+    palette.toggleAttribute('allow-favorites', !!next.allowFavorites)
+    palette.recentValues = next.recentValues
+    palette.defaultRecentValues = next.defaultRecentValues
+    palette.favoriteValues = next.favoriteValues
+    palette.defaultFavoriteValues = next.defaultFavoriteValues
     palette.formatResults = next.formatResults
     palette.items = next.items ?? []
     if (next.open !== undefined) palette.open = next.open
@@ -31,6 +38,9 @@ commandPaletteContract('Web', (host, initial) => {
     props.onOpenChange?.((event as CustomEvent<{ open: boolean }>).detail.open)
   })
   palette.addEventListener('um-query-change', event => props.onQueryChange?.((event as CustomEvent<{ query: string }>).detail.query))
+  palette.addEventListener('um-page-change', event => props.onPageChange?.((event as CustomEvent<{ pages: readonly CommandPalettePage[] }>).detail.pages))
+  palette.addEventListener('um-recent-change', event => props.onRecentChange?.((event as CustomEvent<{ values: string[] }>).detail.values))
+  palette.addEventListener('um-favorite-change', event => props.onFavoriteChange?.((event as CustomEvent<{ values: string[] }>).detail.values))
   palette.addEventListener('um-action', event => {
     const { value, item } = (event as CustomEvent).detail
     props.onAction?.(value, item)

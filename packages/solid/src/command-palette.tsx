@@ -42,9 +42,24 @@ export function CommandPalette(props: CommandPaletteProps) {
       emptyContent: props.emptyContent,
       loadingContent: props.loadingContent,
       closeLabel: props.closeLabel,
+      backLabel: props.backLabel,
+      showRecent: props.showRecent,
+      maxRecent: props.maxRecent,
+      recentValues: props.recentValues,
+      defaultRecentValues: props.defaultRecentValues,
+      onRecentChange: values => props.onRecentChange?.(values),
+      allowFavorites: props.allowFavorites,
+      favoriteValues: props.favoriteValues,
+      defaultFavoriteValues: props.defaultFavoriteValues,
+      onFavoriteChange: values => props.onFavoriteChange?.(values),
+      recentSectionLabel: props.recentSectionLabel,
+      favoriteSectionLabel: props.favoriteSectionLabel,
+      favoriteAddLabel: props.favoriteAddLabel,
+      favoriteRemoveLabel: props.favoriteRemoveLabel,
       formatResults: props.formatResults,
       onOpenChange: open => props.onOpenChange?.(open),
       onQueryChange: query => props.onQueryChange?.(query),
+      onPageChange: pages => props.onPageChange?.(pages),
       onAction: (value, item) => props.onAction?.(value, item),
     }
     return { options, view: state.view(options) }
@@ -96,6 +111,26 @@ export function CommandPalette(props: CommandPaletteProps) {
             <For each={entry().shortcutKeys}>{key => <kbd class="kbd" data-size="sm">{key}</kbd>}</For>
           </span>
         </Show>
+        <Show when={entry().favoriteLabel}>
+          <button
+            type="button"
+            class="command-palette-favorite"
+            data-command-favorite={entry().item.value}
+            aria-pressed={entry().favorite ? 'true' : 'false'}
+            aria-label={entry().favoriteLabel}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill={entry().favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" />
+            </svg>
+          </button>
+        </Show>
+        <Show when={entry().hasChildren}>
+          <span class="command-palette-chevron" aria-hidden="true">
+            <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </span>
+        </Show>
       </div>
     )
   }
@@ -144,6 +179,21 @@ export function CommandPalette(props: CommandPaletteProps) {
           </svg>
         </button>
       </div>
+      <Show when={view().pages.length > 0}>
+        <div class="command-palette-pages">
+          <button type="button" class="command-palette-back" data-command-back="">{view().backLabel}</button>
+          <For each={view().pages} keyed={page => page.value}>
+            {(page, index) => (
+              <>
+                <span aria-hidden="true">/</span>
+                <Show when={index() < view().pages.length - 1} fallback={<span class="command-palette-page-current">{page().title}</span>}>
+                  <button type="button" class="command-palette-crumb" data-command-crumb={String(index() + 1)}>{page().title}</button>
+                </Show>
+              </>
+            )}
+          </For>
+        </div>
+      </Show>
       <div
         ref={(node: HTMLDivElement) => { list = node }}
         id={view().listId}

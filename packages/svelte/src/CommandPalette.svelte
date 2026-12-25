@@ -92,6 +92,19 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={xIcon} /></svg>
     </button>
   </div>
+  {#if view.pages.length}
+    <div class="command-palette-pages">
+      <button type="button" class="command-palette-back" data-command-back>{view.backLabel}</button>
+      {#each view.pages as page, index (page.value)}
+        <span aria-hidden="true">/</span>
+        {#if index < view.pages.length - 1}
+          <button type="button" class="command-palette-crumb" data-command-crumb={index + 1}>{page.title}</button>
+        {:else}
+          <span class="command-palette-page-current">{page.title}</span>
+        {/if}
+      {/each}
+    </div>
+  {/if}
   <div
     bind:this={list}
     id={view.listId}
@@ -130,6 +143,22 @@
             {#if entry.shortcutKeys.length}
               <span class="command-palette-shortcut" aria-hidden="true">
                 {#each entry.shortcutKeys as key (key)}<kbd class="kbd" data-size="sm">{key}</kbd>{/each}
+              </span>
+            {/if}
+            {#if entry.favoriteLabel}
+              <button
+                type="button"
+                class="command-palette-favorite"
+                data-command-favorite={entry.item.value}
+                aria-pressed={entry.favorite}
+                aria-label={entry.favoriteLabel}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill={entry.favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" /></svg>
+              </button>
+            {/if}
+            {#if entry.hasChildren}
+              <span class="command-palette-chevron" aria-hidden="true">
+                <svg class="um-mirror-rtl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>
               </span>
             {/if}
           </div>

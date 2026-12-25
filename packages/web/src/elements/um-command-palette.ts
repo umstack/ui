@@ -45,7 +45,7 @@ function setOptional(node: Element, name: string, value: string | undefined) {
 }
 
 export class UmCommandPalette extends HTMLElement {
-  static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'disable-animation']
+  static observedAttributes = ['open', 'items', 'hotkey', 'default-query', 'filter', 'locale', 'loading', 'keep-open', 'label', 'aria-label', 'placeholder', 'empty-content', 'loading-content', 'close-label', 'back-label', 'show-recent', 'max-recent', 'allow-favorites', 'recent-section-label', 'favorite-section-label', 'disable-animation']
 
   private paletteId = `um-command-palette-${++nextId}`
   private state = new CommandPaletteState(this.paletteId)
@@ -55,7 +55,12 @@ export class UmCommandPalette extends HTMLElement {
   private customFilter: CommandPaletteOptions['filter']
   private resultsFormatter: CommandPaletteOptions['formatResults']
   private iconRenderer: CommandIconRenderer | undefined
+  private recentList: readonly string[] | undefined
+  private defaultRecentList: readonly string[] | undefined
+  private favoriteList: readonly string[] | undefined
+  private defaultFavoriteList: readonly string[] | undefined
   private rows: { signature: string; node: HTMLElement; entry: CommandPaletteEntry }[] = []
+  private pagesBar!: HTMLElement
   private spinner!: HTMLElement
   private closeButton!: HTMLButtonElement
   private empty!: HTMLElement
@@ -73,6 +78,14 @@ export class UmCommandPalette extends HTMLElement {
   set formatResults(value: CommandPaletteOptions['formatResults']) { this.resultsFormatter = value; this.patch() }
   get renderIcon() { return this.iconRenderer }
   set renderIcon(value: CommandIconRenderer | undefined) { this.iconRenderer = value; this.rows = []; this.patch() }
+  get recentValues() { return this.recentList }
+  set recentValues(value: readonly string[] | undefined) { this.recentList = value ? [...value] : undefined; this.patch() }
+  get defaultRecentValues() { return this.defaultRecentList }
+  set defaultRecentValues(value: readonly string[] | undefined) { this.defaultRecentList = value ? [...value] : undefined; this.patch() }
+  get favoriteValues() { return this.favoriteList }
+  set favoriteValues(value: readonly string[] | undefined) { this.favoriteList = value ? [...value] : undefined; this.patch() }
+  get defaultFavoriteValues() { return this.defaultFavoriteList }
+  set defaultFavoriteValues(value: readonly string[] | undefined) { this.defaultFavoriteList = value ? [...value] : undefined; this.patch() }
 
   connectedCallback() {
     if (!this.controller) this.build()
@@ -107,9 +120,22 @@ export class UmCommandPalette extends HTMLElement {
       emptyContent: text('empty-content'),
       loadingContent: text('loading-content'),
       closeLabel: text('close-label'),
+      backLabel: text('back-label'),
+      showRecent: this.hasAttribute('show-recent'),
+      maxRecent: text('max-recent') ? Number(text('max-recent')) : undefined,
+      recentValues: this.recentList,
+      defaultRecentValues: this.defaultRecentList,
+      allowFavorites: this.hasAttribute('allow-favorites'),
+      favoriteValues: this.favoriteList,
+      defaultFavoriteValues: this.defaultFavoriteList,
+      recentSectionLabel: text('recent-section-label'),
+      favoriteSectionLabel: text('favorite-section-label'),
       formatResults: this.resultsFormatter,
       onOpenChange: open => { if (this.emit('um-open-change', { open }, true)) this.open = open },
       onQueryChange: query => { this.emit('um-query-change', { query }) },
+      onPageChange: pages => { this.emit('um-page-change', { pages }) },
+      onRecentChange: values => { this.emit('um-recent-change', { values }) },
+      onFavoriteChange: values => { this.emit('um-favorite-change', { values }) },
       onAction: (value, item) => { this.emit('um-action', { value, item }) },
     }
   }
@@ -138,6 +164,7 @@ export class UmCommandPalette extends HTMLElement {
     this.closeButton.setAttribute('data-dialog-close', '')
     this.closeButton.append(createXIcon())
     header.append(searchIcon, input, this.spinner, this.closeButton)
+    this.pagesBar = create('div', 'command-palette-pages')
     const list = create('div', 'command-palette-list')
     list.setAttribute('role', 'listbox')
     this.empty = create('div', 'command-palette-empty')
@@ -161,6 +188,35 @@ export class UmCommandPalette extends HTMLElement {
     input.setAttribute('aria-expanded', String(view.total > 0))
     this.spinner.hidden = !view.loading
     this.closeButton.setAttribute('aria-label', view.closeLabel)
+    if (view.pages.length > 0) {
+      const backBtn = create('button', 'command-palette-back')
+      backBtn.type = 'button'
+      backBtn.setAttribute('data-command-back', '')
+      backBtn.textContent = view.backLabel
+      const nodes: Node[] = [backBtn]
+      view.pages.forEach((page, index) => {
+        const sep = document.createElement('span')
+        sep.setAttribute('aria-hidden', 'true')
+        sep.textContent = '/'
+        nodes.push(sep)
+        if (index < view.pages.length - 1) {
+          const crumb = create('button', 'command-palette-crumb')
+          crumb.type = 'button'
+          crumb.dataset.commandCrumb = String(index + 1)
+          crumb.textContent = page.title
+          nodes.push(crumb)
+        } else {
+          const current = create('span', 'command-palette-page-current')
+          current.textContent = page.title
+          nodes.push(current)
+        }
+      })
+      this.pagesBar.replaceChildren(...nodes)
+      if (!this.pagesBar.isConnected) dialog.insertBefore(this.pagesBar, list)
+    } else if (this.pagesBar.isConnected) {
+      this.pagesBar.replaceChildren()
+      this.pagesBar.remove()
+    }
     list.id = view.listId
     list.hidden = !view.total
     list.setAttribute('aria-label', view.label)
@@ -175,7 +231,7 @@ export class UmCommandPalette extends HTMLElement {
     this.rows = []
     const groups = view.groups.map(({ section, entries }) => {
       const nodes = entries.map(entry => {
-        const signature = JSON.stringify([entry.item, entry.shortcutKeys])
+        const signature = JSON.stringify([entry.item, entry.shortcutKeys, entry.favorite, entry.favoriteLabel, entry.hasChildren])
         const existing = previous.get(entry.id)
         const node = existing?.signature === signature ? existing.node : this.createRow(entry)
         node.setAttribute('aria-selected', String(entry.active))
@@ -248,6 +304,25 @@ export class UmCommandPalette extends HTMLElement {
         return kbd
       }))
       node.append(shortcut)
+    }
+    if (entry.favoriteLabel) {
+      const fav = create('button', 'command-palette-favorite')
+      fav.type = 'button'
+      fav.dataset.commandFavorite = item.value
+      fav.setAttribute('aria-pressed', String(entry.favorite))
+      fav.setAttribute('aria-label', entry.favoriteLabel)
+      const star = createIcon('M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z')
+      if (entry.favorite) star.setAttribute('fill', 'currentColor')
+      fav.append(star)
+      node.append(fav)
+    }
+    if (entry.hasChildren) {
+      const chevron = create('span', 'command-palette-chevron')
+      chevron.setAttribute('aria-hidden', 'true')
+      const icon = createIcon('m9 18 6-6-6-6')
+      icon.classList.add('um-mirror-rtl')
+      chevron.append(icon)
+      node.append(chevron)
     }
     return node
   }

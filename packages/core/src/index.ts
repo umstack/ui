@@ -228,6 +228,7 @@ export type {
   CommandPaletteEntry,
   CommandPaletteGroup,
   CommandPaletteOptions,
+  CommandPalettePage,
   CommandPaletteView,
 } from './command-palette.js'
 export { observeInteractOutside } from './interact-outside.js'

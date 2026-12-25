@@ -16,6 +16,16 @@ export interface CommandItem {
   /** SVG path data for a 24×24 outline icon. Adapters also accept a custom icon renderer. */
   icon?: string
   disabled?: boolean
+  /** Nested commands opened as a child page when this command is chosen (item 602). */
+  children?: readonly CommandItem[]
+  /** Title shown in the nested page bar. Defaults to `label`. */
+  pageTitle?: string
+}
+
+export interface CommandPalettePage {
+  value: string
+  title: string
+  items: readonly CommandItem[]
 }
 
 export interface CommandPaletteOptions {
@@ -39,10 +49,29 @@ export interface CommandPaletteOptions {
   emptyContent?: string
   loadingContent?: string
   closeLabel?: string
+  /** Label for the back button shown on nested pages. Defaults to "Back". */
+  backLabel?: string
+  /** Track and display recently executed commands when the search query is empty (item 603). */
+  showRecent?: boolean
+  /** Maximum number of recent commands kept. Defaults to 5. */
+  maxRecent?: number
+  recentValues?: readonly string[]
+  defaultRecentValues?: readonly string[]
+  onRecentChange?: (values: string[]) => void
+  /** Show favourite pin controls and a Favourites section when query is empty (item 603). */
+  allowFavorites?: boolean
+  favoriteValues?: readonly string[]
+  defaultFavoriteValues?: readonly string[]
+  onFavoriteChange?: (values: string[]) => void
+  recentSectionLabel?: string
+  favoriteSectionLabel?: string
+  favoriteAddLabel?: (item: CommandItem) => string
+  favoriteRemoveLabel?: (item: CommandItem) => string
   /** Result count spoken by screen readers. */
   formatResults?: (count: number) => string
   onOpenChange?: (open: boolean) => void
   onQueryChange?: (query: string) => void
+  onPageChange?: (pages: readonly CommandPalettePage[]) => void
   onAction?: (value: string, item: CommandItem) => void
 }
 
@@ -51,6 +80,9 @@ export interface CommandPaletteEntry {
   item: CommandItem
   active: boolean
   disabled: boolean
+  hasChildren: boolean
+  favorite: boolean
+  favoriteLabel: string | undefined
   descriptionId: string | undefined
   shortcutKeys: string[]
   ariaKeyShortcuts: string | undefined
@@ -68,6 +100,9 @@ export interface CommandPaletteView {
   label: string
   placeholder: string
   closeLabel: string
+  backLabel: string
+  pages: readonly CommandPalettePage[]
+  allowFavorites: boolean
   loading: boolean
   groups: CommandPaletteGroup[]
   total: number
@@ -121,8 +156,17 @@ export function commandMatches(item: CommandItem, query: string, locale?: string
   return !words.length || scoreCommand(item, words, locale) > 0
 }
 
-function filterCommands(options: CommandPaletteOptions, query: string): CommandItem[] {
-  const items = [...new Map(options.items?.map(item => [item.value, item])).values()]
+function collectAllItems(items: readonly CommandItem[] | undefined, target = new Map<string, CommandItem>()): Map<string, CommandItem> {
+  if (!items) return target
+  for (const item of items) {
+    if (!target.has(item.value)) target.set(item.value, item)
+    if (item.children?.length) collectAllItems(item.children, target)
+  }
+  return target
+}
+
+function filterCommands(sourceItems: readonly CommandItem[] | undefined, options: CommandPaletteOptions, query: string): CommandItem[] {
+  const items = [...new Map(sourceItems?.map(item => [item.value, item])).values()]
   const { filter, locale } = options
   if (filter === false || !query.trim()) return items
   if (filter) return items.filter(item => filter(item, query))
@@ -141,7 +185,7 @@ interface CachedView {
   view: CommandPaletteView
 }
 
-/** Query and highlight state. `view` only reads it, so renderers can call it while rendering. */
+/** Query, page stack, recent/favourite, and highlight state. `view` only reads it, so renderers can call it while rendering. */
 export class CommandPaletteState {
   private cached: CachedView | undefined
   query = ''
@@ -150,12 +194,45 @@ export class CommandPaletteState {
   opened: boolean
   /** Results are rendered from the first opening on, and stay in place during the closing animation. */
   started = false
+  /** Active nested page stack (item 602). */
+  pages: CommandPalettePage[] = []
+  /** Uncontrolled recent command values, most recent first (item 603). */
+  recent: string[] = []
+  /** Uncontrolled favourite command values (item 603). */
+  favorites: string[] = []
+  private defaultsInitialized = false
 
   constructor(readonly id: string, defaultOpen = false) { this.opened = defaultOpen }
 
+  private ensureDefaults(options: CommandPaletteOptions) {
+    if (this.defaultsInitialized) return
+    this.defaultsInitialized = true
+    if (options.defaultRecentValues?.length) this.recent = [...new Set(options.defaultRecentValues)]
+    if (options.defaultFavoriteValues?.length) this.favorites = [...new Set(options.defaultFavoriteValues)]
+  }
+
+  resolvedRecent(options: CommandPaletteOptions): readonly string[] {
+    this.ensureDefaults(options)
+    return options.recentValues ?? this.recent
+  }
+
+  resolvedFavorites(options: CommandPaletteOptions): readonly string[] {
+    this.ensureDefaults(options)
+    return options.favoriteValues ?? this.favorites
+  }
+
   /** Pass a new options object when an option or item changed. Repeated calls with the same one are cheap. */
   view(options: CommandPaletteOptions): CommandPaletteView {
-    const key = JSON.stringify([this.query, this.activeValue, this.opened, this.started])
+    this.ensureDefaults(options)
+    const key = JSON.stringify([
+      this.query,
+      this.activeValue,
+      this.opened,
+      this.started,
+      this.pages.map(p => p.value),
+      this.recent,
+      this.favorites,
+    ])
     if (this.cached?.options !== options || this.cached.key !== key) this.cached = { options, key, view: this.compute(options) }
     return this.cached.view
   }
@@ -163,23 +240,94 @@ export class CommandPaletteState {
   private compute(options: CommandPaletteOptions): CommandPaletteView {
     const groups = new Map<string, CommandPaletteEntry[]>()
     const entries: CommandPaletteEntry[] = []
-    if (this.started) {
-      for (const item of filterCommands(options, this.query)) {
-        const section = item.section ?? ''
-        const id = `${this.id}-option-${encodeURIComponent(item.value)}`
-        const hint = item.shortcut ? describeHotkey(item.shortcut) : undefined
-        const entry: CommandPaletteEntry = {
-          id, item, active: false, disabled: Boolean(item.disabled),
-          descriptionId: item.description ? `${id}-description` : undefined,
-          shortcutKeys: hint?.keys ?? [], ariaKeyShortcuts: hint?.ariaKeyShortcuts,
-        }
-        const group = groups.get(section)
-        if (group) group.push(entry)
-        else groups.set(section, [entry])
+    const allowFavorites = Boolean(
+      options.allowFavorites
+      || options.favoriteValues !== undefined
+      || options.defaultFavoriteValues !== undefined
+      || options.onFavoriteChange !== undefined,
+    )
+    const showRecent = Boolean(
+      options.showRecent
+      || options.recentValues !== undefined
+      || options.defaultRecentValues !== undefined
+      || options.onRecentChange !== undefined,
+    )
+    const favoriteList = this.resolvedFavorites(options)
+    const favoriteSet = new Set(favoriteList)
+    const recentList = this.resolvedRecent(options)
+    const currentPage = this.pages.at(-1)
+    const currentItems = currentPage ? currentPage.items : options.items
+
+    const toEntry = (item: CommandItem): CommandPaletteEntry => {
+      const id = `${this.id}-option-${encodeURIComponent(item.value)}`
+      const hint = item.shortcut ? describeHotkey(item.shortcut) : undefined
+      const isFav = favoriteSet.has(item.value)
+      const hasChildren = Boolean(item.children?.length)
+      return {
+        id,
+        item,
+        active: false,
+        disabled: Boolean(item.disabled),
+        hasChildren,
+        favorite: isFav,
+        favoriteLabel: allowFavorites && !hasChildren
+          ? (isFav
+            ? options.favoriteRemoveLabel?.(item) ?? `Remove ${item.label} from favourites`
+            : options.favoriteAddLabel?.(item) ?? `Add ${item.label} to favourites`)
+          : undefined,
+        descriptionId: item.description ? `${id}-description` : undefined,
+        shortcutKeys: hint?.keys ?? [],
+        ariaKeyShortcuts: hint?.ariaKeyShortcuts,
       }
+    }
+
+    const pushToGroup = (section: string, entry: CommandPaletteEntry) => {
+      const group = groups.get(section)
+      if (group) group.push(entry)
+      else groups.set(section, [entry])
+    }
+
+    if (this.started) {
+      const filtered = filterCommands(currentItems, options, this.query)
+      const placed = new Set<string>()
+      const atRootEmptyQuery = !currentPage && !this.query.trim() && options.filter !== false
+
+      if (atRootEmptyQuery && (allowFavorites || showRecent)) {
+        const allItems = collectAllItems(options.items)
+        if (allowFavorites && favoriteList.length) {
+          const favSection = options.favoriteSectionLabel || 'Favourites'
+          for (const value of favoriteList) {
+            const item = allItems.get(value)
+            if (!item || placed.has(item.value)) continue
+            placed.add(item.value)
+            pushToGroup(favSection, toEntry(item))
+          }
+        }
+        if (showRecent && recentList.length) {
+          const recSection = options.recentSectionLabel || 'Recent'
+          const maxRecent = options.maxRecent ?? 5
+          let count = 0
+          for (const value of recentList) {
+            if (count >= maxRecent) break
+            const item = allItems.get(value)
+            if (!item || placed.has(item.value)) continue
+            placed.add(item.value)
+            pushToGroup(recSection, toEntry(item))
+            count++
+          }
+        }
+      }
+
+      for (const item of filtered) {
+        if (placed.has(item.value)) continue
+        placed.add(item.value)
+        pushToGroup(item.section ?? '', toEntry(item))
+      }
+
       // Sections move together, so this is the order on screen and for the arrow keys.
       for (const group of groups.values()) entries.push(...group)
     }
+
     const enabled = entries.filter(entry => !entry.disabled)
     // Results still answer the previous query while the owner loads the next ones, so Enter must not run them.
     const stale = Boolean(options.loading && options.filter === false)
@@ -189,9 +337,12 @@ export class CommandPaletteState {
     return {
       open: options.open ?? this.opened,
       listId: `${this.id}-list`,
-      label: options.label || 'Command palette',
+      label: currentPage ? currentPage.title : (options.label || 'Command palette'),
       placeholder: options.placeholder ?? 'Search commands…',
       closeLabel: options.closeLabel || 'Close',
+      backLabel: options.backLabel || 'Back',
+      pages: this.pages.slice(),
+      allowFavorites,
       loading: Boolean(options.loading),
       groups: [...groups].map(([section, group]) => ({ section, entries: group })),
       total,
@@ -204,7 +355,7 @@ export class CommandPaletteState {
   }
 }
 
-/** Dialog, keyboard, pointer and shortcut behavior. Renderers own the nodes and call `commit` after each render. */
+/** Dialog, keyboard, pointer, nested pages, recents/favourites, and shortcut behavior. Renderers own the nodes and call `commit` after each render. */
 export class CommandPaletteController {
   private options: CommandPaletteOptions = {}
   private dialogController: DialogController
@@ -240,12 +391,38 @@ export class CommandPaletteController {
       const target = event.target as Element
       if (target !== dialog && target !== list && !target.closest('input, button')) event.preventDefault()
     }, { signal })
+    dialog.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null
+      if (!target) return
+      const backButton = target.closest<HTMLElement>('[data-command-back]')
+      if (backButton && dialog.contains(backButton)) {
+        this.popPage()
+        input.focus({ preventScroll: true })
+        return
+      }
+      const crumb = target.closest<HTMLElement>('[data-command-crumb]')
+      if (crumb && dialog.contains(crumb)) {
+        const depth = Number(crumb.dataset.commandCrumb)
+        if (Number.isFinite(depth) && depth >= 0) {
+          this.goToPageDepth(depth)
+          input.focus({ preventScroll: true })
+        }
+      }
+    }, { signal })
     list.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse') return
       const entry = this.entryAt(event.target)
       if (entry && !entry.disabled && !entry.active) this.highlight(entry)
     }, { signal })
     list.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null
+      const favButton = target?.closest<HTMLElement>('[data-command-favorite]')
+      if (favButton && list.contains(favButton)) {
+        const value = favButton.dataset.commandFavorite
+        if (value) this.toggleFavorite(value)
+        input.focus({ preventScroll: true })
+        return
+      }
       const entry = this.entryAt(event.target)
       if (entry && !entry.disabled) this.run(entry.item)
       else input.focus({ preventScroll: true })
@@ -286,6 +463,59 @@ export class CommandPaletteController {
     this.render()
   }
 
+  pushPage(item: CommandItem) {
+    if (!item.children?.length) return
+    this.state.pages = [...this.state.pages, { value: item.value, title: item.pageTitle || item.label, items: item.children }]
+    this.resetQueryForPageChange()
+  }
+
+  popPage() {
+    if (!this.state.pages.length) return
+    this.state.pages = this.state.pages.slice(0, -1)
+    this.resetQueryForPageChange()
+  }
+
+  goToPageDepth(depth: number) {
+    if (depth < 0 || depth >= this.state.pages.length) return
+    this.state.pages = this.state.pages.slice(0, depth)
+    this.resetQueryForPageChange()
+  }
+
+  toggleFavorite(value: string) {
+    const current = this.state.resolvedFavorites(this.options)
+    const exists = current.includes(value)
+    const next = exists ? current.filter(v => v !== value) : [...current, value]
+    if (this.options.favoriteValues === undefined) this.state.favorites = next
+    this.options.onFavoriteChange?.(next)
+    this.render()
+  }
+
+  private recordRecent(value: string) {
+    const showRecent = Boolean(
+      this.options.showRecent
+      || this.options.recentValues !== undefined
+      || this.options.defaultRecentValues !== undefined
+      || this.options.onRecentChange !== undefined,
+    )
+    if (!showRecent) return
+    const maxRecent = Math.max(1, this.options.maxRecent ?? 5)
+    const current = this.state.resolvedRecent(this.options)
+    const next = [value, ...current.filter(v => v !== value)].slice(0, maxRecent)
+    if (this.options.recentValues === undefined) this.state.recent = next
+    this.options.onRecentChange?.(next)
+  }
+
+  private resetQueryForPageChange() {
+    const changed = this.state.query !== ''
+    this.state.query = ''
+    this.state.activeValue = undefined
+    this.elements.input.value = ''
+    this.elements.list.scrollTop = 0
+    if (changed) this.options.onQueryChange?.('')
+    this.options.onPageChange?.(this.state.pages.slice())
+    this.render()
+  }
+
   private get view() { return this.state.view(this.options) }
   private get entries() { return this.view.groups.flatMap(group => group.entries) }
 
@@ -293,7 +523,14 @@ export class CommandPaletteController {
     this.dialogController.update({
       open, label, dismissable: true,
       initialFocus: () => this.elements.input,
-      onRequestClose: () => this.requestOpen(false),
+      onRequestClose: reason => {
+        if (reason === 'escape' && this.state.pages.length > 0) {
+          this.popPage()
+          this.elements.input.focus({ preventScroll: true })
+          return
+        }
+        this.requestOpen(false)
+      },
     })
   }
 
@@ -301,12 +538,15 @@ export class CommandPaletteController {
     const { state, options } = this
     const query = options.defaultQuery ?? ''
     const changed = query !== state.query
+    const hadPages = state.pages.length > 0
     state.started = true
+    state.pages = []
     state.query = query
     state.activeValue = undefined
     this.elements.input.value = query
     this.elements.input.select()
     this.elements.list.scrollTop = 0
+    if (hadPages) options.onPageChange?.([])
     if (changed) options.onQueryChange?.(query)
     this.render()
   }
@@ -326,6 +566,11 @@ export class CommandPaletteController {
     // Safari reports the Enter that commits an IME composition only through keyCode 229.
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229
       || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    if (event.key === 'Backspace' && this.elements.input.value === '' && this.state.pages.length > 0) {
+      event.preventDefault()
+      this.popPage()
+      return
+    }
     const { active } = this.view
     if (event.key === 'Enter') {
       event.preventDefault()
@@ -352,6 +597,12 @@ export class CommandPaletteController {
   }
 
   private run(item: CommandItem) {
+    if (item.children?.length) {
+      this.pushPage(item)
+      this.elements.input.focus({ preventScroll: true })
+      return
+    }
+    this.recordRecent(item.value)
     const { onAction, closeOnSelect } = this.options
     if (closeOnSelect !== false) {
       this.requestOpen(false)
