@@ -56,7 +56,7 @@ const FORMATTED_NUMBER = /^-\d[\d\s.,]*%?$/
  * again, also between quotes, so a formula behind such a separator counts as well.
  */
 function neutralizeFormula(text: string, delimiter: string): string {
-  const inner = text.replace(/([,;\t\r\n])((?:[^\S\t\r\n]|["\u0000-\u0008\u000b\u000c\u000e-\u001f])*)(?=[=+\-@＝＋－＠])/g, (match, separator: string, gap: string, index: number) => {
+  const inner = text.replace(/([,;\t\r\n])((?:(?![\t\r\n])[\s"\u0000-\u001f])*)(?=[=+\-@＝＋－＠])/g, (match, separator: string, gap: string, index: number) => {
     const rest = /^[^;\t\r\n"]*/.exec(text.slice(index + match.length))![0]
     return separator === delimiter || FORMATTED_NUMBER.test(rest) ? match : `${separator}${gap}'`
   })

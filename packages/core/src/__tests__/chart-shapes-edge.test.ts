@@ -35,6 +35,13 @@ describe('CSV for spreadsheets', () => {
     expect(rows(chartTableToCsv({ columns: ['-15,5', '-5%', '-1 000'], rows: [] }, { delimiter: ';' }))).toEqual(['-15,5;-5%;-1 000'])
   })
 
+  it('stays fast on long runs of control characters', () => {
+    const text = `x;${'\u000b'.repeat(26)}y`
+    const start = performance.now()
+    expect(chartTableToCsv({ columns: [text], rows: [] }, { includeBom: false })).toBe(text)
+    expect(performance.now() - start).toBeLessThan(100)
+  })
+
   it('neutralizes a formula behind the separator of another spreadsheet setting', () => {
     const cell = (text: string, delimiter: string) => chartTableToCsv({ columns: [text], rows: [] }, { includeBom: false, delimiter })
     // A Ukrainian Excel splits a comma file at the semicolons, and quotes in the middle of a cell do not stop it.
