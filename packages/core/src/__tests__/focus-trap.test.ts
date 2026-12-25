@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { tabbableElements, trapFocus } from '../focus-trap.js'
+import { trapFocus } from '../focus-trap.js'
+import { tabbableElements } from '../tab-stops.js'
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -162,5 +163,99 @@ describe('trapFocus', () => {
 
     releaseOuter()
     expect(document.activeElement).toBe(trigger)
+  })
+
+  function stacked(outerHoldsInner = false) {
+    document.body.innerHTML = '<button id="trigger"></button><div id="outer"><button id="open"></button></div><div id="inner"><button id="a"></button><button id="b"></button></div>'
+    const get = (id: string) => document.getElementById(id)!
+    if (outerHoldsInner) get('outer').append(get('inner'))
+    get('trigger').focus()
+    const releaseOuter = trapFocus(get('outer'))
+    const releaseInner = trapFocus(get('inner'))
+    get('b').focus()
+    return { get, releaseOuter, releaseInner }
+  }
+
+  it('keeps focus in the newer trap when the older one closes first', () => {
+    const { get, releaseOuter, releaseInner } = stacked(true)
+    releaseOuter()
+    expect(document.activeElement).toBe(get('b'))
+    releaseInner()
+    expect(document.activeElement).toBe(get('open'))
+  })
+
+  it('returns focus to the first trigger when both panels are gone', () => {
+    const { get, releaseOuter, releaseInner } = stacked()
+    const trigger = get('trigger')
+    get('outer').remove()
+    releaseOuter()
+    get('inner').remove()
+    releaseInner()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('returns stray focus to the control that had it', () => {
+    const { get, releaseInner, releaseOuter } = stacked()
+    get('trigger').focus()
+    expect(document.activeElement).toBe(get('b'))
+    releaseInner()
+    releaseOuter()
+  })
+
+  it('leaves Escape and Tab to a widget inside that handled them', () => {
+    const panel = document.createElement('div')
+    const input = document.createElement('input')
+    panel.append(input)
+    document.body.append(panel)
+    const onEscape = vi.fn()
+    const release = trapFocus(panel, { onEscape })
+    input.addEventListener('keydown', event => event.preventDefault(), { once: true })
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(onEscape).not.toHaveBeenCalled()
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    input.dispatchEvent(escape)
+    expect(onEscape).toHaveBeenCalledTimes(1)
+    // Otherwise the browser would also close a native dialog around the trap.
+    expect(escape.defaultPrevented).toBe(true)
+    release()
+  })
+
+  it('stays out of the way of a modal dialog that opens above it', () => {
+    const panel = document.createElement('div')
+    panel.append(document.createElement('button'))
+    const dialog = document.createElement('dialog')
+    dialog.open = true
+    dialog.setAttribute('aria-modal', 'true')
+    const inDialog = document.createElement('button')
+    dialog.append(inDialog)
+    document.body.append(panel, dialog)
+    const onEscape = vi.fn()
+    dialog.open = false
+    const release = trapFocus(panel, { onEscape })
+    dialog.open = true
+
+    inDialog.focus()
+    expect(document.activeElement).toBe(inDialog)
+    expect(tab().defaultPrevented).toBe(false)
+    inDialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    expect(onEscape).not.toHaveBeenCalled()
+
+    dialog.open = false
+    expect(tab().defaultPrevented).toBe(true)
+    release()
+  })
+
+  it('scrolls to the control that Tab wraps to', () => {
+    const panel = document.createElement('div')
+    const [first, last] = [document.createElement('button'), document.createElement('button')]
+    panel.append(first, last)
+    document.body.append(panel)
+    const release = trapFocus(panel)
+    last.focus()
+    const focus = vi.spyOn(first, 'focus')
+    tab()
+    expect(focus.mock.calls[0]?.[0]?.preventScroll).not.toBe(true)
+    release()
   })
 })

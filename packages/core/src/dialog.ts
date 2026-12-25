@@ -1,3 +1,5 @@
+import { tabbableElements } from './tab-stops.js'
+
 export type DialogCloseReason = 'escape' | 'backdrop' | 'action' | 'native' | 'programmatic'
 export interface DialogCloseDetails {
   reason: DialogCloseReason
@@ -19,28 +21,7 @@ export interface DialogOptions {
 }
 
 /** Resolve current tab stops on demand so dynamically disabled/hidden fields are respected. */
-function dialogTabStops(dialog: HTMLDialogElement): HTMLElement[] {
-  const candidates = [...dialog.querySelectorAll<HTMLElement>(
-    'button, input, select, textarea, a[href], area[href], summary, iframe, [tabindex], [contenteditable]',
-  )].filter(node => (node.tabIndex >= 0 || node.isContentEditable && !node.hasAttribute('tabindex'))
-    && node.closest('dialog') === dialog
-    && !node.matches(':disabled, input[type="hidden"]')
-    && !node.closest('[hidden], [inert]')
-    && getComputedStyle(node).visibility !== 'hidden'
-    && node.getClientRects().length > 0)
-
-  // A native radio group contributes its checked radio (or first enabled radio) to tab order.
-  const groups = new Map<HTMLFormElement | null, Map<string, HTMLInputElement>>()
-  for (const node of candidates) {
-    if (!(node instanceof HTMLInputElement) || node.type !== 'radio' || !node.name) continue
-    let formGroups = groups.get(node.form)
-    if (!formGroups) groups.set(node.form, formGroups = new Map())
-    if (!formGroups.has(node.name) || node.checked) formGroups.set(node.name, node)
-  }
-  return candidates.filter(node => !(node instanceof HTMLInputElement)
-    || node.type !== 'radio' || !node.name || groups.get(node.form)?.get(node.name) === node)
-    .sort((a, b) => (a.tabIndex > 0 ? a.tabIndex : Infinity) - (b.tabIndex > 0 ? b.tabIndex : Infinity))
-}
+const dialogTabStops = (dialog: HTMLDialogElement) => tabbableElements(dialog, node => node.closest('dialog') === dialog)
 
 /** Native modal lifecycle shared by dialog renderers; the owner controls the open state. */
 export class DialogController {
