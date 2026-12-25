@@ -11,26 +11,28 @@ const allowedDataPrefix = /^data:(?:image\/(?:png|jpeg|webp|gif|avif|svg\+xml)|a
 
 /** Accepts relative paths, http(s), blob URLs, and safe media/VTT data URLs. Rejects scriptable protocols. */
 export function isSafeMediaUrl(url: string | undefined | null): boolean {
-  if (!url) return false
-  // Browsers drop these characters before they read the scheme, so "java\nscript:" is a script address.
-  const trimmed = url.replace(/[\t\n\r]|^[\p{Cc}\s]+/gu, '').trim()
-  if (!trimmed) return false
+  return safeMediaUrl(url) !== undefined
+}
+
+/** The address to load, or undefined when it is missing or unsafe. Load this value, not the one that was passed in. */
+export function safeMediaUrl(url: string | undefined | null): string | undefined {
+  // The order of the browser's URL parser: first the ends, then tabs and line breaks anywhere.
+  // So "java\nscript:" and "\t\u0001javascript:" are script addresses.
+  const address = url?.replace(/^[\p{Cc}\s]+|[\p{Cc}\s]+$/gu, '').replace(/[\t\n\r]/g, '')
+  return address && isSafeAddress(address) ? address : undefined
+}
+
+function isSafeAddress(address: string): boolean {
   // Another host without a scheme. A backslash counts as a slash.
-  if (/^[\\/]{2}/.test(trimmed)) return false
-  if (/^data:/i.test(trimmed)) return allowedDataPrefix.test(trimmed)
+  if (/^[\\/]{2}/.test(address)) return false
+  if (/^data:/i.test(address)) return allowedDataPrefix.test(address)
   // Relative path or same-origin URL without a scheme.
-  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return true
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(address)) return true
   try {
-    const parsed = new URL(trimmed)
-    return allowedProtocols.has(parsed.protocol)
+    return allowedProtocols.has(new URL(address).protocol)
   } catch {
     return false
   }
-}
-
-/** The address to load, or undefined when it is missing or unsafe. */
-export function safeMediaUrl(url: string | undefined): string | undefined {
-  return isSafeMediaUrl(url) ? url!.trim() : undefined
 }
 
 /** Formats seconds as `m:ss` or `h:mm:ss`. Invalid or negative inputs return `0:00`. */

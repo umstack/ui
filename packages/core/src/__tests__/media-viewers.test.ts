@@ -35,6 +35,14 @@ describe('media-time helpers', () => {
     expect(isSafeMediaUrl('java\nscript:alert(1)')).toBe(false)
     expect(isSafeMediaUrl('\u0001javascript:alert(1)')).toBe(false)
     expect(isSafeMediaUrl('/\\evil.example/video.mp4')).toBe(false)
+    for (const hidden of ['\t\u0001', '\n\u0001', '\u0001\t\u0002\r ']) {
+      expect(safeMediaUrl(`${hidden}javascript:alert(1)`)).toBeUndefined()
+      expect(safeMediaUrl(`${hidden}//evil.example/video.mp4`)).toBeUndefined()
+      expect(safeMediaUrl(`${hidden}data:text/html,<p>x</p>`)).toBeUndefined()
+    }
+    expect(safeMediaUrl('/\t/evil.example/video.mp4')).toBeUndefined()
+    // The checked address is the one that is loaded.
+    expect(safeMediaUrl('\t\u0001/media/\ndemo.wav\u0001')).toBe('/media/demo.wav')
     expect(safeMediaUrl(' /media/demo.wav ')).toBe('/media/demo.wav')
     expect(safeMediaUrl('javascript:alert(1)')).toBeUndefined()
     expect(safeMediaUrl(undefined)).toBeUndefined()
