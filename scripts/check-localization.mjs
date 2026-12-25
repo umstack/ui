@@ -305,7 +305,7 @@ export function findHardcodedTexts(filename, source) {
   }
 
   // 7. A default for a label prop: `label = 'Panels'`, `label: 'Panels'` in `withDefaults`, `label = input('Panels')`
-  if (!/^packages\/core\//.test(filename)) {
+  if (!filename.startsWith('packages/core/')) {
     for (const match of code.matchAll(/^\s*(?:readonly\s+)?(?:label|\w+Label)\s*[:=]\s*(?:input\()?(['"])([A-Z][a-z][^'"\n]*)\1\)?,?$/gm)) {
       record(match.index + match[0].search(/\S/), match[0], match[2], `hard-coded default label "${match[2]}" — use i18n.t(...)`)
     }

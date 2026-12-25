@@ -5,6 +5,12 @@ import dts from 'vite-plugin-dts'
 export default defineConfig({
   plugins: [
     dts({ include: ['src'] }),
+    {
+      // Server Components get `i18n-server.js`, because `i18n.js` needs context and state. See "imports" in package.json.
+      name: 'i18n-by-condition',
+      enforce: 'pre',
+      resolveId: source => source === './i18n.js' ? { id: '#i18n', external: true } : undefined,
+    },
   ],
   build: {
     lib: {
@@ -131,6 +137,7 @@ export default defineConfig({
         'repeat-rule': resolve(import.meta.dirname, 'src/repeat-rule.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
         i18n: resolve(import.meta.dirname, 'src/i18n.tsx'),
+        'i18n-server': resolve(import.meta.dirname, 'src/i18n-server.ts'),
       },
       formats: ['es'],
     },

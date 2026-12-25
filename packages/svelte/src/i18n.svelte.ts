@@ -1,7 +1,6 @@
 import { getContext, setContext } from 'svelte'
 import {
   createFilter,
-  createI18nContext,
   defaultI18nContext,
   getCollator,
   getDateFormatter,
@@ -12,7 +11,6 @@ import {
   resolveDefaultLocale,
 } from '@umstack/core'
 import type {
-  I18nConfig,
   I18nContextValue,
   LocaleFilter,
   LocaleInfo,
@@ -38,11 +36,6 @@ export function setI18nContext(getter: () => I18nContextValue): void {
 
 export function getParentI18nContext(): I18nContextRef | undefined {
   return getContext<I18nContextRef | undefined>(i18nContextKey)
-}
-
-export function createDerivedI18n(config: () => I18nConfig): I18nContextValue {
-  const parent = getParentI18nContext()
-  return createI18nContext(config(), parent?.current)
 }
 
 export interface ReactiveI18n {

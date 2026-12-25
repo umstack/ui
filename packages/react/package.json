@@ -26,6 +26,12 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#i18n": {
+      "react-server": "./dist/i18n-server.js",
+      "default": "./dist/i18n.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
