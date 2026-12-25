@@ -89,7 +89,7 @@ export function imageGalleryPreview(c: HTMLElement) {
   const t = texts[locale]
   c.innerHTML = showcase(
     section(t.galleryMain, `<um-image-gallery id="gallery-main" label="${locale === 'uk' ? 'Фотографії кампусу' : 'Campus photo gallery'}" style="${wide}"></um-image-gallery>`),
-    section(t.galleryUk, `<um-image-gallery id="gallery-uk" lang="uk" label="Фотографії кампусу" columns="2" style="${wide}"></um-image-gallery>`),
+    section(t.galleryUk, `<um-image-gallery id="gallery-uk" lang="uk" label="Фотографії кампусу у дві колонки" columns="2" style="${wide}"></um-image-gallery>`),
     section(t.galleryRtl, `<div dir="rtl" style="inline-size:100%"><um-image-gallery id="gallery-rtl" label="معرض الصور" columns="2" style="${wide}"></um-image-gallery></div>`),
     section('Remix', '<div id="remix-gallery-demo" style="inline-size:100%"></div>'),
   )
@@ -122,16 +122,16 @@ export function imageComparePreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(t.compareMain, `
       <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
-        <um-image-compare id="compare-main" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} default-position="50" style="${wide}"></um-image-compare>
+        <um-image-compare id="compare-main" label="${t.compareMain}" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} default-position="50" style="${wide}"></um-image-compare>
         <output id="compare-output">50%</output>
       </div>`),
     section(t.compareVertical, `
       <div style="inline-size:100%;max-inline-size:32rem">
-        <um-image-compare before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} orientation="vertical" default-position="45" style="${wide}"></um-image-compare>
+        <um-image-compare label="${t.compareVertical}" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" ${badges} orientation="vertical" default-position="45" style="${wide}"></um-image-compare>
       </div>`),
     section(t.compareRtl, `
       <div dir="rtl" style="inline-size:100%;max-inline-size:32rem">
-        <um-image-compare id="compare-rtl" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" before-label="قبل" after-label="بعد" default-position="55" style="${wide}"></um-image-compare>
+        <um-image-compare id="compare-rtl" label="${t.compareRtl}" before-src="${compareDemo.beforeSrc}" before-alt="${compareDemo.beforeAlt}" after-src="${compareDemo.afterSrc}" after-alt="${compareDemo.afterAlt}" before-label="قبل" after-label="بعد" default-position="55" style="${wide}"></um-image-compare>
       </div>`),
     section('Remix', '<div id="remix-compare-demo" style="inline-size:100%"></div>'),
   )

@@ -903,6 +903,99 @@
       },
       "reflowException": false
     },
+    "qr-code": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image-gallery": {
+      "keyboard": [
+        "viewer:ArrowLeft",
+        "viewer:ArrowRight",
+        "viewer:Home",
+        "viewer:End",
+        "viewer:+",
+        "viewer:=",
+        "viewer:-",
+        "viewer:0",
+        "enlarged:ArrowLeft",
+        "enlarged:ArrowRight",
+        "enlarged:ArrowUp",
+        "enlarged:ArrowDown"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "image-compare": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Shift + ArrowLeft",
+        "Shift + ArrowRight",
+        "PageUp",
+        "PageDown",
+        "Home",
+        "End"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": {
+        "alternative": "A click or tap on the picture moves the divider there.",
+        "alternativeUk": "Клацання або дотик на зображенні переносить туди роздільник.",
+        "test": "packages/core/src/__tests__/drag-alternatives.test.ts: ImageCompare moves the divider to the place of a single tap without dragging"
+      },
+      "reflowException": false
+    },
+    "audio-player": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "timeline:ArrowUp",
+        "timeline:ArrowDown",
+        "timeline:K",
+        "timeline:Space",
+        "M",
+        "J",
+        "L"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "video-player": {
+      "keyboard": [
+        "ArrowLeft",
+        "ArrowRight",
+        "timeline:ArrowUp",
+        "timeline:ArrowDown",
+        "timeline:K",
+        "timeline:Space",
+        "M",
+        "C",
+        "F"
+      ],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
     "alert": {
       "keyboard": [],
       "structure": [
@@ -1224,7 +1317,23 @@
     },
     "hooks": {
       "keyboard": [
-        "Ctrl/Cmd + K"
+        "Ctrl/Cmd + K",
+        "toolbar:ArrowLeft",
+        "toolbar:ArrowRight",
+        "toolbar:Home",
+        "toolbar:End",
+        "trap:Tab",
+        "trap:Shift + Tab",
+        "trap:Escape",
+        "card:Enter",
+        "card:Space",
+        "card:ArrowLeft",
+        "card:ArrowRight",
+        "card:ArrowUp",
+        "card:ArrowDown",
+        "card:Escape",
+        "hold:Enter",
+        "hold:Space"
       ],
       "structure": [
         "en",
@@ -1435,6 +1544,99 @@
     },
     "visually-hidden": {
       "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "nextjs-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "nuxt-module": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "sveltekit-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "angular-ng-add": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "aspnet-razor-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "astro-guide": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "cdn-standalone": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "tanstack-form-recipe": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "angular-signal-forms-recipe": {
+      "keyboard": [],
+      "structure": [
+        "en",
+        "uk"
+      ],
+      "drag": null,
+      "reflowException": false
+    },
+    "html-form-participation": {
+      "keyboard": [
+        "ArrowUp",
+        "ArrowDown"
+      ],
       "structure": [
         "en",
         "uk"

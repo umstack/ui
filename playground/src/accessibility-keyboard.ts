@@ -78,6 +78,15 @@ const closable = (summary: string, summaryUk: string) => described(summary, summ
   press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
 ))
 
+const guide = described(
+  'A setup guide with a small live example. Its fields use the keys listed on their own pages.',
+  'Посібник із налаштування з невеликим прикладом. Його поля використовують клавіші, описані на їхніх сторінках.',
+  keys(
+    tab('Move between the fields, links and buttons.', 'Переходити між полями, посиланнями та кнопками.'),
+    press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  ),
+)
+
 const step = own(
   ['ArrowUp', 'ArrowDown'],
   'Raise or lower the value by one step.',
@@ -136,6 +145,16 @@ const seriesChart = described(
     browser(['Home', 'End'], 'Move to the first or last value.', 'Перейти до першого або останнього значення.'),
     own(['Escape'], 'Hide the shown values.', 'Сховати показані значення.'),
   ),
+)
+/** Keys of a media player. They work while focus is anywhere inside it, except in the speed list. */
+const player = (...extra: KeyBinding[]) => rtlKeys(
+  tab('Move between the controls.', 'Переходити між елементами керування.'),
+  press('Activate the focused button.', 'Натиснути кнопку у фокусі.'),
+  own(['ArrowLeft', 'ArrowRight'], 'Go back or forward by five seconds.', 'Перейти на п’ять секунд назад або вперед.'),
+  own(['ArrowUp', 'ArrowDown'], 'Go forward or back by five seconds on the timeline.', 'Перейти на п’ять секунд уперед або назад на шкалі часу.', 'timeline'),
+  own(['K', 'Space'], 'Play or pause. On a button, Space presses that button.', 'Відтворити або призупинити. На кнопці пробіл натискає її.', 'timeline'),
+  own(['M'], 'Turn the sound off or on.', 'Вимкнути або ввімкнути звук.'),
+  ...extra,
 )
 const plotFocus = tab('Move focus to the plot.', 'Перейти до графіка.')
 const hideValue = own(['Escape'], 'Hide the shown value.', 'Сховати показане значення.')
@@ -450,6 +469,34 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     ),
   ),
   'chart-colorblind': seriesChart,
+  'qr-code': nonInteractive(
+    'A picture with a spoken name. Only the optional download link takes focus.',
+    'Зображення з озвученою назвою. Фокус отримує лише необов’язкове посилання для завантаження.',
+  ),
+  'image-gallery': rtlKeys(
+    tab('Move between the pictures, or between the buttons of the open viewer.', 'Переходити між зображеннями або між кнопками відкритого перегляду.'),
+    press('Open the focused picture, or activate the focused button.', 'Відкрити зображення у фокусі або натиснути кнопку у фокусі.'),
+    own(['ArrowLeft', 'ArrowRight'], 'Show the previous or next picture.', 'Показати попереднє або наступне зображення.', 'viewer'),
+    own(['Home', 'End'], 'Show the first or last picture.', 'Показати перше або останнє зображення.', 'viewer'),
+    own(['+', '=', '-'], 'Zoom in or out.', 'Збільшити або зменшити масштаб.', 'viewer'),
+    own(['0'], 'Return to the normal size.', 'Повернути звичайний розмір.', 'viewer'),
+    own(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], 'Move across an enlarged picture.', 'Рухатися збільшеним зображенням.', 'enlarged'),
+    browser(['Escape'], 'Close the viewer and return to the picture.', 'Закрити перегляд і повернутися до зображення.'),
+  ),
+  'image-compare': rtlKeys(
+    tab('Move focus to the divider.', 'Перейти до роздільника.'),
+    own(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], 'Move the divider by one step.', 'Посунути роздільник на один крок.'),
+    own(['Shift + ArrowLeft', 'Shift + ArrowRight'], 'Move the divider by ten steps.', 'Посунути роздільник на десять кроків.'),
+    own(['PageUp', 'PageDown'], 'Move the divider by a larger step.', 'Посунути роздільник на більший крок.'),
+    own(['Home', 'End'], 'Move the divider to the start or the end.', 'Посунути роздільник на початок або в кінець.'),
+  ),
+  'audio-player': player(
+    own(['J', 'L'], 'Skip back or forward by the time on the buttons.', 'Перейти назад або вперед на час, указаний на кнопках.'),
+  ),
+  'video-player': player(
+    own(['C'], 'Turn the captions on or off.', 'Увімкнути або вимкнути субтитри.'),
+    own(['F'], 'Enter or leave full screen.', 'Увімкнути або вимкнути повний екран.'),
+  ),
   icons: nonInteractive(
     'An icon is a picture. It takes no focus and handles no keys. The button or link around it does.',
     'Іконка — це зображення. Вона не отримує фокус і не обробляє клавіш. Це робить кнопка чи посилання навколо неї.',
@@ -662,6 +709,26 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     keys(tab('Move to the hidden link and show it.', 'Перейти до прихованого посилання й показати його.'), follow),
   ),
 
+  // ── Frameworks ──
+  'nextjs-guide': guide,
+  'nuxt-module': guide,
+  'sveltekit-guide': guide,
+  'angular-ng-add': guide,
+  'aspnet-razor-guide': guide,
+  'astro-guide': guide,
+  'cdn-standalone': guide,
+  'tanstack-form-recipe': guide,
+  'angular-signal-forms-recipe': guide,
+  'html-form-participation': described(
+    'A form made of other components. The rest of their keys are on their own pages.',
+    'Форма з інших компонентів. Решту їхніх клавіш описано на їхніх сторінках.',
+    keys(
+      tab('Move between the fields and buttons.', 'Переходити між полями та кнопками.'),
+      step,
+      submit,
+    ),
+  ),
+
   // ── Hooks ──
   languages: described(
     'The helpers have no keys. The search field of this demo is an Autocomplete and uses the keys listed here.',
@@ -677,9 +744,19 @@ const keyboardSpecs: Readonly<Record<string, ComponentKeyboardSpec>> = {
     ),
   ),
   hooks: described(
-    'Hooks have no keys of their own. This demo registers one shortcut with the hotkey hook.',
-    'Хуки не мають власних клавіш. Ця демонстрація реєструє одне скорочення через хук гарячих клавіш.',
-    keys(own(['Ctrl/Cmd + K'], 'Run the shortcut of the demo.', 'Виконати скорочення демонстрації.')),
+    'A hook adds keys only to the element you give it. These are the keys of the demos on this page.',
+    'Хук додає клавіші лише до переданого елемента. Тут описано клавіші демонстрацій цієї сторінки.',
+    rtlKeys(
+      own(['Ctrl/Cmd + K'], 'Run the shortcut of the hotkey demo.', 'Виконати скорочення з демонстрації гарячих клавіш.'),
+      own(['ArrowLeft', 'ArrowRight'], 'Move to the previous or next button of the toolbar.', 'Перейти до попередньої або наступної кнопки панелі інструментів.', 'toolbar'),
+      own(['Home', 'End'], 'Move to the first or last button of the toolbar.', 'Перейти до першої або останньої кнопки панелі інструментів.', 'toolbar'),
+      own(['Tab', 'Shift + Tab'], 'Stay inside the panel while the focus trap is on.', 'Лишатися в панелі, поки фокус утримується.', 'trap'),
+      own(['Escape'], 'Turn the focus trap off.', 'Вимкнути утримання фокуса.', 'trap'),
+      own(['Enter', 'Space'], 'Pick up the card, then drop it.', 'Взяти картку, а потім відпустити її.', 'card'),
+      own(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'], 'Move the card you picked up. Hold Shift for bigger steps.', 'Рухати взяту картку. Утримуйте Shift для більших кроків.', 'card'),
+      own(['Escape'], 'Put the card back.', 'Повернути картку на місце.', 'card'),
+      own(['Enter', 'Space'], 'Hold for half a second to run the long press.', 'Утримувати пів секунди, щоб спрацювало довге натискання.', 'hold'),
+    ),
   ),
 }
 

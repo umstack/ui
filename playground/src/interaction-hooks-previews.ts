@@ -13,6 +13,7 @@ import {
   selectUploadFiles,
   trapFocus,
 } from '@umstack/core'
+import type { SwipeDetail } from '@umstack/core'
 import { interactionHooksCopy, type InteractionHooksCopy } from './interaction-hooks-copy'
 import { section, showcase } from './showcase'
 
@@ -98,11 +99,13 @@ export function interactionHooksPreview(c: HTMLElement): () => void {
       <div id="ih-swipe-card" style="padding:1.25rem;border-radius:12px;border:1px dashed var(--um-primary,#006fee);background:var(--um-content1,#ffffff);user-select:none">
         ${t.swipeCard.hint}
       </div>
+      ${row((['left', 'right'] as const).map(direction => button(`ih-swipe-${direction}`, t.swipeCard.button(t.directions[direction]), 'flat')).join(''))}
       ${status('ih-swipe-status', t.swipeCard.none)}
     `)),
     section(t.drag.title, column(`
       ${hint(t.drag.hint)}
       ${row(button('ih-drag-card', t.drag.button) + button('ih-drag-reset', t.drag.reset, 'flat'))}
+      ${row((['left', 'right', 'up', 'down'] as const).map(direction => button(`ih-drag-${direction}`, t.drag.move(t.directions[direction]), 'flat')).join(''))}
       ${status('ih-drag-status', t.drag.status({ x: 0, y: 0 }), false)}
     `)),
     section(t.files.title, column(`
@@ -238,13 +241,11 @@ export function interactionHooksPreview(c: HTMLElement): () => void {
   }))
 
   // Swipe
-  cleanups.push(observeSwipe(get('ih-swipe-card'), {
-    axis: 'horizontal',
-    threshold: 40,
-    onSwipe: ({ direction, distance }) => {
-      get('ih-swipe-status').textContent = t.swipeCard.status(t.directions[direction], distance)
-    },
-  }))
+  const swiped = ({ direction, distance }: Pick<SwipeDetail, 'direction' | 'distance'>) => {
+    get('ih-swipe-status').textContent = t.swipeCard.status(t.directions[direction], distance)
+  }
+  cleanups.push(observeSwipe(get('ih-swipe-card'), { axis: 'horizontal', threshold: 40, onSwipe: swiped }))
+  for (const direction of ['left', 'right'] as const) onClick(`ih-swipe-${direction}`, () => swiped({ direction, distance: 40 }))
 
   // Drag
   const dragCard = get('ih-drag-card')
@@ -260,6 +261,14 @@ export function interactionHooksPreview(c: HTMLElement): () => void {
     onEnd: ({ delta }) => { place = { x: place.x + delta.x, y: place.y + delta.y } },
     onCancel: () => paintCard(place.x, place.y),
   }))
+  const steps = { left: [-16, 0], right: [16, 0], up: [0, -16], down: [0, 16] } as const
+  for (const direction of ['left', 'right', 'up', 'down'] as const) {
+    onClick(`ih-drag-${direction}`, () => {
+      const [x, y] = steps[direction]
+      place = { x: place.x + x, y: place.y + y }
+      paintCard(place.x, place.y)
+    })
+  }
   onClick('ih-drag-reset', () => {
     place = { x: 0, y: 0 }
     paintCard(0, 0)

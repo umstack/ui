@@ -32,6 +32,26 @@
       "target": "packages/core/src/chart-controller.ts",
       "kind": "pointer-explore-with-alternative",
       "reason": "Pointer movement explores chart points; keyboard arrow keys and single-click selection reach every point without dragging."
+    },
+    {
+      "target": "packages/core/src/drag.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add one, and the demo has buttons that move the card."
+    },
+    {
+      "target": "packages/core/src/swipe.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add one, and the demo has buttons for both directions."
+    },
+    {
+      "target": "packages/core/src/page-drop.ts",
+      "kind": "helper",
+      "reason": "A helper without an interface of its own, so it cannot offer a button. docs/hooks.md tells applications to add a file input, and the demo has a button that opens the file window."
+    },
+    {
+      "target": "packages/core/src/long-press.ts",
+      "kind": "not-dragging",
+      "reason": "Uses pointermove only to cancel the press when the pointer leaves, not to drag."
     }
   ],
   "errorMessages": [

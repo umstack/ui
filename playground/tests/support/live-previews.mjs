@@ -74,6 +74,18 @@ function addBrowserParts(window) {
     queueMicrotask(() => this.dispatchEvent(new window.Event('close')))
   }
   window.HTMLCanvasElement.prototype.getContext = () => null
+  // jsdom plays nothing and has no full screen.
+  const playing = new WeakSet()
+  const player = window.HTMLMediaElement.prototype
+  Object.defineProperty(player, 'paused', { configurable: true, get() { return !playing.has(this) } })
+  player.load = function () {}
+  player.play = async function () { playing.add(this); this.dispatchEvent(new window.Event('play')) }
+  player.pause = function () { playing.delete(this); this.dispatchEvent(new window.Event('pause')) }
+  let fullscreen = null
+  const setFullscreen = async (target) => { fullscreen = target; window.document.dispatchEvent(new window.Event('fullscreenchange')) }
+  Object.defineProperties(window.document, { fullscreenEnabled: { value: true }, fullscreenElement: { get: () => fullscreen } })
+  window.document.exitFullscreen = () => setFullscreen(null)
+  window.Element.prototype.requestFullscreen = function () { return setFullscreen(this) }
   const observer = class { observe() {} unobserve() {} disconnect() {} }
   const media = (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} })
   Object.assign(window, { ResizeObserver: observer, matchMedia: media })

@@ -46,6 +46,12 @@ export const verifiedDragAlternatives = new Map([
     alternativeUk: 'Ім’я можна ввести текстом, а не малювати.',
     test: 'SignaturePad allows completing a required signature by typing a name without drawing strokes',
   }],
+  ['packages/core/src/image-compare.ts', {
+    component: 'image-compare',
+    alternative: 'A click or tap on the picture moves the divider there.',
+    alternativeUk: 'Клацання або дотик на зображенні переносить туди роздільник.',
+    test: 'ImageCompare moves the divider to the place of a single tap without dragging',
+  }],
   ['packages/core/src/upload.ts', uploadAlternative],
   ['packages/react/src/upload.tsx', uploadAlternative],
   ['packages/solid/src/upload.tsx', uploadAlternative],

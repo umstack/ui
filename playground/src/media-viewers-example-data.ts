@@ -53,7 +53,7 @@ export const ukrainianGalleryLabels: Partial<ImageGalleryLabels> = {
   zoomLevel: percent => `Масштаб ${percent}%`,
   thumbnails: 'Мініатюри галереї',
   empty: 'Немає зображень для показу.',
-  loadError: 'Не вдалося завантажити зображення.',
+  loadError: 'Не вдалося завантажити зображення. Перевірте з’єднання й оновіть сторінку.',
 }
 
 export const compareDemo = {
@@ -105,12 +105,12 @@ export const ukrainianAudioLabels: Partial<AudioPlayerLabels> = {
   volume: 'Гучність',
   speed: 'Швидкість відтворення',
   markers: 'Позначки часу',
-  markerAt: (label, time) => `${label} на ${time}`,
+  markerAt: (label, time) => `${time} ${label}`,
   timeDisplay: (current, total) => `${current} з ${total}`,
   jumpedToMarker: (label, time) => `Перехід до «${label}» (${time})`,
   loading: 'Завантаження…',
   playBlocked: 'Браузер не почав відтворення. Натисніть «Відтворити» ще раз.',
-  loadError: 'Не вдалося відтворити аудіофайл.',
+  loadError: 'Не вдалося відтворити аудіофайл. Перевірте з’єднання й натисніть «Відтворити» ще раз.',
 }
 
 export const videoCaptionTracks: VideoCaptionTrack[] = [
@@ -168,5 +168,5 @@ export const ukrainianVideoLabels: Partial<VideoPlayerLabels> = {
   trackSelected: label => `Субтитри: ${label}`,
   loading: 'Завантаження…',
   playBlocked: 'Браузер не почав відтворення. Натисніть «Відтворити» ще раз.',
-  loadError: 'Не вдалося відтворити відео.',
+  loadError: 'Не вдалося відтворити відео. Перевірте з’єднання й натисніть «Відтворити» ще раз.',
 }

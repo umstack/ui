@@ -37,7 +37,7 @@ class Keys {
 
   async check(id, act, see, expected) {
     assert.notEqual(see(), expected, `${id}: the result was already there before the key`)
-    act(id.split(':').at(-1))
+    await act(id.split(':').at(-1))
     await settle()
     assert.equal(see(), expected, `${id}: wrong result`)
     this.proven.add(id)
@@ -210,6 +210,21 @@ async function gridChartKeys(keys, path) {
   press(cursor, 'Ctrl + Home')
   for (const [id, expected] of path) await keys.sets(id, cursor, () => cursor.getAttribute('aria-valuetext').split(':').slice(0, -1).join(':'), expected)
   await hidesValue(keys, cursor)
+}
+
+async function playerKeys(keys, kind) {
+  const root = keys.one(`.${kind}-player`)
+  const timeline = keys.one(`.${kind}-player-seek`, root)
+  const media = keys.one(kind, root)
+  const at = () => Number(timeline.value)
+  await keys.sets('ArrowRight', timeline, at, 5)
+  await keys.sets('ArrowLeft', timeline, at, 0)
+  await keys.sets('timeline:ArrowUp', timeline, at, 5)
+  await keys.sets('timeline:ArrowDown', timeline, at, 0)
+  await keys.sets('timeline:K', timeline, () => media.paused, false)
+  await keys.sets('timeline:Space', timeline, () => media.paused, true)
+  await keys.sets('M', timeline, () => media.muted, true)
+  return { root, timeline, at }
 }
 
 const seriesChartKeys = keys => hidesValue(keys, keys.one('.chart-cursor'))
@@ -697,10 +712,96 @@ export const keyboardProofs = {
     await keys.sets('Enter', input, () => !isOpen(popup) && input.value, options[0].getAttribute('aria-label'))
   },
 
+  'html-form-participation': steps,
+
+  async 'image-gallery'(keys) {
+    keys.one('.image-gallery-thumb').click()
+    await settle()
+    const viewer = keys.all('.image-gallery-dialog', document).find(dialog => dialog.open)
+    const from = keys.one('.image-gallery-next', viewer)
+    const pictures = keys.all('.image-gallery-strip-item', viewer)
+    const at = () => pictures.findIndex(item => item.hasAttribute('aria-current')) + 1
+    const zoom = () => Number.parseInt(keys.one('.image-gallery-zoom-reset', viewer).textContent)
+    await keys.sets('viewer:ArrowRight', from, at, 2)
+    await keys.sets('viewer:ArrowLeft', from, at, 1)
+    await keys.sets('viewer:End', from, at, pictures.length)
+    await keys.sets('viewer:Home', from, at, 1)
+    await keys.sets('viewer:+', from, zoom, 150)
+    await keys.sets('viewer:=', from, zoom, 200)
+    const area = keys.one('.image-gallery-media-wrap', viewer)
+    await keys.sets('enlarged:ArrowRight', from, () => area.scrollLeft, 80)
+    await keys.sets('enlarged:ArrowLeft', from, () => area.scrollLeft, 0)
+    await keys.sets('enlarged:ArrowDown', from, () => area.scrollTop, 80)
+    await keys.sets('enlarged:ArrowUp', from, () => area.scrollTop, 0)
+    await keys.sets('viewer:-', from, zoom, 150)
+    await keys.sets('viewer:0', from, zoom, 100)
+  },
+
+  async 'image-compare'(keys) {
+    const range = keys.one('.image-compare-range')
+    const at = () => Number(range.value)
+    assert.equal(at(), 50)
+    for (const [id, expected] of [
+      ['ArrowRight', 51], ['ArrowLeft', 50], ['ArrowUp', 51], ['ArrowDown', 50], ['Shift + ArrowRight', 60], ['Shift + ArrowLeft', 50],
+      ['PageUp', 60], ['PageDown', 50], ['End', 100], ['Home', 0],
+    ]) await keys.sets(id, range, at, expected)
+  },
+
+  async 'audio-player'(keys) {
+    const { timeline, at } = await playerKeys(keys, 'audio')
+    await keys.sets('L', timeline, () => at() > 0, true)
+    await keys.sets('J', timeline, at, 0)
+  },
+
+  async 'video-player'(keys) {
+    const { root, timeline } = await playerKeys(keys, 'video')
+    const captions = keys.one('.video-player-captions', root)
+    const start = captions.getAttribute('aria-pressed')
+    await keys.sets('C', timeline, () => captions.getAttribute('aria-pressed') !== start, true)
+    await keys.sets('F', timeline, () => Boolean(document.fullscreenElement), true)
+    await document.exitFullscreen()
+  },
+
   async hooks(keys) {
     const button = keys.one('button')
     const start = keys.root.textContent
     await keys.sets('Ctrl/Cmd + K', button, () => keys.root.textContent !== start, true)
+
+    const tools = keys.all('button:not(:disabled)', keys.one('#ih-roving-group'))
+    await keys.moves('toolbar:ArrowRight', tools[0], tools[1])
+    await keys.moves('toolbar:ArrowLeft', tools[1], tools[0])
+    await keys.moves('toolbar:End', tools[0], tools.at(-1))
+    await keys.moves('toolbar:Home', tools.at(-1), tools[0])
+
+    keys.one('#ih-trap-toggle').click()
+    const [first, last] = [keys.one('#ih-trap-input'), keys.one('#ih-trap-release')]
+    const trapped = keys.one('#ih-trap-status').textContent
+    await keys.moves('trap:Tab', last, first)
+    await keys.moves('trap:Shift + Tab', first, last)
+    await keys.sets('trap:Escape', first, () => keys.one('#ih-trap-status').textContent !== trapped, true)
+
+    const card = keys.one('#ih-drag-card')
+    const place = () => (card.style.translate || '0px').replace(/^(\S+)$/, '$1 0px')
+    press(card, 'ArrowRight')
+    assert.equal(place(), '0px 0px', 'The card stays until it is picked up')
+    const pickUp = label => { press(card, label); press(card, 'ArrowRight') }
+    await keys.check('card:Space', pickUp, place, '16px 0px')
+    await keys.sets('card:ArrowDown', card, place, '16px 16px')
+    await keys.sets('card:ArrowRight', card, place, '32px 16px')
+    await keys.sets('card:ArrowLeft', card, place, '16px 16px')
+    await keys.sets('card:ArrowUp', card, place, '16px 0px')
+    await keys.sets('card:Escape', card, place, '0px 0px')
+    await keys.check('card:Enter', pickUp, place, '16px 0px')
+    press(card, 'Enter')
+    press(card, 'ArrowRight')
+    assert.equal(place(), '16px 0px', 'The card stays where it was dropped')
+
+    const holder = keys.one('#ih-longpress-btn')
+    const presses = () => Number(keys.one('#ih-longpress-status').textContent.match(/\d+/)[0])
+    for (const [index, id] of ['hold:Enter', 'hold:Space'].entries()) {
+      await keys.check(id, async (label) => { press(holder, label); await settle(520) }, presses, index + 1)
+      holder.dispatchEvent(new KeyboardEvent('keyup', { key: id.endsWith('Space') ? ' ' : 'Enter', bubbles: true }))
+    }
   },
 }
 
@@ -711,7 +812,7 @@ export async function proveKeyboard(slug, root) {
   return keys.proven
 }
 
-const plainKeys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Space', 'Escape', 'Backspace', 'Delete', '*', '+', '-', '0', 'F4']
+const plainKeys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Space', 'Escape', 'Backspace', 'Delete', '*', '+', '-', '0', 'F4', 'C', 'F', 'J', 'K', 'L', 'M']
 const combinedKeys = [
   'Ctrl/Cmd + A', 'Ctrl/Cmd + K', 'Ctrl + Home', 'Ctrl + End', 'Alt + ArrowDown', 'Alt + ArrowUp',
   'Shift + ArrowDown', 'Shift + ArrowUp', 'Shift + Home', 'Shift + End', 'Shift + PageUp', 'Shift + PageDown',
@@ -726,7 +827,9 @@ export async function findHandledKeys(root) {
   const seen = new Set()
   const scan = async () => {
     for (const control of root.querySelectorAll('button, input, select, textarea, a[href], summary, [tabindex]')) {
-      const kind = `${control.localName}.${control.className}.${control.getAttribute('role')}.${Boolean(control.closest('[data-lifted]'))}`
+      // Look-alike controls are tried once. A name of its own or a container with a role can mean other keys.
+      const name = /\d/.test(control.id) ? '' : control.id
+      const kind = [control.localName, control.className, control.getAttribute('role'), Boolean(control.closest('[data-lifted]')), name, control.parentElement?.getAttribute('role')].join('.')
       if (seen.has(kind) || !control.isConnected) continue
       seen.add(kind)
       for (const label of [...plainKeys, ...combinedKeys]) {
@@ -738,7 +841,7 @@ export async function findHandledKeys(root) {
   }
   await scan()
   for (const button of [...root.querySelectorAll('button')].slice(0, 12)) {
-    if (!button.isConnected) continue
+    if (!button.isConnected || button.closest('[hidden]')) continue
     button.click()
     await settle(0)
     await scan()
