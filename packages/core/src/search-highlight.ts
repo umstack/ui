@@ -176,16 +176,28 @@ export function findSearchRanges(
   return ranges
 }
 
+interface SplitText {
+  readonly node: Text
+  readonly text: string
+  /** What stays in `node` while its matches are marked. */
+  readonly rest: string
+  readonly added: ChildNode[]
+}
+
 /**
  * Highlights search terms inside `root` using the CSS Custom Highlight API
- * (zero extra DOM nodes) when supported, and falls back cleanly to `<mark>`
- * elements that unwrap and normalize text nodes on clear or dispose.
+ * (zero extra DOM nodes) when supported, and falls back to `<mark>` elements
+ * that are removed on clear or dispose.
+ *
+ * A match lies within one text node: `<b>de</b>sign` is not found by "design". Call `update` again
+ * after the content changes. The fallback never moves, merges or removes the text nodes it finds,
+ * because a framework may still hold them.
  */
 export class SearchHighlightController {
   private readonly highlightName: string
   private readonly options: SearchHighlightControllerOptions
   private activeRanges: Range[] = []
-  private activeMarks: HTMLElement[] = []
+  private splitTexts: SplitText[] = []
   private lastQuery = ''
   private lastCount = 0
 
@@ -233,18 +245,12 @@ export class SearchHighlightController {
       this.unregisterNativeRanges(this.activeRanges)
       this.activeRanges = []
     }
-    if (this.activeMarks.length > 0) {
-      const parents = new Set<Node>()
-      for (const mark of this.activeMarks) {
-        const parent = mark.parentNode
-        if (!parent) continue
-        parents.add(parent)
-        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark)
-        mark.remove()
-      }
-      for (const parent of parents) parent.normalize()
-      this.activeMarks = []
+    for (const { node, text, rest, added } of this.splitTexts) {
+      for (const child of added) child.remove()
+      // Different text means that its owner updated the node after it was marked.
+      if (node.data === rest) node.data = text
     }
+    this.splitTexts = []
     this.lastCount = 0
   }
 
@@ -301,19 +307,21 @@ export class SearchHighlightController {
       if (remaining <= 0) break
       const offsets = findSearchMatchOffsets(node.data, query, { ...this.options, maxMatches: remaining })
       if (!offsets.length) continue
+      const text = node.data
+      const added: ChildNode[] = []
       // Split from end to start so earlier offsets in the same text node stay valid.
-      for (let i = offsets.length - 1; i >= 0; i--) {
-        const { start, end } = offsets[i]!
-        const matchNode = start > 0 ? node.splitText(start) : node
-        if (end - start < matchNode.data.length) matchNode.splitText(end - start)
+      for (const { start, end } of offsets.reverse()) {
+        const match = node.splitText(start)
+        if (end - start < match.data.length) added.push(match.splitText(end - start))
         const mark = doc.createElement('mark')
         mark.className = 'um-search-mark'
         mark.dataset.umHighlight = this.highlightName
-        matchNode.parentNode?.insertBefore(mark, matchNode)
-        mark.append(matchNode)
-        this.activeMarks.push(mark)
+        match.replaceWith(mark)
+        mark.append(match)
+        added.push(mark)
         count++
       }
+      this.splitTexts.push({ node, text, rest: node.data, added })
     }
     return count
   }

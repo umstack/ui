@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AdoptedStyleManager,
-  Announcer,
-  BROWSER_FEATURE_CATALOG,
   DialogController,
   HistoryDirectionTracker,
   PopoverSourceTracker,
@@ -34,7 +32,30 @@ import {
   transitionTypesForDirection,
 } from '../index.js'
 
-const readCss = (name: string) => readFileSync(resolve(import.meta.dirname, '../css', name), 'utf8')
+const cssDirectory = resolve(import.meta.dirname, '../css')
+const readCss = (name: string) => readFileSync(resolve(cssDirectory, name), 'utf8')
+
+const commandEvent = (command: string, source: Element | null = null) =>
+  Object.assign(new Event('command', { cancelable: true }), { command, source })
+const toggleEvent = (newState: 'open' | 'closed', source?: Element | null) =>
+  Object.assign(new Event('toggle'), { newState }, source === undefined ? {} : { source })
+const button = (attributes: Record<string, string> = {}) => {
+  const node = document.createElement('button')
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value)
+  return node
+}
+function nativeDialog(id = 'dialog') {
+  const dialog = document.createElement('dialog')
+  dialog.id = id
+  dialog.showModal = () => { dialog.open = true }
+  dialog.close = (value) => {
+    if (value !== undefined) dialog.returnValue = value
+    dialog.open = false
+    dialog.dispatchEvent(new Event('close'))
+  }
+  document.body.append(dialog)
+  return dialog
+}
 
 afterEach(() => {
   document.body.replaceChildren()
@@ -42,17 +63,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('browser feature detection and catalog (685-694)', () => {
-  it('documents all 10 items (685-694) with fallback strategies', () => {
-    expect(BROWSER_FEATURE_CATALOG.map(item => item.itemNumber)).toEqual([
-      685, 686, 687, 688, 689, 690, 691, 692, 693, 694,
-    ])
-    for (const item of BROWSER_FEATURE_CATALOG) {
-      expect(item.supportSummary.length).toBeGreaterThan(10)
-      expect(item.fallbackStrategy.length).toBeGreaterThan(10)
-    }
-  })
-
+describe('browser feature detection', () => {
   it('detects every feature cleanly in both supported and unsupported environments', () => {
     class FakeRegistry {
       define() {}
@@ -88,10 +99,9 @@ describe('browser feature detection and catalog (685-694)', () => {
 
     const allTrue = detectBrowserFeatures(supportedEnv)
     const allFalse = detectBrowserFeatures(unsupportedEnv)
-    for (const item of BROWSER_FEATURE_CATALOG) {
-      expect(allTrue[item.id], `${item.id} supported`).toBe(true)
-      expect(allFalse[item.id], `${item.id} unsupported`).toBe(false)
-    }
+    expect(Object.keys(allTrue)).toHaveLength(10)
+    expect(new Set(Object.values(allTrue))).toEqual(new Set([true]))
+    expect(new Set(Object.values(allFalse))).toEqual(new Set([false]))
 
     expect(supportsCssScope(supportedEnv)).toBe(true)
     expect(supportsStyleQueries(supportedEnv)).toBe(true)
@@ -108,20 +118,42 @@ describe('browser feature detection and catalog (685-694)', () => {
 })
 
 describe('685 (@scope), 686 (style queries), 689 (:open), and 693 (base-select) CSS & fallbacks', () => {
-  it('keeps fallback selectors intact while adding donut @scope in card, alert, and badge CSS', () => {
-    for (const [file, root] of [['card.css', '.card'], ['alert.css', '.alert'], ['badge.css', '.badge-wrapper']] as const) {
-      const css = readCss(file)
-      expect(css).toContain(`@scope (${root}) to (${root}, [data-um-scope-stop])`)
+  it('never lets a scope limit match its own root, which would leave the scope empty (685)', () => {
+    const limits = readdirSync(cssDirectory).filter(name => name.endsWith('.css')).flatMap(name =>
+      [...readCss(name).matchAll(/@scope\s*\([^)]*\)\s*to\s*\(([^{]*)\)\s*\{/g)].map(match => ({ name, limit: match[1]! })))
+    expect(new Set(limits.map(item => item.name))).toEqual(new Set(['accordion.css', 'card.css']))
+    for (const { name, limit } of limits) {
+      for (const part of limit.split(',')) expect(part.trim(), name).toMatch(/^:scope\s+\S/)
     }
   })
 
-  it('provides both @container style(--um-*) rules and data-um-style-* fallback in chip, alert, and badge CSS', () => {
-    for (const file of ['chip.css', 'alert.css', 'badge.css']) {
-      const css = readCss(file)
-      expect(css).toContain('@container style(--um-color: primary)')
-      expect(css).toContain('@container style(--um-variant: flat)')
-      expect(css).toContain('[data-um-style-color="primary"]')
-      expect(css).toContain('[data-um-style-variant="flat"]')
+  it('changes nothing for a card or an accordion that is not nested (685)', () => {
+    for (const [name, outer] of [['card.css', ':where(.card'], ['accordion.css', ':where(.accordion']] as const) {
+      const css = readCss(name)
+      const scoped = css.slice(css.indexOf('@scope'))
+      const inner = scoped.slice(scoped.indexOf('{') + 1)
+      const selectors = [...inner.matchAll(/([^{};]*:scope[^{}]*)\{/g)].flatMap(match => match[1]!.trim().split(/,\s*(?=:where)/))
+      expect(selectors.length).toBeGreaterThan(1)
+      for (const selector of selectors) expect(selector.startsWith(outer), `${name}: ${selector}`).toBe(true)
+    }
+  })
+
+  // jsdom has no style queries, so compare the declarations of the three ways to choose a color or variant.
+  it.each([['chip.css', '.chip'], ['badge.css', '.badge']])('gives %s from a parent the look of its own attributes (686)', (name, component) => {
+    const css = readCss(name).replaceAll(/\/\*[\s\S]*?\*\//g, '')
+    const declarations = (body: string) => body.split(';').map(item => item.trim().replaceAll(/\s+/g, ' ')).filter(Boolean).sort()
+    const queried = [...css.matchAll(/@container style\(--um-(color|variant): (\w+)\)\s*\{\s*([^{]+?)\s*\{([^{}]*)\}/g)]
+    expect(queried.length).toBeGreaterThanOrEqual(6)
+    for (const [, axis, value, selector, body] of queried) {
+      expect(selector).toBe(`${component}:not([data-${axis}])`)
+      const fallback = css.split(`[data-um-style-${axis}="${value}"] ${component}:not([data-${axis}])`)[1]
+      expect(fallback, `${axis} ${value}`).toBeDefined()
+      expect(declarations(fallback!.slice(fallback!.indexOf('{') + 1, fallback!.indexOf('}')))).toEqual(declarations(body!))
+      // A nested rule may follow the declarations. A badge has one border for all variants, set by its outline rule.
+      const own = css.match(new RegExp(`\\[data-${axis}="${value}"\\]\\s*\\{((?:[^{};]*;)*)`))?.[1]
+      expect(own, `own ${axis} ${value}`).toBeDefined()
+      const expected = declarations(own!).filter(item => name !== 'badge.css' || !item.startsWith('border:'))
+      expect(declarations(body!), `own ${axis} ${value}`).toEqual(expected)
     }
   })
 
@@ -152,12 +184,19 @@ describe('685 (@scope), 686 (style queries), 689 (:open), and 693 (base-select) 
     expect(container.dataset.umStyleColor).toBeUndefined()
   })
 
-  it('uses forgiving :is(:open, [open]) and @supports selector(:open) without breaking older browsers (689)', () => {
-    expect(readCss('accordion.css')).toContain('.accordion-item:is(:open, [open])')
+  it('uses :open only inside a forgiving :is() with [open] next to it (689)', () => {
+    for (const name of readdirSync(cssDirectory).filter(file => file.endsWith('.css'))) {
+      const css = readCss(name).replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceAll(':is(:open, [open])', '')
+        .replace(/@supports \(appearance: base-select\)[\s\S]*/, '')
+      expect(css, name).not.toMatch(/:open\b/)
+    }
     expect(readCss('modal.css')).toContain('&:is(:open, [open])')
-    expect(readCss('modal.css')).toContain('.modal:not([open])')
-    expect(readCss('select.css')).toContain('@supports selector(:open)')
-    expect(readCss('select.css')).toContain('.select-wrapper:has(.select-native:open)')
+    expect(readCss('accordion.css')).toContain('.accordion-item:is(:open, [open])')
+  })
+
+  it('leaves the transitions of the application alone when motion is reduced (694)', () => {
+    const css = readCss('view-transition.css')
+    expect(css.slice(css.indexOf('@media (prefers-reduced-motion'))).not.toContain('(*)')
   })
 
   it('gates appearance: base-select behind @supports and an opt-in data attribute (693)', () => {
@@ -165,7 +204,11 @@ describe('685 (@scope), 686 (style queries), 689 (:open), and 693 (base-select) 
     expect(selectCss).toContain('@supports (appearance: base-select)')
     expect(selectCss).toContain('.select-wrapper[data-styled-picker="true"] .select-native::picker(select)')
     expect(selectCss).toContain('appearance: base-select;')
-    expect(selectCss).toContain('@media (forced-colors: active)')
+    const picker = selectCss.slice(selectCss.indexOf('@supports (appearance: base-select)'))
+    expect(picker).toContain('@media (forced-colors: active)')
+    // `display` on every option would show options with the hidden attribute.
+    expect(picker).toContain('.select-native option:not([hidden]) {')
+    expect(picker).not.toContain('.select-native option {\n      display')
   })
 })
 
@@ -260,6 +303,32 @@ describe('687: CSS Custom Highlight API and <mark> fallback', () => {
   })
 })
 
+describe('687: <mark> fallback next to a framework', () => {
+  it('keeps every text node that a framework may still hold', () => {
+    const p = document.createElement('p')
+    const before = document.createTextNode('Course ')
+    const middle = document.createTextNode('credits for this course and that')
+    const anchor = document.createTextNode('')
+    p.append(before, middle, anchor)
+    document.body.append(p)
+    const highlight = new SearchHighlightController(p, { forceFallback: true })
+
+    expect(highlight.update('course').count).toBe(2)
+    expect(highlight.update('credits').count).toBe(1)
+    expect(p.textContent).toBe('Course credits for this course and that')
+    highlight.clear()
+    expect([...p.childNodes]).toEqual([before, middle, anchor])
+    expect(middle.data).toBe('credits for this course and that')
+
+    // The framework writes new text into its own node while matches are marked.
+    highlight.update('course')
+    middle.data = 'hours'
+    highlight.dispose()
+    expect([...p.childNodes]).toEqual([before, middle, anchor])
+    expect(p.textContent).toBe('Course hours')
+  })
+})
+
 describe('688: Invoker Commands (commandfor / command) and DialogController', () => {
   it('produces declarative command attributes', () => {
     expect(dialogCommandAttributes('course-modal')).toEqual({ commandfor: 'course-modal', command: 'show-modal' })
@@ -323,35 +392,136 @@ describe('688: Invoker Commands (commandfor / command) and DialogController', ()
     expect(dialog.open).toBe(false)
   })
 
-  it('routes native command events through DialogController open/close callbacks and focus restoration', () => {
-    const trigger = document.createElement('button')
-    const dialog = document.createElement('dialog')
-    dialog.id = 'ctrl-dialog'
-    dialog.showModal = () => { dialog.open = true }
-    dialog.close = (val = '') => { dialog.returnValue = val; dialog.open = false }
-    document.body.append(trigger, dialog)
+  it('asks the owner before a command button opens the dialog, and opens only when it agrees', () => {
+    const opener = button()
+    const dialog = nativeDialog()
+    document.body.append(opener)
+    const abort = new AbortController()
+    const controller = new DialogController(dialog, 'ctrl')
+    controller.connect(abort.signal)
+    const onRequestOpen = vi.fn()
+    controller.update({ open: false, onRequestOpen })
 
+    const refused = commandEvent('show-modal', opener)
+    dialog.dispatchEvent(refused)
+    expect(onRequestOpen).toHaveBeenCalledExactlyOnceWith(opener)
+    // Otherwise the browser would open it against the owner's will.
+    expect(refused.defaultPrevented).toBe(true)
+    expect(dialog.open).toBe(false)
+
+    onRequestOpen.mockImplementation(() => controller.update({ open: true, onRequestOpen }))
+    dialog.dispatchEvent(commandEvent('show-modal', opener))
+    expect(dialog.open).toBe(true)
+    dialog.dispatchEvent(commandEvent('show-modal', opener))
+    expect(onRequestOpen).toHaveBeenCalledTimes(2)
+
+    // Safari leaves focus on the body when a button is clicked.
+    controller.update({ open: false, onRequestOpen })
+    expect(document.activeElement).toBe(opener)
+    abort.abort()
+  })
+
+  it('leaves an owner without onRequestOpen to the browser', () => {
+    const dialog = nativeDialog()
+    const abort = new AbortController()
+    const controller = new DialogController(dialog, 'ctrl')
+    controller.connect(abort.signal)
+    controller.update({ open: false })
+    const event = commandEvent('show-modal')
+    dialog.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    abort.abort()
+  })
+
+  it('sends one close request, and the owner can refuse it', () => {
+    const dialog = nativeDialog()
+    const abort = new AbortController()
+    const controller = new DialogController(dialog, 'ctrl')
+    controller.connect(abort.signal)
+    const onRequestClose = vi.fn()
+    controller.update({ open: true, onRequestClose })
+
+    for (const command of ['close', 'request-close']) {
+      const event = commandEvent(command, button({ value: 'saved' }))
+      dialog.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    }
+    expect(onRequestClose.mock.calls).toEqual([['action', 'saved'], ['action', 'saved']])
+    expect(dialog.open).toBe(true)
+    abort.abort()
+  })
+
+  it('closes from a button that has both data-dialog-close and a command the browser may not know', () => {
+    const dialog = nativeDialog()
+    const abort = new AbortController()
+    const controller = new DialogController(dialog, 'ctrl')
+    controller.connect(abort.signal)
+    const close = button({ 'type': 'button', 'data-dialog-close': 'done', 'commandfor': 'dialog', 'command': 'request-close' })
+    dialog.append(close)
+    const onRequestClose = vi.fn()
+    controller.update({ open: true, onRequestClose })
+    const fallback = connectCommandInvokerFallback(document, { forceFallback: true })
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    close.dispatchEvent(click)
+    expect(onRequestClose).toHaveBeenCalledExactlyOnceWith('action', 'done')
+    // The prevented click also stops the command of the browser, so the request is not sent twice.
+    expect(click.defaultPrevented).toBe(true)
+    fallback.dispose()
+    abort.abort()
+  })
+
+  it('tells the owner about a dialog that a command button opened before the scripts ran', () => {
+    const dialog = nativeDialog()
+    dialog.showModal()
+    const abort = new AbortController()
+    const controller = new DialogController(dialog, 'ctrl')
+    controller.connect(abort.signal)
     const onRequestOpen = vi.fn()
     const onRequestClose = vi.fn()
-    const ctrl = new DialogController(dialog, 'ctrl-dialog')
-    const abort = new AbortController()
-    ctrl.connect(abort.signal)
-    ctrl.update({ open: false, onRequestOpen, onRequestClose })
+    controller.update({ open: false, onRequestOpen, onRequestClose })
+    expect(onRequestOpen).toHaveBeenCalledExactlyOnceWith(null)
+    expect(dialog.open).toBe(true)
 
-    const openEvent = new Event('command', { cancelable: true })
-    Object.defineProperty(openEvent, 'command', { value: 'show-modal' })
-    Object.defineProperty(openEvent, 'source', { value: trigger })
-    dialog.dispatchEvent(openEvent)
-    expect(onRequestOpen).toHaveBeenCalledWith(trigger)
-
-    dialog.open = true
-    const closeEvent = new Event('command', { cancelable: true })
-    Object.defineProperty(closeEvent, 'command', { value: 'request-close' })
-    Object.defineProperty(closeEvent, 'source', { value: trigger })
-    dialog.dispatchEvent(closeEvent)
-    expect(closeEvent.defaultPrevented).toBe(true)
-    expect(onRequestClose).toHaveBeenCalledWith('action', '')
+    // An owner that never accepted has no state to change, so its dialog still closes.
+    controller.requestClose('action', 'x')
+    expect(onRequestClose).toHaveBeenCalledExactlyOnceWith('action', 'x')
+    expect(dialog.open).toBe(false)
     abort.abort()
+  })
+
+  it('ignores commands and buttons that browsers with commands ignore', () => {
+    const dialog = nativeDialog()
+    dialog.returnValue = 'before'
+    dialog.showModal()
+    const onCommand = vi.fn()
+    dialog.addEventListener('command', onCommand)
+    const fallback = connectCommandInvokerFallback(document, { forceFallback: true })
+    const press = (attributes: Record<string, string>, parent: Element = document.body) => {
+      const node = button({ commandfor: 'dialog', ...attributes })
+      parent.append(node)
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true })
+      node.dispatchEvent(event)
+      return event
+    }
+    const form = document.createElement('form')
+    form.addEventListener('submit', event => event.preventDefault())
+    document.body.append(form)
+
+    press({ command: 'explode' })
+    press({ command: 'toggle-popover' })
+    press({ command: 'close', type: 'submit' }, form)
+    expect(press({ command: 'close' }, form).defaultPrevented).toBe(true)
+    expect(onCommand).not.toHaveBeenCalled()
+
+    press({ command: '--custom' })
+    expect(onCommand).toHaveBeenCalledOnce()
+    press({ command: 'CLOSE', type: 'button' }, form)
+    expect(onCommand).toHaveBeenCalledTimes(2)
+    expect(dialog.open).toBe(false)
+    // No value attribute: the return value stays.
+    expect(dialog.returnValue).toBe('before')
+    fallback.dispose()
   })
 })
 
@@ -421,7 +591,53 @@ describe('690: ToggleEvent.source resolution and multi-trigger PopoverSourceTrac
   })
 })
 
-describe('691: Strict CSP utilities, Trusted Types, and inline-style-free Announcer', () => {
+describe('690: closing a shared popover', () => {
+  const setup = (options: ConstructorParameters<typeof PopoverSourceTracker>[1] = {}) => {
+    const popup = document.createElement('div')
+    popup.id = 'pop'
+    const opener = button({ popovertarget: 'pop' })
+    const inside = button({ popovertarget: 'pop', popovertargetaction: 'hide' })
+    popup.append(inside)
+    document.body.append(opener, popup)
+    const onToggle = vi.fn()
+    const tracker = new PopoverSourceTracker(popup, { restoreFocus: true, onToggle, ...options })
+    tracker.connect(document)
+    return { popup, opener, inside, onToggle, tracker }
+  }
+
+  it.each([['fallback', undefined], ['native', true]] as const)('returns to the opener when a button inside closes it (%s)', (mode, native) => {
+    const { popup, opener, inside, onToggle } = setup()
+    opener.click()
+    popup.dispatchEvent(toggleEvent('open', native && opener))
+    inside.focus()
+    inside.click()
+    popup.dispatchEvent(toggleEvent('closed', native && inside))
+    expect(document.activeElement).toBe(opener)
+    expect(inside.hasAttribute('aria-expanded')).toBe(false)
+    expect(opener.getAttribute('aria-expanded')).toBe('false')
+    expect(onToggle.mock.calls).toEqual([[{ open: true, source: opener, mode }], [{ open: false, source: opener, mode }]])
+  })
+
+  it('leaves focus where the user moved it', () => {
+    const { popup, opener } = setup()
+    const elsewhere = document.createElement('input')
+    document.body.append(elsewhere)
+    opener.click()
+    popup.dispatchEvent(toggleEvent('open'))
+    elsewhere.focus()
+    popup.dispatchEvent(toggleEvent('closed'))
+    expect(document.activeElement).toBe(elsewhere)
+  })
+
+  it('does not name a button when the browser says that code opened the popover', () => {
+    const { popup, opener, tracker } = setup()
+    popup.dispatchEvent(toggleEvent('open', null))
+    expect(tracker.source).toBeNull()
+    expect(resolveToggleEventSource(toggleEvent('open', null), opener)).toEqual({ source: null, mode: 'native' })
+  })
+})
+
+describe('691: Strict CSP utilities, and Trusted Types', () => {
   it('builds SVG icons via DOM APIs with no inline style attribute', () => {
     const svg = createSvgIcon({
       className: 'test-icon',
@@ -475,18 +691,6 @@ describe('691: Strict CSP utilities, Trusted Types, and inline-style-free Announ
     expect(adopted).toHaveLength(0)
     vi.unstubAllGlobals()
   })
-
-  it('renders Announcer regions without inline style attributes', () => {
-    vi.useFakeTimers()
-    const announcer = new Announcer()
-    announcer.announce('CSP safe status')
-    const region = document.querySelector<HTMLElement>('[data-um-announcer]')!
-    expect(region.getAttribute('style')).toBeNull()
-    expect(region.classList.contains('um-sr-only')).toBe(true)
-    vi.runAllTimers()
-    expect(region.textContent).toBe('CSP safe status')
-    announcer.dispose()
-  })
 })
 
 describe('694: View Transition Types and HistoryDirectionTracker', () => {
@@ -503,6 +707,52 @@ describe('694: View Transition Types and HistoryDirectionTracker', () => {
     expect(tracker.navigate('step-5', { replace: true })).toBe('replace')
     expect(tracker.stepTo(0, 'step-1')).toBe('back')
     expect(tracker.stepTo(2, 'step-5')).toBe('forward')
+  })
+
+  it('recognizes a jump over several history entries', () => {
+    const tracker = new HistoryDirectionTracker('a')
+    for (const key of ['b', 'c', 'd']) tracker.navigate(key)
+    expect(tracker.navigate('a')).toBe('back')
+    expect(tracker.depth).toBe(4)
+    expect(tracker.navigate('d')).toBe('forward')
+    expect(tracker.position).toBe(3)
+  })
+
+  const transitionDocument = (start: (update: () => unknown) => object) => ({
+    documentElement: document.documentElement,
+    startViewTransition: (arg: (() => unknown) | { update: () => unknown }) => start(typeof arg === 'function' ? arg : arg.update),
+  }) as unknown as Document
+  const env = (doc: Document, types: boolean) => ({ document: doc, cssSupports: () => types, matchMedia: () => ({ matches: false }) })
+
+  it.each([['native', true], ['fallback-basic', false]])('reports a failed update to the caller and leaves no attribute (%s)', async (_mode, types) => {
+    const doc = transitionDocument(update => {
+      const done = Promise.resolve().then(update)
+      const failed = done.then(() => {})
+      return { updateCallbackDone: done, ready: failed, finished: failed }
+    })
+    await expect(runViewTransition(() => { throw new Error('load failed') }, { env: env(doc, types) })).rejects.toThrow('load failed')
+    expect(document.documentElement.hasAttribute('data-um-transition')).toBe(false)
+  })
+
+  it('keeps the direction of the newer navigation when an older one ends', async () => {
+    const finish: Array<() => void> = []
+    const doc = transitionDocument(update => {
+      update()
+      // A newer transition skips this one, which rejects `ready`.
+      return {
+        updateCallbackDone: Promise.resolve(),
+        ready: Promise.reject(new DOMException('Skipped', 'AbortError')),
+        finished: new Promise<void>(resolve => { finish.push(resolve) }),
+      }
+    })
+    const first = runViewTransition(() => {}, { direction: 'forward', env: env(doc, false) })
+    const second = runViewTransition(() => {}, { direction: 'back', env: env(doc, false) })
+    finish[0]!()
+    await first
+    expect(document.documentElement.getAttribute('data-um-transition')).toBe('back')
+    finish[1]!()
+    await second
+    expect(document.documentElement.hasAttribute('data-um-transition')).toBe(false)
   })
 
   it('runs native startViewTransition with types, basic fallback, instant fallback, and reduced-motion skip', async () => {

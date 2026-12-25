@@ -27,7 +27,7 @@
       display 300ms allow-discrete,
       overlay 300ms allow-discrete;
 
-    /* Item 689: Forgiving :is(:open, [open]) adopts :open while preserving [open] fallback. */
+    /* `:is()` ignores `:open` where a browser does not know it. */
     &:is(:open, [open]) {
       opacity: 1;
       scale: 1;

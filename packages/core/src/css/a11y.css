@@ -26,17 +26,6 @@
     outline-offset: 2px;
   }
 
-  .um-sr-only,
-  [data-um-announcer] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   /* Box shadows and background colors disappear in Windows high-contrast modes. */
   @media (forced-colors: active) {
     :is(.btn, .toggle-btn, .chip, .card, .input-field-wrapper,

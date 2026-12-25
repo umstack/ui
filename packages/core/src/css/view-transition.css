@@ -1,4 +1,4 @@
-/* Item 694: Direction-aware same-document View Transition Types with attribute fallback. */
+/* runViewTransition(): different motion for forward and back. */
 @layer components {
   .um-view-transition-stage {
     view-transition-name: um-page;
@@ -100,9 +100,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    ::view-transition-group(*),
-    ::view-transition-old(*),
-    ::view-transition-new(*) {
+    /* Only our own part of the page. Other transitions belong to the application. */
+    :root::view-transition-group(um-page),
+    :root::view-transition-old(um-page),
+    :root::view-transition-new(um-page) {
       animation: none !important;
     }
   }

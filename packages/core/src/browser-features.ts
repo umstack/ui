@@ -10,104 +10,6 @@ export type BrowserFeatureId =
   | 'base-select'
   | 'view-transition-types'
 
-export type BrowserFeatureStatus = 'baseline' | 'partial' | 'experimental'
-
-export interface BrowserFeatureInfo {
-  readonly id: BrowserFeatureId
-  readonly itemNumber: number
-  readonly name: string
-  readonly status: BrowserFeatureStatus
-  readonly supportSummary: string
-  readonly fallbackStrategy: string
-}
-
-/**
- * Browser support baseline and fallback matrix for items 685-694 (reviewed Dec 2026).
- * Keep fallbacks active for every feature until all supported browser engines match it.
- */
-export const BROWSER_FEATURE_CATALOG: readonly BrowserFeatureInfo[] = [
-  {
-    id: 'css-scope',
-    itemNumber: 685,
-    name: 'CSS @scope',
-    status: 'baseline',
-    supportSummary: 'Chromium 118+, Safari 17.4+, Firefox 146+ (Baseline Newly Available 2026).',
-    fallbackStrategy: 'Existing @layer components selectors remain intact; @scope adds donut isolation for nested components.',
-  },
-  {
-    id: 'container-style-queries',
-    itemNumber: 686,
-    name: 'Container style queries',
-    status: 'partial',
-    supportSummary: 'Chromium 111+, Safari 18+; Firefox support is still incomplete.',
-    fallbackStrategy: 'syncContainerStyleFallback reflects --um-variant and --um-color onto data-um-style-* attributes.',
-  },
-  {
-    id: 'custom-highlights',
-    itemNumber: 687,
-    name: 'CSS Custom Highlight API',
-    status: 'baseline',
-    supportSummary: 'Chromium 105+, Safari 17.2+, Firefox 140+.',
-    fallbackStrategy: 'SearchHighlightController wraps matched slices in <mark class="um-search-mark"> and restores text nodes on clear.',
-  },
-  {
-    id: 'command-invoker',
-    itemNumber: 688,
-    name: 'Invoker Commands (commandfor / command)',
-    status: 'baseline',
-    supportSummary: 'Chromium 135+, Firefox 144+, Safari 26.2+.',
-    fallbackStrategy: 'connectCommandInvokerFallback delegates button[commandfor][command] clicks to dialog/popover APIs.',
-  },
-  {
-    id: 'open-pseudo',
-    itemNumber: 689,
-    name: 'CSS :open pseudo-class',
-    status: 'partial',
-    supportSummary: 'Chromium 135+, Firefox 139+, Safari 26+; older browsers lack :open.',
-    fallbackStrategy: 'Forgiving :is(:open, [open]) and @supports selector(:open) preserve [open] and :focus-within styling.',
-  },
-  {
-    id: 'toggle-event-source',
-    itemNumber: 690,
-    name: 'ToggleEvent.source',
-    status: 'partial',
-    supportSummary: 'Chromium 133+, Firefox 144+, Safari 26+; older browsers omit event.source.',
-    fallbackStrategy: 'PopoverSourceTracker records invoking [popovertarget]/[commandfor] triggers and activeElement.',
-  },
-  {
-    id: 'trusted-types',
-    itemNumber: 691,
-    name: 'Strict CSP & Trusted Types',
-    status: 'partial',
-    supportSummary: 'CSP style-src is universal; Trusted Types enforced in Chromium and Firefox.',
-    fallbackStrategy: 'DOM APIs (createElement/createElementNS) avoid HTML sinks everywhere; AdoptedStyleManager falls back safely.',
-  },
-  {
-    id: 'scoped-element-registries',
-    itemNumber: 692,
-    name: 'Scoped CustomElementRegistry',
-    status: 'experimental',
-    supportSummary: 'Safari 18.4+, Chromium rolling out; Firefox is still implementing it. Trial only.',
-    fallbackStrategy: 'Keep global customElements registry; use versioned tag prefixes or iframes when two versions must coexist.',
-  },
-  {
-    id: 'base-select',
-    itemNumber: 693,
-    name: 'Customizable Select (appearance: base-select)',
-    status: 'experimental',
-    supportSummary: 'Chromium 135+; Safari and Firefox are still in progress.',
-    fallbackStrategy: '@supports (appearance: base-select) enhances opt-in styled native <select>; other browsers keep OS picker.',
-  },
-  {
-    id: 'view-transition-types',
-    itemNumber: 694,
-    name: 'View Transition Types',
-    status: 'partial',
-    supportSummary: 'Chromium 125+, Safari 18.2+; Firefox supports basic view transitions while types roll out.',
-    fallbackStrategy: 'runViewTransition sets data-um-transition direction attribute and honors prefers-reduced-motion.',
-  },
-] as const
-
 export interface BrowserFeatureEnv {
   readonly cssSupports?: (condition: string) => boolean
   readonly CSSScopeRule?: unknown
@@ -275,6 +177,10 @@ const allowedParentColors = new Set(['default', 'primary', 'secondary', 'success
  * Fallback for CSS container style queries (`--um-variant` / `--um-color`).
  * In browsers without `@container style(--...)`, mirrors computed custom properties or
  * `data-um-variant` / `data-um-color` onto `data-um-style-variant` / `data-um-style-color`.
+ *
+ * Call `sync()` after a change in a stylesheet or on an ancestor, which the observer cannot see.
+ * Do not nest containers with different values: attributes have no "nearest wins" rule, so the
+ * value that comes last in the stylesheet applies. Style queries have no such limit.
  */
 export function syncContainerStyleFallback(
   container: HTMLElement,

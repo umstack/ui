@@ -70,6 +70,8 @@ export function escapeTrustedHtmlText(input: string): string {
 /**
  * Creates an optional Trusted Types policy when the browser exposes `trustedTypes.createPolicy`.
  * Defaults to escaping HTML so untrusted strings cannot inject markup.
+ * Create each name once: the browser throws when the `trusted-types` directive does not list the name, or lists it
+ * without 'allow-duplicates' and it is already used.
  */
 export function createTrustedHtmlPolicy(
   policyName = 'umstack-text',

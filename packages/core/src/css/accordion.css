@@ -105,6 +105,19 @@
 		padding-block: 0.25rem;
 	}
 
+	/* An ordinary accordion inside a compact one keeps its own spacing. See the same rule in card.css. */
+	@scope (.accordion) to (:scope .accordion, :scope [data-um-scope-stop]) {
+		:where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"])
+			:where(.accordion-item:not([data-compact="true"])) .accordion-trigger {
+			padding-block: 1rem;
+		}
+
+		:where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"])
+			:where(.accordion-item:not([data-compact="true"])) .accordion-content {
+			padding-block: 0.5rem;
+		}
+	}
+
 	/* ── Start content ───────────────────── */
 
 	.accordion-start-content {
@@ -140,7 +153,7 @@
 		flex-shrink: 0;
 		color: var(--um-default-400);
 
-		/* Item 689: Forgiving :is(:open, [open]) uses :open where supported and keeps [open] fallback. */
+		/* `:is()` ignores `:open` where a browser does not know it. */
 		.accordion-item:is(:open, [open]) & {
 			rotate: calc(var(--um-inline-sign) * -90deg);
 		}
@@ -176,12 +189,6 @@
 
 		.accordion-item[open]::details-content {
 			block-size: auto;
-		}
-
-		@supports selector(:open) {
-			.accordion-item:open::details-content {
-				block-size: auto;
-			}
 		}
 
 		.accordion-item[data-disable-animation]:not([data-disable-animation="false"])::details-content,

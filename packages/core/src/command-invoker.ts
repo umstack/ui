@@ -50,6 +50,17 @@ export function dispatchCommandEvent(target: Element, command: string, source: E
   return target.dispatchEvent(event)
 }
 
+const dialogCommands = new Set<string>(['show-modal', 'close', 'request-close'] satisfies DialogCommand[])
+const popoverCommands = new Set<string>(['show-popover', 'hide-popover', 'toggle-popover'] satisfies PopoverCommand[])
+
+/** The command a button asks of `target`, or `undefined` where the browser would ignore it too. */
+function resolveCommand(target: Element, value: string | null): string | undefined {
+  if (value?.startsWith('--')) return value
+  const command = value?.toLowerCase() ?? ''
+  if (target.localName === 'dialog' && dialogCommands.has(command)) return command
+  return target.hasAttribute('popover') && popoverCommands.has(command) ? command : undefined
+}
+
 function findTarget(root: Document | Element | ShadowRoot, id: string): Element | null {
   if (!id) return null
   if ('getElementById' in root && typeof root.getElementById === 'function') {
@@ -66,7 +77,8 @@ function findTarget(root: Document | Element | ShadowRoot, id: string): Element 
 }
 
 function invokeFallbackCommand(target: Element, command: string, button: HTMLButtonElement): void {
-  if (!dispatchCommandEvent(target, command, button)) return
+  if (!dispatchCommandEvent(target, command, button) || !target.isConnected) return
+  const returnValue = button.hasAttribute('value') ? button.value : undefined
   if (target.localName === 'dialog') {
     const dialog = target as HTMLDialogElement & { requestClose?: (returnValue?: string) => void }
     if (command === 'show-modal') {
@@ -74,16 +86,16 @@ function invokeFallbackCommand(target: Element, command: string, button: HTMLBut
       return
     }
     if (command === 'close') {
-      if (dialog.open && typeof dialog.close === 'function') dialog.close(button.value)
+      if (dialog.open && typeof dialog.close === 'function') dialog.close(returnValue)
       return
     }
     if (command === 'request-close') {
       if (!dialog.open) return
       if (typeof dialog.requestClose === 'function') {
-        dialog.requestClose(button.value)
+        dialog.requestClose(returnValue)
       } else {
         const proceed = dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
-        if (proceed && typeof dialog.close === 'function') dialog.close(button.value)
+        if (proceed && typeof dialog.close === 'function') dialog.close(returnValue)
       }
       return
     }
@@ -107,6 +119,9 @@ function invokeFallbackCommand(target: Element, command: string, button: HTMLBut
  * Progressive-enhancement fallback for `<button commandfor="..." command="...">`.
  * When the browser supports native Invoker Commands, attaches no click listener.
  * Otherwise delegates clicks inside `root` to the matching dialog or popover action.
+ *
+ * Chrome 135 to 138 know commands but not `request-close`. Use `close` there: a dialog of this
+ * library treats both as a request that its owner can refuse.
  */
 export function connectCommandInvokerFallback(
   root: Document | Element | ShadowRoot | null = typeof document !== 'undefined' ? document : null,
@@ -121,11 +136,18 @@ export function connectCommandInvokerFallback(
     if (event.defaultPrevented || !(event.target instanceof Element)) return
     const button = event.target.closest<HTMLButtonElement>('button[commandfor][command]')
     if (!button || button.disabled) return
-    const targetId = button.getAttribute('commandfor')
-    const command = button.getAttribute('command')?.trim()
-    if (!targetId || !command) return
-    const target = findTarget(root, targetId)
-    if (!target) return
+    if (button.form) {
+      const type = button.getAttribute('type')?.toLowerCase()
+      if (type === 'submit' || type === 'reset') return
+      if (type !== 'button') {
+        // Without a type it neither submits the form nor runs the command, as in browsers with commands.
+        event.preventDefault()
+        return
+      }
+    }
+    const target = findTarget(root, button.getAttribute('commandfor') ?? '')
+    const command = target ? resolveCommand(target, button.getAttribute('command')) : undefined
+    if (!target || !command) return
     invokeFallbackCommand(target, command, button)
   }
 

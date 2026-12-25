@@ -1,4 +1,4 @@
-/* Item 687: CSS Custom Highlight API with <mark> fallback. */
+/* SearchHighlightController: ranges in CSS.highlights, or <mark> elements in older browsers. */
 @layer components {
   ::highlight(um-search) {
     background-color: var(--um-warning-200);

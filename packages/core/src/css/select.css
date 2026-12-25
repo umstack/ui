@@ -470,17 +470,7 @@
     .select-native { min-block-size: 2.75rem; font-size: max(1rem, 16px); }
   }
 
-  /* Item 689: Native :open state on <select> highlights the open trigger without custom JS state. */
-  @supports selector(:open) {
-    .select-wrapper:has(.select-native:open) .select-field-wrapper {
-      border-color: var(--select-color);
-    }
-    .select-wrapper:has(.select-native:open) .select-icon {
-      transform: rotate(180deg);
-    }
-  }
-
-  /* Item 693: Opt-in customizable native <select> via appearance: base-select; older browsers keep the OS picker. */
+  /* Opt-in styled list of the native select (`styledPicker`). Other browsers keep the system list. */
   @supports (appearance: base-select) {
     .select-wrapper[data-styled-picker="true"] .select-native,
     .select-wrapper[data-styled-picker="true"] .select-native::picker(select) {
@@ -513,10 +503,13 @@
       padding: 0.25rem;
       margin-block: 0.25rem;
       min-inline-size: anchor-size(inline);
+      max-inline-size: calc(100dvw - 1rem);
       max-block-size: min(16rem, 50dvb);
+      overflow-wrap: anywhere;
     }
 
-    .select-wrapper[data-styled-picker="true"] .select-native option {
+    /* `display` would bring back an option with the hidden attribute. */
+    .select-wrapper[data-styled-picker="true"] .select-native option:not([hidden]) {
       display: flex;
       align-items: center;
       gap: 0.5rem;
@@ -539,6 +532,10 @@
     .select-wrapper[data-styled-picker="true"] .select-native option:disabled {
       opacity: var(--um-opacity-disabled);
       cursor: not-allowed;
+    }
+
+    @media (pointer: coarse) {
+      .select-wrapper[data-styled-picker="true"] .select-native option { min-block-size: 2.75rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ export interface ResolvedToggleSource {
 
 export interface PopoverToggleDetails {
   readonly open: boolean
+  /** The button that opened the popover, also when it closes. `null` when no button did. */
   readonly source: Element | null
   readonly mode: 'native' | 'fallback'
 }
@@ -24,18 +25,16 @@ export interface PopoverSourceTrackerOptions {
 
 /**
  * Resolves the element that invoked a popover toggle event.
- * Prefers native `ToggleEvent.source` and falls back to a tracked trigger or active invoker.
+ * Where the browser has `ToggleEvent.source` its answer is final, also when it is `null` because code or
+ * light dismiss toggled the popover. Otherwise uses the tracked trigger or the focused invoker.
  */
 export function resolveToggleEventSource(
   event: Event,
   fallbackSource?: Element | null,
   options: { forceFallback?: boolean; popupId?: string } = {},
 ): ResolvedToggleSource {
-  const nativeSource = !options.forceFallback
-    ? (event as ToggleEvent & { source?: Element | null }).source
-    : undefined
-  if (nativeSource instanceof Element) {
-    return { source: nativeSource, mode: 'native' }
+  if (!options.forceFallback && 'source' in event) {
+    return { source: event.source instanceof Element ? event.source : null, mode: 'native' }
   }
   if (fallbackSource instanceof Element) {
     return { source: fallbackSource, mode: 'fallback' }
@@ -62,6 +61,7 @@ export function resolveToggleEventSource(
 export class PopoverSourceTracker {
   private lastSource: Element | null = null
   private activeSource: Element | null = null
+  private activeMode: ResolvedToggleSource['mode'] = 'fallback'
   private abort: AbortController | null = null
   private readonly options: PopoverSourceTrackerOptions
 
@@ -92,46 +92,43 @@ export class PopoverSourceTracker {
     const recordInvoker = (event: Event) => {
       if (!(event.target instanceof Element) || !this.popup.id) return
       const candidate = event.target.closest<Element>('[popovertarget], [commandfor]')
-      if (!candidate) return
+      if (!candidate || candidate.getAttribute('popovertargetaction') === 'hide' || candidate.getAttribute('command') === 'hide-popover') return
       if (candidate.getAttribute('popovertarget') === this.popup.id || candidate.getAttribute('commandfor') === this.popup.id) {
         this.lastSource = candidate
       }
     }
 
-    // Track clicks and keyboard activations in capture phase so fallback knows the invoker before toggle fires.
+    // Capture, so the invoker is known before `toggle` fires. Keyboard activation also sends a click.
     scope.addEventListener('click', recordInvoker, { capture: true, signal })
-    scope.addEventListener('keydown', event => {
-      const key = (event as KeyboardEvent).key
-      if (key === 'Enter' || key === ' ') recordInvoker(event)
-    }, { capture: true, signal })
 
     this.popup.addEventListener('toggle', event => {
       const open = (event as ToggleEvent).newState === 'open'
-      const resolved = resolveToggleEventSource(event, this.lastSource ?? this.activeSource, {
-        forceFallback: this.options.forceFallback,
-        popupId: this.popup.id,
-      })
-
       if (open) {
-        this.syncTrigger(this.activeSource, false)
-        this.activeSource = resolved.source
-        this.syncTrigger(this.activeSource, true)
-      } else {
-        const previous = resolved.source ?? this.activeSource
-        this.syncTrigger(this.activeSource, false)
-        this.syncTrigger(previous, false)
-        this.activeSource = null
+        const { source, mode } = resolveToggleEventSource(event, this.lastSource, {
+          forceFallback: this.options.forceFallback,
+          popupId: this.popup.id,
+        })
         this.lastSource = null
-        if (this.options.restoreFocus && previous instanceof HTMLElement && previous.isConnected) {
-          previous.focus({ preventScroll: true })
-        }
+        this.syncTrigger(this.activeSource, false)
+        this.activeSource = source
+        this.activeMode = mode
+        this.syncTrigger(source, true)
+        this.options.onToggle?.({ open, source, mode })
+        return
       }
 
-      this.options.onToggle?.({
-        open,
-        source: open ? this.activeSource : (resolved.source ?? this.lastSource),
-        mode: resolved.mode,
-      })
+      // The opener, not the button that closed it: that one may sit inside the popover and is hidden by now.
+      const opener = this.activeSource
+      this.activeSource = null
+      this.lastSource = null
+      this.syncTrigger(opener, false)
+      // Focus that already moved elsewhere on the page stays there.
+      const focused = this.popup.ownerDocument.activeElement
+      const focusIsLost = !focused || focused === this.popup.ownerDocument.body || this.popup.contains(focused)
+      if (this.options.restoreFocus && focusIsLost && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true })
+      }
+      this.options.onToggle?.({ open, source: opener, mode: this.activeMode })
     }, { signal })
 
     return () => this.disconnect()

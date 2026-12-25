@@ -247,7 +247,10 @@
     .chip-close { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   }
 
-  /* Item 686: Parent-driven chip variants via container style queries with attribute fallback. */
+  /*
+   * Variant and color from a parent: `--um-variant` and `--um-color`, or `data-um-style-*` from
+   * syncContainerStyleFallback(). A chip with its own value ignores them.
+   */
   [data-um-style-color="primary"] .chip:not([data-color]) {
     --chip-text: var(--um-primary-700);
     --chip-flat-text: var(--um-primary-800);

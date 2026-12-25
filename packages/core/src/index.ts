@@ -304,7 +304,6 @@ export type {
 } from './file-viewer.js'
 
 export {
-  BROWSER_FEATURE_CATALOG,
   detectBrowserFeatures,
   supportsBaseSelect,
   supportsCommandInvoker,
@@ -321,8 +320,6 @@ export {
 export type {
   BrowserFeatureEnv,
   BrowserFeatureId,
-  BrowserFeatureInfo,
-  BrowserFeatureStatus,
   ContainerStyleFallbackHandle,
   ContainerStyleFallbackOptions,
 } from './browser-features.js'

@@ -187,12 +187,10 @@
 		}
 	}
 
-	/* Item 685: Donut scope isolates nested badge wrappers. */
-	@scope (.badge-wrapper) to (.badge-wrapper, [data-um-scope-stop]) {
-		.badge { z-index: 10; }
-	}
-
-	/* Item 686: Parent-driven badge variants via container style queries with attribute fallback. */
+	/*
+	 * Variant and color from a parent: `--um-variant` and `--um-color`, or `data-um-style-*` from
+	 * syncContainerStyleFallback(). A badge with its own value ignores them.
+	 */
 	[data-um-style-color="primary"] .badge:not([data-color]) { --badge-color: var(--um-primary); --badge-fg: var(--um-primary-foreground); }
 	[data-um-style-color="secondary"] .badge:not([data-color]) { --badge-color: var(--um-secondary); --badge-fg: var(--um-secondary-foreground); }
 	[data-um-style-color="success"] .badge:not([data-color]) { --badge-color: var(--um-success); --badge-fg: var(--um-success-foreground); }
@@ -204,7 +202,6 @@
 		color: var(--badge-fg);
 	}
 	[data-um-style-variant="faded"] .badge:not([data-variant]) {
-		border: var(--um-border-width-medium) solid var(--um-default);
 		background-color: var(--um-default-100);
 		color: var(--badge-color);
 	}
@@ -232,7 +229,6 @@
 	}
 	@container style(--um-variant: faded) {
 		.badge:not([data-variant]) {
-			border: var(--um-border-width-medium) solid var(--um-default);
 			background-color: var(--um-default-100);
 			color: var(--badge-color);
 		}

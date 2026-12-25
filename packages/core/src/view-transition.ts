@@ -21,6 +21,7 @@ export interface ViewTransitionResult {
 }
 
 interface ViewTransitionLike {
+  readonly ready?: Promise<unknown>
   readonly finished?: Promise<unknown>
   readonly updateCallbackDone?: Promise<unknown>
 }
@@ -53,10 +54,30 @@ export function transitionTypesForDirection(
   return [...new Set([base, ...extraTypes])]
 }
 
+const settled = (promise: Promise<unknown> | undefined) => Promise.resolve(promise).then(() => {}, () => {})
+const fallbackRuns = new WeakMap<HTMLElement, symbol>()
+
+/** Sets the direction while `run` works. A newer navigation on the same root keeps its own value. */
+async function withDirection(root: HTMLElement | null, direction: ViewTransitionDirection, run: () => Promise<void>) {
+  if (!root) return run()
+  const token = Symbol(direction)
+  fallbackRuns.set(root, token)
+  root.setAttribute('data-um-transition', direction)
+  try {
+    await run()
+  } finally {
+    if (fallbackRuns.get(root) === token) {
+      fallbackRuns.delete(root)
+      root.removeAttribute('data-um-transition')
+    }
+  }
+}
+
 /**
  * Runs a DOM update with direction-aware View Transition Types (`um-nav-forward`,
  * `um-nav-back`, `um-nav-replace`). Falls back cleanly when View Transition Types
  * are unavailable and skips animation when `prefers-reduced-motion: reduce` matches.
+ * Rejects when `update` fails. A transition skipped by a newer one is not a failure.
  */
 export async function runViewTransition(
   update: () => void | Promise<void>,
@@ -76,41 +97,32 @@ export async function runViewTransition(
 
   if (!options.forceFallback && doc && supportsViewTransitionTypes(options.env)) {
     const transition = doc.startViewTransition!({ update, types })
-    try {
-      await transition.updateCallbackDone
-    } catch {
-      // Ignore AbortError when a newer navigation supersedes an in-flight transition.
-    }
+    // Skipping rejects `ready`, and a failed update rejects all three. Only the update matters to the caller.
+    void settled(transition.ready)
+    void settled(transition.finished)
+    await transition.updateCallbackDone
     return { mode: 'native', direction, types }
   }
 
   if (doc && typeof doc.startViewTransition === 'function') {
-    root?.setAttribute('data-um-transition', direction)
-    try {
-      const transition = doc.startViewTransition(update)
-      try {
-        await (transition.finished ?? transition.updateCallbackDone)
-      } catch {
-        // Ignore skipped/aborted transitions.
-      }
-    } finally {
-      root?.removeAttribute('data-um-transition')
-    }
+    await withDirection(root, direction, async () => {
+      const transition = doc.startViewTransition!(update)
+      void settled(transition.ready)
+      const finished = settled(transition.finished)
+      await transition.updateCallbackDone
+      await finished
+    })
     return { mode: 'fallback-basic', direction, types }
   }
 
-  root?.setAttribute('data-um-transition', direction)
-  try {
-    await update()
-  } finally {
-    root?.removeAttribute('data-um-transition')
-  }
+  await withDirection(root, direction, async () => { await update() })
   return { mode: 'fallback-instant', direction, types }
 }
 
 /**
  * Tracks a session's visited keys to classify navigations as `forward`, `back`,
- * or `replace` without requiring the Navigation API.
+ * or `replace` without requiring the Navigation API. Use one key per history entry, such as an id kept in
+ * `history.state`. With addresses as keys, a link to a page visited before counts as `back`.
  */
 export class HistoryDirectionTracker {
   private stack: string[]
@@ -140,13 +152,16 @@ export class HistoryDirectionTracker {
       return 'replace'
     }
     if (nextKey === this.stack[this.index]) return 'replace'
-    if (this.index > 0 && this.stack[this.index - 1] === nextKey) {
-      this.index--
-      return 'back'
-    }
-    if (this.index + 1 < this.stack.length && this.stack[this.index + 1] === nextKey) {
-      this.index++
-      return 'forward'
+    // `history.go()` and the long-press menu of the back button can skip entries. The nearest match wins.
+    for (let step = 1; step < this.stack.length; step++) {
+      if (this.stack[this.index - step] === nextKey) {
+        this.index -= step
+        return 'back'
+      }
+      if (this.stack[this.index + step] === nextKey) {
+        this.index += step
+        return 'forward'
+      }
     }
     // Truncate forward stack on new branch navigation.
     this.stack = this.stack.slice(0, this.index + 1)
