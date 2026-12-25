@@ -78,7 +78,6 @@ export function readNetworkStatus(options: NetworkStatusOptions = {}): NetworkSt
     // Honest "unknown": Safari and Firefox do not expose navigator.connection.
     quality = 'unknown'
   } else if (
-    saveData === true ||
     effectiveType === 'slow-2g' ||
     effectiveType === '2g' ||
     (rtt !== null && rtt >= slowRttMs) ||

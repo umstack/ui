@@ -34,6 +34,7 @@ export class FullscreenController {
   private readonly listeners = new Set<() => void>()
   private snapshot: FullscreenSnapshot
   private bound = false
+  private requesting = false
   private disposed = false
 
   constructor(options: FullscreenOptions = {}) {
@@ -87,7 +88,8 @@ export class FullscreenController {
   }
 
   private readonly handleFullscreenError = (event: Event): void => {
-    if (this.disposed) return
+    // `enter()` reports its own failure from the rejected promise.
+    if (this.disposed || this.requesting) return
     this.emit(this.readSnapshot(event), false)
     this.onError?.(event)
   }
@@ -119,14 +121,18 @@ export class FullscreenController {
       this.onError?.(error)
       return false
     }
+    this.requesting = true
     try {
       await target.requestFullscreen()
-      this.emit(this.readSnapshot(null), true)
+      if (!this.disposed) this.emit(this.readSnapshot(null), true)
       return true
     } catch (error) {
+      if (this.disposed) return false
       this.emit(this.readSnapshot(error))
       this.onError?.(error)
       return false
+    } finally {
+      this.requesting = false
     }
   }
 
@@ -136,9 +142,10 @@ export class FullscreenController {
     if (typeof document.exitFullscreen !== 'function') return false
     try {
       await document.exitFullscreen()
-      this.emit(this.readSnapshot(null), true)
+      if (!this.disposed) this.emit(this.readSnapshot(null), true)
       return true
     } catch (error) {
+      if (this.disposed) return false
       this.emit(this.readSnapshot(error))
       this.onError?.(error)
       return false

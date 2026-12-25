@@ -19,6 +19,12 @@ export interface ScrollPositionOptions {
   throttleMs?: number
 }
 
+/** Safari reports positions past both ends while the page bounces; the way back is not a new direction. */
+function withinPage(x: number, y: number, maxY: number): { x: number; y: number; maxY: number } {
+  const top = Math.max(0, y)
+  return { x, y: maxY > 0 ? Math.min(top, maxY) : top, maxY }
+}
+
 function readMetrics(target: Window | Element): { x: number; y: number; maxY: number } {
   if (typeof Window !== 'undefined' && target instanceof Window) {
     const doc = target.document?.documentElement
@@ -27,15 +33,11 @@ function readMetrics(target: Window | Element): { x: number; y: number; maxY: nu
     const y = typeof target.scrollY === 'number' ? target.scrollY : (doc?.scrollTop ?? 0)
     const scrollHeight = doc?.scrollHeight ?? 0
     const clientHeight = target.innerHeight || doc?.clientHeight || 0
-    return { x, y, maxY: Math.max(0, scrollHeight - clientHeight) }
+    return withinPage(x, y, Math.max(0, scrollHeight - clientHeight))
   }
   const el = target as Element
-  return {
-    // rtl: DOM scrollLeft is the browser API for raw horizontal scroll offset
-    x: el.scrollLeft,
-    y: el.scrollTop,
-    maxY: Math.max(0, el.scrollHeight - el.clientHeight),
-  }
+  // rtl: DOM scrollLeft is the browser API for raw horizontal scroll offset
+  return withinPage(el.scrollLeft, el.scrollTop, Math.max(0, el.scrollHeight - el.clientHeight))
 }
 
 const EMPTY_SCROLL: ScrollPositionSnapshot = {

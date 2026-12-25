@@ -61,10 +61,12 @@ async function copyFallbackText(text: string): Promise<void> {
     area.setAttribute('readonly', '')
     area.style.position = 'fixed'
     area.style.opacity = '0'
+    const focused = document.activeElement
     document.body.append(area)
     area.select()
     const ok = document.execCommand('copy')
     area.remove()
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
     if (ok) return
   }
   throw new Error('Clipboard copy fallback is unavailable.')
@@ -78,6 +80,7 @@ export class ShareController {
   private options: ShareOptions
   private resetTimer: ReturnType<typeof setTimeout> | undefined
   private disposed = false
+  private active: Promise<'shared' | 'copied' | 'cancelled' | 'error'> | undefined
   private readonly listeners = new Set<() => void>()
   private snapshot: ShareSnapshot
 
@@ -135,7 +138,13 @@ export class ShareController {
     this.emit('idle', null)
   }
 
-  async share(payload: SharePayload): Promise<'shared' | 'copied' | 'cancelled' | 'error'> {
+  /** Open the share menu. A second call while it is open returns the result of the first. */
+  share(payload: SharePayload): Promise<'shared' | 'copied' | 'cancelled' | 'error'> {
+    this.active ??= this.start(payload).finally(() => { this.active = undefined })
+    return this.active
+  }
+
+  private async start(payload: SharePayload): Promise<'shared' | 'copied' | 'cancelled' | 'error'> {
     if (this.disposed) return 'error'
     this.clearTimer()
     this.emit('sharing', null)

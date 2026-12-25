@@ -2,7 +2,7 @@ export interface InViewportOptions {
   root?: Element | Document | null
   rootMargin?: string
   threshold?: number | number[]
-  /** Disconnect after the element enters the viewport once. Defaults to `false`. */
+  /** Stop observing after the first time on screen; `inView` then stays `true`. Defaults to `false`. */
   once?: boolean
   /** Fallback value used during SSR or when `IntersectionObserver` is unavailable. Defaults to `false`. */
   fallback?: boolean
@@ -108,6 +108,7 @@ export class InViewportController {
     this.stopObserve?.()
     this.stopObserve = undefined
     this.element = nextElement
+    if (this.options.once && this.snapshot.inView && this.snapshot.supported) return
     if (!nextElement) {
       const supported = typeof window !== 'undefined' && typeof IntersectionObserver === 'function'
       const fallback = Boolean(this.options.fallback)
