@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>umstack One-File CDN Example</title>
+  <!--
+    Local test build (prepared by `pnpm --filter @umstack/web build`).
+    After publication, point `src` to a pinned CDN URL such as:
+    https://cdn.jsdelivr.net/npm/@umstack/web@0.1.0/dist/umstack.cdn.js
+  -->
+  <script defer src="../../packages/web/dist/umstack.cdn.js"></script>
+</head>
+<body>
+  <main style="max-width: 40rem; margin: 2rem auto; padding: 0 1rem;">
+    <um-card>
+      <um-card-header>
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 1rem;">
+          <h1 style="margin: 0; font-size: 1.25rem;">Plain HTML + One-File umstack Bundle</h1>
+          <um-button id="theme-toggle" variant="bordered" size="sm">Toggle dark theme</um-button>
+        </div>
+      </um-card-header>
+      <um-card-body>
+        <form id="contact-form" style="display: grid; gap: 1rem;">
+          <um-input name="name" label="Full name" placeholder="Iryna Bondar" required></um-input>
+          <um-input name="email" type="email" label="Email" placeholder="iryna@example.ua" required></um-input>
+          <um-select
+            name="topic"
+            label="Topic"
+            value="docs"
+            options='[{"value":"docs","label":"Documentation"},{"value":"components","label":"Components"},{"value":"a11y","label":"Accessibility"}]'
+          ></um-select>
+          <um-checkbox name="subscribe" value="yes">Send release announcements</um-checkbox>
+          <div style="display: flex; gap: 0.75rem;">
+            <um-button type="submit" color="primary" name="intent" value="send">Send message</um-button>
+            <um-button type="reset" variant="bordered">Reset</um-button>
+          </div>
+          <output id="form-result" aria-live="polite"></output>
+        </form>
+      </um-card-body>
+    </um-card>
+  </main>
+
+  <script>
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
+      const root = document.documentElement
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
+    })
+
+    const form = document.getElementById('contact-form')
+    const output = document.getElementById('form-result')
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault()
+      const data = Object.fromEntries(new FormData(form, event.submitter).entries())
+      if (output) output.textContent = JSON.stringify(data)
+    })
+  </script>
+</body>
+</html>

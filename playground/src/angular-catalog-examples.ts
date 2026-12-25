@@ -2,13 +2,16 @@ import '@angular/compiler'
 import {
   type AfterViewInit,
   Component,
+  computed,
   createComponent,
   ElementRef,
   inject,
   provideZonelessChangeDetection,
   signal,
   type Type,
+  type WritableSignal,
 } from '@angular/core'
+import type { CommentReplyEvent } from '@umstack/core'
 import { createApplication } from '@angular/platform-browser'
 import { UmBanner } from '@umstack/angular/banner'
 import { UmCalendar } from '@umstack/angular/calendar'
@@ -17,6 +20,52 @@ import { UmAreaChart, UmBarChart, UmCalendarHeatmap, UmComboChart, UmDonutChart,
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { angularFormBasicsHosts } from './angular-form-basics'
+import { UmQrCode } from '@umstack/angular/qr-code'
+import { UmImageGallery } from '@umstack/angular/image-gallery'
+import { UmImageCompare } from '@umstack/angular/image-compare'
+import { UmAudioPlayer } from '@umstack/angular/audio-player'
+import { UmVideoPlayer } from '@umstack/angular/video-player'
+import { UmOrgChart } from '@umstack/angular/org-chart'
+import { UmFlowDiagram } from '@umstack/angular/flow-diagram'
+import { UmComparisonTable } from '@umstack/angular/comparison-table'
+import { UmPivotTable } from '@umstack/angular/pivot-table'
+import { UmCommentThread } from '@umstack/angular/comment-thread'
+import { UmActivityFeed } from '@umstack/angular/activity-feed'
+import { UmSeatMap } from '@umstack/angular/seat-map'
+import { UmJsonViewer } from '@umstack/angular/json-viewer'
+import { UmLogViewer } from '@umstack/angular/log-viewer'
+import { UmCodeBlock } from '@umstack/angular/code-block'
+import { UmMarkdownViewer } from '@umstack/angular/markdown-viewer'
+import { UmFormulaViewer } from '@umstack/angular/formula-viewer'
+import { UmExpandableText } from '@umstack/angular/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { UmEventCalendar, moveScheduleEvent, type EventCalendarMoveEvent } from '@umstack/angular/event-calendar'
+import { UmTimetable, moveTimetableEntry, type TimetableMoveEvent } from '@umstack/angular/timetable'
+import { UmAgendaList, type AgendaListMoveEvent } from '@umstack/angular/agenda-list'
+import { UmGanttChart, updateGanttTask, type GanttTaskChangeEvent } from '@umstack/angular/gantt-chart'
+import { UmResourcePlanner, moveResourceAllocation, type ResourceAllocationMoveEvent } from '@umstack/angular/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
+import { UmMonthPicker } from '@umstack/angular/month-picker'
+import { UmWeekPicker } from '@umstack/angular/week-picker'
+import { UmDurationField } from '@umstack/angular/duration-field'
+import { UmWorkingHours } from '@umstack/angular/working-hours'
+import { UmRepeatRule } from '@umstack/angular/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -36,14 +85,36 @@ import {
   injectCopy,
   injectDebouncedValue,
   injectDisclosure,
+  injectDrag,
   injectElementSize,
+  injectFocusTrap,
   injectHotkey,
   injectInteractOutside,
+  injectLongPress,
   injectMediaQuery,
+  injectPageDrop,
+  injectPasteImage,
+  injectPresence,
   injectReducedMotion,
+  injectRovingFocus,
+  injectRowSelection,
+  injectScrollLock,
+  injectSwipe,
+  injectVisualViewport,
 } from '@umstack/angular/hooks'
 import { UmKeyValue, UmKeyValueItem } from '@umstack/angular/key-value'
 import { UmAspectRatio, UmContainer, UmGrid, UmStack } from '@umstack/angular/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { mountUmIcon } from '@umstack/icons/angular'
+import { UmOverflowList } from '@umstack/angular/overflow-list'
+import { UmContainerVisibility } from '@umstack/angular/container-visibility'
+import { UmStickySection } from '@umstack/angular/sticky-section'
+import { UmMasonry } from '@umstack/angular/masonry'
+import { UmSplitTabs } from '@umstack/angular/split-tabs'
+import { UmSnapRow } from '@umstack/angular/snap-row'
+import { UmAutoHideHeader } from '@umstack/angular/auto-hide-header'
+import { UmHeading, UmText } from '@umstack/angular/typography'
+import { UmVisuallyHidden } from '@umstack/angular/visually-hidden'
 import { UmMultiAutocomplete } from '@umstack/angular/multi-autocomplete'
 import { UmNavLink } from '@umstack/angular/nav-link'
 import { UmPagination } from '@umstack/angular/pagination'
@@ -85,17 +156,33 @@ import {
   tourSteps,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
 } from './catalog-example-data'
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -107,6 +194,38 @@ const panelStyle =
   'padding:0.75rem;border-radius:var(--um-radius-medium, 8px);border:1px solid var(--um-primary, #006fee);background:var(--um-content1, #ffffff);font-size:0.875rem'
 const measuredStyle =
   'max-inline-size:100%;min-block-size:3.5rem;padding:0.5rem 0.75rem;border:1px dashed var(--um-primary, #006fee);border-radius:var(--um-radius-medium, 8px);background:var(--um-content1, #ffffff);font-size:0.875rem'
+
+class IconsHost implements AfterViewInit {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
+  private size = 20
+
+  ngAfterViewInit(): void {
+    this.draw()
+  }
+
+  resize(): void {
+    this.size = this.size === 20 ? 32 : 20
+    this.draw()
+  }
+
+  private draw(): void {
+    const slot = (name: string) => this.host.nativeElement.querySelector<HTMLElement>(`[data-icon="${name}"]`)!
+    mountUmIcon(slot('check'), iconCheck, { size: this.size })
+    mountUmIcon(slot('info'), iconInfo, { size: this.size, label: 'Angular information' })
+    mountUmIcon(slot('next'), iconChevronRight, { size: this.size })
+  }
+}
+Component({
+  standalone: true,
+  template: `
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><span data-icon="check"></span> Saved</span>
+      <span data-icon="info"></span>
+      <span dir="rtl" data-icon="next"></span>
+      <button type="button" (click)="resize()">Change icon size</button>
+    </div>
+  `,
+})(IconsHost)
 
 class StackHost {
   readonly courses = courses
@@ -427,6 +546,289 @@ Component({
     </div>
   `,
 })(FileViewerHost)
+
+class QrCodeHost {
+  readonly value = qrSampleUrl
+  readonly downloads = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmQrCode],
+  template: `
+    <div style="display:grid;gap:0.75rem;justify-items:start">
+      <um-qr-code [value]="value" label="Angular course QR" caption="Course invite link" [showDownload]="true" (download)="downloads.set(downloads() + 1)" />
+      <output>Downloads triggered: {{ downloads() }}</output>
+    </div>
+  `,
+})(QrCodeHost)
+
+class ImageGalleryHost {
+  readonly items = campusGalleryItems
+  readonly index = signal(0)
+  readonly open = signal(false)
+}
+Component({
+  standalone: true,
+  imports: [UmImageGallery],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%">
+      <um-image-gallery label="Angular campus photos" [items]="items" [index]="index()" [open]="open()" (indexChange)="index.set($event)" (openChange)="open.set($event)" />
+      <output>Active image: {{ index() + 1 }} ({{ open() ? 'open' : 'closed' }})</output>
+    </div>
+  `,
+})(ImageGalleryHost)
+
+class ImageCompareHost {
+  readonly demo = compareDemo
+  readonly position = signal(50)
+}
+Component({
+  standalone: true,
+  imports: [UmImageCompare],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:36rem">
+      <um-image-compare
+        label="Angular room comparison"
+        [beforeSrc]="demo.beforeSrc"
+        [beforeAlt]="demo.beforeAlt"
+        [afterSrc]="demo.afterSrc"
+        [afterAlt]="demo.afterAlt"
+        [beforeLabel]="demo.beforeLabel"
+        [afterLabel]="demo.afterLabel"
+        [position]="position()"
+        (positionChange)="position.set($event)"
+      />
+      <output>Split position: {{ position() }}%</output>
+    </div>
+  `,
+})(ImageCompareHost)
+
+class AudioPlayerHost {
+  readonly markers = lectureMarkers
+  readonly rate = signal(1)
+  readonly section = signal('Introduction')
+}
+Component({
+  standalone: true,
+  imports: [UmAudioPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:38rem">
+      <um-audio-player
+        src="/media/demo-lecture.wav"
+        title="Angular: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        [duration]="9"
+        [playbackRate]="rate()"
+        [markers]="markers"
+        (playbackRateChange)="rate.set($event)"
+        (markerSelect)="section.set($event.marker.label)"
+      />
+      <output>Speed: {{ rate() }}× · Section: {{ section() }}</output>
+    </div>
+  `,
+})(AudioPlayerHost)
+
+class VideoPlayerHost {
+  readonly tracks = videoCaptionTracks
+  readonly captions = signal('English')
+}
+Component({
+  standalone: true,
+  imports: [UmVideoPlayer],
+  template: `
+    <div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:40rem">
+      <um-video-player
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="Angular: Linear Algebra — Week 1"
+        [duration]="9"
+        [tracks]="tracks"
+        [showTranscript]="true"
+        (captionsChange)="captions.set($event.enabled && $event.track ? $event.track.label : 'Off')"
+      />
+      <output>Captions: {{ captions() }}</output>
+    </div>
+  `,
+})(VideoPlayerHost)
+
+class OrgChartHost { readonly d = orgChartData[getContentLocale()] }
+Component({ standalone: true, imports: [UmOrgChart], template: `<um-org-chart [label]="d.label" [labels]="d.labels" [items]="d.items" [searchable]="true" />` })(OrgChartHost)
+
+class FlowDiagramHost { readonly d = flowDiagramData[getContentLocale()] }
+Component({ standalone: true, imports: [UmFlowDiagram], template: `<um-flow-diagram [label]="d.label" [labels]="d.labels" [nodes]="d.nodes" [edges]="d.edges" defaultSelectedNodeId="legal" />` })(FlowDiagramHost)
+
+class ComparisonTableHost { readonly d = comparisonTableData[getContentLocale()] }
+Component({ standalone: true, imports: [UmComparisonTable], template: `<um-comparison-table [label]="d.label" [labels]="d.labels" [columns]="d.columns" [rows]="d.rows" [collapsibleGroups]="true" />` })(ComparisonTableHost)
+
+class PivotTableHost { readonly d = pivotTableData[getContentLocale()] }
+Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [labels]="d.labels" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" [locale]="d.locale" />` })(PivotTableHost)
+
+class CommentThreadHost {
+  private readonly locale = getContentLocale()
+  readonly d = commentThreadData[this.locale]
+  readonly comments = signal(this.d.comments)
+  add(event: CommentReplyEvent) { this.comments.update(list => addComment(list, event.parentId, event.body, this.locale)) }
+  remove(id: string) { this.comments.update(list => removeComment(list, id)) }
+}
+Component({ standalone: true, imports: [UmCommentThread], template: `<um-comment-thread [label]="d.label" [labels]="d.labels" [comments]="comments()" [allowDelete]="true" (reply)="add($event)" (deleteComment)="remove($event)" />` })(CommentThreadHost)
+
+class ActivityFeedHost { readonly d = activityFeedData[getContentLocale()] }
+Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity-feed [label]="d.label" [labels]="d.labels" [items]="d.items" [filterable]="true" [typeLabels]="d.typeLabels" />` })(ActivityFeedHost)
+
+class SeatMapHost { readonly d = seatMapData[getContentLocale()] }
+Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [labels]="d.labels" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
+
+class JsonViewerHost { readonly value = sampleJsonPayload }
+Component({ standalone: true, imports: [UmJsonViewer], template: `<um-json-viewer label="Angular API response" [value]="value" [defaultExpandDepth]="2" />` })(JsonViewerHost)
+
+class LogViewerHost { readonly entries = sampleLogEntries }
+Component({ standalone: true, imports: [UmLogViewer], template: `<um-log-viewer label="Angular server logs" [entries]="entries" />` })(LogViewerHost)
+
+class CodeBlockHost { readonly code = sampleCodeSnippet }
+Component({ standalone: true, imports: [UmCodeBlock], template: `<um-code-block label="Angular code block" title="release-notes.ts" language="ts" [code]="code" markedLines="4-5" />` })(CodeBlockHost)
+
+class MarkdownViewerHost { readonly content = sampleMarkdownContent }
+Component({ standalone: true, imports: [UmMarkdownViewer], template: `<um-markdown-viewer label="Angular safe Markdown" [content]="content" [headingOffset]="2" [openLinksInNewTab]="true" />` })(MarkdownViewerHost)
+
+class FormulaViewerHost { readonly formula = sampleFormulaQuadratic }
+Component({ standalone: true, imports: [UmFormulaViewer], template: `<um-formula-viewer label="Angular quadratic formula" [formula]="formula" [showCopyButton]="true" [showSourceToggle]="true" />` })(FormulaViewerHost)
+
+class ExpandableTextHost { readonly text = sampleLongTextEn }
+Component({ standalone: true, imports: [UmExpandableText], template: `<um-expandable-text label="Angular syllabus" [text]="text" [maxChars]="140" />` })(ExpandableTextHost)
+
+class EventCalendarHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = eventCalendarLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: EventCalendarMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmEventCalendar],
+  template: `
+    <um-event-calendar
+      label="Angular event calendar"
+      [events]="events()"
+      defaultView="week"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="24"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(EventCalendarHost)
+
+class TimetableHost {
+  readonly data = sampleTimetableData(getContentLocale())
+  readonly entries = signal(this.data.entries)
+  onMove(move: TimetableMoveEvent): void {
+    this.entries.update(prev => moveTimetableEntry(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmTimetable],
+  template: `
+    <um-timetable
+      label="Angular timetable"
+      [days]="data.days"
+      [periods]="data.periods"
+      [entries]="entries()"
+      [labels]="data.labels"
+      (entryMove)="onMove($event)"
+    />
+  `,
+})(TimetableHost)
+
+class AgendaListHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly labels = agendaLocaleLabels(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly events = signal(sampleScheduleEvents(this.locale))
+  onMove(move: AgendaListMoveEvent): void {
+    this.events.update(prev => moveScheduleEvent(prev, move.eventId, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmAgendaList],
+  template: `
+    <um-agenda-list
+      label="Angular agenda list"
+      [events]="events()"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [allowMove]="true"
+      [labels]="labels"
+      (eventMove)="onMove($event)"
+    />
+  `,
+})(AgendaListHost)
+
+class GanttChartHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = sampleGanttData(this.locale)
+  readonly tasks = signal(this.data.tasks)
+  onChange(change: GanttTaskChangeEvent): void {
+    this.tasks.update(prev => updateGanttTask(prev, change))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmGanttChart],
+  template: `
+    <um-gantt-chart
+      label="Angular Gantt chart"
+      [tasks]="tasks()"
+      today="2026-09-08"
+      [locale]="lang"
+      [labels]="data.labels"
+      (taskChange)="onChange($event)"
+    />
+  `,
+})(GanttChartHost)
+
+class ResourcePlannerHost {
+  readonly locale = getContentLocale()
+  readonly lang = this.locale === 'uk' ? 'uk-UA' : 'en-US'
+  readonly data = samplePlannerData(this.locale)
+  readonly anchor = scheduleAnchorDate
+  readonly allocations = signal(this.data.allocations)
+  onMove(move: ResourceAllocationMoveEvent): void {
+    this.allocations.update(prev => moveResourceAllocation(prev, move))
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmResourcePlanner],
+  template: `
+    <um-resource-planner
+      label="Angular resource planner"
+      [resources]="data.resources"
+      [allocations]="allocations()"
+      defaultView="day"
+      [defaultDate]="anchor"
+      [today]="anchor"
+      [locale]="lang"
+      timeZone="Europe/Kyiv"
+      [startHour]="8"
+      [endHour]="18"
+      [labels]="data.labels"
+      (allocationMove)="onMove($event)"
+    />
+  `,
+})(ResourcePlannerHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1162,6 +1564,108 @@ Component({
   `,
 })(PaginationHost)
 
+class InteractionHooksHost implements AfterViewInit {
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+  readonly t = interactionHooksCopy()
+  readonly panelStyle = panelStyle
+  readonly status = signal(this.t.ready)
+  readonly trapActive = signal(false)
+  readonly scrollLocked = signal(false)
+  readonly noticeOpen = signal(false)
+  private readonly place = signal({ x: 0, y: 0 })
+  private readonly ready = signal(false)
+  private readonly element = (name: string) => () =>
+    this.ready() ? this.root.querySelector<HTMLElement>(`[data-hook="${name}"]`) : null
+
+  readonly selection = injectRowSelection({ keys: this.t.subjects, disabledKeys: [this.t.closedSubject] })
+  readonly viewport = injectVisualViewport()
+  readonly longPress = injectLongPress(this.element('longpress'), { onLongPress: () => this.status.set(this.t.archived) })
+  readonly drag = injectDrag(this.element('drag'), {
+    label: this.t.dragName,
+    labels: this.t.dragLabels,
+    onEnd: ({ delta }) => {
+      this.place.update(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      this.status.set(this.t.dropped(delta))
+    },
+  })
+  readonly translate = computed(() => {
+    const { dragging, delta } = this.drag()
+    const { x, y } = this.place()
+    return dragging ? `${x + delta.x}px ${y + delta.y}px` : `${x}px ${y}px`
+  })
+  // The page around this demo takes files too, so this one listens on its own element.
+  readonly pageDrop = injectPageDrop({
+    target: this.root,
+    accept: 'image/*,.pdf',
+    onDrop: files => this.status.set(this.t.filesDropped(files)),
+  })
+  readonly presence = injectPresence(this.noticeOpen, () => this.root.querySelector<HTMLElement>('[data-hook="presence"]'))
+
+  constructor() {
+    injectRovingFocus(this.element('roving'))
+    injectFocusTrap(this.element('trap'), { active: this.trapActive, onEscape: () => this.trapActive.set(false) })
+    injectScrollLock(this.scrollLocked)
+    injectSwipe(this.element('swipe'), {
+      axis: 'horizontal',
+      onSwipe: ({ direction }) => this.status.set(this.t.swiped(this.t.directions[direction])),
+    })
+    injectPasteImage({ target: this.root, onPaste: files => this.status.set(this.t.filesPasted(files)) })
+  }
+
+  ngAfterViewInit(): void {
+    this.ready.set(true)
+  }
+
+  toggle(state: WritableSignal<boolean>): void {
+    state.update(value => !value)
+  }
+}
+Component({
+  selector: 'app-interaction-hooks',
+  standalone: true,
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)">
+      <div role="group" [attr.aria-label]="t.subjectsLabel" style="display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center">
+        <button type="button" (click)="selection.toggleAll()">{{ t.selectAll }}</button>
+        @for (key of t.subjects; track key) {
+          <button
+            type="button"
+            [disabled]="selection.isDisabled(key)"
+            [attr.aria-pressed]="selection.isSelected(key)"
+            (click)="selection.toggle(key, { shiftKey: $event.shiftKey })"
+          >{{ selection.isSelected(key) ? '✓ ' : '' }}{{ key }}</button>
+        }
+        <span>{{ t.selected(selection.selectedCount()) }}</span>
+      </div>
+      <div data-hook="roving" role="toolbar" [attr.aria-label]="t.toolbar" style="display:flex;gap:0.375rem">
+        <button type="button">{{ t.bold }}</button>
+        <button type="button" disabled>{{ t.italic }}</button>
+        <button type="button">{{ t.code }}</button>
+      </div>
+      <div data-hook="trap" [style]="panelStyle + ';display:flex;gap:0.5rem;flex-wrap:wrap'">
+        <button type="button" (click)="toggle(trapActive)">{{ trapActive() ? t.trapOff : t.trapOn }}</button>
+        <button type="button" (click)="toggle(scrollLocked)">{{ scrollLocked() ? t.lockOff : t.lockOn }}</button>
+        <button data-hook="longpress" type="button">{{ longPress.pressing() ? t.holding : t.hold }}</button>
+        <button data-hook="drag" type="button" [style.translate]="translate()">{{ t.dragCard }}</button>
+      </div>
+      <div data-hook="swipe" [style]="panelStyle">{{ t.swipe }}</div>
+      <div [style]="panelStyle">{{ pageDrop.dragging() ? t.filesOver : t.filesHint }}</div>
+      <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+        <button type="button" (click)="toggle(noticeOpen)">{{ noticeOpen() ? t.noticeHide : t.noticeShow }}</button>
+        @if (presence.present()) {
+          <div
+            data-hook="presence"
+            [attr.data-state]="presence.state()"
+            [style]="panelStyle + ';animation:var(--um-animation-appearance-' + (presence.state() === 'closing' ? 'out' : 'in') + ')'"
+          >{{ t.notice }}</div>
+        }
+      </div>
+      <span>{{ t.viewport(viewport().width, viewport().height) }}</span>
+      <output aria-live="polite">{{ status() }}</output>
+    </div>
+  `,
+})(InteractionHooksHost)
+
 class HooksHost implements AfterViewInit {
   private readonly hostRef = inject<ElementRef<HTMLElement>>(ElementRef)
   readonly toggleEl = signal<HTMLElement | null>(null)
@@ -1230,6 +1734,7 @@ class HooksHost implements AfterViewInit {
 }
 Component({
   standalone: true,
+  imports: [InteractionHooksHost],
   template: `
     <div style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:32rem">
       <strong>Angular hooks (inject*)</strong>
@@ -1264,6 +1769,7 @@ Component({
       </div>
       <output aria-live="polite">{{ status() }}</output>
     </div>
+    <app-interaction-hooks />
   `,
 })(HooksHost)
 
@@ -1332,7 +1838,253 @@ Component({
   `,
 })(BarChartHost)
 
+class OverflowListHost {
+  readonly items = overflowTopics
+  readonly selected = signal('None')
+  onSelect(event: { item: { label: string } }) { this.selected.set(event.item.label) }
+}
+Component({
+  standalone: true,
+  imports: [UmOverflowList],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-overflow-list label="Angular course topics" [items]="items" (itemSelect)="onSelect($event)" />
+      <output aria-live="polite">Selected: {{ selected() }}</output>
+    </div>
+  `,
+})(OverflowListHost)
+
+class ContainerVisibilityHost {}
+Component({
+  standalone: true,
+  imports: [UmContainerVisibility],
+  template: `
+    <div style="padding:0.75rem;border:1px dashed var(--um-default-300);border-radius:8px">
+      <um-container-visibility above="sm"><div>Angular shown at &ge; 480px</div></um-container-visibility>
+      <um-container-visibility below="sm"><div>Angular compact below 480px</div></um-container-visibility>
+    </div>
+  `,
+})(ContainerVisibilityHost)
+
+class StickySectionHost {
+  readonly rows = [1, 2, 3, 4, 5, 6, 7, 8]
+}
+Component({
+  standalone: true,
+  imports: [UmStickySection],
+  template: `
+    <um-sticky-section label="Angular checkpoints" [maxHeight]="220" [bordered]="true">
+      <strong header>Angular Sticky Header</strong>
+      @for (row of rows; track row) {
+        <div style="padding-block:0.5rem;display:flex;justify-content:space-between">
+          <span>Module {{ row }}</span>
+          <button type="button">Inspect {{ row }}</button>
+        </div>
+      }
+      <span footer>Sticky Footer</span>
+    </um-sticky-section>
+  `,
+})(StickySectionHost)
+
+class MasonryHost {
+  readonly notes = masonryNotes.slice(0, 4)
+}
+Component({
+  standalone: true,
+  imports: [UmMasonry],
+  template: `
+    <um-masonry [minItemWidth]="180" [gap]="12">
+      @for (note of notes; track note.title; let idx = $index) {
+        <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+          <strong>{{ idx + 1 }}. {{ note.title }}</strong>
+          <p style="margin:0.25rem 0 0;font-size:0.875rem">{{ note.body }}</p>
+        </article>
+      }
+    </um-masonry>
+  `,
+})(MasonryHost)
+
+class SplitTabsHost {
+  readonly side = signal<'start' | 'end'>('start')
+}
+Component({
+  standalone: true,
+  imports: [UmSplitTabs],
+  template: `
+    <div style="display:grid;gap:0.5rem;max-inline-size:420px">
+      <um-split-tabs startLabel="Notes" endLabel="Checklist" label="Angular split workspace" breakpoint="md" (activeSideChange)="side.set($event)">
+        <input start aria-label="Angular note" value="Draft note" style="inline-size:100%" />
+        <input end aria-label="Angular status" value="Ready" style="inline-size:100%" />
+      </um-split-tabs>
+      <output aria-live="polite">Active side: {{ side() }}</output>
+    </div>
+  `,
+})(SplitTabsHost)
+
+class SnapRowHost {
+  readonly cards = snapCourseCards
+  readonly index = signal(0)
+}
+Component({
+  standalone: true,
+  imports: [UmSnapRow],
+  template: `
+    <div style="display:grid;gap:0.5rem">
+      <um-snap-row label="Angular course strip" [itemWidth]="200" [gap]="12" (indexChange)="index.set($event)">
+        @for (card of cards; track card.title) {
+          <article style="padding:0.75rem;border:1px solid var(--um-divider);border-radius:8px">
+            <strong>{{ card.title }}</strong>
+            <div style="font-size:0.8125rem">{{ card.subtitle }}</div>
+          </article>
+        }
+      </um-snap-row>
+      <output aria-live="polite">Active card: {{ index() + 1 }}</output>
+    </div>
+  `,
+})(SnapRowHost)
+
+class AutoHideHeaderHost {
+  readonly hidden = signal(false)
+  readonly paragraphs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+}
+Component({
+  standalone: true,
+  imports: [UmAutoHideHeader],
+  template: `
+    <div style="display:grid;gap:0.5rem">
+      <div style="block-size:200px;overflow-y:auto;border:1px solid var(--um-divider);border-radius:8px">
+        <um-auto-hide-header scrollTarget="nearest" [threshold]="40" [delta]="8" [bordered]="true" (hiddenChange)="hidden.set($event)">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Angular Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </um-auto-hide-header>
+        <div style="padding:0.75rem">
+          @for (p of paragraphs; track p) {
+            <p>Paragraph {{ p }}: scroll down to hide header.</p>
+          }
+        </div>
+      </div>
+      <output aria-live="polite">Header: {{ hidden() ? 'hidden' : 'visible' }}</output>
+    </div>
+  `,
+})(AutoHideHeaderHost)
+
+class TextHost {}
+Component({
+  standalone: true,
+  imports: [UmText],
+  template: `
+    <div style="display:grid;gap:0.375rem">
+      <um-text size="lg" weight="semibold">Angular Text (lg, semibold)</um-text>
+      <um-text size="sm" tone="muted">Secondary metadata on the same scale.</um-text>
+    </div>
+  `,
+})(TextHost)
+
+class HeadingHost {}
+Component({
+  standalone: true,
+  imports: [UmHeading],
+  template: `
+    <div style="display:grid;gap:0.375rem">
+      <um-heading [level]="3" size="2xl">Semantic h3 rendered at 2xl</um-heading>
+      <um-heading [level]="1" size="md" tone="muted">Semantic h1 rendered compact</um-heading>
+    </div>
+  `,
+})(HeadingHost)
+
+class VisuallyHiddenHost {}
+Component({
+  standalone: true,
+  imports: [UmVisuallyHidden],
+  template: `
+    <div style="display:flex;gap:0.75rem;align-items:center">
+      <um-visually-hidden [focusable]="true"><a href="#angular-skip">Skip to Angular demo</a></um-visually-hidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><um-visually-hidden>Bookmark item</um-visually-hidden></button>
+    </div>
+  `,
+})(VisuallyHiddenHost)
+
+class MonthPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.month.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmMonthPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-month-picker name="month" [label]="'Angular: ' + ex.month.label" [locale]="ex.locale" [labels]="ex.month.labels" [value]="value()" [min]="ex.month.min" [max]="ex.month.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Value: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(MonthPickerHost)
+
+class WeekPickerHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.week.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmWeekPicker],
+  template: `
+    <div style="display:grid;gap:0.75rem">
+      <um-week-picker name="week" [label]="'Angular: ' + ex.week.label" [locale]="ex.locale" [labels]="ex.week.labels" [value]="value()" [min]="ex.week.min" [max]="ex.week.max" [clearable]="true" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Week: {{ value() || '—' }}</output>
+    </div>
+  `,
+})(WeekPickerHost)
+
+class DurationFieldHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.duration.defaultValue)
+  readonly minutes = signal<number | null>(90)
+}
+Component({
+  standalone: true,
+  imports: [UmDurationField],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+      <um-duration-field name="duration" minutesName="minutes" [label]="'Angular: ' + ex.duration.label" [labels]="ex.duration.labels" [value]="value()" [step]="ex.duration.step" [clearable]="true" (valueChange)="value.set($event)" (minutesChange)="minutes.set($event)" />
+      <output aria-live="polite">ISO: {{ value() || '—' }} · min: {{ minutes() ?? '—' }}</output>
+    </div>
+  `,
+})(DurationFieldHost)
+
+class WorkingHoursHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.workingHours.defaultValue)
+  openDays() { return Object.values(this.value()).filter(day => !day.closed).length }
+}
+Component({
+  standalone: true,
+  imports: [UmWorkingHours],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:36rem">
+      <um-working-hours name="hours" [label]="'Angular: ' + ex.workingHours.label" [locale]="ex.locale" [labels]="ex.workingHours.labels" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">Open days: {{ openDays() }} / 7</output>
+    </div>
+  `,
+})(WorkingHoursHost)
+
+class RepeatRuleHost {
+  readonly ex = dateFieldsExample()
+  readonly value = signal(this.ex.repeatRule.defaultValue)
+}
+Component({
+  standalone: true,
+  imports: [UmRepeatRule],
+  template: `
+    <div style="display:grid;gap:0.75rem;max-inline-size:34rem">
+      <um-repeat-rule name="rrule" [label]="'Angular: ' + ex.repeatRule.label" [locale]="ex.locale" [startDate]="ex.repeatRule.startDate" [value]="value()" (valueChange)="value.set($event)" />
+      <output aria-live="polite">RRULE: {{ value() }}</output>
+    </div>
+  `,
+})(RepeatRuleHost)
+
 const hosts: Record<CatalogKind, Type<unknown>> = {
+  icons: IconsHost,
   stack: StackHost,
   grid: GridHost,
   container: ContainerHost,
@@ -1375,6 +2127,44 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'file-viewer': FileViewerHost,
   'natural-date-input': NaturalDateInputHost,
   ...angularFormBasicsHosts,
+  'overflow-list': OverflowListHost,
+  'container-visibility': ContainerVisibilityHost,
+  'sticky-section': StickySectionHost,
+  masonry: MasonryHost,
+  'split-tabs': SplitTabsHost,
+  'snap-row': SnapRowHost,
+  'auto-hide-header': AutoHideHeaderHost,
+  text: TextHost,
+  heading: HeadingHost,
+  'visually-hidden': VisuallyHiddenHost,
+  'qr-code': QrCodeHost,
+  'image-gallery': ImageGalleryHost,
+  'image-compare': ImageCompareHost,
+  'audio-player': AudioPlayerHost,
+  'video-player': VideoPlayerHost,
+  'org-chart': OrgChartHost,
+  'flow-diagram': FlowDiagramHost,
+  'comparison-table': ComparisonTableHost,
+  'pivot-table': PivotTableHost,
+  'comment-thread': CommentThreadHost,
+  'activity-feed': ActivityFeedHost,
+  'seat-map': SeatMapHost,
+  'json-viewer': JsonViewerHost,
+  'log-viewer': LogViewerHost,
+  'code-block': CodeBlockHost,
+  'markdown-viewer': MarkdownViewerHost,
+  'formula-viewer': FormulaViewerHost,
+  'expandable-text': ExpandableTextHost,
+  'event-calendar': EventCalendarHost,
+  timetable: TimetableHost,
+  'agenda-list': AgendaListHost,
+  'gantt-chart': GanttChartHost,
+  'resource-planner': ResourcePlannerHost,
+  'month-picker': MonthPickerHost,
+  'week-picker': WeekPickerHost,
+  'duration-field': DurationFieldHost,
+  'working-hours': WorkingHoursHost,
+  'repeat-rule': RepeatRuleHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

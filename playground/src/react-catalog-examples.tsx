@@ -2,6 +2,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/react/layout'
+import { OverflowList } from '@umstack/react/overflow-list'
+import { ContainerVisibility } from '@umstack/react/container-visibility'
+import { StickySection } from '@umstack/react/sticky-section'
+import { Masonry } from '@umstack/react/masonry'
+import { SplitTabs } from '@umstack/react/split-tabs'
+import { SnapRow } from '@umstack/react/snap-row'
+import { AutoHideHeader } from '@umstack/react/auto-hide-header'
+import { Heading, Text } from '@umstack/react/typography'
+import { VisuallyHidden } from '@umstack/react/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/react/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/react/key-value'
 import { Banner } from '@umstack/react/banner'
@@ -11,6 +20,46 @@ import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
 import { ReactFormBasicsDemo } from './react-form-basics'
+import { QrCode } from '@umstack/react/qr-code'
+import { ImageGallery } from '@umstack/react/image-gallery'
+import { ImageCompare } from '@umstack/react/image-compare'
+import { AudioPlayer } from '@umstack/react/audio-player'
+import { VideoPlayer } from '@umstack/react/video-player'
+import { OrgChart } from '@umstack/react/org-chart'
+import { FlowDiagram } from '@umstack/react/flow-diagram'
+import { ComparisonTable } from '@umstack/react/comparison-table'
+import { PivotTable } from '@umstack/react/pivot-table'
+import { CommentThread } from '@umstack/react/comment-thread'
+import { ActivityFeed } from '@umstack/react/activity-feed'
+import { SeatMap } from '@umstack/react/seat-map'
+import { JsonViewer } from '@umstack/react/json-viewer'
+import { LogViewer } from '@umstack/react/log-viewer'
+import { CodeBlock } from '@umstack/react/code-block'
+import { MarkdownViewer } from '@umstack/react/markdown-viewer'
+import { FormulaViewer } from '@umstack/react/formula-viewer'
+import { ExpandableText } from '@umstack/react/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/react/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/react/timetable'
+import { AgendaList } from '@umstack/react/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/react/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/react/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -19,6 +68,8 @@ import { TransferList } from '@umstack/react/transfer-list'
 import { Kanban, moveKanbanCard } from '@umstack/react/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
 import { NavLink } from '@umstack/react/nav-link'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/react'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { MaskedInput } from '@umstack/react/masked-input'
@@ -26,6 +77,12 @@ import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
 import { MoneyField } from '@umstack/react/money-field'
 import { NaturalDateInput } from '@umstack/react/natural-date-input'
+import { MonthPicker } from '@umstack/react/month-picker'
+import { WeekPicker } from '@umstack/react/week-picker'
+import { DurationField } from '@umstack/react/duration-field'
+import { WorkingHours } from '@umstack/react/working-hours'
+import { RepeatRule } from '@umstack/react/repeat-rule'
+import { dateFieldsExample } from './date-fields-example-data'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -39,11 +96,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -72,6 +140,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   type CatalogKind,
   exportHint,
@@ -82,11 +153,24 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -115,6 +199,18 @@ const fabStageStyle: CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = useState(20)
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center' }}>
+      <span><UmIcon icon={iconCheck} size={size} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size} label="React information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size} /></span>
+      <button type="button" onClick={() => setSize(size === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -368,6 +464,164 @@ function FileViewerDemo() {
       <FileViewer label="React course attachments" files={files} index={index} onIndexChange={setIndex} />
       <output>Showing file {index + 1}</output>
     </div>
+  )
+}
+
+function QrCodeDemo() {
+  const [downloads, setDownloads] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', justifyItems: 'start' }}>
+      <QrCode value={qrSampleUrl} label="React course QR" caption="Course invite link" showDownload onDownload={() => setDownloads(n => n + 1)} />
+      <output>Downloads triggered: {downloads}</output>
+    </div>
+  )
+}
+
+function ImageGalleryDemo() {
+  const [index, setIndex] = useState(0)
+  const [open, setOpen] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
+      <ImageGallery label="React campus photos" items={campusGalleryItems} index={index} open={open} onIndexChange={setIndex} onOpenChange={setOpen} />
+      <output>Active image: {index + 1} ({open ? 'open' : 'closed'})</output>
+    </div>
+  )
+}
+
+function ImageCompareDemo() {
+  const [position, setPosition] = useState(50)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '36rem' }}>
+      <ImageCompare {...compareDemo} label="React room comparison" position={position} onPositionChange={setPosition} />
+      <output>Split position: {position}%</output>
+    </div>
+  )
+}
+
+function AudioPlayerDemo() {
+  const [rate, setRate] = useState(1)
+  const [marker, setMarker] = useState('Introduction')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '38rem' }}>
+      <AudioPlayer
+        src="/media/demo-lecture.wav"
+        title="React: Linear Algebra — Audio Notes"
+        subtitle="Prof. Olena Koval"
+        duration={9}
+        playbackRate={rate}
+        markers={lectureMarkers}
+        onPlaybackRateChange={setRate}
+        onMarkerSelect={m => setMarker(m.label)}
+      />
+      <output>Speed: {rate}× · Section: {marker}</output>
+    </div>
+  )
+}
+
+function VideoPlayerDemo() {
+  const [captions, setCaptions] = useState('English')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%', maxInlineSize: '40rem' }}>
+      <VideoPlayer
+        src="/media/demo-video.mp4"
+        poster="/media/video-poster.svg"
+        title="React: Linear Algebra — Week 1"
+        duration={9}
+        tracks={videoCaptionTracks}
+        showTranscript
+        onCaptionsChange={(enabled, track) => setCaptions(enabled && track ? track.label : 'Off')}
+      />
+      <output>Captions: {captions}</output>
+    </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="React event calendar"
+      events={events}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getContentLocale())
+  const [entries, setEntries] = useState(data.entries)
+  return (
+    <Timetable
+      label="React timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="React agenda list"
+      events={events}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getContentLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = useState(data.tasks)
+  return (
+    <GanttChart
+      label="React Gantt chart"
+      tasks={tasks}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getContentLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = useState(data.allocations)
+  return (
+    <ResourcePlanner
+      label="React resource planner"
+      resources={data.resources}
+      allocations={allocations}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1062,6 +1316,86 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = useState(t.ready)
+  const rovingRef = useRef<HTMLDivElement>(null)
+  const trapRef = useRef<HTMLDivElement>(null)
+  const longPressRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<HTMLButtonElement>(null)
+  const [trapActive, setTrapActive] = useState(false)
+  const [scrollLocked, setScrollLocked] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [place, setPlace] = useState({ x: 0, y: 0 })
+  // The page around this demo takes files too, so this one listens on its own element.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const files = { target: root ?? undefined, disabled: !root }
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingRef)
+  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressRef, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragRef, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const offset = drag.dragging ? drag.delta : { x: 0, y: 0 }
+  const pageDrop = usePageDrop({ ...files, accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) })
+  usePasteImage({ ...files, onPaste: pasted => setLastEvent(t.filesPasted(pasted)) })
+  const presence = usePresence<HTMLDivElement>(noticeOpen)
+
+  return (
+    <div ref={setRoot} style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem', marginBlockStart: '1rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" onClick={selection.toggleAll}>{t.selectAll}</button>
+        {t.subjects.map(key => (
+          <button
+            key={key}
+            type="button"
+            disabled={selection.isDisabled(key)}
+            aria-pressed={selection.isSelected(key)}
+            onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+          >
+            {selection.isSelected(key) ? '✓ ' : ''}{key}
+          </button>
+        ))}
+        <span>{t.selected(selection.selectedCount)}</span>
+      </div>
+      <div ref={rovingRef} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={trapRef} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked ? t.lockOff : t.lockOn}</button>
+        <button ref={longPressRef} type="button">{longPress.pressing ? t.holding : t.hold}</button>
+        <button ref={dragRef} type="button" style={{ translate: `${place.x + offset.x}px ${place.y + offset.y}px` }}>{t.dragCard}</button>
+      </div>
+      <div ref={swipeRef} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen ? t.noticeHide : t.noticeShow}</button>
+        {presence.present && (
+          <div ref={presence.ref} data-state={presence.state} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport.width, viewport.height)}</span>
+      <output aria-live="polite">{lastEvent}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = useState(example.defaultValue)
@@ -1100,6 +1434,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getContentLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = useState(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments}
+      onReply={({ parentId, body }) => setComments(list => addComment(list, parentId, body, locale))}
+      onDelete={id => setComments(list => removeComment(list, id))}
+    />
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1126,7 +1475,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
     case 'kanban': return <KanbanDemo />
-    case 'hooks': return <HooksDemo />
+    case 'hooks': return <><HooksDemo /><InteractionHooksDemo /></>
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return (
@@ -1148,6 +1497,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
+    case 'icons': return <IconsDemo />
     case 'sparkline': return <Sparkline {...applications} dataTable />
     case 'heatmap': return <Heatmap {...roomLoad} />
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
@@ -1167,7 +1517,247 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'consent-field':
     case 'slug-field':
       return <ReactFormBasicsDemo kind={kind} />
+    case 'overflow-list': return <OverflowListDemo />
+    case 'container-visibility': return <ContainerVisibilityDemo />
+    case 'sticky-section': return <StickySectionDemo />
+    case 'masonry': return <MasonryDemo />
+    case 'split-tabs': return <SplitTabsDemo />
+    case 'snap-row': return <SnapRowDemo />
+    case 'auto-hide-header': return <AutoHideHeaderDemo />
+    case 'text': return <TextDemo />
+    case 'heading': return <HeadingDemo />
+    case 'visually-hidden': return <VisuallyHiddenDemo />
+    case 'qr-code': return <QrCodeDemo />
+    case 'image-gallery': return <ImageGalleryDemo />
+    case 'image-compare': return <ImageCompareDemo />
+    case 'audio-player': return <AudioPlayerDemo />
+    case 'video-player': return <VideoPlayerDemo />
+    case 'org-chart': { const d = orgChartData[getContentLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getContentLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getContentLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getContentLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'comment-thread': return <CommentExample />
+    case 'activity-feed': { const d = activityFeedData[getContentLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getContentLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'json-viewer': return <JsonViewer label="React API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+    case 'log-viewer': return <LogViewer label="React server logs" entries={sampleLogEntries} />
+    case 'code-block': return <CodeBlock label="React code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+    case 'markdown-viewer': return <MarkdownViewer label="React safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+    case 'formula-viewer': return <FormulaViewer label="React quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+    case 'expandable-text': return <ExpandableText label="React syllabus" text={sampleLongTextEn} maxChars={140} />
+    case 'event-calendar': return <EventCalendarDemo />
+    case 'timetable': return <TimetableDemo />
+    case 'agenda-list': return <AgendaListDemo />
+    case 'gantt-chart': return <GanttChartDemo />
+    case 'resource-planner': return <ResourcePlannerDemo />
+    case 'month-picker': return <MonthPickerDemo />
+    case 'week-picker': return <WeekPickerDemo />
+    case 'duration-field': return <DurationFieldDemo />
+    case 'working-hours': return <WorkingHoursDemo />
+    case 'repeat-rule': return <RepeatRuleDemo />
   }
+}
+
+function OverflowListDemo() {
+  const [selected, setSelected] = useState('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList
+        label="React course topics"
+        items={overflowTopics}
+        onSelect={(_key, item) => setSelected(item.label)}
+      />
+      <output aria-live="polite">Selected: {selected}</output>
+    </div>
+  )
+}
+
+function ContainerVisibilityDemo() {
+  const [width, setWidth] = useState(520)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <label style={{ fontSize: '0.875rem' }}>
+        Width: {width}px{' '}
+        <input type="range" min={260} max={720} step={20} value={width} onChange={e => setWidth(Number(e.target.value))} />
+      </label>
+      <div style={{ inlineSize: width, maxInlineSize: '100%', padding: '0.75rem', border: '1px dashed var(--um-default-300)', borderRadius: 8 }}>
+        <ContainerVisibility above="sm"><div>Shown at &ge; 480px (above=&quot;sm&quot;)</div></ContainerVisibility>
+        <ContainerVisibility below="sm"><div>Compact below 480px (below=&quot;sm&quot;)</div></ContainerVisibility>
+      </div>
+    </div>
+  )
+}
+
+function StickySectionDemo() {
+  return (
+    <StickySection
+      label="React checkpoints"
+      maxHeight={220}
+      bordered
+      header={<strong>React Sticky Header</strong>}
+      footer={<span>Sticky Footer</span>}
+    >
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} style={{ paddingBlock: '0.5rem', display: 'flex', justifyContent: 'space-between' }}>
+          <span>Module {i + 1}</span>
+          <button type="button">Inspect {i + 1}</button>
+        </div>
+      ))}
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      {masonryNotes.slice(0, 4).map((note, idx) => (
+        <article key={note.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+          <strong>{idx + 1}. {note.title}</strong>
+          <p style={{ margin: '0.25rem 0 0', fontSize: '0.875rem' }}>{note.body}</p>
+        </article>
+      ))}
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = useState<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', maxInlineSize: 420 }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="React split workspace"
+        breakpoint="md"
+        activeSide={side}
+        onActiveSideChange={setSide}
+        start={<input aria-label="React note" defaultValue="Draft note" style={{ inlineSize: '100%' }} />}
+        end={<input aria-label="React status" defaultValue="Ready" style={{ inlineSize: '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = useState(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="React course strip" itemWidth={200} gap={12} index={index} onIndexChange={setIndex}>
+        {snapCourseCards.map(card => (
+          <article key={card.title} style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+            <strong>{card.title}</strong>
+            <div style={{ fontSize: '0.8125rem' }}>{card.subtitle}</div>
+          </article>
+        ))}
+      </SnapRow>
+      <output aria-live="polite">Active card: {index + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = useState(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ blockSize: 200, overflowY: 'auto', border: '1px solid var(--um-divider)', borderRadius: 8 }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>React Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          {Array.from({ length: 10 }, (_, i) => <p key={i}>Paragraph {i + 1}: scroll down to hide header.</p>)}
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">React Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <VisuallyHidden focusable><a href="#react-skip">Skip to React demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
+  )
+}
+
+function MonthPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.month.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <MonthPicker name="month" label={`React: ${ex.month.label}`} locale={ex.locale} labels={ex.month.labels} value={value} min={ex.month.min} max={ex.month.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Value: {value || '—'}</output>
+    </div>
+  )
+}
+
+function WeekPickerDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.week.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <WeekPicker name="week" label={`React: ${ex.week.label}`} locale={ex.locale} labels={ex.week.labels} value={value} min={ex.week.min} max={ex.week.max} clearable onValueChange={setValue} />
+      <output aria-live="polite">Week: {value || '—'}</output>
+    </div>
+  )
+}
+
+function DurationFieldDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.duration.defaultValue)
+  const [minutes, setMinutes] = useState<number | null>(90)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '22rem' }}>
+      <DurationField name="duration" minutesName="minutes" label={`React: ${ex.duration.label}`} labels={ex.duration.labels} value={value} step={ex.duration.step} clearable onValueChange={(next, mins) => { setValue(next); setMinutes(mins) }} />
+      <output aria-live="polite">ISO: {value || '—'} · min: {minutes ?? '—'}</output>
+    </div>
+  )
+}
+
+function WorkingHoursDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.workingHours.defaultValue)
+  const openDays = Object.values(value).filter(day => !day.closed).length
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '36rem' }}>
+      <WorkingHours name="hours" label={`React: ${ex.workingHours.label}`} locale={ex.locale} labels={ex.workingHours.labels} value={value} onValueChange={setValue} />
+      <output aria-live="polite">Open days: {openDays} / 7</output>
+    </div>
+  )
+}
+
+function RepeatRuleDemo() {
+  const ex = dateFieldsExample()
+  const [value, setValue] = useState(ex.repeatRule.defaultValue)
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '34rem' }}>
+      <RepeatRule name="rrule" label={`React: ${ex.repeatRule.label}`} locale={ex.locale} startDate={ex.repeatRule.startDate} value={value} onValueChange={setValue} />
+      <output aria-live="polite">RRULE: {value}</output>
+    </div>
+  )
 }
 
 export function mount(container: HTMLElement, kind: CatalogKind) {

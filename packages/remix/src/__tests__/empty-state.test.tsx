@@ -81,4 +81,17 @@ describe('EmptyState', () => {
     expect(container.querySelector('p')!.textContent).toBe(text)
     expect(container.querySelector('img')).toBeNull()
   })
+
+  it('renders decorative theme-colored illustrations and yields to custom icons', () => {
+    const container = mount(<EmptyState title="No messages" illustration="no-messages" />)
+    const box = container.querySelector<HTMLElement>('.empty-state-illustration')!
+    expect(box.getAttribute('aria-hidden')).toBe('true')
+    expect(box.dataset.illustration).toBe('no-messages')
+    expect(box.querySelector('svg')!.innerHTML).toContain('var(--um-')
+
+    root.render(<EmptyState title="No messages" illustration="no-messages" icon={<span>★</span>} />)
+    root.flush()
+    expect(container.querySelector('.empty-state-illustration')).toBeNull()
+    expect(container.querySelector('.empty-state-icon')!.textContent).toBe('★')
+  })
 })

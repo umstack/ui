@@ -502,6 +502,191 @@
       "types": "./dist/date-picker.d.ts",
       "svelte": "./dist/date-picker.js",
       "import": "./dist/date-picker.js"
+    },
+    "./overflow-list": {
+      "types": "./dist/overflow-list.d.ts",
+      "svelte": "./dist/overflow-list.js",
+      "import": "./dist/overflow-list.js"
+    },
+    "./container-visibility": {
+      "types": "./dist/container-visibility.d.ts",
+      "svelte": "./dist/container-visibility.js",
+      "import": "./dist/container-visibility.js"
+    },
+    "./sticky-section": {
+      "types": "./dist/sticky-section.d.ts",
+      "svelte": "./dist/sticky-section.js",
+      "import": "./dist/sticky-section.js"
+    },
+    "./masonry": {
+      "types": "./dist/masonry.d.ts",
+      "svelte": "./dist/masonry.js",
+      "import": "./dist/masonry.js"
+    },
+    "./split-tabs": {
+      "types": "./dist/split-tabs.d.ts",
+      "svelte": "./dist/split-tabs.js",
+      "import": "./dist/split-tabs.js"
+    },
+    "./snap-row": {
+      "types": "./dist/snap-row.d.ts",
+      "svelte": "./dist/snap-row.js",
+      "import": "./dist/snap-row.js"
+    },
+    "./auto-hide-header": {
+      "types": "./dist/auto-hide-header.d.ts",
+      "svelte": "./dist/auto-hide-header.js",
+      "import": "./dist/auto-hide-header.js"
+    },
+    "./typography": {
+      "types": "./dist/typography.d.ts",
+      "svelte": "./dist/typography.js",
+      "import": "./dist/typography.js"
+    },
+    "./visually-hidden": {
+      "types": "./dist/visually-hidden.d.ts",
+      "svelte": "./dist/visually-hidden.js",
+      "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.d.ts",
+      "svelte": "./dist/qr-code.js",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.d.ts",
+      "svelte": "./dist/image-gallery.js",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.d.ts",
+      "svelte": "./dist/image-compare.js",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.d.ts",
+      "svelte": "./dist/audio-player.js",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.d.ts",
+      "svelte": "./dist/video-player.js",
+      "import": "./dist/video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.d.ts",
+      "svelte": "./dist/org-chart.js",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.d.ts",
+      "svelte": "./dist/flow-diagram.js",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.d.ts",
+      "svelte": "./dist/comparison-table.js",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.d.ts",
+      "svelte": "./dist/pivot-table.js",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.d.ts",
+      "svelte": "./dist/comment-thread.js",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.d.ts",
+      "svelte": "./dist/activity-feed.js",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.d.ts",
+      "svelte": "./dist/seat-map.js",
+      "import": "./dist/seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/json-viewer.d.ts",
+      "svelte": "./dist/json-viewer.js",
+      "import": "./dist/json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/log-viewer.d.ts",
+      "svelte": "./dist/log-viewer.js",
+      "import": "./dist/log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/code-block.d.ts",
+      "svelte": "./dist/code-block.js",
+      "import": "./dist/code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/markdown-viewer.d.ts",
+      "svelte": "./dist/markdown-viewer.js",
+      "import": "./dist/markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/formula-viewer.d.ts",
+      "svelte": "./dist/formula-viewer.js",
+      "import": "./dist/formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/expandable-text.d.ts",
+      "svelte": "./dist/expandable-text.js",
+      "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.d.ts",
+      "svelte": "./dist/event-calendar.js",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.d.ts",
+      "svelte": "./dist/timetable.js",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.d.ts",
+      "svelte": "./dist/agenda-list.js",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.d.ts",
+      "svelte": "./dist/gantt-chart.js",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.d.ts",
+      "svelte": "./dist/resource-planner.js",
+      "import": "./dist/resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/month-picker.d.ts",
+      "svelte": "./dist/month-picker.js",
+      "import": "./dist/month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/week-picker.d.ts",
+      "svelte": "./dist/week-picker.js",
+      "import": "./dist/week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/duration-field.d.ts",
+      "svelte": "./dist/duration-field.js",
+      "import": "./dist/duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/working-hours.d.ts",
+      "svelte": "./dist/working-hours.js",
+      "import": "./dist/working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/repeat-rule.d.ts",
+      "svelte": "./dist/repeat-rule.js",
+      "import": "./dist/repeat-rule.js"
     }
   },
   "files": [

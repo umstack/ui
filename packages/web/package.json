@@ -410,6 +410,154 @@
     "./slug-field": {
       "types": "./dist/elements/um-slug-field.d.ts",
       "import": "./dist/elements/um-slug-field.js"
+    },
+    "./overflow-list": {
+      "types": "./dist/elements/um-overflow-list.d.ts",
+      "import": "./dist/elements/um-overflow-list.js"
+    },
+    "./container-visibility": {
+      "types": "./dist/elements/um-container-visibility.d.ts",
+      "import": "./dist/elements/um-container-visibility.js"
+    },
+    "./sticky-section": {
+      "types": "./dist/elements/um-sticky-section.d.ts",
+      "import": "./dist/elements/um-sticky-section.js"
+    },
+    "./masonry": {
+      "types": "./dist/elements/um-masonry.d.ts",
+      "import": "./dist/elements/um-masonry.js"
+    },
+    "./split-tabs": {
+      "types": "./dist/elements/um-split-tabs.d.ts",
+      "import": "./dist/elements/um-split-tabs.js"
+    },
+    "./snap-row": {
+      "types": "./dist/elements/um-snap-row.d.ts",
+      "import": "./dist/elements/um-snap-row.js"
+    },
+    "./auto-hide-header": {
+      "types": "./dist/elements/um-auto-hide-header.d.ts",
+      "import": "./dist/elements/um-auto-hide-header.js"
+    },
+    "./typography": {
+      "types": "./dist/elements/um-typography.d.ts",
+      "import": "./dist/elements/um-typography.js"
+    },
+    "./visually-hidden": {
+      "types": "./dist/elements/um-visually-hidden.d.ts",
+      "import": "./dist/elements/um-visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/elements/um-qr-code.d.ts",
+      "import": "./dist/elements/um-qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/elements/um-image-gallery.d.ts",
+      "import": "./dist/elements/um-image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/elements/um-image-compare.d.ts",
+      "import": "./dist/elements/um-image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/elements/um-audio-player.d.ts",
+      "import": "./dist/elements/um-audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/elements/um-video-player.d.ts",
+      "import": "./dist/elements/um-video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/elements/um-org-chart.d.ts",
+      "import": "./dist/elements/um-org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/elements/um-flow-diagram.d.ts",
+      "import": "./dist/elements/um-flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/elements/um-comparison-table.d.ts",
+      "import": "./dist/elements/um-comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/elements/um-pivot-table.d.ts",
+      "import": "./dist/elements/um-pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/elements/um-comment-thread.d.ts",
+      "import": "./dist/elements/um-comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/elements/um-activity-feed.d.ts",
+      "import": "./dist/elements/um-activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/elements/um-seat-map.d.ts",
+      "import": "./dist/elements/um-seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/elements/um-json-viewer.d.ts",
+      "import": "./dist/elements/um-json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/elements/um-log-viewer.d.ts",
+      "import": "./dist/elements/um-log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/elements/um-code-block.d.ts",
+      "import": "./dist/elements/um-code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/elements/um-markdown-viewer.d.ts",
+      "import": "./dist/elements/um-markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/elements/um-formula-viewer.d.ts",
+      "import": "./dist/elements/um-formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/elements/um-expandable-text.d.ts",
+      "import": "./dist/elements/um-expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/elements/um-event-calendar.d.ts",
+      "import": "./dist/elements/um-event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/elements/um-timetable.d.ts",
+      "import": "./dist/elements/um-timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/elements/um-agenda-list.d.ts",
+      "import": "./dist/elements/um-agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/elements/um-gantt-chart.d.ts",
+      "import": "./dist/elements/um-gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/elements/um-resource-planner.d.ts",
+      "import": "./dist/elements/um-resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/elements/um-month-picker.d.ts",
+      "import": "./dist/elements/um-month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/elements/um-week-picker.d.ts",
+      "import": "./dist/elements/um-week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/elements/um-duration-field.d.ts",
+      "import": "./dist/elements/um-duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/elements/um-working-hours.d.ts",
+      "import": "./dist/elements/um-working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/elements/um-repeat-rule.d.ts",
+      "import": "./dist/elements/um-repeat-rule.js"
     }
   },
   "sideEffects": [
@@ -420,7 +568,8 @@
     "dist"
   ],
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "vite build && vite build --config vite.cdn.config.ts && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build:cdn": "vite build --config vite.cdn.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -434,5 +583,7 @@
     "vite": "^8.4.5",
     "vite-plugin-dts": "^5.1.2",
     "vitest": "^5.1.2"
-  }
+  },
+  "unpkg": "./dist/umstack.cdn.js",
+  "jsdelivr": "./dist/umstack.cdn.js"
 }

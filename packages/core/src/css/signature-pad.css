@@ -48,7 +48,7 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
 
     /* Signing line. */
     &::after {
@@ -117,7 +117,7 @@
     font: inherit;
     font-size: var(--um-font-size-small);
     cursor: pointer;
-    transition: background-color 200ms;
+    transition: background-color var(--um-motion-normal);
 
     &:hover { background-color: var(--um-default-200); }
     /* Stays focusable, so pressing it never drops keyboard focus. */
@@ -142,7 +142,7 @@
     color: var(--um-foreground);
     font: inherit;
     font-size: var(--um-font-size-small);
-    transition: border-color 200ms, background-color 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal);
   }
 
   /* ── Help and announcements ──────────────── */

@@ -305,8 +305,30 @@ export type {
   ValidationBehavior,
   ValidationState,
 } from './types.js'
-export { parseDateValue, dateLocale, dateCalendar, calendarDate, currentDate, formatCalendarDate, dateValidation } from './date.js'
-export type { DateConstraints, CalendarIdentifier, DateValue, DayOfWeek } from './date.js'
+export {
+  parseDateValue,
+  dateLocale,
+  dateCalendar,
+  calendarDate,
+  currentDate,
+  formatCalendarDate,
+  dateValidation,
+  normalizeDateList,
+  parseYearMonth,
+  formatYearMonth,
+  compareYearMonth,
+  addYearMonths,
+  isoWeekdayIndex,
+  dateToIsoWeek,
+  isoWeeksInYear,
+  formatIsoWeek,
+  parseIsoWeek,
+  isoWeekStart,
+  isoWeekDates,
+  compareIsoWeeks,
+  addIsoWeeks,
+} from './date.js'
+export type { DateConstraints, CalendarIdentifier, DateValue, DayOfWeek, YearMonth, IsoWeek } from './date.js'
 export {
   formatDatePickerValue,
   parseDatePickerValue,
@@ -319,9 +341,75 @@ export {
 } from './date-picker-grid.js'
 export type { DatePickerDay } from './date-picker-grid.js'
 export { CalendarState } from './calendar.js'
-export type { CalendarOptions, CalendarCell, CalendarMonth } from './calendar.js'
+export type { CalendarOptions, CalendarCell, CalendarLabels, CalendarMonth, CalendarSelectionMode } from './calendar.js'
 export { DateFieldState, dateSegmentKey } from './date-field.js'
 export type { DateFieldOptions, DateSegment, DateSegmentType, DateGranularity } from './date-field.js'
+export { MonthPickerState, connectMonthPicker, syncMonthPicker } from './month-picker.js'
+export type { MonthPickerBinding, MonthPickerCell, MonthPickerLabels, MonthPickerOptions, MonthPickerView } from './month-picker.js'
+export { WeekPickerState, connectWeekPicker, syncWeekPicker } from './week-picker.js'
+export type { WeekPickerBinding, WeekPickerDayCell, WeekPickerLabels, WeekPickerOptions, WeekPickerRow, WeekPickerView } from './week-picker.js'
+export { parseIsoDuration, formatIsoDuration, splitDurationMinutes, parseDurationText, normalizeDurationInput, formatDurationText } from './duration.js'
+export type { DurationParts } from './duration.js'
+export { DurationFieldState, connectDurationField, syncDurationField } from './duration-field.js'
+export type { DurationFieldBinding, DurationFieldChange, DurationFieldLabels, DurationFieldOptions, DurationFieldView } from './duration-field.js'
+export {
+  WEEKDAY_KEYS,
+  parseWallTime,
+  formatWallTime,
+  defaultWorkingHours,
+  cloneWorkingHours,
+  normalizeWorkingHours,
+  parseWorkingHoursJson,
+  copyWorkingHoursDay,
+  isOvernightShift,
+  orderedWeekdays,
+  validateWorkingHours,
+  WorkingHoursState,
+  connectWorkingHours,
+  syncWorkingHours,
+} from './working-hours.js'
+export type {
+  WeekdayKey,
+  WorkingHoursBinding,
+  WorkingHoursCopyTarget,
+  WorkingHoursDay,
+  WorkingHoursDayView,
+  WorkingHoursIssue,
+  WorkingHoursLabels,
+  WorkingHoursOptions,
+  WorkingHoursSchedule,
+  WorkingHoursShift,
+  WorkingHoursShiftView,
+  WorkingHoursView,
+} from './working-hours.js'
+export {
+  REPEAT_WEEKDAYS,
+  readRepeatRule,
+  parseRepeatRule,
+  serializeRepeatRule,
+  repeatOccurrences,
+  repeatOccurrencesBetween,
+  nextRepeatOccurrences,
+  formatRepeatRule,
+  RepeatRuleState,
+  connectRepeatRule,
+  syncRepeatRule,
+} from './repeat-rule.js'
+export type {
+  RepeatEndMode,
+  RepeatFrequency,
+  RepeatMonthlyMode,
+  RepeatOrdinal,
+  RepeatRuleBinding,
+  RepeatRuleLabels,
+  RepeatRuleOptions,
+  RepeatRulePreviewItem,
+  RepeatRuleReading,
+  RepeatRuleSpec,
+  RepeatRuleView,
+  RepeatRuleWeekdayOption,
+  RepeatWeekday,
+} from './repeat-rule.js'
 
 export { AutocompleteState, autocompleteContains } from './autocomplete.js'
 export type { AutocompleteOptions, AutocompleteRow, AutocompleteWindow } from './autocomplete.js'
@@ -360,6 +448,35 @@ export { observeElementSize } from './element-size.js'
 export type { ElementSize } from './element-size.js'
 export { Announcer } from './announcer.js'
 export type { AnnouncementPoliteness } from './announcer.js'
+export { observeRovingFocus, rovingFocusNextIndex } from './roving-focus.js'
+export type { RovingFocusOptions, RovingFocusOrientation } from './roving-focus.js'
+export { trapFocus } from './focus-trap.js'
+export type { FocusTrapOptions } from './focus-trap.js'
+export { tabbableElements } from './tab-stops.js'
+export { initialDragState, observeDrag } from './drag.js'
+export type { DragAxis, DragLabels, DragMode, DragOptions, DragPoint, DragState } from './drag.js'
+export { PresenceController } from './presence.js'
+export type { PresenceControllerOptions, PresenceSnapshot, PresenceState } from './presence.js'
+export { RowSelection } from './row-selection.js'
+export type { RowSelectionOptions, RowSelectionSnapshot, SelectAllState } from './row-selection.js'
+export { isScrollLocked, lockScroll } from './scroll-lock.js'
+export type { ScrollLockOptions, ScrollLockStrategy } from './scroll-lock.js'
+export { getVisualViewportState, observeVisualViewport, SERVER_VISUAL_VIEWPORT } from './visual-viewport.js'
+export type { VisualViewportOptions, VisualViewportState } from './visual-viewport.js'
+export { observeLongPress } from './long-press.js'
+export type {
+  LongPressCancelEvent,
+  LongPressCancelReason,
+  LongPressEvent,
+  LongPressOptions,
+  LongPressSource,
+} from './long-press.js'
+export { observeSwipe } from './swipe.js'
+export type { SwipeAxis, SwipeDetail, SwipeDirection, SwipeMoveDetail, SwipeOptions } from './swipe.js'
+export { observePageDrop } from './page-drop.js'
+export type { PageDropOptions } from './page-drop.js'
+export { extractClipboardImages, observePasteImage } from './paste-image.js'
+export type { PasteImageOptions } from './paste-image.js'
 
 export {
   CarouselController,
@@ -584,3 +701,451 @@ export type {
   ViewTransitionOptions,
   ViewTransitionResult,
 } from './view-transition.js'
+
+export {
+  motionDurationNames,
+  motionDurations,
+  motionDurationToken,
+  motionEasingNames,
+  motionEasings,
+  motionEasingToken,
+  motionTransition,
+} from './motion.js'
+export type { MotionDurationName, MotionEasingName } from './motion.js'
+export { applyDensity, densities, densityScales, isDensity, readDensity } from './density.js'
+export type { Density, DensityScale } from './density.js'
+export {
+  applyTextSize,
+  createTextSizePreference,
+  defaultTextSizeStorageKey,
+  isTextSize,
+  parseTextSize,
+  readTextSize,
+  renderTextSizeInitScript,
+  textSizes,
+  textSizeScales,
+} from './text-size.js'
+export type { TextSize, TextSizePreference, TextSizePreferenceOptions } from './text-size.js'
+export {
+  auditChartPalette,
+  colorContrastRatio,
+  colorVisionTypes,
+  cvdSafeChartPalettes,
+  perceptualDistance,
+  relativeLuminance,
+  rgbToOklab,
+  simulateColorVision,
+} from './color-vision.js'
+export type {
+  ChartPaletteAudit,
+  ChartPaletteAuditOptions,
+  ColorVisionType,
+  DichromacyType,
+  PalettePairDistance,
+  SurfaceContrastFailure,
+  VisionAuditResult,
+} from './color-vision.js'
+export {
+  auditedContrastPairs,
+  auditThemeContrast,
+  formatGeneratedThemeCss,
+  generateThemeFromBrand,
+} from './theme-generator.js'
+export type {
+  BrandHarmony,
+  BrandThemeOptions,
+  ContrastPairResult,
+  GeneratedTheme,
+  ThemeContrastAudit,
+} from './theme-generator.js'
+export {
+  applyRuntimeTheme,
+  createRuntimeThemeManager,
+  renderRuntimeThemeInitScript,
+  renderRuntimeThemeStyle,
+  serializeRuntimeThemePayload,
+  validateRuntimeTheme,
+} from './runtime-theme.js'
+export type {
+  AppliedRuntimeThemeHandle,
+  ApplyRuntimeThemeOptions,
+  RenderRuntimeThemeStyleOptions,
+  RuntimeThemeError,
+  RuntimeThemeInput,
+  RuntimeThemeManager,
+  RuntimeThemeScriptOptions,
+  RuntimeThemeValidationResult,
+  ValidatedRuntimeTheme,
+} from './runtime-theme.js'
+export { parseThemeCssTokens, previewFigmaTokenImport } from './figma-import.js'
+export type {
+  FigmaImportIssue,
+  FigmaImportPreview,
+  FigmaScheme,
+  FigmaTokenDiff,
+} from './figma-import.js'
+export { createEmailStyles, formatInlineStyle, renderEmailHtml, resolveEmailTheme } from './email-styles.js'
+export type {
+  EmailStyleKit,
+  EmailTemplateContent,
+  EmailTheme,
+  EmailThemeOptions,
+  InlineStyleMap,
+} from './email-styles.js'
+export {
+  createEmptyStateIllustrationElement,
+  emptyStateIllustrationNames,
+  getEmptyStateIllustration,
+  isEmptyStateIllustration,
+  renderEmptyStateIllustrationSvg,
+} from './empty-state-illustrations.js'
+export type {
+  EmptyStateIllustration,
+  EmptyStateIllustrationName,
+  EmptyStateShape,
+} from './empty-state-illustrations.js'
+export {
+  OverflowListController,
+  calculateOverflowCount,
+  formatOverflowCount,
+  overflowListLabels,
+  overflowListStyle,
+  partitionOverflowItems,
+} from './overflow-list.js'
+export type {
+  OverflowCollapseFrom,
+  OverflowCountOptions,
+  OverflowCountResult,
+  OverflowCountText,
+  OverflowListControllerOptions,
+  OverflowListItem,
+  OverflowListLabels,
+  OverflowListOptions,
+  OverflowMeasureResult,
+} from './overflow-list.js'
+export {
+  containerBreakpoints,
+  matchesContainerWidth,
+  observeContainerVisibility,
+  resolveContainerRange,
+  usesCustomContainerRange,
+} from './container-visibility.js'
+export type {
+  ContainerBreakpoint,
+  ContainerVisibilityMode,
+  ContainerVisibilityOptions,
+  ContainerWidthRange,
+} from './container-visibility.js'
+export {
+  StickySectionController,
+  stickyEdgeState,
+  stickySectionScrolls,
+  stickySectionStyle,
+} from './sticky-section.js'
+export type {
+  StickyEdgeState,
+  StickySectionOptions,
+} from './sticky-section.js'
+export {
+  MasonryController,
+  calculateMasonryRowSpan,
+  calculateMasonrySpans,
+  masonryStyle,
+} from './masonry.js'
+export type { MasonryOptions } from './masonry.js'
+export {
+  isPresetSplitBreakpoint,
+  observeSplitTabsMode,
+  resolveSplitBreakpoint,
+  splitTabsFocusedSide,
+  splitTabsMode,
+  splitTabsNextSide,
+  splitTabsPreset,
+  splitTabsStyle,
+} from './split-tabs.js'
+export type {
+  SplitSide,
+  SplitTabsMode,
+  SplitTabsOptions,
+} from './split-tabs.js'
+export {
+  SnapRowController,
+  clampSnapIndex,
+  snapRowIndexFromScroll,
+  snapRowItemLabel,
+  snapRowLabels,
+  snapRowPositionText,
+  snapRowStepTarget,
+  snapRowStyle,
+} from './snap-row.js'
+export type {
+  SnapRowAlign,
+  SnapRowControllerOptions,
+  SnapRowLabels,
+  SnapRowOptions,
+} from './snap-row.js'
+export {
+  AutoHideHeaderController,
+  initialAutoHideState,
+  nextAutoHideState,
+} from './auto-hide-header.js'
+export type {
+  AutoHideHeaderOptions,
+  AutoHideHeaderState,
+  AutoHideScrollInput,
+  AutoHideScrollTarget,
+} from './auto-hide-header.js'
+export {
+  defaultHeadingSize,
+  normalizeHeadingLevel,
+  normalizeTextElement,
+  resolveHeadingSize,
+  typographySizes,
+  typographyStyle,
+} from './typography.js'
+export type {
+  HeadingLevel,
+  HeadingOptions,
+  TextElement,
+  TextOptions,
+  TypographyAlign,
+  TypographyBaseOptions,
+  TypographySize,
+  TypographyTone,
+  TypographyWeight,
+  TypographyWrap,
+} from './typography.js'
+export { normalizeVisuallyHiddenElement } from './visually-hidden.js'
+export type { VisuallyHiddenElement, VisuallyHiddenOptions } from './visually-hidden.js'
+
+export { activeMarkerIndex, clampMediaTime, formatMediaTime, isSafeMediaUrl, normalizePlaybackRates, parseVttCues } from './media-time.js'
+export type { MediaCaptionCue } from './media-time.js'
+export { encodeQrCode, qrCodeToSvgString } from './qr-encode.js'
+export type { QrCodeEncoded, QrCodeError, QrCodeLevel, QrCodeResult } from './qr-encode.js'
+export { QrCodeController, qrCodeLabels, qrCodeStyle, qrCodeView } from './qr-code.js'
+export type { QrCodeLabels, QrCodeOptions, QrCodeView } from './qr-code.js'
+export { clampGalleryIndex, clampGalleryZoom, ImageGalleryController, imageGalleryLabels, imageGalleryStyle, imageGalleryView, stepGalleryIndex } from './image-gallery.js'
+export type { ImageGalleryItem, ImageGalleryLabels, ImageGalleryOptions, ImageGalleryView } from './image-gallery.js'
+export { clampComparePosition, comparePointerPosition, ImageCompareController, imageCompareLabels, imageCompareView } from './image-compare.js'
+export type { ImageCompareLabels, ImageCompareOptions, ImageCompareOrientation, ImageCompareView } from './image-compare.js'
+export { AudioPlayerController, audioPlayerLabels, audioPlayerView, sortAudioMarkers } from './audio-player.js'
+export type { AudioMarker, AudioPlayerLabels, AudioPlayerOptions, AudioPlayerView } from './audio-player.js'
+export { activeCaptionText, VideoPlayerController, videoPlayerLabels, videoPlayerView } from './video-player.js'
+export type { VideoCaptionTrack, VideoPlayerLabels, VideoPlayerOptions, VideoPlayerView } from './video-player.js'
+
+export type { ServerView } from './element-view-controller.js'
+export { OrgChartController, filterOrgChart, flattenVisibleOrgChart, indexOrgChart } from './org-chart.js'
+export type {
+  OrgChartEntry,
+  OrgChartIndex,
+  OrgChartLabels,
+  OrgChartNode,
+  OrgChartOptions,
+  OrgChartOrientation,
+  OrgChartSelectionMode,
+} from './org-chart.js'
+
+export { FlowDiagramController, layoutFlowDiagram } from './flow-diagram.js'
+export type {
+  FlowDiagramLabels,
+  FlowDiagramOptions,
+  FlowDiagramOrientation,
+  FlowEdge,
+  FlowEdgeView,
+  FlowLayout,
+  FlowNode,
+  FlowNodeKind,
+  FlowNodeStatus,
+  FlowStatusCounts,
+} from './flow-diagram.js'
+
+export { ComparisonTableController, buildComparisonModel, normalizeComparisonCell } from './comparison-table.js'
+export type {
+  ComparisonCellObject,
+  ComparisonCellStatus,
+  ComparisonCellValue,
+  ComparisonColumn,
+  ComparisonGroupView,
+  ComparisonModel,
+  ComparisonRow,
+  ComparisonRowView,
+  ComparisonTableLabels,
+  ComparisonTableOptions,
+  NormalizedComparisonCell,
+} from './comparison-table.js'
+
+export { PivotTableController, computePivot, computePivotWindow, flattenPivotRows } from './pivot-table.js'
+export type {
+  PivotAggregatorFn,
+  PivotAggregatorName,
+  PivotCellSelection,
+  PivotModel,
+  PivotRowNode,
+  PivotSort,
+  PivotSortDirection,
+  PivotTableLabels,
+  PivotTableOptions,
+  PivotWindow,
+} from './pivot-table.js'
+
+export { CommentThreadController, countComments } from './comment-thread.js'
+export type {
+  CommentCounts,
+  CommentItem,
+  CommentReplyEvent,
+  CommentResolveEvent,
+  CommentThreadLabels,
+  CommentThreadOptions,
+} from './comment-thread.js'
+
+export { ActivityFeedController, groupActivityEvents } from './activity-feed.js'
+export type {
+  ActivityEvent,
+  ActivityFeedLabels,
+  ActivityFeedOptions,
+  ActivityGroup,
+  ActivityGroupBy,
+} from './activity-feed.js'
+
+export { SeatMapController, findNearestSeat, indexSeatMap } from './seat-map.js'
+export type {
+  SeatMapIndex,
+  SeatMapItem,
+  SeatMapLabels,
+  SeatMapMode,
+  SeatMapOptions,
+  SeatMapSelectionMode,
+  SeatMapZone,
+  SeatStatus,
+} from './seat-map.js'
+
+export { highlightCode, normalizeCodeLanguage, parseLineRange } from './highlight.js'
+export type { HighlightCodeOptions, HighlightLanguage, HighlightLine, HighlightToken, HighlightTokenType } from './highlight.js'
+export { parseMarkdown, sanitizeMarkdownUrl } from './markdown.js'
+export type {
+  MarkdownAlign,
+  MarkdownBlock,
+  MarkdownDocument,
+  MarkdownInline,
+  MarkdownListItem,
+  MarkdownParseOptions,
+  SanitizedUrl,
+  SanitizeUrlOptions,
+} from './markdown.js'
+export { formulaToSpokenText, parseFormula } from './formula.js'
+export type { FormulaParseOptions, FormulaParseResult, MathNode, MathVariant } from './formula.js'
+export { renderView } from './view.js'
+export type { View, ViewAttributes, ViewElement, ViewNode } from './view.js'
+export {
+  buildJsonTree,
+  initialExpandedPaths,
+  JsonViewerController,
+  jsonViewerLabels,
+  jsonViewerView,
+  resolveJsonInput,
+  safeJsonStringify,
+} from './json-viewer.js'
+export type { JsonTree, JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from './json-viewer.js'
+export {
+  ALL_LOG_LEVELS,
+  countLogLevels,
+  filterLogEntries,
+  LogViewerController,
+  logViewerLabels,
+  logViewerView,
+  parseLogLines,
+} from './log-viewer.js'
+export type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from './log-viewer.js'
+export { CodeBlockController, codeBlockLabels, codeBlockView } from './code-block.js'
+export type { CodeBlockLabels, CodeBlockOptions } from './code-block.js'
+export { MarkdownViewerController, markdownViewerLabels, markdownViewerView } from './markdown-viewer.js'
+export type { MarkdownViewerLabels, MarkdownViewerOptions } from './markdown-viewer.js'
+export { FormulaViewerController, formulaViewerLabels, formulaViewerView } from './formula-viewer.js'
+export type { FormulaDisplay, FormulaViewerLabels, FormulaViewerOptions } from './formula-viewer.js'
+export {
+  estimateTextOverflow,
+  ExpandableTextController,
+  expandableTextLabels,
+  expandableTextView,
+  truncateExpandableText,
+} from './expandable-text.js'
+export type { ExpandableTextLabels, ExpandableTextOptions } from './expandable-text.js'
+export {
+  addDaysIso,
+  buildMonthGrid,
+  buildWeekDays,
+  diffDaysIso,
+  enumerateDays,
+  formatDayHeading,
+  formatTimeInZone,
+  getDayBounds,
+  getDayHourSlots,
+  groupEventsByDay,
+  layoutAllDayEvents,
+  layoutDayEvents,
+  layoutResourceAllocations,
+  moveScheduleEvent,
+  normalizeScheduleEvents,
+  parseCalendarDateSafe,
+  parseScheduleInstant,
+  resolveTimeZone,
+  shiftScheduleDate,
+  todayIsoDate,
+} from './event-layout.js'
+export type {
+  AgendaDayGroup,
+  AllDayLayout,
+  AllDaySpan,
+  DayBounds,
+  DayHourSlot,
+  DayTimeSegment,
+  MonthGridDay,
+  NormalizedScheduleEvent,
+  ResourceLaneItem,
+  ResourceLayoutGroup,
+  ScheduleEvent,
+  ScheduleEventPatch,
+  ScheduleLayoutOptions,
+} from './event-layout.js'
+export type { ScheduleMoveAnswer } from './schedule-controller.js'
+export { EventCalendarController, defaultEventCalendarLabels } from './event-calendar.js'
+export type {
+  EventCalendarLabels,
+  EventCalendarMoveEvent,
+  EventCalendarOptions,
+  EventCalendarView,
+} from './event-calendar.js'
+export { TimetableController, defaultTimetableLabels, moveTimetableEntry } from './timetable.js'
+export type {
+  TimetableDay,
+  TimetableEntry,
+  TimetableLabels,
+  TimetableMoveEvent,
+  TimetableOptions,
+  TimetablePeriod,
+  TimetableWeek,
+} from './timetable.js'
+export { AgendaListController, defaultAgendaListLabels } from './agenda-list.js'
+export type {
+  AgendaListLabels,
+  AgendaListMoveEvent,
+  AgendaListOptions,
+} from './agenda-list.js'
+export { GanttChartController, defaultGanttChartLabels, updateGanttTask } from './gantt-chart.js'
+export type {
+  GanttChartLabels,
+  GanttChartOptions,
+  GanttLink,
+  GanttScale,
+  GanttTask,
+  GanttTaskChangeEvent,
+} from './gantt-chart.js'
+export { ResourcePlannerController, defaultResourcePlannerLabels, moveResourceAllocation } from './resource-planner.js'
+export type {
+  PlannerResource,
+  ResourceAllocation,
+  ResourceAllocationMoveEvent,
+  ResourcePlannerLabels,
+  ResourcePlannerOptions,
+  ResourcePlannerView,
+} from './resource-planner.js'

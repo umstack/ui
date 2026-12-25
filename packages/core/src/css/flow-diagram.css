@@ -1,0 +1,299 @@
+@layer components {
+  .flow-diagram {
+    --flow-connector: var(--um-default-300);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0.875rem;
+    border: 1px solid var(--um-divider);
+    border-radius: var(--um-radius-large);
+    background: var(--um-content1);
+    color: var(--um-foreground);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+
+    & [hidden] { display: none; }
+  }
+
+  .flow-diagram-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block-end: 0.5rem;
+    border-block-end: 1px solid var(--um-divider);
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .flow-diagram-cycle-warning {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--um-radius-small);
+    background: color-mix(in oklch, var(--um-warning) 18%, transparent);
+    color: var(--um-warning-700);
+    font-weight: 500;
+  }
+
+  .flow-diagram-stage {
+    inline-size: 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    padding-block: 0.25rem;
+  }
+
+  .flow-diagram-stages {
+    display: flex;
+    gap: 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flow-diagram-stage[data-orientation="vertical"] .flow-diagram-stages {
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .flow-diagram-stage-col {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 13.5rem;
+  }
+
+  .flow-diagram-stage[data-orientation="horizontal"] .flow-diagram-stage-col:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: -1.5rem;
+    inline-size: 1.5rem;
+    block-size: 2px;
+    background: var(--flow-connector);
+  }
+
+  .flow-diagram-stage[data-orientation="vertical"] .flow-diagram-stage-col {
+    min-inline-size: 0;
+  }
+
+  .flow-diagram-stage-label {
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .flow-diagram-lane {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  .flow-diagram-stage[data-orientation="vertical"] .flow-diagram-lane {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .flow-diagram-node {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.375rem;
+    box-sizing: border-box;
+    min-inline-size: 12.5rem;
+    min-block-size: 3rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--um-divider);
+    border-inline-start-width: 4px;
+    border-radius: var(--um-radius-medium);
+    background: var(--um-background);
+    color: var(--um-foreground);
+    text-align: start;
+    font: inherit;
+    box-shadow: var(--um-shadow-small);
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+
+    &[data-status="approved"] { border-inline-start-color: var(--um-success); }
+    &[data-status="active"] { border-inline-start-color: var(--um-primary); }
+    &[data-status="rejected"] { border-inline-start-color: var(--um-danger); }
+    &[data-status="skipped"] { border-inline-start-color: var(--um-default-400); }
+    &[data-status="pending"] { border-inline-start-color: var(--um-default-300); }
+
+    &[data-kind="decision"] {
+      border-style: dashed;
+      border-inline-start-style: solid;
+    }
+
+    &:hover:not([aria-disabled="true"]) {
+      border-color: var(--um-primary);
+    }
+
+    &[data-selected="true"] {
+      border-color: var(--um-primary);
+      background: color-mix(in oklch, var(--um-primary) 10%, var(--um-background));
+      box-shadow: 0 0 0 1px var(--um-primary);
+    }
+
+    &[aria-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      cursor: not-allowed;
+    }
+  }
+
+  .flow-diagram-node-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+  }
+
+  .flow-diagram-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--um-default-100);
+    color: var(--um-default-700);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+
+    &[data-status="approved"] {
+      background: color-mix(in oklch, var(--um-success) 16%, transparent);
+      color: var(--um-success-700);
+    }
+    &[data-status="active"] {
+      background: color-mix(in oklch, var(--um-primary) 16%, transparent);
+      color: var(--um-primary-700);
+    }
+    &[data-status="rejected"] {
+      background: color-mix(in oklch, var(--um-danger) 16%, transparent);
+      color: var(--um-danger-700);
+    }
+  }
+
+  .flow-diagram-time {
+    color: var(--um-default-500);
+    font-size: var(--um-font-size-tiny);
+  }
+
+  .flow-diagram-node-label {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .flow-diagram-node-meta {
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+    overflow-wrap: anywhere;
+  }
+
+  .flow-diagram-edges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-block-start: 0.125rem;
+  }
+
+  .flow-diagram-edge-pill {
+    position: relative;
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--um-radius-small);
+    background: var(--um-default-100);
+    color: var(--um-default-700);
+    font-size: var(--um-font-size-tiny);
+    overflow-wrap: anywhere;
+  }
+
+  .flow-diagram-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border-radius: var(--um-radius-medium);
+    background: var(--um-default-50);
+    border: 1px solid var(--um-divider);
+  }
+
+  .flow-diagram-details-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .flow-diagram-details-desc {
+    margin: 0;
+    color: var(--um-default-700);
+  }
+
+  .flow-diagram-details-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .flow-diagram-details-label {
+    color: var(--um-default-600);
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+  }
+
+  .flow-diagram-jump {
+    min-block-size: 1.75rem;
+    padding: 0.125rem 0.5rem;
+    border: 1px solid var(--um-default-300);
+    border-radius: var(--um-radius-small);
+    background: var(--um-background);
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    cursor: pointer;
+
+    &:hover { border-color: var(--um-primary); }
+  }
+
+  .flow-diagram-empty {
+    margin: 0;
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--um-default-500);
+  }
+
+  .flow-diagram-sr,
+  .flow-diagram-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .flow-diagram-jump { min-block-size: 2.5rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .flow-diagram-node { transition: none; }
+  }
+
+  @media (forced-colors: active) {
+    .flow-diagram-node {
+      border: 1px solid ButtonText;
+    }
+    .flow-diagram-node[data-selected="true"] {
+      border: 2px solid Highlight;
+    }
+  }
+}

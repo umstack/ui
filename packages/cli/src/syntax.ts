@@ -78,35 +78,40 @@ export function importsOf(file: File, from: RegExp, exportName: string): Importe
   return { names, namespaces }
 }
 
-/** Reports whether anything other than an import declares the name, at any depth. */
-export function isRedeclared(file: File, name: string): boolean {
-  let found = false
-  let bind = (pattern: Node | null | undefined): void => {
+/** Every declaration of the name other than an import, at any depth. */
+export function declarationsOf(file: File, name: string): Node[] {
+  let declarations: Node[] = []
+  let bind = (pattern: Node | null | undefined, owner: Node): void => {
     if (!pattern) return
     switch (pattern.type) {
       case 'Identifier':
-        if (pattern.name === name) found = true
+        if (pattern.name === name) declarations.push(owner)
         break
       case 'ObjectPattern':
-        for (let property of pattern.properties) bind(property.type === 'RestElement' ? property : property.value)
+        for (let property of pattern.properties) bind(property.type === 'RestElement' ? property : property.value, owner)
         break
       case 'ArrayPattern':
-        for (let element of pattern.elements) bind(element)
+        for (let element of pattern.elements) bind(element, owner)
         break
       case 'AssignmentPattern':
-        bind(pattern.left)
+        bind(pattern.left, owner)
         break
       case 'RestElement':
-        bind(pattern.argument)
+        bind(pattern.argument, owner)
         break
     }
   }
   walk(file, (node) => {
-    if (node.type === 'VariableDeclarator') bind(node.id)
-    if (node.type === 'CatchClause') bind(node.param)
-    if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression') bind(node.id)
-    if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') bind(node.id)
-    if (isFunction(node)) for (let param of node.params) bind(param)
+    if (node.type === 'VariableDeclarator') bind(node.id, node)
+    if (node.type === 'CatchClause') bind(node.param, node)
+    if (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression') bind(node.id, node)
+    if (node.type === 'ClassDeclaration' || node.type === 'ClassExpression') bind(node.id, node)
+    if (isFunction(node)) for (let param of node.params) bind(param, param)
   })
-  return found
+  return declarations
+}
+
+/** Reports whether anything other than an import declares the name, at any depth. */
+export function isRedeclared(file: File, name: string): boolean {
+  return declarationsOf(file, name).length > 0
 }

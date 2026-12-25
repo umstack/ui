@@ -213,7 +213,7 @@
 		appearance: none;
 		outline: 2px solid transparent;
 		user-select: none;
-		transition: opacity 200ms;
+		transition: opacity var(--um-motion-normal);
 		opacity: 0.7;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;

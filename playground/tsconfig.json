@@ -2,6 +2,7 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "resolveJsonModule": true,
+    "experimentalDecorators": true,
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
