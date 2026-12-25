@@ -1,5 +1,5 @@
 import '@umstack/core/css/count-up'
-import { useEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type Ref } from 'react'
 import {
   CountUpController,
   cls,
@@ -16,6 +16,8 @@ export interface CountUpProps
   ref?: Ref<HTMLSpanElement>
 }
 
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
 export function CountUp(props: CountUpProps) {
   const {
     value, from, duration, easing, locale, decimals, formatOptions,
@@ -25,29 +27,24 @@ export function CountUp(props: CountUpProps) {
   const spanRef = useRef<HTMLSpanElement>(null)
   const mergedRef = useMergedRef(spanRef, ref)
   const latest = useRef(props)
-  latest.current = props
-  const controllerRef = useRef<CountUpController | undefined>(undefined)
 
-  const [display, setDisplay] = useState(() => formatCountUpValue(value, {
-    locale, decimals, formatOptions, prefix, suffix, invalidLabel,
+  const [{ text, animating, finalText }, setShown] = useState(() => {
+    const finalText = formatCountUpValue(value, props)
+    return { text: finalText, animating: false, finalText }
+  })
+  const [controller] = useState(() => new CountUpController({
+    getOptions: () => latest.current,
+    getElement: () => spanRef.current,
+    onFrame: (text, animating, finalText) => setShown({ text, animating, finalText }),
   }))
-  const [animating, setAnimating] = useState(false)
 
-  useEffect(() => {
-    const controller = controllerRef.current ??= new CountUpController({
-      getOptions: () => latest.current,
-      getElement: () => spanRef.current,
-      onFrame: (text, isAnimating) => {
-        setDisplay(text)
-        setAnimating(isAnimating)
-      },
-    })
+  useIsomorphicLayoutEffect(() => { latest.current = props })
+  useIsomorphicLayoutEffect(() => {
     controller.connect()
     return () => controller.disconnect()
-  }, [])
-
-  useEffect(() => {
-    controllerRef.current?.sync()
+  }, [controller])
+  useIsomorphicLayoutEffect(() => {
+    controller.sync()
   }, [value, from, duration, easing, locale, decimals, formatOptions, prefix, suffix, startOnVisible, disableAnimation, invalidLabel])
 
   return (
@@ -57,7 +54,9 @@ export function CountUp(props: CountUpProps) {
       className={cls('count-up', className)}
       data-animating={animating ? '' : undefined}
     >
-      {display}
+      {animating
+        ? <><span aria-hidden="true">{text}</span><span className="count-up-final">{finalText}</span></>
+        : text}
     </span>
   )
 }

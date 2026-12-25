@@ -1,5 +1,6 @@
 @layer components {
   .count-up {
+    position: relative;
     display: inline-block;
     font-variant-numeric: tabular-nums;
     unicode-bidi: plaintext;
@@ -7,5 +8,14 @@
     font-size: inherit;
     font-weight: inherit;
     line-height: inherit;
+  }
+
+  .count-up-final {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

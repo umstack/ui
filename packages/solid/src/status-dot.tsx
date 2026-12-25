@@ -1,5 +1,5 @@
 import '@umstack/core/css/status-dot'
-import { createMemo, omit, untrack } from 'solid-js'
+import { children, createMemo, omit, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { resolveStatusDot, type StatusDotOptions } from '@umstack/core'
 
@@ -14,6 +14,9 @@ export interface StatusDotProps
 
 export function StatusDot(props: StatusDotProps) {
   const rest = omit(props, 'status', 'label', 'size', 'pulse', 'live', 'disableAnimation', 'children', 'class', 'ref')
+  const content = children(() => props.children)
+  // Conditions such as `count() > 0 && count()` render nothing. The text must stay, or the color is all that is left.
+  const hasContent = () => content.toArray().some(node => node != null && node !== '' && typeof node !== 'boolean')
   const view = createMemo(() => resolveStatusDot(props))
 
   return (
@@ -31,7 +34,7 @@ export function StatusDot(props: StatusDotProps) {
       aria-live={view().ariaLive}
     >
       <span class="status-dot-indicator" aria-hidden="true" />
-      <span class="status-dot-label">{props.children ?? view().label}</span>
+      <span class="status-dot-label">{hasContent() ? content() : view().label}</span>
     </span>
   )
 }

@@ -16,17 +16,16 @@
     value, from, duration, easing, locale, decimals, formatOptions,
     prefix, suffix, startOnVisible, disableAnimation, invalidLabel, onComplete,
   })
-  let display = $state(untrack(() => formatCountUpValue(value, options)))
-  let animating = $state(false)
+  let shown = $state.raw(untrack(() => {
+    const finalText = formatCountUpValue(value, options)
+    return { text: finalText, animating: false, finalText }
+  }))
 
   onMount(() => {
     controller = new CountUpController({
       getOptions: () => options,
       getElement: () => root,
-      onFrame: (text, isAnimating) => {
-        display = text
-        animating = isAnimating
-      },
+      onFrame: (text, animating, finalText) => { shown = { text, animating, finalText } },
     })
     controller.connect()
     return () => controller?.disconnect()
@@ -38,4 +37,11 @@
   })
 </script>
 
-<span {...rest} bind:this={root} class={['count-up', className]} data-animating={animating ? '' : undefined}>{display}</span>
+<span {...rest} bind:this={root} class={['count-up', className]} data-animating={shown.animating ? '' : undefined}>
+  {#if shown.animating}
+    <span aria-hidden="true">{shown.text}</span>
+    <span class="count-up-final">{shown.finalText}</span>
+  {:else}
+    {shown.text}
+  {/if}
+</span>

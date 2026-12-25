@@ -31,7 +31,7 @@ export type { StatusDotLive, StatusDotOptions, StatusDotShape, StatusDotStatus, 
       [attr.aria-live]="view().ariaLive ?? null"
     >
       <span class="status-dot-indicator" aria-hidden="true"></span>
-      <span class="status-dot-label"><ng-content />@if (!hasProjectedLabel()) {{{ view().label }}}</span>
+      <span class="status-dot-label"><ng-content>{{ view().label }}</ng-content></span>
     </span>
   `,
 })
@@ -42,7 +42,6 @@ export class UmStatusDot {
   readonly pulse = input<boolean | undefined>(false)
   readonly live = input<StatusDotLive | undefined>(false)
   readonly disableAnimation = input<boolean | undefined>(false)
-  readonly hasProjectedLabel = input<boolean>(false)
   readonly class = input<string | undefined>(undefined)
 
   protected readonly cls = cls

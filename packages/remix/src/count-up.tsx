@@ -17,20 +17,17 @@ export interface CountUpProps extends CountUpOptions {
 }
 
 export function CountUp(handle: Handle<CountUpProps>) {
-  let display = formatCountUpValue(handle.props.value, handle.props)
-  let animating = false
+  let frame: { text: string; animating: boolean; finalText: string } | undefined
   let controller: CountUpController | undefined
 
   const bind = ref((node: HTMLSpanElement, signal: AbortSignal) => {
     const current = controller = new CountUpController({
       getOptions: () => handle.props,
       getElement: () => node,
-      onFrame: (text, isAnimating) => {
-        if (text !== display || isAnimating !== animating) {
-          display = text
-          animating = isAnimating
-          handle.update()
-        }
+      onFrame: (text, animating, finalText) => {
+        const changed = text !== frame?.text || animating !== frame.animating || finalText !== frame.finalText
+        frame = { text, animating, finalText }
+        if (changed) void handle.update()
       },
     })
     current.connect()
@@ -43,14 +40,20 @@ export function CountUp(handle: Handle<CountUpProps>) {
   return () => {
     const { id, class: className, mix } = handle.props
     handle.queueTask(() => controller?.sync())
+    const text = frame?.text ?? formatCountUpValue(handle.props.value, handle.props)
     return (
       <span
         id={id}
         class={cls('count-up', className)}
-        data-animating={animating ? '' : undefined}
+        data-animating={frame?.animating ? '' : undefined}
         mix={[bind, mix]}
       >
-        {display}
+        {frame?.animating
+          ? [
+              <span key="current" aria-hidden="true">{text}</span>,
+              <span key="final" class="count-up-final">{frame.finalText}</span>,
+            ]
+          : text}
       </span>
     )
   }

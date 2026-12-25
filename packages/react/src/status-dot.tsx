@@ -11,6 +11,9 @@ export interface StatusDotProps
   ref?: Ref<HTMLSpanElement>
 }
 
+/** Conditions such as `{count > 0 && count}` render nothing. The text must stay, or the color is all that is left. */
+const isEmptyNode = (node: ReactNode) => node == null || node === false || node === true || node === ''
+
 export function StatusDot(props: StatusDotProps) {
   const { status, label, size = 'md', pulse, live, disableAnimation, children, className, ref, ...rest } = props
   const view = resolveStatusDot({ status, label, size, pulse, live, disableAnimation })
@@ -30,7 +33,7 @@ export function StatusDot(props: StatusDotProps) {
       aria-live={view.ariaLive}
     >
       <span className="status-dot-indicator" aria-hidden="true" />
-      <span className="status-dot-label">{children ?? view.label}</span>
+      <span className="status-dot-label">{isEmptyNode(children) ? view.label : children}</span>
     </span>
   )
 }

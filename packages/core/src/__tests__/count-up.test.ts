@@ -4,6 +4,7 @@ import {
   easeCountUp,
   formatCountUpValue,
   interpolateCountUp,
+  type CountUpOptions,
 } from '../count-up.js'
 
 function stubReducedMotion(initial: boolean) {
@@ -100,6 +101,38 @@ describe('CountUpController', () => {
     expect(onComplete).toHaveBeenCalledWith(100)
 
     controller.disconnect()
+  })
+
+  it('continues after a reconnection and shows no stray fraction digits', () => {
+    stubReducedMotion(false)
+    vi.spyOn(performance, 'now').mockReturnValue(0)
+    let frame: FrameRequestCallback | undefined
+    vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(callback => { frame = callback; return 1 })
+    vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => { frame = undefined })
+    const options: CountUpOptions = { value: 1000, duration: 900, easing: 'linear' }
+    let shown: unknown[] = []
+    const controller = new CountUpController({ getOptions: () => options, onFrame: (...values) => { shown = values } })
+    // React Strict Mode connects, disconnects, and connects again.
+    controller.connect()
+    controller.disconnect()
+    controller.connect()
+    frame!(100)
+    expect(shown).toEqual(['111', true, '1,000'])
+
+    // A new value starts from the number on the screen.
+    options.value = 500
+    controller.sync()
+    expect(shown).toEqual(['111', true, '500'])
+    options.value = 12.5
+    controller.sync()
+    expect(shown[0]).toBe('111.1')
+    controller.disconnect()
+  })
+
+  it('accepts any number of decimals', () => {
+    expect(formatCountUpValue(1.5, { decimals: -1 })).toBe('2')
+    expect(formatCountUpValue(1.5, { decimals: 500 })).toMatch(/^1\.50{19}$/)
+    expect(formatCountUpValue(1.5, { decimals: Number.NaN })).toBe('1.5')
   })
 
   it('waits for intersection when startOnVisible is enabled and disconnects observer on cleanup', () => {

@@ -30,7 +30,14 @@ export type { CountUpEasing, CountUpFormatOptions, CountUpOptions }
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <span #rootEl [class]="cls('count-up', class())" [attr.data-animating]="animating() ? '' : null">{{ display() }}</span>
+    <span #rootEl [class]="cls('count-up', class())" [attr.data-animating]="shown().animating ? '' : null">
+      @if (shown().animating) {
+        <span aria-hidden="true">{{ shown().text }}</span>
+        <span class="count-up-final">{{ shown().finalText }}</span>
+      } @else {
+        {{ shown().text }}
+      }
+    </span>
   `,
 })
 export class UmCountUp {
@@ -51,8 +58,7 @@ export class UmCountUp {
   readonly complete = output<number>()
 
   protected readonly cls = cls
-  protected readonly animating = signal(false)
-  private readonly liveText = signal<string | null>(null)
+  private readonly frame = signal<{ text: string; animating: boolean; finalText: string } | null>(null)
   private readonly rootEl = viewChild.required<ElementRef<HTMLSpanElement>>('rootEl')
 
   private readonly options = computed<CountUpOptions>(() => ({
@@ -71,9 +77,10 @@ export class UmCountUp {
     onComplete: value => this.complete.emit(value),
   }))
 
-  protected readonly display = computed(() => {
+  protected readonly shown = computed(() => {
     const opts = this.options()
-    return this.liveText() ?? formatCountUpValue(opts.value, opts)
+    const finalText = formatCountUpValue(opts.value, opts)
+    return this.frame() ?? { text: finalText, animating: false, finalText }
   })
 
   private controller: CountUpController | undefined
@@ -90,10 +97,7 @@ export class UmCountUp {
         this.controller = new CountUpController({
           getOptions: () => untracked(this.options),
           getElement: () => el,
-          onFrame: (text, isAnimating) => {
-            this.liveText.set(text)
-            this.animating.set(isAnimating)
-          },
+          onFrame: (text, animating, finalText) => this.frame.set({ text, animating, finalText }),
         })
         this.controller.connect()
       })

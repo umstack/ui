@@ -2,6 +2,7 @@
   .status-dot {
     --status-dot-color: var(--um-default-500);
     --status-dot-size: 0.625rem;
+    --status-dot-mark: var(--um-background);
 
     display: inline-flex;
     align-items: center;
@@ -54,7 +55,7 @@
     inline-size: 62%;
     block-size: 2px;
     border-radius: 1px;
-    background-color: var(--um-background);
+    background-color: var(--status-dot-mark);
   }
 
   .status-dot[data-shape="diamond"] .status-dot-indicator {
@@ -71,8 +72,8 @@
     content: '';
     inline-size: 46%;
     block-size: 26%;
-    border-inline-start: 1.75px solid var(--um-background);
-    border-block-end: 1.75px solid var(--um-background);
+    border-inline-start: 1.75px solid var(--status-dot-mark);
+    border-block-end: 1.75px solid var(--status-dot-mark);
     transform: rotate(-45deg) translateY(-0.5px);
   }
 
@@ -85,8 +86,8 @@
     inline-size: 56%;
     block-size: 56%;
     /* rtl: symmetric cross mark is identical in LTR and RTL */
-    background: linear-gradient(45deg, transparent 40%, var(--um-background) 40%, var(--um-background) 60%, transparent 60%),
-      linear-gradient(-45deg, transparent 40%, var(--um-background) 40%, var(--um-background) 60%, transparent 60%);
+    background: linear-gradient(45deg, transparent 40%, var(--status-dot-mark) 40%, var(--status-dot-mark) 60%, transparent 60%),
+      linear-gradient(-45deg, transparent 40%, var(--status-dot-mark) 40%, var(--status-dot-mark) 60%, transparent 60%);
   }
 
   .status-dot[data-shape="info"] .status-dot-indicator::after {
@@ -94,7 +95,7 @@
     inline-size: 30%;
     block-size: 30%;
     border-radius: 9999px;
-    background-color: var(--um-background);
+    background-color: var(--status-dot-mark);
   }
 
   .status-dot[data-pulse] .status-dot-indicator::before {
@@ -124,6 +125,11 @@
   }
 
   @media (forced-colors: active) {
+    /* The marks are drawn on top of the dot, so they need the other system color. */
+    .status-dot {
+      --status-dot-mark: Canvas;
+    }
+
     .status-dot-indicator {
       forced-color-adjust: none;
       background-color: CanvasText;

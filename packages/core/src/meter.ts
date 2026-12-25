@@ -1,3 +1,4 @@
+import { createNumberFormat } from './number-format.js'
 import type { Radius, SemanticColor, Size } from './types.js'
 
 export type MeterStatus = 'optimum' | 'suboptimum' | 'even-less-good'
@@ -12,6 +13,7 @@ export interface MeterOptions {
   label?: string
   valueLabel?: string
   showValueLabel?: boolean
+  /** Defaults to `en-US` on both server and client, so hydration matches. */
   locale?: string
   formatOptions?: Intl.NumberFormatOptions
   color?: SemanticColor
@@ -37,10 +39,11 @@ function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n))
 }
 
-function regionOf(value: number, low: number, high: number): -1 | 0 | 1 {
-  if (value < low) return -1
-  if (value > high) return 1
-  return 0
+/** The three zones of the native `<meter>`. A boundary belongs to the zone on the better side, as in browsers. */
+function statusOf(value: number, low: number, high: number, optimum: number): MeterStatus {
+  if (optimum < low) return value <= low ? 'optimum' : value <= high ? 'suboptimum' : 'even-less-good'
+  if (optimum > high) return value >= high ? 'optimum' : value >= low ? 'suboptimum' : 'even-less-good'
+  return value >= low && value <= high ? 'optimum' : 'suboptimum'
 }
 
 /**
@@ -68,13 +71,7 @@ export function computeMeter(options: MeterOptions): MeterView {
 
   let status: MeterStatus = 'optimum'
   if (low !== undefined || high !== undefined) {
-    const lowBound = low ?? min
-    const highBound = high ?? max
-    const optPoint = optimum ?? (min + max) / 2
-    const valRegion = regionOf(value, lowBound, highBound)
-    const optRegion = regionOf(optPoint, lowBound, highBound)
-    const distance = Math.abs(valRegion - optRegion)
-    status = distance === 0 ? 'optimum' : distance === 1 ? 'suboptimum' : 'even-less-good'
+    status = statusOf(value, low ?? min, high ?? max, optimum ?? (min + max) / 2)
   }
 
   let color: SemanticColor
@@ -86,28 +83,9 @@ export function computeMeter(options: MeterOptions): MeterView {
     color = 'primary'
   }
 
-  let formattedValue: string
-  if (options.valueLabel !== undefined) {
-    formattedValue = options.valueLabel
-  } else if (options.formatOptions) {
-    try {
-      formattedValue = new Intl.NumberFormat(options.locale, options.formatOptions).format(value)
-    } catch {
-      formattedValue = new Intl.NumberFormat('en', options.formatOptions).format(value)
-    }
-  } else if (min === 0 && max === 100) {
-    try {
-      formattedValue = new Intl.NumberFormat(options.locale, { style: 'percent' }).format(percent / 100)
-    } catch {
-      formattedValue = `${Math.round(percent)}%`
-    }
-  } else {
-    try {
-      formattedValue = new Intl.NumberFormat(options.locale).format(value)
-    } catch {
-      formattedValue = String(value)
-    }
-  }
+  const isPercent = !options.formatOptions && min === 0 && max === 100
+  const formattedValue = options.valueLabel
+    ?? createNumberFormat(options.locale, isPercent ? { style: 'percent' } : options.formatOptions).format(isPercent ? percent / 100 : value)
 
   return { value, min, max, low, high, optimum, percent, status, color, formattedValue }
 }

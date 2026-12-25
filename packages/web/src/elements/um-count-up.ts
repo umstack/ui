@@ -4,6 +4,7 @@ import {
   type CountUpEasing,
   type CountUpOptions,
 } from '@umstack/core'
+import { element } from './dom.js'
 
 export class UmCountUp extends HTMLElement {
   static observedAttributes = [
@@ -15,6 +16,8 @@ export class UmCountUp extends HTMLElement {
   private _formatOptions: Intl.NumberFormatOptions | undefined
   private _onComplete: ((value: number) => void) | undefined
   private span: HTMLSpanElement | undefined
+  private readonly moving = document.createElement('span')
+  private readonly final = element('span', 'count-up-final')
   private controller: CountUpController | undefined
 
   get value(): number {
@@ -39,12 +42,7 @@ export class UmCountUp extends HTMLElement {
     this.controller ??= new CountUpController({
       getOptions: () => this.readOptions(),
       getElement: () => this.span,
-      onFrame: (text, animating) => {
-        if (!this.span) return
-        this.span.textContent = text
-        if (animating) this.span.dataset.animating = ''
-        else delete this.span.dataset.animating
-      },
+      onFrame: (text, animating, finalText) => this.applyFrame(text, animating, finalText),
     })
     this.controller.connect()
   }
@@ -55,6 +53,22 @@ export class UmCountUp extends HTMLElement {
 
   attributeChangedCallback() {
     if (this.isConnected) this.controller?.sync()
+  }
+
+  private applyFrame(text: string, animating: boolean, finalText: string) {
+    const span = this.span!
+    if (!animating) {
+      delete span.dataset.animating
+      span.textContent = text
+      return
+    }
+    span.dataset.animating = ''
+    if (!this.moving.isConnected) {
+      this.moving.setAttribute('aria-hidden', 'true')
+      span.replaceChildren(this.moving, this.final)
+    }
+    this.moving.textContent = text
+    this.final.textContent = finalText
   }
 
   private readOptions(): CountUpOptions {
