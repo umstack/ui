@@ -1053,7 +1053,7 @@ function TextEditorDemo() {
   return (
     <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
       <TextEditor label={`Solid: ${ex.label}`} name="solid-body" value={value()} labels={ex.labels} onValueChange={v => setValue(v)} />
-      <output>HTML length: {value().length}</output>
+      <output>{ex.size(value())}</output>
     </div>
   )
 }
@@ -1064,7 +1064,7 @@ function MarkdownEditorDemo() {
   return (
     <div style={{ display: 'grid', gap: '0.75rem', 'inline-size': '100%' }}>
       <MarkdownEditor label={`Solid: ${ex.label}`} name="solid-md" value={value()} labels={ex.labels} onValueChange={v => setValue(v)} />
-      <output>Characters: {value().length}</output>
+      <output>{ex.size(value())}</output>
     </div>
   )
 }

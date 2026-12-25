@@ -26,7 +26,7 @@ function RemixTextEditorDemo(handle: Handle) {
           void handle.update()
         }}
       />
-      <output>HTML length: {value.length}</output>
+      <output>{ex.size(value)}</output>
     </div>
   )
 }
@@ -46,7 +46,7 @@ function RemixMarkdownEditorDemo(handle: Handle) {
           void handle.update()
         }}
       />
-      <output>Characters: {value.length}</output>
+      <output>{ex.size(value)}</output>
     </div>
   )
 }

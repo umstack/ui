@@ -11,7 +11,7 @@ import { FileViewer } from '@umstack/vue/file-viewer'
 import { TextEditor } from '@umstack/vue/text-editor'
 import { MarkdownEditor } from '@umstack/vue/markdown-editor'
 import { CodeField } from '@umstack/vue/code-field'
-import { FormWizard } from '@umstack/vue/form-wizard'
+import { FormWizard, type FormWizardValues } from '@umstack/vue/form-wizard'
 import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
@@ -1065,7 +1065,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         if (!result.value) result.value = ex.defaultValue
         return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
           h(TextEditor, { label: `Vue: ${ex.label}`, name: 'vue-body', value: result.value, labels: ex.labels, onValueChange: (v: string) => { result.value = v } }),
-          h('output', `HTML length: ${result.value.length}`),
+          h('output', ex.size(result.value)),
         ])
       }
       if (kind === 'markdown-editor') {
@@ -1073,7 +1073,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         if (!result.value) result.value = ex.defaultValue
         return h('div', { style: 'display:grid;gap:0.75rem;inline-size:100%' }, [
           h(MarkdownEditor, { label: `Vue: ${ex.label}`, name: 'vue-md', value: result.value, labels: ex.labels, onValueChange: (v: string) => { result.value = v } }),
-          h('output', `Characters: ${result.value.length}`),
+          h('output', ex.size(result.value)),
         ])
       }
       if (kind === 'code-field') {
@@ -1099,7 +1099,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             labels: ex.labels,
             validateStep: ex.validateStep,
             draftKey: 'playground-vue-wizard',
-            onComplete: (v: Record<string, string>) => { result.value = JSON.stringify(v) },
+            onComplete: (v: FormWizardValues) => { result.value = JSON.stringify(v) },
           }, {
             default: () => [
               h('div', { 'data-wizard-step': 'student', style: 'display:grid;gap:0.5rem' }, [

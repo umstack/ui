@@ -672,7 +672,7 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
     name: 'TextEditor', slug: 'text-editor', category: 'Forms', status: 'stable',
     description: 'Small rich-text editor with bold, italic, lists, validated inline links, safe HTML paste, keyboard shortcuts, and Ukrainian IME support.',
     props: [
-      { name: 'value / default-value', type: 'string', description: 'Sanitized HTML value. Adapters: value / defaultValue.' },
+      { name: 'value / default-value', type: 'string', description: 'Sanitized HTML value. Clean it again on your server: a request can skip the editor. Adapters: value / defaultValue.' },
       { name: 'features', type: 'TextEditorFeature[]', default: "['bold', 'italic', 'bulletList', 'orderedList', 'link', 'undo', 'redo']", description: 'Toolbar features shown in order.' },
       { name: 'name / placeholder / max-length', type: 'string | number', description: 'Native form field name, empty placeholder, and plain-text character limit.' },
       { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, helper text, and validation message.' },
@@ -705,12 +705,13 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
     description: 'Code editor field with synced line numbers, per-line diagnostic markers, jump-to-error list, and non-trapping keyboard navigation.',
     props: [
       { name: 'value / default-value', type: 'string', description: 'Source code text. Adapters: value / defaultValue.' },
-      { name: 'diagnostics', type: 'CodeFieldDiagnostic[]', description: 'Line/column errors, warnings, and info markers with click and F8 jump support.' },
+      { name: 'diagnostics', type: 'CodeFieldDiagnostic[] | JSON string', description: 'Line/column errors, warnings, and info markers with click and F8 jump support.' },
       { name: 'language / rows / tab-size', type: 'string | number', default: 'rows: 8, tabSize: 2', description: 'Language badge, visible rows, and indentation width.' },
       { name: 'indent-with-tab', type: 'boolean', default: 'false', description: 'When enabled, Tab indents lines and Escape exits tab capture.' },
       { name: 'name / label / description / error-message', type: 'string', description: 'Native form field name, label, help, and error message.' },
       { name: 'required / disabled / readonly', type: 'boolean', description: 'Native form validation and editing guards.' },
       { name: 'um-value-change', type: 'CustomEvent<{ value: string }>', description: 'Dispatched when source text changes. Adapters: onValueChange.' },
+      { name: 'labels', type: 'Partial<CodeFieldLabels>', description: 'Translatable names, counts, and announcements of problems.' },
     ],
     example: `import '@umstack/web/code-field'
 
@@ -720,17 +721,22 @@ document.querySelector('um-money-field').addEventListener('um-value-change', eve
     name: 'FormWizard', slug: 'form-wizard', category: 'Forms', status: 'stable',
     description: 'Multi-step form with per-step validation errors, accessible step navigation, and automatic saved draft recovery.',
     props: [
-      { name: 'steps', type: 'FormWizardStep[]', description: 'Ordered step definitions matched to child [data-wizard-step="<id>"] panels.' },
+      { name: 'steps', type: 'FormWizardStep[] | JSON string', description: 'Ordered step definitions matched to child [data-wizard-step="<id>"] panels.' },
       { name: 'active-step / default-active-step', type: 'string', description: 'Controlled or initial step ID. Adapters: activeStep / defaultActiveStep.' },
+      { name: 'values / defaultValues', type: 'Record<string, string | string[]>', description: 'Values by field name. Chosen files are not included.' },
       { name: 'validateStep / stepErrors', type: 'function | Record<string, string[]>', description: 'Custom per-step validation and external/server step errors.' },
+      { name: 'action / method / enctype', type: 'string', default: 'method: post', description: 'Submits the fields of all steps natively. Without an address only the complete event is sent.' },
       { name: 'draft-key / draftStorage', type: 'string | Storage', description: 'Enables automatic draft persistence and restore/discard banner.' },
+      { name: 'draft-max-age-days / draft-exclude', type: 'number | string[]', default: '7', description: 'When a draft expires, and more fields it must not keep. Passwords, codes, card data, and files are never kept.' },
+      { name: 'disabled / readonly', type: 'boolean', description: 'Locks the fields. A read-only form still shows its steps.' },
       { name: 'linear', type: 'boolean', default: 'true', description: 'Validate the current step before advancing forward.' },
       { name: 'labels', type: 'Partial<FormWizardLabels>', description: 'Translatable step, navigation, error, and draft labels.' },
       { name: 'um-complete / um-step-change', type: 'CustomEvent', description: 'Fired when all steps validate and submit or when the active step changes.' },
     ],
     example: `import '@umstack/web/form-wizard'
 
-// <um-form-wizard label="Registration" draft-key="reg">
+// <um-form-wizard label="Registration" draft-key="reg"
+//   steps='[{"id":"account","title":"Account"},{"id":"details","title":"Details"}]'>
 //   <div data-wizard-step="account"><input name="fullName" required></div>
 //   <div data-wizard-step="details"><input name="city" required></div>
 // </um-form-wizard>`,

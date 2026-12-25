@@ -850,12 +850,12 @@
 {:else if kind === 'text-editor'}
   <div style="display:grid;gap:0.75rem;inline-size:100%">
     <TextEditor label={`Svelte: ${teEx.label}`} name="svelte-body" value={teValue} labels={teEx.labels} onValueChange={(v) => { teValue = v }} />
-    <output>HTML length: {teValue.length}</output>
+    <output>{teEx.size(teValue)}</output>
   </div>
 {:else if kind === 'markdown-editor'}
   <div style="display:grid;gap:0.75rem;inline-size:100%">
     <MarkdownEditor label={`Svelte: ${mdEx.label}`} name="svelte-md" value={mdValue} labels={mdEx.labels} onValueChange={(v) => { mdValue = v }} />
-    <output>Characters: {mdValue.length}</output>
+    <output>{mdEx.size(mdValue)}</output>
   </div>
 {:else if kind === 'code-field'}
   <CodeField label={`Svelte: ${cfEx.label}`} name="svelte-code" language="json" rows={5} value={cfValue} diagnostics={cfEx.validateJson(cfValue)} labels={cfEx.labels} onValueChange={(v) => { cfValue = v }} />

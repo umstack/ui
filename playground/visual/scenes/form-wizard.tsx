@@ -8,9 +8,11 @@ const steps = [
 ]
 
 export default {
+  // Next on an empty step shows the problems.
+  steps: [{ click: '[data-wizard-action="next"]' }],
   react: () => (
     <Pair>
-      <FormWizard label="Registration" steps={steps} stepErrors={{ student: ['Enter your full name.'] }}>
+      <FormWizard label="Registration" steps={steps}>
         <div data-wizard-step="student"><label>Full name <input name="fullName" required /></label></div>
         <div data-wizard-step="course"><label>Group <input name="group" required /></label></div>
         <div data-wizard-step="notes"><label>Notes <textarea name="notes" rows={2} /></label></div>
@@ -18,7 +20,7 @@ export default {
     </Pair>
   ),
   web: pair(
-    `<um-form-wizard label="Registration">
+    `<um-form-wizard label="Registration" steps='${JSON.stringify(steps)}'>
       <div data-wizard-step="student"><label>Full name <input name="fullName" required /></label></div>
       <div data-wizard-step="course"><label>Group <input name="group" required /></label></div>
       <div data-wizard-step="notes"><label>Notes <textarea name="notes" rows="2"></textarea></label></div>

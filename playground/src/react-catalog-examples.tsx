@@ -1064,7 +1064,7 @@ function TextEditorDemo() {
   return (
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <TextEditor label={`React: ${ex.label}`} name="react-body" value={value} labels={ex.labels} onValueChange={setValue} />
-      <output>HTML length: {value.length}</output>
+      <output>{ex.size(value)}</output>
     </div>
   )
 }
@@ -1075,7 +1075,7 @@ function MarkdownEditorDemo() {
   return (
     <div style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}>
       <MarkdownEditor label={`React: ${ex.label}`} name="react-md" value={value} labels={ex.labels} onValueChange={setValue} />
-      <output>Characters: {value.length}</output>
+      <output>{ex.size(value)}</output>
     </div>
   )
 }

@@ -19,7 +19,7 @@ import { UmFileViewer } from '@umstack/angular/file-viewer'
 import { UmTextEditor } from '@umstack/angular/text-editor'
 import { UmMarkdownEditor } from '@umstack/angular/markdown-editor'
 import { UmCodeField } from '@umstack/angular/code-field'
-import { UmFormWizard } from '@umstack/angular/form-wizard'
+import { UmFormWizard, type FormWizardValues } from '@umstack/angular/form-wizard'
 import { codeFieldExample, formWizardExample, markdownEditorExample, textEditorExample } from './wizard-and-editors-example-data'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
@@ -1227,7 +1227,7 @@ Component({
   template: `
     <div style="display:grid;gap:0.75rem;inline-size:100%">
       <um-text-editor [label]="'Angular: ' + ex.label" name="ng-body" [value]="value()" [labels]="ex.labels" (valueChange)="value.set($event)" />
-      <output>HTML length: {{ value().length }}</output>
+      <output>{{ ex.size(value()) }}</output>
     </div>
   `,
 })(TextEditorHost)
@@ -1242,7 +1242,7 @@ Component({
   template: `
     <div style="display:grid;gap:0.75rem;inline-size:100%">
       <um-markdown-editor [label]="'Angular: ' + ex.label" name="ng-md" [value]="value()" [labels]="ex.labels" (valueChange)="value.set($event)" />
-      <output>Characters: {{ value().length }}</output>
+      <output>{{ ex.size(value()) }}</output>
     </div>
   `,
 })(MarkdownEditorHost)
@@ -1263,7 +1263,7 @@ Component({
 class FormWizardHost {
   readonly ex = formWizardExample()
   readonly done = signal('')
-  onComplete(values: Record<string, string>) { this.done.set(JSON.stringify(values)) }
+  onComplete(values: FormWizardValues) { this.done.set(JSON.stringify(values)) }
 }
 Component({
   standalone: true,

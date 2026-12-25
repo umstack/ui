@@ -3,12 +3,19 @@ import type {
   CodeFieldLabels,
   FormWizardLabels,
   FormWizardStep,
+  FormWizardValues,
   MarkdownEditorLabels,
   TextEditorLabels,
 } from '@umstack/core'
 import { getLocale } from './i18n'
 
 const isUk = () => getLocale() === 'uk'
+
+const ukPlural = new Intl.PluralRules('uk')
+const plural = (count: number, one: string, few: string, many: string) =>
+  `${count} ${{ one, few, many, other: many, two: many, zero: many }[ukPlural.select(count)]}`
+const ukErrors = (count: number) => plural(count, 'помилка', 'помилки', 'помилок')
+const ukCharacters = (count: number) => plural(count, 'символ', 'символи', 'символів')
 
 export function textEditorExample() {
   if (isUk()) {
@@ -25,38 +32,44 @@ export function textEditorExample() {
       clearFormat: 'Очистити форматування',
       linkPanel: 'Додати або змінити посилання',
       linkUrl: 'Адреса посилання',
+      linkUrlPlaceholder: 'https://example.com',
       linkText: 'Текст посилання',
+      linkTextPlaceholder: 'Видимий текст',
       linkApply: 'Застосувати',
       linkRemove: 'Видалити',
       linkCancel: 'Скасувати',
       invalidUrl: 'Введіть коректну адресу http, https, mailto, tel або відносний шлях.',
       required: 'Введіть текст оголошення.',
+      tooLong: (current, max) => `Текст задовгий: ${current} із ${max} символів.`,
+      characters: (current, max) => max === undefined ? ukCharacters(current) : `${current} із ${max}`,
+      formatApplied: label => `${label}: увімкнено.`,
+      formatRemoved: label => `${label}: вимкнено.`,
       pasted: 'Вставлено очищений текст.',
       undone: 'Скасовано.',
       redone: 'Повторено.',
     }
     return {
       label: 'Оголошення курсу',
-      description: 'Підтримує жирний шрифт, списки, перевірені посилання, безпечну вставку HTML і українське введення.',
+      description: 'Жирний шрифт, курсив, списки й посилання. Вставлений текст очищується від чужого форматування.',
       placeholder: 'Напишіть оголошення для студентів…',
       defaultValue: '<p>Ласкаво просимо на курс <strong>Веб-розробка</strong>!</p><ul><li>Перша лекція у вівторок о 10:00</li><li>Матеріали на <a href="https://umstack.dev" rel="noopener noreferrer">порталі курсу</a></li></ul>',
       labels,
       submit: 'Зберегти оголошення',
       reset: 'Скинути',
-      pasteUnsafe: 'Перевірити безпечну вставку XSS',
-      lazyTrigger: 'Завантажити редактор на вимогу',
+      pasteUnsafe: 'Вставити небезпечний HTML',
+      size: (value: string) => `HTML: ${ukCharacters(value.length)}`,
     }
   }
   return {
     label: 'Course announcement',
-    description: 'Supports bold, lists, validated links, safe HTML paste, and Ukrainian composition input.',
+    description: 'Bold, italic, lists, and links. Pasted text loses all other formatting.',
     placeholder: 'Write an announcement for enrolled students…',
     defaultValue: '<p>Welcome to <strong>Web Engineering</strong>!</p><ul><li>First lecture is Tuesday at 10:00</li><li>Resources on the <a href="https://umstack.dev" rel="noopener noreferrer">course portal</a></li></ul>',
     labels: {} as Partial<TextEditorLabels>,
     submit: 'Save announcement',
     reset: 'Reset',
-    pasteUnsafe: 'Test safe XSS paste',
-    lazyTrigger: 'Load editor on demand',
+    pasteUnsafe: 'Paste hostile HTML',
+    size: (value: string) => `HTML: ${value.length} characters`,
   }
 }
 
@@ -79,20 +92,25 @@ export function markdownEditorExample() {
       orderedList: 'Нумерований список',
       quote: 'Цитата',
       code: 'Код',
+      sampleText: 'текст',
+      sampleLinkText: 'назва посилання',
       required: 'Введіть опис курсу у Markdown.',
+      modeChanged: mode => `Режим: ${mode}.`,
     }
     return {
       label: 'Силабус курсу (Markdown)',
-      description: 'Перемикайте режими редагування та попереднього перегляду. Сирий HTML автоматично екранується.',
+      description: 'Пишіть у Markdown і одразу дивіться результат. HTML у тексті показується як звичайний текст.',
       defaultValue: '# Програма курсу\n\nВивчаємо **доступні компоненти** та *семантичний HTML*.\n\n- [x] Тиждень 1: Основи\n- [ ] Тиждень 2: Форми й редактори\n\n> Документація: [umstack](https://umstack.dev)',
       labels,
+      size: (value: string) => `Markdown: ${ukCharacters(value.length)}`,
     }
   }
   return {
     label: 'Course syllabus (Markdown)',
-    description: 'Switch between Write, Preview, and Split views. Raw HTML is escaped safely in preview.',
+    description: 'Write Markdown and see the result next to it. HTML in the text is shown as plain text.',
     defaultValue: '# Course Syllabus\n\nLearn **accessible components** and *semantic HTML*.\n\n- [x] Week 1: Foundations\n- [ ] Week 2: Forms and editors\n\n> Docs: [umstack](https://umstack.dev)',
     labels: {} as Partial<MarkdownEditorLabels>,
+    size: (value: string) => `Markdown: ${value.length} characters`,
   }
 }
 
@@ -115,13 +133,13 @@ export function codeFieldExample() {
       return diags
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Invalid JSON'
-      const lineMatch = /line (\d+)/i.exec(msg)
+      const place = /line (\d+) column (\d+)/i.exec(msg)
       const fallbackLine = Math.max(1, src.split('\n').findIndex(l => l.includes(': ,')) + 1)
       return [{
-        line: lineMatch ? Number.parseInt(lineMatch[1]!, 10) : fallbackLine,
-        column: 14,
+        line: place ? Number(place[1]) : fallbackLine,
+        column: place ? Number(place[2]) : 14,
         severity: 'error',
-        message: isUk() ? `Помилка синтаксису JSON: ${msg}` : `JSON syntax error: ${msg}`,
+        message: isUk() ? 'JSON тут не читається. Можливо, бракує значення, лапок або зайва кома.' : `JSON syntax error: ${msg}`,
       }]
     }
   }
@@ -133,8 +151,17 @@ export function codeFieldExample() {
         noDiagnostics: 'Помилок немає',
         errorLabel: 'Помилка',
         warningLabel: 'Попередження',
-        infoLabel: 'Інфо',
-        lineColumn: (line, column) => `Ряд ${line}, Стовп ${column}`,
+        infoLabel: 'Підказка',
+        lineColumn: (line, column) => `Рядок ${line}, стовпець ${column}`,
+        diagnosticItem: (severity, line, column, message) => `${severity}, рядок ${line}${column ? `, стовпець ${column}` : ''}: ${message}`,
+        diagnosticCount: (errors, warnings) => [
+          errors ? ukErrors(errors) : '',
+          warnings ? plural(warnings, 'попередження', 'попередження', 'попереджень') : '',
+        ].filter(Boolean).join(', '),
+        moreDiagnostics: count => `Ще ${count}. Вони з’являться, коли ви виправите перші.`,
+        jumpedTo: (line, column) => `Перехід: рядок ${line}, стовпець ${column}.`,
+        tabHint: 'Клавіша Tab додає відступ. Щоб вийти з поля, натисніть Escape, а тоді Tab.',
+        tabEscaped: 'Тепер Tab переведе фокус далі.',
         required: 'Введіть JSON-конфігурацію.',
       }
     : {}
@@ -142,8 +169,8 @@ export function codeFieldExample() {
   return {
     label: isUk() ? 'Конфігурація курсу (JSON)' : 'Course configuration (JSON)',
     description: isUk()
-      ? 'Натисніть на помилку під редактором або F8, щоб перейти прямо до рядка. Tab не захоплює фокус.'
-      : 'Click a diagnostic below or press F8 to jump directly to the line. Tab never traps focus by default.',
+      ? 'Натисніть на помилку під полем або клавішу F8, щоб перейти до рядка.'
+      : 'Select a problem below the field, or press F8, to go to its line.',
     sampleJson,
     invalidJson,
     validateJson,
@@ -179,20 +206,24 @@ export function formWizardExample() {
         draftSaved: 'Чернетку збережено.',
         draftRestored: 'Чернетку відновлено.',
         draftDiscarded: 'Чернетку видалено.',
+        draftNotSaved: 'Не вдалося зберегти чернетку в цьому браузері.',
         optional: 'Необов’язково',
         stepPosition: (c, t, title) => `Крок ${c} з ${t}: ${title}`,
-        stepErrorsHeading: count => `Виправте помилки на цьому кроці (${count}):`,
-        stepErrorBadge: count => `Помилок: ${count}`,
+        stepErrorsHeading: count => `Виправте на цьому кроці: ${ukErrors(count)}`,
+        stepErrorBadge: ukErrors,
         stepCompleted: 'Завершено',
+        fixStepErrors: (title, count) => `${title}: ${ukErrors(count)}.`,
+        invalidField: 'Перевірте це поле.',
       }
     : {}
 
-  const validateStep = (stepId: string, values: Readonly<Record<string, string>>) => {
-    if (stepId === 'student' && (values.fullName ?? '').trim().length < 3) {
-      return [uk ? 'Ім’я має містити щонайменше 3 символи.' : 'Full name must be at least 3 characters.']
+  const validateStep = (stepId: string, values: Readonly<FormWizardValues>) => {
+    const text = (name: string) => String(values[name] ?? '').trim()
+    if (stepId === 'student' && text('fullName') && text('fullName').length < 3) {
+      return { fullName: uk ? 'Ім’я має містити щонайменше 3 символи.' : 'Full name must be at least 3 characters.' }
     }
-    if (stepId === 'course' && !(values.group ?? '').trim()) {
-      return [uk ? 'Вкажіть навчальну групу.' : 'Enter a study group.']
+    if (stepId === 'course' && text('group') && !/^\p{L}+-\d+$/u.test(text('group'))) {
+      return { group: uk ? 'Запишіть групу так: МА-11.' : 'Write the group like MA-11.' }
     }
     return undefined
   }
