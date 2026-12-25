@@ -23,7 +23,7 @@ Implement the seven components of the `diagrams-and-tables` group (`OrgChart`, `
 
 The first version followed `DiffViewerController`: it filled an empty `<section>` with `replaceChildren()` after every render. The review of 2026-12-25 replaced that, for two reasons. The server HTML was empty, although these components are mostly readable content. And every render of the owner rebuilt the elements, which lost focus, typed answers, selection, and scroll position.
 
-- `packages/core/src/view.ts` describes the elements once. `viewToHtml()` turns the description into server markup, and `patchView()` changes the live elements to match it. An element that is still wanted keeps its identity, and nothing is written when nothing changed.
+- `packages/core/src/element-view.ts` describes the elements once. `viewToHtml()` turns the description into server markup, and `patchView()` changes the live elements to match it. An element that is still wanted keeps its identity, and nothing is written when nothing changed.
 - **React, Remix, Vue, Svelte, and Angular** put the content into the first HTML. The browser takes the same elements over. Remix gets the markup only on a server, because it writes `innerHTML` again while it hydrates.
 - **Web and Solid stay client-only.** Custom elements have no server renderer in this library, and `@umstack/solid` is built for the DOM only. Both send the element with its accessible name, and the content appears when the script runs.
 - Angular is tested with its server platform token and server mode flag, not with `@angular/platform-server`, which the workspace does not install.

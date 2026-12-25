@@ -16,8 +16,9 @@ This guide covers `playground/`, the Vite documentation and demo site. Read the 
 - [public-docs.ts](public-docs.ts) decides which repository text visitors can read; Vite applies it at build time. Never import `docs/`, `.changeset/` or `CHANGELOG.md` into the site another way. A build error about private text means that the source needs a different wording.
 - Content without page code: [src/which-component-model.ts](src/which-component-model.ts) (chooser), [src/good-bad-examples.ts](src/good-bad-examples.ts), [src/migration-model.ts](src/migration-model.ts), [src/compare-code.ts](src/compare-code.ts) (the same form in seven frameworks) and [src/app-pictures.ts](src/app-pictures.ts). Keep it free of DOM code and views: the tests read it, and other formats can be built from it.
 - [src/live-sandbox-model.ts](src/live-sandbox-model.ts), [src/loop-guard.ts](src/loop-guard.ts) and [sandbox-runtime.ts](sandbox-runtime.ts) build the isolated frame of the example editor. Treat everything from that frame as untrusted, and never add `allow-same-origin`.
+- [src/screens/](src/screens) holds the ready screens (`#screen-*`): one folder per screen, with its rules and texts in `<name>.ts` and one file per framework. The page shows these files as the example ([src/ready-screens-source.ts](src/ready-screens-source.ts)), so keep them complete, free of playground imports, and the same in all seven frameworks. [src/ready-screens-mount.ts](src/ready-screens-mount.ts) mounts them and [tests/support/screen-suite.mjs](tests/support/screen-suite.mjs) tests them. See the [decision](../docs/decisions/2026-12-25-ready-screens.md).
 - [visual/](visual) is a separate page for the screenshot suite: one scene per component, built from the packages without source aliases. See [visual tests](../docs/visual-tests.md).
-- [vite.config.ts](vite.config.ts) configures Svelte, the `solid-*.tsx` compiler include, shared CSS source aliases, and port 3000.
+- [vite.config.ts](vite.config.ts) configures Vue, Svelte, the `solid-*.tsx` compiler include, shared CSS source aliases, and port 3000.
 
 ## Component examples
 
@@ -46,7 +47,7 @@ pnpm build
 pnpm --filter playground typecheck
 ```
 
-`pnpm --filter playground build` runs the playground's own typecheck and Vite build. It does not rebuild its workspace dependencies. The typecheck includes both `tsc` and the native Svelte checker; preserve both.
+`pnpm --filter playground build` runs the playground's own typecheck and Vite build. It does not rebuild its workspace dependencies. The typecheck includes `tsc`, `vue-tsc` and the native Svelte checker; preserve all three.
 
 For explicitly requested interactive work, `pnpm dev` starts the site and `pnpm test:e2e` runs the root [Playwright suite](../e2e). Do not launch local E2E or browser automation without a request. `pnpm --filter playground test` runs the Node tests for the shell, preferences and theme builder; `theme-builder.test.mjs` mounts the page in jsdom with the built `@umstack/web`, so build `@umstack/core` and `@umstack/web` first. Report static checks separately from browser verification; a build does not prove pointer reachability, layout, native dialog/popover behavior, or form interaction.
 

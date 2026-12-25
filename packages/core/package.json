@@ -196,7 +196,23 @@
     "./css/pivot-table": "./dist/pivot-table.css",
     "./css/comment-thread": "./dist/comment-thread.css",
     "./css/activity-feed": "./dist/activity-feed.css",
-    "./css/seat-map": "./dist/seat-map.css"
+    "./css/seat-map": "./dist/seat-map.css",
+    "./css/json-viewer": "./dist/json-viewer.css",
+    "./css/log-viewer": "./dist/log-viewer.css",
+    "./css/code-block": "./dist/code-block.css",
+    "./css/markdown-viewer": "./dist/markdown-viewer.css",
+    "./css/formula-viewer": "./dist/formula-viewer.css",
+    "./css/expandable-text": "./dist/expandable-text.css",
+    "./css/event-calendar": "./dist/event-calendar.css",
+    "./css/timetable": "./dist/timetable.css",
+    "./css/agenda-list": "./dist/agenda-list.css",
+    "./css/gantt-chart": "./dist/gantt-chart.css",
+    "./css/resource-planner": "./dist/resource-planner.css",
+    "./css/month-picker": "./dist/month-picker.css",
+    "./css/week-picker": "./dist/week-picker.css",
+    "./css/duration-field": "./dist/duration-field.css",
+    "./css/working-hours": "./dist/working-hours.css",
+    "./css/repeat-rule": "./dist/repeat-rule.css"
   },
   "sideEffects": [
     "*.css"

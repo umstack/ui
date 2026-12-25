@@ -18,14 +18,14 @@ import {
   removeComment,
   seatMapData,
 } from './diagrams-and-tables-data'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 export type DiagramsTablesSlug =
   | 'org-chart' | 'flow-diagram' | 'comparison-table' | 'pivot-table'
   | 'comment-thread' | 'activity-feed' | 'seat-map'
 
 function CommentExample(handle: Handle) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const { label, labels, comments: initial } = commentThreadData[locale]
   let comments = initial
   return () => (
@@ -40,7 +40,7 @@ function CommentExample(handle: Handle) {
 }
 
 export function mountRemixDiagramOrTable(container: HTMLElement, slug: DiagramsTablesSlug): () => void {
-  const loc = getLocale()
+  const loc = getContentLocale()
   const root = createRoot(container)
   switch (slug) {
     case 'org-chart': {

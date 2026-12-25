@@ -35,6 +35,34 @@
   import { CommentThread } from '@umstack/svelte/comment-thread'
   import { ActivityFeed } from '@umstack/svelte/activity-feed'
   import { SeatMap } from '@umstack/svelte/seat-map'
+  import { JsonViewer } from '@umstack/svelte/json-viewer'
+  import { LogViewer } from '@umstack/svelte/log-viewer'
+  import { CodeBlock } from '@umstack/svelte/code-block'
+  import { MarkdownViewer } from '@umstack/svelte/markdown-viewer'
+  import { FormulaViewer } from '@umstack/svelte/formula-viewer'
+  import { ExpandableText } from '@umstack/svelte/expandable-text'
+  import {
+    sampleCodeSnippet,
+    sampleFormulaQuadratic,
+    sampleJsonPayload,
+    sampleLogEntries,
+    sampleLongTextEn,
+    sampleMarkdownContent,
+  } from './code-and-text-example-data'
+  import { EventCalendar, moveScheduleEvent } from '@umstack/svelte/event-calendar'
+  import { Timetable, moveTimetableEntry } from '@umstack/svelte/timetable'
+  import { AgendaList } from '@umstack/svelte/agenda-list'
+  import { GanttChart, updateGanttTask } from '@umstack/svelte/gantt-chart'
+  import { ResourcePlanner, moveResourceAllocation } from '@umstack/svelte/resource-planner'
+  import {
+    agendaLocaleLabels,
+    eventCalendarLocaleLabels,
+    sampleGanttData,
+    samplePlannerData,
+    sampleScheduleEvents,
+    sampleTimetableData,
+    scheduleAnchorDate,
+  } from './schedules-example-data'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -50,6 +78,12 @@
   import { PhoneField } from '@umstack/svelte/phone-field'
   import { MoneyField } from '@umstack/svelte/money-field'
   import { NaturalDateInput } from '@umstack/svelte/natural-date-input'
+  import { MonthPicker } from '@umstack/svelte/month-picker'
+  import { WeekPicker } from '@umstack/svelte/week-picker'
+  import { DurationField } from '@umstack/svelte/duration-field'
+  import { WorkingHours } from '@umstack/svelte/working-hours'
+  import { RepeatRule } from '@umstack/svelte/repeat-rule'
+  import { dateFieldsExample } from './date-fields-example-data'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -128,7 +162,7 @@
   } from './diagrams-and-tables-data'
 
   let { kind }: { kind: CatalogKind } = $props()
-  const locale = getLocale()
+  const locale = getContentLocale()
   const orgDemo = orgChartData[locale]
   const flowDemo = flowDiagramData[locale]
   const compDemo = comparisonTableData[locale]
@@ -158,6 +192,14 @@
   const diff = diffExample()
   let fileIndex = $state(0)
   const sampleFiles = createSampleFiles()
+  const scheduleLocale = getContentLocale()
+  let scheduleEvents = $state(sampleScheduleEvents(scheduleLocale))
+  const ttData = sampleTimetableData(scheduleLocale)
+  let ttEntries = $state(ttData.entries)
+  const ganttData = sampleGanttData(scheduleLocale)
+  let ganttTasks = $state(ganttData.tasks)
+  const plannerData = samplePlannerData(scheduleLocale)
+  let plannerAllocations = $state(plannerData.allocations)
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
@@ -177,6 +219,13 @@
   let priceCurrency = $state(money.defaultCurrency)
   const naturalDate = naturalDateExample()
   let naturalDateValue = $state(naturalDate.defaultValue)
+  const dateFields = dateFieldsExample()
+  let monthValue = $state(dateFields.month.defaultValue)
+  let weekValue = $state(dateFields.week.defaultValue)
+  let durationValue = $state(dateFields.duration.defaultValue)
+  let durationMinutes = $state<number | null>(90)
+  let workingHoursValue = $state(dateFields.workingHours.defaultValue)
+  let repeatRuleValue = $state(dateFields.repeatRule.defaultValue)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let audience = $state(defaultAudience)
@@ -507,6 +556,75 @@
   <ActivityFeed label={activityDemo.label} labels={activityDemo.labels} items={activityDemo.items} filterable typeLabels={activityDemo.typeLabels} />
 {:else if kind === 'seat-map'}
   <SeatMap label={seatDemo.label} labels={seatDemo.labels} stageLabel={seatDemo.stageLabel} items={seatDemo.items} defaultSelectedIds={['a1']} />
+{:else if kind === 'json-viewer'}
+  <JsonViewer label="Svelte API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+{:else if kind === 'log-viewer'}
+  <LogViewer label="Svelte server logs" entries={sampleLogEntries} />
+{:else if kind === 'code-block'}
+  <CodeBlock label="Svelte code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+{:else if kind === 'markdown-viewer'}
+  <MarkdownViewer label="Svelte safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+{:else if kind === 'formula-viewer'}
+  <FormulaViewer label="Svelte quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+{:else if kind === 'expandable-text'}
+  <ExpandableText label="Svelte syllabus" text={sampleLongTextEn} maxChars={140} />
+{:else if kind === 'event-calendar'}
+  <EventCalendar
+    label="Svelte event calendar"
+    events={scheduleEvents}
+    defaultView="week"
+    defaultDate={scheduleAnchorDate}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    startHour={8}
+    endHour={24}
+    labels={eventCalendarLocaleLabels(scheduleLocale)}
+    onEventMove={(move) => { scheduleEvents = moveScheduleEvent(scheduleEvents, move.eventId, move) }}
+  />
+{:else if kind === 'timetable'}
+  <Timetable
+    label="Svelte timetable"
+    days={ttData.days}
+    periods={ttData.periods}
+    entries={ttEntries}
+    labels={ttData.labels}
+    onEntryMove={(move) => { ttEntries = moveTimetableEntry(ttEntries, move) }}
+  />
+{:else if kind === 'agenda-list'}
+  <AgendaList
+    label="Svelte agenda list"
+    events={scheduleEvents}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    labels={agendaLocaleLabels(scheduleLocale)}
+    onEventMove={(move) => { scheduleEvents = moveScheduleEvent(scheduleEvents, move.eventId, move) }}
+  />
+{:else if kind === 'gantt-chart'}
+  <GanttChart
+    label="Svelte Gantt chart"
+    tasks={ganttTasks}
+    today="2026-09-08"
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    labels={ganttData.labels}
+    onTaskChange={(change) => { ganttTasks = updateGanttTask(ganttTasks, change) }}
+  />
+{:else if kind === 'resource-planner'}
+  <ResourcePlanner
+    label="Svelte resource planner"
+    resources={plannerData.resources}
+    allocations={plannerAllocations}
+    defaultView="day"
+    defaultDate={scheduleAnchorDate}
+    today={scheduleAnchorDate}
+    locale={scheduleLocale === 'uk' ? 'uk-UA' : 'en-US'}
+    timeZone="Europe/Kyiv"
+    startHour={8}
+    endHour={18}
+    labels={plannerData.labels}
+    onAllocationMove={(move) => { plannerAllocations = moveResourceAllocation(plannerAllocations, move) }}
+  />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>
@@ -1135,5 +1253,30 @@
   <div style="display:flex;gap:0.75rem;align-items:center">
     <VisuallyHidden focusable><a href="#svelte-skip">Skip to Svelte demo</a></VisuallyHidden>
     <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+  </div>
+{:else if kind === 'month-picker'}
+  <div style="display:grid;gap:0.75rem">
+    <MonthPicker name="month" label={`Svelte: ${dateFields.month.label}`} locale={dateFields.locale} labels={dateFields.month.labels} value={monthValue} min={dateFields.month.min} max={dateFields.month.max} clearable onValueChange={next => { monthValue = next }} />
+    <output aria-live="polite">Value: {monthValue || '—'}</output>
+  </div>
+{:else if kind === 'week-picker'}
+  <div style="display:grid;gap:0.75rem">
+    <WeekPicker name="week" label={`Svelte: ${dateFields.week.label}`} locale={dateFields.locale} labels={dateFields.week.labels} value={weekValue} min={dateFields.week.min} max={dateFields.week.max} clearable onValueChange={next => { weekValue = next }} />
+    <output aria-live="polite">Week: {weekValue || '—'}</output>
+  </div>
+{:else if kind === 'duration-field'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <DurationField name="duration" minutesName="minutes" label={`Svelte: ${dateFields.duration.label}`} labels={dateFields.duration.labels} value={durationValue} step={dateFields.duration.step} clearable onValueChange={(next, mins) => { durationValue = next; durationMinutes = mins }} />
+    <output aria-live="polite">ISO: {durationValue || '—'} · min: {durationMinutes ?? '—'}</output>
+  </div>
+{:else if kind === 'working-hours'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:36rem">
+    <WorkingHours name="hours" label={`Svelte: ${dateFields.workingHours.label}`} locale={dateFields.locale} labels={dateFields.workingHours.labels} value={workingHoursValue} onValueChange={next => { workingHoursValue = next }} />
+    <output aria-live="polite">Open days: {Object.values(workingHoursValue).filter(d => !d.closed).length} / 7</output>
+  </div>
+{:else if kind === 'repeat-rule'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:34rem">
+    <RepeatRule name="rrule" label={`Svelte: ${dateFields.repeatRule.label}`} locale={dateFields.locale} startDate={dateFields.repeatRule.startDate} value={repeatRuleValue} onValueChange={next => { repeatRuleValue = next }} />
+    <output aria-live="polite">RRULE: {repeatRuleValue}</output>
   </div>
 {/if}

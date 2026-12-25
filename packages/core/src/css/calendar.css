@@ -40,12 +40,12 @@
   .calendar-pickers[hidden] { display: none; }
   .calendar-pickers select, .calendar-pickers input { min-inline-size: 0; padding: 0.25rem; border: 1px solid var(--um-default-300); border-radius: var(--um-radius-small); color: inherit; background: var(--um-content1); font: inherit; }
   .calendar-pickers input { inline-size: 6rem; }
-  .calendar-helper { font-size: var(--um-font-size-tiny); color: var(--um-default-500); }
+  .calendar-helper, .calendar-status { font-size: var(--um-font-size-tiny); color: var(--um-default-500); }
   .calendar-helper[data-invalid] { color: var(--um-danger); }
   .calendar[aria-disabled="true"] { opacity: var(--um-opacity-disabled); }
 
   .calendar-header, .calendar-months { min-inline-size: 0; max-inline-size: 100%; }
-  .calendar-title, .calendar-helper { min-inline-size: 0; overflow-wrap: anywhere; }
+  .calendar-title, .calendar-helper, .calendar-status { min-inline-size: 0; overflow-wrap: anywhere; }
   .calendar-pickers { flex-wrap: wrap; }
 
   @media (pointer: coarse) {

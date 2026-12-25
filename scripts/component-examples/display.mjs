@@ -693,4 +693,116 @@ export const examples = [
   items='[{"id":"a1","label":"A1","row":"A","x":1,"y":1,"status":"available","price":"$20"}]'></SeatMap>`,
     },
   },
+  {
+    components: ['json-viewer'],
+    notes: 'Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<JsonViewer label="API response" value={{ service: 'umstack', active: true }} defaultExpandDepth={2}></JsonViewer>`,
+    variants: {
+      web: `<JsonViewer label="API response" default-expand-depth="2" source='{"service":"umstack","active":true}'></JsonViewer>`,
+    },
+  },
+  {
+    components: ['log-viewer'],
+    notes: 'Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<LogViewer label="Server logs" entries={[{ level: 'info', timestamp: '09:14:03', message: 'Ready' }]}></LogViewer>`,
+    variants: {
+      web: `<LogViewer label="Server logs" text="09:14:03 [INFO] Ready"></LogViewer>`,
+    },
+  },
+  {
+    components: ['code-block'],
+    notes: 'The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\\nconst b = 2'}></CodeBlock>`,
+    variants: {
+      web: `<CodeBlock title="demo.ts" language="ts" marked-lines="2">
+  const a = 1
+  const b = 2
+</CodeBlock>`,
+    },
+  },
+  {
+    components: ['markdown-viewer'],
+    notes: 'The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\\n\\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>`,
+    variants: {
+      web: `<MarkdownViewer label="Release notes" heading-offset="2">
+  # Overview
+
+  Safe **Markdown** with [docs](https://umstack.dev).
+</MarkdownViewer>`,
+    },
+  },
+  {
+    components: ['formula-viewer'],
+    notes: 'Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<FormulaViewer label="Quadratic formula" formula={'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>`,
+    variants: {
+      web: `<FormulaViewer label="Quadratic formula" show-copy-button>x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}</FormulaViewer>`,
+      angular: `<FormulaViewer label="Quadratic formula" formula={formula} showCopyButton></FormulaViewer>`,
+    },
+    variantSetup: {
+      angular: { body: `readonly formula = 'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'` },
+    },
+  },
+  {
+    components: ['expandable-text'],
+    notes: 'Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<ExpandableText label="Course overview" lines={3} text="Long course description text..."></ExpandableText>`,
+  },
+  {
+    components: ['event-calendar'],
+    notes: 'Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Set timeZone, or the server and the browser show their own local hours. Hours outside startHour and endHour appear when an event needs them, and showWeekNumbers adds ISO weeks. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent; leave them as they are to refuse the move, or return a promise to answer later. Times are written back in the format of the event. A local time cannot name the second of two equal hours on the day the clocks go back, so use an offset or UTC when that matters.',
+    markup: `<EventCalendar label="Faculty calendar" defaultView="week" defaultDate="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></EventCalendar>`,
+    variants: {
+      web: `<EventCalendar label="Faculty calendar" default-view="week" default-date="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></EventCalendar>`,
+    },
+  },
+  {
+    components: ['timetable'],
+    notes: 'Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. An entry can have week (odd or even), several groups, and a span of periods. Two entries conflict when they need one room at the same time in the same week; entries with the same title and teacher are one joint lesson. Conflicts of teachers and groups are not checked. Conflicts are shown in text rather than color alone, and native selects filter by room and week. Where the table does not fit, a list by day replaces it; layout fixes one of them. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry, leave them as they are to refuse, or return a promise to answer later.',
+    markup: `<Timetable label="Group CS-21 timetable"
+  days={[{ id: 'mon', label: 'Monday' }, { id: 'tue', label: 'Tuesday' }]}
+  periods={[{ id: 'p1', number: 1, startTime: '08:30', endTime: '10:05' }]}
+  entries={[{ id: 'alg', day: 'mon', period: 'p1', title: 'Linear Algebra', room: 'Room 204' }]}></Timetable>`,
+    variants: {
+      web: `<Timetable label="Group CS-21 timetable"
+  days='[{"id":"mon","label":"Monday"},{"id":"tue","label":"Tuesday"}]'
+  periods='[{"id":"p1","number":1,"startTime":"08:30","endTime":"10:05"}]'
+  entries='[{"id":"alg","day":"mon","period":"p1","title":"Linear Algebra","room":"Room 204"}]'></Timetable>`,
+    },
+  },
+  {
+    components: ['agenda-list'],
+    notes: 'Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons; leave events as they are to refuse the move, or return a promise to answer later.',
+    markup: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></AgendaList>`,
+    variants: {
+      web: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></AgendaList>`,
+    },
+  },
+  {
+    components: ['gantt-chart'],
+    notes: 'Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. A task without an end keeps it open until it is resized. Dates that break a link, circular links, and links to missing tasks are named in text next to the task. A plan too long for the chosen scale uses the next larger one. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask, leave tasks as they are to refuse, or return a promise from onTaskChange to answer later.',
+    markup: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks={[{ id: 'syllabus', title: 'Approve syllabus', start: '2026-09-01', end: '2026-09-05', progress: 100 }]}></GanttChart>`,
+    variants: {
+      web: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks='[{"id":"syllabus","title":"Approve syllabus","start":"2026-09-01","end":"2026-09-05","progress":100}]'></GanttChart>`,
+    },
+  },
+  {
+    components: ['resource-planner'],
+    notes: 'Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. The day view shows hours outside startHour and endHour when a booking needs them, and the week view moves by whole days. Disabled resources cannot receive bookings. An allocation whose resourceId is not in resources is not shown. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation, leave allocations as they are to refuse, or return a promise from onAllocationMove to answer later.',
+    markup: `<ResourcePlanner label="Room and faculty planner" defaultView="day" defaultDate="2026-09-15"
+  resources={[{ id: 'room-204', name: 'Room 204', capacity: 60 }]}
+  allocations={[{ id: 'a1', resourceId: 'room-204', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T11:00' }]}></ResourcePlanner>`,
+    variants: {
+      web: `<ResourcePlanner label="Room and faculty planner" default-view="day" default-date="2026-09-15"
+  resources='[{"id":"room-204","name":"Room 204","capacity":60}]'
+  allocations='[{"id":"a1","resourceId":"room-204","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T11:00"}]'></ResourcePlanner>`,
+    },
+  },
 ]
