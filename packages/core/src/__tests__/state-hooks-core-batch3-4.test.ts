@@ -300,7 +300,7 @@ describe('ShareController (643)', () => {
 })
 
 describe('PrintSectionController (644)', () => {
-  it('isolates only the chosen subtree for print and restores DOM attributes and title afterward', async () => {
+  it('isolates only the chosen subtree for print and restores DOM attributes and title afterward', () => {
     const header = document.createElement('header')
     const main = document.createElement('main')
     const sidebar = document.createElement('aside')
@@ -320,6 +320,7 @@ describe('PrintSectionController (644)', () => {
         !invoice.hasAttribute('data-um-print-hidden')
       sawStyleDuringPrint = document.head.querySelector('[data-um-print-style]') !== null
       sawTitleDuringPrint = document.title
+      window.dispatchEvent(new Event('afterprint'))
     }))
 
     const ctrl = createPrintSection({ target: () => invoice, documentTitle: 'Invoice #42' })
@@ -328,7 +329,6 @@ describe('PrintSectionController (644)', () => {
     expect(sawStyleDuringPrint).toBe(true)
     expect(sawTitleDuringPrint).toBe('Invoice #42')
 
-    await Promise.resolve()
     expect(header.hasAttribute('data-um-print-hidden')).toBe(false)
     expect(sidebar.hasAttribute('data-um-print-hidden')).toBe(false)
     expect(document.head.querySelector('[data-um-print-style]')).toBeNull()

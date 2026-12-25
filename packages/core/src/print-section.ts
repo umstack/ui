@@ -17,21 +17,28 @@ export interface PrintSectionSnapshot {
 const PRINT_STYLE_ATTR = 'data-um-print-style'
 const PRINT_HIDDEN_ATTR = 'data-um-print-hidden'
 const PRINT_TARGET_ATTR = 'data-um-print-target'
+/** Without `afterprint` support, the first use of the page after the dialog means that printing ended. */
+const PRINT_END_EVENTS = ['afterprint', 'pointerdown', 'keydown']
 
 function canPrint(): boolean {
   return typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.print === 'function'
 }
 
+function isPrintable(element: Element): boolean {
+  const { body, head } = element.ownerDocument
+  return Boolean(body && head && body.contains(element))
+}
+
 /**
  * Isolate a single DOM subtree for printing by hiding all non-ancestor siblings
- * inside `@media print`, calling `window.print()`, and restoring the DOM afterward.
+ * inside `@media print`, calling `window.print()`, and restoring the DOM when printing ends.
  * Returns a cleanup function that restores the document immediately if needed.
  */
 export function printElement(element: Element, options: PrintSectionOptions = {}): () => void {
   if (!canPrint()) return () => {}
-  const doc = element.ownerDocument ?? document
+  const doc = element.ownerDocument
   const win = doc.defaultView ?? window
-  if (!doc.body || !doc.head || !doc.body.contains(element)) return () => {}
+  if (!isPrintable(element)) return () => {}
 
   const hiddenElements: Element[] = []
   let current: Element | null = element
@@ -64,7 +71,7 @@ export function printElement(element: Element, options: PrintSectionOptions = {}
   const cleanup = () => {
     if (cleaned) return
     cleaned = true
-    win.removeEventListener('afterprint', cleanup)
+    for (const name of PRINT_END_EVENTS) win.removeEventListener(name, cleanup, true)
     for (const node of hiddenElements) node.removeAttribute(PRINT_HIDDEN_ATTR)
     element.removeAttribute(PRINT_TARGET_ATTR)
     style.remove()
@@ -72,15 +79,16 @@ export function printElement(element: Element, options: PrintSectionOptions = {}
     options.onAfterPrint?.()
   }
 
-  win.addEventListener('afterprint', cleanup, { once: true })
-  options.onBeforePrint?.()
+  for (const name of PRINT_END_EVENTS) win.addEventListener(name, cleanup, true)
 
+  let started = false
   try {
+    options.onBeforePrint?.()
+    // Desktop browsers block here. Phones return at once and read the page later, so wait for the end.
     win.print()
+    started = true
   } finally {
-    // Most desktop browsers block inside `window.print()` and fire `afterprint` synchronously,
-    // while some environments never dispatch `afterprint`; restore on next microtask if still active.
-    queueMicrotask(cleanup)
+    if (!started) cleanup()
   }
 
   return cleanup
@@ -123,7 +131,7 @@ export class PrintSectionController {
   print(explicitTarget?: Element | null, overrideOptions?: PrintSectionOptions): boolean {
     if (this.disposed || !canPrint()) return false
     const target = explicitTarget !== undefined ? explicitTarget : this.getTarget?.()
-    if (!target) return false
+    if (!target || !isPrintable(target)) return false
 
     this.activeCleanup?.()
     this.emit(true)
