@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OverflowListItem, SplitSide } from '../index.js'
+import type { OverflowListItem, SplitSide } from '../src/index.js'
 
 export interface LayoutGroupHarness {
   flush(): void | Promise<void>

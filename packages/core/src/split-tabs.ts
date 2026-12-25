@@ -38,7 +38,7 @@ export function resolveSplitBreakpoint(breakpoint?: ContainerBreakpoint | number
   return containerBreakpoints.md
 }
 
-export function isPresetSplitBreakpoint(breakpoint?: ContainerBreakpoint | number): breakpoint is ContainerBreakpoint {
+export function isPresetSplitBreakpoint(breakpoint?: string | number): breakpoint is ContainerBreakpoint {
   return typeof breakpoint === 'string' && breakpoint in containerBreakpoints
 }
 
