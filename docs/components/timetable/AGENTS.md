@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. Room conflicts in the same slot are flagged with visible text and badges rather than color alone, and a native select filters by room. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry.
+Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. An entry can have week (odd or even), several groups, and a span of periods. Two entries conflict when they need one room at the same time in the same week; entries with the same title and teacher are one joint lesson. Conflicts of teachers and groups are not checked. Conflicts are shown in text rather than color alone, and native selects filter by room and week. Where the table does not fit, a list by day replaces it; layout fixes one of them. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry, leave them as they are to refuse, or return a promise to answer later.
 
 ## Web Components
 

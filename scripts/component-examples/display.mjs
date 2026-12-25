@@ -408,7 +408,7 @@ export const examples = [
   },
   {
     components: ['event-calendar'],
-    notes: 'Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent.',
+    notes: 'Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Set timeZone, or the server and the browser show their own local hours. Hours outside startHour and endHour appear when an event needs them, and showWeekNumbers adds ISO weeks. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent; leave them as they are to refuse the move, or return a promise to answer later. Times are written back in the format of the event. A local time cannot name the second of two equal hours on the day the clocks go back, so use an offset or UTC when that matters.',
     markup: `<EventCalendar label="Faculty calendar" defaultView="week" defaultDate="2026-09-15"
   events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></EventCalendar>`,
     variants: {
@@ -418,7 +418,7 @@ export const examples = [
   },
   {
     components: ['timetable'],
-    notes: 'Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. Room conflicts in the same slot are flagged with visible text and badges rather than color alone, and a native select filters by room. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry.',
+    notes: 'Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. An entry can have week (odd or even), several groups, and a span of periods. Two entries conflict when they need one room at the same time in the same week; entries with the same title and teacher are one joint lesson. Conflicts of teachers and groups are not checked. Conflicts are shown in text rather than color alone, and native selects filter by room and week. Where the table does not fit, a list by day replaces it; layout fixes one of them. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry, leave them as they are to refuse, or return a promise to answer later.',
     markup: `<Timetable label="Group CS-21 timetable"
   days={[{ id: 'mon', label: 'Monday' }, { id: 'tue', label: 'Tuesday' }]}
   periods={[{ id: 'p1', number: 1, startTime: '08:30', endTime: '10:05' }]}
@@ -432,7 +432,7 @@ export const examples = [
   },
   {
     components: ['agenda-list'],
-    notes: 'Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons.',
+    notes: 'Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons; leave events as they are to refuse the move, or return a promise to answer later.',
     markup: `<AgendaList label="Upcoming agenda" today="2026-09-15"
   events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></AgendaList>`,
     variants: {
@@ -442,7 +442,7 @@ export const examples = [
   },
   {
     components: ['gantt-chart'],
-    notes: 'Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. Dependency relationships and finish-to-start overlaps are exposed in accessible text alongside the SVG arrows. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask.',
+    notes: 'Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. A task without an end keeps it open until it is resized. Dates that break a link, circular links, and links to missing tasks are named in text next to the task. A plan too long for the chosen scale uses the next larger one. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask, leave tasks as they are to refuse, or return a promise from onTaskChange to answer later.',
     markup: `<GanttChart label="Course launch plan" today="2026-09-08"
   tasks={[{ id: 'syllabus', title: 'Approve syllabus', start: '2026-09-01', end: '2026-09-05', progress: 100 }]}></GanttChart>`,
     variants: {
@@ -452,7 +452,7 @@ export const examples = [
   },
   {
     components: ['resource-planner'],
-    notes: 'Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation.',
+    notes: 'Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. The day view shows hours outside startHour and endHour when a booking needs them, and the week view moves by whole days. Disabled resources cannot receive bookings. An allocation whose resourceId is not in resources is not shown. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation, leave allocations as they are to refuse, or return a promise from onAllocationMove to answer later.',
     markup: `<ResourcePlanner label="Room and faculty planner" defaultView="day" defaultDate="2026-09-15"
   resources={[{ id: 'room-204', name: 'Room 204', capacity: 60 }]}
   allocations={[{ id: 'a1', resourceId: 'room-204', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T11:00' }]}></ResourcePlanner>`,

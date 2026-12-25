@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation.
+Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. The day view shows hours outside startHour and endHour when a booking needs them, and the week view moves by whole days. Disabled resources cannot receive bookings. An allocation whose resourceId is not in resources is not shown. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation, leave allocations as they are to refuse, or return a promise from onAllocationMove to answer later.
 
 ## Web Components
 

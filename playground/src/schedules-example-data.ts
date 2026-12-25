@@ -16,6 +16,20 @@ import { getLocale } from './i18n'
 
 export const scheduleAnchorDate = '2026-09-15'
 
+const ukPlural = new Intl.PluralRules('uk')
+/** 1 подія, 2 події, 5 подій. */
+const ukEvents = (count: number) => `${count} ${{ one: 'подія', few: 'події' }[ukPlural.select(count) as string] ?? 'подій'}`
+
+/** Messages about a move, which the calendar, the planner and the timetable word in the same way. */
+const ukMove = {
+  lifted: (title: string, place: string) => `Взято «${title}»: ${place}. Стрілки змінюють місце, Enter відпускає, Escape скасовує.`,
+  target: (place: string) => `Нове місце: ${place}`,
+  moving: (title: string, place: string) => `«${title}» переноситься: ${place}…`,
+  movedTo: (title: string, place: string) => `«${title}» перенесено: ${place}.`,
+  returned: (title: string, place: string) => `«${title}» не перенесено. Місце лишилося те саме: ${place}.`,
+  cancelled: (title: string) => `Перенесення «${title}» скасовано.`,
+}
+
 export function sampleScheduleEvents(locale = getLocale()): ScheduleEvent[] {
   if (locale === 'uk') {
     return [
@@ -47,7 +61,7 @@ export function eventCalendarLocaleLabels(locale = getLocale()): Partial<EventCa
     day: 'День',
     allDay: 'Весь день',
     noEvents: 'Подій немає.',
-    moreEvents: count => `+${count} ще`,
+    moreEvents: count => `Ще ${count}`,
     moveHandle: title => `Перемістити «${title}»`,
     moveMenu: title => `Перенести «${title}»`,
     moveEarlier: 'Перенести раніше',
@@ -56,8 +70,15 @@ export function eventCalendarLocaleLabels(locale = getLocale()): Partial<EventCa
     moveNextDay: 'На наступний день',
     extendDuration: 'Подовжити тривалість',
     shortenDuration: 'Скоротити тривалість',
-    continuesBefore: 'Триває з попереднього дня',
-    continuesAfter: 'Триває на наступний день',
+    continuesBefore: 'Почалося попереднього дня',
+    continuesAfter: 'Триває наступного дня',
+    ...ukMove,
+    target: time => `Новий час: ${time}`,
+    returned: (title, time) => `«${title}» не перенесено. Час лишився той самий: ${time}.`,
+    keyboardInstructions: 'Пробіл або Enter — узяти, стрілки — змінити час, Shift і стрілки — змінити тривалість, Пробіл або Enter — відпустити, Escape — скасувати.',
+    openDay: date => `Відкрити день: ${date}`,
+    weekNumber: week => `Тиждень ${week}`,
+    repeatedHour: time => `${time} (вдруге)`,
   }
 }
 
@@ -85,7 +106,10 @@ export function sampleTimetableData(locale = getLocale()): {
         { id: 'alg', day: 'mon', period: 'p1', title: 'Лінійна алгебра', room: 'Ауд. 204', teacher: 'О. Коваль', group: 'КН-21', color: 'primary' },
         { id: 'phys', day: 'mon', period: 'p1', title: 'Фізика (конфлікт)', room: 'Ауд. 204', teacher: 'І. Бондар', group: 'КН-22', color: 'warning' },
         { id: 'prog', day: 'tue', period: 'p2', title: 'Алгоритми і структури даних', room: 'Лаб. 305', teacher: 'Т. Мельник', group: 'КН-21', color: 'success' },
-        { id: 'hist', day: 'wed', period: 'p1', title: 'Історія України', room: 'Ауд. 108', teacher: 'М. Савченко', group: 'КН-21', color: 'secondary' },
+        { id: 'hist', day: 'wed', period: 'p1', title: 'Історія України', room: 'Ауд. 108', teacher: 'М. Савченко', group: ['КН-21', 'КН-22'], color: 'secondary' },
+        { id: 'db', day: 'wed', period: 'p2', title: 'Бази даних', room: 'Лаб. 305', teacher: 'Т. Мельник', group: 'КН-21', week: 'odd', color: 'success' },
+        { id: 'net', day: 'wed', period: 'p2', title: 'Комп’ютерні мережі', room: 'Лаб. 305', teacher: 'І. Бондар', group: 'КН-21', week: 'even', color: 'primary' },
+        { id: 'lab', day: 'thu', period: 'p1', span: 2, title: 'Практикум із програмування', room: 'Лаб. 305', teacher: 'Т. Мельник', group: 'КН-21', color: 'success' },
         { id: 'eng', day: 'thu', period: 'p3', title: 'Академічна англійська', room: 'Ауд. 108', teacher: 'Н. Шевченко', group: 'КН-21', color: 'default' },
       ],
       labels: {
@@ -93,11 +117,23 @@ export function sampleTimetableData(locale = getLocale()): {
         roomFilter: 'Фільтр за аудиторією',
         allRooms: 'Усі аудиторії',
         emptyCell: 'Вільно',
-        conflict: 'Конфлікт аудиторії',
+        weekFilter: 'Фільтр за тижнем',
+        bothWeeks: 'Обидва тижні',
+        oddWeek: 'Непарні тижні',
+        evenWeek: 'Парні тижні',
+        today: 'Сьогодні',
+        emptyDay: 'Цього дня пар немає.',
+        continued: title => `${title} (продовження)`,
+        conflict: 'Аудиторія зайнята двічі',
+        moveHandle: title => `Перемістити «${title}»`,
+        moveMenu: title => `Перенести «${title}»`,
         previousPeriod: 'На попередню пару',
         nextPeriod: 'На наступну пару',
         previousDay: 'На попередній день',
         nextDay: 'На наступний день',
+        place: (day, period) => `${day}, пара ${period}`,
+        ...ukMove,
+        keyboardInstructions: 'Пробіл або Enter — узяти, стрілки — вибрати день і пару, Пробіл або Enter — відпустити, Escape — скасувати.',
       },
     }
   }
@@ -113,7 +149,10 @@ export function sampleTimetableData(locale = getLocale()): {
       { id: 'alg', day: 'mon', period: 'p1', title: 'Linear Algebra', room: 'Room 204', teacher: 'O. Koval', group: 'CS-21', color: 'primary' },
       { id: 'phys', day: 'mon', period: 'p1', title: 'Physics (conflict)', room: 'Room 204', teacher: 'I. Bondar', group: 'CS-22', color: 'warning' },
       { id: 'prog', day: 'tue', period: 'p2', title: 'Algorithms & Data Structures', room: 'Lab 305', teacher: 'T. Melnyk', group: 'CS-21', color: 'success' },
-      { id: 'hist', day: 'wed', period: 'p1', title: 'History of Ukraine', room: 'Room 108', teacher: 'M. Savchenko', group: 'CS-21', color: 'secondary' },
+      { id: 'hist', day: 'wed', period: 'p1', title: 'History of Ukraine', room: 'Room 108', teacher: 'M. Savchenko', group: ['CS-21', 'CS-22'], color: 'secondary' },
+      { id: 'db', day: 'wed', period: 'p2', title: 'Databases', room: 'Lab 305', teacher: 'T. Melnyk', group: 'CS-21', week: 'odd', color: 'success' },
+      { id: 'net', day: 'wed', period: 'p2', title: 'Computer Networks', room: 'Lab 305', teacher: 'I. Bondar', group: 'CS-21', week: 'even', color: 'primary' },
+      { id: 'lab', day: 'thu', period: 'p1', span: 2, title: 'Programming Workshop', room: 'Lab 305', teacher: 'T. Melnyk', group: 'CS-21', color: 'success' },
       { id: 'eng', day: 'thu', period: 'p3', title: 'Academic English', room: 'Room 108', teacher: 'N. Shevchenko', group: 'CS-21', color: 'default' },
     ],
   }
@@ -126,9 +165,14 @@ export function agendaLocaleLabels(locale = getLocale()): Partial<AgendaListLabe
     today: 'Сьогодні',
     empty: 'Найближчих подій немає.',
     emptyDay: 'На цей день подій немає.',
-    continuesBefore: 'Триває з попереднього дня',
-    continuesAfter: 'Триває на наступний день',
-    eventCount: count => `Подій: ${count}`,
+    continuesBefore: 'Почалося попереднього дня',
+    continuesAfter: 'Триває наступного дня',
+    movePreviousDay: title => `Перенести «${title}» на попередній день`,
+    moveNextDay: title => `Перенести «${title}» на наступний день`,
+    moving: ukMove.moving,
+    movedTo: ukMove.movedTo,
+    returned: (title, time) => `«${title}» не перенесено. Час лишився той самий: ${time}.`,
+    eventCount: ukEvents,
   }
 }
 
@@ -153,7 +197,20 @@ export function sampleGanttData(locale = getLocale()): {
         empty: 'Немає запланованих завдань.',
         milestone: 'Віха',
         dependsOn: names => `Залежить від: ${names}`,
-        dependencyConflict: 'Порушення залежності',
+        today: date => `Сьогодні: ${date}`,
+        noEnd: start => `${start}, без дати завершення`,
+        dependencyConflict: 'Починається раніше, ніж дозволяє залежність',
+        dependencyCycle: 'Замкнене коло залежностей',
+        dependencyMissing: ids => `Немає завдання: ${ids}`,
+        progress: percent => `Виконано ${percent} %`,
+        moveHandle: title => `Змінити дати «${title}»`,
+        moveMenu: title => `Дати завдання «${title}»`,
+        lifted: (title, dates) => `Взято «${title}»: ${dates}. Стрілки зсувають, Shift і стрілки змінюють тривалість, Enter підтверджує, Escape скасовує.`,
+        moving: (title, dates) => `Дати «${title}» змінюються: ${dates}…`,
+        movedTo: (title, dates) => `Нові дати «${title}»: ${dates}.`,
+        returned: (title, dates) => `Дати «${title}» не змінено: ${dates}.`,
+        cancelled: title => `Зміну дат «${title}» скасовано.`,
+        keyboardInstructions: 'Пробіл або Enter — узяти, стрілки ліворуч і праворуч — зсунути на день, Shift і стрілки — змінити тривалість, Пробіл або Enter — підтвердити, Escape — скасувати.',
         shiftEarlier: 'Зсунути раніше (−1 день)',
         shiftLater: 'Зсунути пізніше (+1 день)',
         extendTask: 'Подовжити (+1 день)',
@@ -197,11 +254,19 @@ export function samplePlannerData(locale = getLocale()): {
         viewGroup: 'Вигляд планувальника',
         day: 'День',
         week: 'Тиждень',
-        groupFilter: 'Група ресурсів',
+        groupFilter: 'Фільтр за групою',
         allGroups: 'Усі групи',
         empty: 'Ресурси не задані.',
         conflict: 'Накладка',
+        unavailable: 'Недоступно',
+        allDay: 'Весь день',
+        repeatedHour: time => `${time} (вдруге)`,
         capacity: n => `Місць: ${n}`,
+        moveHandle: title => `Перемістити «${title}»`,
+        moveMenu: title => `Перенести «${title}»`,
+        place: (resource, time) => `${resource}, ${time}`,
+        ...ukMove,
+        keyboardInstructions: 'Пробіл або Enter — узяти, стрілки вгору й вниз — змінити ресурс, ліворуч і праворуч — змінити час, Пробіл або Enter — відпустити, Escape — скасувати.',
         shiftEarlier: 'Зсунути раніше',
         shiftLater: 'Зсунути пізніше',
         moveToResource: name => `Перенести до: ${name}`,

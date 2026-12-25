@@ -49,8 +49,8 @@ export function eventCalendarPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(
       text('Interactive month, week & day calendar', 'Інтерактивний календар: місяць, тиждень і день'),
-      `<um-event-calendar id="ec-main" label="${text('Faculty event calendar', 'Календар подій факультету')}" default-view="week" default-date="${scheduleAnchorDate}" today="${scheduleAnchorDate}" locale="${lang}" time-zone="Europe/Kyiv" first-day-of-week="mon" start-hour="8" end-hour="24" style="${full}"></um-event-calendar>
-       <output id="ec-status" aria-live="polite">${text('Drag an event, use its keyboard handle (↕), or open its menu (⋯).', 'Перетягніть подію, скористайтесь клавіатурною ручкою (↕) або меню (⋯).')}</output>`,
+      `<um-event-calendar id="ec-main" label="${text('Faculty event calendar', 'Календар подій факультету')}" default-view="week" default-date="${scheduleAnchorDate}" today="${scheduleAnchorDate}" locale="${lang}" time-zone="Europe/Kyiv" first-day-of-week="mon" show-week-numbers start-hour="8" end-hour="24" style="${full}"></um-event-calendar>
+       <output id="ec-status" aria-live="polite">${text('Drag an event, use its keyboard handle (↕), or open its menu (⋯).', 'Перетягніть подію, натисніть ↕ і скористайтеся стрілками або відкрийте меню (⋯).')}</output>`,
     ),
     section(
       text('Read-only & right-to-left', 'Лише для читання та справа наліво'),
@@ -82,13 +82,13 @@ export function timetablePreview(c: HTMLElement) {
   const data = sampleTimetableData(locale)
   c.innerHTML = showcase(
     section(
-      text('Lessons by day, period & room (with conflict detection)', 'Розклад за днями, парами та аудиторіями (із виявленням конфліктів)'),
+      text('Lessons by day, period, room & week (with conflict detection)', 'Розклад за днями, парами, аудиторіями й тижнями (з виявленням накладок)'),
       `<um-timetable id="tt-main" label="${text('Group CS-21 timetable', 'Розклад групи КН-21')}" style="${full}"></um-timetable>
-       <output id="tt-status" aria-live="polite">${text('Filter by room, drag a lesson, or move via keyboard / menu.', 'Фільтруйте за аудиторією, перетягуйте заняття або переміщуйте через клавіатуру чи меню.')}</output>`,
+       <output id="tt-status" aria-live="polite">${text('Filter by room, drag a lesson, or move via keyboard / menu.', 'Виберіть аудиторію або тиждень, перетягніть пару чи перенесіть її з клавіатури або через меню.')}</output>`,
     ),
     section(
-      text('Read-only', 'Лише для читання'),
-      `<um-timetable id="tt-ro" read-only hide-room-filter label="${text('Read-only timetable', 'Розклад лише для читання')}" style="${full}"></um-timetable>`,
+      text('List by day, read-only', 'Список за днями, лише для читання'),
+      `<um-timetable id="tt-ro" read-only hide-room-filter layout="list" today="wed" label="${text('Read-only timetable', 'Розклад лише для читання')}" style="${full}"></um-timetable>`,
     ),
     section('Remix', '<div id="remix-timetable" style="inline-size:100%"></div>'),
   )
@@ -117,9 +117,9 @@ export function agendaListPreview(c: HTMLElement) {
   const lang = locale === 'uk' ? 'uk-UA' : 'en-US'
   c.innerHTML = showcase(
     section(
-      text('Agenda grouped by day (all-day first + overnight continuation)', 'Список подій за днями (спочатку події на весь день + перенесення через північ)'),
+      text('Agenda grouped by day (all-day first + overnight continuation)', 'Список подій за днями (спершу події на весь день; нічні події видно в обох днях)'),
       `<um-agenda-list id="ag-main" allow-move label="${text('Upcoming faculty agenda', 'Найближчі події факультету')}" today="${scheduleAnchorDate}" locale="${lang}" time-zone="Europe/Kyiv" style="${full}"></um-agenda-list>
-       <output id="ag-status" aria-live="polite">${text('Use ArrowUp / ArrowDown between items or shift an event by one day.', 'Використовуйте стрілки вгору/вниз або перенесіть подію на сусідній день.')}</output>`,
+       <output id="ag-status" aria-live="polite">${text('Use ArrowUp / ArrowDown between items or shift an event by one day.', 'Переходьте між подіями стрілками вгору й вниз або перенесіть подію на сусідній день.')}</output>`,
     ),
     section(
       text('Empty state', 'Порожній стан'),
@@ -153,7 +153,7 @@ export function ganttChartPreview(c: HTMLElement) {
     section(
       text('Course launch plan with dates, milestones & dependency links', 'План запуску курсу з датами, віхами та залежностями'),
       `<um-gantt-chart id="gc-main" label="${text('Course launch Gantt chart', 'Діаграма Ганта запуску курсу')}" today="2026-09-08" locale="${lang}" style="${full}"></um-gantt-chart>
-       <output id="gc-status" aria-live="polite">${text('Drag a bar or edge, lift with ↔ and use Arrow / Shift+Arrow, or open the menu.', 'Перетягніть смужку або її край, підніміть кнопкою ↔ та рухайте стрілками або відкрийте меню.')}</output>`,
+       <output id="gc-status" aria-live="polite">${text('Drag a bar or edge, lift with ↔ and use Arrow / Shift+Arrow, or open the menu.', 'Перетягніть смужку або її край, натисніть ↔ і скористайтеся стрілками або відкрийте меню.')}</output>`,
     ),
     section(
       text('Read-only (week scale)', 'Лише для читання (тижневий масштаб)'),
@@ -187,7 +187,7 @@ export function resourcePlannerPreview(c: HTMLElement) {
     section(
       text('Room and faculty planner (with double-booking detection)', 'Планувальник аудиторій і викладачів (із виявленням накладок)'),
       `<um-resource-planner id="rp-main" label="${text('Room and faculty planner', 'Планувальник аудиторій і викладачів')}" default-view="day" default-date="${scheduleAnchorDate}" today="${scheduleAnchorDate}" locale="${lang}" time-zone="Europe/Kyiv" start-hour="8" end-hour="18" style="${full}"></um-resource-planner>
-       <output id="rp-status" aria-live="polite">${text('Drag a booking across rows, press ✥ and use Arrow keys, or reassign from the menu.', 'Перетягніть бронювання між рядками, натисніть ✥ для клавіатури або перепризначте в меню.')}</output>`,
+       <output id="rp-status" aria-live="polite">${text('Drag a booking to another row or time, press ✥ and use Arrow keys, or reassign from the menu.', 'Перетягніть бронювання в інший рядок або на інший час, натисніть ✥ і скористайтеся стрілками або відкрийте меню.')}</output>`,
     ),
     section(
       text('Week view (read-only)', 'Тижневий вигляд (лише для читання)'),

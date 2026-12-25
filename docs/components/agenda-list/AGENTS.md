@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons.
+Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons; leave events as they are to refuse the move, or return a promise to answer later.
 
 ## Web Components
 

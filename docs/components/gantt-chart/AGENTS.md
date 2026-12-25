@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. Dependency relationships and finish-to-start overlaps are exposed in accessible text alongside the SVG arrows. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask.
+Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. A task without an end keeps it open until it is resized. Dates that break a link, circular links, and links to missing tasks are named in text next to the task. A plan too long for the chosen scale uses the next larger one. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask, leave tasks as they are to refuse, or return a promise from onTaskChange to answer later.
 
 ## Web Components
 

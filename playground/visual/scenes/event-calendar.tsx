@@ -12,11 +12,11 @@ export default {
   react: () => (
     <Pair>
       <EventCalendar label="Week view" events={events} defaultView="week" defaultDate="2026-09-15" today="2026-09-15" startHour={8} endHour={24} locale="en-US" timeZone="UTC" />
-      <EventCalendar label="Month view" readOnly events={events} defaultView="month" defaultDate="2026-09-15" today="2026-09-15" locale="en-US" timeZone="UTC" />
+      <EventCalendar label="Month view" readOnly showWeekNumbers events={events} defaultView="month" defaultDate="2026-09-15" today="2026-09-15" locale="en-US" timeZone="UTC" />
     </Pair>
   ),
   web: pair(
     `<um-event-calendar style="display:block" label="Week view" default-view="week" default-date="2026-09-15" today="2026-09-15" start-hour="8" end-hour="24" locale="en-US" time-zone="UTC" events='${JSON.stringify(events)}'></um-event-calendar>`,
-    `<um-event-calendar style="display:block" label="Month view" read-only default-view="month" default-date="2026-09-15" today="2026-09-15" locale="en-US" time-zone="UTC" events='${JSON.stringify(events)}'></um-event-calendar>`,
+    `<um-event-calendar style="display:block" label="Month view" read-only show-week-numbers default-view="month" default-date="2026-09-15" today="2026-09-15" locale="en-US" time-zone="UTC" events='${JSON.stringify(events)}'></um-event-calendar>`,
   ),
 } satisfies Scene

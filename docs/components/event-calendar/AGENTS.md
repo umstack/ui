@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent.
+Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Set timeZone, or the server and the browser show their own local hours. Hours outside startHour and endHour appear when an event needs them, and showWeekNumbers adds ISO weeks. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent; leave them as they are to refuse the move, or return a promise to answer later. Times are written back in the format of the event. A local time cannot name the second of two equal hours on the day the clocks go back, so use an offset or UTC when that matters.
 
 ## Web Components
 
