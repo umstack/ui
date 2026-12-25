@@ -93,6 +93,7 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.tsx'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         'mention-field': resolve(import.meta.dirname, 'src/mention-field.tsx'),
         'filter-builder': resolve(import.meta.dirname, 'src/filter-builder.tsx'),
         'country-picker': resolve(import.meta.dirname, 'src/country-picker.tsx'),

@@ -231,24 +231,59 @@ export { compareTexts, compareTextsInSteps, compareWords, textDiffMaxLength } fr
 export type { CompareTextsOptions, ComparedTexts, TextDiff, TextDiffBlock, TextDiffPair, TextDiffPart } from './text-diff.js'
 export { DiffViewerController, diffViewerLabels } from './diff-viewer.js'
 export type { DiffViewerLabels, DiffViewerOptions, DiffViewerResult, DiffViewerView } from './diff-viewer.js'
-export { barChartView, donutChartView, lineChartView } from './chart.js'
+export {
+  areaChartView,
+  barChartView,
+  buildAnnotations,
+  chartTicks,
+  comboChartView,
+  compareValue,
+  createValueScale,
+  donutChartView,
+  lineChartView,
+  sharedChartDomain,
+  smallMultiplesView,
+  stackSeries,
+} from './chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CartesianChartOptions,
+  ChartAnnotations,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
+  ChartComparisonDelta,
+  ChartIdentity,
   ChartKey,
   ChartLabels,
   ChartMark,
+  ChartMarkedRange,
+  ChartNumberFormats,
   ChartOptions,
+  ChartPattern,
   ChartPoint,
   ChartSeries,
   ChartSummary,
   ChartTable,
+  ChartTargetLine,
+  ChartText,
   ChartValue,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   LineChartOptions,
+  Plot,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
+  SmallMultiplesView,
+  StackResult,
+  StackSegment,
+  ValueScale,
+  ValueScaleOptions,
 } from './chart.js'
 export { calendarHeatmapView, heatmapView } from './heatmap.js'
 export type { CalendarHeatmapItem, CalendarHeatmapOptions, HeatmapOptions } from './heatmap.js'
@@ -302,6 +337,108 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export {
+  alternateSearchText,
+  alternateSearchWords,
+  convertKeyboardLayout,
+  foldSearchText,
+  normalizeApostrophes,
+  searchMatches,
+} from './search-text.js'
+export type { KeyboardLayoutDirection, SearchMatchOptions } from './search-text.js'
+export { compareUkrainian, createUkrainianCollator, sortUkrainian } from './ukrainian-sort.js'
+export type { CompareUkrainianOptions } from './ukrainian-sort.js'
+export { createPluralizer, formatPlural, selectPluralForm } from './plural.js'
+export type { PluralCategory, PluralForms, PluralizeOptions } from './plural.js'
+export { amountInWords } from './amount-in-words.js'
+export type { AmountInWordsCurrency, AmountInWordsLocale, AmountInWordsOptions } from './amount-in-words.js'
+export { transliterateUkrainian } from './transliterate.js'
+export { pseudolocalize, pseudolocalizeMessages } from './pseudo-locale.js'
+export type { PseudoLocaleOptions } from './pseudo-locale.js'
+export { formatNaturalDate, parseNaturalDate } from './natural-date.js'
+export type { NaturalDateKind, NaturalDateMatch, ParseNaturalDateOptions } from './natural-date.js'
+export { connectNaturalDateInput, NaturalDateInputState, syncNaturalDateInput } from './natural-date-input.js'
+export type {
+  NaturalDateInputBinding,
+  NaturalDateInputLabels,
+  NaturalDateInputOptions,
+  NaturalDateInputView,
+  NaturalDatePendingView,
+} from './natural-date-input.js'
+
+export {
+  detectBrowserFeatures,
+  supportsBaseSelect,
+  supportsCommandInvoker,
+  supportsCssScope,
+  supportsCustomHighlights,
+  supportsOpenPseudo,
+  supportsScopedElementRegistries,
+  supportsStyleQueries,
+  supportsToggleEventSource,
+  supportsTrustedTypes,
+  supportsViewTransitionTypes,
+  syncContainerStyleFallback,
+} from './browser-features.js'
+export type {
+  BrowserFeatureEnv,
+  BrowserFeatureId,
+  ContainerStyleFallbackHandle,
+  ContainerStyleFallbackOptions,
+} from './browser-features.js'
+export {
+  SearchHighlightController,
+  findSearchMatchOffsets,
+  findSearchRanges,
+} from './search-highlight.js'
+export type {
+  SearchHighlightControllerOptions,
+  SearchHighlightOptions,
+  SearchHighlightResult,
+  SearchMatchOffset,
+} from './search-highlight.js'
+export {
+  connectCommandInvokerFallback,
+  dialogCommandAttributes,
+  dispatchCommandEvent,
+  popoverCommandAttributes,
+} from './command-invoker.js'
+export type {
+  CommandEventLike,
+  CommandInvokerFallbackHandle,
+  CommandInvokerFallbackOptions,
+  DialogCommand,
+  InvokerCommand,
+  PopoverCommand,
+} from './command-invoker.js'
+export { PopoverSourceTracker, resolveToggleEventSource } from './popover-source.js'
+export type {
+  PopoverSourceTrackerOptions,
+  PopoverToggleDetails,
+  ResolvedToggleSource,
+} from './popover-source.js'
+export {
+  AdoptedStyleManager,
+  createSvgIcon,
+  createTrustedHtmlPolicy,
+  escapeTrustedHtmlText,
+} from './csp.js'
+export type {
+  AdoptedStyleResult,
+  SvgChildSpec,
+  SvgIconSpec,
+  TrustedHtmlPolicyHandle,
+} from './csp.js'
+export {
+  HistoryDirectionTracker,
+  runViewTransition,
+  transitionTypesForDirection,
+} from './view-transition.js'
+export type {
+  ViewTransitionDirection,
+  ViewTransitionOptions,
+  ViewTransitionResult,
+} from './view-transition.js'
 
 export {
   addFilterGroup,

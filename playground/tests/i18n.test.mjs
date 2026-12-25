@@ -12,6 +12,7 @@ function moduleUrl(file) {
 }
 
 const catalogUrl = moduleUrl('../src/catalog-uk.ts')
+const pseudoUrl = moduleUrl('../../packages/core/src/pseudo-locale.ts')
 const { catalogUk } = await import(catalogUrl)
 
 async function loadLocale({ saved = null, language = 'en-US', blocked = false } = {}) {
@@ -22,7 +23,9 @@ async function loadLocale({ saved = null, language = 'en-US', blocked = false } 
     getItem() { if (blocked) throw new Error('Storage blocked'); return saved },
     setItem(key, value) { if (blocked) throw new Error('Storage blocked'); writes.push([key, value]) },
   }
-  const source = readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8').replace('./catalog-uk', catalogUrl)
+  const source = readFileSync(new URL('../src/i18n.ts', import.meta.url), 'utf8')
+    .replace('./catalog-uk', catalogUrl)
+    .replace('@umstack/core/pseudo-locale', pseudoUrl)
   const locale = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(source))}#${crypto.randomUUID()}`)
   return { locale, writes }
 }
@@ -96,4 +99,16 @@ test('every current catalog and prop description has a Ukrainian translation', a
     assert.ok(catalogUk[description]?.trim(), `Missing translation: ${description}`)
     assert.notEqual(catalogUk[description], description)
   }
+})
+
+test('pseudo locale stretches UI copy, preserves placeholders, and sets qps-ploc lang', async () => {
+  const { locale } = await loadLocale()
+  locale.setLocale('pseudo')
+  assert.equal(locale.getLocale(), 'pseudo')
+  assert.equal(document.documentElement.lang, 'qps-ploc')
+  const title = locale.t('page.codeExample', { name: 'Input' })
+  assert.ok(title.startsWith('⟪') && title.endsWith('⟫'))
+  assert.ok(title.includes('Input'))
+  assert.ok(title.length > 'Input code example'.length + 10)
+  assert.ok(locale.categoryLabel('Forms').startsWith('⟪'))
 })

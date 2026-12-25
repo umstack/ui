@@ -95,7 +95,7 @@ export function TableColumn(handle: Handle<TableColumnProps & { setup?: TableCol
     const { class: className, sortable = setup.sortable, sortDirection, onSort, colSpan, children } = handle.props
 
     const style = width !== undefined
-      ? `width:${typeof width === 'number' ? `${width}px` : width}`
+      ? { width: typeof width === 'number' ? `${width}px` : width }
       : undefined
     const ariaSort = sortDirection === 'asc'
       ? 'ascending'

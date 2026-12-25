@@ -1,0 +1,637 @@
+{
+  "$comment": "Known style attributes for scripts/check-csp.mjs. \"browser\": a strict style-src blocks them in the browser. \"server\": it blocks them only in server-rendered HTML. The numbers are exact, so lower them when you remove one. See docs/strict-csp.md.",
+  "styleAttributes": {
+    "packages/angular/src/accordion.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/alert.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/autocomplete.component.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/angular/src/avatar.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/badge.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/banner.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/breadcrumbs.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/button.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/calendar.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/card.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/carousel.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/chart-frame.ts": {
+      "browser": 2,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the position of the chart tooltip."
+    },
+    "packages/angular/src/chart.component.ts": {
+      "browser": 6,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/chat-message.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/checkbox-group.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/checkbox.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/chip.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/code.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/color-picker.component.ts": {
+      "browser": 1,
+      "server": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the chosen color."
+    },
+    "packages/angular/src/command-palette.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/copy-button.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/date-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/date-picker.component.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/angular/src/diff-viewer.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/divider.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/dropdown.component.ts": {
+      "browser": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/empty-state.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/file-viewer.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/floating-action.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/image.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/input-otp.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/kanban.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/kbd.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/layout.component.ts": {
+      "browser": 4,
+      "server": 5,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/link.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/listbox.component.ts": {
+      "browser": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/masked-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/menu.component.ts": {
+      "browser": 4,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/money-field.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/multi-autocomplete.component.ts": {
+      "browser": 1,
+      "server": 4,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/angular/src/nav-link.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/navbar.component.ts": {
+      "browser": 6,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/number-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/pagination.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/phone-field.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/popover.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/product-tour.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/progress-circle.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/progress.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the current percentage."
+    },
+    "packages/angular/src/radio-group.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/radio.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/scroll-shadow.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/search-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/select.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/sidebar-nav.component.ts": {
+      "browser": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/signature-pad.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/skeleton.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/slider.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the current percentage."
+    },
+    "packages/angular/src/snippet.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/spacer.component.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/spinner.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/stat.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/stepper-item.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/stepper.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/switch.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/table.component.ts": {
+      "browser": 7,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/angular/src/tabs.component.ts": {
+      "browser": 4,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/textarea.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/toast.component.ts": {
+      "browser": 3,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the duration of the toast."
+    },
+    "packages/angular/src/toggle-button.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/tooltip.component.ts": {
+      "browser": 1,
+      "server": 3,
+      "reason": "Static `display: inline` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/angular/src/transfer-list.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/tree-select.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/angular/src/tree-view.component.ts": {
+      "browser": 1,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/angular/src/upload.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/user.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/react/src/autocomplete.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/react/src/carousel.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/chart.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/react/src/color-picker.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the chosen color."
+    },
+    "packages/react/src/date-picker.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/react/src/layout.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/multi-autocomplete.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/react/src/progress.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/react/src/slider.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/react/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/table.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/toast.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the duration of the toast."
+    },
+    "packages/react/src/tooltip.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/react/src/tree-select.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/react/src/tree-view.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/remix/src/autocomplete.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/remix/src/carousel.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/chart.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/remix/src/color-picker.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the chosen color."
+    },
+    "packages/remix/src/date-picker.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/remix/src/layout.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/progress.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/remix/src/scroll-shadow.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/slider.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/remix/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/table.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/remix/src/toast.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the duration of the toast."
+    },
+    "packages/remix/src/tooltip.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/remix/src/tree-select.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/remix/src/tree-view.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/solid/src/autocomplete.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/solid/src/carousel.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/chart.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/solid/src/color-picker.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: the chosen color."
+    },
+    "packages/solid/src/date-picker.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/solid/src/layout.tsx": {
+      "server": 3,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/progress.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/solid/src/slider.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/solid/src/spacer.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/table.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/toast.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the duration of the toast."
+    },
+    "packages/solid/src/tooltip.tsx": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/solid/src/tree-select.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/solid/src/tree-view.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/svelte/src/AspectRatio.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Autocomplete.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/svelte/src/Carousel.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/ChartFrame.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/svelte/src/ColorPicker.svelte": {
+      "server": 3,
+      "reason": "Set for each instance: the chosen color."
+    },
+    "packages/svelte/src/Grid.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/MultiAutocomplete.svelte": {
+      "server": 3,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/svelte/src/Progress.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/svelte/src/Slider.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/svelte/src/Spacer.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Stack.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/svelte/src/Toast.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the duration of the toast."
+    },
+    "packages/svelte/src/Tooltip.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/svelte/src/TreeSelect.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/svelte/src/TreeView.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/svelte/src/date-picker.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/vue/src/AspectRatio.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Autocomplete.vue": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/vue/src/Carousel.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/ChartFrame.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/vue/src/ColorPicker.vue": {
+      "server": 3,
+      "reason": "Set for each instance: the chosen color."
+    },
+    "packages/vue/src/Grid.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/MultiAutocomplete.vue": {
+      "server": 3,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/vue/src/Progress.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/vue/src/Slider.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the current percentage."
+    },
+    "packages/vue/src/Spacer.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Stack.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/TableColumn.vue": {
+      "server": 1,
+      "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/vue/src/Toast.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the duration of the toast."
+    },
+    "packages/vue/src/Tooltip.vue": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    },
+    "packages/vue/src/TreeSelect.vue": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/vue/src/TreeView.vue": {
+      "server": 1,
+      "reason": "Set for each instance: list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/vue/src/date-picker.vue": {
+      "server": 2,
+      "reason": "Set for each instance: the anchor name that ties a popup to its own trigger."
+    }
+  }
+}

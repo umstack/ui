@@ -132,20 +132,40 @@ export { UmTransferList } from './elements/um-transfer-list.js'
 export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export { UmDiffViewer } from './elements/um-diff-viewer.js'
-export { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
+export {
+  UmLineChart,
+  UmBarChart,
+  UmAreaChart,
+  UmComboChart,
+  UmSmallMultiples,
+  UmDonutChart,
+  UmHeatmap,
+  UmCalendarHeatmap,
+  UmSparkline,
+} from './elements/um-chart.js'
 export type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapItem,
   CalendarHeatmapOptions,
+  ChartAxis,
   ChartColor,
+  ChartComparison,
   ChartLabels,
+  ChartMarkedRange,
   ChartSeries,
   ChartSummary,
+  ChartTargetLine,
   ChartValue,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartItem,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 export { UmKanban, moveKanbanCard } from './elements/um-kanban.js'
@@ -186,6 +206,8 @@ export type {
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'
+export { UmNaturalDateInput } from './elements/um-natural-date-input.js'
+export type { NaturalDateInputLabels } from './elements/um-natural-date-input.js'
 
 export { UmMentionField } from './elements/um-mention-field.js'
 export type { MentionFieldLabels, MentionFieldOptions, MentionItem, MentionMatch } from './elements/um-mention-field.js'

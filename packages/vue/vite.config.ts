@@ -94,6 +94,7 @@ export default defineConfig({
         'date-picker': resolve(import.meta.dirname, 'src/date-picker.ts'),
         drawer: resolve(import.meta.dirname, 'src/drawer.ts'),
         'alert-dialog': resolve(import.meta.dirname, 'src/alert-dialog.ts'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.ts'),
         'mention-field': resolve(import.meta.dirname, 'src/mention-field.ts'),
         'filter-builder': resolve(import.meta.dirname, 'src/filter-builder.ts'),
         'country-picker': resolve(import.meta.dirname, 'src/country-picker.ts'),
