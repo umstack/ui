@@ -1,12 +1,17 @@
 import '@umstack/core/css/activity-feed'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, ActivityFeedController } from '@umstack/core'
 import type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroupBy } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGr
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('activity-feed', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmActivityFeed implements AfterViewInit {
+export class UmActivityFeed implements AfterViewChecked {
   readonly items = input<readonly ActivityEvent[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly groupBy = input<ActivityGroupBy | undefined>(undefined)
@@ -61,21 +66,9 @@ export class UmActivityFeed implements AfterViewInit {
     onExpandedGroupsChange: keys => this.expandedGroupsChange.emit(keys),
     onLoadMore: () => this.loadMore.emit(),
   }))
-  private controller: ActivityFeedController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, ActivityFeedController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new ActivityFeedController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new ActivityFeedController(null, this.options)) }
 }

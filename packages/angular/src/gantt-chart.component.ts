@@ -1,22 +1,15 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/gantt-chart'
-import { isPlatformServer } from '@angular/common'
 import {
-  afterRenderEffect,
-  type AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  PLATFORM_ID,
-  Renderer2,
-  untracked,
   viewChild,
 } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, GanttChartController } from '@umstack/core'
 import type {
   DayOfWeek,
@@ -27,6 +20,7 @@ import type {
   GanttTask,
   GanttTaskChangeEvent,
 } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export { updateGanttTask } from '@umstack/core'
 export type {
@@ -44,7 +38,7 @@ export type {
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('gantt-chart', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
 })
-export class UmGanttChart implements AfterViewInit {
+export class UmGanttChart implements AfterViewChecked {
   readonly tasks = input<readonly GanttTask[] | undefined>(undefined)
   readonly links = input<readonly GanttLink[] | undefined>(undefined)
   readonly scale = input<GanttScale | undefined>(undefined)
@@ -79,29 +73,9 @@ export class UmGanttChart implements AfterViewInit {
     onSelectTask: task => this.selectTask.emit(task),
     onTaskChange: change => this.taskChange.emit(change),
   }))
-  private controller: GanttChartController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, GanttChartController)
 
-  private readonly server = isPlatformServer(inject(PLATFORM_ID))
-  private readonly renderer = inject(Renderer2)
-
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new GanttChartController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
-  }
-
-  /** The browser gets this content in the page, and its controller takes it over. */
-  ngAfterViewInit(): void {
-    if (this.server) this.renderer.setProperty(this.rootEl().nativeElement, 'innerHTML', GanttChartController.html(this.options()))
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

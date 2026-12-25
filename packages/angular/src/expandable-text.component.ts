@@ -49,7 +49,9 @@ export class UmExpandableText implements AfterViewChecked {
     labels: this.labels(),
     onExpandedChange: expanded => this.expandedChange.emit(expanded),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, options => expandableTextView(options, this.contentId), ExpandableTextController)
+  private readonly renderOnServer = connectView(
+    this.rootEl, this.options, ExpandableTextController, options => expandableTextView(options, this.contentId),
+  )
 
   ngAfterViewChecked(): void {
     this.renderOnServer()

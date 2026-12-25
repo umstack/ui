@@ -1,12 +1,17 @@
 import '@umstack/core/css/flow-diagram'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, FlowDiagramController } from '@umstack/core'
 import type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, Flo
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('flow-diagram', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmFlowDiagram implements AfterViewInit {
+export class UmFlowDiagram implements AfterViewChecked {
   readonly nodes = input<readonly FlowNode[]>([])
   readonly edges = input<readonly FlowEdge[] | undefined>(undefined)
   readonly label = input<string | undefined>(undefined)
@@ -49,21 +54,9 @@ export class UmFlowDiagram implements AfterViewInit {
     onSelect: (nodeId, node) => this.selectNode.emit({ nodeId, node }),
     onNodeAction: node => this.nodeAction.emit(node),
   }))
-  private controller: FlowDiagramController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, FlowDiagramController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new FlowDiagramController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new FlowDiagramController(null, this.options)) }
 }

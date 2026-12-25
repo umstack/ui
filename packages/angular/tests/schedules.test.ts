@@ -197,4 +197,4 @@ scheduleServerContract('Angular', async (name, props) => {
   ref.destroy()
   app.destroy()
   return html
-})
+}, undefined, true)

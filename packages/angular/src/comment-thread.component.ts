@@ -1,12 +1,17 @@
 import '@umstack/core/css/comment-thread'
 import {
-  afterRenderEffect, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef,
-  inject, input, output, untracked, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  output,
+  viewChild,
 } from '@angular/core'
-import type { AfterViewInit } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, CommentThreadController } from '@umstack/core'
 import type { CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
-import { injectServerView } from './server-view.js'
+import { connectView } from './connect-view.js'
 
 export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from '@umstack/core'
 
@@ -17,7 +22,7 @@ export type { CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('comment-thread', class())" [attr.aria-label]="label() ?? null"></section>`,
 })
-export class UmCommentThread implements AfterViewInit {
+export class UmCommentThread implements AfterViewChecked {
   readonly comments = input<readonly CommentItem[]>([])
   readonly label = input<string | undefined>(undefined)
   readonly resolved = input<boolean | undefined>(undefined)
@@ -54,21 +59,9 @@ export class UmCommentThread implements AfterViewInit {
     onResolveChange: event => this.resolveChange.emit(event),
     onDelete: id => this.deleteComment.emit(id),
   }))
-  private controller: CommentThreadController | undefined
-  private readonly renderOnServer = injectServerView()
+  private readonly renderOnServer = connectView(this.rootEl, this.options, CommentThreadController)
 
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) { this.controller.sync(); return }
-        this.controller = new CommentThreadController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
-
-  ngAfterViewInit() { this.renderOnServer(this.rootEl().nativeElement, () => new CommentThreadController(null, this.options)) }
 }

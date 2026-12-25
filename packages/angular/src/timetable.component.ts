@@ -1,22 +1,15 @@
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
-import { isPlatformServer } from '@angular/common'
 import {
-  afterRenderEffect,
-  type AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   ElementRef,
-  inject,
   input,
   output,
-  PLATFORM_ID,
-  Renderer2,
-  untracked,
   viewChild,
 } from '@angular/core'
+import type { AfterViewChecked } from '@angular/core'
 import { cls, TimetableController } from '@umstack/core'
 import type {
   TimetableDay,
@@ -27,6 +20,7 @@ import type {
   TimetablePeriod,
   TimetableWeek,
 } from '@umstack/core'
+import { connectView } from './connect-view.js'
 
 export { moveTimetableEntry } from '@umstack/core'
 export type {
@@ -45,7 +39,7 @@ export type {
   host: { style: 'display: contents' },
   template: `<section #rootEl [class]="cls('timetable', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
 })
-export class UmTimetable implements AfterViewInit {
+export class UmTimetable implements AfterViewChecked {
   readonly days = input<readonly TimetableDay[] | undefined>(undefined)
   readonly periods = input<readonly TimetablePeriod[] | undefined>(undefined)
   readonly entries = input<readonly TimetableEntry[] | undefined>(undefined)
@@ -92,29 +86,9 @@ export class UmTimetable implements AfterViewInit {
     onSelectEntry: entry => this.selectEntry.emit(entry),
     onEntryMove: move => this.entryMove.emit(move),
   }))
-  private controller: TimetableController | undefined
+  private readonly renderOnServer = connectView(this.rootEl, this.options, TimetableController)
 
-  private readonly server = isPlatformServer(inject(PLATFORM_ID))
-  private readonly renderer = inject(Renderer2)
-
-  constructor() {
-    afterRenderEffect(() => {
-      this.options()
-      const root = this.rootEl().nativeElement
-      untracked(() => {
-        if (this.controller) {
-          this.controller.sync()
-          return
-        }
-        this.controller = new TimetableController(root, () => untracked(this.options))
-        this.controller.connect()
-      })
-    })
-    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
-  }
-
-  /** The browser gets this content in the page, and its controller takes it over. */
-  ngAfterViewInit(): void {
-    if (this.server) this.renderer.setProperty(this.rootEl().nativeElement, 'innerHTML', TimetableController.html(this.options()))
+  ngAfterViewChecked(): void {
+    this.renderOnServer()
   }
 }

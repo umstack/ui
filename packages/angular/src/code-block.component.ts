@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { AfterViewChecked } from '@angular/core'
-import { cls, CodeBlockController, codeBlockView } from '@umstack/core'
+import { cls, CodeBlockController } from '@umstack/core'
 import type { CodeBlockLabels, CodeBlockOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
 
@@ -52,7 +52,7 @@ export class UmCodeBlock implements AfterViewChecked {
     labels: this.labels(),
     onCopy: code => this.copy.emit(code),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, codeBlockView, CodeBlockController)
+  private readonly renderOnServer = connectView(this.rootEl, this.options, CodeBlockController)
 
   ngAfterViewChecked(): void {
     this.renderOnServer()

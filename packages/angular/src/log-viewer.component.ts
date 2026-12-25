@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { AfterViewChecked } from '@angular/core'
-import { cls, LogViewerController, logViewerView } from '@umstack/core'
+import { cls, LogViewerController } from '@umstack/core'
 import type { LogEntry, LogLevel, LogViewerLabels, LogViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
 
@@ -66,7 +66,7 @@ export class UmLogViewer implements AfterViewChecked {
     onFollowChange: follow => this.followChange.emit(follow),
     onCopy: text => this.copy.emit(text),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, logViewerView, LogViewerController)
+  private readonly renderOnServer = connectView(this.rootEl, this.options, LogViewerController)
 
   ngAfterViewChecked(): void {
     this.renderOnServer()

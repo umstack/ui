@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core'
 import type { AfterViewChecked } from '@angular/core'
-import { cls, JsonViewerController, jsonViewerView } from '@umstack/core'
+import { cls, JsonViewerController } from '@umstack/core'
 import type { JsonTreeNode, JsonValueKind, JsonViewerLabels, JsonViewerOptions } from '@umstack/core'
 import { connectView } from './connect-view.js'
 
@@ -58,7 +58,7 @@ export class UmJsonViewer implements AfterViewChecked {
     onExpandedPathsChange: paths => this.expandedPathsChange.emit(paths),
     onCopy: json => this.copy.emit(json),
   }))
-  private readonly renderOnServer = connectView(this.rootEl, this.options, jsonViewerView, JsonViewerController)
+  private readonly renderOnServer = connectView(this.rootEl, this.options, JsonViewerController)
 
   ngAfterViewChecked(): void {
     this.renderOnServer()
