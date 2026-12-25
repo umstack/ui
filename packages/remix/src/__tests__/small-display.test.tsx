@@ -1,4 +1,6 @@
 import { createRoot, type RemixNode } from '@remix-run/component'
+import { renderToString } from '@remix-run/component/server'
+import { expect, it, vi } from 'vitest'
 import { smallDisplayContract } from '../../../core/test-support/small-display-contract.js'
 import { CountUp } from '../count-up.js'
 import { Countdown } from '../countdown.js'
@@ -57,4 +59,42 @@ smallDisplayContract('Remix', {
   watermark: makeRemixMount(({ contentText, ...props }) => (
     <Watermark {...props}>{contentText && <p>{contentText}</p>}</Watermark>
   )),
+})
+
+it('hydrates the server markup when the browser has another clock than the server', async () => {
+  vi.useFakeTimers()
+  const server = Date.UTC(2026, 11, 25, 12)
+  vi.setSystemTime(server)
+  const page = (
+    <div>
+      <RelativeTime value={server - 300_000} />
+      <Countdown target={server + 60_000} />
+      <CountUp value={1234} />
+      <ReactionBar defaultReactions={[{ id: 'like', emoji: '👍', label: 'Like', count: 1 }]} />
+      <SettingsList items={[{ id: 'a', label: 'Alerts', checked: true }]} />
+    </div>
+  )
+  const container = document.createElement('div')
+  container.innerHTML = await renderToString(page)
+  const time = container.querySelector('time.relative-time')!
+  const chip = container.querySelector('.reaction-chip')!
+  const toggle = container.querySelector<HTMLInputElement>('[role="switch"]')!
+  expect(time.textContent).toContain('Dec 25, 2026')
+  expect(chip.getAttribute('aria-label')).toBe('Like, 1 reaction')
+  expect(toggle.checked).toBe(true)
+
+  vi.setSystemTime(server + 7_000)
+  const root = createRoot(container)
+  root.render(page)
+  root.flush()
+  await Promise.resolve()
+  root.flush()
+  // The browser takes over the same elements instead of building new ones.
+  expect(container.querySelector('time.relative-time')).toBe(time)
+  expect(container.querySelector('.reaction-chip')).toBe(chip)
+  expect(container.querySelector('[role="switch"]')).toBe(toggle)
+  expect(time.textContent).toBe('5 minutes ago')
+  expect(container.querySelector('.countdown time')!.getAttribute('datetime')).toBe('PT0H0M53S')
+  root.dispose()
+  vi.useRealTimers()
 })

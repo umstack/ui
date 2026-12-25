@@ -21,6 +21,8 @@
   }
 </script>
 
+{#snippet action()}<button type="button">{current.actionText}</button>{/snippet}
+
 {#if kind === 'relativeTime'}
   <RelativeTime {...current as any} />
 {:else if kind === 'countdown'}
@@ -34,13 +36,9 @@
 {:else if kind === 'reactionBar'}
   <ReactionBar {...current as any} />
 {:else if kind === 'resultPage'}
-  <ResultPage {...current as any}>
-    {#if current.actionText}<button type="button">{current.actionText}</button>{/if}
-  </ResultPage>
+  <ResultPage {...current as any} actions={current.actionText ? action : undefined} />
 {:else if kind === 'errorPage'}
-  <ErrorPage {...current as any}>
-    {#if current.actionText}<button type="button">{current.actionText}</button>{/if}
-  </ErrorPage>
+  <ErrorPage {...current as any} actions={current.actionText ? action : undefined} />
 {:else if kind === 'settingsList'}
   {#if current.wrapInForm}
     <form><SettingsList {...current as any} /></form>

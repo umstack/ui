@@ -1,4 +1,6 @@
-import { createApp, defineComponent, h, nextTick, reactive, type Component } from 'vue'
+import { createApp, createSSRApp, defineComponent, h, nextTick, reactive, type Component } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { expect, it, vi } from 'vitest'
 import { smallDisplayContract } from '../../core/test-support/small-display-contract.js'
 import { CountUp } from '../src/count-up.js'
 import { Countdown } from '../src/countdown.js'
@@ -67,4 +69,39 @@ smallDisplayContract('Vue', {
     props: rest,
     slots: contentText ? { default: () => h('p', {}, contentText) } : undefined,
   })),
+})
+
+it('hydrates without a mismatch when the browser has another clock than the server', async () => {
+  vi.useFakeTimers()
+  const server = Date.UTC(2026, 11, 25, 12)
+  vi.setSystemTime(server)
+  const page = () => createSSRApp({
+    render: () => h('div', [
+      h(RelativeTime, { value: server - 300_000 }),
+      h(Countdown, { target: server + 60_000 }),
+      h(CountUp, { value: 1234 }),
+      h(ReactionBar, { defaultReactions: [{ id: 'like', emoji: '👍', label: 'Like', count: 1 }] }),
+      h(ResultPage, { status: 'success', title: 'Saved' }),
+      h(SettingsList, { items: [{ id: 'a', label: 'Alerts', checked: true }] }),
+      h(Watermark, { text: 'DRAFT', protect: true }, { default: () => h('p', 'Body') }),
+    ]),
+  })
+  const container = document.createElement('div')
+  container.innerHTML = await renderToString(page())
+  const time = () => container.querySelector('time.relative-time')!.textContent
+  expect(time()).toContain('Dec 25, 2026')
+  expect(container.querySelector('.reaction-chip')!.getAttribute('aria-label')).toBe('Like, 1 reaction')
+  expect(container.querySelector('[role="switch"]')!.hasAttribute('checked')).toBe(true)
+
+  vi.setSystemTime(server + 7_000)
+  const report = [vi.spyOn(console, 'warn'), vi.spyOn(console, 'error')].map(spy => spy.mockImplementation(() => {}))
+  const app = page()
+  app.mount(container)
+  await nextTick()
+  for (const spy of report) expect(spy).not.toHaveBeenCalled()
+  expect(time()).toBe('5 minutes ago')
+  expect(container.querySelector('.countdown time')!.getAttribute('datetime')).toBe('PT0H0M53S')
+  app.unmount()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
 })

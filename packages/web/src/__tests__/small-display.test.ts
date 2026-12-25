@@ -31,6 +31,7 @@ smallDisplayContract('Web', {
       setAttr(el, 'numeric', current.numeric)
       setAttr(el, 'time-zone', current.timeZone)
       setAttr(el, 'disable-tooltip', current.disableTooltip)
+      setAttr(el, 'invalid-label', current.invalidLabel)
     }
     apply()
     container.append(el)
@@ -77,6 +78,7 @@ smallDisplayContract('Web', {
       el.onComplete = current.onComplete
       setAttr(el, 'from', current.from)
       setAttr(el, 'duration', current.duration)
+      setAttr(el, 'easing', current.easing)
       setAttr(el, 'locale', current.locale)
       setAttr(el, 'prefix', current.prefix)
       setAttr(el, 'suffix', current.suffix)
@@ -174,6 +176,7 @@ smallDisplayContract('Web', {
       setAttr(el, 'details', current.details)
       setAttr(el, 'heading-level', current.headingLevel)
       setAttr(el, 'live', current.live)
+      setAttr(el, 'focus-title', current.focusTitle)
     }
     apply()
     if (current.actionText) {
@@ -202,6 +205,8 @@ smallDisplayContract('Web', {
       setAttr(el, 'reference-id', current.referenceId)
       setAttr(el, 'details', current.details)
       el.labels = current.labels
+      el.onReconnect = current.onReconnect
+      setAttr(el, 'focus-title', current.focusTitle)
     }
     apply()
     if (current.actionText) {
@@ -230,6 +235,7 @@ smallDisplayContract('Web', {
       el.onItemChange = current.onItemChange
       el.onValuesChange = current.onValuesChange
       setAttr(el, 'title', current.title)
+      setAttr(el, 'heading-level', current.headingLevel)
       setAttr(el, 'description', current.description)
       setAttr(el, 'disabled', current.disabled)
       setAttr(el, 'read-only', current.readOnly)

@@ -2,14 +2,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computeMeter } from '../meter.js'
 import { resolveStatusDot } from '../status-dot.js'
 import {
-  ReactionBarController,
+  ReactionBarState,
   addReactionOption,
+  defaultReactionBarLabels,
   toggleReactionItem,
   type ReactionItem,
 } from '../reaction-bar.js'
 import { resolveErrorPage, resolveResultPage } from '../result-page.js'
 import {
-  SettingsListController,
+  SettingsListState,
   resolveSettingsDisplayValue,
   resolveSettingsValues,
   toggleSettingsItem,
@@ -40,6 +41,11 @@ describe('computeMeter', () => {
       color: 'warning',
       percent: 75,
     })
+    // Boundaries as in Chrome, Firefox, and Safari: 60 is still low, 85 is still the middle.
+    const statuses = (optimum: number) => [60, 85].map(value => computeMeter({ value, low: 60, high: 85, optimum }).status)
+    expect(statuses(20)).toEqual(['optimum', 'suboptimum'])
+    expect(statuses(95)).toEqual(['suboptimum', 'optimum'])
+    expect(statuses(70)).toEqual(['optimum', 'optimum'])
     expect(computeMeter({ value: 92, min: 0, max: 100, low: 60, high: 85, optimum: 20 })).toMatchObject({
       status: 'even-less-good',
       color: 'danger',
@@ -81,7 +87,7 @@ describe('resolveStatusDot', () => {
   })
 })
 
-describe('ReactionBar helpers and controller', () => {
+describe('ReactionBar helpers and state', () => {
   const sample: ReactionItem[] = [
     { id: 'like', emoji: '👍', label: 'Thumbs up', count: 3, reacted: false },
     { id: 'heart', emoji: '❤️', label: 'Heart', count: 1, reacted: true },
@@ -98,57 +104,42 @@ describe('ReactionBar helpers and controller', () => {
     expect(added.item).toMatchObject({ id: 'fire', count: 1, reacted: true })
   })
 
-  it('supports keyboard RTL navigation, add-picker Escape focus return, and announcements', () => {
-    const wrapper = document.createElement('div')
-    wrapper.dir = 'rtl'
-    const root = document.createElement('div')
-    wrapper.append(root)
-    document.body.append(wrapper)
+  it('announces a change only after the owner accepts it, and again when saving fails', () => {
+    const options = { reactions: sample }
+    const state = new ReactionBarState('bar', options)
+    const change = state.toggle('like')!
+    expect(change).toMatchObject({ type: 'toggle', item: { id: 'like', count: 4, reacted: true } })
+    expect(state.view.chips[0]).toMatchObject({ pressed: false, count: '3' })
+    expect(state.takeAnnouncement()).toBe('')
 
-    const onToggle = vi.fn()
-    const onAdd = vi.fn()
-    const controller = new ReactionBarController(root, () => ({
-      defaultReactions: sample,
-      availableReactions: [{ id: 'party', emoji: '🎉', label: 'Celebrate' }],
-      onToggle,
-      onAdd,
-    }))
-    controller.connect()
+    state.sync({ reactions: change.reactions })
+    expect(state.view.chips[0]).toMatchObject({ pressed: true, count: '4' })
+    expect(state.takeAnnouncement()).toBe('Added Thumbs up, 4 reactions')
+    expect(state.takeAnnouncement()).toBe('')
 
-    const chips = root.querySelectorAll<HTMLButtonElement>('.reaction-chip')
-    expect(chips).toHaveLength(2)
-    expect(chips[0]!.getAttribute('aria-pressed')).toBe('false')
-    expect(chips[1]!.getAttribute('aria-pressed')).toBe('true')
+    state.sync(options)
+    expect(state.takeAnnouncement()).toBe('Removed Thumbs up, 3 reactions')
+    expect(state.takeAnnouncement()).toBe('')
+  })
 
-    // RTL: ArrowLeft advances forward to the next button.
-    chips[0]!.focus()
-    chips[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
-    expect(document.activeElement).toBe(chips[1])
+  it('announces the last removal when the owner drops the empty reaction', () => {
+    const state = new ReactionBarState('bar', { reactions: sample })
+    state.toggle('heart')
+    state.sync({ reactions: [sample[0]!] })
+    expect(state.takeAnnouncement()).toBe('Removed Heart, 0 reactions')
+  })
 
-    // Toggle chip and check announcement.
-    chips[0]!.click()
-    expect(onToggle).toHaveBeenCalledTimes(1)
-    expect(chips[0]!.getAttribute('aria-pressed')).toBe('true')
-    expect(root.querySelector('.reaction-bar-live')?.textContent).toContain('Added Thumbs up')
+  it('names the people behind a reaction and counts the rest', () => {
+    const people = (item: Partial<ReactionItem>) =>
+      new ReactionBarState('bar', { reactions: [{ ...sample[0]!, ...item }] }).view.chips[0]!.people
+    expect(people({})).toBe('')
+    expect(people({ names: ['Olena', 'Ivan'], count: 2 })).toBe('Olena and Ivan')
+    expect(people({ names: ['Olena'], count: 5, reacted: true })).toBe('You, Olena, and 3 more')
+  })
 
-    // Open picker, press Escape -> closes and restores focus to add button.
-    const addBtn = root.querySelector<HTMLButtonElement>('.reaction-bar-add')!
-    addBtn.click()
-    expect(addBtn.getAttribute('aria-expanded')).toBe('true')
-    const pickerOption = root.querySelector<HTMLButtonElement>('.reaction-picker-option')!
-    expect(document.activeElement).toBe(pickerOption)
-    pickerOption.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-    expect(addBtn.getAttribute('aria-expanded')).toBe('false')
-    expect(document.activeElement).toBe(addBtn)
-
-    // Re-open and add reaction.
-    addBtn.click()
-    root.querySelector<HTMLButtonElement>('.reaction-picker-option')!.click()
-    expect(onAdd).toHaveBeenCalledTimes(1)
-    expect(root.querySelectorAll('.reaction-chip')).toHaveLength(3)
-
-    controller.disconnect()
-    expect(root.children).toHaveLength(0)
+  it('keeps English words with English plural forms for every locale', () => {
+    // Ukrainian rules call 21 singular.
+    expect(defaultReactionBarLabels('uk').itemLabel({ ...sample[0]!, count: 21 })).toBe('Thumbs up, 21 reactions')
   })
 })
 
@@ -180,54 +171,39 @@ describe('ResultPage and ErrorPage resolvers', () => {
   })
 })
 
-describe('SettingsList helpers and controller', () => {
+describe('SettingsList helpers and state', () => {
   const items: SettingsListItem[] = [
     { id: 'email', label: 'Email alerts', description: 'Daily digest', checkedValue: 'Daily', uncheckedValue: 'Off', checked: true, name: 'email' },
     { id: 'readonly', label: 'Audit log', value: 'Required', checked: true, readOnly: true, name: 'audit' },
     { id: 'plan', label: 'Plan', value: 'Enterprise', kind: 'value' },
   ]
 
-  it('resolves values, display labels, and respects form submission, reset, and readOnly guards', async () => {
+  it('resolves values, display labels, reset, and readOnly guards', () => {
     expect(resolveSettingsValues(items)).toEqual({ email: true, readonly: true })
     expect(resolveSettingsDisplayValue(items[0]!, false)).toBe('Off')
     expect(toggleSettingsItem(items, { email: true, readonly: true }, 'readonly').changed).toBe(false)
 
-    const form = document.createElement('form')
-    const root = document.createElement('section')
-    form.append(root)
-    document.body.append(form)
+    const state = new SettingsListState('list', { items })
+    expect(state.toggle('readonly')).toBeUndefined()
+    expect(state.toggle('email')).toEqual({ id: 'email', checked: false, values: { email: false, readonly: true } })
+    expect(state.view.rows[0]).toMatchObject({ checked: false, value: 'Off' })
+    state.reset()
+    expect(state.view.rows[0]).toMatchObject({ checked: true, value: 'Daily' })
+  })
 
-    const onItemChange = vi.fn()
-    const controller = new SettingsListController(root, () => ({
-      title: 'Preferences',
-      items,
-      onItemChange,
-    }))
-    controller.connect()
+  it('waits for the owner of a controlled list', () => {
+    const state = new SettingsListState('list', { items, values: { email: true } })
+    expect(state.toggle('email')?.values).toEqual({ email: false, readonly: true })
+    expect(state.view.rows[0]!.checked).toBe(true)
+    state.sync({ items, values: { email: false } })
+    expect(state.view.rows[0]!.checked).toBe(false)
+  })
 
-    const switches = root.querySelectorAll<HTMLInputElement>('input[role="switch"]')
-    expect(switches).toHaveLength(2)
-    expect(new FormData(form).get('email')).toBe('on')
-    expect(new FormData(form).get('audit')).toBe('on')
-
-    // Read-only switch ignores click and preserves FormData value.
-    switches[1]!.click()
-    expect(switches[1]!.checked).toBe(true)
-    expect(new FormData(form).get('audit')).toBe('on')
-
-    // Toggle editable switch.
-    switches[0]!.click()
-    expect(switches[0]!.checked).toBe(false)
-    expect(onItemChange).toHaveBeenCalledWith('email', false, { email: false, readonly: true })
-    expect(root.querySelector('[data-item-id="email"] .settings-list-value')?.textContent).toBe('Off')
-
-    // Native form reset restores initial default.
-    form.reset()
-    await Promise.resolve()
-    expect(switches[0]!.checked).toBe(true)
-    expect(root.querySelector('[data-item-id="email"] .settings-list-value')?.textContent).toBe('Daily')
-
-    controller.disconnect()
+  it('gives rows with Ukrainian ids different element ids', () => {
+    const state = new SettingsListState('list', { items: [{ id: 'звук', label: 'A' }, { id: 'світ', label: 'B' }] })
+    const ids = state.view.rows.flatMap(row => [row.inputId, row.descriptionId, row.valueId])
+    expect(new Set(ids).size).toBe(6)
+    expect(ids.every(id => !/\s/.test(id))).toBe(true)
   })
 })
 
@@ -249,25 +225,92 @@ describe('Watermark helpers and tamper protection', () => {
     expect(tile.styleVars['--watermark-color']).toBe('#ff0000')
   })
 
-  it('restores removed watermark overlay when protection is active and cleans up on disconnect', async () => {
+  it('keeps the picture valid for broken text and gives turned text its room', () => {
+    const parse = (text: string) => new DOMParser().parseFromString(buildWatermarkTile({ text }).svg, 'image/svg+xml')
+    // Half of an emoji, as left behind by cutting a string at a fixed length.
+    expect(parse('Іван\ud83d').querySelector('parsererror')).toBeNull()
+    expect(parse('a\u0001b').querySelector('parsererror')).toBeNull()
+    expect(parse('a\u0001b').querySelector('tspan')!.textContent).toBe('ab')
+    expect([...normalizeWatermarkLines('Ї'.repeat(5000))[0]!]).toHaveLength(120)
+
+    const size = (rotate: number) => { const { width, height } = buildWatermarkTile({ text: 'CONFIDENTIAL REPORT', rotate }); return [width, height] }
+    expect(size(150)).toEqual(size(30))
+    expect(buildWatermarkTile({ text: 'x', color: 'red;display:none' }).styleVars['--watermark-color']).toBeUndefined()
+  })
+
+  function mountOverlay(styles: Record<string, string>) {
     const host = document.createElement('div')
     const overlay = document.createElement('div')
+    overlay.className = 'watermark-overlay'
+    overlay.setAttribute('aria-hidden', 'true')
+    for (const [name, value] of Object.entries(styles)) overlay.style.setProperty(name, value)
     host.append(overlay)
     document.body.append(host)
+    return { host, overlay }
+  }
 
-    const restore = vi.fn(() => {
-      if (!host.contains(overlay)) host.append(overlay)
-    })
-    const stop = observeWatermarkProtection(host, () => overlay, restore)
+  it('repairs a removed, hidden, or restyled overlay once per change and stops on cleanup', async () => {
+    vi.useFakeTimers()
+    const styles = buildWatermarkTile({ text: 'Draft' }).styleVars
+    const { host, overlay } = mountOverlay(styles)
+    const setProperty = vi.spyOn(overlay.style, 'setProperty')
+    const stop = observeWatermarkProtection(host, () => overlay, () => styles)
+
     overlay.remove()
-    await Promise.resolve()
-    expect(restore).toHaveBeenCalled()
-    expect(host.contains(overlay)).toBe(true)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(overlay.parentNode).toBe(host)
+
+    overlay.style.display = 'none'
+    overlay.hidden = true
+    overlay.className = 'gone'
+    await vi.advanceTimersByTimeAsync(0)
+    expect([overlay.style.display, overlay.hidden, overlay.className]).toEqual(['', false, 'watermark-overlay'])
+    expect(overlay.style.getPropertyValue('--watermark-size')).toBe(styles['--watermark-size'])
+    // The repair writes the same attributes that are observed. It must not answer itself.
+    expect(setProperty).toHaveBeenCalledTimes(Object.keys(styles).length)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(setProperty).toHaveBeenCalledTimes(Object.keys(styles).length)
 
     stop()
-    restore.mockClear()
     overlay.remove()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(overlay.isConnected).toBe(false)
+    vi.useRealTimers()
+  })
+
+  it('leaves the owner\'s own style updates alone', async () => {
+    let styles = buildWatermarkTile({ text: 'Draft' }).styleVars
+    const { host, overlay } = mountOverlay(styles)
+    const stop = observeWatermarkProtection(host, () => overlay, () => styles)
+    styles = buildWatermarkTile({ text: 'Final' }).styleVars
+    overlay.style.setProperty('--watermark-image', styles['--watermark-image']!)
+    overlay.style.setProperty('--watermark-size', styles['--watermark-size']!)
+    const setProperty = vi.spyOn(overlay.style, 'setProperty')
     await Promise.resolve()
-    expect(restore).not.toHaveBeenCalled()
+    expect(setProperty).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('does not freeze the page when another script removes the overlay every time', async () => {
+    vi.useFakeTimers()
+    const { host, overlay } = mountOverlay({})
+    let removals = 0
+    const enemy = new MutationObserver(() => {
+      if (!overlay.isConnected || removals === 500) return
+      removals += 1
+      overlay.remove()
+    })
+    enemy.observe(host, { childList: true })
+    const stop = observeWatermarkProtection(host, () => overlay, () => ({}))
+    overlay.remove()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(removals).toBeLessThanOrEqual(10)
+
+    // It keeps trying at a slow pace, and wins once the other script gives up.
+    enemy.disconnect()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(overlay.parentNode).toBe(host)
+    stop()
+    vi.useRealTimers()
   })
 })

@@ -52,6 +52,7 @@ Component({
           [numeric]="props().numeric"
           [timeZone]="props().timeZone"
           [disableTooltip]="props().disableTooltip"
+          [invalidLabel]="props().invalidLabel"
         />
       }
       @case ('countdown') {
@@ -72,6 +73,7 @@ Component({
           [value]="props().value"
           [from]="props().from"
           [duration]="props().duration"
+          [easing]="props().easing"
           [locale]="props().locale"
           [prefix]="props().prefix"
           [suffix]="props().suffix"
@@ -122,6 +124,7 @@ Component({
           [code]="props().code"
           [details]="props().details"
           [headingLevel]="props().headingLevel"
+          [focusTitle]="props().focusTitle"
           [live]="props().live"
         >
           @if (props().actionText) {
@@ -137,6 +140,7 @@ Component({
           [referenceId]="props().referenceId"
           [details]="props().details"
           [labels]="props().labels"
+          (reconnect)="props().onReconnect?.()"
         >
           @if (props().actionText) {
             <button actions type="button">{{ props().actionText }}</button>
@@ -151,6 +155,7 @@ Component({
               [values]="props().values"
               [defaultValues]="props().defaultValues"
               [title]="props().title"
+              [headingLevel]="props().headingLevel"
               [description]="props().description"
               [disabled]="props().disabled"
               [readOnly]="props().readOnly"
@@ -164,6 +169,7 @@ Component({
             [values]="props().values"
             [defaultValues]="props().defaultValues"
             [title]="props().title"
+            [headingLevel]="props().headingLevel"
             [description]="props().description"
             [disabled]="props().disabled"
             [readOnly]="props().readOnly"
