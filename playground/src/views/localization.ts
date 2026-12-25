@@ -17,7 +17,7 @@ import type { UmLocale } from '@umstack/web'
 import { fr } from '../locales/fr'
 import { es } from '../locales/es'
 import { ar } from '../locales/ar'
-import { getActiveDemoI18n, getLocale, subscribeLocale } from '../i18n'
+import { getActiveDemoI18n, getContentLocale, getLocaleDirection, subscribeLocale } from '../i18n'
 import { clear, el } from '../ui'
 import './localization.css'
 
@@ -143,7 +143,7 @@ const copyUk = {
 } as const
 
 function copy() {
-  return getLocale() === 'uk' ? copyUk : copyEn
+  return getContentLocale() === 'uk' ? copyUk : copyEn
 }
 
 export interface CatalogRow {
@@ -353,7 +353,7 @@ export function renderLocalizationPage(container: HTMLElement): () => void {
     const demo = getActiveDemoI18n()
     localeScope.locales = demo.locales
     localeScope.setAttribute('lang', demo.locale)
-    localeScope.setAttribute('dir', demo.direction)
+    localeScope.setAttribute('dir', getLocaleDirection())
     const ctx = localeScope.context
     activeBadge.textContent = `${c.activeLanguage}: ${demo.locale} (${ctx.direction.toUpperCase()})`
     dirOut.textContent = `${ctx.locale} (${ctx.direction.toUpperCase()})`

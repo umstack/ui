@@ -81,12 +81,15 @@ export function subjectClasses(selector, parent = []) {
   })
 }
 
-/** Puts `&`, the scope, on the element that the selector styles, where it adds one step of specificity. */
-function scopeSelector(selector) {
+/** Elements that carry the attribute, and everything inside them. */
+const inside = attribute => `:is([${attribute}], [${attribute}] *)`
+
+/** Puts the scope on the element that the selector styles, where it adds one step of specificity. */
+function scopeSelector(selector, scope) {
   return splitTop(selector, /,/).map(part => {
     const last = splitTop(part, /[\s>+~]/).at(-1)
     const before = part.slice(0, part.length - last.length)
-    return /^[.:[]/.test(last) ? `${before}&${last}` : `${before}&:is(${last})`
+    return /^[.:[]/.test(last) ? `${before}${scope}${last}` : `${before}${scope}:is(${last})`
   }).join(', ')
 }
 
@@ -172,13 +175,14 @@ function mirror(nodes, convert, context) {
     if (/^@(?:keyframes|starting-style|font-face|property|import)/.test(node.prelude)) continue
     const atRule = node.prelude.startsWith('@')
     const next = atRule
-      ? { ...context, coarse: context.coarse || node.prelude.includes('pointer: coarse') }
+      // Inside `@scope`, `&` is the root of that scope, so the rule has to name the density or text size itself.
+      ? { ...context, coarse: context.coarse || node.prelude.includes('pointer: coarse'), scope: node.prelude.startsWith('@scope') ? inside(context.attribute) : context.scope }
       : { ...context, inside: true, names: subjectClasses(node.prelude, context.names) }
     const children = mirror(node.children, convert, next)
     if (children.length === 0) continue
     const flatten = /^@layer components$/.test(node.prelude)
     if (flatten) result.push(...children)
-    else result.push({ prelude: atRule || context.inside ? node.prelude : scopeSelector(node.prelude), children })
+    else result.push({ prelude: atRule || context.inside ? node.prelude : scopeSelector(node.prelude, context.scope), children })
   }
   return result
 }
@@ -193,10 +197,10 @@ function print(nodes, indent) {
     : [`${indent}${node.prelude} {`, ...print(node.children, `${indent}  `), `${indent}}`])
 }
 
-function mirrorFiles(files, convert, contextFor = () => ({})) {
+function mirrorFiles(files, attribute, convert, contextFor = () => ({})) {
   return files.flatMap(({ name, css }) => {
     const tree = parseCss(css)
-    const rules = mirror(tree, convert, { names: [], coarse: false, inside: false, ...contextFor(css) })
+    const rules = mirror(tree, convert, { names: [], coarse: false, inside: false, attribute, scope: '&', ...contextFor(css) })
     return rules.length > 0 ? [`    /* ${name} */`, ...print(rules, '    ')] : []
   }).join('\n')
 }
@@ -233,8 +237,8 @@ export function renderDensityCss(files) {
 }
 
 @layer components {
-  :is([data-density], [data-density] *) {
-${mirrorFiles(files, densityDeclarations)}
+  ${inside('data-density')} {
+${mirrorFiles(files, 'data-density', densityDeclarations)}
   }
 }
 `
@@ -269,8 +273,8 @@ ${tokens}
   /* Plain text. A font size on the root element would change what 1rem means, and scale everything twice. */
   :where([data-text-size]:not(:root), :root[data-text-size] > body) { font-size: var(--um-font-size-medium); }
 
-  :is([data-text-size], [data-text-size] *) {
-${mirrorFiles(files, textSizeDeclarations, css => ({ literalFontSizes: /font-size:\s*(?:max\()?\d*\.?\d+rem/.test(css) }))}
+  ${inside('data-text-size')} {
+${mirrorFiles(files, 'data-text-size', textSizeDeclarations, css => ({ literalFontSizes: /font-size:\s*(?:max\()?\d*\.?\d+rem/.test(css) }))}
   }
 
   /* Larger text wraps instead of running out of its box. */

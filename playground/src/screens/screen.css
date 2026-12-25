@@ -1,0 +1,107 @@
+/* Layout of the ready screens. Colours, controls and tables come from the umstack components. */
+
+.screen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  inline-size: 100%;
+  container-type: inline-size;
+  color: var(--um-foreground);
+}
+
+.screen:focus { outline: none; }
+
+/* Only plain elements and the classes below: the components keep their own margins. */
+.screen :is(h1, h2, h3, h4, h5, h6, p, ul, ol):not([class]),
+.screen :is(.screen-title, .screen-heading, .screen-text, .screen-message, .screen-list) { margin: 0; }
+
+.screen [hidden] { display: none; }
+
+.screen-title { font-size: 1.5rem; line-height: 1.25; }
+
+.screen-heading { font-size: 1.125rem; line-height: 1.35; }
+
+.screen-heading:focus { outline: none; }
+
+.screen :is(.screen-title, .screen-heading, .screen-text) { overflow-wrap: anywhere; }
+
+.screen-text { font-size: 0.875rem; color: var(--um-foreground-600); }
+
+.screen-message {
+  font-size: 0.875rem;
+
+  &:not(:empty) {
+    padding: 0.625rem 0.875rem;
+    border-inline-start: 3px solid var(--um-primary);
+    border-radius: var(--um-radius-small);
+    background: var(--um-content2);
+  }
+}
+
+.screen-stack,
+.screen-grid,
+.screen-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  align-content: start;
+}
+
+.screen-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+
+.screen-grid-wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+
+.screen-narrow { inline-size: 100%; max-inline-size: 26rem; margin-inline: auto; }
+
+.screen-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.screen-row-end { align-items: end; }
+
+.screen-row > .screen-grow { flex: 1 1 14rem; min-inline-size: 0; }
+
+.screen-list { display: grid; gap: 0.75rem; padding: 0; list-style: none; }
+
+.screen-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--um-divider);
+
+  &:last-child { padding-block-end: 0; border-block-end: 0; }
+}
+
+.screen-choice {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  inline-size: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--um-divider);
+  border-radius: var(--um-radius-medium);
+  background: var(--um-content1);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover { background: var(--um-content2); }
+
+  &:focus-visible { outline: 2px solid var(--um-focus); outline-offset: 2px; }
+
+  &[aria-current="true"] { border-color: var(--um-primary); box-shadow: inset 0 0 0 1px var(--um-primary); }
+}
+
+.screen-block { block-size: 5rem; }
+
+@container (min-width: 44rem) {
+  .screen-split { grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); }
+}

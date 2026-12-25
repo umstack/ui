@@ -101,7 +101,8 @@
   cursor: pointer;
 }
 
-.catalog__english-note {
+.catalog__english-note,
+.page-text__note {
   margin-block: 0 16px;
   padding: 10px 14px;
   border: 1px solid var(--border);

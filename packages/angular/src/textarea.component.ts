@@ -57,7 +57,7 @@ let nextFieldId = 0
         [attr.aria-describedby]="mergeAriaIds(ariaDescribedby(), (errorMessage() || description()) ? fieldId() + '-helper' : undefined)"
             #textareaEl
             class="textarea"
-            [name]="name() ?? null"
+            [attr.name]="name() ?? null"
             [value]="value()"
             [placeholder]="placeholder()"
             [rows]="rows() ?? null"

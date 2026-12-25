@@ -25,6 +25,41 @@ import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
 import { AudioPlayer } from '@umstack/react/audio-player'
 import { VideoPlayer } from '@umstack/react/video-player'
+import { OrgChart } from '@umstack/react/org-chart'
+import { FlowDiagram } from '@umstack/react/flow-diagram'
+import { ComparisonTable } from '@umstack/react/comparison-table'
+import { PivotTable } from '@umstack/react/pivot-table'
+import { CommentThread } from '@umstack/react/comment-thread'
+import { ActivityFeed } from '@umstack/react/activity-feed'
+import { SeatMap } from '@umstack/react/seat-map'
+import { JsonViewer } from '@umstack/react/json-viewer'
+import { LogViewer } from '@umstack/react/log-viewer'
+import { CodeBlock } from '@umstack/react/code-block'
+import { MarkdownViewer } from '@umstack/react/markdown-viewer'
+import { FormulaViewer } from '@umstack/react/formula-viewer'
+import { ExpandableText } from '@umstack/react/expandable-text'
+import {
+  sampleCodeSnippet,
+  sampleFormulaQuadratic,
+  sampleJsonPayload,
+  sampleLogEntries,
+  sampleLongTextEn,
+  sampleMarkdownContent,
+} from './code-and-text-example-data'
+import { EventCalendar, moveScheduleEvent } from '@umstack/react/event-calendar'
+import { Timetable, moveTimetableEntry } from '@umstack/react/timetable'
+import { AgendaList } from '@umstack/react/agenda-list'
+import { GanttChart, updateGanttTask } from '@umstack/react/gantt-chart'
+import { ResourcePlanner, moveResourceAllocation } from '@umstack/react/resource-planner'
+import {
+  agendaLocaleLabels,
+  eventCalendarLocaleLabels,
+  sampleGanttData,
+  samplePlannerData,
+  sampleScheduleEvents,
+  sampleTimetableData,
+  scheduleAnchorDate,
+} from './schedules-example-data'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -55,11 +90,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/react/hooks'
 import {
   accentSwatches,
@@ -101,12 +147,24 @@ import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
 import { naturalDateExample } from './natural-date-example'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -469,6 +527,95 @@ function VideoPlayerDemo() {
       />
       <output>Captions: {captions}</output>
     </div>
+  )
+}
+
+function EventCalendarDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <EventCalendar
+      label="React event calendar"
+      events={events}
+      defaultView="week"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={24}
+      labels={eventCalendarLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function TimetableDemo() {
+  const data = sampleTimetableData(getContentLocale())
+  const [entries, setEntries] = useState(data.entries)
+  return (
+    <Timetable
+      label="React timetable"
+      days={data.days}
+      periods={data.periods}
+      entries={entries}
+      labels={data.labels}
+      onEntryMove={move => setEntries(prev => moveTimetableEntry(prev, move))}
+    />
+  )
+}
+
+function AgendaListDemo() {
+  const locale = getContentLocale()
+  const [events, setEvents] = useState(() => sampleScheduleEvents(locale))
+  return (
+    <AgendaList
+      label="React agenda list"
+      events={events}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      labels={agendaLocaleLabels(locale)}
+      onEventMove={move => setEvents(prev => moveScheduleEvent(prev, move.eventId, move))}
+    />
+  )
+}
+
+function GanttChartDemo() {
+  const locale = getContentLocale()
+  const data = sampleGanttData(locale)
+  const [tasks, setTasks] = useState(data.tasks)
+  return (
+    <GanttChart
+      label="React Gantt chart"
+      tasks={tasks}
+      today="2026-09-08"
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      labels={data.labels}
+      onTaskChange={change => setTasks(prev => updateGanttTask(prev, change))}
+    />
+  )
+}
+
+function ResourcePlannerDemo() {
+  const locale = getContentLocale()
+  const data = samplePlannerData(locale)
+  const [allocations, setAllocations] = useState(data.allocations)
+  return (
+    <ResourcePlanner
+      label="React resource planner"
+      resources={data.resources}
+      allocations={allocations}
+      defaultView="day"
+      defaultDate={scheduleAnchorDate}
+      today={scheduleAnchorDate}
+      locale={locale === 'uk' ? 'uk-UA' : 'en-US'}
+      timeZone="Europe/Kyiv"
+      startHour={8}
+      endHour={18}
+      labels={data.labels}
+      onAllocationMove={move => setAllocations(prev => moveResourceAllocation(prev, move))}
+    />
   )
 }
 
@@ -1163,6 +1310,86 @@ function HooksDemo() {
   )
 }
 
+function InteractionHooksDemo() {
+  const t = interactionHooksCopy()
+  const [lastEvent, setLastEvent] = useState(t.ready)
+  const rovingRef = useRef<HTMLDivElement>(null)
+  const trapRef = useRef<HTMLDivElement>(null)
+  const longPressRef = useRef<HTMLButtonElement>(null)
+  const swipeRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<HTMLButtonElement>(null)
+  const [trapActive, setTrapActive] = useState(false)
+  const [scrollLocked, setScrollLocked] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [place, setPlace] = useState({ x: 0, y: 0 })
+  // The page around this demo takes files too, so this one listens on its own element.
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
+  const files = { target: root ?? undefined, disabled: !root }
+
+  const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+  useRovingFocus(rovingRef)
+  useFocusTrap(trapRef, { active: trapActive, onEscape: () => setTrapActive(false) })
+  useScrollLock(scrollLocked)
+  const viewport = useVisualViewport()
+  const longPress = useLongPress(longPressRef, { onLongPress: () => setLastEvent(t.archived) })
+  useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => setLastEvent(t.swiped(t.directions[direction])) })
+  const drag = useDrag(dragRef, {
+    label: t.dragName,
+    labels: t.dragLabels,
+    onEnd: ({ delta }) => {
+      setPlace(({ x, y }) => ({ x: x + delta.x, y: y + delta.y }))
+      setLastEvent(t.dropped(delta))
+    },
+  })
+  const offset = drag.dragging ? drag.delta : { x: 0, y: 0 }
+  const pageDrop = usePageDrop({ ...files, accept: 'image/*,.pdf', onDrop: dropped => setLastEvent(t.filesDropped(dropped)) })
+  usePasteImage({ ...files, onPaste: pasted => setLastEvent(t.filesPasted(pasted)) })
+  const presence = usePresence<HTMLDivElement>(noticeOpen)
+
+  return (
+    <div ref={setRoot} style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '30rem', marginBlockStart: '1rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--um-default-200,#e4e4e7)' }}>
+      <div role="group" aria-label={t.subjectsLabel} style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" onClick={selection.toggleAll}>{t.selectAll}</button>
+        {t.subjects.map(key => (
+          <button
+            key={key}
+            type="button"
+            disabled={selection.isDisabled(key)}
+            aria-pressed={selection.isSelected(key)}
+            onClick={event => selection.toggle(key, { shiftKey: event.shiftKey })}
+          >
+            {selection.isSelected(key) ? '✓ ' : ''}{key}
+          </button>
+        ))}
+        <span>{t.selected(selection.selectedCount)}</span>
+      </div>
+      <div ref={rovingRef} role="toolbar" aria-label={t.toolbar} style={{ display: 'flex', gap: '0.375rem' }}>
+        <button type="button">{t.bold}</button>
+        <button type="button" disabled>{t.italic}</button>
+        <button type="button">{t.code}</button>
+      </div>
+      <div ref={trapRef} style={{ ...frameStyle, display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setTrapActive(active => !active)}>{trapActive ? t.trapOff : t.trapOn}</button>
+        <button type="button" onClick={() => setScrollLocked(locked => !locked)}>{scrollLocked ? t.lockOff : t.lockOn}</button>
+        <button ref={longPressRef} type="button">{longPress.pressing ? t.holding : t.hold}</button>
+        <button ref={dragRef} type="button" style={{ translate: `${place.x + offset.x}px ${place.y + offset.y}px` }}>{t.dragCard}</button>
+      </div>
+      <div ref={swipeRef} style={frameStyle}>{t.swipe}</div>
+      <div style={frameStyle}>{pageDrop.dragging ? t.filesOver : t.filesHint}</div>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button type="button" onClick={() => setNoticeOpen(open => !open)}>{noticeOpen ? t.noticeHide : t.noticeShow}</button>
+        {presence.present && (
+          <div ref={presence.ref} data-state={presence.state} style={{ ...tileStyle, animation: `var(--um-animation-appearance-${presence.state === 'closing' ? 'out' : 'in'})` }}>
+            {t.notice}
+          </div>
+        )}
+      </div>
+      <span>{t.viewport(viewport.width, viewport.height)}</span>
+      <output aria-live="polite">{lastEvent}</output>
+    </div>
+  )
+}
+
 function NaturalDateInputDemo() {
   const example = naturalDateExample()
   const [value, setValue] = useState(example.defaultValue)
@@ -1201,6 +1428,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getContentLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = useState(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments}
+      onReply={({ parentId, body }) => setComments(list => addComment(list, parentId, body, locale))}
+      onDelete={id => setComments(list => removeComment(list, id))}
+    />
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1227,7 +1469,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'tree-view': return <TreeViewDemo />
     case 'transfer-list': return <TransferListDemo />
     case 'kanban': return <KanbanDemo />
-    case 'hooks': return <HooksDemo />
+    case 'hooks': return <><HooksDemo /><InteractionHooksDemo /></>
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
     case 'line-chart': return (
@@ -1271,6 +1513,24 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'image-compare': return <ImageCompareDemo />
     case 'audio-player': return <AudioPlayerDemo />
     case 'video-player': return <VideoPlayerDemo />
+    case 'org-chart': { const d = orgChartData[getContentLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getContentLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getContentLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getContentLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'comment-thread': return <CommentExample />
+    case 'activity-feed': { const d = activityFeedData[getContentLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getContentLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
+    case 'json-viewer': return <JsonViewer label="React API response" value={sampleJsonPayload} defaultExpandDepth={2} />
+    case 'log-viewer': return <LogViewer label="React server logs" entries={sampleLogEntries} />
+    case 'code-block': return <CodeBlock label="React code block" title="release-notes.ts" language="ts" code={sampleCodeSnippet} markedLines="4-5" />
+    case 'markdown-viewer': return <MarkdownViewer label="React safe Markdown" content={sampleMarkdownContent} headingOffset={2} openLinksInNewTab />
+    case 'formula-viewer': return <FormulaViewer label="React quadratic formula" formula={sampleFormulaQuadratic} showCopyButton showSourceToggle />
+    case 'expandable-text': return <ExpandableText label="React syllabus" text={sampleLongTextEn} maxChars={140} />
+    case 'event-calendar': return <EventCalendarDemo />
+    case 'timetable': return <TimetableDemo />
+    case 'agenda-list': return <AgendaListDemo />
+    case 'gantt-chart': return <GanttChartDemo />
+    case 'resource-planner': return <ResourcePlannerDemo />
   }
 }
 

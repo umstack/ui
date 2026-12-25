@@ -345,6 +345,17 @@ export {
   useElementSize,
   useAnnouncer,
   useStoredPreference,
+  useRovingFocus,
+  useFocusTrap,
+  useDrag,
+  usePresence,
+  useRowSelection,
+  useScrollLock,
+  useVisualViewport,
+  useLongPress,
+  useSwipe,
+  usePageDrop,
+  usePasteImage,
 } from './hooks.js'
 export type {
   HookHandle,
@@ -359,6 +370,35 @@ export type {
   AnnouncerResult,
   StoredPreferenceOptions,
   StoredPreferenceResult,
+  ElementTarget,
+  RovingFocusResult,
+  UseFocusTrapOptions,
+  FocusTrapResult,
+  DragResult,
+  UsePresenceOptions,
+  PresenceResult,
+  RowSelectionResult,
+  ScrollLockResult,
+  LongPressResult,
+  SwipeResult,
+  PageDropResult,
+  DragOptions,
+  DragState,
+  FocusTrapOptions,
+  LongPressOptions,
+  PageDropOptions,
+  PasteImageOptions,
+  PresenceSnapshot,
+  PresenceState,
+  RowSelectionOptions,
+  RowSelectionSnapshot,
+  RovingFocusOptions,
+  ScrollLockOptions,
+  SelectAllState,
+  SwipeDirection,
+  SwipeOptions,
+  VisualViewportOptions,
+  VisualViewportState,
 } from './hooks.js'
 export { Carousel, CarouselSlide } from './carousel.js'
 export type { CarouselProps, CarouselSlideProps } from './carousel.js'
@@ -426,3 +466,39 @@ export { AudioPlayer } from './audio-player.js'
 export type { AudioPlayerProps, AudioMarker, AudioPlayerLabels } from './audio-player.js'
 export { VideoPlayer } from './video-player.js'
 export type { VideoPlayerProps, VideoCaptionTrack, VideoPlayerLabels } from './video-player.js'
+export { OrgChart } from './org-chart.js'
+export type { OrgChartProps, OrgChartLabels, OrgChartNode, OrgChartOptions, OrgChartOrientation, OrgChartSelectionMode } from './org-chart.js'
+export { FlowDiagram } from './flow-diagram.js'
+export type { FlowDiagramProps, FlowDiagramLabels, FlowDiagramOptions, FlowDiagramOrientation, FlowEdge, FlowNode, FlowNodeKind, FlowNodeStatus } from './flow-diagram.js'
+export { ComparisonTable } from './comparison-table.js'
+export type { ComparisonTableProps, ComparisonCellObject, ComparisonCellStatus, ComparisonCellValue, ComparisonColumn, ComparisonRow, ComparisonTableLabels, ComparisonTableOptions } from './comparison-table.js'
+export { PivotTable } from './pivot-table.js'
+export type { PivotTableProps, PivotAggregatorFn, PivotAggregatorName, PivotCellSelection, PivotSort, PivotSortDirection, PivotTableLabels, PivotTableOptions } from './pivot-table.js'
+export { CommentThread } from './comment-thread.js'
+export type { CommentThreadProps, CommentCounts, CommentItem, CommentReplyEvent, CommentResolveEvent, CommentThreadLabels, CommentThreadOptions } from './comment-thread.js'
+export { ActivityFeed } from './activity-feed.js'
+export type { ActivityFeedProps, ActivityEvent, ActivityFeedLabels, ActivityFeedOptions, ActivityGroup, ActivityGroupBy } from './activity-feed.js'
+export { SeatMap } from './seat-map.js'
+export type { SeatMapProps, SeatMapItem, SeatMapLabels, SeatMapMode, SeatMapOptions, SeatMapSelectionMode, SeatMapZone, SeatStatus } from './seat-map.js'
+export { JsonViewer } from './json-viewer.js'
+export type { JsonViewerProps, JsonTreeNode, JsonValueKind, JsonViewerLabels } from './json-viewer.js'
+export { LogViewer } from './log-viewer.js'
+export type { LogViewerProps, LogEntry, LogLevel, LogViewerLabels } from './log-viewer.js'
+export { CodeBlock } from './code-block.js'
+export type { CodeBlockProps, CodeBlockLabels } from './code-block.js'
+export { MarkdownViewer } from './markdown-viewer.js'
+export type { MarkdownViewerProps, MarkdownViewerLabels } from './markdown-viewer.js'
+export { FormulaViewer } from './formula-viewer.js'
+export type { FormulaViewerProps, FormulaDisplay, FormulaViewerLabels } from './formula-viewer.js'
+export { ExpandableText } from './expandable-text.js'
+export type { ExpandableTextProps, ExpandableTextLabels } from './expandable-text.js'
+export { EventCalendar, moveScheduleEvent } from './event-calendar.js'
+export type { EventCalendarProps, EventCalendarLabels, EventCalendarMoveEvent, EventCalendarView, ScheduleEvent } from './event-calendar.js'
+export { Timetable, moveTimetableEntry } from './timetable.js'
+export type { TimetableProps, TimetableDay, TimetableEntry, TimetableLabels, TimetableMoveEvent, TimetablePeriod } from './timetable.js'
+export { AgendaList } from './agenda-list.js'
+export type { AgendaListProps, AgendaListLabels, AgendaListMoveEvent } from './agenda-list.js'
+export { GanttChart, updateGanttTask } from './gantt-chart.js'
+export type { GanttChartProps, GanttChartLabels, GanttLink, GanttScale, GanttTask, GanttTaskChangeEvent } from './gantt-chart.js'
+export { ResourcePlanner, moveResourceAllocation } from './resource-planner.js'
+export type { ResourcePlannerProps, PlannerResource, ResourceAllocation, ResourceAllocationMoveEvent, ResourcePlannerLabels, ResourcePlannerView } from './resource-planner.js'

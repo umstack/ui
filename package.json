@@ -31,7 +31,9 @@
     "typecheck": "pnpm --filter @umstack/core build && pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
-    "test:visual": "node scripts/visual-tests.mjs"
+    "test:visual": "node scripts/visual-tests.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
+    "build:examples": "node scripts/build-examples.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

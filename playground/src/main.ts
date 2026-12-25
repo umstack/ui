@@ -2,10 +2,10 @@ import { getBySlug } from './registry'
 import { renderSidebar, type SidebarHandle } from './views/sidebar'
 import { renderComponentPage } from './views/component-page'
 import { renderHome } from './views/home'
-import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
-import { developerToolsLabel, renderDeveloperTools } from './views/developer-tools'
+import { renderGettingStarted } from './views/getting-started'
 import { renderThemeBuilder } from './views/theme-builder'
-import { themeBuilderLabel } from './views/theme-builder-messages'
+import { mountLazyView, type RenderView } from './views/lazy-view'
+import { renderPageText } from './views/page-text'
 import { renderNotFound } from './views/not-found'
 import { createSearchPalette, type SearchPaletteHandle } from './views/search-palette'
 import { describeHotkey } from '@umstack/core'
@@ -23,6 +23,7 @@ import {
   type Locale,
 } from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
+import { docsPageTitle } from './docs-pages'
 import { el } from './ui'
 import { formatDocumentTitle, parseRoute } from './shell-routing'
 import { ScrollMemory } from './shell-scroll'
@@ -48,7 +49,6 @@ const sidebarState = new SidebarState()
 let navigationOpen = false
 let activeScrollKey: string | null = null
 let isRouting = false
-let routeGeneration = 0
 let disposeView: (() => void) | undefined
 // A responsive display:none rule can blur the sidebar before matchMedia fires.
 let lastFocusedElement: EventTarget | null = document.activeElement
@@ -236,7 +236,6 @@ function announceRoute(label: string) {
 function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSidebar?: boolean } = {}) {
   const { announce = false, preserveScroll = false, scrollSidebar = true } = options
   const preservedTop = mainEl.scrollTop
-  const currentGeneration = ++routeGeneration
 
   if (!preserveScroll && activeScrollKey) {
     scrollMemory.record(activeScrollKey, mainEl.scrollTop)
@@ -264,55 +263,107 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       isNewVisit = !scrollEntry.isRestored
     }
 
-    document.title = formatDocumentTitle(parsed, {
-      appTitle: t('app.title'),
-      gettingStarted: gettingStartedLabel(),
-      themeBuilder: themeBuilderLabel(),
-      localization: t('nav.localization'),
-      developerTools: developerToolsLabel(),
-      notFound: t('notFound.title'),
-      componentName: entry?.name,
-    })
-
-    let announcedTitle = t('app.title')
-    if (parsed.kind === 'getting-started') {
-      announcedTitle = gettingStartedLabel()
-      sidebar?.setActive(null)
-      renderGettingStarted(mainEl)
-    } else if (parsed.kind === 'theme-builder') {
-      announcedTitle = themeBuilderLabel()
-      sidebar?.setActive(null)
-      disposeView = renderThemeBuilder(mainEl, parsed.theme)
-    } else if (parsed.kind === 'localization') {
-      announcedTitle = t('nav.localization')
-      sidebar?.setActive(null)
-      mainEl.replaceChildren(el('p', { role: 'status', style: 'padding: 1rem 0' }, t('locale.loading')))
-      void import('./views/localization').then(({ renderLocalizationPage }) => {
-        if (currentGeneration !== routeGeneration) return
-        disposeView = renderLocalizationPage(mainEl)
+    const setTitle = (guideTitle?: string) => {
+      document.title = formatDocumentTitle(parsed, {
+        appTitle: t('app.title'),
+        gettingStarted: docsPageTitle('getting-started'),
+        themeBuilder: docsPageTitle('theme-builder'),
+        localization: docsPageTitle('localization'),
+        developerTools: docsPageTitle('developer-tools'),
+        whichComponent: docsPageTitle('which-component'),
+        realApps: docsPageTitle('real-apps'),
+        changelog: docsPageTitle('changelog'),
+        migration: docsPageTitle('migration'),
+        guides: docsPageTitle('guides'),
+        guideTitle: guideTitle ?? docsPageTitle('guides'),
+        frameworksCompare: docsPageTitle('frameworks-compare'),
+        notFound: t('notFound.title'),
+        componentName: entry?.name,
       })
+    }
+    setTitle()
+
+    // These pages carry their own code and texts, which only their visitors need.
+    const openLazy = (load: () => Promise<RenderView>) => {
+      disposeView = mountLazyView(mainEl, async () => {
+        const render = await load()
+        return container => renderPageText(container, render)
+      }, () => {
+        // The loading message is too short to scroll, so the position returns with the page.
+        if (targetScrollTop) mainEl.scrollTo({ top: targetScrollTop, left: 0, behavior: 'instant' })
+      })
+    }
+
+    let announcedTitle: string | null = t('app.title')
+    sidebar?.setActive(parsed.kind === 'component' ? parsed.slug : null, { scroll: scrollSidebar })
+    if (parsed.kind === 'getting-started') {
+      announcedTitle = docsPageTitle('getting-started')
+      disposeView = renderPageText(mainEl, renderGettingStarted)
+    } else if (parsed.kind === 'theme-builder') {
+      announcedTitle = docsPageTitle('theme-builder')
+      const { theme } = parsed
+      disposeView = renderPageText(mainEl, page => renderThemeBuilder(page, theme))
+    } else if (parsed.kind === 'localization') {
+      announcedTitle = docsPageTitle('localization')
+      openLazy(async () => (await import('./views/localization')).renderLocalizationPage)
     } else if (parsed.kind === 'developer-tools') {
-      announcedTitle = developerToolsLabel()
-      sidebar?.setActive(null)
-      renderDeveloperTools(mainEl, parsed.section)
+      announcedTitle = docsPageTitle('developer-tools')
+      const toolSection = parsed.section
+      openLazy(async () => {
+        const { renderDeveloperTools } = await import('./views/developer-tools')
+        return container => renderDeveloperTools(container, toolSection)
+      })
+    } else if (parsed.kind === 'which-component') {
+      announcedTitle = docsPageTitle('which-component')
+      openLazy(async () => (await import('./views/which-component')).renderWhichComponent)
+    } else if (parsed.kind === 'real-apps') {
+      announcedTitle = docsPageTitle('real-apps')
+      openLazy(async () => (await import('./views/app-showcase')).renderRealAppsPage)
+    } else if (parsed.kind === 'changelog') {
+      announcedTitle = docsPageTitle('changelog')
+      openLazy(async () => {
+        const { renderChangelog } = await import('./views/changelog')
+        return container => renderChangelog(container, parsed.slug)
+      })
+    } else if (parsed.kind === 'migration') {
+      announcedTitle = docsPageTitle('migration')
+      openLazy(async () => {
+        const { renderMigrationPage } = await import('./views/migration')
+        return container => renderMigrationPage(container, parsed.source)
+      })
+    } else if (parsed.kind === 'guides') {
+      announcedTitle = docsPageTitle('guides')
+      openLazy(async () => (await import('./views/guide-page')).renderGuidesIndex)
+    } else if (parsed.kind === 'guide') {
+      // The title comes with the guide, so the page is announced once it is known.
+      announcedTitle = null
+      const guideSection = isNewVisit ? parsed.section : undefined
+      openLazy(async () => {
+        const { renderGuidePage } = await import('./views/guide-page')
+        return container => {
+          const title = renderGuidePage(container, parsed.id, guideSection)
+          setTitle(title)
+          if (announce) announceRoute(title)
+        }
+      })
+    } else if (parsed.kind === 'frameworks-compare') {
+      announcedTitle = docsPageTitle('frameworks-compare')
+      openLazy(async () => (await import('./views/frameworks-compare')).renderFrameworksCompare)
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
-      sidebar?.setActive(entry.slug, { scroll: scrollSidebar })
       renderComponentPage(mainEl, entry, isNewVisit ? parsed.section : undefined)
     } else if (parsed.kind === 'not-found') {
       announcedTitle = `${t('notFound.title')} #${parsed.slug}`
-      sidebar?.setActive(null)
       renderNotFound(mainEl, {
         slug: parsed.slug,
         onOpenSearch: (initialQuery) => searchPalette?.open(initialQuery),
       })
     } else {
-      sidebar?.setActive(null)
       renderHome(mainEl, { onOpenSearch: () => searchPalette?.open() })
     }
 
     mainEl.scrollTo({ top: targetScrollTop, left: 0, behavior: 'instant' })
-    if (announce) announceRoute(announcedTitle)
+    if (announce && announcedTitle !== null) announceRoute(announcedTitle)
   } finally {
     isRouting = false
   }

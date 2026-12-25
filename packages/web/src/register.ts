@@ -70,6 +70,11 @@ import { UmSnapRow } from './elements/um-snap-row.js'
 import { UmAutoHideHeader } from './elements/um-auto-hide-header.js'
 import { UmText, UmHeading } from './elements/um-typography.js'
 import { UmVisuallyHidden } from './elements/um-visually-hidden.js'
+import { UmEventCalendar } from './elements/um-event-calendar.js'
+import { UmTimetable } from './elements/um-timetable.js'
+import { UmAgendaList } from './elements/um-agenda-list.js'
+import { UmGanttChart } from './elements/um-gantt-chart.js'
+import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -203,6 +208,19 @@ import { UmImageGallery } from './elements/um-image-gallery.js'
 import { UmImageCompare } from './elements/um-image-compare.js'
 import { UmAudioPlayer } from './elements/um-audio-player.js'
 import { UmVideoPlayer } from './elements/um-video-player.js'
+import { UmOrgChart } from './elements/um-org-chart.js'
+import { UmFlowDiagram } from './elements/um-flow-diagram.js'
+import { UmComparisonTable } from './elements/um-comparison-table.js'
+import { UmPivotTable } from './elements/um-pivot-table.js'
+import { UmCommentThread } from './elements/um-comment-thread.js'
+import { UmActivityFeed } from './elements/um-activity-feed.js'
+import { UmSeatMap } from './elements/um-seat-map.js'
+import { UmJsonViewer } from './elements/um-json-viewer.js'
+import { UmLogViewer } from './elements/um-log-viewer.js'
+import { UmCodeBlock } from './elements/um-code-block.js'
+import { UmMarkdownViewer } from './elements/um-markdown-viewer.js'
+import { UmFormulaViewer } from './elements/um-formula-viewer.js'
+import { UmExpandableText } from './elements/um-expandable-text.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -262,3 +280,21 @@ customElements.define('um-image-gallery', UmImageGallery)
 customElements.define('um-image-compare', UmImageCompare)
 customElements.define('um-audio-player', UmAudioPlayer)
 customElements.define('um-video-player', UmVideoPlayer)
+customElements.define('um-org-chart', UmOrgChart)
+customElements.define('um-flow-diagram', UmFlowDiagram)
+customElements.define('um-comparison-table', UmComparisonTable)
+customElements.define('um-pivot-table', UmPivotTable)
+customElements.define('um-comment-thread', UmCommentThread)
+customElements.define('um-activity-feed', UmActivityFeed)
+customElements.define('um-seat-map', UmSeatMap)
+customElements.define('um-json-viewer', UmJsonViewer)
+customElements.define('um-log-viewer', UmLogViewer)
+customElements.define('um-code-block', UmCodeBlock)
+customElements.define('um-markdown-viewer', UmMarkdownViewer)
+customElements.define('um-formula-viewer', UmFormulaViewer)
+customElements.define('um-expandable-text', UmExpandableText)
+customElements.define('um-event-calendar', UmEventCalendar)
+customElements.define('um-timetable', UmTimetable)
+customElements.define('um-agenda-list', UmAgendaList)
+customElements.define('um-gantt-chart', UmGanttChart)
+customElements.define('um-resource-planner', UmResourcePlanner)

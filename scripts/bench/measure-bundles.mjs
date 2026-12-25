@@ -120,6 +120,7 @@ async function mapConcurrent(items, limit, run) {
 /** Public runtime entries, straight from the manifest so new components are measured without registration. */
 export function runtimeEntries({ directory, manifest }) {
   return Object.entries(manifest.exports ?? {}).flatMap(([subpath, target]) => {
+    if (subpath === './package.json') return []
     const file = typeof target === 'string' ? target : target.import ?? target.default
     if (!file) return []
     return [{ name: subpath === '.' ? '.' : subpath.slice(2), file: fileURLToPath(new URL(file, directory)) }]

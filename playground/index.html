@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The live example editor runs visitor code in a frame. This keeps that frame from opening other sites. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' blob: data:" />
     <title>umstack — Playground</title>
     <meta name="theme-color" content="#f6f4f0" />
     <script>
@@ -23,10 +25,11 @@
         if (meta) meta.setAttribute('content', dark ? '#11100f' : '#f6f4f0')
 
         const supported = new Set(['en', 'uk', 'pl', 'de', 'fr', 'es', 'ar', 'pseudo'])
-        let lang = ''
+        const urlLang = new URLSearchParams(location.search).get('lang')
+        let lang = supported.has(urlLang) ? urlLang : ''
         try {
           const savedLang = localStorage.getItem('umstack-playground-locale')
-          if (savedLang && supported.has(savedLang)) lang = savedLang
+          if (!lang && supported.has(savedLang)) lang = savedLang
         } catch {}
         if (!lang && typeof navigator !== 'undefined') {
           const langs = navigator.languages && navigator.languages.length ? navigator.languages : (navigator.language ? [navigator.language] : [])
@@ -362,6 +365,8 @@
         position: relative;
         z-index: 1;
       }
+      /* This page scrolls here and not in the document, so it follows the lock of `lockScroll` itself. */
+      html[data-um-scroll-locked] #main { overflow-y: hidden; }
 
       #main::-webkit-scrollbar {
         width: 6px;

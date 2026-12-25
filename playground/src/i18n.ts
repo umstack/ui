@@ -129,7 +129,31 @@ let loading = false
 let loadError: LocaleLoadError | null = null
 let activeRequestId = 0
 
+const urlParameter = 'lang'
+
+/** The language of a shared link, such as `?lang=pl#button`. */
+function urlLocale(): Locale | null {
+  if (typeof location === 'undefined') return null
+  const value = new URLSearchParams(location.search).get(urlParameter)
+  return isSupportedLocale(value) ? value : null
+}
+
+/** Puts a language that the visitor chose into the address, so that a copied link opens in it. */
+function rememberInUrl(next: Locale): void {
+  if (typeof history === 'undefined' || typeof location === 'undefined') return
+  try {
+    const url = new URL(location.href)
+    url.searchParams.set(urlParameter, next)
+    history.replaceState(history.state, '', url)
+  } catch {
+    // Pages without a normal address, such as sandboxed frames, keep the choice in storage only.
+  }
+}
+
+// The same order is in the inline script of index.html: link, saved choice, browser language.
 function resolveInitialLocale(): Locale {
+  const fromUrl = urlLocale()
+  if (fromUrl) return fromUrl
   try {
     const saved = localStorage.getItem(storageKey)
     if (isSupportedLocale(saved)) return saved
@@ -220,10 +244,14 @@ async function loadAndActivate(next: Locale, persist: boolean): Promise<boolean>
       } catch {
         // Do not let storage failures prevent rendering or changing the language.
       }
+      rememberInUrl(next)
     }
     notify()
     return true
   } catch (error) {
+    if (requestId !== activeRequestId) return false
+    // The first language of a visit has nothing to fall back to yet.
+    if (!uiCache.has(targetBundleCode(locale))) await showEnglish()
     if (requestId !== activeRequestId) return false
     loading = false
     loadError = {
@@ -234,6 +262,13 @@ async function loadAndActivate(next: Locale, persist: boolean): Promise<boolean>
     notify()
     return false
   }
+}
+
+async function showEnglish(): Promise<void> {
+  locale = 'en'
+  applyDocumentLocale('en')
+  // Without English too there is no connection at all. The error message keeps its own English text.
+  await fetchLocaleResources('en').catch(() => undefined)
 }
 
 export function getLocale(): Locale {
@@ -253,10 +288,26 @@ export function getContentLocale(): 'en' | 'uk' {
   return locale === 'uk' ? 'uk' : 'en'
 }
 
+/** Whether the long texts of the documentation pages exist in the active language. */
+export function hasPageTexts(): boolean {
+  return locale === 'uk' || locale === 'en' || locale === 'pseudo'
+}
+
 /** Whether component/prop catalog prose is translated in the active language. */
 export function hasTranslatedDescriptions(loc: Locale = locale): boolean {
   if (loc === 'en' || loc === 'pseudo') return true
   return descriptionCache.has(loc)
+}
+
+let previewDirection: 'ltr' | 'rtl' | null = null
+
+/** Direction of the component demos: the direction of the language, unless the demo switch changed it. */
+export function getPreviewDirection(): 'ltr' | 'rtl' {
+  return previewDirection ?? getLocaleDirection()
+}
+
+export function setPreviewDirection(next: 'ltr' | 'rtl'): void {
+  previewDirection = next === getLocaleDirection() ? null : next
 }
 
 /** Active demo configuration for `<um-locale>` and every framework `<I18nProvider>`. */
@@ -267,12 +318,12 @@ export function getActiveDemoI18n(): {
 } {
   if (locale === 'pseudo') {
     const enPack = componentPackCache.get('en')
-    return { locale: 'en', direction: 'ltr', locales: enPack ? [enPack] : [] }
+    return { locale: 'en', direction: getPreviewDirection(), locales: enPack ? [enPack] : [] }
   }
   const pack = componentPackCache.get(locale)
   return {
     locale,
-    direction: getLocaleDirection(locale),
+    direction: getPreviewDirection(),
     locales: pack ? [pack] : [],
   }
 }

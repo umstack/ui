@@ -1,6 +1,6 @@
 import { formatSignature, signatureToPng } from '@umstack/core'
 import type { UmSignaturePad } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { grid, section, showcase } from './showcase'
 import { signaturePadTexts } from './signature-pad-texts'
 
@@ -71,7 +71,7 @@ function download(content: Blob, name: string) {
 }
 
 export function signaturePadPreview(c: HTMLElement) {
-  const ukrainian = getLocale() === 'uk'
+  const ukrainian = getContentLocale() === 'uk'
   const text = ukrainian ? uk : en
   const shared = signaturePadTexts()
   const pad = (label: string, attributes = '') => `<um-signature-pad label="${label}" ${attributes}></um-signature-pad>`

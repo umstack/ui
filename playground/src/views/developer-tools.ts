@@ -1,3 +1,4 @@
+import { getContentLocale } from '../i18n'
 import { clear, el } from '../ui'
 import { developerToolGuides, type DeveloperToolGuide } from './developer-tools-data'
 import './developer-tools.css'
@@ -29,17 +30,9 @@ const copy = {
   },
 } as const
 
-function currentLocale(): 'en' | 'uk' {
-  return document.documentElement.lang.startsWith('uk') ? 'uk' : 'en'
-}
-
-export function developerToolsLabel(): string {
-  return copy[currentLocale()].title
-}
-
 export function renderDeveloperTools(container: HTMLElement, activeSection?: string): void {
   clear(container)
-  const locale = currentLocale()
+  const locale = getContentLocale()
   const labels = copy[locale]
   const normalizedSection = activeSection?.toLowerCase()
   const announcer = el('div', { className: 'dev-tools__status', role: 'status', 'aria-live': 'polite' })

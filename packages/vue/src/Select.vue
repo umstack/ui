@@ -76,8 +76,9 @@ onUnmounted(() => dispose())
           :aria-invalid="errorMessage ? true : undefined"
           :aria-describedby="mergeAriaIds(errorMessage || description ? helperId : undefined, ariaDescribedby)">
           <option value="">{{ placeholder ?? '' }}</option>
-          <option v-if="resolvedValue && !options.some(option => option.value === resolvedValue)" :value="resolvedValue" hidden />
-          <option v-for="option in options.filter(option => option.value !== '')" :key="option.value" :value="option.value" :disabled="option.disabled">{{ option.label }}</option>
+          <!-- `selected` is for the server's HTML: a `value` on <select> has no effect there. -->
+          <option v-if="resolvedValue && !options.some(option => option.value === resolvedValue)" :value="resolvedValue" selected hidden />
+          <option v-for="option in options.filter(option => option.value !== '')" :key="option.value" :value="option.value" :selected="option.value === resolvedValue" :disabled="option.disabled">{{ option.label }}</option>
         </select>
         <button v-if="clearable && !disabled" type="button" class="select-clear-btn" :aria-label="i18n.t('select.clear', 'Clear selection')" @click="controller.clear()">×</button>
       </div>

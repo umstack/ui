@@ -7,6 +7,15 @@ export function avatarInitials(name: string): string {
     .map(word => graphemes.segment(word)[Symbol.iterator]().next().value?.segment ?? '').join('').toLocaleUpperCase()
 }
 
+/** The given initials, or two letters of a name. A single word gives its first two letters. */
+export function shortInitials(name: string, initials?: string): string {
+  if (initials) return [...initials].slice(0, 3).join('')
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length > 1) return avatarInitials(`${words[0]} ${words[1]}`)
+  // Whole characters, because half of an emoji is not a letter.
+  return words.length ? [...words[0]!].slice(0, 2).join('').toLocaleUpperCase() : '?'
+}
+
 export type AvatarImageStatus = 'empty' | 'loading' | 'loaded' | 'error'
 export interface AvatarImageOptions {
   src?: string

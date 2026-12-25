@@ -1,4 +1,4 @@
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const en = {
   company: 'Company details', person: 'Shown and raw value', own: 'Your own mask', looks: 'Variants', sizes: 'Sizes',
@@ -28,7 +28,7 @@ const uk: typeof en = {
 }
 
 /** Sample texts for every MaskedInput demo, in the language of the page. */
-export const maskedInputCopy = () => getLocale() === 'uk' ? uk : en
+export const maskedInputCopy = () => getContentLocale() === 'uk' ? uk : en
 
 /** The raw value, or a word that says there is none. */
 export const rawText = (value: FormDataEntryValue | null) => String(value ?? '') || maskedInputCopy().empty

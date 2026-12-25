@@ -1,6 +1,6 @@
 import { formatMoney, fromMinorUnits, toMinorUnits } from '@umstack/core'
 import type { UmMoneyField } from '@umstack/web'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { moneyExample } from './money-example'
 import { grid, section, showcase } from './showcase'
 
@@ -63,7 +63,7 @@ const ukrainian: typeof english = {
 }
 
 export function moneyFieldPreview(c: HTMLElement) {
-  const text = getLocale() === 'uk' ? ukrainian : english
+  const text = getContentLocale() === 'uk' ? ukrainian : english
   const example = moneyExample()
   const field = (label: string, attributes = '') =>
     `<um-money-field label="${label}" ${/\blocale=/.test(attributes) ? '' : `locale="${example.locale}"`} ${/\bcurrency=/.test(attributes) ? '' : 'currency="UAH"'} ${attributes}></um-money-field>`

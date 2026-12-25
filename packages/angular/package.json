@@ -26,7 +26,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "schematics": "./dist/schematics/collection.json",
   "exports": {
+    "./package.json": "./package.json",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -422,14 +424,86 @@
     "./video-player": {
       "types": "./dist/video-player.component.d.ts",
       "import": "./dist/video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.component.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.component.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.component.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.component.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.component.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.component.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.component.d.ts",
+      "import": "./dist/seat-map.js"
+    },
+    "./json-viewer": {
+      "types": "./dist/json-viewer.component.d.ts",
+      "import": "./dist/json-viewer.js"
+    },
+    "./log-viewer": {
+      "types": "./dist/log-viewer.component.d.ts",
+      "import": "./dist/log-viewer.js"
+    },
+    "./code-block": {
+      "types": "./dist/code-block.component.d.ts",
+      "import": "./dist/code-block.js"
+    },
+    "./markdown-viewer": {
+      "types": "./dist/markdown-viewer.component.d.ts",
+      "import": "./dist/markdown-viewer.js"
+    },
+    "./formula-viewer": {
+      "types": "./dist/formula-viewer.component.d.ts",
+      "import": "./dist/formula-viewer.js"
+    },
+    "./expandable-text": {
+      "types": "./dist/expandable-text.component.d.ts",
+      "import": "./dist/expandable-text.js"
+    },
+    "./event-calendar": {
+      "types": "./dist/event-calendar.component.d.ts",
+      "import": "./dist/event-calendar.js"
+    },
+    "./timetable": {
+      "types": "./dist/timetable.component.d.ts",
+      "import": "./dist/timetable.js"
+    },
+    "./agenda-list": {
+      "types": "./dist/agenda-list.component.d.ts",
+      "import": "./dist/agenda-list.js"
+    },
+    "./gantt-chart": {
+      "types": "./dist/gantt-chart.component.d.ts",
+      "import": "./dist/gantt-chart.js"
+    },
+    "./resource-planner": {
+      "types": "./dist/resource-planner.component.d.ts",
+      "import": "./dist/resource-planner.js"
     }
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs",
-    "typecheck": "tsc --noEmit",
+    "build": "ngc -p tsconfig.build.json && vite build && node scripts/copy-compiled-types.mjs && node scripts/build-schematics.mjs",
+    "typecheck": "tsc --noEmit && tsc -p schematics/tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {

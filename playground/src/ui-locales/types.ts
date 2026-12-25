@@ -16,10 +16,6 @@ export type PlaygroundCategory =
 export interface PlaygroundUiMessages {
   readonly 'app.title': string
   readonly 'nav.components': string
-  readonly 'nav.localization': string
-  readonly 'nav.gettingStarted': string
-  readonly 'nav.themeBuilder': string
-  readonly 'nav.developerTools': string
   readonly 'nav.search': string
   readonly 'nav.searchPlaceholder': string
   readonly 'nav.noResults': string
@@ -126,6 +122,41 @@ export interface PlaygroundUiMessages {
   readonly 'search.count': string
   readonly 'search.emptyTitle': string
   readonly 'search.emptyHint': string
+  readonly 'view.loading': string
+  readonly 'view.loadError': string
+  readonly 'page.englishNote': string
+  readonly 'page.copyFile': string
+  readonly 'page.exampleFilesNote': string
+  readonly 'search.guidesSection': string
+  readonly 'search.pagesSection': string
+  readonly 'page.liveEditor': string
+  readonly 'page.liveEditorError': string
+  readonly 'page.goodBad': string
+  readonly 'page.good': string
+  readonly 'page.bad': string
+  readonly 'page.goodBadError': string
+  readonly 'page.inRealApps': string
+  readonly 'page.changelogLink': string
+  readonly 'docs.getting-started.title': string
+  readonly 'docs.getting-started.summary': string
+  readonly 'docs.theme-builder.title': string
+  readonly 'docs.theme-builder.summary': string
+  readonly 'docs.localization.title': string
+  readonly 'docs.localization.summary': string
+  readonly 'docs.developer-tools.title': string
+  readonly 'docs.developer-tools.summary': string
+  readonly 'docs.which-component.title': string
+  readonly 'docs.which-component.summary': string
+  readonly 'docs.changelog.title': string
+  readonly 'docs.changelog.summary': string
+  readonly 'docs.migration.title': string
+  readonly 'docs.migration.summary': string
+  readonly 'docs.real-apps.title': string
+  readonly 'docs.real-apps.summary': string
+  readonly 'docs.frameworks-compare.title': string
+  readonly 'docs.frameworks-compare.summary': string
+  readonly 'docs.guides.title': string
+  readonly 'docs.guides.summary': string
   readonly 'notFound.eyebrow': string
   readonly 'notFound.title': string
   readonly 'notFound.description': string

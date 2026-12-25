@@ -13,7 +13,8 @@ export class UmAlert extends HTMLElement {
   private _i18nUnsub: (() => void) | undefined
 
   connectedCallback() {
-    if (!this._el) this._buildDom()
+    // An element that only moved keeps the content it already holds.
+    if (this._el?.parentNode !== this) this._buildDom()
     this._i18nUnsub?.()
     this._i18nUnsub = observeElementI18n(this, () => this._patch())
     this._patch()

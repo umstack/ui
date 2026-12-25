@@ -647,4 +647,192 @@ export const examples = [
       },
     },
   },
+  {
+    components: ['org-chart'],
+    notes: 'Pass hierarchical OrgChartNode items (compatible with TreeItem). Use expandedKeys and selectedKeys for controlled ownership, or defaultExpandedKeys and defaultSelectedKeys for uncontrolled state. Search matches Ukrainian and Latin text and shows the managers and the reports of a match. Arrow keys follow the levels and the reading direction, and letters move to a name. A repeated value is shown once, so a loop in the data cannot repeat a branch. A person shows only the fields of OrgChartNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate UI copy through labels.',
+    markup: `<OrgChart label="University leadership" searchable
+  items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [{ value: 'dean', label: 'Taras Melnyk', title: 'Dean' }] }]}></OrgChart>`,
+    variants: {
+      web: `<OrgChart label="University leadership" searchable
+  items='[{"value":"rector","label":"Olena Kovalenko","title":"Rector","children":[{"value":"dean","label":"Taras Melnyk","title":"Dean"}]}]'></OrgChart>`,
+    },
+  },
+  {
+    components: ['flow-diagram'],
+    notes: 'Pass approval steps in nodes and directed transitions in edges. Parallel branches share a stage. A route may return to an earlier step: the stages stay in order, and the text says where it returns. Connections are written as text in each step and in the details, and no arrows are drawn between the steps. Every status has a symbol and a visible text. A step shows only the fields of FlowNode; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    markup: `<FlowDiagram label="Purchase approval"
+  nodes={[{ id: 'draft', label: 'Request', status: 'approved' }, { id: 'legal', label: 'Legal review', status: 'active' }]}
+  edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}></FlowDiagram>`,
+    variants: {
+      web: `<FlowDiagram label="Purchase approval"
+  nodes='[{"id":"draft","label":"Request","status":"approved"},{"id":"legal","label":"Legal review","status":"active"}]'
+  edges='[{"from":"draft","to":"legal","label":"Submitted"}]'></FlowDiagram>`,
+    },
+  },
+  {
+    components: ['comparison-table'],
+    notes: 'Compare plans or versions side by side with native column, row, and row group headers. Included, partial, and missing values have a symbol and a text. Enable differencesOnly (or let people toggle it) to keep only the rows that differ. The header and the first column stay in view: the table scrolls inside its frame, whose height comes from --comparison-table-max-height (min(40rem, 80vh) by default). A cell shows a boolean, a text, a number, or a status with a label; there is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    markup: `<ComparisonTable label="Plan comparison"
+  columns={[{ key: 'free', label: 'Starter', price: '$0' }, { key: 'pro', label: 'Pro', price: '$29', highlighted: true }]}
+  rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}></ComparisonTable>`,
+    variants: {
+      web: `<ComparisonTable label="Plan comparison"
+  columns='[{"key":"free","label":"Starter","price":"$0"},{"key":"pro","label":"Pro","price":"$29","highlighted":true}]'
+  rows='[{"key":"sso","label":"SAML SSO","values":{"free":false,"pro":true}}]'></ComparisonTable>`,
+    },
+  },
+  {
+    components: ['pivot-table'],
+    notes: 'Pass raw records in data, one or more row dimensions in rows, optional column dimensions in columns, and a numeric valueField. Every total is computed from the records, so an average is not an average of averages. Values that are not numbers are left out, and a cell without any number shows a dash instead of zero. Numbers follow locale, which defaults to en-US on both the server and the client; set it to the language of the page, or pass formatValue. Tables above 100 visible rows draw only the rows in view. Cells become buttons with onCellSelect; in Vue, Angular, and Web set selectableCells as well. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    markup: `<PivotTable label="Course enrollment"
+  data={[{ faculty: 'CS', semester: 'Autumn', students: 145 }]}
+  rows={['faculty']} columns={['semester']} valueField="students"></PivotTable>`,
+    variants: {
+      web: `<PivotTable label="Course enrollment" value-field="students"
+  data='[{"faculty":"CS","semester":"Autumn","students":145}]'
+  rows='["faculty"]' columns='["semester"]'></PivotTable>`,
+    },
+  },
+  {
+    components: ['comment-thread'],
+    notes: 'Pass nested comments with optional replies, in the order to show. The text of a comment is never HTML, and only http and https addresses in it become links. Return a promise from onReply, or call event.waitUntil(promise), to keep the text in the field until the comment is saved; a rejected promise shows an error and loses nothing. Ctrl/Cmd+Enter posts and Escape closes a reply, whose draft stays. Update comments yourself in onReply, onResolveChange, and onDelete. In Vue, Angular, and Web set allowDelete to show the delete button. There is no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    markup: `<CommentThread label="Syllabus review"
+  comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}></CommentThread>`,
+    variants: {
+      web: `<CommentThread label="Syllabus review"
+  comments='[{"id":"c1","author":"Olena Kovalenko","body":"Check Week 3 dates.","time":"10:15"}]'></CommentThread>`,
+    },
+  },
+  {
+    components: ['activity-feed'],
+    notes: 'Pass ActivityEvent items, newest first or oldest first. Neighbours that match groupBy are joined into one group that opens: by default the same type and target, from any person. groupWindowMs limits the gap between two neighbours. Events of different days are never joined; set timeZone to the zone of the reader, because the default is UTC. Unsafe addresses in href stay plain text. For languages with several plural forms, pass groupedSummary and the count labels with Intl.PluralRules. An event has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser.',
+    markup: `<ActivityFeed label="Workspace activity" filterable
+  items={[{ id: '1', type: 'edit', actor: 'Olena', target: 'Syllabus', summary: 'Updated Week 1', time: '10:00' }]}></ActivityFeed>`,
+    variants: {
+      web: `<ActivityFeed label="Workspace activity" filterable
+  items='[{"id":"1","type":"edit","actor":"Olena","target":"Syllabus","summary":"Updated Week 1","time":"10:00"}]'></ActivityFeed>`,
+    },
+  },
+  {
+    components: ['seat-map'],
+    notes: 'Render auditorium seating (mode="seats") or a floor plan (mode="floor-plan") with labeled zones. Every place is a native button whose state is written in its name and shown by a mark, not only by color. Arrow keys move in two dimensions and follow the reading direction. A chosen place that becomes occupied, reserved, or disabled in new items leaves the choice, and onSelectionChange reports it. Set name to send the choice with a form, and required to stop a form without one; a reset restores the first choice. A place has no slot for custom content. The first HTML already holds the content in React, Remix, Vue, Svelte, and Angular; Web and Solid fill it in the browser. Translate strings through labels.',
+    markup: `<SeatMap label="Lecture Hall A" stageLabel="Stage" name="seats" maxSelected={4}
+  items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available', price: '$20' }]}></SeatMap>`,
+    variants: {
+      web: `<SeatMap label="Lecture Hall A" stage-label="Stage" name="seats" max-selected="4"
+  items='[{"id":"a1","label":"A1","row":"A","x":1,"y":1,"status":"available","price":"$20"}]'></SeatMap>`,
+    },
+  },
+  {
+    components: ['json-viewer'],
+    notes: 'Pass any JavaScript value in value, or untrusted JSON text in source. Text in source keeps numbers and key order as written, also numbers that are too long for JavaScript. Cycles, BigInt, and mistakes in the text are shown safely. It follows the ARIA tree keyboard pattern. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<JsonViewer label="API response" value={{ service: 'umstack', active: true }} defaultExpandDepth={2}></JsonViewer>`,
+    variants: {
+      web: `<JsonViewer label="API response" default-expand-depth="2" source='{"service":"umstack","active":true}'></JsonViewer>`,
+    },
+  },
+  {
+    components: ['log-viewer'],
+    notes: 'Pass structured entries, or plain text in text. Give entries an id when old ones are removed, so that rows keep their line numbers and open details. Following the end stops when the reader scrolls up, and new lines are announced once per pause, not one by one. Every shown line is in the page, so keep the last 5,000 to 10,000. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<LogViewer label="Server logs" entries={[{ level: 'info', timestamp: '09:14:03', message: 'Ready' }]}></LogViewer>`,
+    variants: {
+      web: `<LogViewer label="Server logs" text="09:14:03 [INFO] Ready"></LogViewer>`,
+    },
+  },
+  {
+    components: ['code-block'],
+    notes: 'The code is untrusted text. Line numbers are not copied and not read aloud. markedLines takes an array or a range string such as "2, 4-6", and screen readers hear "Marked line" (labels.markedLine). The code stays left to right on RTL pages. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<CodeBlock title="demo.ts" language="ts" markedLines="2" code={'const a = 1\\nconst b = 2'}></CodeBlock>`,
+    variants: {
+      web: `<CodeBlock title="demo.ts" language="ts" marked-lines="2">
+  const a = 1
+  const b = 2
+</CodeBlock>`,
+    },
+  },
+  {
+    components: ['markdown-viewer'],
+    notes: 'The Markdown is untrusted: HTML in it is shown as text, and only http, https, mailto, and tel links work. It follows CommonMark with documented differences, plus tables, task lists, and strikethrough. Use headingOffset to fit the headings to the page. Set allowImages to false when readers must not contact other servers. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<MarkdownViewer label="Release notes" headingOffset={2} content={'# Overview\\n\\nSafe **Markdown** with [docs](https://umstack.dev).'}></MarkdownViewer>`,
+    variants: {
+      web: `<MarkdownViewer label="Release notes" heading-offset="2">
+  # Overview
+
+  Safe **Markdown** with [docs](https://umstack.dev).
+</MarkdownViewer>`,
+    },
+  },
+  {
+    components: ['formula-viewer'],
+    notes: 'Shows a part of LaTeX math as native MathML. A formula with a mistake or an unsupported command shows a message and its source text. The spoken name is in English, so set label in other languages. Use display="inline" in a sentence; the copy and source buttons work in block display. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<FormulaViewer label="Quadratic formula" formula={'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'} showCopyButton></FormulaViewer>`,
+    variants: {
+      web: `<FormulaViewer label="Quadratic formula" show-copy-button>x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}</FormulaViewer>`,
+      angular: `<FormulaViewer label="Quadratic formula" formula={formula} showCopyButton></FormulaViewer>`,
+    },
+    variantSetup: {
+      angular: { body: `readonly formula = 'x = \\\\frac{-b \\\\pm \\\\sqrt{b^2 - 4ac}}{2a}'` },
+    },
+  },
+  {
+    components: ['expandable-text'],
+    notes: 'Shortens untrusted plain text behind a native button. Use lines to limit visible lines, or maxChars to cut at the end of a word. The whole text stays in the page, so search engines and find-in-page still get it. Add label to say which text the button opens. Translate all strings through labels. See docs/components/code-and-text.md for limits.',
+    markup: `<ExpandableText label="Course overview" lines={3} text="Long course description text..."></ExpandableText>`,
+  },
+  {
+    components: ['event-calendar'],
+    notes: 'Pass ScheduleEvent items in events with ISO dates or datetimes. All-day events span a dedicated top track, overlapping timed events pack into side-by-side lanes, overnight events split across midnight without ghosting exact-midnight endings, and hour grids adapt to 23-hour and 25-hour DST days. Set timeZone, or the server and the browser show their own local hours. Hours outside startHour and endHour appear when an event needs them, and showWeekNumbers adds ISO weeks. Every drag has both a keyboard lift-and-arrow handle and an action menu. Update events from onEventMove using moveScheduleEvent; leave them as they are to refuse the move, or return a promise to answer later. Times are written back in the format of the event. A local time cannot name the second of two equal hours on the day the clocks go back, so use an offset or UTC when that matters.',
+    markup: `<EventCalendar label="Faculty calendar" defaultView="week" defaultDate="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></EventCalendar>`,
+    variants: {
+      web: `<EventCalendar label="Faculty calendar" default-view="week" default-date="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></EventCalendar>`,
+    },
+  },
+  {
+    components: ['timetable'],
+    notes: 'Provide days, numbered periods (with optional startTime and endTime), and entries assigned by day and period. An entry can have week (odd or even), several groups, and a span of periods. Two entries conflict when they need one room at the same time in the same week; entries with the same title and teacher are one joint lesson. Conflicts of teachers and groups are not checked. Conflicts are shown in text rather than color alone, and native selects filter by room and week. Where the table does not fit, a list by day replaces it; layout fixes one of them. Every lesson can be moved by pointer drag, keyboard handle + arrow keys, or its action menu; update entries from onEntryMove using moveTimetableEntry, leave them as they are to refuse, or return a promise to answer later.',
+    markup: `<Timetable label="Group CS-21 timetable"
+  days={[{ id: 'mon', label: 'Monday' }, { id: 'tue', label: 'Tuesday' }]}
+  periods={[{ id: 'p1', number: 1, startTime: '08:30', endTime: '10:05' }]}
+  entries={[{ id: 'alg', day: 'mon', period: 'p1', title: 'Linear Algebra', room: 'Room 204' }]}></Timetable>`,
+    variants: {
+      web: `<Timetable label="Group CS-21 timetable"
+  days='[{"id":"mon","label":"Monday"},{"id":"tue","label":"Tuesday"}]'
+  periods='[{"id":"p1","number":1,"startTime":"08:30","endTime":"10:05"}]'
+  entries='[{"id":"alg","day":"mon","period":"p1","title":"Linear Algebra","room":"Room 204"}]'></Timetable>`,
+    },
+  },
+  {
+    components: ['agenda-list'],
+    notes: 'Groups events chronologically by calendar day using the shared event layout engine. All-day events appear first in each day, overnight events appear on every spanned day with continuation notes, and ArrowUp/ArrowDown move focus between items. Pass onEventMove (or allowMove in Web/Angular) to show previous/next-day shift buttons; leave events as they are to refuse the move, or return a promise to answer later.',
+    markup: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events={[{ id: 'lec', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T10:30' }]}></AgendaList>`,
+    variants: {
+      web: `<AgendaList label="Upcoming agenda" today="2026-09-15"
+  events='[{"id":"lec","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T10:30"}]'></AgendaList>`,
+    },
+  },
+  {
+    components: ['gantt-chart'],
+    notes: 'Displays project or course tasks on day, week, or month scales with progress fills, milestone markers, and dependency links. A task without an end keeps it open until it is resized. Dates that break a link, circular links, and links to missing tasks are named in text next to the task. A plan too long for the chosen scale uses the next larger one. Move or resize bars via pointer drag, keyboard handle (Arrows shift, Shift+Arrows resize), or the action menu; apply changes with updateGanttTask, leave tasks as they are to refuse, or return a promise from onTaskChange to answer later.',
+    markup: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks={[{ id: 'syllabus', title: 'Approve syllabus', start: '2026-09-01', end: '2026-09-05', progress: 100 }]}></GanttChart>`,
+    variants: {
+      web: `<GanttChart label="Course launch plan" today="2026-09-08"
+  tasks='[{"id":"syllabus","title":"Approve syllabus","start":"2026-09-01","end":"2026-09-05","progress":100}]'></GanttChart>`,
+    },
+  },
+  {
+    components: ['resource-planner'],
+    notes: 'Shows one row per room, person, or equipment resource across day or week timelines. Overlapping bookings on the same resource automatically stack into sub-lanes and show a visible double-booked conflict badge. The day view shows hours outside startHour and endHour when a booking needs them, and the week view moves by whole days. Disabled resources cannot receive bookings. An allocation whose resourceId is not in resources is not shown. Reassign allocations across rows or times using pointer drag, keyboard handle + arrow keys, or the action menu; apply updates with moveResourceAllocation, leave allocations as they are to refuse, or return a promise from onAllocationMove to answer later.',
+    markup: `<ResourcePlanner label="Room and faculty planner" defaultView="day" defaultDate="2026-09-15"
+  resources={[{ id: 'room-204', name: 'Room 204', capacity: 60 }]}
+  allocations={[{ id: 'a1', resourceId: 'room-204', title: 'Linear Algebra', start: '2026-09-15T09:00', end: '2026-09-15T11:00' }]}></ResourcePlanner>`,
+    variants: {
+      web: `<ResourcePlanner label="Room and faculty planner" default-view="day" default-date="2026-09-15"
+  resources='[{"id":"room-204","name":"Room 204","capacity":60}]'
+  allocations='[{"id":"a1","resourceId":"room-204","title":"Linear Algebra","start":"2026-09-15T09:00","end":"2026-09-15T11:00"}]'></ResourcePlanner>`,
+    },
+  },
 ]

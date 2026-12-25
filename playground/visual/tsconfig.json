@@ -3,7 +3,7 @@
   "compilerOptions": {
     "jsxImportSource": "react",
     "noEmit": true,
-    "rootDir": "."
+    "rootDir": ".."
   },
   "include": ["."],
   "exclude": ["dist"]

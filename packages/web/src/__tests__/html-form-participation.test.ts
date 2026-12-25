@@ -1,0 +1,537 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { formatSignature } from '@umstack/core'
+import registerSource from '../register.ts?raw'
+import '../register.js'
+import { FIELDS_WITHOUT_ERROR_TEXT, FIELDS_WITHOUT_REQUIRED, NOT_FORM_FIELDS } from './html-form-exceptions.js'
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+})
+
+afterEach(() => {
+  document.body.replaceChildren()
+  vi.useRealTimers()
+})
+
+interface FieldScenario {
+  tag: string
+  /** Markup inside a plain `<form>` with a starting value. */
+  markup: string
+  expectedInitial: Record<string, string | string[]>
+  /** Change the field the way a user or a script does. */
+  edit?: (field: HTMLElement) => void
+  expectedAfterEdit?: Record<string, string | string[]>
+  /** Markup of an empty required field, which must block the form. */
+  requiredEmptyMarkup?: string
+  /** Markup with an error text from the server. */
+  errorMarkup?: string
+  expectedErrorText?: string
+  disabledMarkup: string
+}
+
+type ValueElement = HTMLElement & { value: unknown, selectedKeys: Iterable<string> }
+
+function readFormData(form: HTMLFormElement, submitter?: HTMLElement | null): Record<string, string | string[]> {
+  const data = submitter ? new FormData(form, submitter) : new FormData(form)
+  const grouped = new Map<string, string[]>()
+  for (const [key, raw] of data.entries()) {
+    const value = typeof raw === 'string' ? raw : raw.name
+    const list = grouped.get(key)
+    if (list) list.push(value)
+    else grouped.set(key, [value])
+  }
+  const result: Record<string, string | string[]> = {}
+  for (const [key, values] of grouped) {
+    result[key] = values.length === 1 ? values[0]! : values
+  }
+  return result
+}
+
+function mountForm(innerHtml: string): HTMLFormElement {
+  const form = document.createElement('form')
+  form.innerHTML = innerHtml
+  document.body.append(form)
+  return form
+}
+
+function setNativeValue(control: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  control.value = value
+  control.dispatchEvent(new Event('input', { bubbles: true }))
+  control.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+const typedSignature = formatSignature({ kind: 'typed', name: 'Олена Коваль' })
+
+const fieldScenarios: FieldScenario[] = [
+  {
+    tag: 'um-input',
+    markup: '<um-input name="fullName" label="ПІБ" value="Олена Коваль"></um-input>',
+    expectedInitial: { fullName: 'Олена Коваль' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLInputElement>('input')!, 'Тарас Шевченко')
+    },
+    expectedAfterEdit: { fullName: 'Тарас Шевченко' },
+    requiredEmptyMarkup: '<um-input name="fullName" label="ПІБ" required></um-input>',
+    errorMarkup: '<um-input name="fullName" label="ПІБ" validation-state="invalid" error-message="Вкажіть імʼя"></um-input>',
+    expectedErrorText: 'Вкажіть імʼя',
+    disabledMarkup: '<um-input name="fullName" value="Олена" disabled></um-input>',
+  },
+  {
+    tag: 'um-textarea',
+    markup: '<um-textarea name="notes" label="Примітка" value="Початковий текст"></um-textarea>',
+    expectedInitial: { notes: 'Початковий текст' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLTextAreaElement>('textarea')!, 'Оновлена примітка')
+    },
+    expectedAfterEdit: { notes: 'Оновлена примітка' },
+    requiredEmptyMarkup: '<um-textarea name="notes" label="Примітка" required></um-textarea>',
+    errorMarkup: '<um-textarea name="notes" label="Примітка" error-message="Заповніть примітку"></um-textarea>',
+    expectedErrorText: 'Заповніть примітку',
+    disabledMarkup: '<um-textarea name="notes" value="Приховано" disabled></um-textarea>',
+  },
+  {
+    tag: 'um-select',
+    markup: `<um-select name="faculty" label="Факультет" value="cs" options='[{"value":"cs","label":"Інформатика"},{"value":"math","label":"Математика"}]'></um-select>`,
+    expectedInitial: { faculty: 'cs' },
+    edit(form) {
+      const select = form.querySelector<HTMLSelectElement>('select')!
+      select.value = 'math'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    },
+    expectedAfterEdit: { faculty: 'math' },
+    requiredEmptyMarkup: `<um-select name="faculty" label="Факультет" placeholder="Оберіть" required options='[{"value":"cs","label":"Інформатика"}]'></um-select>`,
+    errorMarkup: `<um-select name="faculty" label="Факультет" error-message="Оберіть факультет" options='[{"value":"cs","label":"Інформатика"}]'></um-select>`,
+    expectedErrorText: 'Оберіть факультет',
+    disabledMarkup: `<um-select name="faculty" value="cs" disabled options='[{"value":"cs","label":"Інформатика"}]'></um-select>`,
+  },
+  {
+    tag: 'um-checkbox',
+    markup: '<um-checkbox name="consent" value="accepted" checked>Погоджуюсь</um-checkbox>',
+    expectedInitial: { consent: 'accepted' },
+    edit(form) {
+      const input = form.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+      input.click()
+    },
+    expectedAfterEdit: {},
+    requiredEmptyMarkup: '<um-checkbox name="consent" value="accepted" required>Погоджуюсь</um-checkbox>',
+    disabledMarkup: '<um-checkbox name="consent" value="accepted" checked disabled>Погоджуюсь</um-checkbox>',
+  },
+  {
+    tag: 'um-checkbox-group',
+    markup: `<um-checkbox-group name="channels" label="Канали" default-value='["email"]'><um-checkbox value="email">Email</um-checkbox><um-checkbox value="sms">SMS</um-checkbox></um-checkbox-group>`,
+    expectedInitial: { channels: 'email' },
+    edit(form) {
+      const boxes = form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')
+      boxes[1]!.click()
+    },
+    expectedAfterEdit: { channels: ['email', 'sms'] },
+    requiredEmptyMarkup: `<um-checkbox-group name="channels" label="Канали" required><um-checkbox value="email">Email</um-checkbox></um-checkbox-group>`,
+    errorMarkup: `<um-checkbox-group name="channels" label="Канали" validation-state="invalid" error-message="Оберіть хоча б один канал"><um-checkbox value="email">Email</um-checkbox></um-checkbox-group>`,
+    expectedErrorText: 'Оберіть хоча б один канал',
+    disabledMarkup: `<um-checkbox-group name="channels" default-value='["email"]' disabled><um-checkbox value="email">Email</um-checkbox></um-checkbox-group>`,
+  },
+  {
+    tag: 'um-radio-group',
+    markup: `<um-radio-group name="plan" label="Тариф" value="pro"><um-radio value="basic">Базовий</um-radio><um-radio value="pro">Про</um-radio></um-radio-group>`,
+    expectedInitial: { plan: 'pro' },
+    edit(form) {
+      const radios = form.querySelectorAll<HTMLInputElement>('input[type="radio"]')
+      radios[0]!.click()
+    },
+    expectedAfterEdit: { plan: 'basic' },
+    requiredEmptyMarkup: `<um-radio-group name="plan" label="Тариф" required><um-radio value="basic">Базовий</um-radio><um-radio value="pro">Про</um-radio></um-radio-group>`,
+    disabledMarkup: `<um-radio-group name="plan" value="pro" disabled><um-radio value="pro">Про</um-radio></um-radio-group>`,
+  },
+  {
+    tag: 'um-radio',
+    markup: '<um-radio name="delivery" value="courier" checked>Курʼєр</um-radio>',
+    expectedInitial: { delivery: 'courier' },
+    edit(field) {
+      field.querySelector<HTMLInputElement>('input')!.checked = false
+    },
+    expectedAfterEdit: {},
+    requiredEmptyMarkup: '<um-radio name="delivery" value="courier" required>Курʼєр</um-radio>',
+    disabledMarkup: '<um-radio name="delivery" value="courier" checked disabled>Курʼєр</um-radio>',
+  },
+  {
+    tag: 'um-switch',
+    markup: '<um-switch name="notifications" value="yes" checked>Сповіщення</um-switch>',
+    expectedInitial: { notifications: 'yes' },
+    edit(form) {
+      form.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+    },
+    expectedAfterEdit: {},
+    requiredEmptyMarkup: '<um-switch name="notifications" required>Сповіщення</um-switch>',
+    disabledMarkup: '<um-switch name="notifications" value="yes" checked disabled>Сповіщення</um-switch>',
+  },
+  {
+    tag: 'um-slider',
+    markup: '<um-slider name="volume" label="Гучність" min="0" max="100" value="40"></um-slider>',
+    expectedInitial: { volume: '40' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLInputElement>('input[type="range"]')!, '75')
+    },
+    expectedAfterEdit: { volume: '75' },
+    disabledMarkup: '<um-slider name="volume" value="40" disabled></um-slider>',
+  },
+  {
+    tag: 'um-number-input',
+    markup: '<um-number-input name="credits" label="Кредити" min="1" max="30" value="6"></um-number-input>',
+    expectedInitial: { credits: '6' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLInputElement>('input')!, '12')
+    },
+    expectedAfterEdit: { credits: '12' },
+    requiredEmptyMarkup: '<um-number-input name="credits" label="Кредити" required></um-number-input>',
+    errorMarkup: '<um-number-input name="credits" label="Кредити" error-message="Невірна кількість кредитів"></um-number-input>',
+    expectedErrorText: 'Невірна кількість кредитів',
+    disabledMarkup: '<um-number-input name="credits" value="6" disabled></um-number-input>',
+  },
+  {
+    tag: 'um-search-input',
+    markup: '<um-search-input name="query" label="Пошук" value="Київ"></um-search-input>',
+    expectedInitial: { query: 'Київ' },
+    edit(form) {
+      setNativeValue(form.querySelector<HTMLInputElement>('input')!, 'Львів')
+    },
+    expectedAfterEdit: { query: 'Львів' },
+    requiredEmptyMarkup: '<um-search-input name="query" label="Пошук" required></um-search-input>',
+    errorMarkup: '<um-search-input name="query" label="Пошук" error-message="Введіть пошуковий запит"></um-search-input>',
+    expectedErrorText: 'Введіть пошуковий запит',
+    disabledMarkup: '<um-search-input name="query" value="Київ" disabled></um-search-input>',
+  },
+  {
+    tag: 'um-date-input',
+    markup: '<um-date-input name="startDate" label="Дата початку" default-value="2026-09-01"></um-date-input>',
+    expectedInitial: { startDate: '2026-09-01' },
+    edit(field) {
+      (field as ValueElement).value = '2026-10-15'
+    },
+    expectedAfterEdit: { startDate: '2026-10-15' },
+    requiredEmptyMarkup: '<um-date-input name="startDate" label="Дата початку" required></um-date-input>',
+    errorMarkup: '<um-date-input name="startDate" label="Дата початку" validation-state="invalid" error-message="Некоректна дата"></um-date-input>',
+    expectedErrorText: 'Некоректна дата',
+    disabledMarkup: '<um-date-input name="startDate" default-value="2026-09-01" disabled></um-date-input>',
+  },
+  {
+    tag: 'um-date-picker',
+    markup: '<um-date-picker name="examDate" label="Дата іспиту" default-value="2026-12-25"></um-date-picker>',
+    expectedInitial: { examDate: '2026-12-25' },
+    edit(field) {
+      field.setAttribute('value', '2027-01-20')
+    },
+    expectedAfterEdit: { examDate: '2027-01-20' },
+    requiredEmptyMarkup: '<um-date-picker name="examDate" label="Дата іспиту" required></um-date-picker>',
+    errorMarkup: '<um-date-picker name="examDate" label="Дата іспиту" validation-state="invalid" error-message="Оберіть дату іспиту"></um-date-picker>',
+    expectedErrorText: 'Оберіть дату іспиту',
+    disabledMarkup: '<um-date-picker name="examDate" default-value="2026-12-25" disabled></um-date-picker>',
+  },
+  {
+    tag: 'um-autocomplete',
+    markup: `<um-autocomplete name="city" label="Місто" default-value="kyiv" items='[{"value":"kyiv","label":"Київ"},{"value":"lviv","label":"Львів"}]'></um-autocomplete>`,
+    expectedInitial: { city: 'kyiv' },
+    edit(field) {
+      (field as ValueElement).value = 'lviv'
+    },
+    expectedAfterEdit: { city: 'lviv' },
+    requiredEmptyMarkup: `<um-autocomplete name="city" label="Місто" required items='[{"value":"kyiv","label":"Київ"}]'></um-autocomplete>`,
+    errorMarkup: `<um-autocomplete name="city" label="Місто" validation-state="invalid" error-message="Оберіть місто" items='[{"value":"kyiv","label":"Київ"}]'></um-autocomplete>`,
+    expectedErrorText: 'Оберіть місто',
+    disabledMarkup: `<um-autocomplete name="city" default-value="kyiv" disabled items='[{"value":"kyiv","label":"Київ"}]'></um-autocomplete>`,
+  },
+  {
+    tag: 'um-multi-autocomplete',
+    markup: `<um-multi-autocomplete name="tags" label="Теги" default-selected-keys='["ts","web"]' items='[{"value":"ts","label":"TypeScript"},{"value":"web","label":"Web"}]'></um-multi-autocomplete>`,
+    expectedInitial: { tags: ['ts', 'web'] },
+    edit(field) {
+      (field as ValueElement).value = ['web']
+    },
+    expectedAfterEdit: { tags: 'web' },
+    requiredEmptyMarkup: `<um-multi-autocomplete name="tags" label="Теги" required items='[{"value":"ts","label":"TypeScript"}]'></um-multi-autocomplete>`,
+    errorMarkup: `<um-multi-autocomplete name="tags" label="Теги" validation-state="invalid" error-message="Оберіть тег" items='[{"value":"ts","label":"TypeScript"}]'></um-multi-autocomplete>`,
+    expectedErrorText: 'Оберіть тег',
+    disabledMarkup: `<um-multi-autocomplete name="tags" default-selected-keys='["ts"]' disabled items='[{"value":"ts","label":"TypeScript"}]'></um-multi-autocomplete>`,
+  },
+  {
+    tag: 'um-color-picker',
+    markup: '<um-color-picker name="brandColor" label="Колір" default-value="#2563eb"></um-color-picker>',
+    expectedInitial: { brandColor: '#2563eb' },
+    edit(field) {
+      (field as ValueElement).value = '#dc2626'
+    },
+    expectedAfterEdit: { brandColor: '#dc2626' },
+    requiredEmptyMarkup: '<um-color-picker name="brandColor" label="Колір" required></um-color-picker>',
+    errorMarkup: '<um-color-picker name="brandColor" label="Колір" error-message="Невірний HEX-колір"></um-color-picker>',
+    expectedErrorText: 'Невірний HEX-колір',
+    disabledMarkup: '<um-color-picker name="brandColor" default-value="#2563eb" disabled></um-color-picker>',
+  },
+  {
+    tag: 'um-masked-input',
+    markup: '<um-masked-input name="card" label="Код" mask="##-##" default-value="1234"></um-masked-input>',
+    expectedInitial: { card: '1234' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, '98-76')
+    },
+    expectedAfterEdit: { card: '9876' },
+    requiredEmptyMarkup: '<um-masked-input name="card" label="Код" mask="##-##" required></um-masked-input>',
+    errorMarkup: '<um-masked-input name="card" label="Код" mask="##-##" error-message="Введіть повний код"></um-masked-input>',
+    expectedErrorText: 'Введіть повний код',
+    disabledMarkup: '<um-masked-input name="card" mask="##-##" default-value="1234" disabled></um-masked-input>',
+  },
+  {
+    tag: 'um-phone-field',
+    markup: '<um-phone-field name="phone" label="Телефон" default-country="UA" default-value="+380671234567"></um-phone-field>',
+    expectedInitial: { phone: '+380671234567' },
+    edit(field) {
+      (field as ValueElement).value = '+380501112233'
+    },
+    expectedAfterEdit: { phone: '+380501112233' },
+    requiredEmptyMarkup: '<um-phone-field name="phone" label="Телефон" default-country="UA" required></um-phone-field>',
+    errorMarkup: '<um-phone-field name="phone" label="Телефон" default-country="UA" error-message="Невірний номер телефону"></um-phone-field>',
+    expectedErrorText: 'Невірний номер телефону',
+    disabledMarkup: '<um-phone-field name="phone" default-country="UA" default-value="+380671234567" disabled></um-phone-field>',
+  },
+  {
+    tag: 'um-money-field',
+    markup: '<um-money-field name="amount" currency-name="currency" label="Сума" currency="UAH" default-value="1250.50"></um-money-field>',
+    expectedInitial: { amount: '1250.50', currency: 'UAH' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input')!, '99.90')
+    },
+    expectedAfterEdit: { amount: '99.90', currency: 'UAH' },
+    requiredEmptyMarkup: '<um-money-field name="amount" label="Сума" currency="UAH" required></um-money-field>',
+    errorMarkup: '<um-money-field name="amount" label="Сума" currency="UAH" error-message="Вкажіть коректну суму"></um-money-field>',
+    expectedErrorText: 'Вкажіть коректну суму',
+    disabledMarkup: '<um-money-field name="amount" currency-name="currency" currency="UAH" default-value="1250.50" disabled></um-money-field>',
+  },
+  {
+    tag: 'um-signature-pad',
+    markup: '<um-signature-pad name="signature" label="Підпис"></um-signature-pad>',
+    expectedInitial: { signature: '' },
+    edit(field) {
+      (field as ValueElement).value = typedSignature
+    },
+    expectedAfterEdit: { signature: typedSignature },
+    requiredEmptyMarkup: '<um-signature-pad name="signature" label="Підпис" required></um-signature-pad>',
+    errorMarkup: '<um-signature-pad name="signature" label="Підпис" error-message="Потрібен підпис"></um-signature-pad>',
+    expectedErrorText: 'Потрібен підпис',
+    disabledMarkup: '<um-signature-pad name="signature" disabled></um-signature-pad>',
+  },
+  {
+    tag: 'um-tree-select',
+    markup: `<um-tree-select name="dept" label="Підрозділ" default-selected-keys='["fe"]' items='[{"value":"eng","label":"Інженерія","children":[{"value":"fe","label":"Фронтенд"}]}]'></um-tree-select>`,
+    expectedInitial: { dept: 'fe' },
+    edit(field) {
+      (field as ValueElement).selectedKeys = ['eng']
+    },
+    expectedAfterEdit: { dept: 'eng' },
+    requiredEmptyMarkup: `<um-tree-select name="dept" label="Підрозділ" required items='[{"value":"eng","label":"Інженерія"}]'></um-tree-select>`,
+    errorMarkup: `<um-tree-select name="dept" label="Підрозділ" error-message="Оберіть підрозділ" items='[{"value":"eng","label":"Інженерія"}]'></um-tree-select>`,
+    expectedErrorText: 'Оберіть підрозділ',
+    disabledMarkup: `<um-tree-select name="dept" default-selected-keys='["fe"]' disabled items='[{"value":"fe","label":"Фронтенд"}]'></um-tree-select>`,
+  },
+  {
+    tag: 'um-transfer-list',
+    markup: `<um-transfer-list name="roles" label="Ролі" default-value='["editor"]' items='[{"value":"viewer","label":"Читач"},{"value":"editor","label":"Редактор"}]'></um-transfer-list>`,
+    expectedInitial: { roles: 'editor' },
+    edit(field) {
+      (field as ValueElement).value = ['viewer']
+    },
+    expectedAfterEdit: { roles: 'viewer' },
+    requiredEmptyMarkup: `<um-transfer-list name="roles" label="Ролі" required items='[{"value":"viewer","label":"Читач"}]'></um-transfer-list>`,
+    errorMarkup: `<um-transfer-list name="roles" label="Ролі" error-message="Оберіть принаймні одну роль" items='[{"value":"viewer","label":"Читач"}]'></um-transfer-list>`,
+    expectedErrorText: 'Оберіть принаймні одну роль',
+    disabledMarkup: `<um-transfer-list name="roles" default-value='["editor"]' disabled items='[{"value":"editor","label":"Редактор"}]'></um-transfer-list>`,
+  },
+  {
+    tag: 'um-input-otp',
+    markup: '<um-input-otp name="code" length="4" value="12"></um-input-otp>',
+    expectedInitial: { code: '12' },
+    edit(field) {
+      setNativeValue(field.querySelectorAll<HTMLInputElement>('.input-otp-cell')[2]!, '3')
+    },
+    expectedAfterEdit: { code: '123' },
+    disabledMarkup: '<um-input-otp name="code" length="4" value="1234" disabled></um-input-otp>',
+  },
+  {
+    tag: 'um-natural-date-input',
+    markup: '<um-natural-date-input name="due" label="Термін" locale="uk-UA" default-value="2026-12-31"></um-natural-date-input>',
+    expectedInitial: { due: '2026-12-31' },
+    edit(field) {
+      (field as ValueElement).value = '2027-01-15'
+    },
+    expectedAfterEdit: { due: '2027-01-15' },
+    requiredEmptyMarkup: '<um-natural-date-input name="due" label="Термін" required></um-natural-date-input>',
+    errorMarkup: '<um-natural-date-input name="due" label="Термін" error-message="Вкажіть дату"></um-natural-date-input>',
+    expectedErrorText: 'Вкажіть дату',
+    disabledMarkup: '<um-natural-date-input name="due" default-value="2026-12-31" disabled></um-natural-date-input>',
+  },
+  {
+    tag: 'um-image-compare',
+    markup: '<um-image-compare name="split" before-src="/before.jpg" before-alt="До" after-src="/after.jpg" after-alt="Після" default-position="40"></um-image-compare>',
+    expectedInitial: { split: '40' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input[type="range"]')!, '70')
+    },
+    expectedAfterEdit: { split: '70' },
+    disabledMarkup: '<um-image-compare name="split" before-src="/before.jpg" before-alt="До" after-src="/after.jpg" after-alt="Після" default-position="40" disabled></um-image-compare>',
+  },
+  {
+    tag: 'um-seat-map',
+    markup: `<um-seat-map name="seat" label="Зала" default-selected-ids='["A1"]' items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    expectedInitial: { seat: 'A1' },
+    edit(field) {
+      field.querySelector<HTMLButtonElement>('[data-seat-id="A2"]')!.click()
+    },
+    expectedAfterEdit: { seat: ['A1', 'A2'] },
+    requiredEmptyMarkup: `<um-seat-map name="seat" label="Зала" required items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    errorMarkup: `<um-seat-map name="seat" label="Зала" error-message="Оберіть місце" items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    expectedErrorText: 'Оберіть місце',
+    disabledMarkup: `<um-seat-map name="seat" default-selected-ids='["A1"]' disabled items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+  },
+  {
+    tag: 'um-upload',
+    markup: '<um-upload name="attachment" label="Файл"></um-upload>',
+    expectedInitial: { attachment: '' },
+    requiredEmptyMarkup: '<um-upload name="attachment" label="Файл" required></um-upload>',
+    errorMarkup: '<um-upload name="attachment" label="Файл" error-message="Додайте файл"></um-upload>',
+    expectedErrorText: 'Додайте файл',
+    disabledMarkup: '<um-upload name="attachment" disabled></um-upload>',
+  },
+]
+
+function discoverRegisteredTags(): string[] {
+  const matches = registerSource.matchAll(/customElements\.define\(['"]([a-z0-9-]+)['"]/g)
+  return [...new Set([...matches].map(match => match[1]!))].sort()
+}
+
+const observes = (tag: string, attribute: string) =>
+  (customElements.get(tag) as unknown as { observedAttributes?: readonly string[] }).observedAttributes?.includes(attribute) ?? false
+
+/** `form.reset()` plus the work that elements postpone until the browser has restored its own controls. */
+function resetForm(form: HTMLFormElement) {
+  form.reset()
+  vi.runAllTimers()
+}
+
+describe('plain HTML <form> participation for um-* fields', () => {
+  const namedTags = discoverRegisteredTags().filter(tag => observes(tag, 'name'))
+
+  it('covers every registered um-* element that has a `name` attribute', () => {
+    const covered = [...fieldScenarios.map(item => item.tag), ...Object.keys(NOT_FORM_FIELDS)]
+    expect(covered.sort()).toEqual(namedTags)
+  })
+
+  it('leaves out an error or required check only where the element has no such attribute', () => {
+    const withoutError = fieldScenarios.filter(item => !item.errorMarkup).map(item => item.tag)
+    const withoutRequired = fieldScenarios.filter(item => !item.requiredEmptyMarkup).map(item => item.tag)
+    expect(withoutError.sort()).toEqual(Object.keys(FIELDS_WITHOUT_ERROR_TEXT).sort())
+    expect(withoutRequired.sort()).toEqual(Object.keys(FIELDS_WITHOUT_REQUIRED).sort())
+    expect(withoutError.filter(tag => observes(tag, 'error-message'))).toEqual([])
+    expect(withoutRequired.filter(tag => observes(tag, 'required'))).toEqual([])
+  })
+
+  it('edits every field except a file input, which jsdom cannot fill', () => {
+    expect(fieldScenarios.filter(item => !item.edit).map(item => item.tag)).toEqual(['um-upload'])
+  })
+
+  describe.each(fieldScenarios)('$tag', (scenario) => {
+    it('submits its value, submits an edit, and returns to the start value on reset', async () => {
+      const form = mountForm(scenario.markup)
+      expect(readFormData(form)).toEqual(scenario.expectedInitial)
+
+      if (!scenario.edit) return
+      scenario.edit(form.firstElementChild as HTMLElement)
+      await Promise.resolve()
+      expect(readFormData(form)).toEqual(scenario.expectedAfterEdit)
+
+      resetForm(form)
+      await Promise.resolve()
+      expect(readFormData(form)).toEqual(scenario.expectedInitial)
+    })
+
+    it.runIf(scenario.requiredEmptyMarkup)('blocks the form while it is required and empty', () => {
+      const form = mountForm(scenario.requiredEmptyMarkup!)
+      const submitted = vi.fn((event: Event) => event.preventDefault())
+      form.addEventListener('submit', submitted)
+
+      expect(form.checkValidity()).toBe(false)
+      form.requestSubmit()
+      expect(submitted).not.toHaveBeenCalled()
+    })
+
+    it.runIf(scenario.errorMarkup)('shows an error text and connects it to the invalid control', () => {
+      const form = mountForm(scenario.errorMarkup!)
+      const invalid = [...form.querySelectorAll('[aria-invalid="true"]')]
+      expect(invalid.length).toBeGreaterThan(0)
+      const descriptions = invalid.flatMap(control => (control.getAttribute('aria-describedby') ?? '').split(' '))
+      const described = descriptions.map(id => document.getElementById(id)?.textContent ?? '').join(' ')
+      expect(described).toContain(scenario.expectedErrorText)
+    })
+
+    it('sends nothing while it is disabled', () => {
+      expect([...new FormData(mountForm(scenario.disabledMarkup))]).toEqual([])
+    })
+  })
+
+  it('submits readonly fields while omitting disabled fields in a plain HTML form', () => {
+    const form = mountForm(`
+      <um-input name="readonlyField" label="Readonly" value="locked-value" readonly></um-input>
+      <um-textarea name="readonlyNotes" label="Notes" value="audit-log" readonly></um-textarea>
+      <um-input name="disabledField" label="Disabled" value="ignored" disabled></um-input>
+    `)
+    expect(readFormData(form)).toEqual({
+      readonlyField: 'locked-value',
+      readonlyNotes: 'audit-log',
+    })
+  })
+
+  it('submits a multi-field plain HTML form with um-button submitter, validation, and reset', async () => {
+    const form = mountForm(`
+      <um-input name="student" label="Студент" required></um-input>
+      <um-select name="faculty" label="Факультет" value="cs" options='[{"value":"cs","label":"Інформатика"},{"value":"law","label":"Право"}]'></um-select>
+      <um-checkbox name="agree" value="yes" required>Підтверджую дані</um-checkbox>
+      <um-textarea name="comment" label="Коментар" value="Денна форма"></um-textarea>
+      <um-button type="submit" name="intent" value="enroll">Записатися</um-button>
+      <um-button type="reset">Скинути</um-button>
+    `)
+
+    const submittedPayloads: Record<string, string | string[]>[] = []
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      submittedPayloads.push(readFormData(form, (event as SubmitEvent).submitter))
+    })
+
+    const submitButton = form.querySelector<HTMLButtonElement>('um-button[type="submit"] button')!
+    const resetButton = form.querySelector<HTMLButtonElement>('um-button[type="reset"] button')!
+
+    // Invalid form blocks submit
+    form.requestSubmit(submitButton)
+    expect(submittedPayloads).toHaveLength(0)
+    expect(form.checkValidity()).toBe(false)
+
+    // Fill required fields and submit
+    setNativeValue(form.querySelector<HTMLInputElement>('um-input input')!, 'Марія Коваленко')
+    form.querySelector<HTMLInputElement>('um-checkbox input[type="checkbox"]')!.click()
+    expect(form.checkValidity()).toBe(true)
+
+    form.requestSubmit(submitButton)
+    expect(submittedPayloads).toEqual([{
+      student: 'Марія Коваленко',
+      faculty: 'cs',
+      agree: 'yes',
+      comment: 'Денна форма',
+      intent: 'enroll',
+    }])
+
+    // Reset restores initial values
+    resetButton.click()
+    vi.runAllTimers()
+    await Promise.resolve()
+    expect(readFormData(form)).toEqual({
+      student: '',
+      faculty: 'cs',
+      comment: 'Денна форма',
+    })
+  })
+})

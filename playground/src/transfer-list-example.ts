@@ -1,5 +1,5 @@
 import type { TransferListItem, TransferListLabels } from '@umstack/core'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 
 const ukPlural = new Intl.PluralRules('uk')
 const ukItems = (count: number) => `${count} ${{ one: 'елемент', few: 'елементи' }[ukPlural.select(count) as 'one' | 'few'] ?? 'елементів'}`
@@ -28,7 +28,7 @@ const ukLabels: TransferListLabels = {
 
 /** Sample content and component texts in the language of the page. */
 export function transferListExample() {
-  const uk = getLocale() === 'uk'
+  const uk = getContentLocale() === 'uk'
   const pick = (english: string, ukrainian: string) => uk ? ukrainian : english
   const group = (number: number) => pick(`Group ${number}`, `Група ${number}`)
   const students: TransferListItem[] = [

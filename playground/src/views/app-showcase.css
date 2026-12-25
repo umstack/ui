@@ -1,0 +1,113 @@
+.real-apps-page {
+  max-width: 1120px;
+  min-width: 0;
+  color: var(--text-1);
+}
+
+.real-apps__header {
+  margin-block-end: 20px;
+}
+
+.real-apps__title {
+  margin-block: 10px 8px;
+  font: 700 clamp(1.75rem, 3.6vw, 2.35rem) / 1.2 var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.real-apps__intro {
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.app-shot__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+.app-shot__card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.app-shot__media {
+  padding: 12px;
+  background: var(--bg-raised);
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.app-shot__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.app-shot__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  flex: 1 1 auto;
+}
+
+.app-shot__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.app-shot__app {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-3);
+}
+
+.app-shot__badge {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.app-shot__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.app-shot__caption {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.app-shot__link {
+  margin-block-start: auto;
+  padding-block-start: 6px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-shot__link:hover {
+  text-decoration: underline;
+}
+
+.app-shot__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.real-apps__pictures {
+  margin-block-start: 32px;
+}
