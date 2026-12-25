@@ -103,6 +103,7 @@ weekPickerContract('Web', (host, initial) => {
     setAttr(el, 'required', props.required)
     setAttr(el, 'disabled', props.disabled)
     setAttr(el, 'readonly', props.readOnly)
+    setAttr(el, 'error-message', props.errorMessage)
     el.labels = props.labels
   }
   el.addEventListener('um-value-change', event => {
@@ -133,6 +134,7 @@ durationFieldContract('Web', (host, initial) => {
     setAttr(el, 'required', props.required)
     setAttr(el, 'disabled', props.disabled)
     setAttr(el, 'readonly', props.readOnly)
+    setAttr(el, 'error-message', props.errorMessage)
     el.labels = props.labels
   }
   el.addEventListener('um-value-change', event => {
@@ -159,6 +161,7 @@ workingHoursContract('Web', (host, initial) => {
     setAttr(el, 'disabled', props.disabled)
     setAttr(el, 'readonly', props.readOnly)
     if (props.defaultValue) el.defaultValue = props.defaultValue
+    setAttr(el, 'error-message', props.errorMessage)
     el.labels = props.labels
   }
   el.addEventListener('um-value-change', event => {
@@ -186,6 +189,7 @@ repeatRuleContract('Web', (host, initial) => {
     setAttr(el, 'required', props.required)
     setAttr(el, 'disabled', props.disabled)
     setAttr(el, 'readonly', props.readOnly)
+    setAttr(el, 'error-message', props.errorMessage)
     el.labels = props.labels
   }
   el.addEventListener('um-value-change', event => {

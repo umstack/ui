@@ -376,6 +376,71 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: '<um-natural-date-input name="due" default-value="2026-12-31" disabled></um-natural-date-input>',
   },
   {
+    tag: 'um-duration-field',
+    markup: '<um-duration-field name="field" label="Тривалість" default-value="PT1H30M"></um-duration-field>',
+    expectedInitial: { field: 'PT1H30M' },
+    edit(field) {
+      (field as ValueElement).value = 'PT2H'
+    },
+    expectedAfterEdit: { field: 'PT2H' },
+    requiredEmptyMarkup: '<um-duration-field name="field" label="Тривалість" required></um-duration-field>',
+    errorMarkup: '<um-duration-field name="field" label="Тривалість" error-message="Вкажіть тривалість"></um-duration-field>',
+    expectedErrorText: 'Вкажіть тривалість',
+    disabledMarkup: '<um-duration-field name="field" default-value="PT1H30M" disabled></um-duration-field>',
+  },
+  {
+    tag: 'um-month-picker',
+    markup: '<um-month-picker name="field" label="Місяць" default-value="2026-09"></um-month-picker>',
+    expectedInitial: { field: '2026-09' },
+    edit(field) {
+      (field as ValueElement).value = '2027-02'
+    },
+    expectedAfterEdit: { field: '2027-02' },
+    requiredEmptyMarkup: '<um-month-picker name="field" label="Місяць" required></um-month-picker>',
+    errorMarkup: '<um-month-picker name="field" label="Місяць" error-message="Оберіть місяць"></um-month-picker>',
+    expectedErrorText: 'Оберіть місяць',
+    disabledMarkup: '<um-month-picker name="field" default-value="2026-09" disabled></um-month-picker>',
+  },
+  {
+    tag: 'um-week-picker',
+    markup: '<um-week-picker name="field" label="Тиждень" default-value="2026-W36"></um-week-picker>',
+    expectedInitial: { field: '2026-W36' },
+    edit(field) {
+      (field as ValueElement).value = '2026-W40'
+    },
+    expectedAfterEdit: { field: '2026-W40' },
+    requiredEmptyMarkup: '<um-week-picker name="field" label="Тиждень" required></um-week-picker>',
+    errorMarkup: '<um-week-picker name="field" label="Тиждень" error-message="Оберіть тиждень"></um-week-picker>',
+    expectedErrorText: 'Оберіть тиждень',
+    disabledMarkup: '<um-week-picker name="field" default-value="2026-W36" disabled></um-week-picker>',
+  },
+  {
+    tag: 'um-repeat-rule',
+    markup: '<um-repeat-rule name="field" label="Повторення" default-value="FREQ=WEEKLY;BYDAY=MO"></um-repeat-rule>',
+    expectedInitial: { field: 'FREQ=WEEKLY;BYDAY=MO' },
+    edit(field) {
+      (field as ValueElement).value = 'FREQ=DAILY'
+    },
+    expectedAfterEdit: { field: 'FREQ=DAILY' },
+    requiredEmptyMarkup: '<um-repeat-rule name="field" label="Повторення" required></um-repeat-rule>',
+    errorMarkup: '<um-repeat-rule name="field" label="Повторення" error-message="Вкажіть повторення"></um-repeat-rule>',
+    expectedErrorText: 'Вкажіть повторення',
+    disabledMarkup: '<um-repeat-rule name="field" default-value="FREQ=WEEKLY;BYDAY=MO" disabled></um-repeat-rule>',
+  },
+  {
+    tag: 'um-working-hours',
+    markup: `<um-working-hours name="hours" label="Графік" default-value='{"mon":{"closed":false,"shifts":[{"start":"09:00","end":"17:00"}]},"tue":{"closed":true,"shifts":[]},"wed":{"closed":true,"shifts":[]},"thu":{"closed":true,"shifts":[]},"fri":{"closed":true,"shifts":[]},"sat":{"closed":true,"shifts":[]},"sun":{"closed":true,"shifts":[]}}'></um-working-hours>`,
+    expectedInitial: { hours: '{"mon":{"closed":false,"shifts":[{"start":"09:00","end":"17:00"}]},"tue":{"closed":true,"shifts":[]},"wed":{"closed":true,"shifts":[]},"thu":{"closed":true,"shifts":[]},"fri":{"closed":true,"shifts":[]},"sat":{"closed":true,"shifts":[]},"sun":{"closed":true,"shifts":[]}}' },
+    edit(field) {
+      (field as ValueElement).value = JSON.parse('{"mon":{"closed":false,"shifts":[{"start":"09:00","end":"18:00"}]},"tue":{"closed":true,"shifts":[]},"wed":{"closed":true,"shifts":[]},"thu":{"closed":true,"shifts":[]},"fri":{"closed":true,"shifts":[]},"sat":{"closed":true,"shifts":[]},"sun":{"closed":true,"shifts":[]}}')
+    },
+    expectedAfterEdit: { hours: '{"mon":{"closed":false,"shifts":[{"start":"09:00","end":"18:00"}]},"tue":{"closed":true,"shifts":[]},"wed":{"closed":true,"shifts":[]},"thu":{"closed":true,"shifts":[]},"fri":{"closed":true,"shifts":[]},"sat":{"closed":true,"shifts":[]},"sun":{"closed":true,"shifts":[]}}' },
+    requiredEmptyMarkup: `<um-working-hours name="hours" label="Графік" required default-value='{"mon":{"closed":true,"shifts":[]},"tue":{"closed":true,"shifts":[]},"wed":{"closed":true,"shifts":[]},"thu":{"closed":true,"shifts":[]},"fri":{"closed":true,"shifts":[]},"sat":{"closed":true,"shifts":[]},"sun":{"closed":true,"shifts":[]}}'></um-working-hours>`,
+    errorMarkup: '<um-working-hours name="hours" label="Графік" error-message="Вкажіть години"></um-working-hours>',
+    expectedErrorText: 'Вкажіть години',
+    disabledMarkup: '<um-working-hours name="hours" disabled></um-working-hours>',
+  },
+  {
     tag: 'um-image-compare',
     markup: '<um-image-compare name="split" before-src="/before.jpg" before-alt="До" after-src="/after.jpg" after-alt="Після" default-position="40"></um-image-compare>',
     expectedInitial: { split: '40' },
@@ -542,7 +607,8 @@ describe('plain HTML <form> participation for um-* fields', () => {
 
     it.runIf(scenario.errorMarkup)('shows an error text and connects it to the invalid control', () => {
       const form = mountForm(scenario.errorMarkup!)
-      const invalid = [...form.querySelectorAll('[aria-invalid="true"]')]
+      // ARIA does not allow `aria-invalid` on a group, so a field of several controls has only the description.
+      const invalid = [...form.querySelectorAll('[aria-invalid="true"], [role="group"][data-invalid="true"], [data-invalid="true"] [role="group"]')]
       expect(invalid.length).toBeGreaterThan(0)
       const descriptions = invalid.flatMap(control => (control.getAttribute('aria-describedby') ?? '').split(' '))
       const described = descriptions.map(id => document.getElementById(id)?.textContent ?? '').join(' ')
