@@ -24,7 +24,9 @@ export type {
   HelpPanelShortcut,
 }
 
-export interface HelpPanelProps extends HelpPanelOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children'> {}
+export interface HelpPanelProps extends HelpPanelOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children' | 'class'> {
+  class?: string
+}
 
 export function HelpPanel(props: HelpPanelProps) {
   const rest = omit(props, 'contexts', 'pageKey', 'open', 'defaultOpen', 'mode', 'label', 'labels', 'onOpenChange', 'class', 'aria-label')

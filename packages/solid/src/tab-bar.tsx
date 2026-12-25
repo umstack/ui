@@ -20,7 +20,9 @@ import {
 export { nextTabAfterClose, reorderTabBarItems }
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent }
 
-export interface TabBarProps extends TabBarOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'onSelect' | 'children'> {}
+export interface TabBarProps extends TabBarOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'onSelect' | 'onClose' | 'children' | 'class'> {
+  class?: string
+}
 
 export function TabBar(props: TabBarProps) {
   const rest = omit(
@@ -124,7 +126,7 @@ export function TabBar(props: TabBarProps) {
             data-value={entry.item.value}
             data-index={entry.index}
             data-active={entry.active ? 'true' : undefined}
-            draggable={props.reorderable && !entry.disabled ? true : undefined}
+            draggable={props.reorderable && !entry.disabled ? 'true' : undefined}
           >
             <Show
               when={entry.item.href !== undefined}

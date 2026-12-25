@@ -104,7 +104,7 @@ export function HelpPanel(handle: Handle<HelpPanelProps>) {
             <button
               type="button"
               class="help-panel-scope-btn"
-              aria-pressed={String(scope === 'current' && !view.isSearching)}
+              aria-pressed={scope === 'current' && !view.isSearching ? 'true' : 'false'}
               mix={onCurrentClick}
             >
               {view.labels.currentPage}
@@ -112,7 +112,7 @@ export function HelpPanel(handle: Handle<HelpPanelProps>) {
             <button
               type="button"
               class="help-panel-scope-btn"
-              aria-pressed={String(scope === 'all' || view.isSearching)}
+              aria-pressed={scope === 'all' || view.isSearching ? 'true' : 'false'}
               mix={onAllClick}
             >
               {view.labels.allTopics}

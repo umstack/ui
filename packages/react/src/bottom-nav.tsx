@@ -12,7 +12,7 @@ import { useState, type HTMLAttributes, type MouseEvent, type Ref } from 'react'
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
-export interface BottomNavProps extends BottomNavOptions, Omit<HTMLAttributes<HTMLElement>, 'onSelect' | 'children'> {
+export interface BottomNavProps extends BottomNavOptions, Omit<HTMLAttributes<HTMLElement>, 'onSelect' | 'children' | 'defaultValue'> {
   ref?: Ref<HTMLElement>
 }
 

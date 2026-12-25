@@ -20,7 +20,7 @@ import { useMergedRef } from './merge-refs.js'
 export { nextTabAfterClose, reorderTabBarItems }
 export type { TabBarItem, TabBarLabels, TabBarOptions, TabBarOverflowMode, TabBarReorderEvent }
 
-export interface TabBarProps extends TabBarOptions, Omit<HTMLAttributes<HTMLElement>, 'onSelect' | 'children'> {
+export interface TabBarProps extends TabBarOptions, Omit<HTMLAttributes<HTMLElement>, 'onSelect' | 'children' | 'defaultValue'> {
   ref?: Ref<HTMLElement>
 }
 

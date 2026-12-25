@@ -88,7 +88,7 @@ export function AppFrame(handle: Handle<AppFrameProps>) {
               <button
                 type="button"
                 class="app-frame-menu-toggle"
-                aria-expanded={String(mobileOpen)}
+                aria-expanded={mobileOpen ? 'true' : 'false'}
                 aria-label={mobileOpen ? names.closeMenu : names.openMenu}
                 mix={onMenuToggle}
               >
@@ -117,7 +117,7 @@ export function AppFrame(handle: Handle<AppFrameProps>) {
                   <button
                     type="button"
                     class="app-frame-sidebar-toggle"
-                    aria-expanded={String(!collapsed)}
+                    aria-expanded={!collapsed ? 'true' : 'false'}
                     aria-label={collapsed ? names.expandSidebar : names.collapseSidebar}
                     mix={onSidebarToggle}
                   >

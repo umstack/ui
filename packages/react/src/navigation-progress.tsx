@@ -39,17 +39,20 @@ export function NavigationProgress(props: NavigationProgressProps) {
     ...rest
   } = props
 
-  const options: NavigationProgressOptions = {
+  const optionsRef = useRef<NavigationProgressOptions>({
+    active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
+  })
+  optionsRef.current = {
     active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
   }
   const controllerRef = useRef<NavigationProgressController | null>(null)
   const [snapshot, setSnapshot] = useState<NavigationProgressSnapshot>(() => {
-    const initial = new NavigationProgressController(options, () => {})
+    const initial = new NavigationProgressController(optionsRef.current, () => {})
     return initial.snapshot
   })
 
   useEffect(() => {
-    const controller = new NavigationProgressController(options, setSnapshot)
+    const controller = new NavigationProgressController(optionsRef.current, setSnapshot)
     controllerRef.current = controller
     controller.connect()
     setSnapshot(controller.snapshot)
@@ -60,8 +63,10 @@ export function NavigationProgress(props: NavigationProgressProps) {
   }, [])
 
   useEffect(() => {
-    controllerRef.current?.update(options)
-  }, [active, value, useNavigationApi, delay, navigation, onProgressChange])
+    controllerRef.current?.update({
+      active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange,
+    })
+  }, [active, value, useNavigationApi, delay, position, color, label, navigation, onProgressChange])
 
   const barStyle = { '--navigation-progress-scale': String(snapshot.value / 100) } as CSSProperties
 

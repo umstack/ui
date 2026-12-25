@@ -76,8 +76,11 @@ export function HelpPanel({
     }
   }, [])
 
+  const viewRef = useRef(view)
+  viewRef.current = view
+
   useEffect(() => {
-    controllerRef.current?.syncContext(view.context, view.labels)
+    controllerRef.current?.syncContext(viewRef.current.context, viewRef.current.labels)
   }, [view.context?.id])
 
   return (

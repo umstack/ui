@@ -60,7 +60,7 @@ export function NavigationProgress(handle: Handle<NavigationProgressProps>) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={snapshot.value}
-        aria-hidden={String(!snapshot.visible)}
+        aria-hidden={!snapshot.visible ? 'true' : 'false'}
         data-position={props.position ?? 'fixed'}
         data-color={props.color ?? 'primary'}
         data-visible={snapshot.visible ? 'true' : undefined}

@@ -13,7 +13,9 @@ import {
 
 export type { BottomNavItem, BottomNavOptions, BottomNavPosition }
 
-export interface BottomNavProps extends BottomNavOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'onSelect' | 'children'> {}
+export interface BottomNavProps extends BottomNavOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'onSelect' | 'children' | 'class'> {
+  class?: string
+}
 
 export function BottomNav(props: BottomNavProps) {
   const rest = omit(props, 'items', 'label', 'value', 'defaultValue', 'position', 'onSelect', 'class', 'aria-label')

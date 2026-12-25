@@ -51,7 +51,7 @@ export function SidebarNav(handle: Handle<SidebarNavProps>) {
           <button
             type="button"
             class="sidebar-nav-toggle"
-            aria-expanded={String(!resolvedCollapsed)}
+            aria-expanded={!resolvedCollapsed ? 'true' : 'false'}
             aria-label={sidebarNavToggleLabel(resolvedCollapsed, {
               collapseLabel: props.collapseLabel,
               expandLabel: props.expandLabel,

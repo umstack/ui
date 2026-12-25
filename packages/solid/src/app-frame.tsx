@@ -11,7 +11,8 @@ import {
 
 export type { AppFrameLabels, AppFrameOptions }
 
-export interface AppFrameProps extends AppFrameOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children'> {
+export interface AppFrameProps extends AppFrameOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'children' | 'class'> {
+  class?: string
   header?: JSX.Element
   sidebar?: JSX.Element
   aside?: JSX.Element

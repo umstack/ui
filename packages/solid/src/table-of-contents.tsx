@@ -14,12 +14,14 @@ import {
 export type { FlatTocItem, TableOfContentsOptions, TocItem }
 
 export interface TableOfContentsProps
-  extends TableOfContentsOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'title' | 'children'> {}
+  extends TableOfContentsOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'title' | 'children' | 'class'> {
+  class?: string
+}
 
 export function TableOfContents(props: TableOfContentsProps) {
   const rest = omit(props, 'items', 'label', 'title', 'activeId', 'defaultActiveId', 'offset', 'onActiveChange', 'class', 'aria-label')
   const flat = createMemo(() => flattenTocItems(props.items))
-  const flatIds = createMemo(() => flat().map(item => item.id), undefined, {
+  const flatIds = createMemo(() => flat().map(item => item.id), {
     equals: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]),
   })
   const flatMap = createMemo(() => new Map(flat().map(item => [item.id, item])))

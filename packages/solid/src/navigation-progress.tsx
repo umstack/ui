@@ -18,7 +18,9 @@ export type {
 }
 
 export interface NavigationProgressProps
-  extends NavigationProgressOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'color' | 'children'> {}
+  extends NavigationProgressOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'color' | 'children' | 'class'> {
+  class?: string
+}
 
 export function NavigationProgress(props: NavigationProgressProps) {
   const rest = omit(

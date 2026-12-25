@@ -106,7 +106,7 @@ export function MegaMenu(handle: Handle<MegaMenuProps>) {
                   data-value={item.value}
                   data-active={item.active ? 'true' : undefined}
                   data-disabled={disabled ? 'true' : undefined}
-                  aria-expanded={String(isOpen)}
+                  aria-expanded={isOpen ? 'true' : 'false'}
                   aria-controls={panelId}
                   disabled={disabled}
                 >

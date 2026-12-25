@@ -15,7 +15,9 @@ import {
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
 
 export interface AccountSwitcherProps
-  extends AccountSwitcherOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'onSelect' | 'children'> {}
+  extends AccountSwitcherOptions, Omit<JSX.HTMLAttributes<HTMLDivElement>, 'onSelect' | 'children' | 'class'> {
+  class?: string
+}
 
 export function AccountSwitcher(props: AccountSwitcherProps) {
   const rest = omit(props, 'items', 'actions', 'value', 'defaultValue', 'label', 'searchable', 'labels', 'onSelect', 'onAction', 'class')

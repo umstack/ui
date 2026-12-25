@@ -22,7 +22,8 @@ export type {
   PageHeaderVariant,
 }
 
-export interface PageHeaderProps extends PageHeaderOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'title' | 'children'> {
+export interface PageHeaderProps extends PageHeaderOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'title' | 'children' | 'class'> {
+  class?: string
   actions?: JSX.Element
   badge?: JSX.Element
   children?: JSX.Element

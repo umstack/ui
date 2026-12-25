@@ -15,7 +15,9 @@ import {
 
 export type { MegaMenuColumn, MegaMenuFeatured, MegaMenuItem, MegaMenuLink, MegaMenuOptions }
 
-export interface MegaMenuProps extends MegaMenuOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children'> {}
+export interface MegaMenuProps extends MegaMenuOptions, Omit<JSX.HTMLAttributes<HTMLElement>, 'children' | 'class'> {
+  class?: string
+}
 
 let nextSolidMegaId = 0
 

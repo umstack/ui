@@ -15,7 +15,7 @@ import { useMergedRef } from './merge-refs.js'
 export type { AccountSwitcherAction, AccountSwitcherItem, AccountSwitcherLabels, AccountSwitcherOptions }
 
 export interface AccountSwitcherProps
-  extends AccountSwitcherOptions, Omit<HTMLAttributes<HTMLDivElement>, 'onSelect' | 'children'> {
+  extends AccountSwitcherOptions, Omit<HTMLAttributes<HTMLDivElement>, 'onSelect' | 'children' | 'defaultValue'> {
   ref?: Ref<HTMLDivElement>
 }
 

@@ -170,7 +170,7 @@ export function TabBar(handle: Handle<TabBarProps>) {
                   data-value={entry.item.value}
                   data-active={entry.active ? 'true' : undefined}
                   data-disabled={entry.disabled ? 'true' : undefined}
-                  aria-selected={String(entry.active)}
+                  aria-selected={entry.active ? 'true' : 'false'}
                   aria-disabled={entry.disabled ? 'true' : undefined}
                   disabled={entry.disabled}
                   tabIndex={entry.active ? 0 : -1}
@@ -203,7 +203,7 @@ export function TabBar(handle: Handle<TabBarProps>) {
               type="button"
               class="tab-bar-more-trigger"
               aria-haspopup="menu"
-              aria-expanded={String(menuOpen)}
+              aria-expanded={menuOpen ? 'true' : 'false'}
               data-has-active={view.overflowHasActive ? 'true' : undefined}
             >
               {view.labels.moreCount(view.overflow.length)}

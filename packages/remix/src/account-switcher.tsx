@@ -99,7 +99,7 @@ export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
 
     return (
       <div class={cls('account-switcher', props.class)} mix={mix}>
-        <button type="button" class="account-switcher-trigger" aria-haspopup="menu" aria-expanded={String(open)}>
+        <button type="button" class="account-switcher-trigger" aria-haspopup="menu" aria-expanded={open ? 'true' : 'false'}>
           <span class="account-switcher-avatar" aria-hidden="true">
             {view.activeItem?.avatar ? <img src={view.activeItem.avatar} alt="" /> : view.activeInitials}
           </span>
@@ -151,7 +151,7 @@ export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
                     <a
                       key={entry.item.value}
                       role="menuitemradio"
-                      aria-checked={String(entry.active)}
+                      aria-checked={entry.active ? 'true' : 'false'}
                       class="account-switcher-option"
                       href={entry.href}
                       data-value={entry.item.value}
@@ -167,7 +167,7 @@ export function AccountSwitcher(handle: Handle<AccountSwitcherProps>) {
                       key={entry.item.value}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={String(entry.active)}
+                      aria-checked={entry.active ? 'true' : 'false'}
                       class="account-switcher-option"
                       data-value={entry.item.value}
                       data-active={entry.active ? 'true' : undefined}
