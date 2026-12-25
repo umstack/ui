@@ -44,6 +44,8 @@ let renderOnServer: () => string
 beforeAll(async () => {
   const core = resolve(import.meta.dirname, '../../core/src')
   vite = await createServer({
+    // Servers of other test files run at the same time, and a shared cache makes them reload each other.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/diagrams-and-tables'),
     configFile: false,
     root: resolve(import.meta.dirname, '..'),
     logLevel: 'error',

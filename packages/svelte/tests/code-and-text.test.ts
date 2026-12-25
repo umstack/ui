@@ -46,6 +46,8 @@ let renderPage: (kind: string, props: object) => string
 beforeAll(async () => {
   const root = resolve(import.meta.dirname, '..')
   server = await createServer({
+    // Servers of other test files run at the same time, and a shared cache makes them reload each other.
+    cacheDir: resolve(root, 'node_modules/.vite/code-and-text'),
     root, configFile: resolve(root, 'vitest.config.ts'), logLevel: 'error', appType: 'custom',
     server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { conditions: [] },
