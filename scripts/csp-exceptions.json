@@ -53,8 +53,9 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the position of the chart tooltip."
     },
     "packages/angular/src/chart.component.ts": {
-      "browser": 6,
-      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+      "browser": 9,
+      "server": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the smallest panel width of small multiples."
     },
     "packages/angular/src/chat-message.component.ts": {
       "browser": 1,
@@ -171,6 +172,10 @@
       "browser": 1,
       "server": 4,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the anchor name that ties a popup to its own trigger; list geometry (virtual rows, height limit or tree level)."
+    },
+    "packages/angular/src/natural-date-input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/nav-link.component.ts": {
       "browser": 1,
@@ -334,8 +339,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/react/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 3,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples. The style prop of the application."
     },
     "packages/react/src/color-picker.tsx": {
       "server": 3,
@@ -394,8 +399,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/remix/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples."
     },
     "packages/remix/src/color-picker.tsx": {
       "server": 3,
@@ -454,8 +459,8 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/solid/src/chart.tsx": {
-      "server": 1,
-      "reason": "Set for each instance: the position of the chart tooltip."
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples."
     },
     "packages/solid/src/color-picker.tsx": {
       "server": 3,
@@ -537,6 +542,10 @@
       "server": 1,
       "reason": "Set for each instance: the current percentage."
     },
+    "packages/svelte/src/SmallMultiples.svelte": {
+      "server": 1,
+      "reason": "Set for each instance: the smallest panel width of small multiples."
+    },
     "packages/svelte/src/Spacer.svelte": {
       "server": 2,
       "reason": "Set for each instance: sizes or styles from the props of the application."
@@ -600,6 +609,10 @@
     "packages/vue/src/Slider.vue": {
       "server": 1,
       "reason": "Set for each instance: the current percentage."
+    },
+    "packages/vue/src/SmallMultiples.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the smallest panel width of small multiples."
     },
     "packages/vue/src/Spacer.vue": {
       "server": 1,
