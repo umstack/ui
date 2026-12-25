@@ -1,6 +1,9 @@
 const cityItems = "[{ value: 'kyiv', label: 'Kyiv' }, { value: 'lviv', label: 'Lviv' }]"
 const cityJson = '[{"value":"kyiv","label":"Kyiv"},{"value":"lviv","label":"Lviv"}]'
 
+const studentItems = "[{ value: 'anna', label: 'Anna' }, { value: 'bohdan', label: 'Bohdan' }, { value: 'clara', label: 'Clara', disabled: true }]"
+const studentJson = '[{"value":"anna","label":"Anna"},{"value":"bohdan","label":"Bohdan"},{"value":"clara","label":"Clara","disabled":true}]'
+
 export const examples = [
   {
     components: ['input'],
@@ -104,6 +107,16 @@ export const examples = [
     components: ['signature-pad'],
     notes: 'Give the field a visible label and a form name. The form submits one SVG document for a drawn or a typed signature. Keep the text field: it is the equal way to sign for people who cannot draw. The result is a picture, not a qualified electronic signature, so do not use it where the law asks for one.',
     markup: '<SignaturePad label="Parent signature" name="signature" description="Draw or type your name." required></SignaturePad>',
+  },
+  {
+    components: ['transfer-list'],
+    notes: 'Give the field a visible label, and give every item a unique value. The form submits one field for each chosen value, in order. Use MultiAutocomplete for a few choices and TransferList when people compare two long lists or set an order. Pass translated labels when the page is not in English. See the [transfer list contract](../transfer-list.md).',
+    markup: `<TransferList label="Course students" name="students" defaultValue={['anna']} reorderable required
+  items={${studentItems}}></TransferList>`,
+    variants: {
+      web: `<TransferList label="Course students" name="students" defaultValue='["anna"]' reorderable required
+  items='${studentJson}'></TransferList>`,
+    },
   },
   {
     components: ['date-input'],

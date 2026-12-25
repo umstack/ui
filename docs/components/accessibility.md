@@ -63,7 +63,7 @@ application descriptions remain attached.
 | Family | Components | Contract to preserve in application composition |
 | --- | --- | --- |
 | Actions | Button, ButtonGroup, ToggleButton, ToggleButtonGroup, CopyButton, Link, NavLink | Meaningful names, native activation, disabled/busy/pressed states |
-| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
+| Fields | Input, SearchInput, Textarea, NumberInput, Slider, Checkbox, CheckboxGroup, Radio, RadioGroup, Switch, ColorPicker, SignaturePad, TransferList, Upload, InputOTP | Labels, descriptions, invalid/required state, form behavior |
 | Selection and dates | Select, Autocomplete, MultiAutocomplete, Calendar, DateInput, DatePicker | Names, focus ownership, selection, existing arrow-key and Escape behavior |
 | Navigation | Accordion, Tabs, Breadcrumbs, Navbar, Pagination, Stepper | Disclosure/selected/current state and names for each navigation region |
 | Carousel | Carousel, CarouselSlide | Region name without the word "carousel", slide names, focus in off-screen slides, and a visible pause button for rotation; see [Carousel](carousel.md) |

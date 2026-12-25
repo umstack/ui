@@ -271,6 +271,8 @@ export { CommandPalette } from './command-palette.js'
 export type { CommandPaletteProps, CommandItem } from './command-palette.js'
 export { TreeView } from './tree-view.js'
 export type { TreeViewProps, TreeItem, TreeRow } from './tree-view.js'
+export { TransferList } from './transfer-list.js'
+export type { TransferListProps, TransferListItem, TransferListLabels } from './transfer-list.js'
 export { LineChart, BarChart, DonutChart } from './chart.js'
 export type { LineChartProps, BarChartProps, DonutChartProps } from './chart.js'
 export type {

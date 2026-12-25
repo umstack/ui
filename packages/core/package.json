@@ -111,6 +111,7 @@
     "./css/sidebar-nav": "./dist/sidebar-nav.css",
     "./css/command-palette": "./dist/command-palette.css",
     "./css/tree-view": "./dist/tree-view.css",
+    "./css/transfer-list": "./dist/transfer-list.css",
     "./css/carousel": "./dist/carousel.css",
     "./css/chart": "./dist/chart.css"
   },

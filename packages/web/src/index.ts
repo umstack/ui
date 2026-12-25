@@ -120,6 +120,8 @@ export type { CommandIconRenderer } from './elements/um-command-palette.js'
 export type { CommandItem, CommandPaletteOptions } from '@umstack/core'
 export { UmTreeView } from './elements/um-tree-view.js'
 export type { TreeItem, TreeRow, TreeItemRenderer } from './elements/um-tree-view.js'
+export { UmTransferList } from './elements/um-transfer-list.js'
+export type { TransferListItem, TransferListLabels } from './elements/um-transfer-list.js'
 export { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 export { UmLineChart, UmBarChart, UmDonutChart } from './elements/um-chart.js'
 export type {

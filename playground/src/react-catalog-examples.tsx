@@ -9,6 +9,7 @@ import { Carousel, CarouselSlide } from '@umstack/react/carousel'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeView } from '@umstack/react/tree-view'
+import { TransferList } from '@umstack/react/transfer-list'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
@@ -49,6 +50,7 @@ import {
   type CatalogKind,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
+import { transferListExample } from './transfer-list-example'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -501,6 +503,42 @@ function MultiAutocompleteDemo() {
   )
 }
 
+function TransferListDemo() {
+  const [{ students, enrolled, labels, text }] = useState(transferListExample)
+  const [value, setValue] = useState(enrolled)
+  const [saved, setSaved] = useState('')
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', inlineSize: '100%' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSaved(`${text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`)
+      }}
+      onReset={() => {
+        setValue(enrolled)
+        setSaved('')
+      }}
+    >
+      <TransferList
+        label={`React: ${text.students}`}
+        name="students"
+        items={students}
+        labels={labels}
+        required
+        reorderable
+        value={value}
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{text.save}</button>
+        <button type="reset">{text.reset}</button>
+      </div>
+      <output aria-live="polite">{saved}</output>
+    </form>
+  )
+}
+
 function TreeViewDemo() {
   const [selected, setSelected] = useState<string[]>(['week-1'])
   const [loadChildren] = useState(createArchiveLoader)
@@ -720,6 +758,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'pagination': return <PaginationDemo />
     case 'command-palette': return <CommandPaletteDemo />
     case 'tree-view': return <TreeViewDemo />
+    case 'transfer-list': return <TransferListDemo />
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'line-chart': return <LineChart {...enrollment} />

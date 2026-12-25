@@ -4,7 +4,7 @@ import type { AutocompleteItem, CommandItem, DonutChartItem, SemanticColor, Tree
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'signature-pad' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart'
+  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'transfer-list' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

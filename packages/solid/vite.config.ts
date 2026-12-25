@@ -81,6 +81,7 @@ export default defineConfig({
         'sidebar-nav': resolve(import.meta.dirname, 'src/sidebar-nav.tsx'),
         'command-palette': resolve(import.meta.dirname, 'src/command-palette.tsx'),
         'tree-view': resolve(import.meta.dirname, 'src/tree-view.tsx'),
+        'transfer-list': resolve(import.meta.dirname, 'src/transfer-list.tsx'),
         carousel: resolve(import.meta.dirname, 'src/carousel.tsx'),
         chart: resolve(import.meta.dirname, 'src/chart.tsx'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),

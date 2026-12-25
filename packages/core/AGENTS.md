@@ -20,6 +20,8 @@ the Web Components and framework adapters.
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
   state, render model, and DOM wiring that every adapter binds.
+- `src/transfer-list.ts`: TransferList state, render model, and the controller for
+  its events, form values, focus, and announcements.
 - `src/chart.ts` (geometry, text, and table of a chart as plain data) and
   `src/chart-controller.ts` (pointer, keyboard, and size). Adapters only render them.
 - `src/direction.ts`: `isRtl()` and `inlineArrowStep()`, the only places that read
@@ -31,8 +33,8 @@ the Web Components and framework adapters.
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains
   reusable contracts for adapter tests: Pagination, CheckboxGroup, application
-  components, media queries, Snippet copy, CommandPalette, TreeView, right-to-left behavior, and disabled
-  Accordion items.
+  components, media queries, Snippet copy, CommandPalette, TreeView, TransferList, right-to-left
+  behavior, and disabled Accordion items.
 - Core has no custom elements. The Web Components implementation is in
   `../web/src/elements/`.
 

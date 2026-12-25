@@ -7,6 +7,7 @@
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeView } from '@umstack/svelte/tree-view'
+  import { TransferList } from '@umstack/svelte/transfer-list'
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
@@ -47,6 +48,7 @@
     type CatalogKind,
   } from './catalog-example-data'
   import { signaturePadTexts } from './signature-pad-texts'
+  import { transferListExample } from './transfer-list-example'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -70,6 +72,8 @@
   let accent = $state(defaultAccent)
   let signature = $state('')
   const signatureTexts = signaturePadTexts()
+  const transferList = transferListExample()
+  let enrolled = $state(transferList.enrolled)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
@@ -464,6 +468,34 @@
     />
     <output aria-live="polite">{result || 'No command yet'}</output>
   </div>
+{:else if kind === 'transfer-list'}
+  <form
+    style="display:grid;gap:0.75rem;inline-size:100%"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = `${transferList.text.saved}: ${new FormData(event.currentTarget).getAll('students').join(', ')}`
+    }}
+    onreset={() => {
+      enrolled = transferList.enrolled
+      result = ''
+    }}
+  >
+    <TransferList
+      label={`Svelte: ${transferList.text.students}`}
+      name="students"
+      items={transferList.students}
+      labels={transferList.labels}
+      required
+      reorderable
+      value={enrolled}
+      onValueChange={(next) => { enrolled = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{transferList.text.save}</button>
+      <button type="reset">{transferList.text.reset}</button>
+    </div>
+    <output aria-live="polite">{result}</output>
+  </form>
 {:else if kind === 'tree-view'}
   <div style="display:grid;gap:0.75rem;max-inline-size:24rem">
     <TreeView

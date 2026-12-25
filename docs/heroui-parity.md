@@ -86,6 +86,7 @@ Names present only in Umstack relative to that local reference:
 - `signature-pad`
 - `textarea`
 - `toggle-button`
+- `transfer-list`
 - `tree-view`
 - `upload`
 - `line-chart`, `bar-chart`, `donut-chart` (an umstack addition with no HeroUI v2 reference; see the [chart contract](components/charts.md))
@@ -380,3 +381,7 @@ Added in every adapter as one field built on the native color input, with typed 
 ### SignaturePad
 
 HeroUI has no signature field, so this is an Umstack addition in all seven adapters. See the [contract](components/signature-pad.md) and [decision](decisions/2026-12-25-signature-pad.md).
+
+## TransferList — 2026-12-25
+
+HeroUI has no transfer list, so this is an Umstack addition in all seven adapters. It covers search, select all shown, moving by button and keyboard, ordering, disabled items, and forms. Drag and drop, virtualization, and custom item content are left out. See the [contract](components/transfer-list.md) and [decision](decisions/2026-12-25-transfer-list.md).

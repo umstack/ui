@@ -543,6 +543,28 @@ pad.addEventListener('um-value-change', async event => {
 })`,
   },
   {
+    name: 'TransferList',
+    slug: 'transfer-list',
+    category: 'Forms',
+    description: 'Two lists for choosing many items, with search, counts, moving by button or keyboard, and optional ordering.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'TransferListItem[] / JSON', default: '[]', description: 'Items with a unique value, a label, and optional description and disabled. A disabled item stays in its list.' },
+      { name: 'value / default-value', type: 'string[]', description: 'Chosen values in order. Web attributes use JSON arrays. Framework adapters treat value as controlled and defaultValue as the initial choice.' },
+      { name: 'reorderable', type: 'boolean', default: 'false', description: 'Add buttons and Alt+Arrow keys that change the order of the chosen items.' },
+      { name: 'searchable', type: 'boolean', default: 'true', description: 'Show a search field above each list. Select all covers only the items it shows. Web: searchable="false" removes it.' },
+      { name: 'name', type: 'string', description: 'Submit one form field for each chosen value, in order.' },
+      { name: 'required / disabled / readonly', type: 'boolean', default: 'false', description: 'Require a choice, block the whole field, or allow browsing only. Remix: readOnly.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Field name, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<TransferListLabels>', description: 'Translations for list titles, buttons, counts, and announcements. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string[] }>', description: 'The chosen values after each move or reorder. Remix: onValueChange(value).' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-transfer-list label="Course students" name="students" default-value='["melnyk"]' reorderable
+//   items='[{"value":"bondar","label":"Anna Bondar"},{"value":"melnyk","label":"Maria Melnyk"}]'></um-transfer-list>`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [
