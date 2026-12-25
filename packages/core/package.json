@@ -122,7 +122,16 @@
     "./css/product-tour": "./dist/product-tour.css",
     "./css/kanban": "./dist/kanban.css",
     "./css/chat-message": "./dist/chat-message.css",
-    "./css/file-viewer": "./dist/file-viewer.css"
+    "./css/file-viewer": "./dist/file-viewer.css",
+    "./css/relative-time": "./dist/relative-time.css",
+    "./css/countdown": "./dist/countdown.css",
+    "./css/count-up": "./dist/count-up.css",
+    "./css/meter": "./dist/meter.css",
+    "./css/status-dot": "./dist/status-dot.css",
+    "./css/reaction-bar": "./dist/reaction-bar.css",
+    "./css/result-page": "./dist/result-page.css",
+    "./css/settings-list": "./dist/settings-list.css",
+    "./css/watermark": "./dist/watermark.css"
   },
   "sideEffects": [
     "*.css"

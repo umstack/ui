@@ -1,0 +1,65 @@
+@layer components {
+  .relative-time-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: baseline;
+  }
+
+  .relative-time {
+    display: inline-block;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    border-radius: var(--um-radius-small);
+    text-decoration: underline dotted color-mix(in oklch, var(--um-default-500) 70%, transparent);
+    text-underline-offset: 0.18em;
+    cursor: default;
+  }
+
+  .relative-time[data-invalid] {
+    color: var(--um-default-500);
+    text-decoration: none;
+  }
+
+  .relative-time-tooltip {
+    position: absolute;
+    inset-block-end: calc(100% + 0.375rem);
+    left: 50%;
+    translate: -50% 0;
+    z-index: 30;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-content1);
+    color: var(--um-foreground);
+    border: 1px solid var(--um-divider);
+    box-shadow: var(--um-shadow-medium);
+    font-size: var(--um-font-size-tiny);
+    line-height: 1.35;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 150ms ease, visibility 150ms ease;
+  }
+
+  .relative-time-wrapper:not([data-dismissed]):is(:hover, :focus-within) > .relative-time-tooltip {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .relative-time-tooltip {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .relative-time-tooltip {
+      border: 1px solid ButtonText;
+      background-color: Canvas;
+      color: CanvasText;
+    }
+  }
+}

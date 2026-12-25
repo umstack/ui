@@ -302,3 +302,64 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export { RelativeTimeController, formatRelativeTime, parseTimestamp, selectRelativeTimeUnit } from './relative-time.js'
+export type {
+  RelativeTimeControllerCallbacks,
+  RelativeTimeFormatOptions,
+  RelativeTimeNumeric,
+  RelativeTimeOptions,
+  RelativeTimeSnapshot,
+  RelativeTimeStyle,
+  RelativeTimeUnitSelection,
+  TimestampInput,
+} from './relative-time.js'
+export { CountdownController, computeCountdown, formatCountdown, formatCountdownDuration, resolveCountdownUnitLabel } from './countdown.js'
+export type {
+  CountdownControllerCallbacks,
+  CountdownLabels,
+  CountdownOptions,
+  CountdownParts,
+  CountdownSegment,
+  CountdownUnit,
+  CountdownVariant,
+  CountdownView,
+} from './countdown.js'
+export { CountUpController, easeCountUp, formatCountUpValue, interpolateCountUp } from './count-up.js'
+export type {
+  CountUpControllerCallbacks,
+  CountUpEasing,
+  CountUpFormatOptions,
+  CountUpOptions,
+} from './count-up.js'
+export { computeMeter } from './meter.js'
+export type { MeterOptions, MeterStatus, MeterView } from './meter.js'
+export { resolveStatusDot, statusDotPresets } from './status-dot.js'
+export type { StatusDotLive, StatusDotOptions, StatusDotShape, StatusDotStatus, StatusDotView } from './status-dot.js'
+export {
+  ReactionBarController,
+  addReactionOption,
+  defaultReactionBarLabels,
+  resolveReactionBarLabels,
+  toggleReactionItem,
+} from './reaction-bar.js'
+export type {
+  ReactionBarLabels,
+  ReactionBarOptions,
+  ReactionItem,
+  ReactionOption,
+} from './reaction-bar.js'
+export { errorPagePresets, resolveErrorPage, resolveResultPage, resultStatusPresets } from './result-page.js'
+export type {
+  ErrorPageCode,
+  ErrorPageLabels,
+  ErrorPageOptions,
+  ErrorPagePreset,
+  ResultHeadingLevel,
+  ResultPageOptions,
+  ResultPageView,
+  ResultStatus,
+} from './result-page.js'
+export { SettingsListController, resolveSettingsDisplayValue, resolveSettingsValues, toggleSettingsItem } from './settings-list.js'
+export type { SettingsListItem, SettingsListOptions } from './settings-list.js'
+export { buildWatermarkTile, escapeSvgText, normalizeWatermarkLines, observeWatermarkProtection } from './watermark.js'
+export type { WatermarkOptions, WatermarkTile } from './watermark.js'

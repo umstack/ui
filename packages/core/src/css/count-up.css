@@ -1,0 +1,11 @@
+@layer components {
+  .count-up {
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+    unicode-bidi: plaintext;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+}
