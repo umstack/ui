@@ -1,4 +1,5 @@
 import { copyTextToClipboard } from '../clipboard'
+import { docsPageTitle } from '../docs-pages'
 import { nextTabIndex } from '../framework-preference'
 import { getLocale } from '../i18n'
 import {
@@ -13,53 +14,53 @@ import './migration.css'
 const SOURCES: readonly MigrationSource[] = ['heroui', 'react-aria']
 
 const en = {
-  title: 'Migration guide',
-  intro: 'Move screens from HeroUI (NextUI v2) or React Aria Components to umstack without rewriting everything at once.',
+  intro: 'Find what replaces each component and prop. You can move one screen at a time.',
   backHome: 'Back to catalog',
-  tabsLabel: 'Source library',
-  differences: 'Key architectural differences',
-  componentMap: 'Component mapping',
-  filterPlaceholder: 'Filter by HeroUI, React Aria, or umstack component…',
-  filterLabel: 'Filter component mapping',
-  sourceCol: 'Source component',
-  umstackCol: 'umstack equivalent',
-  notesCol: 'Notes',
-  noRows: 'No component mappings match “{query}”.',
-  propMap: 'Props & events cheat sheet',
-  beforeCol: 'Before',
-  afterCol: 'umstack',
-  examplesHeading: 'Before & after examples',
+  tabsLabel: 'Library you use now',
+  differences: 'What will be different',
+  componentMap: 'Components',
+  filterPlaceholder: 'For example, Modal',
+  filterLabel: 'Find a component',
+  found: 'Rows found: {count}',
+  sourceCol: 'You have',
+  umstackCol: 'In umstack',
+  notesCol: 'Good to know',
+  noRows: 'Nothing matches “{query}”.',
+  propMap: 'Props and events',
+  examplesHeading: 'Code before and after',
+  before: '{library}, before',
+  after: 'umstack, after',
   copy: 'Copy',
   copied: 'Copied',
-  checklistHeading: 'Incremental migration checklist',
-  nextLinks: 'Next steps',
-  gettingStarted: 'Getting started',
-  themeBuilder: 'Theme builder',
+  copyFailed: 'Could not copy',
+  copyLabel: 'Copy: {name}',
+  checklistHeading: 'Plan of the move',
+  nextLinks: 'Next',
 } as const
 
 const uk: Record<keyof typeof en, string> = {
-  title: 'Посібник із переходу',
-  intro: 'Переносьте екрани з HeroUI (NextUI v2) або React Aria Components на umstack поступово, без повного переписування.',
+  intro: 'Дізнайтеся, чим замінити кожен компонент і властивість. Переходити можна по одному екрану.',
   backHome: 'До каталогу',
-  tabsLabel: 'Вихідна бібліотека',
-  differences: 'Ключові архітектурні відмінності',
-  componentMap: 'Відповідність компонентів',
-  filterPlaceholder: 'Фільтр за назвою HeroUI, React Aria чи umstack…',
-  filterLabel: 'Фільтр таблиці відповідності',
-  sourceCol: 'Вихідний компонент',
-  umstackCol: 'Відповідник в umstack',
-  notesCol: 'Примітки',
-  noRows: 'За запитом «{query}» відповідностей не знайдено.',
-  propMap: 'Шпаргалка властивостей і подій',
-  beforeCol: 'Було',
-  afterCol: 'В umstack',
-  examplesHeading: 'Приклади «До і Після»',
+  tabsLabel: 'Бібліотека, яку ви використовуєте зараз',
+  differences: 'Що буде інакше',
+  componentMap: 'Компоненти',
+  filterPlaceholder: 'Наприклад, Modal',
+  filterLabel: 'Знайти компонент',
+  found: 'Знайдено рядків: {count}',
+  sourceCol: 'У вас є',
+  umstackCol: 'В umstack',
+  notesCol: 'Варто знати',
+  noRows: 'За запитом «{query}» нічого не знайдено.',
+  propMap: 'Властивості й події',
+  examplesHeading: 'Код до і після',
+  before: '{library}, до',
+  after: 'umstack, після',
   copy: 'Копіювати',
   copied: 'Скопійовано',
-  checklistHeading: 'Покроковий план переходу',
-  nextLinks: 'Наступні кроки',
-  gettingStarted: 'Початок роботи',
-  themeBuilder: 'Конструктор теми',
+  copyFailed: 'Не вдалося скопіювати',
+  copyLabel: 'Копіювати: {name}',
+  checklistHeading: 'План переходу',
+  nextLinks: 'Далі',
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
@@ -67,10 +68,6 @@ function msg(key: keyof typeof en, params: Record<string, string | number> = {})
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
-}
-
-export function migrationLabel(): string {
-  return msg('title')
 }
 
 export function renderMigrationPage(container: HTMLElement, initialSource: MigrationSource = 'heroui'): void {
@@ -83,14 +80,20 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
   const tabList = el('div', { className: 'migration__tabs', role: 'tablist', 'aria-label': msg('tabsLabel') })
   const panel = el('div', { className: 'migration__panel', role: 'tabpanel', id: 'migration-panel' })
 
-  function selectSource(next: MigrationSource, focusTab = false) {
+  /** A tab that the reader opens goes to the address, so a link or a change of language keeps it. */
+  function openSource(next: MigrationSource) {
+    history.replaceState(history.state, '', `#migration/${next}`)
+    selectSource(next)
+    tabButtons.get(next)?.focus()
+  }
+
+  function selectSource(next: MigrationSource) {
     activeSource = next
     for (const [src, btn] of tabButtons) {
       const selected = src === next
       btn.setAttribute('aria-selected', String(selected))
       btn.setAttribute('tabindex', selected ? '0' : '-1')
     }
-    if (focusTab) tabButtons.get(next)?.focus()
     panel.setAttribute('aria-labelledby', `migration-tab-${next}`)
     renderPanel()
   }
@@ -109,7 +112,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
         'aria-controls': 'migration-panel',
         tabindex: selected ? '0' : '-1',
         onClick() {
-          selectSource(src)
+          openSource(src)
         },
         onKeyDown(event: KeyboardEvent) {
           const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(tabList).direction === 'rtl'
@@ -117,7 +120,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
           if (nextIdx === null) return
           event.preventDefault()
           const target = SOURCES[nextIdx]
-          if (target) selectSource(target, true)
+          if (target) openSource(target)
         },
       },
       label,
@@ -139,13 +142,16 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
     }) as HTMLInputElement
 
     const mapTbody = el('tbody')
+    const found = el('p', { className: 'sr-only', role: 'status' })
 
     function renderMapRows() {
       clear(mapTbody)
-      const rows = filterMigrationMappings(guide.componentMap, filterInput.value, registry)
+      const query = filterInput.value.trim()
+      const rows = filterMigrationMappings(guide.componentMap, query, registry)
+      found.textContent = query ? msg('found', { count: rows.length }) : ''
       if (rows.length === 0) {
         mapTbody.append(
-          el('tr', null, el('td', { colspan: '3', className: 'migration__empty' }, msg('noRows', { query: filterInput.value.trim() }))),
+          el('tr', null, el('td', { colspan: '3', className: 'migration__empty' }, msg('noRows', { query }))),
         )
         return
       }
@@ -153,7 +159,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
         const links = el(
           'div',
           { className: 'migration__slug-links' },
-          ...row.umstackSlugs.map(slug => {
+          ...row.slugs.map(slug => {
             const entry = entryBySlug.get(slug)
             return el(
               'a',
@@ -167,8 +173,8 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
           el(
             'tr',
             null,
-            el('td', null, el('code', { className: 'migration__code' }, row.source)),
-            el('td', null, links),
+            el('th', { scope: 'row' }, el('code', { className: 'migration__code' }, row.source)),
+            el('td', null, el('code', { className: 'migration__code migration__code--accent' }, row.umstack.join(', ')), links),
             el('td', null, locale === 'uk' ? row.notes.uk : row.notes.en),
           ),
         )
@@ -182,11 +188,12 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
       'section',
       { className: 'migration__section' },
       el('h2', { className: 'migration__h2' }, msg('componentMap')),
-      el('label', { className: 'sr-only', for: filterInput.id }, msg('filterLabel')),
+      el('label', { className: 'migration__filter-label', for: filterInput.id }, msg('filterLabel')),
       filterInput,
+      found,
       el(
         'div',
-        { className: 'migration__table-wrap', tabindex: '0' },
+        { className: 'migration__table-wrap', tabindex: '0', role: 'region', 'aria-label': msg('componentMap') },
         el(
           'table',
           { className: 'migration__table' },
@@ -212,7 +219,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
       el('h2', { className: 'migration__h2' }, msg('propMap')),
       el(
         'div',
-        { className: 'migration__table-wrap', tabindex: '0' },
+        { className: 'migration__table-wrap', tabindex: '0', role: 'region', 'aria-label': msg('propMap') },
         el(
           'table',
           { className: 'migration__table' },
@@ -222,8 +229,8 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
             el(
               'tr',
               null,
-              el('th', { scope: 'col' }, msg('beforeCol')),
-              el('th', { scope: 'col' }, msg('afterCol')),
+              el('th', { scope: 'col' }, msg('sourceCol')),
+              el('th', { scope: 'col' }, msg('umstackCol')),
               el('th', { scope: 'col' }, msg('notesCol')),
             ),
           ),
@@ -234,7 +241,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
               el(
                 'tr',
                 null,
-                el('td', null, el('code', { className: 'migration__code' }, item.before)),
+                el('th', { scope: 'row' }, el('code', { className: 'migration__code' }, item.before)),
                 el('td', null, el('code', { className: 'migration__code migration__code--accent' }, item.after)),
                 el('td', null, locale === 'uk' ? item.notes.uk : item.notes.en),
               ),
@@ -249,42 +256,29 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
       { className: 'migration__section' },
       el('h2', { className: 'migration__h2' }, msg('examplesHeading')),
       ...guide.examples.map(ex => {
-        const makeCopyBtn = (code: string) => {
-          const btn = el(
-            'button',
-            {
-              type: 'button',
-              className: 'migration__copy',
-              async onClick() {
-                const ok = await copyTextToClipboard(code)
-                if (ok && btn.isConnected) btn.textContent = msg('copied')
-              },
-            },
-            msg('copy'),
-          ) as HTMLButtonElement
-          return btn
+        const title = locale === 'uk' ? ex.title.uk : ex.title.en
+        const codeCard = (heading: string, code: string, isAfter: boolean) => {
+          const name = `${title}. ${heading}`
+          const status = el('span', { className: 'migration__copy-status', role: 'status' })
+          return el('div', { className: isAfter ? 'migration__code-card migration__code-card--after' : 'migration__code-card' },
+            el('div', { className: 'migration__code-head' },
+              el('span', null, heading),
+              status,
+              el('button', {
+                type: 'button',
+                className: 'migration__copy',
+                'aria-label': msg('copyLabel', { name }),
+                async onClick() {
+                  status.textContent = await copyTextToClipboard(code) ? msg('copied') : msg('copyFailed')
+                },
+              }, msg('copy'))),
+            el('pre', { className: 'migration__pre', dir: 'ltr', tabindex: '0', role: 'region', 'aria-label': name }, el('code', null, code)))
         }
-        return el(
-          'div',
-          { className: 'migration__example' },
-          el('h3', { className: 'migration__h3' }, locale === 'uk' ? ex.title.uk : ex.title.en),
-          el(
-            'div',
-            { className: 'migration__compare' },
-            el(
-              'div',
-              { className: 'migration__code-card' },
-              el('div', { className: 'migration__code-head' }, el('span', null, ex.beforeLabel), makeCopyBtn(ex.beforeCode)),
-              el('pre', { className: 'migration__pre', tabindex: '0' }, el('code', null, ex.beforeCode)),
-            ),
-            el(
-              'div',
-              { className: 'migration__code-card migration__code-card--after' },
-              el('div', { className: 'migration__code-head' }, el('span', null, ex.afterLabel), makeCopyBtn(ex.afterCode)),
-              el('pre', { className: 'migration__pre', tabindex: '0' }, el('code', null, ex.afterCode)),
-            ),
-          ),
-        )
+        return el('div', { className: 'migration__example' },
+          el('h3', { className: 'migration__h3' }, title),
+          el('div', { className: 'migration__compare' },
+            codeCard(msg('before', { library: guide.library }), ex.beforeCode, false),
+            codeCard(msg('after'), ex.afterCode, true)))
       }),
     )
 
@@ -317,8 +311,8 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
         'footer',
         { className: 'migration__footer' },
         el('strong', null, `${msg('nextLinks')}: `),
-        el('a', { className: 'getting-started-link', href: '#getting-started' }, msg('gettingStarted')),
-        el('a', { className: 'getting-started-link', href: '#theme-builder' }, msg('themeBuilder')),
+        el('a', { className: 'getting-started-link', href: '#getting-started' }, docsPageTitle('getting-started')),
+        el('a', { className: 'getting-started-link', href: '#theme-builder' }, docsPageTitle('theme-builder')),
       ),
     )
   }
@@ -331,7 +325,7 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
         'header',
         { className: 'migration__header' },
         el('a', { className: 'getting-started-link', href: '#' }, `← ${msg('backHome')}`),
-        el('h1', { className: 'migration__title' }, msg('title')),
+        el('h1', { className: 'migration__title' }, docsPageTitle('migration')),
         el('p', { className: 'migration__intro' }, msg('intro')),
       ),
       tabList,
@@ -339,5 +333,5 @@ export function renderMigrationPage(container: HTMLElement, initialSource: Migra
     ),
   )
 
-  selectSource(activeSource, false)
+  selectSource(activeSource)
 }

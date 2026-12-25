@@ -80,6 +80,13 @@
   line-height: 1.55;
 }
 
+.migration__filter-label {
+  display: block;
+  margin-block-end: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
 .migration__filter {
   width: 100%;
   max-width: 28rem;
@@ -122,6 +129,13 @@
   color: var(--text-3);
 }
 
+.migration__table tbody th {
+  background: none;
+  font-weight: 400;
+  text-align: start;
+  text-transform: none;
+}
+
 .migration__code {
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -133,6 +147,7 @@
 }
 
 .migration__slug-links {
+  margin-block-start: 8px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -142,6 +157,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-block-size: 28px;
   padding: 3px 9px;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -196,6 +212,10 @@
   color: var(--text-2);
 }
 
+.migration__copy-status {
+  margin-inline-start: auto;
+}
+
 .migration__copy {
   min-block-size: 34px;
   padding: 4px 10px;
@@ -229,7 +249,9 @@
   .migration__tab,
   .migration__filter,
   .migration__comp-link,
-  .migration__copy
+  .migration__copy,
+  .migration__table-wrap,
+  .migration__pre
 ):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

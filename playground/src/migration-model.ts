@@ -8,8 +8,12 @@ export interface BilingualText {
 }
 
 export interface ComponentMappingRow {
+  /** Names in the old library. */
   readonly source: string
-  readonly umstackSlugs: readonly string[]
+  /** Exports of `@umstack/react` that replace them. Empty when there is no such component. */
+  readonly umstack: readonly string[]
+  /** Pages of the catalog. */
+  readonly slugs: readonly string[]
   readonly notes: BilingualText
 }
 
@@ -17,18 +21,20 @@ export interface PropMappingRow {
   readonly before: string
   readonly after: string
   readonly notes: BilingualText
+  /** Components and their props that this row speaks about. A test compares them with the types of the package. */
+  readonly uses: Readonly<Record<string, readonly string[]>>
 }
 
 export interface BeforeAfterExample {
   readonly title: BilingualText
-  readonly beforeLabel: string
   readonly beforeCode: string
-  readonly afterLabel: string
+  /** A whole file. A test checks its types. */
   readonly afterCode: string
 }
 
 export interface MigrationGuideData {
-  readonly source: MigrationSource
+  /** Name of the old library in code headings. */
+  readonly library: string
   readonly tabLabel: BilingualText
   readonly summary: BilingualText
   readonly keyDifferences: readonly BilingualText[]
@@ -38,131 +44,114 @@ export interface MigrationGuideData {
   readonly checklist: readonly BilingualText[]
 }
 
+const text = (en: string, uk: string): BilingualText => ({ en, uk })
+const row = (source: string, umstack: readonly string[], slugs: readonly string[], en: string, uk: string): ComponentMappingRow =>
+  ({ source, umstack, slugs, notes: { en, uk } })
+const prop = (before: string, after: string, uses: PropMappingRow['uses'], en: string, uk: string): PropMappingRow =>
+  ({ before, after, uses, notes: { en, uk } })
+
+/** Plain data, so other tools can turn the guide into text. */
 export const MIGRATION_GUIDES: Readonly<Record<MigrationSource, MigrationGuideData>> = {
   heroui: {
-    source: 'heroui',
-    tabLabel: { en: 'From HeroUI (NextUI v2)', uk: 'З HeroUI (NextUI v2)' },
-    summary: {
-      en: 'umstack keeps the familiar NextUI v2 visual language (variants, colours, sizes, radii) while dropping the Tailwind/Framer runtime in favour of plain CSS layers, native HTML controls, and seven framework adapters.',
-      uk: 'umstack зберігає знайому візуальну систему NextUI v2 (варіанти, кольори, розміри, заокруглення), але прибирає залежність від Tailwind і Framer на користь нативного HTML, шарів CSS і семи фреймворків.',
-    },
+    library: 'HeroUI',
+    tabLabel: text('From HeroUI', 'З HeroUI'),
+    summary: text(
+      'This guide is for HeroUI 2, which was called NextUI before. umstack looks almost the same: variants, colours, sizes and corner radii have the same names. The code differs, because umstack uses plain CSS and native HTML elements.',
+      'Цей посібник стосується HeroUI 2, яка раніше називалася NextUI. umstack має майже такий самий вигляд: варіанти, кольори, розміри й заокруглення називаються однаково. Код відрізняється, бо umstack використовує звичайний CSS і нативні елементи HTML.',
+    ),
     keyDifferences: [
-      {
-        en: 'No Tailwind CSS or HeroUIProvider required: import @umstack/core/css once and theme with --um-* CSS custom properties.',
-        uk: 'Не потрібні Tailwind CSS або HeroUIProvider: імпортуйте @umstack/core/css один раз і налаштовуйте тему через --um-*.',
-      },
-      {
-        en: 'Native HTML controls underneath: Select renders a real <select>, Modal/Drawer/AlertDialog render <dialog>.showModal(), Accordion uses <details>/<summary>, and Progress uses <progress>.',
-        uk: 'Нативний HTML під капотом: Select рендерить справжній <select>, Modal/Drawer/AlertDialog — <dialog>.showModal(), Accordion — <details>/<summary>, Progress — <progress>.',
-      },
-      {
-        en: 'Standard DOM boolean and event names: disabled instead of isDisabled, required instead of isRequired, onClick instead of onPress.',
-        uk: 'Стандартні імена DOM-властивостей і подій: disabled замість isDisabled, required замість isRequired, onClick замість onPress.',
-      },
-      {
-        en: 'Additional built-in components beyond HeroUI v2: AlertDialog, CommandPalette, DiffViewer, FileViewer, Kanban, Carousel, ChatMessage, MaskedInput, MoneyField, PhoneField, SignaturePad, TransferList, TreeSelect, TreeView, ProductTour, and Charts.',
-        uk: 'Додаткові вбудовані компоненти, яких немає в HeroUI v2: AlertDialog, CommandPalette, DiffViewer, FileViewer, Kanban, Carousel, ChatMessage, MaskedInput, MoneyField, PhoneField, SignaturePad, TransferList, TreeSelect, TreeView, ProductTour і графіки.',
-      },
+      text('Neither Tailwind CSS nor a provider component is needed. Import @umstack/core/css once and change colours with --um-* variables.', 'Не потрібні ні Tailwind CSS, ні компонент-провайдер. Один раз підключіть @umstack/core/css і змінюйте кольори змінними --um-*.'),
+      text('Props have the usual HTML names: disabled, required and readOnly, without “is” at the start.', 'Властивості мають звичні назви з HTML: disabled, required і readOnly, без «is» на початку.'),
+      text('Lists in Select and Autocomplete are passed as data, not as nested elements.', 'Списки в Select і Autocomplete передаються як дані, а не як вкладені елементи.'),
+      text('Dates are strings such as “2026-09-15”, not objects.', 'Дати — це рядки на кшталт «2026-09-15», а не об’єкти.'),
+      text('An error text is visible whenever you pass it. HeroUI also needs isInvalid.', 'Текст помилки видно щоразу, коли ви його передаєте. HeroUI потребує ще й isInvalid.'),
     ],
     componentMap: [
-      {
-        source: 'Button / ButtonGroup',
-        umstackSlugs: ['button', 'icon-button', 'button-group'],
-        notes: { en: 'Use onClick instead of onPress; use disabled/loading/iconOnly.', uk: 'Використовуйте onClick замість onPress; disabled/loading/iconOnly.' },
-      },
-      {
-        source: 'Input / Textarea / NumberInput / InputOtp',
-        umstackSlugs: ['input', 'textarea', 'number-input', 'input-otp'],
-        notes: { en: 'Participate natively in <form>, FormData, and form.reset().', uk: 'Нативно працюють із <form>, FormData та form.reset().' },
-      },
-      {
-        source: 'Select / SelectItem',
-        umstackSlugs: ['select'],
-        notes: { en: 'Native <select> for single choice; move searchable multi-selects to MultiAutocomplete.', uk: 'Нативний <select> для одного вибору; для пошуку й множинного вибору використовуйте MultiAutocomplete.' },
-      },
-      {
-        source: 'Autocomplete',
-        umstackSlugs: ['autocomplete', 'multi-autocomplete'],
-        notes: { en: 'Single-choice Autocomplete and dedicated MultiAutocomplete with removable chips.', uk: 'Окремі Autocomplete для одного вибору та MultiAutocomplete з чипами.' },
-      },
-      {
-        source: 'DateInput / DatePicker / Calendar',
-        umstackSlugs: ['date-input', 'date-picker', 'calendar'],
-        notes: { en: 'Pass explicit locale for consistent SSR and browser formatting.', uk: 'Передавайте locale явно для узгодженого форматування в SSR і браузері.' },
-      },
-      {
-        source: 'Checkbox / CheckboxGroup / RadioGroup / Switch / Slider',
-        umstackSlugs: ['checkbox', 'checkbox-group', 'radio', 'switch', 'slider'],
-        notes: { en: 'Use native checked/defaultChecked/disabled/required; CheckboxGroup uses <fieldset>.', uk: 'Використовуйте нативні checked/defaultChecked/disabled/required; CheckboxGroup будується на <fieldset>.' },
-      },
-      {
-        source: 'Modal / Drawer',
-        umstackSlugs: ['modal', 'drawer', 'alert-dialog'],
-        notes: { en: 'Backed by native <dialog>; use AlertDialog for destructive confirmations.', uk: 'Побудовано на <dialog>; для підтверджень видалення використовуйте AlertDialog.' },
-      },
-      {
-        source: 'Popover / Tooltip / Dropdown',
-        umstackSlugs: ['popover', 'tooltip', 'dropdown', 'menu'],
-        notes: { en: 'Use the native Popover API; DropdownItem renders a native <button>.', uk: 'Використовують нативний Popover API; DropdownItem рендерить нативну <button>.' },
-      },
-      {
-        source: 'Tabs / Accordion / Breadcrumbs / Navbar / Pagination / Link',
-        umstackSlugs: ['tabs', 'accordion', 'breadcrumb', 'navbar', 'pagination', 'link'],
-        notes: { en: 'Accordion uses native <details>; Tabs and Pagination handle RTL arrows automatically.', uk: 'Accordion використовує нативний <details>; Tabs і Pagination автоматично підтримують RTL.' },
-      },
-      {
-        source: 'Table / Listbox / Card / Avatar / User / Badge / Chip / Snippet / Code / Kbd',
-        umstackSlugs: ['table', 'list', 'card', 'avatar', 'user', 'badge', 'chip', 'snippet', 'code', 'kbd'],
-        notes: { en: 'Card stays a structural container — keep actions on inner buttons or links.', uk: 'Card залишається контейнером — розміщуйте дії на внутрішніх кнопках або посиланнях.' },
-      },
-      {
-        source: 'Alert / Toast / Progress / CircularProgress / Spinner / Skeleton',
-        umstackSlugs: ['alert', 'toast', 'progress', 'progress-circle', 'spinner', 'skeleton'],
-        notes: { en: 'CircularProgress is named ProgressCircle; both progress controls use native <progress>.', uk: 'CircularProgress називається ProgressCircle; обидва індикатори використовують нативний <progress>.' },
-      },
+      row('Button, ButtonGroup', ['Button', 'ButtonGroup'], ['button', 'icon-button', 'button-group'], 'Use onClick instead of onPress.', 'Замість onPress використовуйте onClick.'),
+      row('Input', ['Input'], ['input'], 'The clear button is on by default. Add noClear to hide it.', 'Кнопка очищення є одразу. Щоб прибрати її, додайте noClear.'),
+      row('Textarea', ['Textarea'], ['textarea'], 'It grows with the text, too.', 'Теж збільшується разом із текстом.'),
+      row('NumberInput', ['NumberInput', 'MoneyField'], ['number-input', 'money-field'], 'onValueChange returns a string. Use MoneyField for sums of money.', 'onValueChange повертає рядок. Для грошей є MoneyField.'),
+      row('InputOtp', ['InputOTP'], ['input-otp'], 'It accepts digits only and sends nothing with a form: keep the value in your state.', 'Приймає лише цифри й нічого не надсилає з формою: зберігайте значення у своєму стані.'),
+      row('Select, SelectItem', ['Select', 'MultiAutocomplete'], ['select', 'multi-autocomplete'], 'It is a real <select> with one choice. Use MultiAutocomplete for several.', 'Це справжній <select> з одним вибором. Для кількох є MultiAutocomplete.'),
+      row('Autocomplete, AutocompleteItem', ['Autocomplete'], ['autocomplete'], 'Pass the items prop instead of nested elements.', 'Передайте властивість items замість вкладених елементів.'),
+      row('Checkbox, CheckboxGroup', ['Checkbox', 'CheckboxGroup'], ['checkbox', 'checkbox-group'], 'Use checked and defaultChecked instead of isSelected.', 'Замість isSelected використовуйте checked і defaultChecked.'),
+      row('RadioGroup, Radio', ['RadioGroup', 'Radio'], ['radio'], 'Name the group with aria-label or aria-labelledby: there is no label prop.', 'Назвіть групу через aria-label або aria-labelledby: властивості label немає.'),
+      row('Switch', ['Switch'], ['switch'], 'There is no onValueChange. Read event.currentTarget.checked in onChange.', 'onValueChange немає. Беріть event.currentTarget.checked в onChange.'),
+      row('Slider', ['Slider'], ['slider'], 'It has one handle. For a range, use two fields.', 'Має один повзунок. Для діапазону використайте два поля.'),
+      row('DateInput, DatePicker, Calendar', ['DateInput', 'DatePicker', 'Calendar'], ['date-input', 'date-picker', 'calendar'], 'Values are strings: “2026-09-15”. Limits are min and max.', 'Значення — рядки: «2026-09-15». Межі задають min і max.'),
+      row('DateRangePicker, RangeCalendar', ['DatePicker'], ['date-picker'], 'There is no date range. Use two DatePicker fields, for the start and for the end.', 'Вибору діапазону дат немає. Поставте два поля DatePicker: для початку й для кінця.'),
+      row('TimeInput', ['Input'], ['input'], 'There is no such component. Use Input with type="time".', 'Такого компонента немає. Використайте Input із type="time".'),
+      row('Form', ['Form'], ['form'], 'It works with FormData and reset, too.', 'Теж працює з FormData та reset.'),
+      row('Modal, ModalContent', ['Modal', 'ModalHeader', 'ModalBody', 'ModalFooter', 'AlertDialog'], ['modal', 'alert-dialog'], 'Remove ModalContent. Use AlertDialog to confirm something dangerous.', 'Приберіть ModalContent. Для підтвердження небезпечної дії є AlertDialog.'),
+      row('Drawer, DrawerContent', ['Drawer', 'DrawerHeader', 'DrawerBody', 'DrawerFooter'], ['drawer'], 'Remove DrawerContent.', 'Приберіть DrawerContent.'),
+      row('Popover, PopoverTrigger, PopoverContent', ['Popover'], ['popover'], 'Pass the button as trigger. The rest is the content.', 'Передайте кнопку у trigger. Решта — вміст.'),
+      row('Dropdown, DropdownTrigger, DropdownMenu, DropdownItem', ['Dropdown', 'DropdownItem', 'Menu'], ['dropdown', 'menu'], 'Pass the button as trigger, and put DropdownItem directly inside.', 'Передайте кнопку у trigger, а DropdownItem ставте одразу всередину.'),
+      row('Tooltip', ['Tooltip'], ['tooltip'], 'This one keeps the name isDisabled.', 'Тут назва isDisabled зберігається.'),
+      row('Tabs, Tab', ['Tabs', 'TabList', 'Tab', 'TabPanel'], ['tabs'], 'Tabs and their content are separate: Tab and TabPanel with the same id.', 'Вкладка та її вміст розділені: Tab і TabPanel з однаковим id.'),
+      row('Accordion, AccordionItem', ['Accordion', 'AccordionItem'], ['accordion'], 'Use itemKey next to key when you control which items are open.', 'Якщо керуєте відкритими пунктами, разом із key передайте itemKey.'),
+      row('Breadcrumbs, BreadcrumbItem', ['Breadcrumbs', 'BreadcrumbItem'], ['breadcrumb'], 'Mark the last item with isCurrent.', 'Останній пункт позначте через isCurrent.'),
+      row('Navbar', ['Navbar', 'NavbarBrand', 'NavbarContent', 'NavbarItem', 'NavbarMenuToggle', 'NavbarMenu'], ['navbar'], 'The parts have the same names. There is no NavbarMenuItem: put links into NavbarMenu.', 'Частини називаються так само. NavbarMenuItem немає: ставте посилання в NavbarMenu.'),
+      row('Pagination', ['Pagination'], ['pagination'], 'Use onPageChange instead of onChange.', 'Замість onChange використовуйте onPageChange.'),
+      row('Link', ['Link'], ['link'], 'Use external instead of isExternal.', 'Замість isExternal використовуйте external.'),
+      row('Table', ['Table', 'TableHeader', 'TableColumn', 'TableBody', 'TableRow', 'TableCell'], ['table'], 'Put a TableRow into TableHeader. Rows are ordinary children, not a function.', 'У TableHeader поставте TableRow. Рядки — звичайні вкладені елементи, а не функція.'),
+      row('Listbox, ListboxItem', ['Listbox', 'ListboxItem', 'ListboxSection'], ['list'], 'Items have value instead of key.', 'Пункти мають value замість key.'),
+      row('Card', ['Card', 'CardHeader', 'CardBody', 'CardFooter'], ['card'], 'Put a link or a button inside instead of making the whole card pressable.', 'Поставте посилання чи кнопку всередину, а не робіть натискною всю картку.'),
+      row('Avatar, User', ['Avatar', 'AvatarGroup', 'User'], ['avatar', 'user'], 'Use bordered instead of isBordered.', 'Замість isBordered використовуйте bordered.'),
+      row('Badge, Chip', ['Badge', 'Chip'], ['badge', 'chip'], 'The names of variants and colours are the same.', 'Назви варіантів і кольорів збігаються.'),
+      row('Image', ['Image'], ['image'], 'fallback is a text that is shown when the picture does not load.', 'fallback — це текст, який видно, коли зображення не завантажилося.'),
+      row('Snippet, Code, Kbd', ['Snippet', 'Code', 'Kbd'], ['snippet', 'code', 'kbd'], 'Snippet takes one command.', 'Snippet приймає одну команду.'),
+      row('Alert', ['Alert'], ['alert'], 'Pass the description as the content.', 'Опис передайте як вміст.'),
+      row('addToast, ToastProvider', ['Toaster', 'useToast', 'createToastQueue'], ['toast'], 'Place Toaster on the page once and add messages with useToast.', 'Один раз поставте на сторінку Toaster і додавайте повідомлення через useToast.'),
+      row('Progress', ['Progress'], ['progress'], 'minValue and maxValue have the same names.', 'minValue і maxValue називаються так само.'),
+      row('CircularProgress', ['ProgressCircle'], ['progress-circle'], 'Only the name is different.', 'Відрізняється лише назва.'),
+      row('Spinner, Skeleton', ['Spinner', 'Skeleton'], ['spinner', 'skeleton'], 'Give Spinner a label, so that it is read aloud.', 'Дайте Spinner властивість label, щоб його було озвучено.'),
+      row('Divider, Spacer, ScrollShadow', ['Divider', 'Spacer', 'ScrollShadow'], ['divider', 'spacer', 'scroll-area'], 'Pass the size of Spacer as a CSS length, such as 1rem.', 'Розмір Spacer передавайте як довжину CSS, наприклад 1rem.'),
     ],
     propMap: [
-      { before: 'isDisabled', after: 'disabled', notes: { en: 'Standard HTML attribute across all adapters.', uk: 'Стандартний HTML-атрибут в усіх адаптерах.' } },
-      { before: 'isRequired / isReadOnly', after: 'required / readOnly', notes: { en: 'Forwarded directly to the underlying native control.', uk: 'Передається напряму нативному полю.' } },
-      { before: 'isInvalid', after: 'errorMessage / invalid', notes: { en: 'Supplying errorMessage automatically marks the field invalid and wires aria-describedby.', uk: 'Передача errorMessage автоматично позначає поле невалідним і підключає aria-describedby.' } },
-      { before: 'isLoading / isIconOnly', after: 'loading / iconOnly', notes: { en: 'Web Components use kebab-case (loading, icon-only).', uk: 'У Web Components використовується kebab-case (loading, icon-only).' } },
-      { before: 'onPress', after: 'onClick', notes: { en: 'Native button click handles mouse, touch, Enter, and Space.', uk: 'Нативний click обробляє мишу, дотик, Enter і Space.' } },
-      { before: 'isOpen / onOpenChange', after: 'open / onOpenChange', notes: { en: 'Controlled dialogs accept onBeforeClose to veto dismissal.', uk: 'Керовані діалоги підтримують onBeforeClose для заборони закриття.' } },
-      { before: 'classNames={{ ... }}', after: '--um-* tokens / className', notes: { en: 'Override CSS variables in a stylesheet after @umstack/core/css.', uk: 'Перевизначайте CSS-змінні --um-* у стилях після @umstack/core/css.' } },
+      prop('isDisabled', 'disabled', { Button: ['disabled'], Input: ['disabled'], Select: ['disabled'], Checkbox: ['disabled'], Tooltip: ['isDisabled'] }, 'Only Tooltip keeps isDisabled.', 'Лише Tooltip зберігає isDisabled.'),
+      prop('isRequired, isReadOnly', 'required, readOnly', { Input: ['required', 'readOnly'], Checkbox: ['required', 'readOnly'], DateInput: ['required'] }, 'The browser itself checks required fields.', 'Обов’язкові поля перевіряє сам браузер.'),
+      prop('isInvalid, errorMessage', 'errorMessage', { Input: ['errorMessage', 'validationState'], Select: ['errorMessage'], DatePicker: ['errorMessage'] }, 'Pass the text only while there is an error. Input also has validationState="invalid" for a red field without a text.', 'Передавайте текст, лише коли є помилка. Input має ще validationState="invalid" для червоного поля без тексту.'),
+      prop('onPress', 'onClick', { Button: ['onClick'] }, 'It also works with a finger, Enter and Space.', 'Працює і від дотику, і від Enter та пробілу.'),
+      prop('isLoading, isIconOnly', 'loading, iconOnly', { Button: ['loading', 'iconOnly'] }, 'Add aria-label to a button that has only an icon.', 'Кнопці лише з іконкою додайте aria-label.'),
+      prop('isSelected, onValueChange', 'checked, onValueChange', { Checkbox: ['checked', 'defaultChecked', 'onValueChange'], Switch: ['checked', 'defaultChecked', 'onChange'] }, 'For Checkbox. Switch has only onChange with a DOM event.', 'Для Checkbox. Switch має лише onChange із подією DOM.'),
+      prop('isOpen, onOpenChange, onClose', 'open, onOpenChange', { Modal: ['open', 'onOpenChange', 'onClose', 'onBeforeClose'], Drawer: ['open', 'onOpenChange'], Popover: ['open', 'onOpenChange'], Dropdown: ['open', 'onOpenChange'] }, 'Change your state in onOpenChange. onClose is called after the window has closed. Return false from onBeforeClose to keep it open.', 'Змінюйте свій стан в onOpenChange. onClose викликається вже після закриття. Щоб не закривати вікно, поверніть false з onBeforeClose.'),
+      prop('isDismissable, isKeyboardDismissDisabled', 'dismissable, keyboardDismissDisabled', { Modal: ['dismissable', 'keyboardDismissDisabled'], Drawer: ['dismissable', 'keyboardDismissDisabled'] }, 'They mean the same as before.', 'Означають те саме, що й раніше.'),
+      prop('selectedKeys, onSelectionChange', 'value, onSelectionChange', { Select: ['value', 'defaultValue', 'onSelectionChange', 'options'] }, 'For Select. You receive the value and the label, not a set.', 'Для Select. Ви отримуєте значення й підпис, а не набір.'),
+      prop('minValue, maxValue', 'min, max', { NumberInput: ['min', 'max'], Slider: ['min', 'max'], DatePicker: ['min', 'max'], Progress: ['minValue', 'maxValue'] }, 'Only Progress and ProgressCircle keep the old names.', 'Старі назви зберігають лише Progress і ProgressCircle.'),
+      prop('labelPlacement="inside"', 'labelPlacement="inside"', { Input: ['labelPlacement'], Select: ['labelPlacement'] }, 'HeroUI puts the label inside the field by default, umstack above it. Set it yourself to keep the old look.', 'HeroUI ставить підпис усередині поля, а umstack — над ним. Щоб зберегти старий вигляд, задайте його самі.'),
+      prop('classNames', 'className, --um-*', { Input: ['className'], Modal: ['className'], Card: ['className'] }, 'There is one class for the whole component. Change colours and sizes with CSS variables.', 'Є один клас для всього компонента. Кольори й розміри змінюйте змінними CSS.'),
     ],
     examples: [
       {
-        title: { en: 'Form with Input, Select, and Button', uk: 'Форма з Input, Select та Button' },
-        beforeLabel: 'HeroUI (@heroui/react)',
+        title: text('A form with a text field and a list', 'Форма з текстовим полем і списком'),
         beforeCode: `import { Button, Input, Select, SelectItem } from '@heroui/react'
 
-export function CourseForm({ onSave }: { onSave: (fd: FormData) => void }) {
+export function CourseForm({ onSave }: { onSave: (data: FormData) => void }) {
   return (
-    <form onSubmit={e => { e.preventDefault(); onSave(new FormData(e.currentTarget)) }}>
-      <Input name="title" label="Course title" isRequired isInvalid={false} />
-      <Select name="track" label="Track" isRequired>
-        <SelectItem key="web">Web</SelectItem>
-        <SelectItem key="data">Data</SelectItem>
+    <form onSubmit={event => { event.preventDefault(); onSave(new FormData(event.currentTarget)) }}>
+      <Input name="title" label="Course title" isRequired />
+      <Select name="format" label="Format" isRequired>
+        <SelectItem key="online">Online</SelectItem>
+        <SelectItem key="campus">On campus</SelectItem>
       </Select>
-      <Button type="submit" color="primary" onPress={() => {}}>Save</Button>
+      <Button type="submit" color="primary">Save</Button>
     </form>
   )
 }`,
-        afterLabel: 'umstack (@umstack/react)',
         afterCode: `import '@umstack/core/css'
 import { Button, Input, Select } from '@umstack/react'
 
-export function CourseForm({ onSave }: { onSave: (fd: FormData) => void }) {
+export function CourseForm({ onSave }: { onSave: (data: FormData) => void }) {
   return (
-    <form onSubmit={e => { e.preventDefault(); onSave(new FormData(e.currentTarget)) }}>
+    <form onSubmit={event => { event.preventDefault(); onSave(new FormData(event.currentTarget)) }}>
       <Input name="title" label="Course title" required />
       <Select
-        name="track"
-        label="Track"
+        name="format"
+        label="Format"
         required
         options={[
-          { value: 'web', label: 'Web' },
-          { value: 'data', label: 'Data' },
+          { value: 'online', label: 'Online' },
+          { value: 'campus', label: 'On campus' },
         ]}
       />
       <Button type="submit" color="primary">Save</Button>
@@ -171,192 +160,192 @@ export function CourseForm({ onSave }: { onSave: (fd: FormData) => void }) {
 }`,
       },
       {
-        title: { en: 'Controlled confirmation dialog', uk: 'Керований діалог підтвердження' },
-        beforeLabel: 'HeroUI (@heroui/react)',
-        beforeCode: `import { Modal, ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from '@heroui/react'
+        title: text('A question before deleting', 'Запитання перед видаленням'),
+        beforeCode: `import { Button, Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@heroui/react'
 
-<Modal isOpen={open} onOpenChange={setOpen}>
-  <ModalContent>
-    <ModalHeader>Archive course?</ModalHeader>
-    <ModalBody>Students can still view past grades.</ModalBody>
-    <ModalFooter>
-      <Button variant="light" onPress={() => setOpen(false)}>Cancel</Button>
-      <Button color="danger" onPress={confirm}>Archive</Button>
-    </ModalFooter>
-  </ModalContent>
-</Modal>`,
-        afterLabel: 'umstack (@umstack/react)',
-        afterCode: `import { AlertDialog } from '@umstack/react/alert-dialog'
+export function DeleteCourse({ open, setOpen, onDelete }: {
+  open: boolean
+  setOpen: (open: boolean) => void
+  onDelete: () => void
+}) {
+  return (
+    <Modal isOpen={open} onOpenChange={setOpen}>
+      <ModalContent>
+        <ModalHeader>Delete the course?</ModalHeader>
+        <ModalBody>All lessons will be deleted.</ModalBody>
+        <ModalFooter>
+          <Button variant="light" onPress={() => setOpen(false)}>Keep the course</Button>
+          <Button color="danger" onPress={onDelete}>Delete the course</Button>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
+  )
+}`,
+        afterCode: `import {
+  AlertDialog, AlertDialogBody, AlertDialogFooter, AlertDialogHeader, AlertDialogHeading, Button,
+} from '@umstack/react'
 
-<AlertDialog
-  open={open}
-  onOpenChange={setOpen}
-  title="Archive course?"
-  confirmLabel="Archive"
-  cancelLabel="Cancel"
-  onConfirm={confirm}
->
-  Students can still view past grades.
-</AlertDialog>`,
+export function DeleteCourse({ open, setOpen, onDelete }: {
+  open: boolean
+  setOpen: (open: boolean) => void
+  onDelete: () => void
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogHeader>
+        <AlertDialogHeading>Delete the course?</AlertDialogHeading>
+      </AlertDialogHeader>
+      <AlertDialogBody>All lessons will be deleted.</AlertDialogBody>
+      <AlertDialogFooter>
+        <Button variant="light" onClick={() => setOpen(false)}>Keep the course</Button>
+        <Button color="danger" onClick={onDelete}>Delete the course</Button>
+      </AlertDialogFooter>
+    </AlertDialog>
+  )
+}`,
       },
     ],
     checklist: [
-      { en: 'Import @umstack/core/css once at your app entry; its @layer structure avoids clashing with existing Tailwind styles while migrating screen by screen.', uk: 'Імпортуйте @umstack/core/css один раз у точці входу; @layer не конфліктує з наявним Tailwind під час поступової міграції.' },
-      { en: 'Map your brand palette with the playground Theme Builder (#theme-builder) and paste the generated --um-* block into your stylesheet.', uk: 'Налаштуйте палітру бренду в Конструкторі теми (#theme-builder) і додайте згенерований блок --um-*.' },
-      { en: 'Replace isDisabled/isRequired/isReadOnly/onPress with standard disabled/required/readOnly/onClick props.', uk: 'Замініть isDisabled/isRequired/isReadOnly/onPress на стандартні disabled/required/readOnly/onClick.' },
-      { en: 'Remove HeroUIProvider and Framer Motion once the last HeroUI component is migrated.', uk: 'Видаліть HeroUIProvider і Framer Motion після міграції останнього компонента HeroUI.' },
+      text('Install @umstack/core and @umstack/react, and import @umstack/core/css once. Both libraries can work on the same page.', 'Встановіть @umstack/core і @umstack/react та один раз підключіть @umstack/core/css. Обидві бібліотеки можуть працювати на одній сторінці.'),
+      text('Move your colours: choose them in the theme builder and copy the finished CSS.', 'Перенесіть кольори: оберіть їх у конструкторі теми й скопіюйте готовий CSS.'),
+      text('Replace the components of one screen, starting with buttons and fields.', 'Замініть компоненти одного екрана, починаючи з кнопок і полів.'),
+      text('Check that screen with the keyboard, and send and reset its forms.', 'Перевірте цей екран із клавіатури, надішліть і скиньте його форми.'),
+      text('When no HeroUI component is left, remove its packages, its provider and its Tailwind plugin.', 'Коли компонентів HeroUI не лишиться, видаліть її пакети, провайдер і плагін Tailwind.'),
     ],
   },
 
   'react-aria': {
-    source: 'react-aria',
-    tabLabel: { en: 'From React Aria Components', uk: 'З React Aria Components' },
-    summary: {
-      en: 'React Aria Components provides unstyled headless primitives composed from 4–6 sub-elements per widget. umstack gives you styled, accessible, native-HTML-first components out of the box with a flatter JSX tree and parity across seven frameworks.',
-      uk: 'React Aria Components надає нестилізовані примітиви з 4–6 вкладених тегів на кожен віджет. umstack дає готові стилізовані й доступні компоненти на основі нативного HTML із простішою розміткою та підтримкою семи фреймворків.',
-    },
+    library: 'React Aria Components',
+    tabLabel: text('From React Aria Components', 'З React Aria Components'),
+    summary: text(
+      'React Aria Components gives you behaviour without styles, and you build each field from several parts. In umstack a component is ready: it has a label, a field, an error text and styles.',
+      'React Aria Components дає поведінку без стилів, і кожне поле складається з кількох частин. В umstack компонент уже готовий: має підпис, поле, текст помилки й стилі.',
+    ),
     keyDifferences: [
-      {
-        en: 'Flatter composition for forms and dialogs: one <Input label="..." errorMessage="..." /> replaces TextField + Label + Input + Text + FieldError; one <Modal> replaces DialogTrigger + ModalOverlay + Modal + Dialog + Heading.',
-        uk: 'Простіша композиція форм і діалогів: один <Input label="..." errorMessage="..." /> замінює TextField + Label + Input + Text + FieldError; один <Modal> замінює 4–5 обгорток.',
-      },
-      {
-        en: 'Styled out of the box with --um-* tokens and NextUI v2 look, dark mode, high-contrast support, and RTL — no need to style every data-[focused] / data-[pressed] state from scratch.',
-        uk: 'Готові стилі з токенами --um-*, темною темою, високим контрастом і RTL — не потрібно описувати кожен data-[focused] стан із нуля.',
-      },
-      {
-        en: 'Native browser primitives first: native <select>, native <dialog>.showModal(), native Popover API, and native <details>/<summary> instead of JS-emulated overlays and portals.',
-        uk: 'Пріоритет нативних можливостей браузера: <select>, <dialog>.showModal(), Popover API та <details>/<summary> замість JS-порталів.',
-      },
-      {
-        en: 'Framework-agnostic core: if parts of your stack use Remix 3, Vue, Svelte, Solid, Angular, or plain HTML, the same component contracts and CSS apply everywhere.',
-        uk: 'Ядро без прив’язки до React: ті самі контракти та стилі працюють у Remix 3, Vue, Svelte, Solid, Angular і звичайному HTML.',
-      },
+      text('One Input replaces TextField, Label, Input, Text and FieldError.', 'Один Input замінює TextField, Label, Input, Text і FieldError.'),
+      text('Styles are included. Change them with --um-* variables instead of styling each state yourself.', 'Стилі вже є. Змінюйте їх змінними --um-*, а не описуйте кожен стан самостійно.'),
+      text('Windows open with your own state: pass open and onOpenChange. There is no DialogTrigger.', 'Вікнами керує ваш стан: передайте open і onOpenChange. DialogTrigger немає.'),
+      text('Lists in Select and Autocomplete are passed as data, not as nested elements.', 'Списки в Select і Autocomplete передаються як дані, а не як вкладені елементи.'),
+      text('Dates are strings such as “2026-09-15”, not objects.', 'Дати — це рядки на кшталт «2026-09-15», а не об’єкти.'),
     ],
     componentMap: [
-      {
-        source: 'Button / ToggleButton / ToggleButtonGroup',
-        umstackSlugs: ['button', 'toggle-button', 'button-group'],
-        notes: { en: 'Use native onClick instead of onPress; ToggleButton uses pressed / onPressedChange.', uk: 'Використовуйте нативний onClick замість onPress; у ToggleButton — pressed / onPressedChange.' },
-      },
-      {
-        source: 'TextField + Label + Input + FieldError',
-        umstackSlugs: ['input', 'textarea', 'search-input'],
-        notes: { en: 'Single component with label, description, errorMessage, and native validation.', uk: 'Один компонент із label, description, errorMessage та нативною валідацією.' },
-      },
-      {
-        source: 'NumberField / SearchField',
-        umstackSlugs: ['number-input', 'search-input', 'money-field'],
-        notes: { en: 'Use MoneyField directly for currency values instead of manual formatOptions.', uk: 'Для грошових сум використовуйте MoneyField замість ручних formatOptions.' },
-      },
-      {
-        source: 'Select + SelectValue + Popover + ListBox',
-        umstackSlugs: ['select'],
-        notes: { en: 'Collapses four RAC primitives into one native <select>-backed component.', uk: 'Замінює чотири примітиви RAC одним компонентом на нативному <select>.' },
-      },
-      {
-        source: 'ComboBox',
-        umstackSlugs: ['autocomplete', 'multi-autocomplete'],
-        notes: { en: 'Includes built-in filtering, keyboard listbox navigation, and multi-select chips.', uk: 'Має вбудовану фільтрацію, клавіатурну навігацію та множинний вибір із чипами.' },
-      },
-      {
-        source: 'DateField / DatePicker / Calendar',
-        umstackSlugs: ['date-input', 'date-picker', 'calendar'],
-        notes: { en: 'Segmented keyboard dates + popup calendar without requiring @internationalized/date wrappers.', uk: 'Сегментні дати й календар без обов’язкових обгорток @internationalized/date.' },
-      },
-      {
-        source: 'DialogTrigger + ModalOverlay + Modal + Dialog',
-        umstackSlugs: ['modal', 'drawer', 'alert-dialog'],
-        notes: { en: 'Uses native <dialog>.showModal() for inert background, Escape, and focus restoration.', uk: 'Використовує <dialog>.showModal() для інертного фону, Escape і повернення фокусу.' },
-      },
-      {
-        source: 'MenuTrigger + Popover + Menu + MenuItem',
-        umstackSlugs: ['dropdown', 'menu'],
-        notes: { en: 'Dropdown opens a native popover menu; Menu provides standalone keyboard menu items.', uk: 'Dropdown відкриває нативне спливаюче меню; Menu підходить для вбудованого меню.' },
-      },
-      {
-        source: 'Disclosure / DisclosureGroup',
-        umstackSlugs: ['accordion'],
-        notes: { en: 'Native <details>/<summary> with exclusive selection support and Find-in-Page expansion.', uk: 'Нативні <details>/<summary> з підтримкою одного активного пункту та пошуку на сторінці.' },
-      },
-      {
-        source: 'Tabs / TabList / Tab / TabPanel',
-        umstackSlugs: ['tabs'],
-        notes: { en: 'WAI-ARIA tabs with automatic LTR/RTL arrow-key handling.', uk: 'Вкладки WAI-ARIA з автоматичною підтримкою стрілок у LTR і RTL.' },
-      },
-      {
-        source: 'ListBox / Table / Tree / Breadcrumbs / Tooltip / Popover',
-        umstackSlugs: ['list', 'table', 'tree-view', 'breadcrumb', 'tooltip', 'popover'],
-        notes: { en: 'All styled and wired for keyboard roving focus and RTL out of the box.', uk: 'Усі стилізовані й налаштовані для клавіатурної навігації та RTL з коробки.' },
-      },
+      row('Button', ['Button'], ['button', 'icon-button'], 'Use onClick instead of onPress.', 'Замість onPress використовуйте onClick.'),
+      row('ToggleButton, ToggleButtonGroup', ['ToggleButton', 'ToggleButtonGroup'], ['toggle-button'], 'There is no onChange: pass isSelected and change it in onClick.', 'onChange немає: передайте isSelected і змінюйте його в onClick.'),
+      row('TextField, Input, TextArea', ['Input', 'Textarea'], ['input', 'textarea'], 'Pass label, description and errorMessage as props.', 'Передайте label, description і errorMessage як властивості.'),
+      row('NumberField', ['NumberInput', 'MoneyField'], ['number-input', 'money-field'], 'onValueChange returns a string. Use MoneyField for sums of money.', 'onValueChange повертає рядок. Для грошей є MoneyField.'),
+      row('SearchField', ['SearchInput'], ['search-input'], 'The clear button is already inside.', 'Кнопка очищення вже всередині.'),
+      row('Select, SelectValue, ListBox', ['Select'], ['select'], 'It is a real <select>. Pass options instead of the nested parts.', 'Це справжній <select>. Передайте options замість вкладених частин.'),
+      row('ComboBox', ['Autocomplete', 'MultiAutocomplete'], ['autocomplete', 'multi-autocomplete'], 'Pass items. Use MultiAutocomplete for several choices.', 'Передайте items. Для кількох варіантів є MultiAutocomplete.'),
+      row('Checkbox, CheckboxGroup', ['Checkbox', 'CheckboxGroup'], ['checkbox', 'checkbox-group'], 'The box is already drawn: pass only the text.', 'Квадратик уже намальовано: передайте лише текст.'),
+      row('RadioGroup, Radio', ['RadioGroup', 'Radio'], ['radio'], 'Name the group with aria-label or aria-labelledby: there is no label prop.', 'Назвіть групу через aria-label або aria-labelledby: властивості label немає.'),
+      row('Switch', ['Switch'], ['switch'], 'onChange gives a DOM event: read event.currentTarget.checked.', 'onChange передає подію DOM: беріть event.currentTarget.checked.'),
+      row('Slider, SliderTrack, SliderThumb', ['Slider'], ['slider'], 'It has one handle. For a range, use two fields.', 'Має один повзунок. Для діапазону використайте два поля.'),
+      row('DateField, DatePicker, Calendar', ['DateInput', 'DatePicker', 'Calendar'], ['date-input', 'date-picker', 'calendar'], 'Values are strings: “2026-09-15”. Limits are min and max.', 'Значення — рядки: «2026-09-15». Межі задають min і max.'),
+      row('DateRangePicker, RangeCalendar', ['DatePicker'], ['date-picker'], 'There is no date range. Use two DatePicker fields, for the start and for the end.', 'Вибору діапазону дат немає. Поставте два поля DatePicker: для початку й для кінця.'),
+      row('TimeField', ['Input'], ['input'], 'There is no such component. Use Input with type="time".', 'Такого компонента немає. Використайте Input із type="time".'),
+      row('ColorPicker, ColorField, ColorSwatchPicker', ['ColorPicker'], ['color-picker'], 'One component has both the ready colours and the field for a code.', 'Один компонент має і готові кольори, і поле для коду.'),
+      row('FileTrigger, DropZone', ['Upload'], ['file-upload'], 'It has both a button and an area for dragging.', 'Має і кнопку, і зону для перетягування.'),
+      row('Form', ['Form'], ['form'], 'The browser checks the fields and shows its messages.', 'Поля перевіряє браузер і показує свої повідомлення.'),
+      row('DialogTrigger, ModalOverlay, Modal, Dialog, Heading', ['Modal', 'ModalHeader', 'ModalBody', 'ModalFooter', 'Drawer', 'AlertDialog'], ['modal', 'drawer', 'alert-dialog'], 'One Modal replaces all of them. Use AlertDialog instead of role="alertdialog".', 'Один Modal замінює їх усі. Замість role="alertdialog" використовуйте AlertDialog.'),
+      row('Popover', ['Popover'], ['popover'], 'Pass the button as trigger. The rest is the content.', 'Передайте кнопку у trigger. Решта — вміст.'),
+      row('TooltipTrigger, Tooltip', ['Tooltip'], ['tooltip'], 'Put Tooltip around the button and pass the text as content.', 'Обгорніть кнопку в Tooltip, а текст передайте в content.'),
+      row('MenuTrigger, Menu, MenuItem', ['Dropdown', 'DropdownItem', 'Menu', 'MenuItem'], ['dropdown', 'menu'], 'Dropdown opens from a button. Menu is a list that is always visible.', 'Dropdown відкривається з кнопки. Menu — це список, який видно завжди.'),
+      row('Disclosure, DisclosureGroup', ['Accordion', 'AccordionItem'], ['accordion'], 'Pass the heading as title.', 'Заголовок передайте в title.'),
+      row('Tabs, TabList, Tab, TabPanel', ['Tabs', 'TabList', 'Tab', 'TabPanel'], ['tabs'], 'The parts have the same names, but id is required. TabList takes ariaLabel.', 'Частини називаються так само, але id обов’язковий. TabList приймає ariaLabel.'),
+      row('ListBox, ListBoxItem', ['Listbox', 'ListboxItem', 'ListboxSection'], ['list'], 'Items have value instead of id.', 'Пункти мають value замість id.'),
+      row('Table, Row, Cell', ['Table', 'TableHeader', 'TableColumn', 'TableBody', 'TableRow', 'TableCell'], ['table'], 'It is a plain table: arrow keys do not move between cells, and you choose rows yourself.', 'Це звичайна таблиця: стрілки не переміщують між клітинками, а вибір рядків ви робите самі.'),
+      row('Tree, TreeItem', ['TreeView'], ['tree-view'], 'Pass the whole tree as items.', 'Передайте все дерево в items.'),
+      row('TagGroup, Tag', ['Chip'], ['chip', 'tag'], 'Pass onClose to show the remove button.', 'Щоб показати кнопку видалення, передайте onClose.'),
+      row('Breadcrumbs, Breadcrumb', ['Breadcrumbs', 'BreadcrumbItem'], ['breadcrumb'], 'Mark the last item with isCurrent.', 'Останній пункт позначте через isCurrent.'),
+      row('Link', ['Link'], ['link'], 'Add external for another site.', 'Для іншого сайту додайте external.'),
+      row('ProgressBar, Meter', ['Progress', 'ProgressCircle'], ['progress', 'progress-circle'], 'The bar and the label are already drawn.', 'Смугу й підпис уже намальовано.'),
+      row('Separator', ['Divider'], ['divider'], 'Only the name is different.', 'Відрізняється лише назва.'),
+      row('Toolbar, Group', ['ButtonGroup', 'Stack'], ['button-group', 'stack'], 'There is no toolbar with arrow keys: Tab moves between the buttons.', 'Панелі з керуванням стрілками немає: між кнопками переходять клавішею Tab.'),
     ],
     propMap: [
-      { before: 'onPress', after: 'onClick', notes: { en: 'Standard DOM event on real <button> elements.', uk: 'Стандартна DOM-подія на справжніх елементах <button>.' } },
-      { before: 'isSelected / onChange', after: 'checked / onChange (or onValueChange)', notes: { en: 'Matches native checkbox/switch semantics.', uk: 'Відповідає нативній семантиці checkbox/switch.' } },
-      { before: 'isDisabled / isRequired / isReadOnly', after: 'disabled / required / readOnly', notes: { en: 'Native HTML attributes without the is- prefix.', uk: 'Нативні HTML-атрибути без префікса is-.' } },
-      { before: 'isOpen / onOpenChange', after: 'open / onOpenChange', notes: { en: 'Supports both controlled and uncontrolled (defaultOpen) flows.', uk: 'Підтримує керований і некерований (defaultOpen) режими.' } },
-      { before: 'I18nProvider locale="uk-UA"', after: 'locale="uk-UA" + dir="rtl"', notes: { en: 'Set dir on the document or container; pass locale on date/number/chart controls.', uk: 'Задавайте dir на документі чи контейнері та locale на датах, числах і графіках.' } },
-      { before: 'className={({ isFocused }) => ...}', after: 'CSS classes + --um-* tokens', notes: { en: 'Standard CSS :focus-visible and data-* attributes handle state styling.', uk: 'Стан стилізується стандартними :focus-visible та атрибутами data-*.' } },
+      prop('onPress', 'onClick', { Button: ['onClick'] }, 'It also works with a finger, Enter and Space.', 'Працює і від дотику, і від Enter та пробілу.'),
+      prop('isDisabled, isRequired, isReadOnly', 'disabled, required, readOnly', { Input: ['disabled', 'required', 'readOnly'], Checkbox: ['disabled', 'required', 'readOnly'], Button: ['disabled'], Tooltip: ['isDisabled'] }, 'Only Tooltip keeps isDisabled.', 'Лише Tooltip зберігає isDisabled.'),
+      prop('isInvalid, FieldError', 'errorMessage', { Input: ['errorMessage', 'validationState'], Select: ['errorMessage'] }, 'Pass the text only while there is an error. The field becomes invalid by itself.', 'Передавайте текст, лише коли є помилка. Поле саме стане позначеним як неправильне.'),
+      prop('onChange(value) in TextField', 'onValueChange', { Input: ['onValueChange'], NumberInput: ['onValueChange'], DatePicker: ['onValueChange'] }, 'It gives the value at once, without an event.', 'Одразу передає значення, без події.'),
+      prop('isSelected, onChange in Checkbox', 'checked, onValueChange', { Checkbox: ['checked', 'defaultChecked', 'onValueChange'], Switch: ['checked', 'defaultChecked', 'onChange'] }, 'For Checkbox. Switch has only onChange with a DOM event.', 'Для Checkbox. Switch має лише onChange із подією DOM.'),
+      prop('isOpen, onOpenChange', 'open, onOpenChange', { Modal: ['open', 'defaultOpen', 'onOpenChange'], Popover: ['open', 'defaultOpen', 'onOpenChange'] }, 'Use defaultOpen if you do not keep the state yourself.', 'Якщо не зберігаєте стан самі, передайте defaultOpen.'),
+      prop('selectedKey, onSelectionChange', 'value, onSelectionChange', { Select: ['value', 'defaultValue', 'onSelectionChange'], Tabs: ['selectedKey', 'onSelectionChange'] }, 'For Select. Tabs keep the old names.', 'Для Select. Tabs зберігають старі назви.'),
+      prop('minValue, maxValue', 'min, max', { NumberInput: ['min', 'max'], Slider: ['min', 'max'], DatePicker: ['min', 'max'], Progress: ['minValue', 'maxValue'] }, 'Only Progress and ProgressCircle keep the old names.', 'Старі назви зберігають лише Progress і ProgressCircle.'),
+      prop('I18nProvider', 'locale', { DateInput: ['locale'], Calendar: ['locale'], MoneyField: ['locale'] }, 'Pass locale to DateInput, Calendar and MoneyField. Set dir="rtl" on the page for right-to-left languages.', 'Передавайте locale в DateInput, Calendar і MoneyField. Для мов із письмом справа наліво задайте dir="rtl" на сторінці.'),
+      prop('className={({ isFocused }) => …}', 'className', { Button: ['className'], Input: ['className'] }, 'It is a string. For states, write ordinary CSS such as :focus-visible and :disabled.', 'Це рядок. Для станів пишіть звичайний CSS, як-от :focus-visible і :disabled.'),
     ],
     examples: [
       {
-        title: { en: 'Labelled field with helper & validation error', uk: 'Підписане поле з описом та помилкою' },
-        beforeLabel: 'React Aria Components',
-        beforeCode: `import { TextField, Label, Input, Text, FieldError } from 'react-aria-components'
+        title: text('A field with an explanation and an error', 'Поле з поясненням і помилкою'),
+        beforeCode: `import { FieldError, Input, Label, Text, TextField } from 'react-aria-components'
 
-<TextField name="email" type="email" isRequired isInvalid={Boolean(error)}>
-  <Label>Work email</Label>
-  <Input />
-  <Text slot="description">Used for course announcements.</Text>
-  <FieldError>{error}</FieldError>
-</TextField>`,
-        afterLabel: 'umstack (@umstack/react)',
+export function EmailField({ error }: { error?: string }) {
+  return (
+    <TextField name="email" type="email" isRequired isInvalid={Boolean(error)}>
+      <Label>Work email</Label>
+      <Input />
+      <Text slot="description">We will send course news here.</Text>
+      <FieldError>{error}</FieldError>
+    </TextField>
+  )
+}`,
         afterCode: `import '@umstack/core/css'
-import { Input } from '@umstack/react/input'
+import { Input } from '@umstack/react'
 
-<Input
-  name="email"
-  type="email"
-  label="Work email"
-  description="Used for course announcements."
-  errorMessage={error}
-  required
-/>`,
+export function EmailField({ error }: { error?: string }) {
+  return (
+    <Input
+      name="email"
+      type="email"
+      label="Work email"
+      description="We will send course news here."
+      errorMessage={error}
+      required
+    />
+  )
+}`,
       },
       {
-        title: { en: 'Select control inside a form', uk: 'Вибір Select усередині форми' },
-        beforeLabel: 'React Aria Components',
-        beforeCode: `import { Select, Label, Button, SelectValue, Popover, ListBox, ListBoxItem } from 'react-aria-components'
+        title: text('A list in a form', 'Список у формі'),
+        beforeCode: `import { Button, Label, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components'
 
-<Select name="role" isRequired>
-  <Label>Role</Label>
-  <Button><SelectValue /></Button>
-  <Popover>
-    <ListBox>
-      <ListBoxItem id="student">Student</ListBoxItem>
-      <ListBoxItem id="lecturer">Lecturer</ListBoxItem>
-    </ListBox>
-  </Popover>
-</Select>`,
-        afterLabel: 'umstack (@umstack/react)',
-        afterCode: `import { Select } from '@umstack/react/select'
+export function RoleField() {
+  return (
+    <Select name="role" isRequired>
+      <Label>Role</Label>
+      <Button><SelectValue /></Button>
+      <Popover>
+        <ListBox>
+          <ListBoxItem id="student">Student</ListBoxItem>
+          <ListBoxItem id="teacher">Teacher</ListBoxItem>
+        </ListBox>
+      </Popover>
+    </Select>
+  )
+}`,
+        afterCode: `import { Select } from '@umstack/react'
 
-<Select
-  name="role"
-  label="Role"
-  required
-  options={[
-    { value: 'student', label: 'Student' },
-    { value: 'lecturer', label: 'Lecturer' },
-  ]}
-/>`,
+export function RoleField() {
+  return (
+    <Select
+      name="role"
+      label="Role"
+      required
+      options={[
+        { value: 'student', label: 'Student' },
+        { value: 'teacher', label: 'Teacher' },
+      ]}
+    />
+  )
+}`,
       },
     ],
     checklist: [
-      { en: 'Import @umstack/core/css once; you can migrate one form or dialog at a time alongside existing React Aria Components.', uk: 'Імпортуйте @umstack/core/css один раз — можна переносити по одній формі чи діалогу поруч із React Aria Components.' },
-      { en: 'Collapse multi-element TextField, Select, and ModalOverlay trees into single umstack components.', uk: 'Спростіть багатошарові дерева TextField, Select і ModalOverlay до окремих компонентів umstack.' },
-      { en: 'Switch onPress handlers to onClick and remove react-aria-components state-function className callbacks.', uk: 'Замініть onPress на onClick і приберіть колбеки className зі станами.' },
-      { en: 'Verify form submission and reset — native controls now participate directly in FormData without hidden inputs.', uk: 'Перевірте надсилання та скидання форм — нативні поля працюють із FormData напряму.' },
+      text('Install @umstack/core and @umstack/react, and import @umstack/core/css once. Both libraries can work on the same page.', 'Встановіть @umstack/core і @umstack/react та один раз підключіть @umstack/core/css. Обидві бібліотеки можуть працювати на одній сторінці.'),
+      text('Start with fields: each of them becomes one component instead of four or five.', 'Почніть із полів: кожне стане одним компонентом замість чотирьох-п’яти.'),
+      text('Then replace windows, menus and hints, and move their state to open and onOpenChange.', 'Потім замініть вікна, меню й підказки та перенесіть їхній стан в open і onOpenChange.'),
+      text('Check each screen with the keyboard, and send and reset its forms.', 'Перевірте кожен екран із клавіатури, надішліть і скиньте його форми.'),
+      text('Remove your old styles for React Aria Components, and then the package.', 'Видаліть свої старі стилі для React Aria Components, а потім і сам пакет.'),
     ],
   },
 }
@@ -370,7 +359,7 @@ export function filterMigrationMappings(
   if (!q) return [...rows]
   const nameBySlug = new Map(entries.map(entry => [entry.slug, entry.name]))
   return rows.filter(row => {
-    const names = row.umstackSlugs.map(slug => `${slug} ${nameBySlug.get(slug) ?? ''}`).join(' ')
+    const names = [...row.umstack, ...row.slugs.map(slug => `${slug} ${nameBySlug.get(slug) ?? ''}`)].join(' ')
     const haystack = `${row.source} ${names} ${row.notes.en} ${row.notes.uk}`.toLocaleLowerCase()
     return haystack.includes(q)
   })
