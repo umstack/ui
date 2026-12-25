@@ -17,6 +17,17 @@ Use these hooks for stateful interaction, browser observers, accessibility annou
 | Screen-reader announcements | `Announcer` | `useAnnouncer` / `injectAnnouncer` |
 | Media queries & reduced motion | `createMediaQuery` | `useMediaQuery`, `useReducedMotion` / `injectMediaQuery`, `injectReducedMotion` |
 | Stored preferences | `createStoredPreference` | `useStoredPreference` (React, Remix, Vue, Svelte, Solid) / `injectStoredPreference` (Angular) |
+| Multi-row Shift-range selection | `RowSelection` | `useRowSelection` / `injectRowSelection` |
+| Roving focus (single Tab stop) | `observeRovingFocus` | `useRovingFocus` / `injectRovingFocus` |
+| Non-modal focus trap | `trapFocus` | `useFocusTrap` / `injectFocusTrap` |
+| Stacked page scroll lock | `lockScroll` | `useScrollLock` / `injectScrollLock` |
+| Visual viewport & mobile keyboard | `observeVisualViewport` | `useVisualViewport` / `injectVisualViewport` |
+| Long press (pointer & keyboard) | `observeLongPress` | `useLongPress` / `injectLongPress` |
+| Scroll-safe swipe direction | `observeSwipe` | `useSwipe` / `injectSwipe` |
+| Accessible pointer & keyboard drag | `observeDrag` | `useDrag` / `injectDrag` |
+| Page-wide file drop | `observePageDrop` | `usePageDrop` / `injectPageDrop` |
+| Clipboard image paste | `observePasteImage` | `usePasteImage` / `injectPasteImage` |
+| Closing animation presence | `PresenceController` | `usePresence` / `injectPresence` |
 
 ---
 
@@ -1024,3 +1035,282 @@ const { value: collapsed, setValue: setCollapsed } = useStoredPreference('sideba
 ```
 
 The returned object implements Svelte's writable store contract (`$collapsed`, `set`, `update`, `remove`) and exposes a reactive `.value` property backed by `$state.raw` so parsed objects preserve identity until the stored text changes.
+
+---
+
+## Selection, focus, and scroll
+
+### Multi-row selection (`useRowSelection` / `injectRowSelection`)
+
+Wraps `RowSelection` for tables and lists that need Shift-range extension/shrinking, Shift-range deselection, select-all/indeterminate state (`'none' | 'some' | 'all'`), disabled row skipping, controlled or uncontrolled ownership, and safe pruning (or `preserveHiddenSelection: true`) when rows change.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { RowSelection } from '@umstack/core'
+
+const selection = new RowSelection({
+  keys: ['row-1', 'row-2', 'row-3', 'row-4'],
+  disabledKeys: ['row-2'],
+})
+selection.toggle('row-1')
+selection.toggle('row-4', { shiftKey: true }) // selects row-1, row-3, row-4
+```
+
+#### React / Solid / Vue / Svelte / Remix / Angular
+
+- **React:** `const sel = useRowSelection({ keys, disabledKeys, selectedKeys, onSelectionChange })` -> `{ selectedKeys, selectAllState, isAllSelected, isIndeterminate, isSelected, toggle, toggleAll, selectRange, clear }`
+- **Remix:** `const sel = useRowSelection(handle, () => ({ keys }))` -> accessors `sel.selectedKeys()`, `sel.selectAllState()`, `sel.toggle(key, { shiftKey })`, `sel.toggleAll()`
+- **Solid:** `const sel = useRowSelection(() => ({ keys: rows() }))` -> accessors `sel.selectedKeys()`, `sel.selectAllState()`, `sel.toggle(...)`
+- **Vue:** `const sel = useRowSelection(() => ({ keys: rows.value }))` -> refs `sel.selectedKeys`, `sel.selectAllState`, `sel.isIndeterminate`, `sel.toggle(...)`
+- **Svelte:** `const sel = useRowSelection(() => ({ keys: rows }))` -> readable store `$sel.selectedKeys`, `$sel.selectAllState`, plus `sel.toggle(...)`
+- **Angular:** `readonly sel = injectRowSelection(() => ({ keys: this.rows() }))` -> signals `sel.selectedKeys()`, `sel.selectAllState()`, plus `sel.toggle(...)`
+
+### Roving focus (`useRovingFocus` / `injectRovingFocus`)
+
+Wraps `observeRovingFocus` so a group of controls occupies one Tab stop (`tabindex="0"` on the active item, `tabindex="-1"` on the rest) while arrow keys, `Home`, and `End` move focus. Supports `'horizontal'`, `'vertical'`, and `'both'` orientations (with optional `columns` for 2D grids), RTL via `inlineArrowStep`, disabled/hidden item skipping, nested group isolation, and dynamic DOM mutations.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observeRovingFocus } from '@umstack/core'
+
+export function mountToolbar(toolbar: HTMLElement) {
+  return observeRovingFocus(toolbar, { orientation: 'horizontal', loop: true })
+}
+```
+
+#### Framework bindings
+
+- **React:** `useRovingFocus(toolbarRef, { orientation: 'horizontal' })`
+- **Remix:** `const roving = useRovingFocus(handle, undefined, { orientation: 'horizontal' })` then `<div mix={roving.mix}>`
+- **Solid:** `useRovingFocus(toolbarEl, { orientation: 'horizontal' })`
+- **Vue:** `useRovingFocus(toolbarRef, { orientation: 'horizontal' })`
+- **Svelte:** `const roving = useRovingFocus()` then `<div {@attach roving.attach}>`
+- **Angular:** `injectRovingFocus(this.toolbarEl, { orientation: 'horizontal' })`
+
+### Non-modal focus trap (`useFocusTrap` / `injectFocusTrap`)
+
+Wraps `trapFocus` (and `tabbableElements`) to confine `Tab` / `Shift+Tab` inside a non-modal region (such as a pinned drawer, popover, or tour step) and restore focus when deactivated. Supports stacked traps so only the topmost trap handles `Tab`, outside `focusin`, and `Escape`. For native modal dialogs, prefer `<dialog>.showModal()`.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { trapFocus } from '@umstack/core'
+
+const release = trapFocus(panel, {
+  initialFocus: '[data-autofocus]',
+  onEscape: () => closePanel(),
+})
+// Call release() when closing to restore focus.
+```
+
+#### Framework bindings
+
+- **React:** `useFocusTrap(panelRef, { active: isOpen, onEscape: close })`
+- **Remix:** `const trap = useFocusTrap(handle, undefined, { active: () => isOpen(), onEscape: close })` then `<div mix={trap.mix}>`
+- **Solid:** `useFocusTrap(panelEl, { active: isOpen, onEscape: close })`
+- **Vue:** `useFocusTrap(panelRef, { active: isOpen, onEscape: close })`
+- **Svelte:** `const trap = useFocusTrap(undefined, () => ({ active: isOpen, onEscape: close }))` then `<div {@attach trap.attach}>`
+- **Angular:** `injectFocusTrap(this.panelEl, { active: this.isOpen, onEscape: () => this.close() })`
+
+### Scroll lock (`useScrollLock` / `injectScrollLock`)
+
+Wraps `lockScroll` (and `isScrollLocked`) to freeze background scrolling without a horizontal layout jump by compensating the scrollbar gap with logical `padding-inline-end` and `--um-scrollbar-width`. Locks are reference-counted per `Document` so concurrent overlays stay locked until the last one releases. On iOS/iPadOS Safari (`strategy: 'auto'`), uses a fixed-body lock and restores scroll position cleanly on release.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { lockScroll } from '@umstack/core'
+
+const unlock = lockScroll()
+// Safe to stack multiple calls; call unlock() when closing.
+```
+
+#### Framework bindings
+
+- **React:** `useScrollLock(isOpen)`
+- **Remix:** `const scrollLock = useScrollLock(handle, () => isOpen())` (call `scrollLock.sync()` in the render closure)
+- **Solid:** `useScrollLock(isOpen)`
+- **Vue:** `useScrollLock(isOpen)`
+- **Svelte:** `useScrollLock(() => isOpen)`
+- **Angular:** `injectScrollLock(this.isOpen)`
+
+### Visual viewport (`useVisualViewport` / `injectVisualViewport`)
+
+Wraps `observeVisualViewport` and `getVisualViewportState` to track `window.visualViewport` (`width`, `height`, `offsetTop`, `offsetLeft`, `pageTop`, `pageLeft`, `scale`, `keyboardInset`, `keyboardOpen`). Ignores pinch-zoom shrinkage when computing `keyboardOpen` and renders `SERVER_VISUAL_VIEWPORT` during SSR to avoid hydration mismatch.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observeVisualViewport } from '@umstack/core'
+
+const stop = observeVisualViewport(vp => {
+  composer.style.paddingBlockEnd = `${vp.keyboardInset}px`
+})
+```
+
+#### Framework bindings
+
+- **React:** `const vp = useVisualViewport({ keyboardThreshold: 120 })`
+- **Remix:** `const vp = useVisualViewport(handle)` (read `vp()` in render)
+- **Solid:** `const vp = useVisualViewport()` (read `vp()`)
+- **Vue:** `const vp = useVisualViewport()` (read `vp.value`)
+- **Svelte:** `const vp = useVisualViewport()` (read `$vp`)
+- **Angular:** `readonly vp = injectVisualViewport()` (read `vp()`)
+
+---
+
+## Gestures, drag, files, and exit motion
+
+### Long press (`useLongPress` / `injectLongPress`)
+
+Wraps `observeLongPress` to detect sustained presses (`delay` defaults to `500` ms) from mouse, touch, pen, or keyboard (holding `Space` or `Enter`). Cancels automatically when pointer travel exceeds `threshold` (defaults to `10` px), on early release, blur, or `Escape`, and suppresses the trailing `click` and touch `contextmenu` once fired.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observeLongPress } from '@umstack/core'
+
+const stop = observeLongPress(button, {
+  delay: 500,
+  onLongPress: () => archiveItem(),
+})
+```
+
+#### Framework bindings
+
+- **React:** `const { pressing } = useLongPress(btnRef, { delay: 500, onLongPress })`
+- **Remix:** `const lp = useLongPress(handle, undefined, { delay: 500, onLongPress })` (`lp.mix`, `lp.pressing()`)
+- **Solid:** `const { pressing } = useLongPress(btnEl, { delay: 500, onLongPress })`
+- **Vue:** `const { pressing } = useLongPress(btnRef, { delay: 500, onLongPress })`
+- **Svelte:** `const lp = useLongPress(undefined, { delay: 500, onLongPress })` (`{@attach lp.attach}`, `$lp`)
+- **Angular:** `readonly lp = injectLongPress(this.btnEl, { delay: 500, onLongPress })` (`lp.pressing()`)
+
+### Swipe direction (`useSwipe` / `injectSwipe`)
+
+Wraps `observeSwipe` using passive pointer listeners so native scrolling stays smooth. Defaults to `axis: 'horizontal'`, yielding immediately to vertical page scrolling or nested scrollable containers.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observeSwipe } from '@umstack/core'
+
+const stop = observeSwipe(card, {
+  axis: 'horizontal',
+  threshold: 40,
+  onSwipe: ({ direction }) => handleSwipe(direction),
+})
+```
+
+#### Framework bindings
+
+- **React:** `const { swiping, direction } = useSwipe(cardRef, { axis: 'horizontal', onSwipe })`
+- **Remix:** `const swipe = useSwipe(handle, undefined, { axis: 'horizontal', onSwipe })` (`swipe.mix`, `swipe.direction()`)
+- **Solid:** `const { swiping, direction } = useSwipe(cardEl, { axis: 'horizontal', onSwipe })`
+- **Vue:** `const { swiping, direction } = useSwipe(cardRef, { axis: 'horizontal', onSwipe })`
+- **Svelte:** `const swipe = useSwipe(undefined, { axis: 'horizontal', onSwipe })` (`{@attach swipe.attach}`, `$swipe.direction`)
+- **Angular:** `readonly swipe = injectSwipe(this.cardEl, { axis: 'horizontal', onSwipe })` (`swipe.direction()`)
+
+### Accessible drag (`useDrag` / `injectDrag`)
+
+Wraps `observeDrag` for mouse, touch, and keyboard dragging with live-region announcements (`Announcer`). Pointer drags require `threshold` px movement (defaults to `5` px) and swallow the trailing `click`. Keyboard users press `Space` or `Enter` to lift, RTL-aware arrow keys (with `Shift` for 4x step) to move, `Space`/`Enter` to drop, and `Escape` to cancel.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observeDrag } from '@umstack/core'
+
+const stop = observeDrag(card, {
+  label: 'Sprint card',
+  keyboardStep: 16,
+  onMove: ({ delta }) => { card.style.translate = `${delta.x}px ${delta.y}px` },
+})
+```
+
+#### Framework bindings
+
+- **React:** `const drag = useDrag(cardRef, { label: 'Sprint card', onEnd })`
+- **Remix:** `const drag = useDrag(handle, undefined, { label: 'Sprint card', onEnd })` (`drag.mix`, `drag.state()`)
+- **Solid:** `const drag = useDrag(cardEl, { label: 'Sprint card', onEnd })` (`drag().delta`)
+- **Vue:** `const drag = useDrag(cardRef, { label: 'Sprint card', onEnd })` (`drag.value.delta`)
+- **Svelte:** `const drag = useDrag(undefined, { label: 'Sprint card', onEnd })` (`{@attach drag.attach}`, `$drag.delta`)
+- **Angular:** `readonly drag = injectDrag(this.cardEl, { label: 'Sprint card', onEnd })` (`drag().delta`)
+
+### Page file drop (`usePageDrop` / `injectPageDrop`)
+
+Wraps `observePageDrop` to accept files dragged anywhere onto the page, ignoring non-file drags, validating files with `selectUploadFiles` (`accept`, `multiple`, `maxFiles`, `maxSize`), and reporting `dragging` so the UI can render a visible drop target overlay.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observePageDrop } from '@umstack/core'
+
+const stop = observePageDrop({
+  accept: 'image/*,.pdf',
+  maxSize: 5 * 1024 * 1024,
+  onDraggingChange: active => { overlay.hidden = !active },
+  onDrop: files => uploadFiles(files),
+  onReject: rejected => showRejection(rejected),
+})
+```
+
+#### Framework bindings
+
+- **React:** `const { dragging } = usePageDrop({ accept: 'image/*,.pdf', onDrop, onReject })`
+- **Remix:** `const drop = usePageDrop(handle, { accept: 'image/*,.pdf', onDrop, onReject })` (`drop.dragging()`)
+- **Solid:** `const { dragging } = usePageDrop({ accept: 'image/*,.pdf', onDrop, onReject })`
+- **Vue:** `const { dragging } = usePageDrop({ accept: 'image/*,.pdf', onDrop, onReject })`
+- **Svelte:** `const drop = usePageDrop({ accept: 'image/*,.pdf', onDrop, onReject })` (`$drop`)
+- **Angular:** `readonly drop = injectPageDrop({ accept: 'image/*,.pdf', onDrop, onReject })` (`drop.dragging()`)
+
+### Clipboard image paste (`usePasteImage` / `injectPasteImage`)
+
+Wraps `observePasteImage` (and `extractClipboardImages`) to extract pasted images from the clipboard and validate them with `accept`, `maxSize`, and `maxFiles`. Plain-text pastes pass through untouched without calling `preventDefault`.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { observePasteImage } from '@umstack/core'
+
+const stop = observePasteImage({
+  accept: 'image/png,image/jpeg,image/webp',
+  onPaste: files => attachScreenshots(files),
+})
+```
+
+#### Framework bindings
+
+- **React:** `usePasteImage({ onPaste, onReject })`
+- **Remix:** `usePasteImage(handle, { onPaste, onReject })`
+- **Solid:** `usePasteImage({ onPaste, onReject })`
+- **Vue:** `usePasteImage({ onPaste, onReject })`
+- **Svelte:** `usePasteImage({ onPaste, onReject })`
+- **Angular:** `injectPasteImage({ onPaste, onReject })`
+
+### Closing animation presence (`usePresence` / `injectPresence`)
+
+Wraps `PresenceController` to keep an element mounted until its closing CSS animation or transition finishes (`state: 'open' | 'closing' | 'closed'`). Immediately unmounts when `prefers-reduced-motion: reduce` is active or no closing animation runs, and cleanly cancels exit cleanup if `open` turns back to `true` mid-close.
+
+#### Web Components and vanilla JavaScript
+
+```ts
+import { PresenceController } from '@umstack/core'
+
+const presence = new PresenceController({
+  open: false,
+  onChange: ({ present, state }) => {
+    notice.dataset.state = state
+    if (!present) notice.remove()
+  },
+})
+```
+
+#### Framework bindings
+
+- **React:** `const { present, state, ref } = usePresence(open)` -> `{present && <div ref={ref} data-state={state} />}`
+- **Remix:** `const presence = usePresence(handle, () => open)` -> `{presence.present() && <div mix={presence.mix} data-state={presence.state()} />}`
+- **Solid:** `const presence = usePresence(open, el)` -> `<Show when={presence.present()}><div ref={setEl} data-state={presence.state()} /></Show>`
+- **Vue:** `const { present, state } = usePresence(open, elRef)` -> `<div v-if="present" ref="elRef" :data-state="state" />`
+- **Svelte:** `const presence = usePresence(() => open)` -> `{#if $presence.present}<div {@attach presence.attach} data-state={$presence.state} />{/if}`
+- **Angular:** `readonly presence = injectPresence(this.open, this.el)` -> `@if (presence.present()) { <div #el [attr.data-state]="presence.state()" /> }`
