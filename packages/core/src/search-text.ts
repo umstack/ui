@@ -16,15 +16,6 @@ export interface SearchMatchOptions {
 const enKeys = "qwertyuiop[]\\asdfghjkl;'zxcvbnm,.QWERTYUIOP{}|ASDFGHJKL:\"ZXCVBNM<>"
 const ukKeys = 'йцукенгшщзхїґфівапролджєячсмитьбюЙЦУКЕНГШЩЗХЇҐФІВАПРОЛДЖЄЯЧСМИТЬБЮ'
 
-const enToUkMap = new Map<string, string>()
-const ukToEnMap = new Map<string, string>()
-for (let index = 0; index < enKeys.length; index++) {
-  const en = enKeys[index]!
-  const uk = ukKeys[index]!
-  enToUkMap.set(en, uk)
-  ukToEnMap.set(uk, en)
-}
-
 const latinPattern = /[a-zA-Z]/
 const cyrillicPattern = /[а-яєіїґА-ЯЄІЇҐ]/
 
@@ -45,10 +36,11 @@ function detectDirection(value: string): 'en-to-uk' | 'uk-to-en' {
 export function convertKeyboardLayout(value: string, direction: KeyboardLayoutDirection = 'auto'): string {
   if (!value) return ''
   const resolved = direction === 'auto' ? detectDirection(value) : direction
-  const table = resolved === 'en-to-uk' ? enToUkMap : ukToEnMap
+  const [from, to] = resolved === 'en-to-uk' ? [enKeys, ukKeys] : [ukKeys, enKeys]
   let result = ''
   for (const ch of value) {
-    result += table.get(ch) ?? ch
+    const key = from.indexOf(ch)
+    result += key < 0 ? ch : to[key]
   }
   return result
 }

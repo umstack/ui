@@ -26,7 +26,8 @@ export interface ParseNaturalDateOptions {
   preferFuture?: boolean
 }
 
-const relativeDays = new Map(Object.entries({
+/* Plain objects, not maps: bundlers can drop them from applications that never read a date phrase. */
+const relativeDays: Readonly<Record<string, number>> = {
   // Ukrainian
   сьогодні: 0,
   завтра: 1,
@@ -57,10 +58,10 @@ const relativeDays = new Map(Object.entries({
   ubermorgen: 2,
   gestern: -1,
   vorgestern: -2,
-}))
+}
 
 /** ISO weekday: 1 = Monday ... 7 = Sunday. */
-const weekdays = new Map(Object.entries({
+const weekdays: Readonly<Record<string, number>> = {
   // Ukrainian (nominative, accusative, genitive, short), without the apostrophe
   понеділок: 1, понеділка: 1, пн: 1,
   вівторок: 2, вівторка: 2, вт: 2,
@@ -85,16 +86,15 @@ const weekdays = new Map(Object.entries({
   piątek: 5, freitag: 5,
   sobota: 6, sobotę: 6, samstag: 6, sonnabend: 6,
   niedziela: 7, niedzielę: 7, sonntag: 7,
-}))
+}
 
 /** Short names that formatted Polish and German dates start with. Alone they are ordinary words, so they only count before a date. */
-const weekdayPrefixes = new Set([
-  ...weekdays.keys(),
+const shortWeekdays = [
   'pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'niedz',
   'mo', 'di', 'mi', 'do', 'fr', 'sa', 'so',
-])
+]
 
-const months = new Map(Object.entries({
+const months: Readonly<Record<string, number>> = {
   // Ukrainian (nominative, genitive, short)
   січень: 1, січня: 1, січ: 1,
   лютий: 2, лютого: 2, лют: 2,
@@ -134,7 +134,12 @@ const months = new Map(Object.entries({
   październik: 10, października: 10, oktober: 10,
   listopad: 11, listopada: 11,
   grudzień: 12, grudnia: 12, dezember: 12,
-}))
+}
+
+/** Own keys only: "constructor" is not a date. */
+function lookup<T>(table: Readonly<Record<string, T>>, word: string): T | undefined {
+  return Object.hasOwn(table, word) ? table[word] : undefined
+}
 
 const formatterCache = new Map<string, DateFormatter>()
 
@@ -215,15 +220,15 @@ function normalizeInput(raw: string): string {
 
 type OffsetUnit = 'days' | 'weeks' | 'months' | 'years'
 
-const offsetUnits = new Map<string, OffsetUnit>([
-  ...['день', 'дні', 'днів', 'day', 'days'].map((word): [string, OffsetUnit] => [word, 'days']),
-  ...['тиждень', 'тижні', 'тижнів', 'week', 'weeks'].map((word): [string, OffsetUnit] => [word, 'weeks']),
-  ...['місяць', 'місяці', 'місяців', 'month', 'months'].map((word): [string, OffsetUnit] => [word, 'months']),
-  ...['рік', 'роки', 'років', 'year', 'years'].map((word): [string, OffsetUnit] => [word, 'years']),
-])
+const offsetUnits: Readonly<Record<string, OffsetUnit>> = {
+  день: 'days', дні: 'days', днів: 'days', day: 'days', days: 'days',
+  тиждень: 'weeks', тижні: 'weeks', тижнів: 'weeks', week: 'weeks', weeks: 'weeks',
+  місяць: 'months', місяці: 'months', місяців: 'months', month: 'months', months: 'months',
+  рік: 'years', роки: 'years', років: 'years', year: 'years', years: 'years',
+}
 
 function shift(ref: CalendarDate, amount: string | undefined, unitWord: string, direction: 1 | -1): CalendarDate | undefined {
-  const unit = offsetUnits.get(unitWord)
+  const unit = lookup(offsetUnits, unitWord)
   if (!unit) return undefined
   const count = amount === undefined || /^an?$/.test(amount) ? 1 : Number(amount)
   if (count > 10_000) return undefined
@@ -244,7 +249,7 @@ function matchRelativeOffset(text: string, ref: CalendarDate): CalendarDate | un
 function matchWeekday(text: string, ref: CalendarDate): CalendarDate | undefined {
   // "п’ятниця", "у п’ятницю", "наступного понеділка", "у наступний понеділок", "on Friday", "next Friday"
   const match = /^(?:(?:у|в|on) )?(?:(next|last|this|наступн|минул|ц)(?:ий|ого|а|у|ої|ей|ього|я|ю|ієї)? )?(\p{L}+)$/u.exec(text)
-  const target = match ? weekdays.get(match[2]!) : undefined
+  const target = match ? lookup(weekdays, match[2]!) : undefined
   if (!match || target === undefined) return undefined
 
   const modifier = match[1]
@@ -255,11 +260,10 @@ function matchWeekday(text: string, ref: CalendarDate): CalendarDate | undefined
   return ref.add({ days: ahead || 7 })
 }
 
-const yearPattern = String.raw`(?:,? (\d{4})(?: ?(?:р\.?|року|r\.?|roku))?)?`
 /** "15 січня", "15-го січня", "15 січня 2027 року", "15th January 2027", "15. Januar 2027" */
-const dayFirstPattern = new RegExp(String.raw`^(\d{1,2})(?:-?го|st|nd|rd|th|\.)? (\p{L}+)\.?${yearPattern}$`, 'u')
+const dayFirstPattern = /^(\d{1,2})(?:-?го|st|nd|rd|th|\.)? (\p{L}+)\.?(?:,? (\d{4})(?: ?(?:р\.?|року|r\.?|roku))?)?$/u
 /** "January 15", "Jan 15, 2027", "січень 15" */
-const monthFirstPattern = new RegExp(String.raw`^(\p{L}+)\.? (\d{1,2})(?:st|nd|rd|th)?${yearPattern}$`, 'u')
+const monthFirstPattern = /^(\p{L}+)\.? (\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4})(?: ?(?:р\.?|року|r\.?|roku))?)?$/u
 
 function matchNamedMonth(text: string, ref: CalendarDate, preferFuture: boolean): CalendarDate | undefined {
   const dayFirst = dayFirstPattern.exec(text)
@@ -267,7 +271,7 @@ function matchNamedMonth(text: string, ref: CalendarDate, preferFuture: boolean)
   const [day, name, year] = dayFirst
     ? [dayFirst[1], dayFirst[2], dayFirst[3]]
     : [monthFirst?.[2], monthFirst?.[1], monthFirst?.[3]]
-  const month = name === undefined ? undefined : months.get(name)
+  const month = name === undefined ? undefined : lookup(months, name)
   return month === undefined ? undefined : resolveDate(year, month, Number(day), ref, preferFuture)
 }
 
@@ -297,7 +301,8 @@ function matchNumeric(text: string, ref: CalendarDate, locale: string, preferFut
 /** Formatted dates start with a weekday: "чт, 15 січня". It is not compared, because an edit of the day leaves it behind. */
 function withoutWeekday(text: string): string {
   const match = /^(\p{L}+)(?:\.,|[.,])? (?=.*\d)/u.exec(text)
-  return match && weekdayPrefixes.has(match[1]!) ? text.slice(match[0].length) : text
+  const known = match && (lookup(weekdays, match[1]!) !== undefined || shortWeekdays.includes(match[1]!))
+  return known ? text.slice(match[0].length) : text
 }
 
 /**
@@ -320,7 +325,7 @@ export function parseNaturalDate(input: string, options: ParseNaturalDateOptions
     return { iso, formatted: formatNaturalDate(iso, locale), kind }
   }
 
-  const relativeDay = relativeDays.get(normalized)
+  const relativeDay = lookup(relativeDays, normalized)
   if (relativeDay !== undefined) return found(ref.add({ days: relativeDay }), 'relative')
   const offset = matchRelativeOffset(normalized, ref)
   if (offset) return found(offset, 'relative')

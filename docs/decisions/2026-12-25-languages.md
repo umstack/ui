@@ -20,6 +20,8 @@ All language helpers live in `@umstack/core` as pure functions with explicit `lo
 - `@umstack/core/pseudo-locale` (670): `pseudolocalize` and `pseudolocalizeMessages`.
 - `@umstack/core/natural-date` (673): `parseNaturalDate` and `formatNaturalDate`.
 
+Tables are plain objects and nothing is computed when the module loads. Maps filled at load time stayed in every bundle that imports `@umstack/core`: MoneyField and Calendar grew by 1.1 kB without using any of this. `pnpm size` shows it.
+
 ### Search integration without changing normal-text results (664–666)
 
 `Autocomplete`, `MultiAutocomplete`, `CommandPalette`, `TreeSelect`, `TransferList`, and `PhoneField` already normalize text through `foldSearchText` (which treats `'`, `’`, `ʼ`, and related apostrophes identically). Wrong-keyboard-layout matching (`"ghbdsn"` → `"привіт"`, `"руддщ"` → `"hello"`) runs only when direct search finds nothing, and only for a query with letters and at least three keys that differ between the layouts. Without that limit `.` found every `ю`, and `in` found `штраф`. The price is that one or two letters typed on the wrong layout find nothing until the third.
