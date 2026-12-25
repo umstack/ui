@@ -197,7 +197,9 @@ describe('chart-export helpers', () => {
     expect(markup).toContain('height="200"')
     expect(markup).toContain('<title>Scores</title>')
     expect(markup).toContain('fill="#ffffff"')
-    expect(markup).toContain('fill:rgb(0, 111, 238)')
+    expect(markup).toContain('fill="rgb(0, 111, 238)"')
+    // A strict Content Security Policy blocks style attributes, also while the picture is made.
+    expect(markup).not.toMatch(/\sstyle=/)
   })
 
   it('triggers CSV, SVG, and PNG downloads and revokes object URLs', async () => {

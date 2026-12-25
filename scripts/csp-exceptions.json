@@ -56,6 +56,11 @@
       "server": 2,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the position of the chart tooltip."
     },
+    "packages/angular/src/chart-shape-frame.ts": {
+      "browser": 1,
+      "server": 2,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: the position of the chart tooltip."
+    },
     "packages/angular/src/chart.component.ts": {
       "browser": 9,
       "server": 1,
@@ -131,6 +136,18 @@
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
+    "packages/angular/src/funnel-chart.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/gauge.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/histogram.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/image.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
@@ -140,6 +157,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/input.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/interactive-chart.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -162,6 +183,10 @@
     },
     "packages/angular/src/listbox.component.ts": {
       "browser": 3,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/live-chart.component.ts": {
+      "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/masked-input.component.ts": {
@@ -238,6 +263,10 @@
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
     "packages/angular/src/radio.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
+    "packages/angular/src/scatter-chart.component.ts": {
       "browser": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
     },
@@ -355,6 +384,10 @@
       "server": 1,
       "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute. Set for each instance: list geometry (virtual rows, height limit or tree level)."
     },
+    "packages/angular/src/treemap.component.ts": {
+      "browser": 1,
+      "reason": "Static `display: contents` on the host element, which Angular writes with setAttribute."
+    },
     "packages/angular/src/typography.component.ts": {
       "browser": 2,
       "server": 13,
@@ -379,6 +412,10 @@
     "packages/react/src/carousel.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/react/src/chart-shape-frame.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
     },
     "packages/react/src/chart.tsx": {
       "server": 3,
@@ -460,6 +497,10 @@
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
+    "packages/remix/src/chart-shape-frame.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
     "packages/remix/src/chart.tsx": {
       "server": 2,
       "reason": "Set for each instance: the position of the chart tooltip and the smallest panel width of small multiples."
@@ -539,6 +580,10 @@
     "packages/solid/src/carousel.tsx": {
       "server": 1,
       "reason": "Set for each instance: sizes or styles from the props of the application."
+    },
+    "packages/solid/src/chart-shape-frame.tsx": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
     },
     "packages/solid/src/chart.tsx": {
       "server": 2,
@@ -621,6 +666,10 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/svelte/src/ChartFrame.svelte": {
+      "server": 2,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/svelte/src/ChartShapeFrame.svelte": {
       "server": 2,
       "reason": "Set for each instance: the position of the chart tooltip."
     },
@@ -717,6 +766,10 @@
       "reason": "Set for each instance: sizes or styles from the props of the application."
     },
     "packages/vue/src/ChartFrame.vue": {
+      "server": 1,
+      "reason": "Set for each instance: the position of the chart tooltip."
+    },
+    "packages/vue/src/ChartShapeFrame.vue": {
       "server": 1,
       "reason": "Set for each instance: the position of the chart tooltip."
     },

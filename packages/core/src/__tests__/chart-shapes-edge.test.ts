@@ -84,7 +84,7 @@ describe('picture export', () => {
 
   it('keeps text readable when its outline is painted below the letters', () => {
     const svg = chart('<text style="paint-order: stroke; stroke: black">Cloud</text>')
-    expect(serializeChartSvg(svg)).toContain('paint-order:stroke')
+    expect(serializeChartSvg(svg)).toContain('paint-order="stroke"')
   })
 
   it('fills the whole picture with the background, also when the drawing starts elsewhere', () => {

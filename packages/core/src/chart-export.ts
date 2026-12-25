@@ -105,7 +105,8 @@ export function sanitizeExportFilename(label: string, extension: string): string
 // ── Picture ────────────────────────────────────────────────
 
 const SVG = 'http://www.w3.org/2000/svg'
-const INLINED_STYLE_PROPERTIES = [
+/** Styles that SVG also takes as attributes. A strict Content Security Policy blocks `style` attributes. */
+const PICTURE_ATTRIBUTES = [
   'fill',
   'fill-opacity',
   'stroke',
@@ -121,7 +122,6 @@ const INLINED_STYLE_PROPERTIES = [
   'font-size',
   'font-style',
   'font-weight',
-  'font-variant-numeric',
   'text-anchor',
   'dominant-baseline',
 ] as const
@@ -162,13 +162,14 @@ function cloneWithStyles(source: Element, color: (value: string) => string): Ele
   const targets = [clone, ...clone.querySelectorAll('*')]
   ;[source, ...source.querySelectorAll('*')].forEach((element, index) => {
     const computed = win.getComputedStyle(element)
-    const declarations = INLINED_STYLE_PROPERTIES.flatMap(property => {
-      const value = computed.getPropertyValue(property).trim()
-      return value ? [`${property}:${property === 'fill' || property === 'stroke' ? color(value) : value}`] : []
-    })
     const target = targets[index]!
-    const own = target.getAttribute('style')
-    if (declarations.length) target.setAttribute('style', [own, ...declarations].filter(Boolean).join(';'))
+    for (const property of PICTURE_ATTRIBUTES) {
+      const value = computed.getPropertyValue(property).trim()
+      if (value) target.setAttribute(property, property === 'fill' || property === 'stroke' ? color(value) : value)
+      // The own style of the element would win over the attribute.
+      if (element.hasAttribute('style')) (target as SVGElement).style.removeProperty(property)
+    }
+    if (!target.getAttribute('style')) target.removeAttribute('style')
   })
   return clone
 }
