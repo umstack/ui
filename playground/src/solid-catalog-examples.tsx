@@ -1,6 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
+import { PlaygroundSolidI18n } from './solid-i18n'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
@@ -1148,5 +1149,5 @@ function Example(props: { kind: CatalogKind }) {
 }
 
 export function mount(container: HTMLElement, kind: CatalogKind) {
-  return render(() => <Example kind={kind} />, container)
+  return render(() => <PlaygroundSolidI18n><Example kind={kind} /></PlaygroundSolidI18n>, container)
 }

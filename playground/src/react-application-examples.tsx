@@ -1,6 +1,7 @@
 /** @jsxImportSource react */
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { PlaygroundReactI18n } from './react-i18n'
 import { EmptyState } from '@umstack/react/empty-state'
 import { Stat } from '@umstack/react/stat'
 import { NavLink } from '@umstack/react/nav-link'
@@ -80,6 +81,6 @@ function Example(p: { kind: string }) {
 
 export function mount(container: HTMLElement, kind: string) {
   const root = createRoot(container)
-  root.render(<Example kind={kind} />)
+  root.render(<PlaygroundReactI18n><Example kind={kind} /></PlaygroundReactI18n>)
   return () => root.unmount()
 }

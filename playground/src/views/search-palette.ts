@@ -1,7 +1,13 @@
 import type { CommandItem, UmCommandPalette } from '@umstack/web'
 import { registry } from '../registry'
-import { catalogUk, categoryNamesUk } from '../catalog-uk'
-import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
+import {
+  categoryLabel,
+  componentCount,
+  getLoadedCategoryMap,
+  getLoadedDescriptionMap,
+  t,
+  translateDescription,
+} from '../i18n'
 import { buildSearchIndex, searchComponents } from '../shell-search'
 
 export interface SearchPaletteOptions {
@@ -17,9 +23,9 @@ export interface SearchPaletteHandle {
   updateLocale: () => void
 }
 
-/** Site search on `um-command-palette`. The shell search ranks the results, because it matches both languages. */
+/** Site search on `um-command-palette`. The shell search ranks results across English and the active language. */
 export function createSearchPalette(options: SearchPaletteOptions): SearchPaletteHandle {
-  const index = buildSearchIndex(registry, catalogUk, categoryNamesUk)
+  let index = buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap())
   const palette = document.createElement('um-command-palette') as UmCommandPalette
   let query = ''
 
@@ -37,6 +43,7 @@ export function createSearchPalette(options: SearchPaletteOptions): SearchPalett
   }
 
   function updateLocale() {
+    index = buildSearchIndex(registry, getLoadedDescriptionMap(), getLoadedCategoryMap())
     palette.setAttribute('label', t('search.dialogTitle'))
     palette.setAttribute('placeholder', t('search.placeholder'))
     palette.setAttribute('close-label', t('search.close'))

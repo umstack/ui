@@ -1,7 +1,7 @@
-import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { Kanban, moveKanbanCard } from '@umstack/remix/kanban'
 import { saveTaskMove, taskColumns, taskLabels, taskTexts } from './kanban-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function KanbanExample(handle: Handle) {
   const texts = taskTexts()
@@ -30,7 +30,5 @@ function KanbanExample(handle: Handle) {
 }
 
 export function mountRemixKanban(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<KanbanExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <KanbanExample />)
 }

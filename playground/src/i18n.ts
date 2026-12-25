@@ -1,275 +1,304 @@
+import type { LocaleDictionary } from '@umstack/core'
 import { pseudolocalize } from '@umstack/core/pseudo-locale'
-import { catalogUk, categoryNamesUk } from './catalog-uk'
+import type { MessageKey, PlaygroundCategory, PlaygroundUiBundle, PluralCategory } from './ui-locales/types'
 
-export type Locale = 'en' | 'uk' | 'pseudo'
+export type { MessageKey, PlaygroundCategory, PlaygroundUiBundle, PluralCategory }
 
-const en = {
-  'app.title': 'umstack — Component playground',
-  'nav.components': 'Components',
-  'nav.search': 'Search components',
-  'nav.searchPlaceholder': 'Search name, description, category…',
-  'nav.noResults': 'No components found. Try another search.',
-  'nav.searchHint': 'Press / to search',
-  'nav.skipToContent': 'Skip to content',
-  'settings.language': 'Language',
-  'settings.theme': 'Theme',
-  'theme.system': 'System',
-  'theme.light': 'Light',
-  'theme.dark': 'Dark',
-  'status.stable': 'Stable',
-  'status.beta': 'Beta',
-  'status.planned': 'Planned',
-  'home.eyebrow': 'UMSTACK / COMPONENT LAB',
-  'home.title': 'Explore. Compose. Verify.',
-  'home.intro': 'A hands-on workspace for the umstack component system. Try real controls, inspect their API, and check how they fit your interface.',
-  'home.openWorkflow': 'Try the course workflow',
-  'home.browseComponents': 'Browse components',
-  'home.catalog': 'Catalog entries',
-  'home.liveDemos': 'Live demos',
-  'home.quickstart': 'Start with a real interaction',
-  'home.tryTitle': '01 / Try a component',
-  'home.tryDescription': 'Open a live demo and use its keyboard, form, and pointer interactions. Reset it to try again.',
-  'home.resizeTitle': '02 / Check the fit',
-  'home.resizeDescription': 'Change the preview width and switch between light, dark, or system theme. Also resize your browser to check viewport behavior.',
-  'home.inspectTitle': '03 / Inspect the contract',
-  'home.inspectDescription': 'Read the props and examples for the selected component. Live demos are available where shown; a catalog entry alone does not establish adapter parity.',
-  'home.liveDemo': 'Live demo',
-  'home.referenceOnly': 'Reference only',
-  'catalog.components.one': '{count} component',
-  'catalog.components.few': '{count} components',
-  'catalog.components.many': '{count} components',
-  'catalog.components.other': '{count} components',
-  'preview.title': 'Preview',
-  'preview.reset': 'Reset demo',
-  'preview.resetDone': 'Demo reset to its initial state.',
-  'preview.width': 'Preview width',
-  'preview.full': 'Full width',
-  'preview.mobile': 'Mobile · 375px',
-  'preview.tablet': 'Tablet · 768px',
-  'preview.widthHint': 'Sets the maximum demo width. This does not emulate a device or change the browser viewport.',
-  'page.example': 'Example',
-  'page.props': 'Props',
-  'page.prop': 'Prop',
-  'page.type': 'Type',
-  'page.default': 'Default',
-  'page.description': 'Description',
-  'page.planned': 'This component is on the roadmap.',
-  'page.previewUnavailable': 'A live preview is not available for this component yet.',
-  'page.codeExample': '{name} code example',
-  'page.properties': '{name} properties',
-  'preview.narrow': 'Narrow · 320px',
-  'preview.direction': 'Direction',
-  'preview.rtl': 'RTL',
-  'preview.rtlLabel': 'Right-to-left preview',
-  'preview.dirRtlDone': 'Preview direction set to right-to-left (RTL).',
-  'preview.dirLtrDone': 'Preview direction set to left-to-right (LTR).',
-  'preview.loadingAdapter': 'Loading {framework} demo…',
-  'preview.loadAdapterError': 'Could not load {framework} demo.',
-  'preview.retry': 'Retry',
-  'page.onThisPage': 'On this page',
-  'page.copyLink': 'Copy link to {section}',
-  'page.linkCopied': 'Section link copied.',
-  'page.linkCopyFailed': 'Could not copy section link.',
-  'page.frameworks': 'Code frameworks',
-  'page.install': 'Install',
-  'page.import': 'Import',
-  'page.subpathHint': 'Subpath export: {specifier}',
-  'page.copy': 'Copy',
-  'page.copyCode': 'Copy {framework} example',
-  'page.copyInstall': 'Copy install command',
-  'page.copyImport': 'Copy import statement',
-  'page.copied': 'Copied',
-  'page.copyFailed': 'Copy failed',
-  'page.copiedAnnouncement': '{label} copied to clipboard.',
-  'page.copyFailedAnnouncement': 'Could not copy {label} to clipboard.',
-  'page.loadingExample': 'Loading {framework} example…',
-  'page.exampleLoadError': 'Could not load the {framework} example.',
-  'page.exampleWebFallbackNote': 'Uses the Web Component inside {framework}; register @umstack/web on the client.',
-  'page.exampleRegisterWebNote': 'Register @umstack/web in the browser entry when using server rendering.',
-  'page.exampleVueCustomElementNote': 'Configure Vue’s compiler isCustomElement option for um-* tags.',
-  'page.exampleWorkflowNote': 'This composed demo uses Web Components directly; individual controls are exported by {pkg}.',
-  'page.required': 'Required',
-  'page.noDefault': 'No default',
-  'page.filterProps': 'Filter props',
-  'page.filterPropsPlaceholder': 'Filter by name, type, or description…',
-  'page.propsFilterCount': '{shown} of {total} props',
-  'page.propsEmpty': 'No props match “{query}”.',
-  'page.pagination': 'Component navigation',
-  'page.previous': 'Previous',
-  'page.next': 'Next',
-  'search.trigger': 'Search',
-  'search.dialogTitle': 'Search components',
-  'search.placeholder': 'Search by name, slug, or category…',
-  'search.close': 'Close search',
-  'search.count': '{count} matching',
-  'search.emptyTitle': 'No components match “{query}”',
-  'search.emptyHint': 'Try a component name, slug, or category in English or Ukrainian.',
-  'nav.routeChanged': 'Loaded {title}',
-  'home.categories': 'Categories',
-  'home.allCategories': 'All',
-  'home.categoryFilter': 'Filter catalog by category',
-  'home.searchComponents': 'Search components',
-  'notFound.eyebrow': '404 / UNKNOWN ROUTE',
-  'notFound.title': 'Component not found',
-  'notFound.description': 'No playground page matches the hash below.',
-  'notFound.suggestions': 'Closest matches',
-  'notFound.backHome': 'Back to catalog',
-  'notFound.openSearch': 'Search components',
-} as const
+export type RealLocale = 'en' | 'uk' | 'pl' | 'de' | 'fr' | 'es' | 'ar'
+export type Locale = RealLocale | 'pseudo'
 
-export type MessageKey = keyof typeof en
+export interface LocaleOption {
+  readonly code: Locale
+  readonly label: string
+  readonly htmlLang: string
+  readonly dir: 'ltr' | 'rtl'
+  readonly source: 'built-in' | 'app' | 'pseudo'
+}
 
-const uk: Record<MessageKey, string> = {
-  'app.title': 'umstack — Майданчик компонентів',
-  'nav.components': 'Компоненти',
-  'nav.search': 'Пошук компонентів',
-  'nav.searchPlaceholder': 'Пошук за назвою, описом, категорією…',
-  'nav.noResults': 'Компонентів не знайдено. Спробуйте інший запит.',
-  'nav.searchHint': 'Натисніть / для пошуку',
-  'nav.skipToContent': 'Перейти до вмісту',
-  'settings.language': 'Мова',
-  'settings.theme': 'Тема',
-  'theme.system': 'Системна',
-  'theme.light': 'Світла',
-  'theme.dark': 'Темна',
-  'status.stable': 'Стабільний',
-  'status.beta': 'Бета',
-  'status.planned': 'Запланований',
-  'home.eyebrow': 'UMSTACK / ЛАБОРАТОРІЯ КОМПОНЕНТІВ',
-  'home.title': 'Досліджуйте. Поєднуйте. Перевіряйте.',
-  'home.intro': 'Практичний майданчик системи компонентів umstack. Випробовуйте справжні елементи керування, вивчайте API та перевіряйте, як вони працюють у вашому інтерфейсі.',
-  'home.openWorkflow': 'Спробувати форму курсу',
-  'home.browseComponents': 'Переглянути компоненти',
-  'home.catalog': 'Записи каталогу',
-  'home.liveDemos': 'Інтерактивні демо',
-  'home.quickstart': 'Почніть зі справжньої взаємодії',
-  'home.tryTitle': '01 / Випробуйте компонент',
-  'home.tryDescription': 'Відкрийте інтерактивне демо та перевірте клавіатуру, форму й вказівник. Скиньте стан, щоб спробувати знову.',
-  'home.resizeTitle': '02 / Перевірте відображення',
-  'home.resizeDescription': 'Змінюйте ширину демо й перемикайте світлу, темну або системну тему. Також змінюйте розмір браузера для перевірки поведінки області перегляду.',
-  'home.inspectTitle': '03 / Вивчіть контракт',
-  'home.inspectDescription': 'Читайте властивості та приклади обраного компонента. Інтерактивні демо доступні там, де позначено; запис каталогу сам по собі не підтверджує однакові можливості адаптерів.',
-  'home.liveDemo': 'Інтерактивне демо',
-  'home.referenceOnly': 'Лише довідка',
-  'catalog.components.one': '{count} компонент',
-  'catalog.components.few': '{count} компоненти',
-  'catalog.components.many': '{count} компонентів',
-  'catalog.components.other': '{count} компонента',
-  'preview.title': 'Демо',
-  'preview.reset': 'Скинути демо',
-  'preview.resetDone': 'Демо повернуто до початкового стану.',
-  'preview.width': 'Ширина демо',
-  'preview.full': 'Повна ширина',
-  'preview.mobile': 'Телефон · 375px',
-  'preview.tablet': 'Планшет · 768px',
-  'preview.widthHint': 'Задає максимальну ширину демо. Не емулює пристрій і не змінює область перегляду браузера.',
-  'page.example': 'Приклад',
-  'page.props': 'Властивості',
-  'page.prop': 'Властивість',
-  'page.type': 'Тип',
-  'page.default': 'Типове значення',
-  'page.description': 'Опис',
-  'page.planned': 'Цей компонент заплановано до реалізації.',
-  'page.previewUnavailable': 'Інтерактивне демо цього компонента ще недоступне.',
-  'page.codeExample': 'Приклад коду {name}',
-  'page.properties': 'Властивості {name}',
-  'preview.narrow': 'Вузький · 320px',
-  'preview.direction': 'Напрямок',
-  'preview.rtl': 'RTL',
-  'preview.rtlLabel': 'Демо справа наліво (RTL)',
-  'preview.dirRtlDone': 'Напрямок демо змінено на справа наліво (RTL).',
-  'preview.dirLtrDone': 'Напрямок демо змінено на зліва направо (LTR).',
-  'preview.loadingAdapter': 'Завантаження демо {framework}…',
-  'preview.loadAdapterError': 'Не вдалося завантажити демо {framework}.',
-  'preview.retry': 'Спробувати ще раз',
-  'page.onThisPage': 'На цій сторінці',
-  'page.copyLink': 'Копіювати посилання на «{section}»',
-  'page.linkCopied': 'Посилання на розділ скопійовано.',
-  'page.linkCopyFailed': 'Не вдалося скопіювати посилання на розділ.',
-  'page.frameworks': 'Фреймворки коду',
-  'page.install': 'Встановлення',
-  'page.import': 'Імпорт',
-  'page.subpathHint': 'Підшлях експорту: {specifier}',
-  'page.copy': 'Копіювати',
-  'page.copyCode': 'Копіювати приклад {framework}',
-  'page.copyInstall': 'Копіювати команду встановлення',
-  'page.copyImport': 'Копіювати імпорт',
-  'page.copied': 'Скопійовано',
-  'page.copyFailed': 'Помилка копіювання',
-  'page.copiedAnnouncement': '{label} скопійовано в буфер обміну.',
-  'page.copyFailedAnnouncement': 'Не вдалося скопіювати {label} у буфер обміну.',
-  'page.loadingExample': 'Завантаження прикладу {framework}…',
-  'page.exampleLoadError': 'Не вдалося завантажити приклад {framework}.',
-  'page.exampleWebFallbackNote': 'Використовує вебкомпонент усередині {framework}; зареєструйте @umstack/web на клієнті.',
-  'page.exampleRegisterWebNote': 'Зареєструйте @umstack/web у клієнтському файлі входу під час серверного рендерингу.',
-  'page.exampleVueCustomElementNote': 'Налаштуйте опцію isCustomElement компілятора Vue для тегів um-*.',
-  'page.exampleWorkflowNote': 'Це складене демо використовує вебкомпоненти напряму; окремі елементи експортуються з {pkg}.',
-  'page.required': 'Обов’язкова',
-  'page.noDefault': 'Без типового значення',
-  'page.filterProps': 'Фільтр властивостей',
-  'page.filterPropsPlaceholder': 'Фільтр за назвою, типом або описом…',
-  'page.propsFilterCount': '{shown} з {total} властивостей',
-  'page.propsEmpty': 'Жодна властивість не відповідає запиту «{query}».',
-  'page.pagination': 'Навігація між компонентами',
-  'page.previous': 'Попередній',
-  'page.next': 'Наступний',
-  'search.trigger': 'Пошук',
-  'search.dialogTitle': 'Пошук компонентів',
-  'search.placeholder': 'Пошук за назвою, слагом або категорією…',
-  'search.close': 'Закрити пошук',
-  'search.count': 'Збігів: {count}',
-  'search.emptyTitle': 'За запитом «{query}» нічого не знайдено',
-  'search.emptyHint': 'Спробуйте назву компонента, слаг або категорію англійською чи українською.',
-  'nav.routeChanged': 'Відкрито: {title}',
-  'home.categories': 'Категорії',
-  'home.allCategories': 'Усі',
-  'home.categoryFilter': 'Фільтр каталогу за категорією',
-  'home.searchComponents': 'Пошук компонентів',
-  'notFound.eyebrow': '404 / НЕВІДОМИЙ МАРШРУТ',
-  'notFound.title': 'Компонент не знайдено',
-  'notFound.description': 'У майданчику немає сторінки для цього хешу.',
-  'notFound.suggestions': 'Найближчі збіги',
-  'notFound.backHome': 'Повернутися до каталогу',
-  'notFound.openSearch': 'Пошук компонентів',
+export const SUPPORTED_LOCALES: readonly LocaleOption[] = [
+  { code: 'en', label: 'English', htmlLang: 'en', dir: 'ltr', source: 'built-in' },
+  { code: 'uk', label: 'Українська', htmlLang: 'uk', dir: 'ltr', source: 'built-in' },
+  { code: 'pl', label: 'Polski', htmlLang: 'pl', dir: 'ltr', source: 'built-in' },
+  { code: 'de', label: 'Deutsch', htmlLang: 'de', dir: 'ltr', source: 'built-in' },
+  { code: 'fr', label: 'Français', htmlLang: 'fr', dir: 'ltr', source: 'app' },
+  { code: 'es', label: 'Español', htmlLang: 'es', dir: 'ltr', source: 'app' },
+  { code: 'ar', label: 'العربية', htmlLang: 'ar', dir: 'rtl', source: 'app' },
+  { code: 'pseudo', label: 'Long test (Pseudo)', htmlLang: 'qps-ploc', dir: 'ltr', source: 'pseudo' },
+] as const
+
+const LOCALE_BY_CODE = new Map<Locale, LocaleOption>(SUPPORTED_LOCALES.map(item => [item.code, item]))
+const REAL_LOCALES = new Set<string>(['en', 'uk', 'pl', 'de', 'fr', 'es', 'ar'])
+const ALL_LOCALES = new Set<string>([...REAL_LOCALES, 'pseudo'])
+
+export function isSupportedLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && ALL_LOCALES.has(value)
+}
+
+export function getLocaleOption(code: Locale): LocaleOption {
+  return LOCALE_BY_CODE.get(code) ?? SUPPORTED_LOCALES[0]!
+}
+
+export function getLocaleDirection(code: Locale = locale): 'ltr' | 'rtl' {
+  return getLocaleOption(code).dir
+}
+
+/** Detect the best matching playground locale from browser language preferences. */
+export function detectBrowserLocale(languages?: readonly string[]): RealLocale {
+  const list = languages ?? (
+    typeof navigator === 'undefined'
+      ? []
+      : navigator.languages?.length
+        ? navigator.languages
+        : navigator.language
+          ? [navigator.language]
+          : []
+  )
+  for (const tag of list) {
+    if (!tag) continue
+    const primary = tag.trim().toLowerCase().split(/[-_]/)[0] ?? ''
+    if (REAL_LOCALES.has(primary)) return primary as RealLocale
+  }
+  return 'en'
+}
+
+export interface LocaleLoaders {
+  loadUi: (code: RealLocale) => Promise<PlaygroundUiBundle<PluralCategory>>
+  loadComponentPack: (code: RealLocale) => Promise<LocaleDictionary | null>
+  loadCatalogDescriptions: (code: RealLocale) => Promise<Readonly<Record<string, string>> | null>
+}
+
+const defaultUiImports: Record<RealLocale, () => Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>> = {
+  en: () => import('./ui-locales/en') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  uk: () => import('./ui-locales/uk') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  pl: () => import('./ui-locales/pl') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  de: () => import('./ui-locales/de') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  fr: () => import('./ui-locales/fr') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  es: () => import('./ui-locales/es') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+  ar: () => import('./ui-locales/ar') as Promise<{ uiLocale: PlaygroundUiBundle<PluralCategory> }>,
+}
+
+// Library ships built-in en/uk/pl/de. Playground adds fr/es/ar through the public defineLocale() API.
+const defaultComponentPackImports: Record<RealLocale, () => Promise<LocaleDictionary>> = {
+  en: () => import('@umstack/core/locales/en').then(m => m.en),
+  uk: () => import('@umstack/core/locales/uk').then(m => m.uk),
+  pl: () => import('@umstack/core/locales/pl').then(m => m.pl),
+  de: () => import('@umstack/core/locales/de').then(m => m.de),
+  fr: () => import('./locales/fr').then(m => m.fr),
+  es: () => import('./locales/es').then(m => m.es),
+  ar: () => import('./locales/ar').then(m => m.ar),
+}
+
+// Slot for per-language component description catalogs (only uk exists today; others fall back to en with lang="en").
+const defaultCatalogDescriptionImports: Partial<Record<RealLocale, () => Promise<Readonly<Record<string, string>>>>> = {
+  uk: () => import('./catalog-uk').then(m => m.catalogUk),
+}
+
+let activeLoaders: LocaleLoaders = {
+  async loadUi(code) {
+    return (await defaultUiImports[code]()).uiLocale
+  },
+  async loadComponentPack(code) {
+    return defaultComponentPackImports[code]()
+  },
+  async loadCatalogDescriptions(code) {
+    const loader = defaultCatalogDescriptionImports[code]
+    return loader ? loader() : null
+  },
+}
+
+/** Override dynamic loaders (intended for tests covering lazy loading, failures, and retry). */
+export function configureLocaleLoaders(overrides: Partial<LocaleLoaders>): void {
+  activeLoaders = { ...activeLoaders, ...overrides }
 }
 
 const storageKey = 'umstack-playground-locale'
 const listeners = new Set<() => void>()
-let locale = initialLocale()
 
-function initialLocale(): Locale {
+const uiCache = new Map<RealLocale, PlaygroundUiBundle<PluralCategory>>()
+const componentPackCache = new Map<RealLocale, LocaleDictionary>()
+const descriptionCache = new Map<RealLocale, Readonly<Record<string, string>>>()
+
+export interface LocaleLoadError {
+  readonly locale: Locale
+  readonly label: string
+  readonly message: string
+}
+
+let locale: Locale = resolveInitialLocale()
+let loading = false
+let loadError: LocaleLoadError | null = null
+let activeRequestId = 0
+
+function resolveInitialLocale(): Locale {
   try {
     const saved = localStorage.getItem(storageKey)
-    if (saved === 'en' || saved === 'uk' || saved === 'pseudo') return saved
+    if (isSupportedLocale(saved)) return saved
   } catch {
-    // Storage can be disabled; language selection still works for this page.
+    // Storage can be disabled; language selection still works for this session.
   }
-  const languages = typeof navigator === 'undefined' ? [] : navigator.languages
-  return languages[0]?.toLowerCase().startsWith('uk') ? 'uk' : 'en'
+  return detectBrowserLocale()
+}
+
+function applyDocumentLocale(next: Locale): void {
+  if (typeof document === 'undefined') return
+  const opt = getLocaleOption(next)
+  document.documentElement.lang = opt.htmlLang
+  document.documentElement.dir = opt.dir
+}
+
+function notify(): void {
+  for (const listener of listeners) listener()
+}
+
+function targetBundleCode(loc: Locale): RealLocale {
+  return loc === 'pseudo' ? 'en' : loc
+}
+
+async function fetchLocaleResources(next: Locale): Promise<void> {
+  const code = targetBundleCode(next)
+  const tasks: Promise<unknown>[] = []
+
+  if (!uiCache.has(code)) {
+    tasks.push(
+      activeLoaders.loadUi(code).then(bundle => {
+        uiCache.set(code, bundle)
+      }),
+    )
+  }
+
+  if (!componentPackCache.has(code)) {
+    tasks.push(
+      activeLoaders.loadComponentPack(code).then(pack => {
+        if (pack) componentPackCache.set(code, pack)
+      }),
+    )
+  }
+
+  if (!descriptionCache.has(code)) {
+    tasks.push(
+      activeLoaders.loadCatalogDescriptions(code).then(map => {
+        if (map) descriptionCache.set(code, map)
+      }),
+    )
+  }
+
+  await Promise.all(tasks)
+}
+
+function formatError(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) return error.message.trim()
+  return String(error)
+}
+
+/**
+ * Load the saved (or browser-detected) language before rendering the shell so
+ * there is no flash of English. Returns `true` when loaded cleanly.
+ */
+export async function initLocale(): Promise<boolean> {
+  const initial = resolveInitialLocale()
+  locale = initial
+  applyDocumentLocale(initial)
+  return loadAndActivate(initial, false)
+}
+
+async function loadAndActivate(next: Locale, persist: boolean): Promise<boolean> {
+  const requestId = ++activeRequestId
+  loading = true
+  loadError = null
+  notify()
+
+  try {
+    await fetchLocaleResources(next)
+    if (requestId !== activeRequestId) return false
+    loading = false
+    loadError = null
+    locale = next
+    applyDocumentLocale(next)
+    if (persist) {
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {
+        // Do not let storage failures prevent rendering or changing the language.
+      }
+    }
+    notify()
+    return true
+  } catch (error) {
+    if (requestId !== activeRequestId) return false
+    loading = false
+    loadError = {
+      locale: next,
+      label: getLocaleOption(next).label,
+      message: formatError(error),
+    }
+    notify()
+    return false
+  }
 }
 
 export function getLocale(): Locale {
   return locale
 }
 
-/** Returns `'uk'` or `'en'` for bilingual demo fixtures and `Intl` APIs when the test pseudo-locale is active. */
+export function isLocaleLoading(): boolean {
+  return loading
+}
+
+export function getLocaleLoadError(): LocaleLoadError | null {
+  return loadError
+}
+
+/** Returns `'uk'` or `'en'` for bilingual helpers like `amountInWords` that only support Ukrainian and English. */
 export function getContentLocale(): 'en' | 'uk' {
   return locale === 'uk' ? 'uk' : 'en'
 }
 
-export function setLocale(next: Locale): void {
-  if (next !== 'en' && next !== 'uk' && next !== 'pseudo') return
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = next === 'pseudo' ? 'qps-ploc' : next
+/** Whether component/prop catalog prose is translated in the active language. */
+export function hasTranslatedDescriptions(loc: Locale = locale): boolean {
+  if (loc === 'en' || loc === 'pseudo') return true
+  return descriptionCache.has(loc)
+}
+
+/** Active demo configuration for `<um-locale>` and every framework `<I18nProvider>`. */
+export function getActiveDemoI18n(): {
+  readonly locale: string
+  readonly direction: 'ltr' | 'rtl'
+  readonly locales: readonly LocaleDictionary[]
+} {
+  if (locale === 'pseudo') {
+    const enPack = componentPackCache.get('en')
+    return { locale: 'en', direction: 'ltr', locales: enPack ? [enPack] : [] }
   }
-  if (locale === next) return
-  locale = next
-  try {
-    localStorage.setItem(storageKey, locale)
-  } catch {
-    // Do not let storage failures prevent rendering or changing the language.
+  const pack = componentPackCache.get(locale)
+  return {
+    locale,
+    direction: getLocaleDirection(locale),
+    locales: pack ? [pack] : [],
   }
-  for (const listener of listeners) listener()
+}
+
+export function getLoadedCategoryMap(loc: Locale = locale): Readonly<Record<string, string>> {
+  const bundle = uiCache.get(targetBundleCode(loc))
+  return bundle?.categories ?? {}
+}
+
+export function getLoadedDescriptionMap(loc: Locale = locale): Readonly<Record<string, string>> {
+  if (loc === 'pseudo') return {}
+  return descriptionCache.get(loc) ?? {}
+}
+
+export function setLocale(next: Locale): Promise<boolean> {
+  if (!isSupportedLocale(next)) return Promise.resolve(false)
+  if (locale === next && uiCache.has(targetBundleCode(next)) && !loadError) {
+    applyDocumentLocale(next)
+    return Promise.resolve(true)
+  }
+  return loadAndActivate(next, true)
+}
+
+export function retryLocaleLoad(): Promise<boolean> {
+  if (!loadError) return Promise.resolve(true)
+  return loadAndActivate(loadError.locale, true)
 }
 
 export function subscribeLocale(listener: () => void): () => void {
@@ -277,27 +306,48 @@ export function subscribeLocale(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
-  const template = locale === 'uk' ? uk[key] : locale === 'pseudo' ? pseudolocalize(en[key]) : en[key]
+const fallbackMessages: Partial<Record<MessageKey, string>> = {
+  'locale.loading': 'Loading language…',
+  'locale.loadError': 'Could not load {language}.',
+  'locale.retry': 'Retry',
+}
+
+function activeBundle(): PlaygroundUiBundle<PluralCategory> | undefined {
+  return uiCache.get(targetBundleCode(locale)) ?? uiCache.get('en')
+}
+
+function interpolate(template: string, params: Record<string, string | number>): string {
   return template.replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
 }
 
+export function t(key: MessageKey, params: Record<string, string | number> = {}): string {
+  const bundle = activeBundle()
+  const raw = bundle?.messages[key] ?? fallbackMessages[key] ?? key
+  const template = locale === 'pseudo' ? pseudolocalize(raw) : raw
+  return interpolate(template, params)
+}
+
 export function componentCount(count: number): string {
   const intlLocale = locale === 'pseudo' ? 'en' : locale
-  const form = new Intl.PluralRules(intlLocale).select(count)
-  const key = form === 'one' || form === 'few' || form === 'many' ? form : 'other'
-  return t(`catalog.components.${key}`, { count: new Intl.NumberFormat(intlLocale).format(count) })
+  const bundle = activeBundle()
+  const forms = bundle?.plurals.componentCount
+  const form = new Intl.PluralRules(intlLocale).select(count) as PluralCategory
+  const raw = (count === 0 && forms?.zero) ? forms.zero : forms?.[form] ?? forms?.other ?? '{count} components'
+  const template = locale === 'pseudo' ? pseudolocalize(raw) : raw
+  return interpolate(template, { count: new Intl.NumberFormat(intlLocale).format(count) })
 }
 
 export function categoryLabel(category: string): string {
   if (locale === 'pseudo') return pseudolocalize(category)
-  return locale === 'uk' ? categoryNamesUk[category] ?? category : category
+  const bundle = activeBundle()
+  return bundle?.categories[category as PlaygroundCategory] ?? category
 }
 
-/** Catalog prose is localized; API identifiers and executable examples remain literal. */
+/** Catalog prose is localized when a language catalog is loaded; otherwise stays in English. */
 export function translateDescription(description: string): string {
   if (locale === 'pseudo') return pseudolocalize(description)
-  return locale === 'uk' ? catalogUk[description] ?? description : description
+  const map = descriptionCache.get(locale)
+  return map?.[description] ?? description
 }

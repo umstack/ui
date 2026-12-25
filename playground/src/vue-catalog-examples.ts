@@ -1,4 +1,4 @@
-import { createApp, defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
+import { defineComponent, h, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/vue/layout'
 import { Timeline, TimelineItem } from '@umstack/vue/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/vue/key-value'
@@ -83,6 +83,7 @@ import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import { createDemoApp } from './vue-i18n'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -293,7 +294,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   }
   const page = ref(1)
 
-  const app = createApp({
+  const app = createDemoApp({
     render: () => {
       if (kind === 'hooks') return h(VueHooksDemo)
 

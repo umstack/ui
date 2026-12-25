@@ -1,16 +1,17 @@
 import { withFrameworkSelector, type FrameworkLoaders } from './framework-preview'
-import { getLocale } from './i18n'
+import { t } from './i18n'
 
 const loaders: FrameworkLoaders<string> = {
   React: async () => (await import('./react-application-examples')).mount,
   Vue: async () => (await import('./vue-application-examples')).mount,
   Svelte: async () => {
-    const [{ mount, unmount }, { default: Example }] = await Promise.all([
+    const [{ mount, unmount }, { default: Wrapper }, { default: Example }] = await Promise.all([
       import('svelte'),
+      import('./PlaygroundSvelteI18n.svelte'),
       import('./SvelteApplicationExample.svelte'),
     ])
     return (target, kind) => {
-      const app = mount(Example, { target, props: { kind } })
+      const app = mount(Wrapper, { target, props: { component: Example, componentProps: { kind } } })
       return () => { void unmount(app) }
     }
   },
@@ -20,6 +21,6 @@ const loaders: FrameworkLoaders<string> = {
 
 export function withFrameworkPreview(base: (container: HTMLElement) => void | (() => void), kind: string) {
   return withFrameworkSelector(base, kind, loaders, () => ({
-    heading: getLocale() === 'uk' ? 'Адаптер фреймворку' : 'Framework adapter',
+    heading: t('framework.adapter'),
   }))
 }

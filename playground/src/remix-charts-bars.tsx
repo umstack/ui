@@ -1,6 +1,6 @@
-import { createRoot } from '@remix-run/component'
 import { AreaChart, BarChart, ComboChart, LineChart, SmallMultiples } from '@umstack/remix/chart'
 import { enrollmentChange, ordersCombo, regionalMultiples, revenueShare, revenueStacked, trafficArea } from './catalog-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 const demos = {
   'line-chart': () => <LineChart {...enrollmentChange} />,
@@ -17,7 +17,5 @@ const demos = {
 export type ChartsBarsKind = keyof typeof demos
 
 export function mountRemixChartsBars(container: HTMLElement, kind: ChartsBarsKind) {
-  const root = createRoot(container)
-  root.render(demos[kind]())
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => demos[kind]())
 }

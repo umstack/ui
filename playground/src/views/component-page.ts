@@ -1,7 +1,15 @@
+import type { UmLocale } from '@umstack/web'
 import { categories, registry, type ComponentEntry, type PropEntry } from '../registry'
 import { el, clear, statusBadge, categoryTag } from '../ui'
 import { renderPreview, hasPreview, disposePreview } from '../previews'
-import { categoryLabel, t, translateDescription } from '../i18n'
+import {
+  categoryLabel,
+  getActiveDemoI18n,
+  getLocaleDirection,
+  hasTranslatedDescriptions,
+  t,
+  translateDescription,
+} from '../i18n'
 import { copyTextToClipboard } from '../clipboard'
 import {
   buildImportSnippet,
@@ -40,8 +48,8 @@ interface TocItem {
 
 const COPY_FEEDBACK_MS = 2200
 let activePageCleanup: (() => void) | undefined
-/** Kept while browsing, so every component can be checked right to left in one pass. */
-let previewIsRtl = false
+/** Optional user override for the preview direction; null follows the active playground language. */
+let previewDirOverride: 'ltr' | 'rtl' | null = null
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' &&
@@ -161,7 +169,7 @@ function renderWrappableType(type: string): HTMLElement {
   return code
 }
 
-function renderPropRow(prop: PropEntry): HTMLElement {
+function renderPropRow(prop: PropEntry, translatedDescriptions: boolean): HTMLElement {
   const required = isPropRequired(prop)
   const nameCell = el(
     'td',
@@ -169,7 +177,7 @@ function renderPropRow(prop: PropEntry): HTMLElement {
     el(
       'div',
       { className: 'prop__name-wrap' },
-      el('code', { className: 'prop__name' }, prop.name),
+      el('code', { className: 'prop__name', dir: 'ltr' }, prop.name),
       required ? el('span', { className: 'prop__badge prop__badge--required' }, t('page.required')) : null,
     ),
   )
@@ -178,10 +186,17 @@ function renderPropRow(prop: PropEntry): HTMLElement {
     'td',
     { className: 'prop__default', 'data-label': t('page.default') },
     prop.default
-      ? el('code', { className: 'prop__default-code' }, prop.default)
+      ? el('code', { className: 'prop__default-code', dir: 'ltr' }, prop.default)
       : el('span', { className: 'prop__default-empty', 'aria-label': t('page.noDefault') }, '\u2014'),
   )
-  const descCell = el('td', { 'data-label': t('page.description') }, translateDescription(prop.description))
+  const descCell = el(
+    'td',
+    {
+      'data-label': t('page.description'),
+      ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
+    },
+    translateDescription(prop.description),
+  )
   return el('tr', null, nameCell, typeCell, defaultCell, descCell)
 }
 
@@ -230,6 +245,8 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
   const pageLayout = el('div', { className: 'page__layout' }, pageContent, pageAside)
   const article = el('article', { className: 'component-page' }, pageLayout, pageLiveRegion)
 
+  const translatedDescriptions = hasTranslatedDescriptions()
+
   // Header
   const header = el(
     'header',
@@ -241,7 +258,17 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       statusBadge(entry.status),
     ),
     el('h1', { className: 'page__title' }, entry.name),
-    el('p', { className: 'page__description' }, translateDescription(entry.description)),
+    el(
+      'p',
+      {
+        className: 'page__description',
+        ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
+      },
+      translateDescription(entry.description),
+    ),
+    translatedDescriptions
+      ? null
+      : el('p', { className: 'catalog__english-note', role: 'note' }, t('catalog.englishDescriptionsNote')),
   )
   pageContent.appendChild(header)
 
@@ -399,8 +426,17 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
 
   // Preview section
   if (hasPreviewSection) {
+    const demoI18n = getActiveDemoI18n()
+    const effectivePreviewDir = (): 'ltr' | 'rtl' => previewDirOverride ?? getLocaleDirection()
+    const localeScope = document.createElement('um-locale') as UmLocale
+    localeScope.style.display = 'contents'
+    localeScope.locales = demoI18n.locales
+    localeScope.setAttribute('lang', demoI18n.locale)
+    localeScope.setAttribute('dir', effectivePreviewDir())
+
     previewMount = el('div', { className: 'preview__mount' })
-    const viewport = el('div', { className: 'preview__viewport', dir: previewIsRtl ? 'rtl' : 'ltr' }, previewMount)
+    localeScope.append(previewMount)
+    const viewport = el('div', { className: 'preview__viewport', dir: effectivePreviewDir() }, localeScope)
     const feedback = el('p', { className: 'preview__feedback', role: 'status' })
 
     const remountPreview = () => {
@@ -436,14 +472,16 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         className: 'preview__toggle',
         id: 'preview-rtl',
         type: 'button',
-        'aria-pressed': String(previewIsRtl),
+        'aria-pressed': String(effectivePreviewDir() === 'rtl'),
         'aria-label': t('preview.rtlLabel'),
         onClick() {
-          previewIsRtl = !previewIsRtl
-          rtlButton.setAttribute('aria-pressed', String(previewIsRtl))
-          viewport.dir = previewIsRtl ? 'rtl' : 'ltr'
+          const nextDir: 'ltr' | 'rtl' = effectivePreviewDir() === 'rtl' ? 'ltr' : 'rtl'
+          previewDirOverride = nextDir === getLocaleDirection() ? null : nextDir
+          rtlButton.setAttribute('aria-pressed', String(nextDir === 'rtl'))
+          viewport.dir = nextDir
+          localeScope.setAttribute('dir', nextDir)
           remountPreview()
-          feedback.textContent = previewIsRtl ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
+          feedback.textContent = nextDir === 'rtl' ? t('preview.dirRtlDone') : t('preview.dirLtrDone')
         },
       },
       t('preview.rtl'),
@@ -538,7 +576,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
       panel.setAttribute('aria-labelledby', `code-tab-${fw}`)
 
       // Install & import strip
-      const installCode = el('code', { className: 'install-strip__code' }, pkg.installCommand)
+      const installCode = el('code', { className: 'install-strip__code', dir: 'ltr' }, pkg.installCommand)
       const installRow = el(
         'div',
         { className: 'install-strip__row' },
@@ -568,7 +606,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         el(
           'div',
           { className: 'install-strip__value' },
-          el('code', { className: 'install-strip__code install-strip__code--multiline' }, importSnippet),
+          el('code', { className: 'install-strip__code install-strip__code--multiline', dir: 'ltr' }, importSnippet),
           showSubpathHint && subpath
             ? el('span', { className: 'install-strip__meta' }, t('page.subpathHint', { specifier: subpath }))
             : null,
@@ -634,6 +672,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
           'pre',
           {
             className: 'code__block',
+            dir: 'ltr',
             tabindex: '0',
             'aria-label': t('page.codeExample', { name: `${entry.name} (${FRAMEWORK_LABELS[fw]})` }),
           },
@@ -777,7 +816,7 @@ export function renderComponentPage(container: HTMLElement, entry: ComponentEntr
         )
         return
       }
-      for (const prop of rows) tbody.appendChild(renderPropRow(prop))
+      for (const prop of rows) tbody.appendChild(renderPropRow(prop, translatedDescriptions))
     }
     renderRows(allProps, '')
 

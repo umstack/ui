@@ -1,15 +1,26 @@
 import { getBySlug } from './registry'
-import { renderSidebar } from './views/sidebar'
+import { renderSidebar, type SidebarHandle } from './views/sidebar'
 import { renderComponentPage } from './views/component-page'
 import { renderHome } from './views/home'
 import { gettingStartedLabel, renderGettingStarted } from './views/getting-started'
 import { renderThemeBuilder } from './views/theme-builder'
 import { themeBuilderLabel } from './views/theme-builder-messages'
 import { renderNotFound } from './views/not-found'
-import { createSearchPalette } from './views/search-palette'
+import { createSearchPalette, type SearchPaletteHandle } from './views/search-palette'
 import { describeHotkey } from '@umstack/core'
 import { disposePreview } from './previews'
-import { getLocale, setLocale, subscribeLocale, t, type Locale } from './i18n'
+import {
+  SUPPORTED_LOCALES,
+  getLocale,
+  getLocaleLoadError,
+  initLocale,
+  isLocaleLoading,
+  retryLocaleLoad,
+  setLocale,
+  subscribeLocale,
+  t,
+  type Locale,
+} from './i18n'
 import { getTheme, setTheme, subscribeTheme, type ThemePreference } from './theme'
 import { el } from './ui'
 import { formatDocumentTitle, parseRoute } from './shell-routing'
@@ -25,6 +36,7 @@ const navBackdrop = document.getElementById('nav-backdrop')!
 const searchTrigger = document.getElementById('search-trigger')!
 const routeAnnouncer = document.getElementById('route-announcer')!
 const settingsEl = document.getElementById('playground-settings')!
+const localeErrorBanner = document.getElementById('locale-error-banner')
 const mobileLayout = window.matchMedia('(max-width: 768px)')
 
 const searchHotkey = 'mod+k'
@@ -35,13 +47,13 @@ const sidebarState = new SidebarState()
 let navigationOpen = false
 let activeScrollKey: string | null = null
 let isRouting = false
+let routeGeneration = 0
 let disposeView: (() => void) | undefined
 // A responsive display:none rule can blur the sidebar before matchMedia fires.
 let lastFocusedElement: EventTarget | null = document.activeElement
 document.addEventListener('focusin', (event) => {
   lastFocusedElement = event.target
 })
-setLocale(getLocale())
 
 function safeSessionStorage(): Storage | null {
   try {
@@ -70,35 +82,48 @@ function syncTopbarOffset() {
   document.documentElement.style.setProperty('--topbar-h', `${bottom}px`)
 }
 
-const searchPalette = createSearchPalette({
-  hotkey: searchHotkey,
-  // The sidebar becomes inert, so focus must move to the toggle to have somewhere to return.
-  onBeforeOpen() {
-    if (navigationOpen) setNavigationOpen(false, true)
-  },
-  onSelect(slug) {
-    const nextHash = `#${slug}`
-    if (location.hash === nextHash) {
-      focusRoute()
-      return
-    }
-    location.hash = nextHash
-  },
-})
+let sidebar: SidebarHandle | null = null
+let searchPalette: SearchPaletteHandle | null = null
+
+function renderLocaleErrorBanner() {
+  if (!localeErrorBanner) return
+  const err = getLocaleLoadError()
+  if (!err) {
+    localeErrorBanner.hidden = true
+    localeErrorBanner.replaceChildren()
+    return
+  }
+  syncTopbarOffset()
+  localeErrorBanner.hidden = false
+  localeErrorBanner.replaceChildren(
+    el('span', { className: 'locale-error-banner__text' }, t('locale.loadError', { language: err.label })),
+    el(
+      'button',
+      {
+        type: 'button',
+        className: 'locale-error-banner__retry',
+        onClick() {
+          void retryLocaleLoad()
+        },
+      },
+      t('locale.retry'),
+    ),
+  )
+}
 
 function renderSettings() {
   const activeId = document.activeElement?.id
   const language = el('select', {
     id: 'playground-language',
     className: 'playground-setting__select',
+    'aria-busy': isLocaleLoading() ? 'true' : undefined,
     onChange(event: Event) {
-      setLocale((event.target as HTMLSelectElement).value as Locale)
+      void setLocale((event.target as HTMLSelectElement).value as Locale)
     },
   },
-    el('option', { value: 'en', lang: 'en' }, 'English'),
-    el('option', { value: 'uk', lang: 'uk' }, 'Українська'),
-    el('option', { value: 'pseudo', lang: 'qps-ploc' }, 'Long test (Pseudo)'),
-  ) as HTMLSelectElement
+  ...SUPPORTED_LOCALES.map(option =>
+    el('option', { value: option.code, lang: option.htmlLang }, option.label),
+  )) as HTMLSelectElement
   language.value = getLocale()
 
   const theme = el('select', {
@@ -127,6 +152,7 @@ function renderSettings() {
   searchTrigger.setAttribute('aria-keyshortcuts', searchHint.ariaKeyShortcuts)
   const skipLink = document.getElementById('skip-link')
   if (skipLink) skipLink.textContent = t('nav.skipToContent')
+  renderLocaleErrorBanner()
   if (activeId === language.id || activeId === theme.id) document.getElementById(activeId)?.focus()
 }
 
@@ -142,12 +168,12 @@ function setNavigationOpen(open: boolean, restoreFocus = false) {
 }
 
 searchTrigger.addEventListener('click', () => {
-  searchPalette.open()
+  searchPalette?.open()
 })
 
 navigationToggle.addEventListener('click', () => {
   setNavigationOpen(!navigationOpen)
-  if (navigationOpen) sidebar.focusSearch()
+  if (navigationOpen) sidebar?.focusSearch()
 })
 
 navBackdrop.addEventListener('click', () => {
@@ -163,7 +189,7 @@ window.addEventListener('resize', () => {
 })
 
 document.addEventListener('keydown', (event) => {
-  if (searchPalette.isOpen()) return
+  if (searchPalette?.isOpen()) return
 
   if (event.key === 'Escape' && navigationOpen) {
     setNavigationOpen(false, true)
@@ -175,7 +201,7 @@ document.addEventListener('keydown', (event) => {
       !(target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"], dialog[open]'))) {
     event.preventDefault()
     setNavigationOpen(true)
-    sidebar.focusSearch()
+    sidebar?.focusSearch()
   }
 })
 
@@ -193,9 +219,6 @@ function followCurrentRoute(event: MouseEvent) {
   focusRoute()
 }
 
-let sidebar = renderSidebar(sidebarEl, sidebarState)
-setNavigationOpen(false)
-
 mainEl.addEventListener('scroll', () => {
   if (!isRouting && activeScrollKey) {
     scrollMemory.record(activeScrollKey, mainEl.scrollTop)
@@ -212,6 +235,7 @@ function announceRoute(label: string) {
 function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSidebar?: boolean } = {}) {
   const { announce = false, preserveScroll = false, scrollSidebar = true } = options
   const preservedTop = mainEl.scrollTop
+  const currentGeneration = ++routeGeneration
 
   if (!preserveScroll && activeScrollKey) {
     scrollMemory.record(activeScrollKey, mainEl.scrollTop)
@@ -243,6 +267,7 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
       appTitle: t('app.title'),
       gettingStarted: gettingStartedLabel(),
       themeBuilder: themeBuilderLabel(),
+      localization: t('nav.localization'),
       notFound: t('notFound.title'),
       componentName: entry?.name,
     })
@@ -250,26 +275,34 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
     let announcedTitle = t('app.title')
     if (parsed.kind === 'getting-started') {
       announcedTitle = gettingStartedLabel()
-      sidebar.setActive(null)
+      sidebar?.setActive(null)
       renderGettingStarted(mainEl)
     } else if (parsed.kind === 'theme-builder') {
       announcedTitle = themeBuilderLabel()
-      sidebar.setActive(null)
+      sidebar?.setActive(null)
       disposeView = renderThemeBuilder(mainEl, parsed.theme)
+    } else if (parsed.kind === 'localization') {
+      announcedTitle = t('nav.localization')
+      sidebar?.setActive(null)
+      mainEl.replaceChildren(el('p', { role: 'status', style: 'padding: 1rem 0' }, t('locale.loading')))
+      void import('./views/localization').then(({ renderLocalizationPage }) => {
+        if (currentGeneration !== routeGeneration) return
+        disposeView = renderLocalizationPage(mainEl)
+      })
     } else if (parsed.kind === 'component' && entry) {
       announcedTitle = entry.name
-      sidebar.setActive(entry.slug, { scroll: scrollSidebar })
+      sidebar?.setActive(entry.slug, { scroll: scrollSidebar })
       renderComponentPage(mainEl, entry, isNewVisit ? parsed.section : undefined)
     } else if (parsed.kind === 'not-found') {
       announcedTitle = `${t('notFound.title')} #${parsed.slug}`
-      sidebar.setActive(null)
+      sidebar?.setActive(null)
       renderNotFound(mainEl, {
         slug: parsed.slug,
-        onOpenSearch: searchPalette.open,
+        onOpenSearch: (initialQuery) => searchPalette?.open(initialQuery),
       })
     } else {
-      sidebar.setActive(null)
-      renderHome(mainEl, { onOpenSearch: searchPalette.open })
+      sidebar?.setActive(null)
+      renderHome(mainEl, { onOpenSearch: () => searchPalette?.open() })
     }
 
     mainEl.scrollTo({ top: targetScrollTop, left: 0, behavior: 'instant' })
@@ -279,32 +312,73 @@ function route(options: { announce?: boolean; preserveScroll?: boolean; scrollSi
   }
 }
 
-subscribeLocale(() => {
-  sidebar.dispose()
+async function bootstrap() {
+  // Load only the saved or browser-matched language before first paint (no flash of English).
+  await initLocale()
+  delete document.documentElement.dataset.i18nLoading
+
+  searchPalette = createSearchPalette({
+    hotkey: searchHotkey,
+    // The sidebar becomes inert, so focus must move to the toggle to have somewhere to return.
+    onBeforeOpen() {
+      if (navigationOpen) setNavigationOpen(false, true)
+    },
+    onSelect(slug) {
+      const nextHash = `#${slug}`
+      if (location.hash === nextHash) {
+        focusRoute()
+        return
+      }
+      location.hash = nextHash
+    },
+  })
+
   sidebar = renderSidebar(sidebarEl, sidebarState)
-  searchPalette.updateLocale()
-  renderSettings()
-  route({ announce: false, preserveScroll: true, scrollSidebar: false })
-  setNavigationOpen(navigationOpen)
-})
-
-subscribeTheme(() => {
-  const themeSelect = document.getElementById('playground-theme') as HTMLSelectElement | null
-  if (themeSelect && themeSelect.value !== getTheme()) {
-    themeSelect.value = getTheme()
-  }
-})
-
-window.addEventListener('hashchange', () => {
-  route({ announce: true, preserveScroll: false, scrollSidebar: true })
-  focusRoute()
-})
-sidebarEl.addEventListener('click', followCurrentRoute)
-document.querySelector<HTMLAnchorElement>('.topbar__brand')!.addEventListener('click', followCurrentRoute)
-document.getElementById('skip-link')?.addEventListener('click', (event) => {
-  event.preventDefault()
   setNavigationOpen(false)
-  mainEl.focus()
-})
-renderSettings()
-route({ announce: false, preserveScroll: false, scrollSidebar: true })
+
+  let lastRenderedLocale = getLocale()
+  subscribeLocale(() => {
+    renderLocaleErrorBanner()
+    const currentLocale = getLocale()
+    if (isLocaleLoading()) {
+      const select = document.getElementById('playground-language')
+      select?.setAttribute('aria-busy', 'true')
+      return
+    }
+    if (currentLocale !== lastRenderedLocale) {
+      lastRenderedLocale = currentLocale
+      sidebar?.dispose()
+      sidebar = renderSidebar(sidebarEl, sidebarState)
+      searchPalette?.updateLocale()
+      renderSettings()
+      route({ announce: false, preserveScroll: true, scrollSidebar: false })
+      setNavigationOpen(navigationOpen)
+    } else {
+      renderSettings()
+    }
+  })
+
+  subscribeTheme(() => {
+    const themeSelect = document.getElementById('playground-theme') as HTMLSelectElement | null
+    if (themeSelect && themeSelect.value !== getTheme()) {
+      themeSelect.value = getTheme()
+    }
+  })
+
+  window.addEventListener('hashchange', () => {
+    route({ announce: true, preserveScroll: false, scrollSidebar: true })
+    focusRoute()
+  })
+  sidebarEl.addEventListener('click', followCurrentRoute)
+  document.querySelector<HTMLAnchorElement>('.topbar__brand')!.addEventListener('click', followCurrentRoute)
+  document.getElementById('skip-link')?.addEventListener('click', (event) => {
+    event.preventDefault()
+    setNavigationOpen(false)
+    mainEl.focus()
+  })
+
+  renderSettings()
+  route({ announce: false, preserveScroll: false, scrollSidebar: true })
+}
+
+void bootstrap()

@@ -1,12 +1,14 @@
-import { createApp, h, reactive } from 'vue'
+import { h, reactive } from 'vue'
 import { mount, unmount } from 'svelte'
 import { Pagination } from '@umstack/vue/pagination'
 import type { PaginationControl } from '@umstack/vue/pagination'
+import PlaygroundSvelteI18n from './PlaygroundSvelteI18n.svelte'
 import SveltePaginationExample from './SveltePaginationExample.svelte'
+import { createDemoApp } from './vue-i18n'
 
 export function mountVuePagination(container: HTMLElement): () => void {
   const state = reactive({ page: 5, total: 20, requests: 0, requested: 5, accept: true, disabled: false, compact: false, rtl: false })
-  const app = createApp({
+  const app = createDemoApp({
     render: () => h('form', { 'data-pagination-demo': 'Vue', onSubmit: (event: SubmitEvent) => event.preventDefault() }, [
       h('label', [h('input', { type: 'checkbox', checked: state.accept,
         onChange: (event: Event) => { state.accept = (event.target as HTMLInputElement).checked } }), ' Accept page changes']),
@@ -34,6 +36,6 @@ export function mountVuePagination(container: HTMLElement): () => void {
 }
 
 export function mountSveltePagination(container: HTMLElement): () => void {
-  const app = mount(SveltePaginationExample, { target: container })
+  const app = mount(PlaygroundSvelteI18n, { target: container, props: { component: SveltePaginationExample } })
   return () => { void unmount(app) }
 }

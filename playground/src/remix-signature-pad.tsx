@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { SignaturePad } from '@umstack/remix/signature-pad'
 import { signaturePadTexts } from './signature-pad-texts'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function SignaturePadExample(handle: Handle) {
   const texts = signaturePadTexts()
@@ -46,8 +47,5 @@ function SignaturePadExample(handle: Handle) {
 }
 
 export function mountRemixSignaturePad(container: HTMLElement): () => void {
-  const root = createRoot(container)
-  root.render(<SignaturePadExample />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <SignaturePadExample />)
 }

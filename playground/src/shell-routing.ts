@@ -2,6 +2,7 @@ export type ShellRoute =
   | { kind: 'home' }
   | { kind: 'getting-started' }
   | { kind: 'theme-builder'; theme?: string }
+  | { kind: 'localization' }
   | { kind: 'component'; slug: string; section?: string }
   | { kind: 'not-found'; slug: string }
 
@@ -9,6 +10,7 @@ export interface RouteTitleLabels {
   appTitle: string
   gettingStarted: string
   themeBuilder: string
+  localization?: string
   notFound: string
   componentName?: string
 }
@@ -35,6 +37,9 @@ export function parseRoute(hash: string, hasComponent: (slug: string) => boolean
   if (trimmed === 'getting-started' || trimmed.toLowerCase() === 'getting-started') {
     return { kind: 'getting-started' }
   }
+  if (trimmed === 'localization' || trimmed.toLowerCase() === 'localization') {
+    return { kind: 'localization' }
+  }
 
   // `#button/section-props` opens a section of the button page.
   const [name = '', ...rest] = trimmed.split('/')
@@ -55,6 +60,8 @@ export function formatDocumentTitle(route: ShellRoute, labels: RouteTitleLabels)
       return `${labels.gettingStarted} — ${labels.appTitle}`
     case 'theme-builder':
       return `${labels.themeBuilder} — ${labels.appTitle}`
+    case 'localization':
+      return `${labels.localization ?? 'Localization'} — ${labels.appTitle}`
     case 'component':
       return `${labels.componentName ?? route.slug} — ${labels.appTitle}`
     case 'not-found':

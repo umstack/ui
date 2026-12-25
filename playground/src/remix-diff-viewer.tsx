@@ -1,7 +1,7 @@
-import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { DiffViewer, type DiffViewerView } from '@umstack/remix/diff-viewer'
 import { diffExample } from './diff-viewer-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function DiffViewerExample(handle: Handle) {
   const { name, oldText, newText, labels } = diffExample()
@@ -22,7 +22,5 @@ function DiffViewerExample(handle: Handle) {
 }
 
 export function mountRemixDiffViewer(container: HTMLElement) {
-  const root = createRoot(container)
-  root.render(<DiffViewerExample />)
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <DiffViewerExample />)
 }

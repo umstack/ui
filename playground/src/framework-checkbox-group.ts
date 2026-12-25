@@ -1,9 +1,11 @@
-import { createApp, h, reactive } from 'vue'
+import { h, reactive } from 'vue'
 import { mount, unmount } from 'svelte'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Form } from '@umstack/vue/form'
+import PlaygroundSvelteI18n from './PlaygroundSvelteI18n.svelte'
 import SvelteCheckboxGroupExample from './SvelteCheckboxGroupExample.svelte'
+import { createDemoApp } from './vue-i18n'
 
 export function mountVueCheckboxGroup(container: HTMLElement): () => void {
   const state = reactive({ value: ['kyiv'], requests: 0, requested: ['kyiv'], accept: true, readOnly: false, disabled: false,
@@ -17,7 +19,7 @@ export function mountVueCheckboxGroup(container: HTMLElement): () => void {
   const toggle = (label: string, key: 'accept' | 'readOnly' | 'disabled' | 'aria' | 'cancelReset') => h('label', [
     h('input', { type: 'checkbox', checked: state[key], onChange: (event: Event) => { state[key] = (event.target as HTMLInputElement).checked } }), ` ${label}`,
   ])
-  const app = createApp({ render: () => h('div', { 'data-checkbox-group-demo': 'Vue' }, [
+  const app = createDemoApp({ render: () => h('div', { 'data-checkbox-group-demo': 'Vue' }, [
     toggle('Accept selection changes', 'accept'),
     h(CheckboxGroup, { name: 'controlled', label: 'Vue controlled destinations', value: state.value,
       onValueChange: (value: string[]) => { state.requests++; state.requested = value; if (state.accept) state.value = value } }, { default: cities }),
@@ -43,6 +45,6 @@ export function mountVueCheckboxGroup(container: HTMLElement): () => void {
 }
 
 export function mountSvelteCheckboxGroup(container: HTMLElement): () => void {
-  const app = mount(SvelteCheckboxGroupExample, { target: container })
+  const app = mount(PlaygroundSvelteI18n, { target: container, props: { component: SvelteCheckboxGroupExample } })
   return () => { void unmount(app) }
 }

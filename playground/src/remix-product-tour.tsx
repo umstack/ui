@@ -1,7 +1,8 @@
-import { createRoot, on } from '@remix-run/component'
+import { on } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { FeatureHint, ProductTour } from '@umstack/remix/product-tour'
 import { exportHint, tourSteps } from './catalog-example-data'
+import { mountRemixWithI18n } from './remix-i18n'
 
 function TourExample(handle: Handle) {
   let open = false
@@ -42,8 +43,5 @@ function HintExample(handle: Handle) {
 }
 
 export function mountRemixProductTour(container: HTMLElement, kind: 'product-tour' | 'feature-hint'): () => void {
-  const root = createRoot(container)
-  root.render(kind === 'product-tour' ? <TourExample /> : <HintExample />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => kind === 'product-tour' ? <TourExample /> : <HintExample />)
 }

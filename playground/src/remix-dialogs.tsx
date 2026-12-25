@@ -1,8 +1,9 @@
-import { createRoot, on, ref } from '@remix-run/component'
+import { on, ref } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { Modal, ModalHeader, ModalBody } from '@umstack/remix/modal'
 import { Drawer, DrawerHeader, DrawerBody } from '@umstack/remix/drawer'
 import { AlertDialog, AlertDialogHeading, AlertDialogBody } from '@umstack/remix/alert-dialog'
+import { mountRemixWithI18n } from './remix-i18n'
 
 type DialogKind = 'modal' | 'drawer' | 'alert-dialog'
 function DialogExample(handle: Handle<{ kind: DialogKind }>) {
@@ -60,8 +61,5 @@ function DialogExample(handle: Handle<{ kind: DialogKind }>) {
 }
 
 export function mountRemixDialog(container: HTMLElement, kind: DialogKind): () => void {
-  const root = createRoot(container)
-  root.render(<DialogExample kind={kind} />)
-  root.flush()
-  return () => root.dispose()
+  return mountRemixWithI18n(container, () => <DialogExample kind={kind} />)
 }

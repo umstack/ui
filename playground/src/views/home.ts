@@ -2,7 +2,7 @@ import { categories, registry } from '../registry'
 import { gettingStartedLabel } from './getting-started'
 import { themeBuilderLabel } from './theme-builder-messages'
 import { hasPreview } from '../previews'
-import { categoryLabel, componentCount, t, translateDescription } from '../i18n'
+import { categoryLabel, componentCount, hasTranslatedDescriptions, t, translateDescription } from '../i18n'
 import { el, clear, statusBadge } from '../ui'
 import './home.css'
 
@@ -51,6 +51,7 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     el('div', { className: 'home__links' },
       el('a', { className: 'getting-started-link', href: '#getting-started' }, gettingStartedLabel()),
       el('a', { className: 'getting-started-link', href: '#theme-builder' }, themeBuilderLabel()),
+      el('a', { className: 'getting-started-link', href: '#localization' }, t('nav.localization')),
     ),
   )
 
@@ -129,7 +130,11 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
     categoryNav.append(pill)
   }
 
+  const translatedDescriptions = hasTranslatedDescriptions()
   catalog.append(categoryNav)
+  if (!translatedDescriptions) {
+    catalog.append(el('p', { className: 'catalog__english-note', role: 'note' }, t('catalog.englishDescriptionsNote')))
+  }
 
   for (const { category, items } of populatedCategories) {
     const grid = el('div', { className: 'home__grid' })
@@ -141,7 +146,14 @@ export function renderHome(container: HTMLElement, options: HomeOptions = {}) {
           el('span', { className: 'home__card-name' }, item.name),
           statusBadge(item.status),
         ),
-        el('p', { className: 'home__card-desc' }, translateDescription(item.description)),
+        el(
+          'p',
+          {
+            className: 'home__card-desc',
+            ...(translatedDescriptions ? {} : { lang: 'en', dir: 'ltr' }),
+          },
+          translateDescription(item.description),
+        ),
         el('span', { className: 'home__card-availability' }, t(hasPreview(item.slug) ? 'home.liveDemo' : 'home.referenceOnly')),
       ))
     }
