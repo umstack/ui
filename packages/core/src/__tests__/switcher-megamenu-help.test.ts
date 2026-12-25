@@ -53,6 +53,8 @@ describe('HelpPanel core', () => {
   it('ranks exact match > longest glob prefix > fallback', () => {
     expect(resolveHelpContext(contexts, '/courses/grading')?.id).toBe('grading')
     expect(resolveHelpContext(contexts, '/courses/algorithms')?.id).toBe('courses')
+    expect(resolveHelpContext(contexts, '/courses')?.id).toBe('courses')
+    expect(resolveHelpContext(contexts, '/courses-archive')?.id).toBe('general')
     expect(resolveHelpContext(contexts, '/unknown')?.id).toBe('general')
     expect(resolveHelpContext([], '/any')).toBeUndefined()
   })
