@@ -1,0 +1,48 @@
+import '@umstack/core/css/resource-planner'
+import { useEffect, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from 'react'
+import { cls, ResourcePlannerController } from '@umstack/core'
+import type { ResourcePlannerOptions } from '@umstack/core'
+import { useMergedRef } from './merge-refs.js'
+
+export { moveResourceAllocation } from '@umstack/core'
+export type {
+  PlannerResource,
+  ResourceAllocation,
+  ResourceAllocationMoveEvent,
+  ResourcePlannerLabels,
+  ResourcePlannerOptions,
+  ResourcePlannerView,
+} from '@umstack/core'
+
+export interface ResourcePlannerProps
+  extends ResourcePlannerOptions,
+    Omit<HTMLAttributes<HTMLElement>, keyof ResourcePlannerOptions | 'children' | 'dangerouslySetInnerHTML'> {
+  ref?: Ref<HTMLElement>
+}
+
+const useIsomorphicLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect
+
+export function ResourcePlanner(props: ResourcePlannerProps) {
+  const {
+    resources, allocations, view, defaultView, onViewChange, date, defaultDate, onDateChange,
+    group, defaultGroup, onGroupChange, today, locale, timeZone, firstDayOfWeek,
+    startHour, endHour, stepMinutes, label, readOnly, onSelectAllocation, onAllocationMove, labels,
+    className, 'aria-label': ariaLabel, ref, ...rest
+  } = props
+  const root = useRef<HTMLElement>(null)
+  const latest = useRef(props)
+  const controller = useRef<ResourcePlannerController>(undefined)
+  const mergedRef = useMergedRef(root, ref)
+
+  useIsomorphicLayoutEffect(() => {
+    latest.current = props
+    controller.current?.sync()
+  })
+  useIsomorphicLayoutEffect(() => {
+    const current = controller.current ??= new ResourcePlannerController(root.current!, () => latest.current)
+    current.connect()
+    return () => current.disconnect()
+  }, [])
+
+  return <section aria-label={ariaLabel ?? label} {...rest} ref={mergedRef} className={cls('resource-planner', className)} />
+}

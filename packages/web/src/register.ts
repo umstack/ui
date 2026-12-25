@@ -61,6 +61,11 @@ import { UmListbox, UmListboxItem, UmListboxSection } from './elements/um-listbo
 import { UmMenu, UmMenuItem, UmMenuSection, UmMenuDivider } from './elements/um-menu.js'
 import { UmToastRegion, UmToast, UmToaster } from './elements/um-toast.js'
 import { UmForm } from './elements/um-form.js'
+import { UmEventCalendar } from './elements/um-event-calendar.js'
+import { UmTimetable } from './elements/um-timetable.js'
+import { UmAgendaList } from './elements/um-agenda-list.js'
+import { UmGanttChart } from './elements/um-gantt-chart.js'
+import { UmResourcePlanner } from './elements/um-resource-planner.js'
 
 customElements.define('um-calendar', UmCalendar)
 customElements.define('um-color-picker', UmColorPicker)
@@ -226,3 +231,8 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-event-calendar', UmEventCalendar)
+customElements.define('um-timetable', UmTimetable)
+customElements.define('um-agenda-list', UmAgendaList)
+customElements.define('um-gantt-chart', UmGanttChart)
+customElements.define('um-resource-planner', UmResourcePlanner)

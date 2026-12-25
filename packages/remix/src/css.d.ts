@@ -81,3 +81,8 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/event-calendar' {}
+declare module '@umstack/core/css/timetable' {}
+declare module '@umstack/core/css/agenda-list' {}
+declare module '@umstack/core/css/gantt-chart' {}
+declare module '@umstack/core/css/resource-planner' {}

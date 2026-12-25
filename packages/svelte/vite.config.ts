@@ -38,6 +38,11 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.ts'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.ts'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.ts'),
+        'event-calendar': resolve(import.meta.dirname, 'src/event-calendar.ts'),
+        timetable: resolve(import.meta.dirname, 'src/timetable.ts'),
+        'agenda-list': resolve(import.meta.dirname, 'src/agenda-list.ts'),
+        'gantt-chart': resolve(import.meta.dirname, 'src/gantt-chart.ts'),
+        'resource-planner': resolve(import.meta.dirname, 'src/resource-planner.ts'),
         hooks: resolve(import.meta.dirname, 'src/hooks.ts'),
 
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.ts'),

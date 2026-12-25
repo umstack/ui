@@ -1,0 +1,50 @@
+import '@umstack/core/css/timetable'
+import { createEffect, omit, onSettled, untrack } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { TimetableController } from '@umstack/core'
+import type { TimetableOptions } from '@umstack/core'
+
+export { moveTimetableEntry } from '@umstack/core'
+export type {
+  TimetableDay,
+  TimetableEntry,
+  TimetableLabels,
+  TimetableMoveEvent,
+  TimetableOptions,
+  TimetablePeriod,
+} from '@umstack/core'
+
+export interface TimetableProps
+  extends TimetableOptions,
+    Omit<JSX.HTMLAttributes<HTMLElement>, keyof TimetableOptions | 'children' | 'ref'> {
+  ref?: (element: HTMLElement) => void
+}
+
+export function Timetable(props: TimetableProps) {
+  const rest = omit(
+    props,
+    'days', 'periods', 'entries', 'room', 'defaultRoom', 'onRoomChange', 'hideRoomFilter',
+    'label', 'readOnly', 'onSelectEntry', 'onEntryMove', 'labels', 'class', 'ref',
+  )
+  let root!: HTMLElement
+  let controller: TimetableController | undefined
+
+  onSettled(() => {
+    const current = controller = new TimetableController(root, () => props)
+    untrack(() => current.connect())
+    return () => current.disconnect()
+  })
+  createEffect(
+    () => [props.days, props.periods, props.entries, props.room, props.hideRoomFilter, props.label, props.readOnly, props.labels],
+    () => { untrack(() => controller?.sync()) },
+  )
+
+  return (
+    <section
+      aria-label={props['aria-label'] ?? props.label}
+      {...rest}
+      ref={node => { root = node; untrack(() => props.ref?.(node)) }}
+      class={['timetable', props.class]}
+    />
+  )
+}

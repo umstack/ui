@@ -1,0 +1,104 @@
+import '@umstack/core/css/event-calendar'
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  output,
+  untracked,
+  viewChild,
+} from '@angular/core'
+import { cls, EventCalendarController } from '@umstack/core'
+import type {
+  DayOfWeek,
+  EventCalendarLabels,
+  EventCalendarMoveEvent,
+  EventCalendarOptions,
+  EventCalendarView,
+  ScheduleEvent,
+} from '@umstack/core'
+
+export { moveScheduleEvent } from '@umstack/core'
+export type {
+  EventCalendarLabels,
+  EventCalendarMoveEvent,
+  EventCalendarView,
+  ScheduleEvent,
+}
+
+@Component({
+  selector: 'um-event-calendar',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { style: 'display: contents' },
+  template: `<section #rootEl [class]="cls('event-calendar', class())" [attr.aria-label]="ariaLabel() ?? label() ?? null"></section>`,
+})
+export class UmEventCalendar {
+  readonly events = input<readonly ScheduleEvent[] | undefined>(undefined)
+  readonly view = input<EventCalendarView | undefined>(undefined)
+  readonly defaultView = input<EventCalendarView | undefined>(undefined)
+  readonly date = input<string | undefined>(undefined)
+  readonly defaultDate = input<string | undefined>(undefined)
+  readonly today = input<string | undefined>(undefined)
+  readonly locale = input<string | undefined>(undefined)
+  readonly timeZone = input<string | undefined>(undefined)
+  readonly firstDayOfWeek = input<DayOfWeek | undefined>(undefined)
+  readonly startHour = input<number | undefined>(undefined)
+  readonly endHour = input<number | undefined>(undefined)
+  readonly stepMinutes = input<number | undefined>(undefined)
+  readonly label = input<string | undefined>(undefined)
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: 'aria-label' })
+  readonly readOnly = input<boolean | undefined>(undefined)
+  readonly labels = input<Partial<EventCalendarLabels> | undefined>(undefined)
+  readonly class = input<string | undefined>(undefined)
+
+  readonly viewChange = output<EventCalendarView>()
+  readonly dateChange = output<string>()
+  readonly selectEvent = output<ScheduleEvent>()
+  readonly eventMove = output<EventCalendarMoveEvent>()
+
+  protected readonly cls = cls
+  private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
+  private readonly options = computed<EventCalendarOptions>(() => ({
+    events: this.events(),
+    view: this.view(),
+    defaultView: this.defaultView(),
+    date: this.date(),
+    defaultDate: this.defaultDate(),
+    today: this.today(),
+    locale: this.locale(),
+    timeZone: this.timeZone(),
+    firstDayOfWeek: this.firstDayOfWeek(),
+    startHour: this.startHour(),
+    endHour: this.endHour(),
+    stepMinutes: this.stepMinutes(),
+    label: this.ariaLabel() ?? this.label(),
+    readOnly: this.readOnly(),
+    labels: this.labels(),
+    onViewChange: view => this.viewChange.emit(view),
+    onDateChange: date => this.dateChange.emit(date),
+    onSelectEvent: event => this.selectEvent.emit(event),
+    onEventMove: move => this.eventMove.emit(move),
+  }))
+  private controller: EventCalendarController | undefined
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.options()
+      const root = this.rootEl().nativeElement
+      untracked(() => {
+        if (this.controller) {
+          this.controller.sync()
+          return
+        }
+        this.controller = new EventCalendarController(root, () => untracked(this.options))
+        this.controller.connect()
+      })
+    })
+    inject(DestroyRef).onDestroy(() => this.controller?.disconnect())
+  }
+}
