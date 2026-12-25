@@ -30,4 +30,4 @@ Core unit tests cover selection, search, ranges, order, and ownership. One share
 
 A read-only accessibility review of the code found nine defects, all fixed. Contract or unit tests cover the behavior; the CSS contrast and required-mark changes have none.
 
-No browser was run. Layout, the container query, arrow directions, right-to-left, dark theme, forced colors, scrolling to the active row, touch, and screen-reader output are unverified.
+No browser was run. The visual scene (`playground/visual/scenes/transfer-list.tsx`) has no committed images yet, so `pnpm test:visual` fails until `pnpm test:visual --update -g transfer-list` has been run and the images reviewed. Layout, the container query, arrow directions, right-to-left, dark theme, forced colors, scrolling to the active row, touch, and screen-reader output are unverified.

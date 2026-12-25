@@ -94,7 +94,7 @@
 
 <!-- Inputs have no bound value: the controller owns their live state. -->
 {#snippet list(panel: TransferListPanel)}
-  {@const chosen = panel.side === 'chosen'}
+  {const chosen = $derived(panel.side === 'chosen')}
   <div class="transfer-list-panel" data-side={panel.side}>
     <div class="transfer-list-header">
       <span id={panel.titleId} class="transfer-list-title">{panel.title}</span>
