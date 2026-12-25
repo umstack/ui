@@ -23,6 +23,7 @@ export type CatalogKind =
   | 'sparkline' | 'heatmap' | 'calendar-heatmap' | 'chat-message' | 'diff-viewer' | 'file-viewer' | 'natural-date-input'
   | 'icons'
   | 'overflow-list' | 'container-visibility' | 'sticky-section' | 'masonry' | 'split-tabs' | 'snap-row' | 'auto-hide-header' | 'text' | 'heading' | 'visually-hidden'
+  | 'qr-code' | 'image-gallery' | 'image-compare' | 'audio-player' | 'video-player'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']

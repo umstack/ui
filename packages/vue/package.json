@@ -395,6 +395,30 @@
     "./visually-hidden": {
       "types": "./dist/visually-hidden.d.ts",
       "import": "./dist/visually-hidden.js"
+    },
+    "./qr-code": {
+      "types": "./dist/qr-code.d.ts",
+      "import": "./dist/qr-code.js"
+    },
+    "./image-gallery": {
+      "types": "./dist/image-gallery.d.ts",
+      "import": "./dist/image-gallery.js"
+    },
+    "./image-compare": {
+      "types": "./dist/image-compare.d.ts",
+      "import": "./dist/image-compare.js"
+    },
+    "./audio-player": {
+      "types": "./dist/audio-player.d.ts",
+      "import": "./dist/audio-player.js"
+    },
+    "./video-player": {
+      "types": "./dist/video-player.d.ts",
+      "import": "./dist/video-player.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt.d.ts",
+      "import": "./dist/nuxt.js"
     }
   },
   "files": [

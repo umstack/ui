@@ -73,6 +73,13 @@ test('a rule keeps its selector and gets the scope on the element it styles', ()
   ])
 })
 
+test('a rule inside @scope names the density itself, because `&` is the root of that scope', () => {
+  const css = '@layer components { @scope (.box) to (:scope .box) { :scope .box-body { padding: 1rem; } } }'
+  assert.deepEqual(example(css), [
+    '@scope (.box) to (:scope .box) :scope :is([data-density], [data-density] *).box-body { padding: calc(1rem * space-y) calc(1rem * space-x) }',
+  ])
+})
+
 test('room for a close button, small icon buttons, touch rules and decorations keep their size', () => {
   assert.deepEqual(example(`
     .alert { padding-inline-end: 2.5rem; padding-top: 0.125rem; }

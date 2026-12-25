@@ -577,4 +577,44 @@ export const examples = [
   <a href="#main">Skip to main content</a>
 </VisuallyHidden>`,
   },
+  {
+    components: ['qr-code'],
+    notes: 'Generates a standards-compliant ISO/IEC 18004 SVG QR code in pure TypeScript with UTF-8 support and error correction levels L, M, Q, and H. Keeps dark modules on a light background even in dark theme so scanners can read it, also under forced-colors. Leave quietZone at 4: scanners need the light margin. Set label to say what the code opens ("Course page"); without it the value itself is read aloud. Enable showDownload (show-download in Web) to offer an SVG download button. Translate messages through labels.',
+    markup: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" showDownload></QrCode>`,
+    variants: {
+      web: `<QrCode value="https://umstack.dev/courses/algebra" level="M" caption="Course invite link" show-download></QrCode>`,
+    },
+  },
+  {
+    components: ['image-gallery'],
+    notes: 'Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom; arrows move around an enlarged image. Describe every image in alt, because the viewer announces it. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Translate every control name through labels.',
+    markup: `<ImageGallery label="Campus photos" items={[{ src: '/media/campus-hall.svg', alt: 'Main university hall', caption: 'Kyiv campus' }]}></ImageGallery>`,
+    variants: {
+      web: `<ImageGallery label="Campus photos" items='[{"src":"/media/campus-hall.svg","alt":"Main university hall","caption":"Kyiv campus"}]'></ImageGallery>`,
+    },
+  },
+  {
+    components: ['image-compare'],
+    notes: 'Compares two images with a native range input and pointer dragging in horizontal or vertical orientation. Respects right-to-left direction automatically, guards disabled and readOnly states, and participates in native form submission and reset when name is set. On a phone a vertical swipe over a horizontal slider still scrolls the page. Give both images the same proportions; set --image-compare-aspect-ratio when they are not 16 / 9. Translate corner badges and spoken value text through labels.',
+    markup: `<ImageCompare label="Renovation comparison" beforeSrc="/media/room-before.svg" beforeAlt="Before renovation" afterSrc="/media/room-after.svg" afterAlt="After renovation"></ImageCompare>`,
+    variants: {
+      web: `<ImageCompare label="Renovation comparison" before-src="/media/room-before.svg" before-alt="Before renovation" after-src="/media/room-after.svg" after-alt="After renovation"></ImageCompare>`,
+    },
+  },
+  {
+    components: ['audio-player'],
+    notes: 'Wraps a native <audio preload="metadata"> element with play/pause, skip back/forward, seek slider, playback speed selector, mute/volume controls, keyboard shortcuts, and clickable chapter time marks. Markers are sorted chronologically and the current section carries aria-current="true". Players on one page are independent; to stop the others, pause them in onPlayChange. A browser may refuse to start playback: the player then says so and calls onError. When currentTime is controlled, give back the value of onTimeChange unchanged. Translate every string through labels.',
+    markup: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration={9} markers={[{ time: 0, label: 'Introduction' }, { time: 3, label: 'Vector basis' }]}></AudioPlayer>`,
+    variants: {
+      web: `<AudioPlayer src="/media/demo-lecture.wav" title="Linear Algebra — Audio Notes" duration="9" markers='[{"time":0,"label":"Introduction"},{"time":3,"label":"Vector basis"}]'></AudioPlayer>`,
+    },
+  },
+  {
+    components: ['video-player'],
+    notes: 'Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, full screen, and picture in picture; buttons the browser cannot serve are hidden. Pass the text of a track in vtt or cues to get the styled captions and the transcript; a track with src alone is drawn by the browser. Without a default track, captions start in the page language. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Set crossOrigin when caption files come from another origin. Translate every label through labels.',
+    markup: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks={[{ src: '/media/demo-en.vtt', srcLang: 'en', label: 'English', default: true }]}></VideoPlayer>`,
+    variants: {
+      web: `<VideoPlayer src="/media/demo-video.mp4" poster="/media/video-poster.svg" title="Linear Algebra — Week 1" tracks='[{"src":"/media/demo-en.vtt","srcLang":"en","label":"English","default":true}]'></VideoPlayer>`,
+    },
+  },
 ]
