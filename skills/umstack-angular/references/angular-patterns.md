@@ -4,10 +4,7 @@ Import `@umstack/core/css` once in your global styles or `main.ts`, then import 
 
 ```ts
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core'
-import { UmButton } from '@umstack/angular/button'
-import { UmInput } from '@umstack/angular/input'
-import { UmModal, UmModalBody, UmModalFooter, UmModalHeader } from '@umstack/angular/modal'
-import { injectDisclosure } from '@umstack/angular/hooks'
+import { UmButton, UmInput, UmModal, UmModalBody, UmModalFooter, UmModalHeader, injectDisclosure } from '@umstack/angular'
 
 @Component({
   selector: 'app-profile-form',
@@ -31,12 +28,12 @@ import { injectDisclosure } from '@umstack/angular/hooks'
       </um-btn>
     </form>
 
-    <um-mdl [(open)]="details.isOpen">
-      <um-modal-header>Profile preview</um-modal-header>
-      <um-modal-body>Name: {{ fullName() || 'Not set' }}</um-modal-body>
-      <um-modal-footer>
+    <um-mdl [open]="details.isOpen()" (openChange)="details.setOpen($event)">
+      <um-mdl-header>Profile preview</um-mdl-header>
+      <um-mdl-body>Name: {{ fullName() || 'Not set' }}</um-mdl-body>
+      <um-mdl-footer>
         <um-btn variant="light" (click)="details.close()">Close</um-btn>
-      </um-modal-footer>
+      </um-mdl-footer>
     </um-mdl>
   `,
 })
@@ -53,6 +50,6 @@ export class ProfileFormComponent {
 
 Key checks:
 
-- Uses exact Angular selectors (`<um-btn>`, `<um-inp>`, `<um-mdl>`) without `CUSTOM_ELEMENTS_SCHEMA`.
-- Uses two-way `[(open)]` on `<um-mdl>` and `[value]` + `(valueChange)` on `<um-inp>`.
+- Uses exact Angular selectors (`<um-btn>`, `<um-inp>`, `<um-mdl>`, `<um-mdl-header>`) without `CUSTOM_ELEMENTS_SCHEMA`.
+- Passes the read-only signal of `injectDisclosure` with `[open]` + `(openChange)` on `<um-mdl>`; with your own `signal(false)` use `[(open)]="open"`. Uses `[value]` + `(valueChange)` on `<um-inp>`.
 - `UmButton` inside `<form>` explicitly sets `type="submit"`.

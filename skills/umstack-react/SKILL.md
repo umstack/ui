@@ -19,7 +19,7 @@ Use `@umstack/react` in React 19+ applications. Every component renders native H
 - **Controlled vs uncontrolled:** Pass controlled state (`value` + `onValueChange`, `checked` + `onValueChange`, `open` + `onOpenChange`, `page` + `onPageChange`) when the parent owns state. Use `defaultValue`, `defaultChecked`, `defaultOpen`, or `defaultPage` only when the component owns its state.
 - **Forms and submit buttons:** `Button` defaults to `type="button"`, not `"submit"`. Inside a `<form>` or `<Form>`, pass `type="submit"` on the submit button, give inputs `name` props for `FormData`, and provide visible `label` props (or `aria-label` on icon-only controls).
 - **Dialogs (`Modal`, `Drawer`, `AlertDialog`):** Always pass `onOpenChange` when controlling `open` — `onClose` runs only after the dialog closes and cannot close a controlled dialog. Include `ModalHeader`, `DrawerHeader`, or `AlertDialogHeading` (or `aria-label`) so every dialog has an accessible name.
-- **Shared hooks (`@umstack/react/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, and `useReducedMotion` from `@umstack/react` or `@umstack/react/hooks`.
+- **Shared hooks (`@umstack/react/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`, and `useStoredPreference` from `@umstack/react` or `@umstack/react/hooks`.
 
 Read [references/react-patterns.md](references/react-patterns.md) for a complete React form, dialog, and hook example.
 

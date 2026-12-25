@@ -300,7 +300,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
     variants: {
       web: `<button id="save-toast" type="button">Save</button>
 <Toaster placement="top-right" label="Notifications"></Toaster>`,
-      remix: `<Button mix={on('click', () => toast.add({ title: 'Saved' }))}>Save</Button>
+      remix: `<Button mix={on('click', () => { toast.add({ title: 'Saved' }) })}>Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,
       angular: `<Button (click)="toast.add({ title: 'Saved' })">Save</Button>
 <Toaster placement="top-right" label="Notifications" />`,

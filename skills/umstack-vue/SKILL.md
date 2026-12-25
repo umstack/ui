@@ -19,7 +19,7 @@ Use `@umstack/vue` with Vue 3.5+ single-file components (`<script setup lang="ts
 - **ARIA props in Vue:** Many Vue components expose camelCase ARIA props (`ariaLabel`, `ariaLabelledby`, `ariaDescribedby`) or forward `aria-*` attributes. Prefer visible `label` props on form fields and `aria-label` on icon-only buttons.
 - **Named slots:** Use Vue named slots where provided (such as `#spinner` on `Button`, `#start` / `#end` on `Input`, `#actions` on `Banner`, `#icon` on `FloatingAction`).
 - **Forms and submit buttons:** `Button` defaults to `type="button"`. Inside a `<form>`, set `type="submit"` on the submit button.
-- **Composables (`@umstack/vue/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, and `useReducedMotion` from `@umstack/vue` or `@umstack/vue/hooks`.
+- **Composables (`@umstack/vue/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`, and `useStoredPreference` from `@umstack/vue` or `@umstack/vue/hooks`.
 
 Read [references/vue-patterns.md](references/vue-patterns.md) for a Vue `<script setup>` form, modal, and composable example.
 

@@ -18,7 +18,7 @@ Use `@umstack/svelte` with **Svelte 5** runes (`$state`, `$derived`, `$effect`, 
 - **Bindings (`bind:*`) vs callbacks:** Only bind props that the component declares `$bindable` (for example `bind:value` on `Input`, `bind:checked` on `Checkbox`, `bind:open` on `Modal`/`Drawer`/`AlertDialog`). Other controlled controls use value + callback props, such as `Pagination`'s `page` + `onPageChange` or `Calendar`'s `value` + `onValueChange`.
 - **Svelte 5 events and snippets:** Use lowercase native event props (`onclick`, `onkeydown`) and camelCase component callbacks (`onValueChange`, `onOpenChange`, `onPageChange`). Pass named content slots with `{#snippet ...}` blocks (`spinner`, `start`, `end`, `actions`) rather than legacy `slot="..."` attributes.
 - **Forms and accessible names:** `Button` defaults to `type="button"`. Inside a `<form>`, pass `type="submit"` on the submit button, provide `label` on fields, and pass `aria-label` on icon-only buttons.
-- **Hooks (`@umstack/svelte/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, and `useReducedMotion` from `@umstack/svelte` or `@umstack/svelte/hooks`.
+- **Hooks (`@umstack/svelte/hooks`):** Reuse `useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`, and `useStoredPreference` from `@umstack/svelte` or `@umstack/svelte/hooks`.
 
 Read [references/svelte-patterns.md](references/svelte-patterns.md) for a Svelte 5 runes, `$bindable`, and `{#snippet}` example.
 
