@@ -358,3 +358,44 @@ export { DiffViewer } from './diff-viewer.js'
 export type { DiffViewerProps, DiffViewerLabels, DiffViewerResult, DiffViewerView } from './diff-viewer.js'
 export { FileViewer } from './file-viewer.js'
 export type { FileViewerProps, FileViewerError, FileViewerFile, FileViewerLabels, FileViewerRenderer, FileViewerSource } from './file-viewer.js'
+
+export { MentionField } from './mention-field.js'
+export type { MentionFieldProps, MentionFieldLabels, MentionItem, MentionMatch } from './mention-field.js'
+export {
+  FilterBuilder,
+  addFilterGroup,
+  addFilterRule,
+  countFilterRules,
+  createFilterGroup,
+  createFilterRule,
+  evaluateFilterGroup,
+  formatFilterSummary,
+  parseFilterGroup,
+  removeFilterNode,
+  serializeFilterGroup,
+  updateFilterCombinator,
+  updateFilterRule,
+  validateFilterGroup,
+} from './filter-builder.js'
+export type {
+  FilterBuilderProps,
+  FilterBuilderLabels,
+  FilterCombinator,
+  FilterFieldDefinition,
+  FilterFieldOption,
+  FilterFieldType,
+  FilterGroup,
+  FilterNode,
+  FilterOperator,
+  FilterRule,
+} from './filter-builder.js'
+export { CountryPicker } from './country-picker.js'
+export type { CountryPickerProps, CountryPickerItem, CountryPickerLabels } from './country-picker.js'
+export { LanguagePicker } from './language-picker.js'
+export type { LanguagePickerProps, LanguagePickerItem, LanguagePickerLabels } from './language-picker.js'
+export { TimeZonePicker } from './time-zone-picker.js'
+export type { TimeZonePickerProps, TimeZoneInfo, TimeZonePickerItem, TimeZonePickerLabels } from './time-zone-picker.js'
+export { CurrencyPicker } from './currency-picker.js'
+export type { CurrencyPickerProps, CurrencyPickerItem, CurrencyPickerLabels } from './currency-picker.js'
+export { EmojiPicker } from './emoji-picker.js'
+export type { EmojiPickerProps, EmojiCategoryId, EmojiItem, EmojiPickerLabels, EmojiSkinTone } from './emoji-picker.js'

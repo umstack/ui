@@ -187,6 +187,13 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmMentionField } from './elements/um-mention-field.js'
+import { UmFilterBuilder } from './elements/um-filter-builder.js'
+import { UmCountryPicker } from './elements/um-country-picker.js'
+import { UmLanguagePicker } from './elements/um-language-picker.js'
+import { UmTimeZonePicker } from './elements/um-time-zone-picker.js'
+import { UmCurrencyPicker } from './elements/um-currency-picker.js'
+import { UmEmojiPicker } from './elements/um-emoji-picker.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +233,10 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-mention-field', UmMentionField)
+customElements.define('um-filter-builder', UmFilterBuilder)
+customElements.define('um-country-picker', UmCountryPicker)
+customElements.define('um-language-picker', UmLanguagePicker)
+customElements.define('um-time-zone-picker', UmTimeZonePicker)
+customElements.define('um-currency-picker', UmCurrencyPicker)
+customElements.define('um-emoji-picker', UmEmojiPicker)

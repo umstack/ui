@@ -437,6 +437,41 @@
       "types": "./dist/date-picker.d.ts",
       "svelte": "./dist/date-picker.js",
       "import": "./dist/date-picker.js"
+    },
+    "./mention-field": {
+      "types": "./dist/mention-field.d.ts",
+      "svelte": "./dist/mention-field.js",
+      "import": "./dist/mention-field.js"
+    },
+    "./filter-builder": {
+      "types": "./dist/filter-builder.d.ts",
+      "svelte": "./dist/filter-builder.js",
+      "import": "./dist/filter-builder.js"
+    },
+    "./country-picker": {
+      "types": "./dist/country-picker.d.ts",
+      "svelte": "./dist/country-picker.js",
+      "import": "./dist/country-picker.js"
+    },
+    "./language-picker": {
+      "types": "./dist/language-picker.d.ts",
+      "svelte": "./dist/language-picker.js",
+      "import": "./dist/language-picker.js"
+    },
+    "./time-zone-picker": {
+      "types": "./dist/time-zone-picker.d.ts",
+      "svelte": "./dist/time-zone-picker.js",
+      "import": "./dist/time-zone-picker.js"
+    },
+    "./currency-picker": {
+      "types": "./dist/currency-picker.d.ts",
+      "svelte": "./dist/currency-picker.js",
+      "import": "./dist/currency-picker.js"
+    },
+    "./emoji-picker": {
+      "types": "./dist/emoji-picker.d.ts",
+      "svelte": "./dist/emoji-picker.js",
+      "import": "./dist/emoji-picker.js"
     }
   },
   "files": [

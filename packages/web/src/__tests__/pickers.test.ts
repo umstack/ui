@@ -1,0 +1,139 @@
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
+import { countryPickerContract } from '../../../core/test-support/country-picker-contract.js'
+import { currencyPickerContract } from '../../../core/test-support/currency-picker-contract.js'
+import { emojiPickerContract } from '../../../core/test-support/emoji-picker-contract.js'
+import { filterBuilderContract } from '../../../core/test-support/filter-builder-contract.js'
+import { languagePickerContract } from '../../../core/test-support/language-picker-contract.js'
+import { mentionFieldContract } from '../../../core/test-support/mention-field-contract.js'
+import { timeZonePickerContract } from '../../../core/test-support/time-zone-picker-contract.js'
+import { UmCountryPicker } from '../elements/um-country-picker.js'
+import { UmCurrencyPicker } from '../elements/um-currency-picker.js'
+import { UmEmojiPicker } from '../elements/um-emoji-picker.js'
+import { UmFilterBuilder } from '../elements/um-filter-builder.js'
+import { UmLanguagePicker } from '../elements/um-language-picker.js'
+import { UmMentionField } from '../elements/um-mention-field.js'
+import { UmTimeZonePicker } from '../elements/um-time-zone-picker.js'
+
+beforeAll(() => {
+  const defs: [string, CustomElementConstructor][] = [
+    ['um-country-picker', UmCountryPicker],
+    ['um-language-picker', UmLanguagePicker],
+    ['um-time-zone-picker', UmTimeZonePicker],
+    ['um-currency-picker', UmCurrencyPicker],
+    ['um-mention-field', UmMentionField],
+    ['um-filter-builder', UmFilterBuilder],
+    ['um-emoji-picker', UmEmojiPicker],
+  ]
+  for (const [tag, ctor] of defs) {
+    if (!customElements.get(tag)) customElements.define(tag, ctor)
+  }
+})
+
+afterEach(() => document.body.replaceChildren())
+
+const attrMap: Record<string, string> = {
+  defaultValue: 'default-value',
+  readOnly: 'readonly',
+  errorMessage: 'error-message',
+  validationBehavior: 'validation-behavior',
+  mentionsName: 'mentions-name',
+  timeZones: 'time-zones',
+  showFlags: 'show-flags',
+  showCode: 'show-code',
+  showNativeName: 'show-native-name',
+  showCurrentTime: 'show-current-time',
+  showOffset: 'show-offset',
+  showSymbol: 'show-symbol',
+  maxSuggestions: 'max-suggestions',
+  maxDepth: 'max-depth',
+  allowGroups: 'allow-groups',
+  skinTone: 'skin-tone',
+  defaultSkinTone: 'default-skin-tone',
+  maxRecent: 'max-recent',
+}
+
+function applyProps(el: HTMLElement, next: Record<string, unknown>, prev: Record<string, unknown> = {}) {
+  for (const key of new Set([...Object.keys(prev), ...Object.keys(next)])) {
+    const val = next[key]
+    if (key.startsWith('on')) continue
+    if (key === 'items' || key === 'fields' || key === 'labels' || key === 'emojis' || key === 'recent' || key === 'now') {
+      ;(el as unknown as Record<string, unknown>)[key] = val
+      continue
+    }
+    if (el instanceof UmFilterBuilder && (key === 'value' || key === 'defaultValue')) {
+      ;(el as unknown as Record<string, unknown>)[key] = val
+      continue
+    }
+    const attr = attrMap[key] ?? key
+    if (val === undefined || val === false) {
+      el.removeAttribute(attr)
+    } else if (val === true) {
+      el.setAttribute(attr, '')
+    } else if (Array.isArray(val)) {
+      el.setAttribute(attr, val.join(' '))
+    } else {
+      el.setAttribute(attr, String(val))
+    }
+  }
+}
+
+function mountWeb<TProps extends object>(tag: string) {
+  return (host: HTMLElement, initial: TProps) => {
+    let current = { ...initial } as Record<string, unknown>
+    const el = document.createElement(tag)
+    el.addEventListener('um-value-change', event => {
+      const detail = (event as CustomEvent<{ value: unknown; mentions?: unknown }>).detail
+      const handler = current.onValueChange as ((v: unknown, m?: unknown) => void) | undefined
+      if ('mentions' in detail) handler?.(detail.value, detail.mentions)
+      else handler?.(detail.value)
+    })
+    el.addEventListener('um-select', event => {
+      const handler = current.onSelect as ((item: unknown) => void) | undefined
+      handler?.((event as CustomEvent<{ item: unknown }>).detail.item)
+    })
+    el.addEventListener('um-skin-tone-change', event => {
+      const handler = current.onSkinToneChange as ((tone: unknown) => void) | undefined
+      handler?.((event as CustomEvent<{ skinTone: unknown }>).detail.skinTone)
+    })
+    applyProps(el, current)
+    const form = document.createElement('form')
+    form.append(el)
+    host.append(form)
+    return {
+      update(next: TProps) {
+        applyProps(el, next as Record<string, unknown>, current)
+        current = { ...next } as Record<string, unknown>
+      },
+      flush: () => Promise.resolve(),
+      destroy: () => host.replaceChildren(),
+    }
+  }
+}
+
+countryPickerContract('Web', mountWeb('um-country-picker'))
+languagePickerContract('Web', mountWeb('um-language-picker'))
+timeZonePickerContract('Web', mountWeb('um-time-zone-picker'))
+currencyPickerContract('Web', mountWeb('um-currency-picker'))
+mentionFieldContract('Web', mountWeb('um-mention-field'))
+filterBuilderContract('Web', mountWeb('um-filter-builder'))
+emojiPickerContract('Web', mountWeb('um-emoji-picker'))
+
+it('keeps one DOM tree and one listener set when moving a picker across forms', () => {
+  const [first, second] = [document.createElement('form'), document.createElement('form')]
+  document.body.append(first, second)
+  const picker = document.createElement('um-country-picker') as UmCountryPicker
+  picker.setAttribute('name', 'country')
+  picker.setAttribute('default-value', 'UA')
+  first.append(picker)
+
+  const onChange = vi.fn()
+  picker.addEventListener('um-value-change', onChange)
+  second.append(picker)
+  expect(new FormData(second).get('country')).toBe('UA')
+  expect(picker.querySelectorAll('.country-picker')).toHaveLength(1)
+
+  picker.querySelector<HTMLButtonElement>('.country-picker-trigger')!.click()
+  picker.querySelector<HTMLElement>('.country-picker-option[data-value="PL"]')!.click()
+  expect(onChange).toHaveBeenCalledOnce()
+  expect(new FormData(second).get('country')).toBe('PL')
+})
