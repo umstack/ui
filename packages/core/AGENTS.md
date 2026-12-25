@@ -58,6 +58,17 @@ the Web Components and framework adapters.
   `src/long-press.ts`, `src/presence.ts`, `src/row-selection.ts`, `src/page-drop.ts`,
   `src/paste-image.ts`, and `src/visual-viewport.ts`: interaction helpers behind the `use*` and
   `inject*` hooks. Build new behavior on them; see [hooks](../../docs/hooks.md).
+- `src/density.ts` and `src/text-size.ts`: the `data-density` and `data-text-size` choices, how they are
+  saved, and the script that sets them before the first paint.
+- `src/runtime-theme.ts` and `src/theme-scope.ts`: checking and applying a customer theme. Treat every
+  value as untrusted: it ends up inside `<style>` and `<script>`.
+- `src/theme-generator.ts`, `src/figma-import.ts` and `src/email-styles.ts`: a theme from one brand color
+  with its contrast audit, Figma values checked against the theme, and inline styles for email.
+- `src/color-vision.ts` and `src/motion.ts`: color blindness simulation for the chart palettes, and the
+  names of the motion tokens.
+- `src/empty-state-illustrations.ts`: the EmptyState pictures as plain data that every adapter renders.
+- `src/child-size.ts` and `src/focus-clearance.ts`: size changes of an element and its
+  children, and keyboard focus kept clear of sticky bars. Used by the layout group.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/browser-features.ts`, `src/search-highlight.ts`, `src/command-invoker.ts`,

@@ -1,7 +1,7 @@
-import { useId } from 'react'
+import { createElement, useId } from 'react'
 import type { ReactNode } from 'react'
 import { cls } from './cls.js'
-import type { EmptyStateOptions } from '@umstack/core'
+import { getEmptyStateIllustration, type EmptyStateOptions } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 export interface EmptyStateProps extends EmptyStateOptions {
   title: ReactNode
@@ -12,9 +12,21 @@ export interface EmptyStateProps extends EmptyStateOptions {
   className?: string
 }
 
+function toReactSvgProps(attrs: Readonly<Record<string, string>>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [key, value] of Object.entries(attrs)) {
+    const reactKey = key.startsWith('data-')
+      ? key
+      : key.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase())
+    out[reactKey] = value
+  }
+  return out
+}
+
 export function EmptyState(p: EmptyStateProps) {
   const id = useId()
   const Heading = `h${p.headingLevel ?? 3}` as 'h1'
+  const illustration = p.icon == null ? getEmptyStateIllustration(p.illustration) : undefined
   return (
     <section
       className={cls('empty-state', p.className)}
@@ -28,6 +40,13 @@ export function EmptyState(p: EmptyStateProps) {
       {p.icon != null && (
         <div className="empty-state-icon" aria-hidden="true">
           {p.icon}
+        </div>
+      )}
+      {illustration && (
+        <div className="empty-state-illustration" data-illustration={illustration.name} aria-hidden="true">
+          <svg viewBox={illustration.viewBox} fill="none" aria-hidden="true" focusable="false">
+            {illustration.shapes.map((shape, index) => createElement(shape.tag, { key: index, ...toReactSvgProps(shape.attrs) }))}
+          </svg>
         </div>
       )}
       <div className="empty-state-body">

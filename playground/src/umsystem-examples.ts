@@ -21,6 +21,16 @@ export function emptyStatePreview(container: HTMLElement) {
       <span slot="description">Invite students to <strong>Group CS-101</strong> to begin.</span>
     </um-empty-state>`),
     section('Motion disabled', `<um-empty-state title="Nothing to review" size="compact" disable-animation><span slot="icon">${collectionIcon}</span></um-empty-state>`),
+    section('Theme-colored illustrations', `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;width:100%;">
+      <um-empty-state illustration="empty-box" size="compact" title="Empty inbox" description="New assignments appear here."></um-empty-state>
+      <um-empty-state illustration="no-results" size="compact" title="No results" description="Try another keyword."></um-empty-state>
+      <um-empty-state illustration="no-data" size="compact" title="No metrics yet" description="Activity will appear after launch."></um-empty-state>
+      <um-empty-state illustration="no-messages" size="compact" title="No messages" description="Start a conversation with your team."></um-empty-state>
+      <um-empty-state illustration="offline" size="compact" title="You are offline" description="Reconnect to sync changes."></um-empty-state>
+      <um-empty-state illustration="error" size="compact" title="Could not load" description="Please retry in a moment."></um-empty-state>
+      <um-empty-state illustration="no-access" size="compact" title="Restricted" description="Request permission from an admin."></um-empty-state>
+      <um-empty-state illustration="empty-folder" size="compact" title="Empty folder" description="Upload files to get started."></um-empty-state>
+    </div>`),
   )
   container.querySelector('[data-action="create-course"]')!.addEventListener('click', () => {
     const collection = container.querySelector('[data-demo="collection"]')!

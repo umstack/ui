@@ -61,9 +61,9 @@
 		gap: 0.5rem;
 		width: 100%;
 		transition:
-			border-color 200ms,
-			background-color 200ms,
-			box-shadow 200ms;
+			border-color var(--um-motion-normal),
+			background-color var(--um-motion-normal),
+			box-shadow var(--um-motion-normal);
 	}
 
 	/* ── Sizes ───────────────────────────────── */
@@ -296,7 +296,7 @@
 		flex-shrink: 0;
 		color: var(--um-default-400);
 		cursor: pointer;
-		transition: transform 200ms;
+		transition: transform var(--um-motion-normal);
 		align-self: center;
 	}
 

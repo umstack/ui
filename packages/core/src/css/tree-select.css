@@ -49,7 +49,7 @@
     font-size: var(--um-font-size-small);
     text-align: start;
     cursor: pointer;
-    transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+    transition: border-color var(--um-motion-normal), background-color var(--um-motion-normal), box-shadow var(--um-motion-normal);
 
     &:hover { background-color: var(--um-default-200); }
     &:disabled, &[aria-readonly="true"] { cursor: default; }
@@ -217,7 +217,7 @@
       block-size: 1.125rem;
       border: 2px solid var(--um-default-500);
       border-radius: calc(var(--um-radius-medium) * 0.5);
-      transition: background-color 200ms, border-color 200ms;
+      transition: background-color var(--um-motion-normal), border-color var(--um-motion-normal);
     }
     &:is([aria-checked="true"], [aria-checked="mixed"]) .tree-view-content::before {
       border-color: var(--um-primary);

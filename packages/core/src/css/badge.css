@@ -24,7 +24,7 @@
 		opacity: 1;
 		transition: transform, opacity;
 		transition-timing-function: cubic-bezier(0.155, 1.105, 0.295, 1.12);
-		transition-duration: 300ms;
+		transition-duration: var(--um-motion-slow);
 
 		&[data-invisible="true"] {
 			scale: 0;

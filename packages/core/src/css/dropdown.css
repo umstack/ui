@@ -45,7 +45,7 @@
 		font-size: var(--um-font-size-small);
 		color: var(--um-foreground);
 		-webkit-tap-highlight-color: transparent;
-		transition: background-color 100ms;
+		transition: background-color var(--um-motion-instant);
 
 		&:hover {
 			background-color: var(--um-default-100);
