@@ -192,17 +192,19 @@ export class DictationController {
 
   setOptions(options: DictationOptions): void {
     const langChanged = options.lang !== this.lang
+    const nextDisclosure = options.disclosureAcknowledged !== undefined
+      ? Boolean(options.disclosureAcknowledged)
+      : this.disclosureAcknowledged
+    const disclosureChanged = nextDisclosure !== this.disclosureAcknowledged
     this.lang = options.lang
     if (options.continuous !== undefined) this.continuous = Boolean(options.continuous)
     if (options.interimResults !== undefined) this.interimResults = options.interimResults
     if (options.onDeviceOnly !== undefined) this.onDeviceOnly = Boolean(options.onDeviceOnly)
-    if (options.disclosureAcknowledged !== undefined) {
-      this.disclosureAcknowledged = Boolean(options.disclosureAcknowledged)
-    }
+    this.disclosureAcknowledged = nextDisclosure
     this.onTranscript = options.onTranscript
     this.onDisclosureRequired = options.onDisclosureRequired
     this.onError = options.onError
-    if (!this.disposed) this.emit()
+    if (disclosureChanged && !this.disposed) this.emit()
     if (langChanged && this.ctor?.available) {
       void this.probeOnDeviceAvailability()
     }

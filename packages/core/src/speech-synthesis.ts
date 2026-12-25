@@ -193,6 +193,7 @@ export class SpeechSynthesisController {
   }
 
   setOptions(options: SpeechSynthesisOptions): void {
+    const voiceChanged = options.lang !== this.lang || options.voiceURI !== this.preferredVoiceURI
     this.lang = options.lang
     this.preferredVoiceURI = options.voiceURI
     if (options.rate !== undefined) this.rate = options.rate
@@ -201,7 +202,7 @@ export class SpeechSynthesisController {
     this.onStart = options.onStart
     this.onEnd = options.onEnd
     this.onError = options.onError
-    if (!this.disposed) this.emit()
+    if (voiceChanged && !this.disposed) this.emit()
   }
 
   setLang(lang: string | undefined): void {

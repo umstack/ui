@@ -13,6 +13,7 @@ import {
 import type { AnnouncementPoliteness, CopyState, ElementSize, StoredPreferenceOptions } from '@umstack/core'
 
 export { useMediaQuery, useReducedMotion } from './media-query.js'
+export * from './state-hooks.js'
 export type { StoredPreferenceOptions }
 
 export interface UseDisclosureOptions {
