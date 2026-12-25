@@ -354,6 +354,42 @@ const fieldScenarios: FieldScenario[] = [
     disabledMarkup: '<um-input-otp name="code" length="4" value="1234" disabled></um-input-otp>',
   },
   {
+    tag: 'um-natural-date-input',
+    markup: '<um-natural-date-input name="due" label="Термін" locale="uk-UA" default-value="2026-12-31"></um-natural-date-input>',
+    expectedInitial: { due: '2026-12-31' },
+    edit(field) {
+      (field as ValueElement).value = '2027-01-15'
+    },
+    expectedAfterEdit: { due: '2027-01-15' },
+    requiredEmptyMarkup: '<um-natural-date-input name="due" label="Термін" required></um-natural-date-input>',
+    errorMarkup: '<um-natural-date-input name="due" label="Термін" error-message="Вкажіть дату"></um-natural-date-input>',
+    expectedErrorText: 'Вкажіть дату',
+    disabledMarkup: '<um-natural-date-input name="due" default-value="2026-12-31" disabled></um-natural-date-input>',
+  },
+  {
+    tag: 'um-image-compare',
+    markup: '<um-image-compare name="split" before-src="/before.jpg" before-alt="До" after-src="/after.jpg" after-alt="Після" default-position="40"></um-image-compare>',
+    expectedInitial: { split: '40' },
+    edit(field) {
+      setNativeValue(field.querySelector<HTMLInputElement>('input[type="range"]')!, '70')
+    },
+    expectedAfterEdit: { split: '70' },
+    disabledMarkup: '<um-image-compare name="split" before-src="/before.jpg" before-alt="До" after-src="/after.jpg" after-alt="Після" default-position="40" disabled></um-image-compare>',
+  },
+  {
+    tag: 'um-seat-map',
+    markup: `<um-seat-map name="seat" label="Зала" default-selected-ids='["A1"]' items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    expectedInitial: { seat: 'A1' },
+    edit(field) {
+      field.querySelector<HTMLButtonElement>('[data-seat-id="A2"]')!.click()
+    },
+    expectedAfterEdit: { seat: ['A1', 'A2'] },
+    requiredEmptyMarkup: `<um-seat-map name="seat" label="Зала" required items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    errorMarkup: `<um-seat-map name="seat" label="Зала" error-message="Оберіть місце" items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+    expectedErrorText: 'Оберіть місце',
+    disabledMarkup: `<um-seat-map name="seat" default-selected-ids='["A1"]' disabled items='[{"id":"A1","label":"A1","x":0,"y":0},{"id":"A2","label":"A2","x":1,"y":0}]'></um-seat-map>`,
+  },
+  {
     tag: 'um-upload',
     markup: '<um-upload name="attachment" label="Файл"></um-upload>',
     expectedInitial: { attachment: '' },
