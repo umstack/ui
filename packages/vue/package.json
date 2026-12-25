@@ -256,6 +256,10 @@
       "types": "./dist/signature-pad.d.ts",
       "import": "./dist/signature-pad.js"
     },
+    "./phone-field": {
+      "types": "./dist/phone-field.d.ts",
+      "import": "./dist/phone-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "import": "./dist/date-input.js"

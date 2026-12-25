@@ -313,6 +313,11 @@
       "svelte": "./dist/signature-pad.js",
       "import": "./dist/signature-pad.js"
     },
+    "./phone-field": {
+      "types": "./dist/phone-field.d.ts",
+      "svelte": "./dist/phone-field.js",
+      "import": "./dist/phone-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "svelte": "./dist/date-input.js",

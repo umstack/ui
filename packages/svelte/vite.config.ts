@@ -16,6 +16,7 @@ export default defineConfig({
         calendar: resolve(import.meta.dirname, 'src/calendar.ts'),
         'color-picker': resolve(import.meta.dirname, 'src/color-picker.ts'),
         'signature-pad': resolve(import.meta.dirname, 'src/signature-pad.ts'),
+        'phone-field': resolve(import.meta.dirname, 'src/phone-field.ts'),
         'date-input': resolve(import.meta.dirname, 'src/date-input.ts'),
         'multi-autocomplete': resolve(import.meta.dirname, 'src/multi-autocomplete.ts'),
         layout: resolve(import.meta.dirname, 'src/layout.ts'),

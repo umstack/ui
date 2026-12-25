@@ -46,6 +46,7 @@
     "./css/skeleton": "./dist/skeleton.css",
     "./css/code": "./dist/code.css",
     "./css/color-picker": "./dist/color-picker.css",
+    "./css/phone-field": "./dist/phone-field.css",
     "./css/kbd": "./dist/kbd.css",
     "./css/spinner": "./dist/spinner.css",
     "./css/progress": "./dist/progress.css",

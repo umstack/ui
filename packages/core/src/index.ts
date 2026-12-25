@@ -15,6 +15,14 @@ export { parseColor, formatColor } from './color.js'
 export type { RgbaColor } from './color.js'
 export { ColorPickerState, connectColorPicker, syncColorPicker } from './color-picker.js'
 export type {
+  PhoneFieldBinding,
+  PhoneFieldCountry,
+  PhoneFieldEntry,
+  PhoneFieldLabels,
+  PhoneFieldOptions,
+  PhoneFieldView,
+} from './phone-field.js'
+export type {
   ColorPickerBinding,
   ColorPickerLabels,
   ColorPickerOptions,
@@ -32,6 +40,9 @@ export type {
   SignaturePadVariant,
   SignaturePadView,
 } from './signature-pad.js'
+export { formatPhoneNumber, parsePhoneNumber } from './phone.js'
+export type { PhoneNumber } from './phone.js'
+export { PhoneFieldState, connectPhoneField, syncPhoneField } from './phone-field.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

@@ -60,6 +60,7 @@ declare module '@umstack/core/css/stepper';
 declare module '@umstack/core/css/calendar';
 declare module '@umstack/core/css/color-picker';
 declare module '@umstack/core/css/signature-pad';
+declare module '@umstack/core/css/phone-field';
 declare module '@umstack/core/css/date-input';
 declare module '@umstack/core/css/layout';
 declare module '@umstack/core/css/timeline';

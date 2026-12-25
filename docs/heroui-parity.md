@@ -390,3 +390,7 @@ HeroUI has no signature field, so this is an Umstack addition in all seven adapt
 ## TransferList — 2026-12-25
 
 HeroUI has no transfer list, so this is an Umstack addition in all seven adapters. It covers search, select all shown, moving by button and keyboard, ordering, disabled items, and forms. Drag and drop, virtualization, and custom item content are left out. See the [contract](components/transfer-list.md) and [decision](decisions/2026-12-25-transfer-list.md).
+
+### PhoneField
+
+HeroUI v2 has no phone field, so this is an Umstack addition in all seven adapters. It covers a searchable country list, formatting while typing, pasted international numbers, and one international form value. Checking that a number really exists is left to an optional `validate` function. See the [contract](components/phone-field.md) and [decision](decisions/2026-12-25-phone-field.md).

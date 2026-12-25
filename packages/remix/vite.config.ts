@@ -32,6 +32,7 @@ export default defineConfig({
         'calendar': resolve(import.meta.dirname, 'src/calendar.tsx'),
         'color-picker': resolve(import.meta.dirname, 'src/color-picker.tsx'),
         'signature-pad': resolve(import.meta.dirname, 'src/signature-pad.tsx'),
+        'phone-field': resolve(import.meta.dirname, 'src/phone-field.tsx'),
         'date-input': resolve(import.meta.dirname, 'src/date-input.tsx'),
         'checkbox-group': resolve(import.meta.dirname, 'src/checkbox-group.tsx'),
         'toast': resolve(import.meta.dirname, 'src/toast.tsx'),

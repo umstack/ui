@@ -247,6 +247,10 @@
       "types": "./dist/elements/um-signature-pad.d.ts",
       "import": "./dist/elements/um-signature-pad.js"
     },
+    "./phone-field": {
+      "types": "./dist/elements/um-phone-field.d.ts",
+      "import": "./dist/elements/um-phone-field.js"
+    },
     "./date-input": {
       "types": "./dist/elements/um-date-input.d.ts",
       "import": "./dist/elements/um-date-input.js"

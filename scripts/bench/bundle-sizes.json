@@ -77,7 +77,7 @@
       ]
     },
     "chart": {
-      "size": 8335,
+      "size": 8353,
       "loads": [
         "css/chart"
       ]
@@ -449,6 +449,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 8875,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/core": {
@@ -685,6 +691,9 @@
     },
     "css/tree-select": {
       "size": 1534
+    },
+    "css/phone-field": {
+      "size": 1374
     }
   },
   "@umstack/react": {
@@ -765,7 +774,7 @@
       ]
     },
     "chart": {
-      "size": 6971,
+      "size": 6955,
       "loads": [
         "css/chart"
       ]
@@ -1134,6 +1143,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 7975,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/remix": {
@@ -1214,7 +1229,7 @@
       ]
     },
     "chart": {
-      "size": 6818,
+      "size": 6826,
       "loads": [
         "css/chart"
       ]
@@ -1384,7 +1399,7 @@
       ]
     },
     "multi-autocomplete": {
-      "size": 6439,
+      "size": 6433,
       "loads": [
         "autocomplete",
         "css/autocomplete"
@@ -1586,6 +1601,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 7835,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/solid": {
@@ -1666,7 +1687,7 @@
       ]
     },
     "chart": {
-      "size": 7721,
+      "size": 7714,
       "loads": [
         "css/chart"
       ]
@@ -2032,6 +2053,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 8662,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/svelte": {
@@ -2112,7 +2139,7 @@
       ]
     },
     "chart": {
-      "size": 7809,
+      "size": 7803,
       "loads": [
         "css/chart"
       ]
@@ -2477,6 +2504,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 8504,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/vue": {
@@ -2557,7 +2590,7 @@
       ]
     },
     "chart": {
-      "size": 7458,
+      "size": 7448,
       "loads": [
         "css/chart"
       ]
@@ -2926,6 +2959,12 @@
         "css/tree-select",
         "css/tree-view"
       ]
+    },
+    "phone-field": {
+      "size": 8286,
+      "loads": [
+        "css/phone-field"
+      ]
     }
   },
   "@umstack/web": {
@@ -3006,7 +3045,7 @@
       ]
     },
     "chart": {
-      "size": 7832,
+      "size": 7833,
       "loads": [
         "css/chart"
       ]
@@ -3382,6 +3421,12 @@
       "loads": [
         "css/tree-select",
         "css/tree-view"
+      ]
+    },
+    "phone-field": {
+      "size": 8780,
+      "loads": [
+        "css/phone-field"
       ]
     }
   }

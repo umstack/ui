@@ -15,6 +15,7 @@ import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
 import { SignaturePad } from '@umstack/react/signature-pad'
+import { PhoneField } from '@umstack/react/phone-field'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -48,6 +49,7 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
@@ -55,6 +57,7 @@ import {
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -450,6 +453,48 @@ function SignaturePadDemo() {
   )
 }
 
+function PhoneFieldDemo() {
+  const example = phoneExamples[getLocale()]
+  const [value, setValue] = useState('')
+  const [country, setCountry] = useState<string | undefined>('UA')
+  const [submitted, setSubmitted] = useState('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(String(new FormData(event.currentTarget).get('phone')))
+        }}
+        onReset={() => {
+          setValue('')
+          setCountry('UA')
+          setSubmitted('')
+        }}
+      >
+        <PhoneField
+          name="phone"
+          label={`React: ${example.label}`}
+          description={example.description}
+          locale={example.locale}
+          labels={example.labels}
+          defaultCountry="UA"
+          value={value}
+          required
+          onValueChange={setValue}
+          onCountryChange={setCountry}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">{example.submit}</button>
+          <button type="reset">{example.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{country}: {value || '—'} · FormData: {submitted || '—'}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = useState(calendarRange.defaultValue)
   const [submitted, setSubmitted] = useState('Not submitted yet')
@@ -796,6 +841,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar': return <CalendarDemo />
     case 'color-picker': return <ColorPickerDemo />
     case 'signature-pad': return <SignaturePadDemo />
+    case 'phone-field': return <PhoneFieldDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />

@@ -19,6 +19,7 @@ import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
+import { UmPhoneField } from '@umstack/angular/phone-field'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -59,12 +60,14 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -500,6 +503,55 @@ Component({
   `,
 })(SignaturePadHost)
 
+class PhoneFieldHost {
+  readonly example = phoneExamples[getLocale()]
+  readonly value = signal('')
+  readonly country = signal<string | undefined>('UA')
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(String(new FormData(event.target as HTMLFormElement).get('phone')))
+  }
+
+  onReset(): void {
+    this.value.set('')
+    this.country.set('UA')
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmPhoneField],
+  template: `
+    <div style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:22rem">
+      <form
+        style="display:flex;flex-direction:column;gap:0.75rem"
+        (submit)="onSubmit($event)"
+        (reset)="onReset()"
+      >
+        <um-phone-field
+          name="phone"
+          [label]="'Angular: ' + example.label"
+          [description]="example.description"
+          [locale]="example.locale"
+          [labels]="example.labels"
+          defaultCountry="UA"
+          [required]="true"
+          [value]="value()"
+          (valueChange)="value.set($event)"
+          (countryChange)="country.set($event)"
+        />
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button type="submit">{{ example.submit }}</button>
+          <button type="reset">{{ example.reset }}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{{ country() }}: {{ value() || '—' }} · FormData: {{ submitted() || '—' }}</output>
+    </div>
+  `,
+})(PhoneFieldHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -893,6 +945,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   calendar: CalendarHost,
   'color-picker': ColorPickerHost,
   'signature-pad': SignaturePadHost,
+  'phone-field': PhoneFieldHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-select': TreeSelectHost,

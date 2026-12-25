@@ -245,6 +245,8 @@ export { ColorPicker } from './color-picker.js'
 export type { ColorPickerProps, ColorPickerLabels, ColorSwatch } from './color-picker.js'
 export { parseSignature, SignaturePad, signatureToPng } from './signature-pad.js'
 export type { SignaturePadProps, SignaturePadLabels, SignaturePadVariant, Signature, SignaturePngOptions } from './signature-pad.js'
+export { PhoneField } from './phone-field.js'
+export type { PhoneFieldProps, PhoneFieldLabels } from './phone-field.js'
 export { DateInput } from './date-input.js'
 export type { DateInputProps } from './date-input.js'
 

@@ -15,6 +15,7 @@ import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
 import { SignaturePad } from '@umstack/solid/signature-pad'
+import { PhoneField } from '@umstack/solid/phone-field'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -48,6 +49,7 @@ import {
   facultyTree,
   inviteCode,
   milestones,
+  phoneExamples,
   enrollment,
   revenue,
   workload,
@@ -55,6 +57,7 @@ import {
 } from './catalog-example-data'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
+import { getLocale } from './i18n'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -435,6 +438,48 @@ function SignaturePadDemo() {
   )
 }
 
+function PhoneFieldDemo() {
+  const example = phoneExamples[getLocale()]
+  const [value, setValue] = createSignal('')
+  const [country, setCountry] = createSignal<string | undefined>('UA')
+  const [submitted, setSubmitted] = createSignal('')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', 'flex-direction': 'column', gap: '0.75rem', 'max-inline-size': '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          setSubmitted(String(new FormData(event.currentTarget).get('phone')))
+        }}
+        onReset={() => {
+          setValue('')
+          setCountry('UA')
+          setSubmitted('')
+        }}
+      >
+        <PhoneField
+          name="phone"
+          label={`Solid: ${example.label}`}
+          description={example.description}
+          locale={example.locale}
+          labels={example.labels}
+          defaultCountry="UA"
+          value={value()}
+          required
+          onValueChange={setValue}
+          onCountryChange={setCountry}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">{example.submit}</button>
+          <button type="reset">{example.reset}</button>
+        </div>
+      </form>
+      <output aria-live="polite">{country()}: {value() || '—'} · FormData: {submitted() || '—'}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -779,6 +824,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
       <Match when={props.kind === 'signature-pad'}><SignaturePadDemo /></Match>
+      <Match when={props.kind === 'phone-field'}><PhoneFieldDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-select'}><TreeSelectDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>

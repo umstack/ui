@@ -29,3 +29,6 @@ import type { ButtonVariant, SemanticColor, Size } from '@umstack/core/types'
 ## License
 
 MIT
+
+The phone number table is derived from Google's libphonenumber, Copyright The Libphonenumber
+Authors, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

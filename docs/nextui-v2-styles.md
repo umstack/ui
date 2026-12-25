@@ -22,6 +22,7 @@ This review uses the published `@heroui/theme` 2.4.26 package, the renamed NextU
 | `tree-select.css` | None | v2 has no tree select. The trigger follows the input variants, and the popup and check boxes reuse the popover and checkbox recipes. |
 | `tree-view.css` | None | v2 has no tree. Rows reuse the listbox surface, selected and disabled colors, and the spinner animation. |
 | `transfer-list.css` | None | v2 has no transfer list. It reuses the content surface, default field and button fills, listbox row shape, and checkbox colors. |
+| `phone-field.css` | None | v2 has no phone field. The control reuses the Input variants and sizes, and the country list reuses the Autocomplete popover and listbox rows. |
 | `table.css` | Table | Header, cell, compact, striped, and sorting styles have v2 counterparts. Umstack uses a native table, with local pinned-cell, wrapper, and scroll behavior. |
 | `accordion.css`, `tabs.css`, `pagination.css` | Accordion, Tabs, Pagination | Accordion uses native details where supported. Tabs keep the UMSystem fixed horizontal padding and selected/disabled colors. Pagination shares the 32/40/48px size scale and adds native keyed buttons and a compact summary. |
 | `signature-pad.css` | None | NextUI v2 has no signature field. The pad, text field, and buttons reuse the flat, bordered, and faded input surfaces and the danger state. |
