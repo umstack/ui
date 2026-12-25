@@ -81,3 +81,5 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './search-highlight.css';
+@import './view-transition.css';

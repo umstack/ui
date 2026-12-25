@@ -1,6 +1,20 @@
 export type AnnouncementPoliteness = 'polite' | 'assertive'
 
-const hiddenStyle = 'position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap'
+const hiddenRule = '[data-um-announcer]{position:absolute;inline-size:1px;block-size:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}'
+const adoptedDocuments = new WeakSet<Document>()
+
+function ensureAnnouncerSheet(doc: Document): void {
+  if (adoptedDocuments.has(doc)) return
+  if (typeof CSSStyleSheet !== 'function' || !('adoptedStyleSheets' in doc)) return
+  try {
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(hiddenRule)
+    doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet]
+    adoptedDocuments.add(doc)
+  } catch {
+    // Fall back to the .um-sr-only / [data-um-announcer] rule in @umstack/core/css/a11y.
+  }
+}
 
 /** Speak status changes that have no visible text of their own. Call `dispose` on unmount. */
 export class Announcer {
@@ -31,12 +45,13 @@ export class Announcer {
   private _region(politeness: AnnouncementPoliteness): HTMLElement {
     let region = this._regions.get(politeness)
     if (!region) {
+      ensureAnnouncerSheet(document)
       region = document.createElement('div')
+      region.className = 'um-sr-only'
       region.setAttribute('role', politeness === 'assertive' ? 'alert' : 'status')
       region.setAttribute('aria-live', politeness)
       region.setAttribute('aria-atomic', 'true')
       region.dataset.umAnnouncer = politeness
-      region.style.cssText = hiddenStyle
       this._regions.set(politeness, region)
     }
     // Everything outside an open modal dialog is inert, so its regions are silent.

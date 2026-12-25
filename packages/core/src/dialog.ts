@@ -1,3 +1,5 @@
+import { supportsCommandInvoker } from './browser-features.js'
+
 export type DialogCloseReason = 'escape' | 'backdrop' | 'action' | 'native' | 'programmatic'
 export interface DialogCloseDetails {
   reason: DialogCloseReason
@@ -14,6 +16,7 @@ export interface DialogOptions {
   bodySelector?: string
   initialFocus?: string | (() => HTMLElement | null | undefined)
   restoreFocus?: boolean
+  onRequestOpen?: (source: Element | null) => void
   onRequestClose?: (reason: DialogCloseReason, returnValue: string) => void
   onClose?: (reason: DialogCloseReason, returnValue: string) => void
 }
@@ -78,11 +81,30 @@ export class DialogController {
       if (event.defaultPrevented) return
       const action = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-dialog-close]') : null
       if (action?.closest('dialog') === dialog) {
+        // When native Invoker Commands handle this button, let the `command` event drive closure once.
+        if (supportsCommandInvoker() && dialog.id && action.getAttribute('commandfor') === dialog.id) return
         this.requestClose('action', action.getAttribute('data-dialog-close') || action.getAttribute('value') || '')
       } else if (event.target === dialog && this.options.dismissable && this.pointerStartedOutside && this.outside(event)) {
         this.requestClose('backdrop')
       }
       this.pointerStartedOutside = false
+    }, { signal })
+    dialog.addEventListener('command', event => {
+      if (event.defaultPrevented) return
+      const command = (event as Event & { command?: string }).command
+      const source = (event as Event & { source?: Element | null }).source ?? null
+      if (command === 'show-modal') {
+        if (source instanceof HTMLElement) this.previousFocus = source
+        else if (document.activeElement instanceof HTMLElement) this.previousFocus = document.activeElement
+        this.wasOpen = true
+        this.options.onRequestOpen?.(source)
+      } else if (command === 'close' || command === 'request-close') {
+        const returnValue = source?.getAttribute('data-dialog-close') || source?.getAttribute('value') || ''
+        if (this.options.onRequestClose) {
+          event.preventDefault()
+          this.requestClose('action', returnValue)
+        }
+      }
     }, { signal })
     dialog.addEventListener('submit', event => {
       const form = event.target

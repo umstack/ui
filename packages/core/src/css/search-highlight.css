@@ -1,0 +1,27 @@
+/* Item 687: CSS Custom Highlight API with <mark> fallback. */
+@layer components {
+  ::highlight(um-search) {
+    background-color: var(--um-warning-200);
+    color: var(--um-foreground);
+  }
+
+  .um-search-mark {
+    background-color: var(--um-warning-200);
+    color: var(--um-foreground);
+    border-radius: 0.1875rem;
+    padding-inline: 0.0625rem;
+  }
+
+  @media (forced-colors: active) {
+    ::highlight(um-search) {
+      background-color: Mark;
+      color: MarkText;
+    }
+
+    .um-search-mark {
+      background-color: Mark;
+      color: MarkText;
+      forced-color-adjust: none;
+    }
+  }
+}

@@ -142,4 +142,78 @@
     .alert[data-dismissible="true"] { padding-inline-end: 3.75rem; }
     .alert-close { display: inline-flex; align-items: center; justify-content: center; min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   }
+
+  /* Item 685: Donut scope keeps alert slot styling inside the nearest .alert. */
+  @scope (.alert) to (.alert, [data-um-scope-stop]) {
+    .alert-title { font-weight: 500; font-size: var(--um-font-size-medium); }
+    .alert-description { font-size: var(--um-font-size-small); opacity: 0.9; }
+  }
+
+  /* Item 686: Parent-driven variants via container style queries with attribute fallback. */
+  [data-um-style-color="primary"] .alert:not([data-color]) { --alert-color: var(--um-primary); --alert-fg: var(--um-primary-foreground); }
+  [data-um-style-color="secondary"] .alert:not([data-color]) { --alert-color: var(--um-secondary); --alert-fg: var(--um-secondary-foreground); }
+  [data-um-style-color="success"] .alert:not([data-color]) { --alert-color: var(--um-success); --alert-fg: var(--um-success-foreground); }
+  [data-um-style-color="warning"] .alert:not([data-color]) { --alert-color: var(--um-warning); --alert-fg: var(--um-warning-foreground); }
+  [data-um-style-color="danger"] .alert:not([data-color]) { --alert-color: var(--um-danger); --alert-fg: var(--um-danger-foreground); }
+
+  [data-um-style-variant="bordered"] .alert:not([data-variant]) {
+    border: var(--um-border-width-medium) solid var(--alert-color);
+    background-color: transparent;
+    color: var(--alert-color);
+  }
+  [data-um-style-variant="flat"] .alert:not([data-variant]) {
+    background-color: color-mix(in oklch, var(--alert-color) 20%, transparent);
+    color: var(--alert-color);
+  }
+  [data-um-style-variant="faded"] .alert:not([data-variant]) {
+    border: var(--um-border-width-medium) solid var(--um-default);
+    background-color: var(--um-default-100);
+    color: var(--alert-color);
+  }
+  [data-um-style-variant="light"] .alert:not([data-variant]) {
+    background-color: transparent;
+    color: var(--alert-color);
+  }
+
+  @container style(--um-color: primary) {
+    .alert:not([data-color]) { --alert-color: var(--um-primary); --alert-fg: var(--um-primary-foreground); }
+  }
+  @container style(--um-color: secondary) {
+    .alert:not([data-color]) { --alert-color: var(--um-secondary); --alert-fg: var(--um-secondary-foreground); }
+  }
+  @container style(--um-color: success) {
+    .alert:not([data-color]) { --alert-color: var(--um-success); --alert-fg: var(--um-success-foreground); }
+  }
+  @container style(--um-color: warning) {
+    .alert:not([data-color]) { --alert-color: var(--um-warning); --alert-fg: var(--um-warning-foreground); }
+  }
+  @container style(--um-color: danger) {
+    .alert:not([data-color]) { --alert-color: var(--um-danger); --alert-fg: var(--um-danger-foreground); }
+  }
+  @container style(--um-variant: bordered) {
+    .alert:not([data-variant]) {
+      border: var(--um-border-width-medium) solid var(--alert-color);
+      background-color: transparent;
+      color: var(--alert-color);
+    }
+  }
+  @container style(--um-variant: flat) {
+    .alert:not([data-variant]) {
+      background-color: color-mix(in oklch, var(--alert-color) 20%, transparent);
+      color: var(--alert-color);
+    }
+  }
+  @container style(--um-variant: faded) {
+    .alert:not([data-variant]) {
+      border: var(--um-border-width-medium) solid var(--um-default);
+      background-color: var(--um-default-100);
+      color: var(--alert-color);
+    }
+  }
+  @container style(--um-variant: light) {
+    .alert:not([data-variant]) {
+      background-color: transparent;
+      color: var(--alert-color);
+    }
+  }
 }

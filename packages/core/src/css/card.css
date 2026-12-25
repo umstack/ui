@@ -178,4 +178,36 @@
   .card-header, .card-footer { flex-wrap: wrap; }
   .card-header, .card-body, .card-footer { min-inline-size: 0; box-sizing: border-box; }
   .card-header > *, .card-footer > * { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+
+  /* Item 685: Donut-scoped card slot boundaries prevent outer card attributes from leaking into nested cards. */
+  @scope (.card) to (.card, [data-um-scope-stop]) {
+    :scope:not([data-radius]) > .card-header,
+    :scope[data-radius="lg"] > .card-header {
+      border-start-start-radius: var(--um-radius-large);
+      border-start-end-radius: var(--um-radius-large);
+    }
+    :scope[data-radius="none"] > .card-header { border-radius: 0; }
+    :scope[data-radius="sm"] > .card-header {
+      border-start-start-radius: var(--um-radius-small);
+      border-start-end-radius: var(--um-radius-small);
+    }
+    :scope[data-radius="md"] > .card-header {
+      border-start-start-radius: var(--um-radius-medium);
+      border-start-end-radius: var(--um-radius-medium);
+    }
+    :scope:not([data-radius]) > .card-footer,
+    :scope[data-radius="lg"] > .card-footer {
+      border-end-start-radius: var(--um-radius-large);
+      border-end-end-radius: var(--um-radius-large);
+    }
+    :scope[data-radius="none"] > .card-footer { border-radius: 0; }
+    :scope[data-radius="sm"] > .card-footer {
+      border-end-start-radius: var(--um-radius-small);
+      border-end-end-radius: var(--um-radius-small);
+    }
+    :scope[data-radius="md"] > .card-footer {
+      border-end-start-radius: var(--um-radius-medium);
+      border-end-end-radius: var(--um-radius-medium);
+    }
+  }
 }

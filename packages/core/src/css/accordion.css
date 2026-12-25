@@ -140,7 +140,8 @@
 		flex-shrink: 0;
 		color: var(--um-default-400);
 
-		.accordion-item[open] & {
+		/* Item 689: Forgiving :is(:open, [open]) uses :open where supported and keeps [open] fallback. */
+		.accordion-item:is(:open, [open]) & {
 			rotate: calc(var(--um-inline-sign) * -90deg);
 		}
 
@@ -175,6 +176,12 @@
 
 		.accordion-item[open]::details-content {
 			block-size: auto;
+		}
+
+		@supports selector(:open) {
+			.accordion-item:open::details-content {
+				block-size: auto;
+			}
 		}
 
 		.accordion-item[data-disable-animation]:not([data-disable-animation="false"])::details-content,
