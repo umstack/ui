@@ -34,7 +34,7 @@ Unmounting an open tour does not report an end.
 | `title`, `content` | Plain text. |
 | `placement` | `top`, `bottom` (default), `left` or `right`. Left and right swap in right-to-left layouts. Another side is used when there is no room. |
 
-A step whose element is missing, has no size or is `visibility: hidden` is skipped and left out of the count. If the element disappears while its step is open, the tour goes on with the next step that has one, or else the previous one. Elements are looked up at each move, so make content such as another tab visible before the step that needs it.
+A step whose element is missing, has no size or is `visibility: hidden` is skipped and left out of the count. A component host without a box of its own, such as an Angular component with `display: contents`, counts through its content. If the element disappears while its step is open, the tour goes on with the next step that has one, or else the previous one. Elements are looked up at each move, so make content such as another tab visible before the step that needs it.
 
 ## Options
 

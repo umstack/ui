@@ -1,4 +1,5 @@
 import { Announcer } from './announcer.js'
+import { isRtl } from './direction.js'
 import { createMediaQuery, reducedMotionQuery } from './media-query.js'
 import type { PopoverPlacement } from './types.js'
 
@@ -153,17 +154,54 @@ export function placeTourCard(
   return { left, top, side }
 }
 
-function isVisible(element: Element): boolean {
+interface TargetBox {
+  left: number
+  top: number
+  width: number
+  height: number
+  /** The first element with a box of its own, because an element without one cannot be scrolled to. */
+  element: Element
+}
+
+/**
+ * The visible box of a target, or undefined when it has none. Component hosts are often `display: contents` or inline,
+ * so their own box is empty or shorter than the control inside. Those take in the boxes of their children.
+ */
+export function measureTarget(element: Element): TargetBox | undefined {
+  const { display, visibility } = getComputedStyle(element)
+  if (!element.isConnected || display === 'none') return
+  let box: TargetBox | undefined
   // A closed `details` can keep the box of its content, so ask the browser too where it can answer.
-  if (!element.isConnected || element.checkVisibility?.() === false) return false
-  const { width, height } = element.getBoundingClientRect()
-  return width > 0 && height > 0 && getComputedStyle(element).visibility === 'visible'
+  if (display !== 'contents' && visibility === 'visible' && element.checkVisibility?.() !== false) {
+    const { left, top, width, height } = element.getBoundingClientRect()
+    if (width > 0 && height > 0) box = { left, top, width, height, element }
+  }
+  if (display !== 'contents' && display !== 'inline') return box
+  for (const child of element.children) {
+    // An open list or dialog lies over the page and is not part of the control.
+    const inner = child.matches('[popover], dialog') ? undefined : measureTarget(child)
+    if (!inner) continue
+    if (!box) {
+      box = inner
+      continue
+    }
+    const left = Math.min(box.left, inner.left)
+    const top = Math.min(box.top, inner.top)
+    box = {
+      left,
+      top,
+      width: Math.max(box.left + box.width, inner.left + inner.width) - left,
+      height: Math.max(box.top + box.height, inner.top + inner.height) - top,
+      element: box.element,
+    }
+  }
+  return box
 }
 
 function resolveTarget(target: TourTarget, doc: Document): Element | undefined {
-  if (typeof target === 'string') return [...doc.querySelectorAll(target)].find(isVisible)
+  if (typeof target === 'string') return [...doc.querySelectorAll(target)].find(measureTarget)
   const element = typeof target === 'function' ? target() : target
-  return element && isVisible(element) ? element : undefined
+  return element && measureTarget(element) ? element : undefined
 }
 
 /** The opener may be gone by now, such as an item of a menu that has closed. Its menu button is the next best place. */
@@ -340,8 +378,9 @@ export class ProductTourController {
       this.announcer.announce([step.title, step.content].filter(Boolean).join('. '))
     } else {
       const still = this.options.disableAnimation || createMediaQuery(reducedMotionQuery).getSnapshot()
-      const tall = (target?.getBoundingClientRect().height ?? 0) > window.innerHeight
-      target?.scrollIntoView?.({ block: tall ? 'start' : 'center', inline: 'nearest', behavior: still ? 'instant' : 'smooth' })
+      const box = target && measureTarget(target)
+      const tall = (box?.height ?? 0) > window.innerHeight
+      box?.element.scrollIntoView?.({ block: tall ? 'start' : 'center', inline: 'nearest', behavior: still ? 'instant' : 'smooth' })
       if (focus) card.focus({ preventScroll: true })
       // Back disappears on the first step and Skip on the last. Focus must not disappear with them.
       else if (root.ownerDocument.activeElement?.closest('.product-tour-actions [hidden]') && card.contains(root.ownerDocument.activeElement)) {
@@ -369,32 +408,35 @@ export class ProductTourController {
   private place() {
     const step = this.options.steps?.[this.state.index]
     if (!this.run || !this.shown || !step || this.entering) return
-    if (!this.target || !isVisible(this.target)) {
+    let rect = this.target && measureTarget(this.target)
+    if (!rect) {
       const target = resolveTarget(step.target, this.root.ownerDocument)
       if (!target) {
         this.recover()
         return
       }
       this.target = target
+      rect = measureTarget(target)!
     }
     const { root, card } = this
-    const rect = this.target!.getBoundingClientRect()
     // Layout size, because the opening animation scales the card.
     const size = { width: card.offsetWidth, height: card.offsetHeight }
     const viewport = { width: root.ownerDocument.documentElement.clientWidth, height: window.innerHeight }
     const layout = [rect.left, rect.top, rect.width, rect.height, size.width, size.height, viewport.width, viewport.height, step.placement].join()
     if (layout === this.layout) return
     this.layout = layout
-    const onScreen = rect.bottom > 0 && rect.top < viewport.height && rect.right > 0 && rect.left < viewport.width
+    const onScreen = rect.top + rect.height > 0 && rect.top < viewport.height && rect.left + rect.width > 0 && rect.left < viewport.width
     // The tour card stays reachable when the user scrolls away. A hint leaves together with its element.
     const { left, top, side } = placeTourCard(
-      rect, size, viewport, step.placement, getComputedStyle(root).direction === 'rtl', !this.passive || onScreen,
+      rect, size, viewport, step.placement, isRtl(root), !this.passive || onScreen,
     )
+    // rtl: these are measured viewport coordinates, already placed for the reading direction.
     card.style.left = `${left}px`
     card.style.top = `${top}px`
     card.dataset.side = side
     const ring = root.querySelector<HTMLElement>('.product-tour-ring')
     if (ring) {
+      // rtl: the ring copies the measured position of the element.
       ring.style.left = `${rect.left}px`
       ring.style.top = `${rect.top}px`
       ring.style.width = `${rect.width}px`

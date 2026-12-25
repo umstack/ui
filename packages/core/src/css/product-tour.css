@@ -4,7 +4,8 @@
 
   .product-tour {
     position: fixed;
-    inset: 0 auto auto 0;
+    inset-block: 0 auto;
+    inset-inline: 0 auto;
     z-index: 1000;
     inline-size: 0;
     block-size: 0;
