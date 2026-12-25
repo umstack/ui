@@ -11,6 +11,8 @@ const props = defineProps<CalendarProps>()
 const emit = defineEmits<{
   'update:value': [value: string]
   valueChange: [value: string]
+  'update:values': [values: string[]]
+  valuesChange: [values: string[]]
   'update:focusedValue': [value: string]
   focusChange: [value: string]
 }>()
@@ -34,6 +36,8 @@ const view = computed(() => {
     month: state.month,
     year: state.year,
     monthsInYear: state.monthsInYear,
+    multiple: state.selectionMode === 'multiple',
+    status: state.status,
     yearsInEra: state.yearsInEra,
     monthLabels: Array.from({ length: state.monthsInYear }, (_, index) => ({
       value: index + 1,
@@ -71,6 +75,15 @@ function notifyFocus() {
 }
 
 function select(value: string) {
+  if (state.selectionMode === 'multiple') {
+    const values = state.toggle(value)
+    if (values !== undefined) {
+      emit('update:values', values)
+      emit('valuesChange', values)
+    }
+    void update(values !== undefined && Boolean(rootRef.value?.contains(document.activeElement)))
+    return
+  }
   const selected = state.select(value)
   if (selected !== undefined) {
     emit('update:value', selected)
@@ -177,6 +190,7 @@ function onFocusin(event: FocusEvent) {
         class="calendar-grid"
         role="grid"
         :aria-label="month.title"
+        :aria-multiselectable="selectionMode === 'multiple' ? 'true' : undefined"
         :aria-readonly="readOnly ? 'true' : 'false'"
       >
         <thead>
@@ -210,6 +224,7 @@ function onFocusin(event: FocusEvent) {
       </table>
     </div>
 
+    <p v-if="view.multiple" class="calendar-status" role="status">{{ view.status }}</p>
     <p
       v-if="hasHelper"
       :id="`${id}-helper`"

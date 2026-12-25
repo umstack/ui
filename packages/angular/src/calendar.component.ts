@@ -14,14 +14,16 @@ import { CalendarState, cls, isRtl } from '@umstack/core'
 import type {
   CalendarCell,
   CalendarIdentifier,
+  CalendarLabels,
   CalendarMonth,
   CalendarOptions,
+  CalendarSelectionMode,
   DayOfWeek,
   SemanticColor,
 } from '@umstack/core'
 import { injectI18n } from './i18n.js'
 
-export type { CalendarCell, CalendarIdentifier, CalendarMonth, CalendarOptions, DayOfWeek }
+export type { CalendarCell, CalendarIdentifier, CalendarLabels, CalendarMonth, CalendarOptions, CalendarSelectionMode, DayOfWeek }
 
 let nextCalendarId = 0
 
@@ -88,6 +90,7 @@ let nextCalendarId = 0
             class="calendar-grid"
             role="grid"
             [attr.aria-label]="month.title"
+            [attr.aria-multiselectable]="selectionMode() === 'multiple' ? 'true' : null"
             [attr.aria-readonly]="readOnly() ? 'true' : null"
           >
             <thead>
@@ -125,6 +128,9 @@ let nextCalendarId = 0
           </table>
         }
       </div>
+      @if (view().multiple) {
+        <p class="calendar-status" role="status">{{ view().status }}</p>
+      }
       @if (errorMessage() || description()) {
         <p [id]="helperId" class="calendar-helper" [attr.data-invalid]="errorMessage() ? '' : null">{{ errorMessage() || description() }}</p>
       }
@@ -132,8 +138,13 @@ let nextCalendarId = 0
   `,
 })
 export class UmCalendar {
+  readonly selectionMode = input<CalendarSelectionMode | undefined>(undefined)
   readonly value = input<string | undefined>(undefined)
   readonly defaultValue = input<string | undefined>(undefined)
+  readonly values = input<readonly string[] | undefined>(undefined)
+  readonly defaultValues = input<readonly string[] | undefined>(undefined)
+  readonly maxSelected = input<number | undefined>(undefined)
+  readonly labels = input<Partial<CalendarLabels> | undefined>(undefined)
   readonly focusedValue = input<string | undefined>(undefined)
   readonly defaultFocusedValue = input<string | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
@@ -155,6 +166,7 @@ export class UmCalendar {
   readonly class = input<string | undefined>(undefined)
 
   readonly valueChange = output<string>()
+  readonly valuesChange = output<string[]>()
   readonly focusChange = output<string>()
 
   protected readonly cls = cls
@@ -166,8 +178,13 @@ export class UmCalendar {
   private pendingFocus = false
 
   private readonly options = computed<CalendarOptions>(() => ({
+    selectionMode: this.selectionMode(),
     value: this.value(),
     defaultValue: this.defaultValue(),
+    values: this.values(),
+    defaultValues: this.defaultValues(),
+    maxSelected: this.maxSelected(),
+    labels: this.labels(),
     focusedValue: this.focusedValue(),
     defaultFocusedValue: this.defaultFocusedValue(),
     locale: this.locale() ?? this.i18n().locale,
@@ -192,6 +209,8 @@ export class UmCalendar {
     const months = this.state.months
     return {
       months,
+      multiple: this.state.selectionMode === 'multiple',
+      status: this.state.status,
       title: months.map((m) => m.title).join(' – '),
       previousDisabled: this.state.previousDisabled,
       nextDisabled: this.state.nextDisabled,
@@ -216,6 +235,15 @@ export class UmCalendar {
 
   protected select(value: string): void {
     const state = this.ensureState()
+    if (state.selectionMode === 'multiple') {
+      const next = state.toggle(value)
+      this.version.update((v) => v + 1)
+      if (next === undefined) return
+      const root = this.rootEl()?.nativeElement
+      this.pendingFocus = Boolean(root?.contains(document.activeElement))
+      this.valuesChange.emit(next)
+      return
+    }
     const selected = state.select(value)
     if (selected === undefined) return
     const root = this.rootEl()?.nativeElement

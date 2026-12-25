@@ -496,6 +496,26 @@
     "./resource-planner": {
       "types": "./dist/elements/um-resource-planner.d.ts",
       "import": "./dist/elements/um-resource-planner.js"
+    },
+    "./month-picker": {
+      "types": "./dist/elements/um-month-picker.d.ts",
+      "import": "./dist/elements/um-month-picker.js"
+    },
+    "./week-picker": {
+      "types": "./dist/elements/um-week-picker.d.ts",
+      "import": "./dist/elements/um-week-picker.js"
+    },
+    "./duration-field": {
+      "types": "./dist/elements/um-duration-field.d.ts",
+      "import": "./dist/elements/um-duration-field.js"
+    },
+    "./working-hours": {
+      "types": "./dist/elements/um-working-hours.d.ts",
+      "import": "./dist/elements/um-working-hours.js"
+    },
+    "./repeat-rule": {
+      "types": "./dist/elements/um-repeat-rule.d.ts",
+      "import": "./dist/elements/um-repeat-rule.js"
     }
   },
   "sideEffects": [

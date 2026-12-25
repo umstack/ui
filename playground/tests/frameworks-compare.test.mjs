@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, afterEach, test } from 'node:test'
@@ -80,7 +79,6 @@ export default async main => {
 const programPath = name => resolve(root, 'src', name)
 const programFiles = new Map(Object.entries(programs).map(([name, code]) => [programPath(name), code]))
 
-const { default: vue } = createRequire(new URL('../../packages/vue/package.json', import.meta.url))('@vitejs/plugin-vue')
 await build({
   root,
   configFile: resolve(root, 'vite.config.ts'),
@@ -96,7 +94,6 @@ await build({
       },
       load: id => programFiles.get(id) ?? null,
     },
-    vue(),
   ],
   oxc: { decorator: { legacy: true } },
   build: {

@@ -161,8 +161,30 @@ export type {
   ValidationBehavior,
   ValidationState,
 } from './types.js'
-export { parseDateValue, dateLocale, dateCalendar, calendarDate, currentDate, formatCalendarDate, dateValidation } from './date.js'
-export type { DateConstraints, CalendarIdentifier, DateValue, DayOfWeek } from './date.js'
+export {
+  parseDateValue,
+  dateLocale,
+  dateCalendar,
+  calendarDate,
+  currentDate,
+  formatCalendarDate,
+  dateValidation,
+  normalizeDateList,
+  parseYearMonth,
+  formatYearMonth,
+  compareYearMonth,
+  addYearMonths,
+  isoWeekdayIndex,
+  dateToIsoWeek,
+  isoWeeksInYear,
+  formatIsoWeek,
+  parseIsoWeek,
+  isoWeekStart,
+  isoWeekDates,
+  compareIsoWeeks,
+  addIsoWeeks,
+} from './date.js'
+export type { DateConstraints, CalendarIdentifier, DateValue, DayOfWeek, YearMonth, IsoWeek } from './date.js'
 export {
   formatDatePickerValue,
   parseDatePickerValue,
@@ -175,9 +197,75 @@ export {
 } from './date-picker-grid.js'
 export type { DatePickerDay } from './date-picker-grid.js'
 export { CalendarState } from './calendar.js'
-export type { CalendarOptions, CalendarCell, CalendarMonth } from './calendar.js'
+export type { CalendarOptions, CalendarCell, CalendarLabels, CalendarMonth, CalendarSelectionMode } from './calendar.js'
 export { DateFieldState, dateSegmentKey } from './date-field.js'
 export type { DateFieldOptions, DateSegment, DateSegmentType, DateGranularity } from './date-field.js'
+export { MonthPickerState, connectMonthPicker, syncMonthPicker } from './month-picker.js'
+export type { MonthPickerBinding, MonthPickerCell, MonthPickerLabels, MonthPickerOptions, MonthPickerView } from './month-picker.js'
+export { WeekPickerState, connectWeekPicker, syncWeekPicker } from './week-picker.js'
+export type { WeekPickerBinding, WeekPickerDayCell, WeekPickerLabels, WeekPickerOptions, WeekPickerRow, WeekPickerView } from './week-picker.js'
+export { parseIsoDuration, formatIsoDuration, splitDurationMinutes, parseDurationText, normalizeDurationInput, formatDurationText } from './duration.js'
+export type { DurationParts } from './duration.js'
+export { DurationFieldState, connectDurationField, syncDurationField } from './duration-field.js'
+export type { DurationFieldBinding, DurationFieldChange, DurationFieldLabels, DurationFieldOptions, DurationFieldView } from './duration-field.js'
+export {
+  WEEKDAY_KEYS,
+  parseWallTime,
+  formatWallTime,
+  defaultWorkingHours,
+  cloneWorkingHours,
+  normalizeWorkingHours,
+  parseWorkingHoursJson,
+  copyWorkingHoursDay,
+  isOvernightShift,
+  orderedWeekdays,
+  validateWorkingHours,
+  WorkingHoursState,
+  connectWorkingHours,
+  syncWorkingHours,
+} from './working-hours.js'
+export type {
+  WeekdayKey,
+  WorkingHoursBinding,
+  WorkingHoursCopyTarget,
+  WorkingHoursDay,
+  WorkingHoursDayView,
+  WorkingHoursIssue,
+  WorkingHoursLabels,
+  WorkingHoursOptions,
+  WorkingHoursSchedule,
+  WorkingHoursShift,
+  WorkingHoursShiftView,
+  WorkingHoursView,
+} from './working-hours.js'
+export {
+  REPEAT_WEEKDAYS,
+  readRepeatRule,
+  parseRepeatRule,
+  serializeRepeatRule,
+  repeatOccurrences,
+  repeatOccurrencesBetween,
+  nextRepeatOccurrences,
+  formatRepeatRule,
+  RepeatRuleState,
+  connectRepeatRule,
+  syncRepeatRule,
+} from './repeat-rule.js'
+export type {
+  RepeatEndMode,
+  RepeatFrequency,
+  RepeatMonthlyMode,
+  RepeatOrdinal,
+  RepeatRuleBinding,
+  RepeatRuleLabels,
+  RepeatRuleOptions,
+  RepeatRulePreviewItem,
+  RepeatRuleReading,
+  RepeatRuleSpec,
+  RepeatRuleView,
+  RepeatRuleWeekdayOption,
+  RepeatWeekday,
+} from './repeat-rule.js'
 
 export { AutocompleteState, autocompleteContains } from './autocomplete.js'
 export type { AutocompleteOptions, AutocompleteRow, AutocompleteWindow } from './autocomplete.js'
