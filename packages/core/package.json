@@ -184,7 +184,14 @@
     "./css/image-gallery": "./dist/image-gallery.css",
     "./css/image-compare": "./dist/image-compare.css",
     "./css/audio-player": "./dist/audio-player.css",
-    "./css/video-player": "./dist/video-player.css"
+    "./css/video-player": "./dist/video-player.css",
+    "./css/org-chart": "./dist/org-chart.css",
+    "./css/flow-diagram": "./dist/flow-diagram.css",
+    "./css/comparison-table": "./dist/comparison-table.css",
+    "./css/pivot-table": "./dist/pivot-table.css",
+    "./css/comment-thread": "./dist/comment-thread.css",
+    "./css/activity-feed": "./dist/activity-feed.css",
+    "./css/seat-map": "./dist/seat-map.css"
   },
   "sideEffects": [
     "*.css"
