@@ -456,6 +456,34 @@
     "./video-player": {
       "types": "./dist/video-player.component.d.ts",
       "import": "./dist/video-player.js"
+    },
+    "./org-chart": {
+      "types": "./dist/org-chart.component.d.ts",
+      "import": "./dist/org-chart.js"
+    },
+    "./flow-diagram": {
+      "types": "./dist/flow-diagram.component.d.ts",
+      "import": "./dist/flow-diagram.js"
+    },
+    "./comparison-table": {
+      "types": "./dist/comparison-table.component.d.ts",
+      "import": "./dist/comparison-table.js"
+    },
+    "./pivot-table": {
+      "types": "./dist/pivot-table.component.d.ts",
+      "import": "./dist/pivot-table.js"
+    },
+    "./comment-thread": {
+      "types": "./dist/comment-thread.component.d.ts",
+      "import": "./dist/comment-thread.js"
+    },
+    "./activity-feed": {
+      "types": "./dist/activity-feed.component.d.ts",
+      "import": "./dist/activity-feed.js"
+    },
+    "./seat-map": {
+      "types": "./dist/seat-map.component.d.ts",
+      "import": "./dist/seat-map.js"
     }
   },
   "files": [

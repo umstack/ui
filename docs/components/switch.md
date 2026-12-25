@@ -80,6 +80,8 @@ framework-specific callbacks have interchangeable ownership semantics.
 </Switch>
 ```
 
+## Verification boundary
+
 The Switch playground includes a live Web form showing editable, read-only,
 and disabled values with submit/reset controls. Its Web demonstration does not
 establish framework rendering coverage. Package runtime tests separately mount

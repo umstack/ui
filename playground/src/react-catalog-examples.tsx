@@ -39,6 +39,13 @@ import { ImageGallery } from '@umstack/react/image-gallery'
 import { ImageCompare } from '@umstack/react/image-compare'
 import { AudioPlayer } from '@umstack/react/audio-player'
 import { VideoPlayer } from '@umstack/react/video-player'
+import { OrgChart } from '@umstack/react/org-chart'
+import { FlowDiagram } from '@umstack/react/flow-diagram'
+import { ComparisonTable } from '@umstack/react/comparison-table'
+import { PivotTable } from '@umstack/react/pivot-table'
+import { CommentThread } from '@umstack/react/comment-thread'
+import { ActivityFeed } from '@umstack/react/activity-feed'
+import { SeatMap } from '@umstack/react/seat-map'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -133,6 +140,17 @@ import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1307,6 +1325,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = useState(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments}
+      onReply={({ parentId, body }) => setComments(list => addComment(list, parentId, body, locale))}
+      onDelete={id => setComments(list => removeComment(list, id))}
+    />
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1434,6 +1467,13 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'image-compare': return <ImageCompareDemo />
     case 'audio-player': return <AudioPlayerDemo />
     case 'video-player': return <VideoPlayerDemo />
+    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} labels={d.labels} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} labels={d.labels} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} labels={d.labels} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} labels={d.labels} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} locale={d.locale} /> }
+    case 'comment-thread': return <CommentExample />
+    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} labels={d.labels} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} labels={d.labels} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
   }
 }
 

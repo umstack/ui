@@ -39,6 +39,13 @@ import { ImageGallery } from '@umstack/vue/image-gallery'
 import { ImageCompare } from '@umstack/vue/image-compare'
 import { AudioPlayer } from '@umstack/vue/audio-player'
 import { VideoPlayer } from '@umstack/vue/video-player'
+import { OrgChart } from '@umstack/vue/org-chart'
+import { FlowDiagram } from '@umstack/vue/flow-diagram'
+import { ComparisonTable } from '@umstack/vue/comparison-table'
+import { PivotTable } from '@umstack/vue/pivot-table'
+import { CommentThread } from '@umstack/vue/comment-thread'
+import { ActivityFeed } from '@umstack/vue/activity-feed'
+import { SeatMap } from '@umstack/vue/seat-map'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -130,10 +137,37 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
 const fabStageStyle = 'position:relative;contain:layout;transform:translateZ(0);min-block-size:9.5rem;inline-size:100%;max-inline-size:24rem;border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-large,12px);padding:1rem;overflow:hidden'
+
+const CommentExample = defineComponent({
+  setup() {
+    const locale = getLocale()
+    const { label, labels, comments: initial } = commentThreadData[locale]
+    const comments = shallowRef(initial)
+    return () => h(CommentThread, {
+      label,
+      labels,
+      comments: comments.value,
+      allowDelete: true,
+      onReply: ({ parentId, body }) => { comments.value = addComment(comments.value, parentId, body, locale) },
+      onDelete: id => { comments.value = removeComment(comments.value, id) },
+    })
+  },
+})
 
 const VueHooksDemo = defineComponent({
   setup() {
@@ -1528,6 +1562,14 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h('button', { type: 'button' }, [h('span', { 'aria-hidden': 'true' }, '\u2605'), h(VisuallyHidden, {}, { default: () => 'Bookmark item' })]),
         ])
       }
+
+      if (kind === 'org-chart') { const d = orgChartData[getLocale()]; return h(OrgChart, { label: d.label, labels: d.labels, items: d.items, searchable: true }) }
+      if (kind === 'flow-diagram') { const d = flowDiagramData[getLocale()]; return h(FlowDiagram, { label: d.label, labels: d.labels, nodes: d.nodes, edges: d.edges, defaultSelectedNodeId: 'legal' }) }
+      if (kind === 'comparison-table') { const d = comparisonTableData[getLocale()]; return h(ComparisonTable, { label: d.label, labels: d.labels, columns: d.columns, rows: d.rows, collapsibleGroups: true }) }
+      if (kind === 'pivot-table') { const d = pivotTableData[getLocale()]; return h(PivotTable, { label: d.label, labels: d.labels, data: d.data, rows: d.rows, columns: d.columns, valueField: d.valueField, locale: d.locale }) }
+      if (kind === 'comment-thread') return h(CommentExample)
+      if (kind === 'activity-feed') { const d = activityFeedData[getLocale()]; return h(ActivityFeed, { label: d.label, labels: d.labels, items: d.items, filterable: true, typeLabels: d.typeLabels }) }
+      if (kind === 'seat-map') { const d = seatMapData[getLocale()]; return h(SeatMap, { label: d.label, labels: d.labels, stageLabel: d.stageLabel, items: d.items, defaultSelectedIds: ['a1'] }) }
 
       return h('output', { 'aria-live': 'polite' }, result.value)
     },
