@@ -18,13 +18,19 @@ import { MentionField } from '../src/mention-field.js'
 import { TimeZonePicker } from '../src/time-zone-picker.js'
 
 const testGlobal = globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }
-const runAct = async (fn: () => void | Promise<void>) => {
-  testGlobal.IS_REACT_ACT_ENVIRONMENT = true
-  try {
-    await act(fn)
-  } finally {
-    delete testGlobal.IS_REACT_ACT_ENVIRONMENT
-  }
+let lastAct: Promise<void> = Promise.resolve()
+/** One at a time: an owner that updates while a test flushes would overlap two `act()` calls, which breaks React for the rest of the file. */
+const runAct = (fn: () => void | Promise<void>): Promise<void> => {
+  const run = lastAct.then(async () => {
+    testGlobal.IS_REACT_ACT_ENVIRONMENT = true
+    try {
+      await act(async () => { await fn() })
+    } finally {
+      delete testGlobal.IS_REACT_ACT_ENVIRONMENT
+    }
+  })
+  lastAct = run.catch(() => {})
+  return run
 }
 
 function mountReact<TProps extends object>(Component: ComponentType<TProps>) {
