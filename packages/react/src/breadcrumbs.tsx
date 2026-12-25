@@ -53,18 +53,22 @@ function CollapsingBreadcrumbs({
 }: BreadcrumbsProps) {
   const listRef = React.useRef<HTMLOListElement>(null)
   const controllerRef = React.useRef<BreadcrumbsCollapseController>(null)
-  const options = { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel }
+  const { disabled, children } = trail
 
   React.useEffect(() => {
-    const controller = new BreadcrumbsCollapseController(listRef.current!, options)
-    controllerRef.current = controller
-    controller.connect()
-    return () => controller.disconnect()
+    const options = { maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel }
+    if (controllerRef.current) {
+      controllerRef.current.update(options)
+    } else {
+      controllerRef.current = new BreadcrumbsCollapseController(listRef.current!, options)
+      controllerRef.current.connect()
+    }
+  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, disabled, children])
+
+  React.useEffect(() => () => {
+    controllerRef.current?.disconnect()
+    controllerRef.current = null
   }, [])
-
-  React.useEffect(() => {
-    controllerRef.current?.update(options)
-  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, trail.disabled, trail.children])
 
   return <BreadcrumbsTrail {...trail} listRef={listRef} />
 }
