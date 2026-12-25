@@ -2,7 +2,7 @@
 
 JsonViewer, LogViewer, CodeBlock, MarkdownViewer, FormulaViewer, and ExpandableText are exported by all seven adapters under the `json-viewer`, `log-viewer`, `code-block`, `markdown-viewer`, `formula-viewer`, and `expandable-text` subpaths. Angular uses `Um…` class names; Web Components use `um-…` elements.
 
-All six treat their text as untrusted. Core describes the content as plain data (`src/view.ts`) and builds it with `createElement` and text nodes, so no input can become HTML. None of them adds a dependency.
+All six treat their text as untrusted. Core describes the content as plain data and builds it with `createElement` and text nodes, so no input can become HTML. None of them adds a dependency.
 
 ## Server rendering
 
