@@ -1,7 +1,7 @@
 import { act, StrictMode, type ComponentType } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { countryPickerContract } from '../../core/test-support/country-picker-contract.js'
 import { currencyPickerContract } from '../../core/test-support/currency-picker-contract.js'
 import { emojiPickerContract } from '../../core/test-support/emoji-picker-contract.js'
@@ -74,4 +74,48 @@ it('renders server HTML with initial form values and labels for all pickers', ()
   expect(html).toContain('name="filters"')
   expect(html).toContain('name="emoji"')
   expect(html).toContain('value="🎉"')
+})
+
+it('hydrates two of each picker on one page without a mismatch or a shared id', async () => {
+  const storedFilter = { id: 'root', kind: 'group' as const, combinator: 'and' as const, items: [] }
+  const page = (
+    <form>
+      {[1, 2].map(key => (
+        <section key={key}>
+          <CountryPicker label="Country" defaultValue="UA" />
+          <LanguagePicker label="Language" defaultValue="uk" locale="uk" />
+          <TimeZonePicker label="Zone" defaultValue="Europe/Kiev" />
+          <CurrencyPicker label="Currency" defaultValue="UAH" />
+          <MentionField label="Note" defaultValue={'Hi\r\n@olena'} items={[{ value: 'olena', label: 'Olena' }]} />
+          <FilterBuilder label="Filters" defaultValue={storedFilter} fields={[{ name: 'title', label: 'Title', type: 'text' }]} />
+          <EmojiPicker label="Emoji" defaultValue="🎉" recentStorageKey="recent" inline={key === 2} />
+        </section>
+      ))}
+    </form>
+  )
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 15, 12, 0))
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const host = document.createElement('div')
+  document.body.append(host)
+  host.innerHTML = renderToString(page)
+  // The browser opens the page later than the server wrote it.
+  now.mockReturnValue(Date.UTC(2026, 0, 15, 12, 7))
+  const recoverable = vi.fn()
+  let root!: ReturnType<typeof hydrateRoot>
+  testGlobal.IS_REACT_ACT_ENVIRONMENT = true
+  try {
+    await act(async () => { root = hydrateRoot(host, page, { onRecoverableError: recoverable }) })
+    expect(recoverable).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+    expect(host.querySelector('.time-zone-picker .catalog-picker-code')!.textContent).toMatch(/0?2:07/)
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id)
+    expect(ids.length).toBeGreaterThan(40)
+    expect(new Set(ids).size).toBe(ids.length)
+    await act(async () => { root.unmount() })
+  } finally {
+    delete testGlobal.IS_REACT_ACT_ENVIRONMENT
+    now.mockRestore()
+    error.mockRestore()
+    host.remove()
+  }
 })

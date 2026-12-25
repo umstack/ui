@@ -47,7 +47,7 @@ let nextEmojiPickerId = 0
       [attr.data-invalid]="view().error ? 'true' : null"
     >
       @if (label()) {
-        <label [id]="id + '-label'" [for]="id + '-trigger'" class="emoji-picker-label">{{ label() }}</label>
+        <label [id]="id + '-label'" [attr.for]="view().inline ? null : id + '-trigger'" class="emoji-picker-label">{{ label() }}</label>
       }
       @if (!view().inline) {
         <div class="emoji-picker-control">
@@ -55,7 +55,8 @@ let nextEmojiPickerId = 0
             type="button"
             [id]="id + '-trigger'"
             class="emoji-picker-trigger"
-            [disabled]="view().locked"
+            role="combobox"
+            [disabled]="!!disabled()"
             [attr.data-empty]="view().empty ? 'true' : null"
             aria-haspopup="dialog"
             [attr.aria-expanded]="view().open"
@@ -63,6 +64,9 @@ let nextEmojiPickerId = 0
             [attr.aria-label]="view().triggerLabel ?? null"
             [attr.aria-labelledby]="view().triggerLabelledby ?? null"
             [attr.aria-describedby]="view().describedBy ?? null"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-readonly]="readOnly() ? 'true' : null"
+            [attr.aria-invalid]="view().error ? 'true' : null"
           >
             {{ view().displayText }}
           </button>
@@ -78,6 +82,7 @@ let nextEmojiPickerId = 0
         [attr.role]="view().inline ? 'group' : 'dialog'"
         [attr.aria-label]="view().triggerLabel ?? view().labels.field"
         [attr.aria-labelledby]="view().triggerLabelledby ?? null"
+        [attr.aria-describedby]="view().inline ? (view().describedBy ?? null) : null"
         [hidden]="!view().inline && !view().open"
       ></div>
       <input
@@ -105,6 +110,7 @@ export class UmEmojiPicker {
   readonly inline = input<boolean | undefined>(undefined)
   readonly recent = input<readonly string[] | undefined>(undefined)
   readonly defaultRecent = input<readonly string[] | undefined>(undefined)
+  readonly recentStorageKey = input<string | undefined>(undefined)
   readonly maxRecent = input<number | undefined>(undefined)
   readonly skinTone = input<EmojiSkinTone | undefined>(undefined)
   readonly defaultSkinTone = input<EmojiSkinTone | undefined>(undefined)
@@ -149,6 +155,7 @@ export class UmEmojiPicker {
       inline: this.inline(),
       recent: this.recent(),
       defaultRecent: this.defaultRecent(),
+      recentStorageKey: this.recentStorageKey(),
       maxRecent: this.maxRecent(),
       skinTone: this.skinTone(),
       defaultSkinTone: this.defaultSkinTone(),

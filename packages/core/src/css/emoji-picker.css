@@ -299,9 +299,13 @@
     .emoji-picker-trigger { min-block-size: 2.75rem; }
     .emoji-picker-clear,
     .emoji-picker-tab,
-    .emoji-picker-tone,
-    .emoji-picker-cell {
+    .emoji-picker-tone {
       min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+    /* Eight columns of 2.75rem are wider than the panel, so a cell is only as wide as its column. */
+    .emoji-picker-cell {
+      min-inline-size: 0;
       min-block-size: 2.75rem;
     }
     .emoji-picker-search {

@@ -33,6 +33,7 @@ beforeAll(() => {
 afterEach(() => document.body.replaceChildren())
 
 const attrMap: Record<string, string> = {
+  recentStorageKey: 'recent-storage-key',
   defaultValue: 'default-value',
   readOnly: 'readonly',
   errorMessage: 'error-message',
@@ -117,7 +118,7 @@ timeZonePickerContract('Web', mountWeb('um-time-zone-picker'), { controlled: fal
 currencyPickerContract('Web', mountWeb('um-currency-picker'), { controlled: false })
 mentionFieldContract('Web', mountWeb('um-mention-field'), { controlled: false })
 filterBuilderContract('Web', mountWeb('um-filter-builder'), { controlled: false })
-emojiPickerContract('Web', mountWeb('um-emoji-picker'))
+emojiPickerContract('Web', mountWeb('um-emoji-picker'), { controlled: false })
 
 it('goes on after a text is assigned to MentionField, and reads its triggers from attributes', async () => {
   const form = document.createElement('form')
@@ -140,6 +141,24 @@ it('goes on after a text is assigned to MentionField, and reads its triggers fro
   expect([field.value, form.querySelector('.mention-field-option-label')!.textContent]).toEqual(['About #exams and @', 'Olena Koval'])
   field.value = ''
   expect(textarea.value).toBe('')
+})
+
+it('goes on after a value, a skin tone and recent emojis are assigned to EmojiPicker', () => {
+  const form = document.createElement('form')
+  form.innerHTML = '<um-emoji-picker name="icon" inline skin-tone="\u{1F3FD}"></um-emoji-picker>'
+  document.body.append(form)
+  const picker = form.querySelector<UmEmojiPicker>('um-emoji-picker')!
+  picker.value = '🚀'
+  picker.recent = ['🎉']
+  expect(new FormData(form).get('icon')).toBe('🚀')
+  const tone = () => form.querySelector<HTMLElement>('.emoji-picker-tone[aria-pressed="true"]')!.dataset.emojiTone
+  expect(tone()).toBe('\u{1F3FD}')
+  form.querySelector<HTMLElement>('.emoji-picker-tone')!.click()
+  expect(tone()).toBe('')
+  form.querySelector<HTMLElement>('[data-emoji-value="😀"]')!.click()
+  expect([picker.value, new FormData(form).get('icon'), picker.recent]).toEqual(['😀', '😀', ['😀', '🎉']])
+  picker.value = ''
+  expect(new FormData(form).get('icon')).toBe('')
 })
 
 it('keeps one DOM tree and one listener set when moving a picker across forms', () => {

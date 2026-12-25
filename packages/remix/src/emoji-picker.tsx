@@ -72,14 +72,15 @@ export function EmojiPicker(handle: Handle<EmojiPickerProps>) {
         data-invalid={view.error ? 'true' : undefined}
         mix={[bind, ...(Array.isArray(props.mix) ? props.mix : props.mix ? [props.mix] : [])]}
       >
-        {props.label && <label id={`${id}-label`} for={`${id}-trigger`} class="emoji-picker-label">{props.label}</label>}
+        {props.label && <label id={`${id}-label`} for={view.inline ? undefined : `${id}-trigger`} class="emoji-picker-label">{props.label}</label>}
         {!view.inline && (
           <div class="emoji-picker-control">
             <button
               type="button"
               id={`${id}-trigger`}
               class="emoji-picker-trigger"
-              disabled={view.locked}
+              role="combobox"
+              disabled={props.disabled}
               data-empty={view.empty ? 'true' : undefined}
               aria-haspopup="dialog"
               aria-expanded={view.open ? 'true' : 'false'}
@@ -87,6 +88,9 @@ export function EmojiPicker(handle: Handle<EmojiPickerProps>) {
               aria-label={view.triggerLabel}
               aria-labelledby={view.triggerLabelledby}
               aria-describedby={view.describedBy}
+              aria-required={props.required ? 'true' : undefined}
+              aria-readonly={props.readOnly ? 'true' : undefined}
+              aria-invalid={view.error ? 'true' : undefined}
             >
               {view.displayText}
             </button>
@@ -102,6 +106,7 @@ export function EmojiPicker(handle: Handle<EmojiPickerProps>) {
           role={view.inline ? 'group' : 'dialog'}
           aria-label={view.triggerLabel ?? view.labels.field}
           aria-labelledby={view.triggerLabelledby}
+          aria-describedby={view.inline ? view.describedBy : undefined}
           hidden={!view.inline && !view.open}
         />
         <input

@@ -591,6 +591,7 @@ export {
   defaultEmojiCatalog,
   EmojiPickerController,
   EmojiPickerState,
+  emojiName,
   emojiSkinTones,
   searchEmojis,
   stripSkinTone,

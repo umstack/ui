@@ -6,7 +6,7 @@
   import '@umstack/core/css/emoji-picker'
 
   let {
-    value, defaultValue, inline, recent, defaultRecent, maxRecent, skinTone, defaultSkinTone,
+    value, defaultValue, inline, recent, defaultRecent, recentStorageKey, maxRecent, skinTone, defaultSkinTone,
     columns, emojis, locale, clearable, required, disabled, readOnly, label, placeholder,
     description, errorMessage, validationBehavior, labels, variant = 'flat', size = 'md',
     radius, fullWidth = true, name, onValueChange, onRecentChange, onSkinToneChange,
@@ -16,7 +16,7 @@
   const componentId = $props.id()
   const id = `${componentId}-emoji-picker`
   const options = $derived<EmojiPickerOptions>({
-    value, defaultValue, inline, recent, defaultRecent, maxRecent, skinTone, defaultSkinTone,
+    value, defaultValue, inline, recent, defaultRecent, recentStorageKey, maxRecent, skinTone, defaultSkinTone,
     columns, emojis, locale, clearable, required, disabled, readOnly, label, placeholder,
     description, errorMessage, validationBehavior, labels,
     ariaLabel: ariaLabel ?? undefined, ariaLabelledby: ariaLabelledby ?? undefined,
@@ -66,7 +66,7 @@
   data-invalid={view.error ? 'true' : undefined}
 >
   {#if label}
-    <label id={`${id}-label`} for={`${id}-trigger`} class="emoji-picker-label">{label}</label>
+    <label id={`${id}-label`} for={view.inline ? undefined : `${id}-trigger`} class="emoji-picker-label">{label}</label>
   {/if}
   {#if !view.inline}
     <div class="emoji-picker-control">
@@ -74,7 +74,8 @@
         type="button"
         id={`${id}-trigger`}
         class="emoji-picker-trigger"
-        disabled={view.locked}
+        role="combobox"
+        {disabled}
         data-empty={view.empty ? 'true' : undefined}
         aria-haspopup="dialog"
         aria-expanded={view.open}
@@ -82,6 +83,9 @@
         aria-label={view.triggerLabel}
         aria-labelledby={view.triggerLabelledby}
         aria-describedby={view.describedBy}
+        aria-required={required || undefined}
+        aria-readonly={readOnly || undefined}
+        aria-invalid={view.error ? 'true' : undefined}
       >
         {view.displayText}
       </button>
@@ -97,6 +101,7 @@
     role={view.inline ? 'group' : 'dialog'}
     aria-label={view.triggerLabel ?? view.labels.field}
     aria-labelledby={view.triggerLabelledby}
+    aria-describedby={view.inline ? view.describedBy : undefined}
     hidden={!view.inline && !view.open}
   ></div>
   <input

@@ -9,7 +9,7 @@ let uid = 0
 /** Accessible Unicode emoji picker custom element with search, categories, skin tones, and recents. */
 export class UmEmojiPicker extends HTMLElement {
   static observedAttributes = [
-    'value', 'default-value', 'inline', 'skin-tone', 'default-skin-tone', 'columns', 'max-recent',
+    'value', 'default-value', 'inline', 'skin-tone', 'default-skin-tone', 'columns', 'max-recent', 'recent-storage-key',
     'locale', 'clearable', 'required', 'disabled', 'readonly', 'name', 'label', 'placeholder',
     'description', 'error-message', 'validation-behavior', 'variant', 'size', 'radius', 'full-width',
     'aria-label', 'aria-labelledby', 'aria-describedby',
@@ -19,7 +19,9 @@ export class UmEmojiPicker extends HTMLElement {
   private state: EmojiPickerState | undefined
   private controller: EmojiPickerController | undefined
   private root: HTMLDivElement | undefined
-  private controlledValue: string | undefined
+  private assignedValue: string | undefined
+  /** What a form reset returns to without `default-value`. */
+  private initialValue: string | undefined
   private recentList: readonly string[] | undefined
   private emojiList: readonly EmojiItem[] | undefined
   private customLabels: EmojiPickerOptions['labels']
@@ -30,15 +32,19 @@ export class UmEmojiPicker extends HTMLElement {
     this.pickerId = `um-ep-${uid}`
   }
 
-  get value(): string { return this.state?.value ?? this.controlledValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
+  /** Current emoji. Assigning one replaces the user's choice and fires no event. */
+  get value(): string { return this.state?.value ?? this.assignedValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
   set value(next: string) {
-    this.controlledValue = next
+    this.assignedValue = next
+    this.state?.assign({ value: next })
     this.syncView()
   }
 
-  get recent(): readonly string[] | undefined { return this.recentList }
+  /** Recently used emojis, the last one first. The picker adds to them. */
+  get recent(): readonly string[] | undefined { return this.state?.recent ?? this.recentList }
   set recent(next: readonly string[] | undefined) {
     this.recentList = next
+    this.state?.assign({ recent: next ?? [] })
     this.syncView()
   }
 
@@ -57,19 +63,15 @@ export class UmEmojiPicker extends HTMLElement {
   private options(): EmojiPickerOptions {
     const rawBehavior = this.getAttribute('validation-behavior')
     const validationBehavior: ValidationBehavior | undefined = rawBehavior === 'aria' || rawBehavior === 'native' ? rawBehavior : undefined
-    const attrValue = this.getAttribute('value')
-    const toneAttr = this.getAttribute('skin-tone')
-    const defToneAttr = this.getAttribute('default-skin-tone')
     const colsAttr = this.getAttribute('columns')
     const maxRecentAttr = this.getAttribute('max-recent')
     return {
-      value: this.controlledValue !== undefined ? this.controlledValue : (attrValue ?? undefined),
-      defaultValue: this.getAttribute('default-value') ?? undefined,
+      defaultValue: this.getAttribute('default-value') ?? this.initialValue,
       inline: this.hasAttribute('inline'),
-      recent: this.recentList,
+      defaultRecent: this.recentList,
+      recentStorageKey: this.getAttribute('recent-storage-key') ?? undefined,
       maxRecent: maxRecentAttr ? Number(maxRecentAttr) || undefined : undefined,
-      skinTone: toneAttr !== null ? (toneAttr as EmojiSkinTone) : undefined,
-      defaultSkinTone: defToneAttr !== null ? (defToneAttr as EmojiSkinTone) : undefined,
+      defaultSkinTone: (this.getAttribute('skin-tone') ?? this.getAttribute('default-skin-tone') ?? undefined) as EmojiSkinTone | undefined,
       columns: colsAttr ? Number(colsAttr) || undefined : undefined,
       emojis: this.emojiList,
       locale: this.getAttribute('locale') ?? undefined,
@@ -97,14 +99,16 @@ export class UmEmojiPicker extends HTMLElement {
         delete (this as unknown as Record<string, unknown>)[name]
         Object.assign(this, { [name]: own.value })
       }
+      this.initialValue = this.assignedValue ?? this.getAttribute('value') ?? undefined
       this.state = new EmojiPickerState(this.pickerId, this.options())
+      this.state.assign({ value: this.initialValue })
       const inline = this.state.inline
       const root = this.ownerDocument.createElement('div')
       root.className = 'emoji-picker'
       root.innerHTML = `
         <label id="${this.pickerId}-label" for="${this.pickerId}-trigger" class="emoji-picker-label" hidden></label>
         <div class="emoji-picker-control" ${inline ? 'hidden' : ''}>
-          <button type="button" id="${this.pickerId}-trigger" class="emoji-picker-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-panel"></button>
+          <button type="button" id="${this.pickerId}-trigger" class="emoji-picker-trigger" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="${this.pickerId}-panel"></button>
           <button type="button" class="emoji-picker-clear" hidden>×</button>
         </div>
         <div id="${this.pickerId}-panel" class="emoji-picker-panel" ${inline ? 'role="group"' : 'popover="manual" role="dialog" hidden'}></div>
@@ -137,7 +141,10 @@ export class UmEmojiPicker extends HTMLElement {
   }
 
   attributeChangedCallback(name: string, _prev: string | null, value: string | null): void {
-    if (name === 'value') this.controlledValue = value ?? undefined
+    if (name === 'value') {
+      this.assignedValue = value ?? undefined
+      this.state?.assign({ value: value ?? '' })
+    } else if (name === 'skin-tone') this.state?.assign({ skinTone: (value ?? '') as EmojiSkinTone })
     this.syncView()
   }
 
@@ -169,18 +176,22 @@ export class UmEmojiPicker extends HTMLElement {
     const labelText = this.getAttribute('label') ?? ''
     labelEl.hidden = !labelText
     labelEl.textContent = labelText
+    setAttr(labelEl, 'for', view.inline ? undefined : `${this.pickerId}-trigger`)
 
     const control = root.querySelector<HTMLElement>('.emoji-picker-control')!
     control.hidden = view.inline
 
     const trigger = root.querySelector<HTMLButtonElement>('.emoji-picker-trigger')!
-    trigger.disabled = view.locked
+    trigger.disabled = this.hasAttribute('disabled')
     trigger.textContent = view.displayText
     trigger.setAttribute('aria-expanded', String(view.open))
     setAttr(trigger, 'data-empty', view.empty ? 'true' : undefined)
     setAttr(trigger, 'aria-label', view.triggerLabel)
     setAttr(trigger, 'aria-labelledby', view.triggerLabelledby)
     setAttr(trigger, 'aria-describedby', view.describedBy)
+    setAttr(trigger, 'aria-required', this.hasAttribute('required') ? 'true' : undefined)
+    setAttr(trigger, 'aria-readonly', this.hasAttribute('readonly') ? 'true' : undefined)
+    setAttr(trigger, 'aria-invalid', view.error ? 'true' : undefined)
 
     const clearBtn = root.querySelector<HTMLButtonElement>('.emoji-picker-clear')!
     clearBtn.hidden = !view.showClear
@@ -189,6 +200,7 @@ export class UmEmojiPicker extends HTMLElement {
     const panel = root.querySelector<HTMLElement>('.emoji-picker-panel')!
     setAttr(panel, 'aria-label', view.triggerLabel ?? view.labels.field)
     setAttr(panel, 'aria-labelledby', view.triggerLabelledby)
+    setAttr(panel, 'aria-describedby', view.inline ? view.describedBy : undefined)
     if (view.inline) {
       panel.removeAttribute('popover')
       panel.hidden = false

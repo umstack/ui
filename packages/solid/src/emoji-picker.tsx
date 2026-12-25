@@ -31,6 +31,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
     inline: props.inline,
     recent: props.recent,
     defaultRecent: props.defaultRecent,
+    recentStorageKey: props.recentStorageKey,
     maxRecent: props.maxRecent,
     skinTone: props.skinTone,
     defaultSkinTone: props.defaultSkinTone,
@@ -63,6 +64,8 @@ export function EmojiPicker(props: EmojiPickerProps) {
   })
 
   createEffect(view, () => { controller?.sync() })
+  // Solid forbids flush() inside effects, where the picker connects. It renders those changes by itself.
+  let connecting = true
   onSettled(() => {
     const current = controller = new EmojiPickerController(root!, state, {
       onValueChange: value => props.onValueChange?.(value),
@@ -70,10 +73,11 @@ export function EmojiPicker(props: EmojiPickerProps) {
       onSkinToneChange: tone => props.onSkinToneChange?.(tone),
       render: () => {
         setVersion(v => v + 1)
-        flush()
+        if (!connecting) flush()
       },
     })
     untrack(() => current.connect())
+    connecting = false
     return () => {
       current.disconnect()
       controller = undefined
@@ -96,7 +100,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
       data-invalid={view().error ? 'true' : undefined}
     >
       <Show when={props.label}>
-        <label id={`${id}-label`} for={`${id}-trigger`} class="emoji-picker-label">{props.label}</label>
+        <label id={`${id}-label`} for={view().inline ? undefined : `${id}-trigger`} class="emoji-picker-label">{props.label}</label>
       </Show>
       <Show when={!view().inline}>
         <div class="emoji-picker-control">
@@ -104,7 +108,8 @@ export function EmojiPicker(props: EmojiPickerProps) {
             type="button"
             id={`${id}-trigger`}
             class="emoji-picker-trigger"
-            disabled={view().locked}
+            role="combobox"
+            disabled={props.disabled}
             data-empty={view().empty ? 'true' : undefined}
             aria-haspopup="dialog"
             aria-expanded={view().open ? 'true' : 'false'}
@@ -112,6 +117,9 @@ export function EmojiPicker(props: EmojiPickerProps) {
             aria-label={view().triggerLabel}
             aria-labelledby={view().triggerLabelledby}
             aria-describedby={view().describedBy}
+            aria-required={props.required ? 'true' : undefined}
+            aria-readonly={props.readOnly ? 'true' : undefined}
+            aria-invalid={view().error ? 'true' : undefined}
           >
             {view().displayText}
           </button>
@@ -127,6 +135,7 @@ export function EmojiPicker(props: EmojiPickerProps) {
         role={view().inline ? 'group' : 'dialog'}
         aria-label={view().triggerLabel ?? view().labels.field}
         aria-labelledby={view().triggerLabelledby}
+        aria-describedby={view().inline ? view().describedBy : undefined}
         hidden={!view().inline && !view().open}
       />
       <input

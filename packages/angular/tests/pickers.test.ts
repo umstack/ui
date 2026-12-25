@@ -127,7 +127,7 @@ Component({
         @case ('emoji') {
           <um-emoji-picker
             [value]="emoji().value" [defaultValue]="emoji().defaultValue" [inline]="emoji().inline"
-            [recent]="emoji().recent" [skinTone]="emoji().skinTone" [columns]="emoji().columns"
+            [recent]="emoji().recent" [recentStorageKey]="emoji().recentStorageKey" [skinTone]="emoji().skinTone" [columns]="emoji().columns"
             [locale]="emoji().locale" [clearable]="emoji().clearable" [required]="emoji().required"
             [disabled]="emoji().disabled" [readOnly]="emoji().readOnly" [name]="emoji().name"
             [label]="emoji().label" [placeholder]="emoji().placeholder" [description]="emoji().description"

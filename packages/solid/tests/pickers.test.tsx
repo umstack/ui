@@ -1,5 +1,6 @@
 import { createSignal, flush } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
+import { expect, it } from 'vitest'
 import { countryPickerContract } from '../../core/test-support/country-picker-contract.js'
 import { currencyPickerContract } from '../../core/test-support/currency-picker-contract.js'
 import { emojiPickerContract } from '../../core/test-support/emoji-picker-contract.js'
@@ -42,3 +43,24 @@ currencyPickerContract('Solid', mountSolid(CurrencyPicker))
 mentionFieldContract('Solid', mountSolid(MentionField))
 filterBuilderContract('Solid', mountSolid(FilterBuilder))
 emojiPickerContract('Solid', mountSolid(EmojiPicker))
+
+it('starts inside a form without native validation', async () => {
+  const host = document.createElement('div')
+  document.body.append(host)
+  // The form is already there when the fields connect, so they report it while Solid still runs their effects.
+  const destroy = render(() => (
+    <form novalidate>
+      <CountryPicker label="Country" required />
+      <TimeZonePicker label="Zone" defaultValue="Europe/Kyiv" />
+      <MentionField label="Note" required />
+      <FilterBuilder label="Filters" fields={[]} />
+      <EmojiPicker label="Icon" required />
+    </form>
+  ), host)
+  await Promise.resolve()
+  flush()
+  expect(host.querySelectorAll('input:required, textarea:required')).toHaveLength(0)
+  expect(host.querySelector('.mention-field-input')!.getAttribute('aria-required')).toBe('true')
+  destroy()
+  host.remove()
+})

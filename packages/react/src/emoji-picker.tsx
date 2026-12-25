@@ -89,7 +89,7 @@ export function EmojiPicker({
       data-invalid={view.error ? 'true' : undefined}
     >
       {field.label && (
-        <label id={`${id}-label`} htmlFor={`${id}-trigger`} className="emoji-picker-label">{field.label}</label>
+        <label id={`${id}-label`} htmlFor={view.inline ? undefined : `${id}-trigger`} className="emoji-picker-label">{field.label}</label>
       )}
       {!view.inline && (
         <div className="emoji-picker-control">
@@ -97,7 +97,8 @@ export function EmojiPicker({
             type="button"
             id={`${id}-trigger`}
             className="emoji-picker-trigger"
-            disabled={view.locked}
+            role="combobox"
+            disabled={field.disabled}
             data-empty={view.empty ? 'true' : undefined}
             aria-haspopup="dialog"
             aria-expanded={view.open}
@@ -105,6 +106,9 @@ export function EmojiPicker({
             aria-label={view.triggerLabel}
             aria-labelledby={view.triggerLabelledby}
             aria-describedby={view.describedBy}
+            aria-required={field.required || undefined}
+            aria-readonly={field.readOnly || undefined}
+            aria-invalid={view.error ? 'true' : undefined}
           >
             {view.displayText}
           </button>
@@ -120,6 +124,7 @@ export function EmojiPicker({
         role={view.inline ? 'group' : 'dialog'}
         aria-label={view.triggerLabel ?? view.labels.field}
         aria-labelledby={view.triggerLabelledby}
+        aria-describedby={view.inline ? view.describedBy : undefined}
         hidden={!view.inline && !view.open}
       />
       <input

@@ -57,13 +57,14 @@ onBeforeUnmount(() => controller?.disconnect())
     :data-required="required ? 'true' : undefined"
     :data-invalid="view.error ? 'true' : undefined"
   >
-    <label v-if="label" :id="`${id}-label`" :for="`${id}-trigger`" class="emoji-picker-label">{{ label }}</label>
+    <label v-if="label" :id="`${id}-label`" :for="view.inline ? undefined : `${id}-trigger`" class="emoji-picker-label">{{ label }}</label>
     <div v-if="!view.inline" class="emoji-picker-control">
       <button
         type="button"
         :id="`${id}-trigger`"
         class="emoji-picker-trigger"
-        :disabled="view.locked"
+        role="combobox"
+        :disabled="disabled"
         :data-empty="view.empty ? 'true' : undefined"
         aria-haspopup="dialog"
         :aria-expanded="view.open"
@@ -71,6 +72,9 @@ onBeforeUnmount(() => controller?.disconnect())
         :aria-label="view.triggerLabel"
         :aria-labelledby="view.triggerLabelledby"
         :aria-describedby="view.describedBy"
+        :aria-required="required || undefined"
+        :aria-readonly="readOnly || undefined"
+        :aria-invalid="view.error ? 'true' : undefined"
       >
         {{ view.displayText }}
       </button>
@@ -83,6 +87,7 @@ onBeforeUnmount(() => controller?.disconnect())
       :role="view.inline ? 'group' : 'dialog'"
       :aria-label="view.triggerLabel ?? view.labels.field"
       :aria-labelledby="view.triggerLabelledby"
+      :aria-describedby="view.inline ? view.describedBy : undefined"
       :hidden="!view.inline && !view.open"
     />
     <input

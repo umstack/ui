@@ -1,6 +1,6 @@
 import { createApp, createSSRApp, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { countryPickerContract } from '../../core/test-support/country-picker-contract.js'
 import { currencyPickerContract } from '../../core/test-support/currency-picker-contract.js'
 import { emojiPickerContract } from '../../core/test-support/emoji-picker-contract.js'
@@ -64,4 +64,39 @@ it('renders server HTML for all seven pickers', async () => {
   expect(html).toContain('name="note"')
   expect(html).toContain('name="filters"')
   expect(html).toContain('name="emoji"')
+})
+
+it('hydrates two of each picker on one page without a mismatch or a shared id', async () => {
+  const page = () => createSSRApp({
+    render: () => h('form', [1, 2].map(key => h('section', { key }, [
+      h(CountryPicker, { label: 'Country', defaultValue: 'UA' }),
+      h(LanguagePicker, { label: 'Language', defaultValue: 'uk', locale: 'uk' }),
+      h(TimeZonePicker, { label: 'Zone', defaultValue: 'Europe/Kiev' }),
+      h(CurrencyPicker, { label: 'Currency', defaultValue: 'UAH' }),
+      h(MentionField, { label: 'Note', defaultValue: 'Hi\r\n@olena', items: [{ value: 'olena', label: 'Olena' }] }),
+      h(FilterBuilder, { label: 'Filters', fields: [{ name: 'title', label: 'Title', type: 'text' }] }),
+      h(EmojiPicker, { label: 'Emoji', defaultValue: '🎉', recentStorageKey: 'recent', inline: key === 2 }),
+    ]))),
+  })
+  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 0, 15, 12, 0))
+  const [warn, error] = [vi.spyOn(console, 'warn').mockImplementation(() => {}), vi.spyOn(console, 'error').mockImplementation(() => {})]
+  const host = document.createElement('div')
+  document.body.append(host)
+  try {
+    host.innerHTML = await renderToString(page())
+    // The browser opens the page later than the server wrote it.
+    now.mockReturnValue(Date.UTC(2026, 0, 15, 12, 7))
+    const app = page()
+    app.mount(host)
+    await nextTick()
+    expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+    expect(host.querySelector('.time-zone-picker .catalog-picker-code')!.textContent).toMatch(/0?2:07/)
+    const ids = [...host.querySelectorAll('[id]')].map(node => node.id)
+    expect(ids.length).toBeGreaterThan(40)
+    expect(new Set(ids).size).toBe(ids.length)
+    app.unmount()
+  } finally {
+    for (const spy of [now, warn, error]) spy.mockRestore()
+    host.remove()
+  }
 })

@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EmojiPickerOptions, EmojiSkinTone } from '../src/emoji-picker.js'
+import { mockPopover } from './popover.js'
 
 export interface EmojiPickerContractProps extends Partial<EmojiPickerOptions> {
   name?: string
@@ -21,10 +22,14 @@ export function emojiPickerContract(
 ): void {
   describe(`${adapter} EmojiPicker contract`, () => {
     let view: EmojiPickerMount | undefined
+    let restorePopover: () => void
 
+    beforeEach(() => { restorePopover = mockPopover() })
     afterEach(async () => {
       await view?.destroy()
       view = undefined
+      restorePopover()
+      localStorage.clear()
       document.body.replaceChildren()
     })
 
@@ -110,6 +115,171 @@ export function emojiPickerContract(
       }
       await view.flush()
       expect(new FormData(form).get('emoji')).toBe('🎉')
+    })
+
+    const start = async (props: EmojiPickerContractProps = {}) => {
+      const host = document.createElement('div')
+      document.body.append(host)
+      let all: EmojiPickerContractProps = { label: 'Reaction', name: 'emoji', ...props }
+      view = await mount(host, all)
+      await view.flush()
+      const form = host.querySelector('form')!
+      const q = <T extends HTMLElement = HTMLElement>(name: string) => host.querySelector<T>(`.emoji-picker-${name}`)!
+      const each = (name: string) => [...host.querySelectorAll<HTMLButtonElement>(`.emoji-picker-${name}`)]
+      return {
+        host,
+        form,
+        q,
+        cells: () => each('cell'),
+        tabs: () => each('tab'),
+        value: () => new FormData(form).get('emoji'),
+        update: async (next: EmojiPickerContractProps) => {
+          all = { ...all, ...next }
+          await view!.update(all)
+          await view!.flush()
+        },
+        search: async (text: string) => {
+          q<HTMLInputElement>('search').value = text
+          q('search').dispatchEvent(new Event('input', { bubbles: true }))
+          await view!.flush()
+        },
+        press: async (key: string, init: KeyboardEventInit = {}) => {
+          const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
+          document.activeElement!.dispatchEvent(event)
+          await view!.flush()
+          return event.defaultPrevented
+        },
+      }
+    }
+
+    it('tells its value and state on the trigger, and keeps a read-only value reachable', async () => {
+      const { host, form, q, value } = await start({ defaultValue: '👋🏽', required: true, readOnly: true })
+      const trigger = q<HTMLButtonElement>('trigger')
+      expect(trigger.getAttribute('role')).toBe('combobox')
+      expect(trigger.textContent!.trim()).toBe('👋🏽 Waving hand')
+      expect([trigger.disabled, trigger.getAttribute('aria-readonly'), trigger.getAttribute('aria-required')]).toEqual([false, 'true', 'true'])
+      trigger.click()
+      await view!.flush()
+      expect(q('panel').hidden).toBe(true)
+      expect([value(), form.checkValidity()]).toEqual(['👋🏽', true])
+      // The browser focuses the form input when it rejects it.
+      host.querySelector<HTMLInputElement>('.emoji-picker-value')!.focus()
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('keeps the focus on the emoji that was picked, and moves through the grid without leaving its column', async () => {
+      const { cells, press, value } = await start({ inline: true, columns: 5, clearable: true })
+      const count = cells().length
+      expect(count % 5).toBe(1)
+      cells()[2]!.focus()
+      cells()[2]!.click()
+      await view!.flush()
+      expect(document.activeElement).toBe(cells()[2])
+      expect([cells()[2]!.getAttribute('aria-pressed'), cells()[2]!.tabIndex, cells()[0]!.tabIndex]).toEqual(['true', 0, -1])
+      const visited: number[] = []
+      for (const key of ['ArrowUp', 'ArrowDown', 'End', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'Home']) {
+        await press(key)
+        visited.push(cells().indexOf(document.activeElement as HTMLButtonElement))
+      }
+      expect(visited).toEqual([2, 7, 9, 14, 15, 15, 10, 10])
+      // There is no clear button here, so the chosen emoji clears itself.
+      cells()[2]!.click()
+      await view!.flush()
+      expect(value()).toBe('')
+    })
+
+    it('has tabs that work with the keyboard and name the list below them', async () => {
+      const { q, tabs, press, search } = await start({ inline: true })
+      expect(tabs().map(tab => tab.tabIndex)).toEqual([0, -1, -1, -1, -1, -1, -1, -1])
+      tabs()[0]!.focus()
+      await press('ArrowRight')
+      expect(document.activeElement).toBe(tabs()[1])
+      const panel = document.getElementById(tabs()[1]!.getAttribute('aria-controls')!)!
+      expect(panel).toBe(q('grid-host'))
+      expect([panel.getAttribute('role'), panel.getAttribute('aria-labelledby')]).toEqual(['tabpanel', tabs()[1]!.id])
+      expect(tabs()[1]!.getAttribute('aria-selected')).toBe('true')
+      expect(q('grid').getAttribute('aria-label')).toBe('People & Gestures')
+      await press('End')
+      expect(document.activeElement).toBe(tabs().at(-1))
+      await search('rocket')
+      expect(tabs().every(tab => tab.getAttribute('aria-selected') === 'false')).toBe(true)
+      expect(panel.getAttribute('aria-labelledby')).toBeNull()
+    })
+
+    it('names and finds emojis in Ukrainian, and keeps the search to itself', async () => {
+      const { form, q, cells, search, press, value } = await start({ locale: 'uk' })
+      const outside = vi.fn((event: Event) => event.preventDefault())
+      for (const type of ['input', 'change', 'submit']) form.addEventListener(type, outside)
+      q('trigger').click()
+      await view!.flush()
+      expect(document.activeElement).toBe(q('search'))
+      expect(cells()[0]!.getAttribute('aria-label')).toBe('Усміхнене обличчя')
+      for (const query of ['ракета', 'hfrtnf', 'rocket']) {
+        await search(query)
+        expect(cells().map(cell => cell.dataset.emojiValue), query).toEqual(['🚀'])
+      }
+      q('search').dispatchEvent(new Event('change', { bubbles: true }))
+      expect(await press('ArrowDown')).toBe(true)
+      expect(document.activeElement).toBe(cells()[0])
+      q('search').focus()
+      // Enter would send the form from an ordinary text field.
+      expect(await press('Enter')).toBe(true)
+      expect(value()).toBe('🚀')
+      expect(document.activeElement).toBe(q('trigger'))
+      expect(q('trigger').textContent!.trim()).toBe('🚀 Ракета')
+      expect(outside).not.toHaveBeenCalled()
+    })
+
+    it('changes its language without losing the focus or the typed search', async () => {
+      const { q, cells, search, update } = await start({ inline: true })
+      q('search').focus()
+      await search('heart')
+      const found = cells().length
+      await update({ labels: { search: 'Пошук емодзі', skinTone: 'Тон шкіри' } })
+      expect([q('search').getAttribute('aria-label'), q('tones').getAttribute('aria-label')]).toEqual(['Пошук емодзі', 'Тон шкіри'])
+      expect(document.activeElement).toBe(q('search'))
+      expect([q<HTMLInputElement>('search').value, cells().length]).toEqual(['heart', found])
+      cells()[1]!.focus()
+      await update({ locale: 'uk' })
+      expect(document.activeElement).toBe(cells()[1])
+      expect(cells()[1]!.getAttribute('aria-label')).toMatch(/[а-яіїєґ]/)
+    })
+
+    it('remembers recent emojis in the browser, and goes on when storage is blocked or broken', async () => {
+      const key = `emoji-${adapter}`
+      localStorage.setItem(key, '["🚀", 5]')
+      const { cells, tabs } = await start({ inline: true, recentStorageKey: key })
+      expect(tabs()[0]!.dataset.emojiCategory).toBe('recent')
+      cells()[0]!.click()
+      await view!.flush()
+      expect(JSON.parse(localStorage.getItem(key)!)).toEqual(['😀', '🚀'])
+      await view!.destroy()
+      document.body.replaceChildren()
+
+      localStorage.setItem(key, '{broken')
+      const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError') })
+      try {
+        const next = await start({ inline: true, recentStorageKey: key })
+        expect(next.tabs()[0]!.dataset.emojiCategory).toBe('smileys')
+        next.cells()[1]!.click()
+        await view!.flush()
+        expect(next.tabs()[0]!.dataset.emojiCategory).toBe('recent')
+        expect(next.value()).toBe('😄')
+      } finally {
+        blocked.mockRestore()
+      }
+    })
+
+    it('works in a form without native validation', async () => {
+      const { form, q } = await start({ required: true })
+      form.noValidate = true
+      await Promise.resolve()
+      await view!.flush()
+      expect(q<HTMLInputElement>('value').required).toBe(false)
+      form.dispatchEvent(new Event('submit', { cancelable: true }))
+      await view!.flush()
+      expect(q('error').textContent).toBe('Choose an emoji.')
+      expect(q('trigger').getAttribute('aria-invalid')).toBe('true')
     })
 
     if (options.controlled !== false) {
