@@ -368,6 +368,7 @@ export {
   addFilterRule,
   countFilterRules,
   createFilterGroup,
+  createFilterPredicate,
   createFilterRule,
   evaluateFilterGroup,
   formatFilterSummary,

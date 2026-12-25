@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   addFilterGroup,
   addFilterRule,
@@ -16,7 +16,7 @@ import {
   updateFilterRule,
   validateFilterGroup,
 } from '../filter-model.js'
-import type { FilterFieldDefinition, FilterGroup } from '../filter-model.js'
+import type { FilterFieldDefinition, FilterGroup, FilterNode, FilterRule } from '../filter-model.js'
 
 const fields: FilterFieldDefinition[] = [
   { name: 'title', label: 'Course title', type: 'text' },
@@ -121,7 +121,7 @@ describe('filter-model', () => {
 
   it('serializes and safely parses JSON, rejecting malformed or unknown operators', () => {
     const original = createFilterGroup('or', [
-      { id: 'r1', kind: 'rule', field: 'status', operator: 'in', value: 'open,draft' },
+      { id: 'r1', kind: 'rule', field: 'status', operator: 'in', values: ['open', 'draft'] },
     ], 'root')
     const json = serializeFilterGroup(original)
     expect(parseFilterGroup(json)).toEqual(original)
@@ -158,7 +158,7 @@ describe('filter-model', () => {
       { id: 'r1', kind: 'rule', field: 'credits', operator: 'between', value: '3', valueTo: '6' },
       createFilterGroup('or', [
         { id: 'r2', kind: 'rule', field: 'active', operator: 'equals', value: 'true' },
-        { id: 'r3', kind: 'rule', field: 'status', operator: 'in', value: 'draft,archived' },
+        { id: 'r3', kind: 'rule', field: 'status', operator: 'in', values: ['draft', 'archived'] },
       ], 'nested'),
       { id: 'r4', kind: 'rule', field: 'startsOn', operator: 'gte', value: '2026-09-01' },
     ], 'root')
@@ -179,5 +179,153 @@ describe('filter-model', () => {
       ], 'g2'),
     ], 'root')
     expect(formatFilterSummary(group, fields)).toBe('Status is Open AND (Credits between 3 – 6 OR Course title is not empty)')
+  })
+})
+
+let ruleNumber = 0
+const rule = (field: string, operator: FilterRule['operator'], rest: Partial<FilterRule> = {}): FilterRule =>
+  ({ id: `t${++ruleNumber}`, kind: 'rule', field, operator, ...rest })
+const keeps = (group: FilterGroup, record: Record<string, unknown>, options = {}) => evaluateFilterGroup(group, record, fields, options)
+const and = (...items: FilterNode[]) => createFilterGroup('and', items)
+const or = (...items: FilterNode[]) => createFilterGroup('or', items)
+
+describe('filter-model: rules that cannot be applied', () => {
+  const algebra = { title: 'Algebra', credits: 4, startsOn: '2026-09-01', active: true, status: 'open' }
+
+  it.each([
+    ['no text yet', rule('title', 'equals', { value: '' })],
+    ['only spaces', rule('title', 'contains', { value: '  ' })],
+    ['no number yet', rule('credits', 'gt', { value: '' })],
+    ['not a number', rule('credits', 'equals', { value: 'four' })],
+    ['half of a range', rule('credits', 'between', { value: '9', valueTo: '' })],
+    ['a reversed range', rule('credits', 'between', { value: '9', valueTo: '1' })],
+    ['a day that does not exist', rule('startsOn', 'gte', { value: '2026-02-30' })],
+    ['nothing ticked', rule('status', 'in', { values: [] })],
+    ['an unknown field', rule('teacher', 'equals', { value: 'Olena' })],
+    ['an operator of another type', rule('credits', 'contains', { value: '9' })],
+  ])('skips a rule with %s in both kinds of group', (_name, unfinished) => {
+    expect(keeps(and(unfinished), algebra)).toBe(true)
+    expect(keeps(and(unfinished, rule('credits', 'equals', { value: '4' })), algebra)).toBe(true)
+    // Skipping must not make "any of" true for every record.
+    expect(keeps(or(unfinished, rule('credits', 'equals', { value: '5' })), algebra)).toBe(false)
+    expect(keeps(or(unfinished, rule('credits', 'equals', { value: '4' })), algebra)).toBe(true)
+  })
+
+  it('skips a nested group with nothing to apply', () => {
+    const wrong = rule('credits', 'equals', { value: '5' })
+    expect(keeps(or(wrong, and()), algebra)).toBe(false)
+    expect(keeps(or(wrong, and(or(), rule('title', 'contains', { value: '' }))), algebra)).toBe(false)
+    expect(keeps(and(rule('credits', 'equals', { value: '4' }), or()), algebra)).toBe(true)
+    expect(keeps(or(or(), and()), algebra)).toBe(true)
+  })
+
+  it('leaves the same rules out of the summary', () => {
+    const group = and(rule('title', 'contains', { value: '' }), rule('status', 'in', { values: ['open', 'draft'] }), or(), rule('active', 'equals', { value: 'true' }))
+    expect(formatFilterSummary(group, fields)).toBe('Status in Open, Draft AND Active is Yes')
+    expect(formatFilterSummary(group, fields, { and: 'І', booleanTrue: 'Так' })).toBe('Status in Open, Draft І Active is Так')
+  })
+})
+
+describe('filter-model: record values', () => {
+  it('treats a record without a value the same way for every type', () => {
+    for (const blank of [undefined, null, '', '  ']) {
+      const record = { title: blank, credits: blank, startsOn: blank, active: blank, status: blank }
+      const cases: [string, string][] = [['title', 'x'], ['credits', '4'], ['startsOn', '2026-09-01'], ['active', 'true'], ['status', 'open']]
+      for (const [field, value] of cases) {
+        expect(keeps(and(rule(field, 'equals', { value })), record), `${field} equals`).toBe(false)
+        expect(keeps(and(rule(field, 'notEquals', { value })), record), `${field} notEquals`).toBe(true)
+      }
+      expect(keeps(and(rule('title', 'notContains', { value: 'x' })), record)).toBe(true)
+      expect(keeps(and(rule('credits', 'lt', { value: '4' })), record)).toBe(false)
+      expect(keeps(and(rule('startsOn', 'lt', { value: '2026-09-01' })), record)).toBe(false)
+      expect(keeps(and(rule('status', 'in', { values: ['open'] })), record)).toBe(false)
+    }
+  })
+
+  it('compares a Date by its calendar day on the wall clock, not by its UTC day', () => {
+    const onDay = (value: string) => and(rule('startsOn', 'equals', { value }))
+    expect(keeps(onDay('2026-09-01'), { startsOn: new Date(2026, 8, 1, 0, 0) })).toBe(true)
+    expect(keeps(onDay('2026-09-01'), { startsOn: new Date(2026, 8, 1, 23, 59) })).toBe(true)
+    // 1 September, 00:00 in Kyiv. A server in another zone names the zone it means.
+    const kyivMidnight = '2026-08-31T21:00:00Z'
+    for (const startsOn of [new Date(kyivMidnight), kyivMidnight, '2026-09-01T00:00:00+03:00', '2026-09-01T00:00:00+0300']) {
+      expect(keeps(onDay('2026-09-01'), { startsOn }, { timeZone: 'Europe/Kyiv' }), String(startsOn)).toBe(true)
+      expect(keeps(onDay('2026-08-31'), { startsOn }, { timeZone: 'UTC' }), String(startsOn)).toBe(true)
+    }
+    // Text without a zone already names its day.
+    expect(keeps(onDay('2026-09-01'), { startsOn: '2026-09-01T23:30:00' }, { timeZone: 'Asia/Tokyo' })).toBe(true)
+    // A broken date is no date.
+    expect(keeps(onDay('2026-09-01'), { startsOn: new Date(NaN) })).toBe(false)
+    expect(keeps(and(rule('startsOn', 'gt', { value: '2026-09-01' })), { startsOn: 'soon' })).toBe(false)
+  })
+
+  it('keeps option values with a comma or spaces whole', () => {
+    const group = and(rule('status', 'in', { values: ['Kyiv, Ukraine', ' open'] }))
+    expect(keeps(group, { status: 'Kyiv, Ukraine' })).toBe(true)
+    expect(keeps(group, { status: 'Kyiv' })).toBe(false)
+    expect(keeps(group, { status: ' open' })).toBe(true)
+    expect(parseFilterGroup(serializeFilterGroup(group))).toEqual(group)
+  })
+
+  it('moves the choice between one value and a list when the operator changes', () => {
+    let group = createFilterGroup('and', [rule('status', 'equals', { id: 's', value: 'open' })])
+    group = updateFilterRule(group, 's', { operator: 'in' }, fields)
+    expect(group.items[0]).toEqual({ id: 's', kind: 'rule', field: 'status', operator: 'in', values: ['open'] })
+    group = updateFilterRule(group, 's', { values: ['draft', 'open'] }, fields)
+    group = updateFilterRule(group, 's', { operator: 'notEquals' }, fields)
+    expect(group.items[0]).toEqual({ id: 's', kind: 'rule', field: 'status', operator: 'notEquals', value: 'draft' })
+  })
+})
+
+describe('filter-model: saved filters', () => {
+  const good = rule('title', 'contains', { id: 'a', value: 'x' })
+
+  it('refuses a filter with an unreadable part, unless the caller takes the skipped parts', () => {
+    const broken = [{ kind: 'rule', field: 'title', operator: 'dropTable' }, { kind: 'group', combinator: 'xor', items: [] }, null]
+    const json = JSON.stringify({ id: 'root', kind: 'group', combinator: 'and', items: [good, ...broken] })
+    expect(parseFilterGroup(json)).toBeUndefined()
+    const onSkip = vi.fn()
+    expect(parseFilterGroup(json, { onSkip })).toEqual({ id: 'root', kind: 'group', combinator: 'and', items: [good] })
+    expect(onSkip.mock.calls.map(([part]) => part)).toEqual(broken)
+    // Without a readable root there is no filter to return.
+    expect(parseFilterGroup('{"kind":"group"}', { onSkip })).toBeUndefined()
+  })
+
+  it('reads numbers and booleans that another program saved as JSON values, and refuses other shapes', () => {
+    const read = (part: object) => parseFilterGroup(JSON.stringify({ id: 'g', kind: 'group', combinator: 'and', items: [{ id: 'r', kind: 'rule', ...part }] }))?.items[0]
+    expect(read({ field: 'credits', operator: 'between', value: 2, valueTo: 5 })).toMatchObject({ value: '2', valueTo: '5' })
+    expect(read({ field: 'active', operator: 'equals', value: false })).toMatchObject({ value: 'false' })
+    expect(read({ field: 'title', operator: 'equals', value: { $ne: '' } })).toBeUndefined()
+    expect(read({ field: 'status', operator: 'in', values: 'open' })).toBeUndefined()
+  })
+
+  it('can read back every filter that the builder can make', () => {
+    let group = createFilterGroup('and', [])
+    let target = group.id
+    for (let depth = 0; depth < 50; depth++) {
+      const next = addFilterGroup(group, target, fields, 100)
+      if (!next.nestedGroupId) break
+      group = next.group
+      target = next.nestedGroupId
+    }
+    expect(countFilterRules(group)).toBe(11)
+    expect(parseFilterGroup(serializeFilterGroup(group))).toEqual(group)
+    const deeper = createFilterGroup('and', [group], 'too-deep')
+    expect(parseFilterGroup(serializeFilterGroup(deeper))).toBeUndefined()
+  })
+
+  it('gives new nodes ids that are free in this filter and equal on the server and in the browser', () => {
+    const build = () => {
+      const saved = parseFilterGroup(JSON.stringify({ id: 'root', kind: 'group', combinator: 'and', items: [{ ...good, id: 'rule-1' }, { ...good, id: 'rule-1' }, { ...good, id: undefined }] }))!
+      const { group } = addFilterRule(saved, 'root', fields)
+      return addFilterGroup(group, 'root', fields).group
+    }
+    const ids = (node: FilterNode): string[] => [node.id, ...(node.kind === 'group' ? node.items.flatMap(ids) : [])]
+    const first = ids(build())
+    expect(new Set(first).size).toBe(first.length)
+    expect(ids(build())).toEqual(first)
+    const composed = () => createFilterGroup('or', [createFilterRule(fields, 'title'), createFilterRule(fields, 'credits'), createFilterGroup('and', [createFilterRule(fields)])])
+    expect(new Set(ids(composed())).size).toBe(5)
+    expect(ids(composed())).toEqual(ids(composed()))
   })
 })

@@ -47,6 +47,8 @@ export interface FilterRule {
   value?: string
   /** Upper bound used when `operator` is `between`. */
   valueTo?: string
+  /** The accepted values when `operator` is `in`. */
+  values?: string[]
 }
 
 export interface FilterGroup {
@@ -66,6 +68,8 @@ export interface FilterValidationIssue {
 export interface FilterSummaryLabels {
   and: string
   or: string
+  booleanTrue: string
+  booleanFalse: string
   operators: Readonly<Record<FilterOperator, string>>
 }
 
@@ -111,10 +115,36 @@ const defaultSummaryOperators: Readonly<Record<FilterOperator, string>> = {
   isNotEmpty: 'is not empty',
 }
 
-let sequence = 0
-function nextId(prefix: 'grp' | 'rule'): string {
-  sequence += 1
-  return `${prefix}-${sequence}`
+/** Deepest nesting that a filter can have, counting the root group. The builder never goes past it. */
+export const maxFilterDepth = 12
+
+function collectIds(node: FilterNode, ids: Set<string>): Set<string> {
+  ids.add(node.id)
+  if (node.kind === 'group') for (const item of node.items) collectIds(item, ids)
+  return ids
+}
+
+/** First free id. It depends only on the filter, so a server and a browser that build the same filter agree. */
+function freeId(prefix: 'grp' | 'rule', used: Set<string>): string {
+  let number = 1
+  while (used.has(`${prefix}-${number}`)) number++
+  const id = `${prefix}-${number}`
+  used.add(id)
+  return id
+}
+
+/** Gives a new id to every node whose id is empty or already used earlier in the filter. */
+export function uniqueFilterIds(root: FilterGroup): FilterGroup {
+  const used = collectIds(root, new Set())
+  const seen = new Set<string>()
+  const visit = <T extends FilterNode>(node: T): T => {
+    const id = node.id && !seen.has(node.id) ? node.id : freeId(node.kind === 'group' ? 'grp' : 'rule', used)
+    seen.add(id)
+    if (node.kind === 'rule') return id === node.id ? node : { ...node, id }
+    const items = node.items.map(visit)
+    return id === node.id && items.every((item, index) => item === node.items[index]) ? node : { ...node, id, items }
+  }
+  return visit(root)
 }
 
 /** Default operator list for a field type. */
@@ -122,51 +152,59 @@ export function defaultOperatorsForFieldType(type: FilterFieldType): readonly Fi
   return operatorsByType[type]
 }
 
-/** Operators allowed for a specific field definition. */
+/** Operators allowed for a specific field definition. Operators that its type cannot compare are left out. */
 export function operatorsForField(field: FilterFieldDefinition | undefined): readonly FilterOperator[] {
   if (!field) return textOperators
-  return field.operators?.length ? field.operators : operatorsByType[field.type]
+  const supported = operatorsByType[field.type]
+  const chosen = field.operators?.filter(item => supported.includes(item) || operatorValueCount(item) === 0)
+  return chosen?.length ? chosen : supported
 }
 
-/** Number of value inputs required by an operator (`0`, `1`, or `2`). */
+/** Number of value inputs required by an operator (`0`, `1`, or `2`). `in` has one, which holds a list. */
 export function operatorValueCount(operator: FilterOperator): 0 | 1 | 2 {
   if (operator === 'isEmpty' || operator === 'isNotEmpty') return 0
   if (operator === 'between') return 2
   return 1
 }
 
-/** Creates a new filter rule using the named field (or the first available field). */
+/** The value slots that an operator uses, filled from what the rule held before. */
+function valueSlots(operator: FilterOperator, field: FilterFieldDefinition | undefined, from: FilterRulePatch): Pick<FilterRule, 'value' | 'valueTo' | 'values'> {
+  const count = operatorValueCount(operator)
+  if (count === 0) return { value: undefined, valueTo: undefined }
+  if (operator === 'in') return { values: from.values ? [...from.values] : from.value ? [from.value] : [] }
+  const first = field?.type === 'boolean' ? 'true' : field?.type === 'select' ? field.options?.[0]?.value ?? '' : ''
+  const value = from.value ?? from.values?.[0] ?? first
+  return count === 2 ? { value, valueTo: from.valueTo ?? '' } : { value }
+}
+
+/**
+ * Creates a new filter rule using the named field (or the first available field).
+ * Without `id`, it gets an id that `createFilterGroup` makes unique in its filter.
+ */
 export function createFilterRule(fields: readonly FilterFieldDefinition[], fieldName?: string, id?: string): FilterRule {
   const field = (fieldName ? fields.find(item => item.name === fieldName) : undefined) ?? fields[0]
   const operator = operatorsForField(field)[0] ?? 'equals'
-  const initialValue = field?.type === 'boolean' ? 'true' : field?.type === 'select' ? (field.options?.[0]?.value ?? '') : ''
   return {
-    id: id ?? nextId('rule'),
+    id: id ?? 'rule-1',
     kind: 'rule',
     field: field?.name ?? fieldName ?? '',
     operator,
-    value: operatorValueCount(operator) > 0 ? initialValue : undefined,
-    valueTo: operatorValueCount(operator) === 2 ? '' : undefined,
+    ...valueSlots(operator, field, {}),
   }
 }
 
-/** Creates a filter group with the given combinator and optional items. */
+/** Creates a filter group with the given combinator and optional items. Repeated ids get a new id. */
 export function createFilterGroup(
   combinator: FilterCombinator = 'and',
   items: readonly FilterNode[] = [],
-  id?: string,
+  id = '',
 ): FilterGroup {
-  return {
-    id: id ?? nextId('grp'),
-    kind: 'group',
-    combinator,
-    items: items.map(cloneFilterNode),
-  }
+  return uniqueFilterIds({ id, kind: 'group', combinator, items: items.map(cloneFilterNode) })
 }
 
 /** Deeply clones a filter node so callers never share mutable references. */
 export function cloneFilterNode(node: FilterNode): FilterNode {
-  if (node.kind === 'rule') return { ...node }
+  if (node.kind === 'rule') return node.values ? { ...node, values: [...node.values] } : { ...node }
   return {
     id: node.id,
     kind: 'group',
@@ -196,14 +234,14 @@ export function addFilterRule(
 ): { group: FilterGroup; ruleId: string | undefined } {
   let created: string | undefined
   const group = mapGroup(root, groupId, current => {
-    const rule = createFilterRule(fields, fieldName)
+    const rule = createFilterRule(fields, fieldName, freeId('rule', collectIds(root, new Set())))
     created = rule.id
     return { ...current, items: [...current.items, rule] }
   })
   return { group, ruleId: created }
 }
 
-/** Appends a nested group (containing one initial rule when fields exist) if `depth < maxDepth`. */
+/** Appends a nested group (containing one initial rule when fields exist) if `depth < maxDepth`. Never goes past `maxFilterDepth`. */
 export function addFilterGroup(
   root: FilterGroup,
   groupId: string,
@@ -213,9 +251,10 @@ export function addFilterGroup(
   let nestedGroupId: string | undefined
   let ruleId: string | undefined
   const group = mapGroup(root, groupId, (current, depth) => {
-    if (depth + 1 >= maxDepth) return current
-    const initialRule = fields.length ? createFilterRule(fields) : undefined
-    const nested = createFilterGroup(current.combinator === 'and' ? 'or' : 'and', initialRule ? [initialRule] : [])
+    if (depth + 1 >= Math.min(maxDepth, maxFilterDepth)) return current
+    const used = collectIds(root, new Set())
+    const initialRule = fields.length ? createFilterRule(fields, undefined, freeId('rule', used)) : undefined
+    const nested = createFilterGroup(current.combinator === 'and' ? 'or' : 'and', initialRule ? [initialRule] : [], freeId('grp', used))
     nestedGroupId = nested.id
     ruleId = initialRule?.id
     return { ...current, items: [...current.items, nested] }
@@ -228,6 +267,7 @@ export interface FilterRulePatch {
   operator?: FilterOperator
   value?: string
   valueTo?: string
+  values?: readonly string[]
 }
 
 /** Updates one rule by id, reconciling its operator and value slots if the field or operator changes. */
@@ -240,7 +280,7 @@ export function updateFilterRule(
   const fieldMap = new Map(fields.map(item => [item.name, item]))
   const visit = (group: FilterGroup): FilterGroup => {
     let changed = false
-    const items = group.items.map(node => {
+    const items = group.items.map((node): FilterNode => {
       if (node.kind === 'group') {
         const next = visit(node)
         if (next !== node) changed = true
@@ -254,34 +294,18 @@ export function updateFilterRule(
       const allowed = operatorsForField(nextField)
       let nextOperator = patch.operator ?? node.operator
       if (!allowed.includes(nextOperator)) nextOperator = allowed[0] ?? 'equals'
-      const slots = operatorValueCount(nextOperator)
-      let nextValue = patch.value !== undefined ? patch.value : node.value
-      let nextValueTo = patch.valueTo !== undefined ? patch.valueTo : node.valueTo
-
-      if (fieldChanged && patch.value === undefined) {
-        nextValue = nextField?.type === 'boolean'
-          ? 'true'
-          : nextField?.type === 'select'
-            ? (nextField.options?.[0]?.value ?? '')
-            : ''
-        nextValueTo = ''
-      }
-      if (slots === 0) {
-        nextValue = undefined
-        nextValueTo = undefined
-      } else if (slots === 1) {
-        nextValue = nextValue ?? ''
-        nextValueTo = undefined
-      } else {
-        nextValue = nextValue ?? ''
-        nextValueTo = nextValueTo ?? ''
+      // A value of another field means nothing here, so only the patch counts then.
+      const kept: FilterRulePatch = fieldChanged ? patch : {
+        value: patch.value ?? node.value,
+        valueTo: patch.valueTo ?? node.valueTo,
+        values: patch.values ?? node.values,
       }
       return {
-        ...node,
+        id: node.id,
+        kind: 'rule',
         field: nextFieldName,
         operator: nextOperator,
-        value: nextValue,
-        valueTo: nextValueTo,
+        ...valueSlots(nextOperator, nextField, kept),
       }
     })
     return changed ? { ...group, items } : group
@@ -341,65 +365,40 @@ function isValidNumber(value: string): boolean {
   return Number.isFinite(Number(value))
 }
 
-/** Validates every rule in a filter group against the provided field definitions. */
+/** Why a rule cannot be applied, or `undefined` when it is complete. */
+function ruleIssue(rule: FilterRule, field: FilterFieldDefinition | undefined): FilterValidationIssue['code'] | undefined {
+  if (!field) return 'unknown-field'
+  if (!operatorsForField(field).includes(rule.operator)) return 'invalid-operator'
+  const slots = operatorValueCount(rule.operator)
+  if (slots === 0) return undefined
+  if (rule.operator === 'in') return rule.values?.length ? undefined : 'missing-value'
+  const bounds = [rule.value, rule.valueTo].slice(0, slots).map(value => value?.trim() ?? '')
+  // Text that folds to nothing, such as a lone apostrophe, would match every record.
+  if (bounds.some(value => !value || field.type === 'text' && !foldSearchText(value))) return 'missing-value'
+  if (field.type === 'number') {
+    if (!bounds.every(isValidNumber)) return 'invalid-number'
+    if (slots === 2 && Number(bounds[0]) > Number(bounds[1])) return 'invalid-range'
+  } else if (field.type === 'date') {
+    if (!bounds.every(isValidIsoDate)) return 'invalid-date'
+    if (slots === 2 && bounds[0]! > bounds[1]!) return 'invalid-range'
+  } else if (field.type === 'boolean' && toBoolean(bounds[0]) === undefined) {
+    return 'missing-value'
+  }
+  return undefined
+}
+
+/**
+ * Lists the rules that `evaluateFilterGroup` skips, with the reason. Check that the list is empty before you
+ * run a filter from a user or from storage on a server: a skipped rule lets more records through.
+ */
 export function validateFilterGroup(group: FilterGroup, fields: readonly FilterFieldDefinition[]): FilterValidationIssue[] {
   const fieldMap = new Map(fields.map(item => [item.name, item]))
-  const issues: FilterValidationIssue[] = []
-  const visit = (current: FilterGroup) => {
-    for (const node of current.items) {
-      if (node.kind === 'group') {
-        visit(node)
-        continue
-      }
-      const field = fieldMap.get(node.field)
-      if (!field) {
-        issues.push({ nodeId: node.id, code: 'unknown-field' })
-        continue
-      }
-      const allowed = operatorsForField(field)
-      if (!allowed.includes(node.operator)) {
-        issues.push({ nodeId: node.id, code: 'invalid-operator' })
-        continue
-      }
-      const slots = operatorValueCount(node.operator)
-      if (slots === 0) continue
-      const first = (node.value ?? '').trim()
-      if (!first) {
-        issues.push({ nodeId: node.id, code: 'missing-value' })
-        continue
-      }
-      if (field.type === 'number' && !isValidNumber(first)) {
-        issues.push({ nodeId: node.id, code: 'invalid-number' })
-        continue
-      }
-      if (field.type === 'date' && !isValidIsoDate(first)) {
-        issues.push({ nodeId: node.id, code: 'invalid-date' })
-        continue
-      }
-      if (slots === 2) {
-        const second = (node.valueTo ?? '').trim()
-        if (!second) {
-          issues.push({ nodeId: node.id, code: 'missing-value' })
-          continue
-        }
-        if (field.type === 'number') {
-          if (!isValidNumber(second)) {
-            issues.push({ nodeId: node.id, code: 'invalid-number' })
-            continue
-          }
-          if (Number(first) > Number(second)) issues.push({ nodeId: node.id, code: 'invalid-range' })
-        } else if (field.type === 'date') {
-          if (!isValidIsoDate(second)) {
-            issues.push({ nodeId: node.id, code: 'invalid-date' })
-            continue
-          }
-          if (first > second) issues.push({ nodeId: node.id, code: 'invalid-range' })
-        }
-      }
-    }
-  }
-  visit(group)
-  return issues
+  const visit = (current: FilterGroup): FilterValidationIssue[] => current.items.flatMap(node => {
+    if (node.kind === 'group') return visit(node)
+    const code = ruleIssue(node, fieldMap.get(node.field))
+    return code ? [{ nodeId: node.id, code }] : []
+  })
+  return visit(group)
 }
 
 /** Serializes a filter group into a compact JSON string suitable for hidden form inputs or URLs. */
@@ -407,61 +406,66 @@ export function serializeFilterGroup(group: FilterGroup): string {
   return JSON.stringify(group)
 }
 
-function parseNode(raw: unknown, depth: number): FilterNode | undefined {
-  if (!raw || typeof raw !== 'object' || depth > 12) return undefined
-  const record = raw as Record<string, unknown>
-  if (record.kind === 'rule') {
-    if (typeof record.field !== 'string' || typeof record.operator !== 'string' || !allOperators.has(record.operator as FilterOperator)) {
-      return undefined
-    }
-    return {
-      id: typeof record.id === 'string' && record.id ? record.id : nextId('rule'),
-      kind: 'rule',
-      field: record.field,
-      operator: record.operator as FilterOperator,
-      value: typeof record.value === 'string' ? record.value : undefined,
-      valueTo: typeof record.valueTo === 'string' ? record.valueTo : undefined,
-    }
-  }
-  if (record.kind === 'group') {
-    if (record.combinator !== 'and' && record.combinator !== 'or') return undefined
-    if (!Array.isArray(record.items)) return undefined
-    const items: FilterNode[] = []
-    for (const child of record.items) {
-      const parsed = parseNode(child, depth + 1)
-      if (!parsed) return undefined
-      items.push(parsed)
-    }
-    return {
-      id: typeof record.id === 'string' && record.id ? record.id : nextId('grp'),
-      kind: 'group',
-      combinator: record.combinator,
-      items,
-    }
-  }
-  return undefined
+export interface FilterParseOptions {
+  /** Called with every part that cannot be read. When set, those parts are left out instead of refusing the filter. */
+  onSkip?: (part: unknown) => void
 }
 
-/** Safely parses a JSON string into a `FilterGroup`, returning `undefined` for malformed input. */
-export function parseFilterGroup(input: string): FilterGroup | undefined {
-  if (!input.trim()) return undefined
+/** Text of a saved value. Other programs may save numbers and booleans as such. */
+function parseValue(raw: unknown): string | undefined {
+  return typeof raw === 'string' ? raw : typeof raw === 'number' || typeof raw === 'boolean' ? String(raw) : undefined
+}
+
+function parseRule(record: Record<string, unknown>): FilterRule | undefined {
+  const { id, field, operator, value, valueTo, values } = record
+  if (typeof field !== 'string' || !allOperators.has(operator as FilterOperator)) return undefined
+  if ([value, valueTo].some(raw => raw !== undefined && raw !== null && parseValue(raw) === undefined)) return undefined
+  if (values !== undefined && values !== null && !(Array.isArray(values) && values.every(raw => parseValue(raw) !== undefined))) return undefined
+  const rule: FilterRule = { id: typeof id === 'string' ? id : '', kind: 'rule', field, operator: operator as FilterOperator }
+  const first = parseValue(value)
+  const second = parseValue(valueTo)
+  if (first !== undefined) rule.value = first
+  if (second !== undefined) rule.valueTo = second
+  if (Array.isArray(values)) rule.values = values.map(String)
+  return rule
+}
+
+function parseNode(raw: unknown, depth: number, onSkip: FilterParseOptions['onSkip']): FilterNode | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const record = raw as Record<string, unknown>
+  if (record.kind === 'rule') return parseRule(record)
+  if (record.kind !== 'group' || depth > maxFilterDepth) return undefined
+  const { id, combinator } = record
+  if (combinator !== 'and' && combinator !== 'or' || !Array.isArray(record.items)) return undefined
+  const items: FilterNode[] = []
+  for (const child of record.items) {
+    const parsed = parseNode(child, depth + 1, onSkip)
+    if (parsed) items.push(parsed)
+    else if (onSkip) onSkip(child)
+    else return undefined
+  }
+  return { id: typeof id === 'string' ? id : '', kind: 'group', combinator, items }
+}
+
+/**
+ * Reads a filter saved with `serializeFilterGroup`. Returns `undefined` when any part of it cannot be read, because
+ * a filter without one of its rules lets more records through. Pass `onSkip` to keep the readable rest instead.
+ * Fields and values are not checked here: use `validateFilterGroup`.
+ */
+export function parseFilterGroup(input: string, options: FilterParseOptions = {}): FilterGroup | undefined {
+  let parsed: unknown
   try {
-    const parsed = JSON.parse(input) as unknown
-    const node = parseNode(parsed, 0)
-    return node?.kind === 'group' ? node : undefined
+    parsed = JSON.parse(input)
   } catch {
     return undefined
   }
+  const node = parseNode(parsed, 1, options.onSkip)
+  return node?.kind === 'group' ? uniqueFilterIds(node) : undefined
 }
 
 function toBoolean(raw: unknown): boolean | undefined {
-  if (typeof raw === 'boolean') return raw
-  if (typeof raw === 'string') {
-    const folded = raw.trim().toLowerCase()
-    if (folded === 'true' || folded === '1' || folded === 'yes') return true
-    if (folded === 'false' || folded === '0' || folded === 'no') return false
-  }
-  return undefined
+  const text = String(raw).trim().toLowerCase()
+  return ['true', '1', 'yes'].includes(text) ? true : ['false', '0', 'no'].includes(text) ? false : undefined
 }
 
 function isBlank(raw: unknown): boolean {
@@ -471,146 +475,146 @@ function isBlank(raw: unknown): boolean {
   return false
 }
 
-function evaluateRule(
-  rule: FilterRule,
-  raw: unknown,
-  field: FilterFieldDefinition | undefined,
-  locale?: string,
-): boolean {
-  if (rule.operator === 'isEmpty') return isBlank(raw)
-  if (rule.operator === 'isNotEmpty') return !isBlank(raw)
+const dateTimePattern = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?\s*(?:(Z)|([+-]\d{2}):?(\d{2})?)?)?$/i
 
-  const expected = rule.value ?? ''
-  const type = field?.type ?? 'text'
-
-  if (type === 'boolean') {
-    const actualBool = toBoolean(raw)
-    const targetBool = toBoolean(expected)
-    if (actualBool === undefined || targetBool === undefined) return false
-    return rule.operator === 'equals' ? actualBool === targetBool : actualBool !== targetBool
+/** Reads the calendar day of a record value. A moment in time becomes the day it falls on in the chosen time zone. */
+function createDayReader(timeZone: string | undefined): (raw: unknown) => string | undefined {
+  const format = timeZone === undefined ? undefined : new Intl.DateTimeFormat('en-US-u-ca-gregory-nu-latn', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  })
+  const dayOf = (moment: Date): string | undefined => {
+    if (Number.isNaN(moment.getTime())) return undefined
+    const parts = format?.formatToParts(moment)
+    const [year, month, day] = parts
+      ? (['year', 'month', 'day'] as const).map(type => parts.find(part => part.type === type)!.value)
+      : [moment.getFullYear(), moment.getMonth() + 1, moment.getDate()].map(String)
+    return `${year!.padStart(4, '0')}-${month!.padStart(2, '0')}-${day!.padStart(2, '0')}`
   }
-
-  if (type === 'number') {
-    const actualNum = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN
-    const targetNum = Number(expected)
-    if (!Number.isFinite(actualNum) || !Number.isFinite(targetNum)) return false
-    switch (rule.operator) {
-      case 'equals': return actualNum === targetNum
-      case 'notEquals': return actualNum !== targetNum
-      case 'gt': return actualNum > targetNum
-      case 'gte': return actualNum >= targetNum
-      case 'lt': return actualNum < targetNum
-      case 'lte': return actualNum <= targetNum
-      case 'between': {
-        const upper = Number(rule.valueTo ?? '')
-        if (!Number.isFinite(upper)) return false
-        return actualNum >= targetNum && actualNum <= upper
-      }
-      default: return false
-    }
-  }
-
-  if (type === 'date') {
-    const actualDate = raw instanceof Date
-      ? raw.toISOString().slice(0, 10)
-      : typeof raw === 'string'
-        ? raw.trim().slice(0, 10)
-        : ''
-    const targetDate = expected.trim().slice(0, 10)
-    if (!actualDate || !targetDate) return false
-    switch (rule.operator) {
-      case 'equals': return actualDate === targetDate
-      case 'notEquals': return actualDate !== targetDate
-      case 'gt': return actualDate > targetDate
-      case 'gte': return actualDate >= targetDate
-      case 'lt': return actualDate < targetDate
-      case 'lte': return actualDate <= targetDate
-      case 'between': {
-        const upper = (rule.valueTo ?? '').trim().slice(0, 10)
-        if (!upper) return false
-        return actualDate >= targetDate && actualDate <= upper
-      }
-      default: return false
-    }
-  }
-
-  if (type === 'select') {
-    const actualValues = Array.isArray(raw) ? raw.map(String) : raw === null || raw === undefined ? [] : [String(raw)]
-    if (rule.operator === 'in') {
-      const targets = new Set(expected.split(',').map(part => part.trim()).filter(Boolean))
-      return actualValues.some(item => targets.has(item))
-    }
-    const matches = actualValues.includes(expected)
-    return rule.operator === 'equals' ? matches : !matches
-  }
-
-  const actualText = foldSearchText(raw === null || raw === undefined ? '' : String(raw), locale)
-  const targetText = foldSearchText(expected, locale)
-  switch (rule.operator) {
-    case 'equals': return actualText === targetText
-    case 'notEquals': return actualText !== targetText
-    case 'contains': return actualText.includes(targetText)
-    case 'notContains': return !actualText.includes(targetText)
-    case 'startsWith': return actualText.startsWith(targetText)
-    case 'endsWith': return actualText.endsWith(targetText)
-    default: return false
+  return raw => {
+    if (raw instanceof Date) return dayOf(raw)
+    const match = typeof raw === 'string' ? dateTimePattern.exec(raw.trim()) : undefined
+    if (!match) return undefined
+    const [, day, time, utc, hours, minutes = '00'] = match
+    if (!utc && !hours) return day
+    return dayOf(new Date(`${day}T${time}${utc ? 'Z' : `${hours}:${minutes}`}`))
   }
 }
 
-/** Evaluates a filter group against a single record. An empty group matches all records. */
-export function evaluateFilterGroup<T extends Record<string, unknown>>(
+export interface FilterEvaluationOptions<T> {
+  /** Locale for case folding of text. */
+  locale?: string
+  /**
+   * IANA time zone that decides on which day a `Date` or a timestamp with an offset falls. Defaults to the
+   * zone of the runtime, so set it on a server. Dates without an offset are compared as written.
+   */
+  timeZone?: string
+  /** Reads a field of a record. Defaults to the property with the name of the field. */
+  getValue?: (record: T, field: string) => unknown
+}
+
+type ValueTest = (raw: unknown) => boolean
+
+/** Test of the comparable form of a value. `read` returns `undefined` for a value that is missing or unreadable. */
+function compareTest<V extends string | number | boolean>(rule: FilterRule, read: (raw: unknown) => V | undefined): ValueTest {
+  const target = read(rule.value)!
+  const upper = rule.operator === 'between' ? read(rule.valueTo)! : target
+  const tests: Partial<Record<FilterOperator, (actual: V) => boolean>> = {
+    equals: actual => actual === target,
+    gt: actual => actual > target,
+    gte: actual => actual >= target,
+    lt: actual => actual < target,
+    lte: actual => actual <= target,
+    between: actual => actual >= target && actual <= upper,
+    contains: actual => String(actual).includes(String(target)),
+    startsWith: actual => String(actual).startsWith(String(target)),
+    endsWith: actual => String(actual).endsWith(String(target)),
+  }
+  const negated = rule.operator === 'notEquals' ? 'equals' : rule.operator === 'notContains' ? 'contains' : undefined
+  const test = tests[negated ?? rule.operator]!
+  // A record without a value fails every comparison, and so it passes "is not" and "does not contain".
+  return raw => {
+    const actual = isBlank(raw) ? undefined : read(raw)
+    return (actual !== undefined && test(actual)) !== !!negated
+  }
+}
+
+function ruleTest(rule: FilterRule, field: FilterFieldDefinition, locale: string | undefined, readDay: (raw: unknown) => string | undefined): ValueTest {
+  if (rule.operator === 'isEmpty') return isBlank
+  if (rule.operator === 'isNotEmpty') return raw => !isBlank(raw)
+  switch (field.type) {
+    case 'boolean': return compareTest(rule, toBoolean)
+    case 'date': return compareTest(rule, readDay)
+    case 'number': return compareTest(rule, raw => {
+      const number = typeof raw === 'number' ? raw : typeof raw === 'string' ? Number(raw) : NaN
+      return Number.isFinite(number) ? number : undefined
+    })
+    case 'text': return compareTest(rule, raw => foldSearchText(String(raw).trim(), locale))
+    case 'select': {
+      const targets = new Set(rule.operator === 'in' ? rule.values : [rule.value])
+      const wanted = rule.operator !== 'notEquals'
+      return raw => (Array.isArray(raw) ? raw : isBlank(raw) ? [] : [raw]).some(item => targets.has(String(item))) === wanted
+    }
+  }
+}
+
+/**
+ * Prepares a filter for many records. Rules that are not complete, and groups with nothing to apply, are left out:
+ * they neither hide records nor let more through an "or" group. A filter with nothing to apply keeps every record.
+ */
+export function createFilterPredicate<T extends object>(
+  group: FilterGroup,
+  fields: readonly FilterFieldDefinition[],
+  options: FilterEvaluationOptions<T> = {},
+): (record: T) => boolean {
+  const fieldMap = new Map(fields.map(item => [item.name, item]))
+  const read = options.getValue ?? ((record: T, field: string) => (record as Record<string, unknown>)[field])
+  const readDay = createDayReader(options.timeZone)
+  const compile = (node: FilterNode): ((record: T) => boolean) | undefined => {
+    if (node.kind === 'rule') {
+      const field = fieldMap.get(node.field)
+      if (!field || ruleIssue(node, field)) return undefined
+      const test = ruleTest(node, field, options.locale, readDay)
+      return record => test(read(record, node.field))
+    }
+    const tests = node.items.map(compile).filter(test => test !== undefined)
+    if (!tests.length) return undefined
+    return node.combinator === 'and' ? record => tests.every(test => test(record)) : record => tests.some(test => test(record))
+  }
+  return compile(group) ?? (() => true)
+}
+
+/** Evaluates a filter group against a single record. For a list of records, `createFilterPredicate` is faster. */
+export function evaluateFilterGroup<T extends object>(
   group: FilterGroup,
   record: T,
   fields: readonly FilterFieldDefinition[],
-  options: { locale?: string; getValue?: (record: T, field: string) => unknown } = {},
+  options: FilterEvaluationOptions<T> = {},
 ): boolean {
-  const fieldMap = new Map(fields.map(item => [item.name, item]))
-  const read = options.getValue ?? ((item: T, field: string) => item[field])
-  const visit = (current: FilterGroup): boolean => {
-    if (!current.items.length) return true
-    if (current.combinator === 'and') {
-      return current.items.every(node =>
-        node.kind === 'group' ? visit(node) : evaluateRule(node, read(record, node.field), fieldMap.get(node.field), options.locale),
-      )
-    }
-    return current.items.some(node =>
-      node.kind === 'group' ? visit(node) : evaluateRule(node, read(record, node.field), fieldMap.get(node.field), options.locale),
-    )
-  }
-  return visit(group)
+  return createFilterPredicate(group, fields, options)(record)
 }
 
-/** Formats a filter group into a compact human-readable expression. */
+/** Formats the part of a filter that is applied as a compact human-readable expression. */
 export function formatFilterSummary(
   group: FilterGroup,
   fields: readonly FilterFieldDefinition[],
-  labels?: Partial<FilterSummaryLabels>,
+  labels?: Partial<Omit<FilterSummaryLabels, 'operators'>> & { operators?: Partial<FilterSummaryLabels['operators']> },
 ): string {
   const fieldMap = new Map(fields.map(item => [item.name, item]))
-  const andText = labels?.and ?? 'AND'
-  const orText = labels?.or ?? 'OR'
   const operatorText = { ...defaultSummaryOperators, ...labels?.operators }
 
   const formatNode = (node: FilterNode, isRoot: boolean): string => {
     if (node.kind === 'rule') {
       const field = fieldMap.get(node.field)
-      const name = field?.label ?? node.field
-      const op = operatorText[node.operator]
-      const slots = operatorValueCount(node.operator)
-      if (slots === 0) return `${name} ${op}`
-      const formatValue = (val: string | undefined) => {
-        if (!val) return '""'
-        const option = field?.options?.find(item => item.value === val)
-        return option ? option.label : val
-      }
-      if (slots === 2) return `${name} ${op} ${formatValue(node.value)} – ${formatValue(node.valueTo)}`
-      return `${name} ${op} ${formatValue(node.value)}`
+      if (!field || ruleIssue(node, field)) return ''
+      const formatValue = (value: string) => field.type === 'boolean'
+        ? value === 'true' ? labels?.booleanTrue ?? 'Yes' : labels?.booleanFalse ?? 'No'
+        : field.options?.find(item => item.value === value)?.label ?? value
+      const values = node.operator === 'in' ? node.values! : [node.value!, node.valueTo!].slice(0, operatorValueCount(node.operator))
+      return [field.label, operatorText[node.operator], values.map(formatValue).join(node.operator === 'in' ? ', ' : ' – ')].filter(Boolean).join(' ')
     }
-    const joiner = ` ${node.combinator === 'and' ? andText : orText} `
     const parts = node.items.map(child => formatNode(child, false)).filter(Boolean)
-    if (!parts.length) return ''
-    const joined = parts.join(joiner)
-    return isRoot || parts.length === 1 ? joined : `(${joined})`
+    const joined = parts.join(` ${node.combinator === 'and' ? labels?.and ?? 'AND' : labels?.or ?? 'OR'} `)
+    return isRoot || parts.length <= 1 ? joined : `(${joined})`
   }
 
   return formatNode(group, true)
