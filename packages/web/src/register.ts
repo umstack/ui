@@ -187,6 +187,12 @@ import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmHistogram } from './elements/um-histogram.js'
+import { UmScatterChart } from './elements/um-scatter-chart.js'
+import { UmGauge } from './elements/um-gauge.js'
+import { UmFunnelChart } from './elements/um-funnel-chart.js'
+import { UmTreemap } from './elements/um-treemap.js'
+import { UmLiveChart } from './elements/um-live-chart.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -226,3 +232,9 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-histogram', UmHistogram)
+customElements.define('um-scatter-chart', UmScatterChart)
+customElements.define('um-gauge', UmGauge)
+customElements.define('um-funnel-chart', UmFunnelChart)
+customElements.define('um-treemap', UmTreemap)
+customElements.define('um-live-chart', UmLiveChart)

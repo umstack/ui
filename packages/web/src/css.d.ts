@@ -82,3 +82,10 @@ declare module '@umstack/core/css/product-tour' {}
 declare module '@umstack/core/css/kanban' {}
 declare module '@umstack/core/css/chat-message' {}
 declare module '@umstack/core/css/file-viewer' {}
+declare module '@umstack/core/css/chart-shapes' {}
+declare module '@umstack/core/css/histogram' {}
+declare module '@umstack/core/css/scatter-chart' {}
+declare module '@umstack/core/css/gauge' {}
+declare module '@umstack/core/css/funnel-chart' {}
+declare module '@umstack/core/css/treemap' {}
+declare module '@umstack/core/css/live-chart' {}

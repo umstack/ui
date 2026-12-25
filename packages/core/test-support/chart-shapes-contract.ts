@@ -80,7 +80,7 @@ export const budgetTreemap: ChartShapeTestProps = {
   ],
 }
 
-export const latencyLive: ChartShapeTestProps = {
+export const latencyLive: Extract<ChartShapeTestProps, { kind: 'live-chart' }> = {
   kind: 'live-chart',
   label: 'API latency',
   categories: ['10:00', '10:01', '10:02', '10:03'],

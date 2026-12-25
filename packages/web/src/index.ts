@@ -186,3 +186,30 @@ export type {
 } from '@umstack/core'
 export { UmProductTour, UmFeatureHint } from './elements/um-product-tour.js'
 export type { ProductTourOptions, FeatureHintOptions, TourStep, TourTarget, TourEndDetails, TourEndReason } from '@umstack/core'
+export { UmHistogram } from './elements/um-histogram.js'
+export { UmScatterChart } from './elements/um-scatter-chart.js'
+export { UmGauge } from './elements/um-gauge.js'
+export { UmFunnelChart } from './elements/um-funnel-chart.js'
+export { UmTreemap } from './elements/um-treemap.js'
+export { UmLiveChart } from './elements/um-live-chart.js'
+export type {
+  ChartShapeLabels,
+  ChartShapeOptions,
+  ChartShapeSummary,
+  ChartZoomAxis,
+  ChartZoomOptions,
+  ChartZoomViewport,
+  FunnelChartOptions,
+  FunnelStage,
+  GaugeOptions,
+  GaugeZone,
+  HistogramBin,
+  HistogramBinRule,
+  HistogramOptions,
+  LiveChartOptions,
+  ScatterChartOptions,
+  ScatterPoint,
+  ScatterSeries,
+  TreemapItem,
+  TreemapOptions,
+} from '@umstack/core'
