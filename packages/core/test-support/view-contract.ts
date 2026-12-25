@@ -18,7 +18,7 @@ import type { PivotTableOptions } from '../src/pivot-table.js'
 import type { ResourcePlannerOptions } from '../src/resource-planner.js'
 import type { SeatMapOptions } from '../src/seat-map.js'
 import type { TimetableOptions } from '../src/timetable.js'
-import { renderWithoutBrowser } from './server-render.js'
+import { renderOnServer } from './server-render.js'
 
 /** Every component whose content a core controller describes with `view.ts`. */
 export interface ViewComponents {
@@ -53,6 +53,8 @@ export interface ViewHarness {
   mount: (name: ViewComponentName, props: object) => Promise<LiveView & { container: HTMLElement }>
   /** Missing where the adapter has no server renderer. */
   render?: (name: ViewComponentName, props: object) => string | Promise<string>
+  /** Angular renders on a server with a document of its own. */
+  serverHasDocument?: boolean
   /** Starts the framework on the page of the server. */
   hydrate?: (container: HTMLElement, name: ViewComponentName, props: object) => Promise<LiveView>
 }
@@ -98,7 +100,7 @@ const rootOf = (container: Element, name: ViewComponentName) =>
   container.querySelector<HTMLElement>(`.${name.replace(/(?<!^)[A-Z]/g, letter => `-${letter}`).toLowerCase()}, .gantt, .planner`)!
 
 /**
- * Markup for comparing a server with a browser. It leaves out what only one side can know: comments of a framework,
+ * Markup for comparing a server with a browser. It leaves out what only one side can know: comments and marks of a framework,
  * generated ids, and whether the browser can find hidden text.
  */
 function markup(element: Element): string {
@@ -108,7 +110,7 @@ function markup(element: Element): string {
   while (comments.nextNode()) found.push(comments.currentNode as Comment)
   for (const comment of found) comment.remove()
   for (const item of [copy, ...copy.querySelectorAll('*')]) {
-    for (const name of ['id', 'aria-controls', 'aria-describedby']) item.removeAttribute(name)
+    for (const name of ['id', 'aria-controls', 'aria-describedby', '_hk']) item.removeAttribute(name)
     if (item.getAttribute('hidden') === 'until-found') item.setAttribute('hidden', '')
     // One spelling of the same declarations.
     if (item.hasAttribute('style')) item.setAttribute('style', [...(item as HTMLElement).style].map(name => `${name}:${(item as HTMLElement).style.getPropertyValue(name)}`).sort().join(';'))
@@ -121,7 +123,7 @@ function markup(element: Element): string {
 }
 
 /** What `view.ts` promises to every adapter: one description, the same page everywhere, and updates that disturb nobody. */
-export function viewContract(adapter: string, { mount, render, hydrate }: ViewHarness) {
+export function viewContract(adapter: string, { mount, render, hydrate, serverHasDocument }: ViewHarness) {
   describe(`${adapter} components with a core view`, () => {
     let view: LiveView | undefined
     let complaints: ReturnType<typeof vi.spyOn>[] = []
@@ -155,7 +157,7 @@ export function viewContract(adapter: string, { mount, render, hydrate }: ViewHa
     if (render) {
       it.each(names)('%s is the same in the HTML of a server and in a browser', async name => {
         const page = document.createElement('div')
-        parsePage(page, await renderWithoutBrowser(() => render(name, samples[name])))
+        parsePage(page, await renderOnServer(() => render(name, samples[name]), serverHasDocument))
         expectSafe(page)
         const live = await mount(name, samples[name])
         view = live
@@ -173,7 +175,7 @@ export function viewContract(adapter: string, { mount, render, hydrate }: ViewHa
         return { container: live.container, live }
       }
       const container = document.createElement('div')
-      parsePage(container, await renderWithoutBrowser(() => render!(name, props)))
+      parsePage(container, await renderOnServer(() => render!(name, props), serverHasDocument))
       document.body.append(container)
       return { container, live: undefined }
     }

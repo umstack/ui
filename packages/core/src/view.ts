@@ -112,15 +112,15 @@ const declarations = (style: string | true | undefined) =>
   }))
 
 /** Changes only its own declarations. A browser writes others, such as the height of a text field that a person resized. */
-function writeStyle({ style }: HTMLElement, previous: string | true | undefined, next: string | true | undefined): void {
+function writeStyle(style: CSSStyleDeclaration, previous: string | true | undefined, next: string | true | undefined): void {
   const old = declarations(previous)
   const wanted = declarations(next)
   for (const name of old.keys()) if (!wanted.has(name)) style.removeProperty(name)
   for (const [name, value] of wanted) if (old.get(name) !== value) style.setProperty(name, value)
 }
 
-function writeAttributes(element: Element, next: ViewAttributes, previous: ViewAttributes | undefined, isRoot: boolean): void {
-  for (const name of previous ? Object.keys(previous) : isRoot ? [] : element.getAttributeNames()) {
+function writeAttributes(element: Element, next: ViewAttributes, previous: ViewAttributes | undefined, isRoot: boolean, isNew: boolean): void {
+  for (const name of previous ? Object.keys(previous) : isRoot || isNew ? [] : element.getAttributeNames()) {
     if (name !== 'style' && !Object.hasOwn(next, name)) element.removeAttribute(name)
   }
   for (const [name, value] of Object.entries(next)) {
@@ -129,16 +129,16 @@ function writeAttributes(element: Element, next: ViewAttributes, previous: ViewA
     if (name !== 'style' && (isRoot || previous?.[name] !== value) && element.getAttribute(name) !== text) element.setAttribute(name, text)
   }
   if (previous?.style === next.style && (previous || !element.hasAttribute('style'))) return
-  const styled = element as HTMLElement
-  // A content security policy ignores the attribute in the page of a server, but not what a script writes.
-  if (!previous && !(styled.style.length > 0)) styled.removeAttribute('style')
-  writeStyle(styled, previous ? previous.style : styled.getAttribute('style') ?? undefined, next.style)
+  const { style } = element as HTMLElement
+  // A content security policy ignores the attribute in the page of a server, but not what a script writes here.
+  if (!previous && !(style.length > 0)) style.cssText = String(next.style ?? '')
+  else writeStyle(style, previous ? previous.style : element.getAttribute('style')!, next.style)
 }
 
 function updateElement(element: Element, next: View & Partial<ViewElement>, isNew = false): void {
   const previous = shown.get(element)
   if (previous === next) return
-  writeAttributes(element, next.attributes, previous?.attributes, next.tag === undefined)
+  writeAttributes(element, next.attributes, previous?.attributes, next.tag === undefined, isNew)
   // A text in a text field is only its first value.
   if (previous?.children !== next.children && (next.tag !== 'textarea' || isNew)) updateChildren(element, next.children)
   shown.set(element, next)

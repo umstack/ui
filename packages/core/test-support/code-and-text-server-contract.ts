@@ -5,7 +5,7 @@ import type { FormulaViewerOptions } from '../src/formula-viewer.js'
 import type { JsonViewerOptions } from '../src/json-viewer.js'
 import type { LogViewerOptions } from '../src/log-viewer.js'
 import type { MarkdownViewerOptions } from '../src/markdown-viewer.js'
-import { renderWithoutBrowser } from './server-render.js'
+import { renderOnServer } from './server-render.js'
 
 export interface CodeAndTextProps {
   'json-viewer': JsonViewerOptions
@@ -19,8 +19,6 @@ export type CodeAndTextKind = keyof CodeAndTextProps
 
 /** One of the six components, by its CSS class, with the props of that component. */
 export interface CodeAndTextServerHarness {
-  /** The framework gives other ids in the browser than on the server. */
-  changesIds?: boolean
   renderToString: (kind: CodeAndTextKind, props: object) => string | Promise<string>
   /** Connects the component to the server markup in `container`. */
   hydrate: (container: HTMLElement, kind: CodeAndTextKind, props: object) => Promise<{
@@ -88,15 +86,12 @@ const cases: { [Kind in CodeAndTextKind]: ServerCase<Kind> } = {
  * Markup without the comments that frameworks use to find their place. Hidden text may become findable, because
  * only the browser knows whether it can do that.
  */
-function markup(root: Element, withoutIds = false): string {
+function markup(root: Element): string {
   const copy = root.cloneNode(true) as Element
   const comments = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT)
   const found: Node[] = []
   while (comments.nextNode()) found.push(comments.currentNode)
   for (const comment of found) (comment as Comment).remove()
-  if (withoutIds) {
-    for (const element of copy.querySelectorAll('[id], [aria-controls]')) for (const name of ['id', 'aria-controls']) element.removeAttribute(name)
-  }
   return copy.outerHTML.replaceAll('hidden="until-found"', 'hidden=""')
 }
 
@@ -113,16 +108,16 @@ export function codeAndTextServerContract(adapter: string, harness: CodeAndTextS
       const complaints = [vi.spyOn(console, 'error'), vi.spyOn(console, 'warn')]
       const { props, text, use } = cases[kind]
       const container = document.createElement('div')
-      container.innerHTML = await renderWithoutBrowser(() => harness.renderToString(kind, props))
+      container.innerHTML = await renderOnServer(() => harness.renderToString(kind, props))
       document.body.append(container)
       const root = container.querySelector<HTMLElement>(`.${kind}`)!
       for (const part of text) expect(root.textContent).toContain(part)
-      const before = { markup: markup(root, harness.changesIds), elements: [...root.querySelectorAll('*')] }
+      const before = { markup: markup(root), elements: [...root.querySelectorAll('*')] }
 
       const view = await harness.hydrate(container, kind, props)
       await view.flush()
       expect(container.querySelector(`.${kind}`)).toBe(root)
-      expect(markup(root, harness.changesIds)).toBe(before.markup)
+      expect(markup(root)).toBe(before.markup)
       expect([...root.querySelectorAll('*')]).toEqual(before.elements)
       for (const spy of complaints) expect(spy.mock.calls).toEqual([])
 
