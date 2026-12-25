@@ -125,6 +125,12 @@ function ensureContrastAgainst(
   return best
 }
 
+/** What is seen when `color` covers `surface` with this opacity, as the flat variants do. */
+function tintOver(color: RgbaColor, surface: RgbaColor, opacity: number): RgbaColor {
+  const mix = (top: number, bottom: number) => Math.round(top * opacity + bottom * (1 - opacity))
+  return { red: mix(color.red, surface.red), green: mix(color.green, surface.green), blue: mix(color.blue, surface.blue), alpha: 1 }
+}
+
 function buildScale(base: Hsl, scheme: 'light' | 'dark'): Record<number, Hsl> {
   const lightSteps: Record<number, number> = {
     50: 96, 100: 90, 200: 80, 300: 69, 400: 58, 500: clamp(base.l, 22, 62), 600: 39, 700: 29, 800: 20, 900: 11,
@@ -201,16 +207,23 @@ function buildScheme(
   const neutralLightness = scheme === 'light'
     ? [98, 96, 90, 84, 65, 46, fg600.l, 26, 16, 10]
     : [10, 16, 26, 34, 48, 66, fg600.l, 90, 95, 98]
-  SHADES.forEach((shade, index) => {
-    const val = formatHsl(neutralHue, neutralSat, neutralLightness[index]!)
-    tokens[`foreground-${shade}`] = val
-    tokens[`default-${shade}`] = val
-  })
-
   const defaultBase = scheme === 'light'
     ? { h: neutralHue, s: neutralSat, l: 84 }
     : { h: neutralHue, s: neutralSat, l: 26 }
   const defaultRgb = hslToRgb(defaultBase.h, defaultBase.s, defaultBase.l)
+  const neutral = SHADES.map((_, index): Hsl => ({ h: neutralHue, s: neutralSat, l: neutralLightness[index]! }))
+  // Helper texts use the shades from 500 on, and flat default labels lie on their own tint.
+  for (const index of [5, 6, 7, 8]) {
+    const surfaces = index === 5 ? pageSurfaces : [...pageSurfaces, ...pageSurfaces.map(surface => tintOver(defaultRgb, surface, 0.4))]
+    neutral[index] = ensureContrastAgainst(neutral[index]!, surfaces, targetRatio, textDirection)
+  }
+  const default100 = hslToRgb(neutralHue, neutralSat, neutral[1]!.l)
+  SHADES.forEach((shade, index) => {
+    const val = formatHsl(neutralHue, neutralSat, neutral[index]!.l)
+    tokens[`foreground-${shade}`] = val
+    tokens[`default-${shade}`] = val
+  })
+
   const defaultFg = bestForeground(defaultRgb)
   tokens['default'] = formatHsl(defaultBase.h, defaultBase.s, defaultBase.l)
   tokens['default-foreground'] = formatHsl(...Object.values(rgbToHsl(defaultFg)) as [number, number, number])
@@ -243,20 +256,24 @@ function buildScheme(
   }
   // Keep semantic hues distinct & recognizable while gently tinted toward the brand saturation.
   const semanticSat = clamp(brandHsl.s < 10 ? 68 : brandHsl.s * 0.85, 58, 86)
-  const families: readonly [string, Hsl, '700' | '800'][] = [
-    ['primary', primaryBase, '700'],
-    ['secondary', secondaryBase, '700'],
-    ['success', { h: 146, s: semanticSat, l: scheme === 'light' ? 42 : 48 }, '800'],
-    ['warning', { h: 37, s: clamp(semanticSat + 8, 72, 92), l: scheme === 'light' ? 54 : 58 }, '800'],
-    ['danger', { h: 342, s: clamp(semanticSat + 6, 74, 90), l: scheme === 'light' ? 50 : 56 }, '700'],
+  const families: readonly [string, Hsl][] = [
+    ['primary', primaryBase],
+    ['secondary', secondaryBase],
+    ['success', { h: 146, s: semanticSat, l: scheme === 'light' ? 42 : 48 }],
+    ['warning', { h: 37, s: clamp(semanticSat + 8, 72, 92), l: scheme === 'light' ? 54 : 58 }],
+    ['danger', { h: 342, s: clamp(semanticSat + 6, 74, 90), l: scheme === 'light' ? 50 : 56 }],
   ]
 
-  for (const [name, base, labelShade] of families) {
-    const scale = buildScale(base, scheme)
-    // Guarantee bordered/flat label shades pass contrast on both background and content1.
-    const labelKey = Number(labelShade)
-    scale[labelKey] = ensureContrastAgainst(scale[labelKey]!, pageSurfaces, targetRatio, textDirection)
-    scale[800] = ensureContrastAgainst(scale[800]!, pageSurfaces, targetRatio, textDirection)
+  for (const [name, brandBase] of families) {
+    const scale = buildScale(brandBase, scheme)
+    // Links, titles and error texts use the plain color as text, so a light brand gets darker on a light page.
+    const base = ensureContrastAgainst(brandBase, pageSurfaces, targetRatio, textDirection)
+    const baseRgb = hslToRgb(base.h, base.s, base.l)
+    // Bordered, light, faded and flat variants put these shades on the page, on default-100 and on their own tint.
+    const labelSurfaces = [...pageSurfaces, default100, ...pageSurfaces.map(surface => tintOver(baseRgb, surface, 0.2))]
+    for (const shade of [700, 800, 900]) {
+      scale[shade] = ensureContrastAgainst(scale[shade]!, labelSurfaces, targetRatio, textDirection)
+    }
     if (name === 'danger') {
       const solidKey = scheme === 'light' ? 600 : 300
       scale[solidKey] = ensureContrastAgainst(scale[solidKey]!, [WHITE], targetRatio, -1)
@@ -266,53 +283,63 @@ function buildScheme(
       const step = scale[shade]!
       tokens[`${name}-${shade}`] = formatHsl(step.h, step.s, step.l)
     }
-    const baseRgb = hslToRgb(base.h, base.s, base.l)
     const fgRgb = bestForeground(baseRgb)
     const fgHsl = rgbToHsl(fgRgb)
     tokens[name] = formatHsl(base.h, base.s, base.l)
     tokens[`${name}-foreground`] = formatHsl(fgHsl.h, fgHsl.s, fgHsl.l)
   }
 
-  tokens['focus'] = tokens['primary']!
+  // The focus ring has to stand out on every surface, not only on the page.
+  const focus = ensureContrastAgainst(rgbToHsl(parseColor(tokens['primary'])!), [...pageSurfaces, c2Rgb, c3Rgb, c4Rgb], targetRatio, textDirection)
+  tokens['focus'] = formatHsl(focus.h, focus.s, focus.l)
   tokens['danger-solid'] = scheme === 'light' ? 'var(--um-danger-600)' : 'var(--um-danger-300)'
   tokens['danger-solid-foreground'] = 'hsl(0 0% 100%)'
 
   return tokens
 }
 
-/** The complete set of text-on-background token pairs audited in every theme. */
-export const auditedContrastPairs: readonly (readonly [foreground: string, background: string])[] = [
+const pageTokens = ['background', 'content1'] as const
+const colorFamilies = ['primary', 'secondary', 'success', 'warning', 'danger'] as const
+
+/** `tint` lies over the background with this opacity, as in the flat variants. */
+export type AuditedContrastPair = readonly [foreground: string, background: string, tint?: readonly [token: string, opacity: number]]
+
+/** The complete set of text-on-background token pairs, and the focus ring on every surface, audited in every theme. */
+export const auditedContrastPairs: readonly AuditedContrastPair[] = [
   ['foreground', 'background'],
-  ['foreground-600', 'background'],
-  ['foreground-600', 'content1'],
   ['content1-foreground', 'content1'],
   ['content2-foreground', 'content2'],
   ['content3-foreground', 'content3'],
   ['content4-foreground', 'content4'],
   ['default-foreground', 'default'],
-  ['primary-foreground', 'primary'],
-  ['secondary-foreground', 'secondary'],
-  ['success-foreground', 'success'],
-  ['warning-foreground', 'warning'],
-  ['danger-foreground', 'danger'],
   ['danger-solid-foreground', 'danger-solid'],
-  ['primary-700', 'background'],
-  ['primary-700', 'content1'],
-  ['secondary-700', 'background'],
-  ['secondary-700', 'content1'],
-  ['success-800', 'background'],
-  ['success-800', 'content1'],
-  ['warning-800', 'background'],
-  ['warning-800', 'content1'],
-  ['danger-700', 'background'],
-  ['danger-700', 'content1'],
+  ...['background', 'content1', 'content2', 'content3', 'content4'].map(surface => ['focus', surface] as const),
+  ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
+    ['foreground-600', surface],
+    ['default-500', surface],
+    ['default-600', surface],
+    ['default-700', surface, ['default', 0.4]],
+  ]),
+  ...colorFamilies.flatMap((family): AuditedContrastPair[] => {
+    const label = `${family}-${family === 'success' || family === 'warning' ? 800 : 700}`
+    const flatLabel = family === 'danger' ? label : `${family}-800`
+    return [
+      [`${family}-foreground`, family],
+      [label, 'default-100'],
+      ...pageTokens.flatMap((surface): AuditedContrastPair[] => [
+        [family, surface],
+        [label, surface],
+        [flatLabel, surface, [family, 0.2]],
+      ]),
+    ]
+  }),
 ]
 
 function resolveTokenColor(
   tokens: Readonly<Record<string, string>>,
   name: string,
   visited = new Set<string>(),
-): { raw: string; color: RgbaColor } {
+): RgbaColor {
   const raw = tokens[name]
   if (!raw) throw new Error(`Missing token for contrast audit: ${name}`)
   const ref = /^var\(\s*--um-([\w-]+)\s*\)$/.exec(raw)?.[1]
@@ -323,10 +350,10 @@ function resolveTokenColor(
   }
   const color = parseColor(raw)
   if (!color || color.alpha < 1) throw new Error(`Non-opaque token color for ${name}: ${raw}`)
-  return { raw, color }
+  return color
 }
 
-/** Audit every text and background pair across light and dark token maps. */
+/** Audit every pair of `auditedContrastPairs` that the light and dark token maps have. */
 export function auditThemeContrast(
   tokens: { readonly light: Readonly<Record<string, string>>; readonly dark: Readonly<Record<string, string>> },
   minContrast = 4.5,
@@ -337,18 +364,20 @@ export function auditThemeContrast(
 
   for (const scheme of ['light', 'dark'] as const) {
     const map = tokens[scheme]
-    for (const [foregroundToken, backgroundToken] of auditedContrastPairs) {
-      if (!(foregroundToken in map) || !(backgroundToken in map)) continue
-      const fg = resolveTokenColor(map, foregroundToken)
-      const bg = resolveTokenColor(map, backgroundToken)
-      const ratio = colorContrastRatio(fg.color, bg.color)
+    for (const [foregroundToken, surfaceToken, tint] of auditedContrastPairs) {
+      if (![foregroundToken, surfaceToken, tint?.[0] ?? surfaceToken].every(name => Object.hasOwn(map, name))) continue
+      const foreground = resolveTokenColor(map, foregroundToken)
+      const surface = resolveTokenColor(map, surfaceToken)
+      const background = tint ? tintOver(resolveTokenColor(map, tint[0]), surface, tint[1]) : surface
+      const backgroundToken = tint ? `${tint[0]} ${tint[1] * 100}% on ${surfaceToken}` : surfaceToken
+      const ratio = colorContrastRatio(foreground, background)
       if (ratio < minRatio) minRatio = ratio
       const entry: ContrastPairResult = {
         scheme,
         foregroundToken,
         backgroundToken,
-        foreground: formatColor(fg.color),
-        background: formatColor(bg.color),
+        foreground: formatColor(foreground),
+        background: formatColor(background),
         ratio,
         passes: ratio >= minContrast,
       }
@@ -358,7 +387,8 @@ export function auditThemeContrast(
   }
 
   return {
-    passes: failures.length === 0,
+    // A theme with none of these tokens was not checked, so it did not pass.
+    passes: failures.length === 0 && results.light.length + results.dark.length > 0,
     minContrast,
     minRatio: Number.isFinite(minRatio) ? minRatio : 0,
     light: results.light,
@@ -369,8 +399,9 @@ export function auditThemeContrast(
 
 /**
  * Generate a complete light and dark umstack theme from a single brand color,
- * automatically adjusting foregrounds and label shades so every text/background pair
- * meets WCAG AA contrast (default 4.5:1) in both modes.
+ * automatically adjusting colors so every text/background pair and the focus ring
+ * meet WCAG AA contrast (default 4.5:1) in both modes. A very light brand color becomes darker
+ * as `primary` on a light page, and a very dark one lighter on a dark page; `brand` keeps the original.
  */
 export function generateThemeFromBrand(brandColor: string, options: BrandThemeOptions = {}): GeneratedTheme {
   const parsed = parseColor(brandColor)
