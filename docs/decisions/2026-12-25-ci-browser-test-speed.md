@@ -6,6 +6,8 @@ Date: 2026-12-25
 
 - CI starts one Playwright worker per vCPU (`workers: '100%'` in `playwright.config.ts`) instead of one in total.
 - `.github/actions/verify/action.yml` downloads only the Chromium headless shell.
+- `playground/vite.config.ts` prepares the React and Remix JSX development runtimes at start.
+- CI also uses Playwright's `github` reporter, so a test that passes only on a retry is named on the run page.
 
 Test files, retries (2), the Node 24 and 26 legs, job names and workflow permissions stay the same.
 
@@ -26,13 +28,16 @@ Local measurements on a 20-core Mac under heavy load (load average 115-308), 710
   `maxlength` test in `e2e/input-otp.spec.ts`, and catalog search in `e2e/playground-navigation.spec.ts`. They need
   their own fix.
 - Two more failed once in the run with 2 workers: Svelte Pagination cleanup and ScrollShadow keyboard scrolling. They
-  passed with 4 workers, and 112 repeats of the matching tests passed. The cause is unknown. If they return in CI, look
-  at the tests before lowering the worker count.
-- A worker used about 0.7 of a core, dev server included, so one worker per vCPU leaves room on 2 and 4 vCPU runners.
+  passed with 4 workers, and 28 repeats of each passed. The cause is unknown; a lost click and a lost key press under
+  load are likely. If they return in CI, look at the tests before lowering the worker count.
+- The dev server is shared by all workers. CI starts it without Vite's dependency cache, and Vite found two JSX runtimes
+  only when the first pages asked for them. It then reloaded every open page. In cold runs of 26 tests this lost tests in
+  2 of 3 runs with 4 workers and in 0 of 3 with 1 worker. With both names in `optimizeDeps.include`, 3 of 3 runs with
+  4 workers passed. A new framework adapter may need its runtime added there.
 
 Playwright [recommends one worker in CI](https://playwright.dev/docs/ci#workers) for stability. We depart from it because
-the suite is large, its pages keep no shared state, and it passed locally on a machine far busier than a CI runner. To go
-back, set `workers: 1`.
+the suite is large, each test has its own browser state, and apart from the reload above no failure was traced to running
+in parallel. To go back, set `workers: 1`.
 
 Full Chromium is a 218 MB download that headless runs do not start. A headed run or `channel: 'chromium'` in CI
 would need it back.
@@ -49,5 +54,5 @@ the tests run against, and `e2e/angular-metadata-visual.spec.ts` needs a page th
 
 ## Verification
 
-Workflow YAML parsed, script tests and component guide check passed, and the new worker setting ran locally. Not
-verified: a real CI run. The local times are not CI times.
+Workflow YAML parsed, script tests and component guide check passed, and a cold run of 26 tests passed with the
+committed settings and 4 workers. Not verified: a full run with every test green (six fail on `main`) and a real CI run. The local times are not CI times.
