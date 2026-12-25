@@ -54,7 +54,10 @@ the Web Components and framework adapters.
   render model. Treat file bytes, names, and types as untrusted.
 - `src/qr-encode.ts`, `src/qr-code.ts`, `src/image-gallery.ts`, `src/image-compare.ts`,
   `src/media-time.ts`, `src/audio-player.ts`, and `src/video-player.ts`: media viewer
-  algorithms and DOM controllers shared by all seven adapters.
+  algorithms and DOM controllers shared by all seven adapters. The two players extend
+  `src/media-player.ts`; `src/media-dom.ts` holds their private DOM helpers. Each viewer
+  has a `*View()` function that adapters render on the server; the controller takes over
+  those elements by class name, so change both together.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

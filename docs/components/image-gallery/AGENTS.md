@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Translate every control name through labels.
+Renders a responsive lazy-loaded thumbnail grid that opens a native modal <dialog> full-screen viewer with Escape dismissal, focus restoration, arrow/Home/End navigation (RTL-aware), touch swipe, and 1x–3x zoom; arrows move around an enlarged image. Describe every image in alt, because the viewer announces it. Pass a separate fullSrc on each item so high-resolution images load only when the viewer opens. Translate every control name through labels.
 
 ## Web Components
 

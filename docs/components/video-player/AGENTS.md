@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, and fullscreen toggle. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Translate every label through labels.
+Wraps a native <video playsinline preload="metadata"> element with WebVTT <track> caption support, a captions toggle, multi-language track switcher, optional clickable transcript disclosure, playback speed, volume, full screen, and picture in picture; buttons the browser cannot serve are hidden. Pass the text of a track in vtt or cues to get the styled captions and the transcript; a track with src alone is drawn by the browser. Without a default track, captions start in the page language. Inline VTT text is stripped to plain text so untrusted cues cannot inject HTML. Set crossOrigin when caption files come from another origin. Translate every label through labels.
 
 ## Web Components
 
