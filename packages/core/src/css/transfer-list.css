@@ -22,13 +22,20 @@
   }
 
   .transfer-list-label { font-weight: 500; color: var(--um-foreground-600); }
-  .transfer-list[data-required="true"] > .transfer-list-label::after {
+  .transfer-list[data-required="true"] > .transfer-list-label::after,
+  .transfer-list[data-required="true"]:not(:has(> .transfer-list-label:not([hidden]))) [data-side="chosen"] .transfer-list-title::after {
     content: " *";
     color: var(--um-danger);
   }
   .transfer-list[data-invalid="true"] > .transfer-list-label { color: var(--um-danger-700); }
   .transfer-list-description { font-size: var(--um-font-size-tiny); color: var(--um-foreground-600); }
-  .transfer-list-error { font-size: var(--um-font-size-tiny); color: var(--um-danger-700); }
+  .transfer-list-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+
+    /* It stays rendered, because screen readers may miss a live region that appears with its text. */
+    &:empty { margin-block-start: -0.5rem; }
+  }
 
   .transfer-list-layout {
     display: grid;
@@ -105,7 +112,7 @@
     inline-size: 1.125rem;
     block-size: 1.125rem;
     margin: 0;
-    border: 2px solid var(--um-default-400);
+    border: 2px solid var(--um-default-500);
     border-radius: calc(var(--um-radius-medium) * 0.5);
     cursor: inherit;
   }
@@ -121,7 +128,7 @@
     inline-size: 0.25rem;
     block-size: 0.5rem;
     border: solid currentColor;
-    border-width: 0 2px 2px 0;
+    border-width: 0 2px 2px 0; /* rtl: a check mark looks the same in both directions. */
     transform: translateY(-1px) rotate(45deg);
   }
   .transfer-list-select-all-input:indeterminate::before {
@@ -218,8 +225,8 @@
       inline-size: 0.625rem;
       block-size: 0.625rem;
       border: solid currentColor;
-      border-width: 0 2px 2px 0;
-      transform: rotate(var(--transfer-list-turn)) translate(-10%, -10%);
+      border-width: 0 2px 2px 0; /* rtl: the corner of an arrow. --transfer-list-turn points it. */
+      transform: rotate(var(--transfer-list-turn)) translate(-10%, -10%); /* rtl: centers the turned arrow. */
     }
     &:is([data-transfer-action="remove"], [data-transfer-action="up"]) { --transfer-list-turn: 225deg; }
     &:hover { background-color: var(--um-default-200); }

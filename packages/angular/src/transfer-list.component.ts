@@ -141,7 +141,7 @@ let nextTransferListId = 0
         }
       </div>
       <span class="transfer-list-values" hidden></span>
-      <p [id]="id + '-error'" class="transfer-list-error" aria-live="polite" [hidden]="!view().error">{{ view().error }}</p>
+      <p [id]="id + '-error'" class="transfer-list-error" aria-live="polite">{{ view().error }}</p>
     </div>
   `,
 })

@@ -106,7 +106,7 @@ export function TransferList(props: TransferListProps) {
         <Panel panel={view().chosen} view={view()} field={props} />
       </div>
       <span class="transfer-list-values" hidden />
-      <p id={`${id}-error`} class="transfer-list-error" aria-live="polite" hidden={!view().error}>{view().error}</p>
+      <p id={`${id}-error`} class="transfer-list-error" aria-live="polite">{view().error}</p>
     </div>
   )
 }

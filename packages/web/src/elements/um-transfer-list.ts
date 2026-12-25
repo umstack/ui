@@ -305,10 +305,11 @@ export class UmTransferList extends HTMLElement {
     setData(root, 'readonly', options.readOnly ? 'true' : null)
     setData(root, 'required', options.required ? 'true' : null)
     setData(root, 'invalid', view.error ? 'true' : null)
-    for (const [node, text = ''] of [[this._label, options.label], [this._help, options.description], [this._error, view.error]] as const) {
+    for (const [node, text = ''] of [[this._label, options.label], [this._help, options.description]] as const) {
       setText(node, text)
       node.hidden = !text
     }
+    setText(this._error, view.error)
     this._available.render(view.available, view, options)
     this._moves.render(view.moves, view.locked)
     this._chosen.render(view.chosen, view, options)

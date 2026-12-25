@@ -25,14 +25,15 @@ Each list is one tab stop and follows the ARIA [listbox pattern](https://www.w3.
 | --- | --- |
 | Up, Down, Home, End, or a letter | Go to an item |
 | Space | Select or clear the item |
-| Shift with Up, Down, Home, End, or Space | Select a range |
+| Shift with Up, Down, Home, or End | Extend the selection |
+| Shift+Space | Select everything from the last selected item to this one |
 | Ctrl+A or Cmd+A | Select or clear all shown items |
 | Enter | Move the selected items, or the current one when none is selected |
 | Alt+Up, Alt+Down | Reorder in the chosen list, when `reorderable` |
 
 ## Focus and announcements
 
-After a move, focus goes to the list the items came from, at the item that took their place, so several moves need no travelling. When that list has nothing left to show, focus goes to the other list. After reordering, focus stays where it was. A button with nothing to do uses `aria-disabled` and keeps the focus.
+After a move, focus goes to the list the items came from, at the item that took their place, so several moves need no travelling. When that list has nothing left to show, focus goes to the other list. If a controlled owner accepts a move after the user has already gone on, the move is only announced. After reordering, focus stays where it was. A button with nothing to do uses `aria-disabled` and keeps the focus.
 
 A polite live region announces moves, new positions, and the number of matches. All built-in text is English. Pass `labels` to translate it (a property in Web Components). Counts and announcements are functions, so a language can use its own plural forms.
 
@@ -42,7 +43,7 @@ Shown items trade places among themselves, and hidden items keep their exact pos
 
 ## Forms and validation
 
-`name` submits one field for each chosen value, in order. `required`, `disabled`, `readOnly`, and native reset work as in the other fields. A missing choice blocks native submission and focuses the "select all" box of the available list. `errorMessage` marks the field invalid but does not block submission. `validationBehavior="aria"`, or a form with `novalidate`, shows messages without blocking.
+`name` submits one field for each chosen value, in order. `required`, `disabled`, `readOnly`, and native reset work as in the other fields. A missing choice blocks native submission and focuses the "select all" box of the available list, which also names the error. `errorMessage` marks the field invalid but does not block submission. `validationBehavior="aria"`, or a form with `novalidate`, shows messages without blocking.
 
 Form fields are created in the browser, as in MultiAutocomplete. A form sent before the page's script has loaded does not contain the choice.
 

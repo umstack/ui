@@ -98,6 +98,25 @@ describe('TransferListState', () => {
     expect(state.view.chosen).toMatchObject({ activeId: 't-chosen-item-c', selectedShown: 'none' })
   })
 
+  it('settles a move that the owner stored in another order, or accepted after more navigation', () => {
+    const state = create({ value: ['e'] })
+    state.select('available', 'a')
+    state.move('available')
+    state.navigate('available', 1)
+    state.sync({ items, value: ['a', 'e'] })
+    // The user has moved on, so the change is only announced.
+    expect(state.takeOutcome()).toMatchObject({ message: 'Anna moved to Chosen.', focus: undefined })
+  })
+
+  it('reorders the active row when every selected item is hidden by the search', () => {
+    const state = create({ defaultValue: ['a', 'd', 'e'], reorderable: true })
+    state.select('chosen', 'a')
+    state.search('chosen', 'i')
+    expect(rows(state, 'chosen')).toBe('de')
+    state.navigate('chosen', 'last')
+    expect(state.reorder(-1, true)).toEqual(['a', 'e', 'd'])
+  })
+
   it('extends a range from its anchor and shrinks it again', () => {
     const state = create()
     state.navigate('available', 1, true)

@@ -147,6 +147,6 @@ onUnmounted(() => controller?.dispose())
       </template>
     </div>
     <span class="transfer-list-values" hidden />
-    <p :id="`${id}-error`" class="transfer-list-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>
+    <p :id="`${id}-error`" class="transfer-list-error" aria-live="polite">{{ view.error }}</p>
   </div>
 </template>

@@ -180,6 +180,36 @@ export function transferListContract(
       expect((await press('available', 'Tab')).defaultPrevented).toBe(false)
     })
 
+    it('selects a range with Shift+Space from the last selected item', async () => {
+      await start()
+      await press('available', ' ')
+      await press('available', 'End')
+      await press('available', ' ', { shiftKey: true })
+      expect(selected('available')).toEqual(['anna', 'bohdan', 'diana', 'emil'])
+    })
+
+    it('selects all with a Cyrillic keyboard layout', async () => {
+      await start()
+      expect((await press('available', 'ф', { ctrlKey: true, code: 'KeyA' })).defaultPrevented).toBe(true)
+      expect(selected('available')).toEqual(['anna', 'bohdan', 'diana', 'emil'])
+    })
+
+    it('shows the required message after leaving the field, not after pressing inside it', async () => {
+      await start({ required: true })
+      // The live region must exist before its text does.
+      expect(host.querySelector<HTMLElement>('.transfer-list-error')!.hidden).toBe(false)
+      part('available', 'items').focus()
+      part('available', 'title').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+      part('available', 'items').blur()
+      await settle()
+      expect(root().dataset.invalid).toBeUndefined()
+      document.dispatchEvent(new Event('pointerup'))
+      part('available', 'items').focus()
+      part('available', 'items').blur()
+      await settle()
+      expect(root().dataset.invalid).toBe('true')
+    })
+
     it('reorders the chosen items with buttons and keys, and keeps the focus', async () => {
       await start({ defaultValue: ['anna', 'bohdan', 'diana'], reorderable: true })
       await pick('chosen', 'diana')
@@ -211,9 +241,10 @@ export function transferListContract(
       expect(form().checkValidity()).toBe(false)
       await settle()
       expect([root().dataset.invalid, host.querySelector('.transfer-list-error')!.textContent]).toEqual(['true', 'Choose at least one item.'])
-      expect(part('chosen', 'items').getAttribute('aria-invalid')).toBe('true')
+      // The empty chosen list is hidden, so the control that takes the focus carries the error.
+      expect([box('available').getAttribute('aria-invalid'), text(box('available'), 'aria-describedby')]).toEqual(['true', 'Choose at least one item.'])
       await press('available', 'Enter')
-      expect([form().checkValidity(), root().dataset.invalid]).toEqual([true, undefined])
+      expect([form().checkValidity(), root().dataset.invalid, box('available').getAttribute('aria-invalid')]).toEqual([true, undefined, null])
     })
 
     it('uses ARIA validation in a novalidate form', async () => {
@@ -282,6 +313,16 @@ export function transferListContract(
       await settle()
       expect([submitted(), document.activeElement, announced()])
         .toEqual([['emil', 'anna'], part('available', 'items'), 'Anna moved to Chosen.'])
+    })
+
+    it.runIf(controlled)('does not lose focus when a late answer empties the focused list', async () => {
+      const props = { items: items.slice(0, 2), name: 'students', value: ['bohdan'] }
+      const picker = await start(props)
+      await press('available', 'Enter')
+      await press('available', 'ArrowDown')
+      await picker.update({ ...props, value: ['anna', 'bohdan'] })
+      await settle()
+      expect([document.activeElement, announced()]).toEqual([part('chosen', 'items'), 'Anna moved to Chosen.'])
     })
   })
 }

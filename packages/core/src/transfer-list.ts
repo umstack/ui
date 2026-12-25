@@ -135,6 +135,8 @@ export interface TransferListOutcome {
 
 interface PendingChange extends TransferListOutcome {
   value: string[]
+  /** A move is accepted once these values are on their new side. The owner may store them in its own order. */
+  moved?: { values: string[]; to: TransferListSide }
   active?: string
 }
 
@@ -170,14 +172,15 @@ export class TransferListState {
   /** True while the owning form has `novalidate`. */
   noValidate = false
   private options: TransferListOptions
-  private readonly id: string
+  readonly id: string
   private items = new Map<string, TransferListItem>()
   private internalValue: string[]
   private readonly queries = { available: '', chosen: '' }
   private readonly selections = { available: new Set<string>(), chosen: new Set<string>() }
   private readonly active: Record<TransferListSide, string | undefined> = { available: undefined, chosen: undefined }
   private readonly typeaheads = { available: new CollectionTypeahead(), chosen: new CollectionTypeahead() }
-  private range: { side: TransferListSide; anchor: string; baseline: Set<string> } | undefined
+  /** The last selected row, from which Shift extends. `extending` is true while one extension grows and shrinks. */
+  private range: { side: TransferListSide; anchor: string; baseline: Set<string>; extending: boolean } | undefined
   private pending: PendingChange | undefined
   private touched = false
 
@@ -204,12 +207,14 @@ export class TransferListState {
   /** Replaces the uncontrolled value from code. */
   setValue(value: readonly string[]): void {
     this.internalValue = [...new Set(value)]
-    this.pending = undefined
+    // A change handler may write the requested value back before the change is announced.
+    if (!this.accepted) this.pending = undefined
     this.prune()
   }
 
   reset(): void {
     this.setValue(this.options.defaultValue ?? [])
+    this.pending = undefined
     for (const side of ['available', 'chosen'] as const) {
       this.queries[side] = ''
       this.selections[side].clear()
@@ -225,7 +230,7 @@ export class TransferListState {
 
   /** Filters one list and returns the text to announce. The selection is kept. */
   search(side: TransferListSide, text: string): string {
-    this.pending = undefined
+    this.releaseFocus()
     this.queries[side] = text
     this.range = undefined
     return text.trim() ? this.labels.results(this.shown(side).length) : ''
@@ -233,21 +238,21 @@ export class TransferListState {
 
   /** Selects or clears one item, or everything between it and the previous one. */
   select(side: TransferListSide, value: string, extend = false): void {
-    this.pending = undefined
+    this.releaseFocus()
     this.active[side] = value
     if (this.locked) return
-    if (extend && this.range?.side === side) {
+    if (extend && this.anchored(side)) {
       this.extendTo(side, value)
       return
     }
     const selection = this.selections[side]
     if (this.selectable(value) && !selection.delete(value)) selection.add(value)
-    this.range = { side, anchor: value, baseline: new Set(selection) }
+    this.range = { side, anchor: value, baseline: new Set(selection), extending: false }
   }
 
   /** Selects every item the search shows, or clears them when all are selected. Hidden items keep their state. */
   toggleShown(side: TransferListSide): void {
-    this.pending = undefined
+    this.releaseFocus()
     this.range = undefined
     if (this.locked) return
     const selection = this.selections[side]
@@ -261,7 +266,7 @@ export class TransferListState {
 
   /** Moves the active row by an offset, or to the first or last row. */
   navigate(side: TransferListSide, target: number | 'first' | 'last', extend = false): void {
-    this.pending = undefined
+    this.releaseFocus()
     const rows = this.shown(side)
     if (!rows.length) return
     const from = this.activeValue(side, rows)!
@@ -270,11 +275,13 @@ export class TransferListState {
     const value = rows[next]!.value
     this.active[side] = value
     if (!extend) {
-      this.range = undefined
+      if (this.range) this.range.extending = false
       return
     }
     if (this.locked) return
-    if (this.range?.side !== side) this.range = { side, anchor: from, baseline: new Set(this.selections[side]) }
+    if (!this.range?.extending || !this.anchored(side)) {
+      this.range = { side, anchor: from, baseline: new Set(this.selections[side]), extending: true }
+    }
     this.extendTo(side, value)
   }
 
@@ -285,8 +292,8 @@ export class TransferListState {
       rows.map(item => ({ key: item.value, textValue: item.label })), this.activeValue(side, rows), character,
     )
     if (match === undefined) return
-    this.pending = undefined
-    this.range = undefined
+    this.releaseFocus()
+    if (this.range) this.range.extending = false
     this.active[side] = match
   }
 
@@ -295,7 +302,7 @@ export class TransferListState {
    * With `useActive` and no selection, moves the active row. Returns the requested value.
    */
   move(from: TransferListSide, useActive = false): string[] | undefined {
-    this.pending = undefined
+    this.releaseFocus()
     const targets = this.targets(from, useActive)
     if (!targets.length) return
     const moving = new Set(targets)
@@ -311,6 +318,7 @@ export class TransferListState {
     const labels = this.labels
     return this.request({
       value: next,
+      moved: { values: targets, to: destination },
       focus: stay ? from : destination,
       active: stay ? stay.value : targets[0],
       message: labels.moved(targets.length, labels[destination], this.onlyLabel(targets)),
@@ -322,7 +330,7 @@ export class TransferListState {
    * Items the search hides keep their exact places. Returns the requested value.
    */
   reorder(offset: -1 | 1, useActive = false): string[] | undefined {
-    this.pending = undefined
+    this.releaseFocus()
     const moved = this.reordered(offset, useActive)
     if (!moved) return
     const { value, targets } = moved
@@ -336,7 +344,7 @@ export class TransferListState {
   /** The finished change, once a controlled owner has accepted it. Returns it only once. */
   takeOutcome(): TransferListOutcome | undefined {
     const pending = this.pending
-    if (!pending || !sameValues(pending.value, this.value)) return
+    if (!pending || !this.accepted) return
     this.pending = undefined
     return pending
   }
@@ -445,8 +453,17 @@ export class TransferListState {
     return (shown.find(item => this.selections[side].has(item.value)) ?? shown[0])?.value
   }
 
+  private anchored(side: TransferListSide) {
+    const { range } = this
+    return range?.side === side && this.shown(side).some(item => item.value === range.anchor)
+  }
+
   private extendTo(side: TransferListSide, value: string) {
-    const { anchor, baseline } = this.range!
+    const range = this.range!
+    // A new extension keeps everything selected before it.
+    if (!range.extending) range.baseline = new Set(this.selections[side])
+    range.extending = true
+    const { anchor, baseline } = range
     const rows = this.shown(side)
     const ends = [rows.findIndex(item => item.value === anchor), rows.findIndex(item => item.value === value)]
     if (ends.includes(-1)) return
@@ -460,7 +477,11 @@ export class TransferListState {
   private targets(side: TransferListSide, useActive: boolean): string[] {
     if (this.locked) return []
     const selected = this.onSide(side).filter(item => this.selections[side].has(item.value)).map(item => item.value)
-    if (selected.length || !useActive) return selected
+    return selected.length || !useActive ? selected : this.activeTarget(side)
+  }
+
+  private activeTarget(side: TransferListSide): string[] {
+    if (this.locked) return []
     const active = this.activeValue(side, this.shown(side))
     return active !== undefined && this.selectable(active) ? [active] : []
   }
@@ -469,7 +490,8 @@ export class TransferListState {
     if (!this.options.reorderable) return
     const order = this.shown('chosen').map(item => item.value)
     const visible = new Set(order)
-    const targets = this.targets('chosen', useActive).filter(item => visible.has(item))
+    const selected = this.targets('chosen', false).filter(item => visible.has(item))
+    const targets = selected.length || !useActive ? selected : this.activeTarget('chosen')
     if (!targets.length) return
     const moving = new Set(targets)
     // Walk away from the edge that items move towards, so a block keeps its order and stops at the edge.
@@ -500,10 +522,24 @@ export class TransferListState {
     return [...change.value]
   }
 
+  private get accepted(): boolean {
+    const { pending } = this
+    if (!pending) return false
+    if (!pending.moved) return sameValues(pending.value, this.value)
+    const { values, to } = pending.moved
+    const chosen = new Set(this.value)
+    return values.every(value => chosen.has(value) === (to === 'chosen'))
+  }
+
+  /** The user went on before the owner answered. A late answer is announced but does not move the focus. */
+  private releaseFocus() {
+    if (this.pending) this.pending = { ...this.pending, focus: undefined, active: undefined }
+  }
+
   /** Forgets selected items that left their list or became disabled, so they do not return selected. */
   private prune() {
     const { pending } = this
-    if (pending?.focus && sameValues(pending.value, this.value)) this.active[pending.focus] = pending.active
+    if (pending?.focus && this.accepted) this.active[pending.focus] = pending.active
     const chosen = new Set(this.value)
     for (const side of ['available', 'chosen'] as const) {
       for (const value of this.selections[side]) {
@@ -529,6 +565,7 @@ export class TransferListController {
   private readonly resets = new Set<ReturnType<typeof setTimeout>>()
   private reveal: TransferListSide | undefined
   private preventScroll = false
+  private pressing = false
 
   constructor(
     private readonly root: HTMLElement,
@@ -543,11 +580,16 @@ export class TransferListController {
     }, { signal })
     root.addEventListener('click', event => this.click(event), { signal })
     root.addEventListener('keydown', event => this.keydown(event), { signal })
+    // Pressing plain text in the field moves the focus to the page, but the user has not left.
+    root.addEventListener('pointerdown', () => { this.pressing = true }, { capture: true, signal })
+    for (const type of ['pointerup', 'pointercancel']) {
+      document.addEventListener(type, () => { this.pressing = false }, { capture: true, signal })
+    }
     root.addEventListener('focusout', event => {
       if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return
       queueMicrotask(() => {
         // Switching windows keeps the same active element.
-        if (signal.aborted || root.contains(document.activeElement)) return
+        if (signal.aborted || this.pressing || root.contains(document.activeElement)) return
         this.act(() => state.showValidation())
       })
     }, { signal })
@@ -567,6 +609,12 @@ export class TransferListController {
         this.reveal = outcome.focus
         this.focusList(outcome.focus)
       }
+    }
+    const focused = this.sideOf(document.activeElement, '.transfer-list-items')
+    if (focused && this.root.contains(document.activeElement) && !this.state.view[focused].rows.length) {
+      // An empty list is hidden, which would drop the focus.
+      this.reveal = other(focused)
+      this.focusList(this.reveal)
     }
     if (!this.reveal) return
     const list = this.list(this.reveal)
@@ -600,7 +648,16 @@ export class TransferListController {
       if (!box) continue
       box.checked = panel.selectedShown === 'all'
       box.indeterminate = panel.selectedShown === 'some'
-      if (panel.side === 'available') box.setCustomValidity(view.customValidity)
+      if (panel.side === 'chosen') continue
+      box.setCustomValidity(view.customValidity)
+      // The empty chosen list is hidden, so the control that takes the focus also names the error.
+      if (view.error) {
+        box.setAttribute('aria-invalid', 'true')
+        box.setAttribute('aria-describedby', `${this.state.id}-error`)
+      } else {
+        box.removeAttribute('aria-invalid')
+        box.removeAttribute('aria-describedby')
+      }
     }
     const values = this.root.querySelector('.transfer-list-values')
     if (!values) return
@@ -674,7 +731,7 @@ export class TransferListController {
       const plain = !shiftKey && !event.ctrlKey && !event.metaKey
       return plain && vertical && side === 'chosen' ? () => state.reorder(vertical, true) : undefined
     }
-    if (event.ctrlKey || event.metaKey) return key.toLowerCase() === 'a' ? () => state.toggleShown(side) : undefined
+    if (event.ctrlKey || event.metaKey) return isSelectAll(event) ? () => state.toggleShown(side) : undefined
     if (vertical) return () => state.navigate(side, vertical, shiftKey)
     if (key === 'Home') return () => state.navigate(side, 'first', shiftKey)
     if (key === 'End') return () => state.navigate(side, 'last', shiftKey)
@@ -726,6 +783,11 @@ export class TransferListController {
     signal.addEventListener('abort', () => observer.disconnect(), { once: true })
     readNoValidate()
   }
+}
+
+/** Ukrainian and other non-Latin layouts report their own letter, so use the physical key there. */
+function isSelectAll({ key, code }: KeyboardEvent) {
+  return key.toLowerCase() === 'a' || (key.length === 1 && key.charCodeAt(0) > 127 && code === 'KeyA')
 }
 
 /** Scrolls only the list. `scrollIntoView` would also move the page. */

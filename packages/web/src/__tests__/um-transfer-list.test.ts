@@ -77,3 +77,21 @@ it('keeps its value and one set of listeners when moved to another form', () => 
   expect(change).toHaveBeenCalledTimes(2)
   expect(list.querySelectorAll('.transfer-list')).toHaveLength(1)
 })
+
+it('still moves focus and announces when the handler writes the value back', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    const list = document.createElement('um-transfer-list') as UmTransferList
+    list.items = [{ value: 'a', label: 'Anna' }]
+    list.addEventListener('um-value-change', event => { list.value = (event as CustomEvent<{ value: string[] }>).detail.value })
+    document.body.append(list)
+    const items = (side: string) => list.querySelector<HTMLElement>(`[data-side="${side}"] .transfer-list-items`)!
+    items('available').focus()
+    items('available').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(document.activeElement).toBe(items('chosen'))
+    expect(document.querySelector('[data-um-announcer]')?.textContent).toBe('Anna moved to Chosen.')
+  } finally {
+    vi.useRealTimers()
+  }
+})

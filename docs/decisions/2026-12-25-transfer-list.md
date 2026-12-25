@@ -14,11 +14,11 @@ The owner asked for a transfer list with search, select all shown, moving by but
 ## Reasoning and boundaries
 
 - **Focus stays on the source side after a move**, next to the gap. People usually move several items in a row. It goes to the other list only when nothing shown is left. The selection is not carried over, so a second press cannot move items back.
-- **Focus and announcement wait for the owner.** A controlled owner may refuse or save first. If the user has left the component by then, the change is announced but focus is not taken.
+- **Focus and announcement wait for the owner.** A controlled owner may refuse or save first. If the user has gone on by then, the change is announced but focus is not taken. A move counts as accepted when the moved values are on their new side, because an owner may store them in its own order.
 - **The selection survives a search.** Clearing it would make collecting from several searches impossible. To keep this honest, the count reports selected items that are not shown.
 - **Reordering during a search** moves items only among the shown slots. Moving relative to hidden items would look as if nothing happened.
 - **Move buttons use `aria-disabled`**, so a focused button does not lose the focus. A disabled or read-only field uses `disabled`.
-- **The required message is attached to the "select all" box** of the available list. It is a visible native control next to the solution, so no hidden focus target is needed.
+- **The required message is attached to the "select all" box** of the available list. It is a visible native control next to the solution, so no hidden focus target is needed. An empty chosen list is hidden and cannot carry the message alone.
 - **Unknown chosen values are kept.** Dropping them could delete saved data while items are still loading.
 - **Layout uses a container query**, so it also stacks in a narrow dialog on a wide screen.
 
@@ -27,5 +27,7 @@ Left out: drag and drop, virtualization, custom item content, a maximum number o
 ## Verification
 
 Core unit tests cover selection, search, ranges, order, and ownership. One shared contract (`packages/core/test-support/transfer-list-contract.ts`) runs against the real renderer of each adapter. Web skips the controlled-owner case because it has no controlled mode.
+
+A read-only accessibility review of the code found nine defects, all fixed. Contract or unit tests cover the behavior; the CSS contrast and required-mark changes have none.
 
 No browser was run. Layout, the container query, arrow directions, right-to-left, dark theme, forced colors, scrolling to the active row, touch, and screen-reader output are unverified.

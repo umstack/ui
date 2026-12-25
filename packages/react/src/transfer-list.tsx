@@ -84,7 +84,7 @@ export function TransferList({
         <Panel panel={view.chosen} view={view} field={field} />
       </div>
       <span className="transfer-list-values" hidden />
-      <p id={`${id}-error`} className="transfer-list-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
+      <p id={`${id}-error`} className="transfer-list-error" aria-live="polite">{view.error}</p>
     </div>
   )
 }
