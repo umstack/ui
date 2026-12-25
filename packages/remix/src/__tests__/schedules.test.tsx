@@ -1,7 +1,6 @@
 import { createRoot } from '@remix-run/component'
 import type { Handle } from '@remix-run/component'
 import { renderToString } from '@remix-run/component/server'
-import { vi } from 'vitest'
 import { agendaListContract } from '../../../core/test-support/agenda-list-contract.js'
 import { eventCalendarContract } from '../../../core/test-support/event-calendar-contract.js'
 import { ganttChartContract } from '../../../core/test-support/gantt-chart-contract.js'
@@ -50,10 +49,7 @@ scheduleServerContract(
   'Remix',
   async (name, props) => {
     const Schedule = components[name] as (handle: Handle<object>) => () => JSX.Element
-    // The server has no document, and the components look at that.
-    vi.stubGlobal('document', undefined)
-    try { return await renderToString(<Schedule {...props} />) }
-    finally { vi.unstubAllGlobals() }
+    return renderToString(<Schedule {...props} />)
   },
   async (name, props, container) => {
     const Schedule = components[name] as (handle: Handle<object>) => () => JSX.Element
