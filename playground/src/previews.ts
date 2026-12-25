@@ -83,6 +83,26 @@ import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPrevi
 import { transferListPreview } from './transfer-list-previews'
 import { languagesPreview, naturalDateInputPreview } from './languages-previews'
 import { browserFeaturesPreview } from './browser-features-previews'
+import {
+  chartColorblindPreview,
+  densityPreview,
+  emailStylesPreview,
+  iconsPreview,
+  motionTokensPreview,
+  nativeTokensPreview,
+} from './themes-previews'
+import {
+  autoHideHeaderPreview,
+  containerVisibilityPreview,
+  headingPreview,
+  masonryPreview,
+  overflowListPreview,
+  snapRowPreview,
+  splitTabsPreview,
+  stickySectionPreview,
+  textPreview,
+  visuallyHiddenPreview,
+} from './layout-group-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -197,6 +217,22 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
   'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
   languages: languagesPreview,
+  density: densityPreview,
+  'motion-tokens': motionTokensPreview,
+  'chart-colorblind': chartColorblindPreview,
+  icons: withCatalogPreview(iconsPreview, 'icons'),
+  'native-tokens': nativeTokensPreview,
+  'email-styles': emailStylesPreview,
+  'overflow-list': withCatalogPreview(overflowListPreview, 'overflow-list'),
+  'container-visibility': withCatalogPreview(containerVisibilityPreview, 'container-visibility'),
+  'sticky-section': withCatalogPreview(stickySectionPreview, 'sticky-section'),
+  masonry: withCatalogPreview(masonryPreview, 'masonry'),
+  'split-tabs': withCatalogPreview(splitTabsPreview, 'split-tabs'),
+  'snap-row': withCatalogPreview(snapRowPreview, 'snap-row'),
+  'auto-hide-header': withCatalogPreview(autoHideHeaderPreview, 'auto-hide-header'),
+  text: withCatalogPreview(textPreview, 'text'),
+  heading: withCatalogPreview(headingPreview, 'heading'),
+  'visually-hidden': withCatalogPreview(visuallyHiddenPreview, 'visually-hidden'),
 }
 
 let activeCleanup: (() => void) | undefined

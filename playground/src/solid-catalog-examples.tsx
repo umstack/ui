@@ -2,6 +2,17 @@
 import { createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import { render, type JSX } from '@solidjs/web'
 import { AspectRatio, Container, Grid, Stack } from '@umstack/solid/layout'
+import { iconCheck, iconChevronRight, iconInfo } from '@umstack/icons'
+import { UmIcon } from '@umstack/icons/solid'
+import { OverflowList } from '@umstack/solid/overflow-list'
+import { ContainerVisibility } from '@umstack/solid/container-visibility'
+import { StickySection } from '@umstack/solid/sticky-section'
+import { Masonry } from '@umstack/solid/masonry'
+import { SplitTabs } from '@umstack/solid/split-tabs'
+import { SnapRow } from '@umstack/solid/snap-row'
+import { AutoHideHeader } from '@umstack/solid/auto-hide-header'
+import { Heading, Text } from '@umstack/solid/typography'
+import { VisuallyHidden } from '@umstack/solid/visually-hidden'
 import { Timeline, TimelineItem } from '@umstack/solid/timeline'
 import { KeyValue, KeyValueItem } from '@umstack/solid/key-value'
 import { Banner } from '@umstack/solid/banner'
@@ -77,6 +88,9 @@ import {
   workload,
   applications,
   libraryVisits,
+  masonryNotes,
+  overflowTopics,
+  snapCourseCards,
   roomLoad,
   examScoresData,
   studyScatterData,
@@ -125,6 +139,18 @@ const fabStageStyle: JSX.CSSProperties = {
   padding: '1rem',
   background: 'var(--um-content1, #ffffff)',
   overflow: 'hidden',
+}
+
+function IconsDemo() {
+  const [size, setSize] = createSignal(20)
+  return (
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <span><UmIcon icon={iconCheck} size={size()} /> Saved</span>
+      <UmIcon icon={iconInfo} size={size()} label="Solid information" />
+      <span dir="rtl"><UmIcon icon={iconChevronRight} size={size()} /></span>
+      <button type="button" onClick={() => setSize(size() === 20 ? 32 : 20)}>Change icon size</button>
+    </div>
+  )
 }
 
 function StackDemo() {
@@ -1149,6 +1175,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
+      <Match when={props.kind === 'icons'}><IconsDemo /></Match>
       <Match when={props.kind === 'sparkline'}><Sparkline {...applications} dataTable /></Match>
       <Match when={props.kind === 'heatmap'}><Heatmap {...roomLoad} /></Match>
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
@@ -1161,7 +1188,153 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
       <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
+      <Match when={props.kind === 'overflow-list'}><OverflowListDemo /></Match>
+      <Match when={props.kind === 'container-visibility'}><ContainerVisibilityDemo /></Match>
+      <Match when={props.kind === 'sticky-section'}><StickySectionDemo /></Match>
+      <Match when={props.kind === 'masonry'}><MasonryDemo /></Match>
+      <Match when={props.kind === 'split-tabs'}><SplitTabsDemo /></Match>
+      <Match when={props.kind === 'snap-row'}><SnapRowDemo /></Match>
+      <Match when={props.kind === 'auto-hide-header'}><AutoHideHeaderDemo /></Match>
+      <Match when={props.kind === 'text'}><TextDemo /></Match>
+      <Match when={props.kind === 'heading'}><HeadingDemo /></Match>
+      <Match when={props.kind === 'visually-hidden'}><VisuallyHiddenDemo /></Match>
     </Switch>
+  )
+}
+
+function OverflowListDemo() {
+  const [selected, setSelected] = createSignal('None')
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <OverflowList label="Solid course topics" items={overflowTopics} onSelect={(_k, item) => setSelected(item.label)} />
+      <output aria-live="polite">Selected: {selected()}</output>
+    </div>
+  )
+}
+
+function ContainerVisibilityDemo() {
+  return (
+    <div style={{ padding: '0.75rem', border: '1px dashed var(--um-default-300)', 'border-radius': '8px' }}>
+      <ContainerVisibility above="sm"><div>Solid shown at &ge; 480px</div></ContainerVisibility>
+      <ContainerVisibility below="sm"><div>Solid compact below 480px</div></ContainerVisibility>
+    </div>
+  )
+}
+
+function StickySectionDemo() {
+  return (
+    <StickySection label="Solid checkpoints" maxHeight={220} bordered header={<strong>Solid Sticky Header</strong>} footer={<span>Sticky Footer</span>}>
+      <For each={Array.from({ length: 8 }, (_, i) => i)}>
+        {i => (
+          <div style={{ 'padding-block': '0.5rem', display: 'flex', 'justify-content': 'space-between' }}>
+            <span>Module {i + 1}</span>
+            <button type="button">Inspect {i + 1}</button>
+          </div>
+        )}
+      </For>
+    </StickySection>
+  )
+}
+
+function MasonryDemo() {
+  return (
+    <Masonry minItemWidth={180} gap={12}>
+      <For each={masonryNotes.slice(0, 4)}>
+        {(note, idx) => (
+          <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+            <strong>{idx() + 1}. {note.title}</strong>
+            <p style={{ margin: '0.25rem 0 0', 'font-size': '0.875rem' }}>{note.body}</p>
+          </article>
+        )}
+      </For>
+    </Masonry>
+  )
+}
+
+function SplitTabsDemo() {
+  const [side, setSide] = createSignal<'start' | 'end'>('start')
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem', 'max-inline-size': '420px' }}>
+      <SplitTabs
+        startLabel="Notes"
+        endLabel="Checklist"
+        label="Solid split workspace"
+        breakpoint="md"
+        activeSide={side()}
+        onActiveSideChange={setSide}
+        start={<input aria-label="Solid note" value="Draft note" style={{ 'inline-size': '100%' }} />}
+        end={<input aria-label="Solid status" value="Ready" style={{ 'inline-size': '100%' }} />}
+      />
+      <output aria-live="polite">Active side: {side()}</output>
+    </div>
+  )
+}
+
+function SnapRowDemo() {
+  const [index, setIndex] = createSignal(0)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <SnapRow label="Solid course strip" itemWidth={200} gap={12} index={index()} onIndexChange={setIndex}>
+        <For each={snapCourseCards}>
+          {card => (
+            <article style={{ padding: '0.75rem', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+              <strong>{card.title}</strong>
+              <div style={{ 'font-size': '0.8125rem' }}>{card.subtitle}</div>
+            </article>
+          )}
+        </For>
+      </SnapRow>
+      <output aria-live="polite">Active card: {index() + 1}</output>
+    </div>
+  )
+}
+
+function AutoHideHeaderDemo() {
+  const [hidden, setHidden] = createSignal(false)
+  return (
+    <div style={{ display: 'grid', gap: '0.5rem' }}>
+      <div style={{ 'block-size': '200px', 'overflow-y': 'auto', border: '1px solid var(--um-divider)', 'border-radius': '8px' }}>
+        <AutoHideHeader scrollTarget="nearest" threshold={40} delta={8} bordered onHiddenChange={setHidden}>
+          <div style={{ display: 'flex', 'justify-content': 'space-between', 'align-items': 'center' }}>
+            <strong>Solid Reader</strong>
+            <button type="button">Outline</button>
+          </div>
+        </AutoHideHeader>
+        <div style={{ padding: '0.75rem' }}>
+          <For each={Array.from({ length: 10 }, (_, i) => i)}>
+            {i => <p>Paragraph {i + 1}: scroll down to hide header.</p>}
+          </For>
+        </div>
+      </div>
+      <output aria-live="polite">Header: {hidden() ? 'hidden' : 'visible'}</output>
+    </div>
+  )
+}
+
+function TextDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Text size="lg" weight="semibold">Solid Text (lg, semibold)</Text>
+      <Text size="sm" tone="muted">Secondary metadata on the same scale.</Text>
+    </div>
+  )
+}
+
+function HeadingDemo() {
+  return (
+    <div style={{ display: 'grid', gap: '0.375rem' }}>
+      <Heading level={3} size="2xl">Semantic h3 rendered at 2xl</Heading>
+      <Heading level={1} size="md" tone="muted">Semantic h1 rendered compact</Heading>
+    </div>
+  )
+}
+
+function VisuallyHiddenDemo() {
+  return (
+    <div style={{ display: 'flex', gap: '0.75rem', 'align-items': 'center' }}>
+      <VisuallyHidden focusable><a href="#solid-skip">Skip to Solid demo</a></VisuallyHidden>
+      <button type="button"><span aria-hidden="true">&#9733;</span><VisuallyHidden>Bookmark item</VisuallyHidden></button>
+    </div>
   )
 }
 

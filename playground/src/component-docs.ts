@@ -26,6 +26,12 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   'umsystem-workflow': null,
   'chart-zoom': null,
   'chart-export': null,
+  density: null,
+  'motion-tokens': null,
+  'chart-colorblind': null,
+  icons: null,
+  'native-tokens': null,
+  'email-styles': null,
 }
 
 const SUBPATH_ALIASES: Record<string, string | null> = {
@@ -47,6 +53,12 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   'umsystem-workflow': null,
   'chart-zoom': null,
   'chart-export': null,
+  density: null,
+  'motion-tokens': null,
+  'chart-colorblind': null,
+  icons: null,
+  'native-tokens': null,
+  'email-styles': null,
 }
 
 const HEADING_TO_FRAMEWORK: Record<string, FrameworkId> = {
