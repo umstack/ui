@@ -47,6 +47,9 @@ Oxlint still marks as alpha.
 | [`dialog-open-change`](#dialog-open-change) | Yes | Yes | Yes |
 | [`field-accessible-name`](#field-accessible-name) | Yes | Yes | Yes |
 | [`form-submit-button`](#form-submit-button) | Yes | Yes | Yes |
+| [`no-deprecated-props`](#no-deprecated-props) | Yes | Yes | Yes |
+| [`no-nested-interactive`](#no-nested-interactive) | Yes | Yes | Yes |
+| [`no-raw-colors`](#no-raw-colors) | Yes | Yes | Yes |
 | [`no-react-in-remix`](#no-react-in-remix) | – | Yes | – |
 | [`remix-static-setup`](#remix-static-setup) | – | Yes | – |
 
@@ -128,6 +131,37 @@ and has no other submit button.
 ```
 
 In Remix the type goes in `setup={{ type: 'submit' }}`. A suggestion adds it.
+
+### `no-deprecated-props`
+
+Warns about legacy aliases (such as React `noDismiss` and `noKeyboardDismiss`) and HeroUI-style `is*` / `onPress` props on umstack components, and offers a quick fix to the current umstack prop name.
+
+```tsx
+<Button isDisabled isLoading onPress={() => save()}>Save</Button> // reported
+<Button disabled loading onClick={() => save()}>Save</Button>
+```
+
+The rule reads the exported component list from source at build time, preserves adapter-specific props that are still current (`Tooltip` `isDisabled`, `ToggleButton` `isSelected`, `NavbarMenuToggle` `isOpen`, and Solid `noDismiss`/`noKeyboardDismiss`), and skips autofix when the new prop is already set or an `onPress` handler takes arguments.
+
+### `no-nested-interactive`
+
+A button or link must not contain another button, link, or interactive native control (`<button>`, `<a href>`, `<input>`, `<select>`, `<textarea>`, `Button`, `Link`, `NavLink`, `ToggleButton`, `CopyButton`, `FloatingAction`, `NavbarMenuToggle`, and any new `*Button` or `*Link` component).
+
+```tsx
+<Link href="/courses"><Button>Open</Button></Link> // reported
+<Link href="/courses">Open</Link>
+```
+
+### `no-raw-colors`
+
+Reports raw CSS color literals (`#hex`, `rgb()`, `hsl()`, `oklch()`, and named CSS colors) in inline `style` objects, `style` strings, and color presentation attributes (`fill`, `stroke`, `bgcolor`, raw `color`), recommending umstack `--um-*` design tokens instead.
+
+```tsx
+<div style={{ backgroundColor: '#ffffff', color: 'red' }} /> // reported
+<div style={{ backgroundColor: 'var(--um-background)', color: 'var(--um-danger)' }} />
+```
+
+Values wrapped in `var(--um-...)` (including a CSS fallback inside `var(--um-content1, #ffffff)`), semantic component props (`color="primary"`), custom property definitions (`'--um-primary': '#006fee'`), and data props such as `ColorPicker`'s `defaultValue` are allowed.
 
 ### `no-react-in-remix`
 
