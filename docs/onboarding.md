@@ -82,6 +82,7 @@ Before you commit a change that touches several packages:
 | `pnpm test` | Unit tests of all packages |
 | `node --test scripts/tests/*.test.mjs` | The release and guide scripts |
 | `pnpm docs:components --check` | Generated component guides are up to date |
+| `pnpm size` | No built component outgrew its recorded bundle size |
 
 Browser tests are separate: `pnpm test:e2e`. **Not run in this check**, because this repository runs
 them locally only on request. CI runs them. Unit tests use jsdom, so they do not prove layout, focus
@@ -157,6 +158,7 @@ Example: add an `outline` variant to Button.
 | Type errors in an adapter after you changed core | It reads the old build of core | `pnpm --filter @umstack/core build` |
 | Corepack fails to start pnpm | pnpm 12 is a native program | Use the native installer |
 | `component-guides` test fails | Examples changed, guides did not | `pnpm docs:components` |
+| `pnpm size` fails | A component grew, loads something new, or is not recorded | Fix it, or accept it with `pnpm size:update` |
 
 ## 10. Access to ask for
 
