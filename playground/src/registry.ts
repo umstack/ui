@@ -2068,6 +2068,29 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // useDebouncedValue, useHotkey, useInteractOutside, useElementSize, useAnnouncer,
 // useMediaQuery, useReducedMotion; Angular uses inject* names).`,
   },
+  {
+    name: 'Testing Helpers',
+    slug: 'testing-helpers',
+    category: 'Hooks',
+    description: 'Framework-agnostic test helpers for applications using any umstack adapter: choose in Select, pick a date, switch tabs, drive overlays and forms.',
+    status: 'stable',
+    props: [
+      { name: 'chooseInSelect', type: '(container, option, { label?, matchValue?, flush? }) => Promise<string>', description: 'Choose an option in a native or ARIA Select by label, regex, or value.' },
+      { name: 'pickDate', type: '(container, date, { label?, maxMonthSteps?, flush? }) => Promise<string>', description: 'Pick an ISO date in DatePicker, Calendar, DateInput, or native date input.' },
+      { name: 'chooseInAutocomplete', type: '(container, option, { label?, query?, flush? }) => Promise<string>', description: 'Type a query and pick a matching option in Autocomplete.' },
+      { name: 'selectTab', type: '(container, tab) => Promise<HTMLElement | null>', description: 'Activate a tab by label or key and return its tabpanel element.' },
+      { name: 'toggleCheckbox / toggleSwitch / chooseRadio', type: '(container, label?, options?) => Promise<boolean | string>', description: 'Toggle checkboxes and switches or pick a radio option by label or value.' },
+      { name: 'chooseMenuItem', type: '(container, item, { trigger? }) => Promise<HTMLElement>', description: 'Open a Dropdown or Menu trigger if closed and click a matching item.' },
+      { name: 'openDialog / closeDialog / getOpenDialog', type: '(container, labelOrOptions?) => Promise<HTMLElement | void>', description: 'Open, inspect, and close Modal, Drawer, or AlertDialog overlays.' },
+      { name: 'fillField / fillMoneyField / fillOtp', type: '(container, value, options?) => Promise<...>', description: 'Fill text inputs, MoneyField amounts and currency, or InputOtp slots using native setters.' },
+      { name: 'submitForm / resetForm / getFieldError', type: '(container, label?) => Promise<void> | string', description: 'Submit or reset native forms and read accessible validation error text.' },
+    ],
+    example: `import { chooseInSelect, pickDate, selectTab } from '@umstack/core/testing'
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date' })
+await selectTab(container, 'Details')`,
+  },
 ]
 
 export function getBySlug(slug: string): ComponentEntry | undefined {

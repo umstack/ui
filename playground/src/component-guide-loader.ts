@@ -1,5 +1,6 @@
 import {
   getHooksGuide,
+  getTestingHelpersGuide,
   parseComponentGuide,
   resolveDocSlug,
   type ParsedFrameworkGuide,
@@ -17,6 +18,7 @@ export function getCachedComponentGuide(
   slug: string,
 ): Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null {
   if (slug === 'hooks') return getHooksGuide()
+  if (slug === 'testing-helpers') return getTestingHelpersGuide()
   const docSlug = resolveDocSlug(slug)
   if (!docSlug) return null
   return cache.get(docSlug) ?? null
@@ -26,6 +28,7 @@ export async function loadComponentGuide(
   slug: string,
 ): Promise<Partial<Record<FrameworkId, ParsedFrameworkGuide>> | null> {
   if (slug === 'hooks') return getHooksGuide()
+  if (slug === 'testing-helpers') return getTestingHelpersGuide()
   const docSlug = resolveDocSlug(slug)
   if (!docSlug) return null
 

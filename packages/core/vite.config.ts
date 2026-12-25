@@ -11,6 +11,7 @@ export default defineConfig({
       entry: {
         ripple: resolve(import.meta.dirname, 'src/ripple.ts'),
         'pagination': resolve(import.meta.dirname, 'src/pagination.ts'),
+        testing: resolve(import.meta.dirname, 'src/testing.ts'),
         index: resolve(import.meta.dirname, 'src/index.ts'),
       },
       formats: ['es'],

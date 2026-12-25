@@ -709,7 +709,17 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Announce screen-reader status messages, relocating into open modal dialogs.": "Оголошує статусні повідомлення для читачів екрана, переміщуючи область у відкритий модальний діалог.",
   "Track CSS media queries and prefers-reduced-motion safely during SSR.": "Безпечно відстежує CSS медіазапити та prefers-reduced-motion під час SSR.",
   "Multiple checkbox selection with shared labels, validation, and native form support.": "Множинний вибір прапорців зі спільними назвами, перевіркою та підтримкою нативних форм.",
-  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом."
+  "Page navigation with keyboard controls, ellipsis jumps, and compact mode.": "Навігація сторінками з керуванням із клавіатури, переходами через трикрапку та компактним режимом.",
+  "Framework-agnostic test helpers for applications using any umstack adapter: choose in Select, pick a date, switch tabs, drive overlays and forms.": "Незалежні від фреймворку тестові помічники для застосунків на будь-якому адаптері umstack: вибір у Select, вибір дати, перемикання вкладок, керування діалогами та формами.",
+  "Choose an option in a native or ARIA Select by label, regex, or value.": "Обирає пункт у нативному або ARIA Select за текстом, регулярним виразом або значенням.",
+  "Pick an ISO date in DatePicker, Calendar, DateInput, or native date input.": "Обирає дату у форматі ISO в DatePicker, Calendar, DateInput або нативному полі дати.",
+  "Type a query and pick a matching option in Autocomplete.": "Вводить запит і вибирає відповідний варіант в Autocomplete.",
+  "Activate a tab by label or key and return its tabpanel element.": "Активує вкладку за назвою або ключем і повертає елемент її панелі.",
+  "Toggle checkboxes and switches or pick a radio option by label or value.": "Перемикає прапорці й перемикачі або вибирає радіокнопку за назвою чи значенням.",
+  "Open a Dropdown or Menu trigger if closed and click a matching item.": "Відкриває тригер Dropdown або Menu, якщо закрито, і натискає відповідний пункт.",
+  "Open, inspect, and close Modal, Drawer, or AlertDialog overlays.": "Відкриває, знаходить і закриває накладки Modal, Drawer або AlertDialog.",
+  "Fill text inputs, MoneyField amounts and currency, or InputOtp slots using native setters.": "Заповнює текстові поля, суму й валюту в MoneyField або комірки InputOtp через нативні сеттери.",
+  "Submit or reset native forms and read accessible validation error text.": "Надсилає або скидає нативні форми й зчитує доступний текст помилки валідації."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */

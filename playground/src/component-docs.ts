@@ -21,6 +21,7 @@ const DOC_SLUG_ALIASES: Record<string, string | null> = {
   breadcrumb: 'breadcrumbs',
   radio: 'radio-group',
   hooks: null,
+  'testing-helpers': null,
   'umsystem-workflow': null,
 }
 
@@ -38,6 +39,7 @@ const SUBPATH_ALIASES: Record<string, string | null> = {
   grid: './layout',
   container: './layout',
   'aspect-ratio': './layout',
+  'testing-helpers': null,
   'umsystem-workflow': null,
 }
 
@@ -266,6 +268,157 @@ export function getHooksGuide(): Record<FrameworkId, ParsedFrameworkGuide> {
   return HOOKS_GUIDE
 }
 
+const TESTING_HELPERS_GUIDE: Record<FrameworkId, ParsedFrameworkGuide> = {
+  web: {
+    framework: 'web',
+    language: 'ts',
+    code: `import '@umstack/web'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+const root = document.createElement('div')
+root.innerHTML = \`
+  <um-select label="City" options='[{"value":"lviv","label":"Lviv"}]'></um-select>
+  <um-calendar label="Event date" default-focused-value="2026-05-01"></um-calendar>
+\`
+document.body.append(root)
+
+await chooseInSelect(root, 'Lviv', { label: 'City' })
+await pickDate(root, '2026-06-15', { label: 'Event date' })`,
+    imports: ["import '@umstack/web'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  remix: {
+    framework: 'remix',
+    language: 'tsx',
+    code: `import { createRoot } from '@remix-run/component'
+import { Calendar, Select } from '@umstack/remix'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+const root = createRoot(container)
+root.render(
+  <div>
+    <Select label="City" options={[{ value: 'lviv', label: 'Lviv' }]} />
+    <Calendar label="Event date" defaultFocusedValue="2026-05-01" />
+  </div>,
+)
+root.flush()
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date', flush: () => root.flush() })`,
+    imports: ["import { Calendar, Select } from '@umstack/remix'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  react: {
+    framework: 'react',
+    language: 'tsx',
+    code: `import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { Calendar, Select } from '@umstack/react'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+const root = createRoot(container)
+await act(async () => {
+  root.render(
+    <>
+      <Select label="City" options={[{ value: 'lviv', label: 'Lviv' }]} />
+      <Calendar label="Event date" defaultFocusedValue="2026-05-01" />
+    </>,
+  )
+})
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date' })`,
+    imports: ["import { Calendar, Select } from '@umstack/react'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  vue: {
+    framework: 'vue',
+    language: 'ts',
+    code: `import { createApp, h, nextTick } from 'vue'
+import { Calendar, Select } from '@umstack/vue'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+const app = createApp({
+  render: () => h('div', [
+    h(Select, { label: 'City', options: [{ value: 'lviv', label: 'Lviv' }] }),
+    h(Calendar, { label: 'Event date', defaultFocusedValue: '2026-05-01' }),
+  ]),
+})
+app.mount(container)
+await nextTick()
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date', flush: () => nextTick() })`,
+    imports: ["import { Calendar, Select } from '@umstack/vue'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  svelte: {
+    framework: 'svelte',
+    language: 'ts',
+    code: `import { flushSync, mount } from 'svelte'
+import { Calendar, Select } from '@umstack/svelte'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+mount(Select, { target: container, props: { label: 'City', options: [{ value: 'lviv', label: 'Lviv' }] } })
+mount(Calendar, { target: container, props: { label: 'Event date', defaultFocusedValue: '2026-05-01' } })
+flushSync()
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date', flush: () => flushSync() })`,
+    imports: ["import { Calendar, Select } from '@umstack/svelte'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  solid: {
+    framework: 'solid',
+    language: 'tsx',
+    code: `import { render } from '@solidjs/web'
+import { Calendar, Select } from '@umstack/solid'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+render(() => (
+  <div>
+    <Select label="City" options={[{ value: 'lviv', label: 'Lviv' }]} />
+    <Calendar label="Event date" defaultFocusedValue="2026-05-01" />
+  </div>
+), container)
+
+await chooseInSelect(container, 'Lviv', { label: 'City' })
+await pickDate(container, '2026-06-15', { label: 'Event date' })`,
+    imports: ["import { Calendar, Select } from '@umstack/solid'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+  angular: {
+    framework: 'angular',
+    language: 'ts',
+    code: `import { UmCalendar, UmSelect } from '@umstack/angular'
+import { chooseInSelect, pickDate } from '@umstack/core/testing'
+
+// Inside a zoneless or TestBed Angular test:
+await chooseInSelect(hostElement, 'Lviv', { label: 'City', flush: () => app.tick() })
+await pickDate(hostElement, '2026-06-15', { label: 'Event date', flush: () => app.tick() })`,
+    imports: ["import { UmCalendar, UmSelect } from '@umstack/angular'", "import { chooseInSelect, pickDate } from '@umstack/core/testing'"],
+    fallback: false,
+    registerWeb: false,
+    vueCustomElement: false,
+  },
+}
+
+export function getTestingHelpersGuide(): Record<FrameworkId, ParsedFrameworkGuide> {
+  return TESTING_HELPERS_GUIDE
+}
+
 /**
  * Format the verified import snippet for a framework + component.
  * Prefers the parsed guide's `@umstack/*` imports; falls back to package manifest exports.
@@ -286,6 +439,10 @@ export function buildImportSnippet(
     if (framework === 'web') return "import { CopyController, createMediaQuery } from '@umstack/core'"
     if (framework === 'angular') return "import { injectDisclosure } from '@umstack/angular'"
     return `import { useDisclosure } from '${packageName}'`
+  }
+
+  if (slug === 'testing-helpers') {
+    return "import { chooseInSelect, pickDate, selectTab } from '@umstack/core/testing'"
   }
 
   const subpath = resolveExportSubpath(slug)

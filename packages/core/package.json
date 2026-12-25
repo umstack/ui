@@ -95,6 +95,10 @@
       "types": "./dist/ripple.d.ts",
       "import": "./dist/ripple.js"
     },
+    "./testing": {
+      "types": "./dist/testing.d.ts",
+      "import": "./dist/testing.js"
+    },
     "./css/checkbox-group": "./dist/checkbox-group.css",
     "./css/calendar": "./dist/calendar.css",
     "./css/date-input": "./dist/date-input.css",
