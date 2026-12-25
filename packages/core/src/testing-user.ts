@@ -156,22 +156,21 @@ function inputEvent(field: TextControl, type: 'beforeinput' | 'input', data: str
 }
 
 /** Fields that were typed in, with the value they had before. */
-const uncommitted = new WeakMap<TextControl, string>()
+const uncommitted = new WeakMap<EventTarget, string>()
+
+function commit(event: Event) {
+  const field = event.target as TextControl
+  const before = uncommitted.get(field)
+  if (before === undefined) return
+  uncommitted.delete(field)
+  if (before !== field.value) field.dispatchEvent(new (eventView(field)).Event('change', { bubbles: true }))
+}
 
 /** A browser sends `change` when a person leaves a field that they changed, but not after a scripted `input`. */
 function commitOnBlur(field: TextControl) {
-  if (uncommitted.has(field)) return
-  uncommitted.set(field, field.value)
-  const view = eventView(field)
-  // `change` comes before `blur`, so be the first to hear about it.
-  const onBlur = (event: Event) => {
-    if (event.target !== field) return
-    view.removeEventListener('blur', onBlur, true)
-    const before = uncommitted.get(field)
-    uncommitted.delete(field)
-    if (before !== field.value) field.dispatchEvent(new view.Event('change', { bubbles: true }))
-  }
-  view.addEventListener('blur', onBlur, true)
+  if (!uncommitted.has(field)) uncommitted.set(field, field.value)
+  // `change` comes before `blur`, so the window hears about it first. One listener serves every field.
+  eventView(field).addEventListener('blur', commit, true)
 }
 
 function selection(field: TextControl): [number, number] | null {
