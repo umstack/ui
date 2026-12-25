@@ -214,6 +214,8 @@ describe('parseMarkdown', () => {
       stars: fill('*a '), 'double stars': fill('**a '), 'mixed markers': fill('*_'), underscores: fill('_a '), tildes: fill('~~a '), 'closing stars': fill('a* '),
       backticks: Array.from({ length: 600 }, (_, index) => '`'.repeat(index + 1)).join(' '), 'open code': fill('`a'), angles: fill('<a:b '), emails: fill('<a@a.a'),
       'heading spaces': `# a${' '.repeat(size)}b`, 'heading marks': fill('# '), 'inner spaces': `a${' '.repeat(size)}b`, 'nearly a rule': `${fill('* * ')}a`,
+      'backtick fence': `${fill('`')} \``, 'pairs around open markers': fill('_a ').slice(size / 2) + fill('*x a**b* ').slice(size / 2),
+      'text, then definitions': fill('x\n\n').slice(size / 2) + fill('[a]: b\n\n').slice(size / 2),
       quotes: fill('>'), lists: fill('- '), 'indented lists': Array.from({ length: 600 }, (_, index) => `${' '.repeat(index)}- a`).join('\n'),
       titles: fill('[a](b "'), definitions: fill('[a]: b\n'), 'open definitions': fill('[a]: b "x\n'), 'same headings': fill('# a\n'),
       'long definition used often': `[a]: ${'x'.repeat(size / 2)}\n\n${fill('[a] ').slice(size / 2)}`,

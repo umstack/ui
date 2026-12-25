@@ -315,6 +315,8 @@ interface InlineNode {
 interface Delimiter {
   marker: string
   node: InlineNode
+  /** Place in the text. It still works as a limit after the delimiter was removed. */
+  order: number
   count: number
   /** Length of the run before parts of it were used. */
   length: number
@@ -395,6 +397,7 @@ class InlineParser {
   private delimiters: Delimiter | undefined
   private brackets: Bracket | undefined
   private bracketCount = 0
+  private delimiterCount = 0
   /** Links cannot contain links: brackets opened before the last link are plain text. */
   private inactiveBefore = 0
   /** Positions of the backtick runs that are still ahead, by length. */
@@ -549,7 +552,7 @@ class InlineParser {
     const canOpen = marker === '_' ? left && (!right || punctuationBefore) : left
     const canClose = marker === '_' ? right && (!left || punctuationAfter) : right
     if (!canOpen && !canClose) return
-    const delimiter: Delimiter = { marker, node, count: length, length, canOpen, canClose, previous: this.delimiters }
+    const delimiter: Delimiter = { marker, node, order: this.delimiterCount++, count: length, length, canOpen, canClose, previous: this.delimiters }
     if (this.delimiters) this.delimiters.next = delimiter
     this.delimiters = delimiter
   }
@@ -563,7 +566,7 @@ class InlineParser {
   /** The "process emphasis" step of CommonMark, for every delimiter after `bottom`. */
   private pairDelimiters(bottom: Delimiter | undefined): void {
     // Below these there is no opener for this kind of closer. Without them, many unmatched closers take quadratic time.
-    const searched = new Map<string, Delimiter | undefined>()
+    const searched = new Map<string, number>()
     let closer = this.delimiters
     if (closer === bottom) return
     while (closer && closer.previous !== bottom) closer = closer.previous
@@ -574,12 +577,12 @@ class InlineParser {
         continue
       }
       const kind: string = `${closer.marker}${closer.canOpen}${closer.length % 3}`
-      const limit: Delimiter | undefined = searched.has(kind) ? searched.get(kind) : bottom
+      const limit = Math.max(searched.get(kind) ?? -1, bottom?.order ?? -1)
       let opener: Delimiter | undefined = closer.previous
-      while (opener && opener !== limit && opener !== bottom && !pairs(opener, closer)) opener = opener.previous
+      while (opener && opener.order > limit && !pairs(opener, closer)) opener = opener.previous
       const current: Delimiter = closer
-      if (!opener || opener === limit || opener === bottom) {
-        searched.set(kind, closer.previous)
+      if (!opener || opener.order <= limit) {
+        searched.set(kind, closer.previous?.order ?? -1)
         closer = closer.next
         if (!current.canOpen) this.removeDelimiter(current)
         continue
@@ -758,7 +761,7 @@ interface Block {
 }
 
 const THEMATIC_BREAK = /^(?:(?:\*[ \t]*){3,}|(?:_[ \t]*){3,}|(?:-[ \t]*){3,})$/
-const FENCE_OPEN = /^(?:`{3,}(?!.*`)|~{3,})/
+const FENCE_OPEN = /^(?:`{3,}|~{3,})/
 const FENCE_CLOSE = /^(`{3,}|~{3,})[ \t]*$/
 const LIST_MARKER = /^(?:([*+-])|(\d{1,9})([.)]))(?=[ \t]|$)/
 const TABLE_DELIMITER = /^[ \t]*:?-+:?[ \t]*$/
@@ -1021,7 +1024,8 @@ class BlockParser {
       return heading
     }
     const fence = FENCE_OPEN.exec(text)?.[0]
-    if (fence) {
+    // The rest of a backtick fence cannot have a backtick: that is a code span.
+    if (fence && (ch === '~' || !text.includes('`', fence.length))) {
       closeUnmatched()
       const code = this.open('code')
       code.fence = { marker: ch, length: fence.length, indent: this.indent, info: text.slice(fence.length).trim() }
@@ -1109,7 +1113,8 @@ class BlockParser {
     switch (block.type) {
       case 'paragraph':
         this.takeDefinitions(block)
-        if (block.lines.length === 0) parent.children.splice(parent.children.indexOf(block), 1)
+        // Only the last child can be open.
+        if (block.lines.length === 0) parent.children.pop()
         break
       case 'code':
         if (!block.fence) {
