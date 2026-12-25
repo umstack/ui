@@ -36,867 +36,1198 @@ function pair(
 
 export const goodBadExamples: Readonly<Record<string, GoodBadExample>> = {
   'umsystem-workflow': pair(
-    'Submit and reset through native form events', 'Надсилання й скидання через нативні події форми',
-    'Let the <form> collect FormData and validate required fields before saving.', 'Дозвольте <form> збирати FormData та перевіряти обов’язкові поля перед збереженням.',
-    '<form id="course-form">\n  <um-input name="courseName" label="Course name" required></um-input>\n  <um-button type="submit" color="primary">Save</um-button>\n  <um-button type="reset" variant="bordered">Reset</um-button>\n</form>',
-    'Scrape inputs manually on a click handler', 'Зчитування полів вручну в обробнику кліку',
-    'Bypassing form submit breaks Enter submission, browser validation, and native reset.', 'Обхід submit ламає надсилання клавішею Enter, валідацію браузера й скидання.',
-    '<div>\n  <um-input id="course"></um-input>\n  <um-button onclick="saveById()">Save</um-button>\n</div>',
+    'Let the form collect, check and reset the fields', 'Дайте формі самій зібрати, перевірити й скинути поля',
+    'With a real <form>, Enter submits, empty required fields are reported, and Reset returns the starting values.', 'Зі справжнім <form> клавіша Enter надсилає дані, порожні обов’язкові поля підсвічуються, а «Скинути» повертає початкові значення.',
+    `<form id="course-form">
+  <um-input name="courseName" label="Course name" required></um-input>
+  <um-button type="submit" color="primary">Save</um-button>
+  <um-button type="reset" variant="bordered">Reset</um-button>
+</form>`,
+    'Read every field by hand in a click handler', 'Зчитувати кожне поле вручну після натискання',
+    'Without a form, Enter does nothing, required fields are not checked, and you must write the reset yourself.', 'Без форми Enter не працює, обов’язкові поля не перевіряються, а скидання доведеться писати самостійно.',
+    `<div>
+  <um-input id="course" label="Course name"></um-input>
+  <um-button onclick="saveById('course')">Save</um-button>
+</div>`,
   ),
 
   button: pair(
-    'Set explicit button type and clear verb label', 'Явний type кнопки та дієслово в підписі',
-    'Explicit type="button" avoids accidental form submits, and a verb tells the user what happens.', 'Явний type="button" запобігає випадковому надсиланню форми, а дієслово пояснює дію.',
-    '<um-button type="button" color="primary">Publish course</um-button>',
-    'Use a button to navigate or leave the label vague', 'Використання кнопки для навігації або нечіткий підпис',
-    'Navigation belongs on an <a> link; vague text like “OK” hides the outcome.', 'Навігація належить <a>, а підпис «ОК» приховує наслідок дії.',
-    '<um-button onclick="location.href=\'/courses\'">OK</um-button>',
+    'Say what happens after the click', 'Напишіть, що станеться після натискання',
+    'A verb and an object, such as “Publish course”, is clear even when a person reads only the button.', 'Дієслово з об’єктом, як-от «Опублікувати курс», зрозуміле навіть без решти сторінки.',
+    `<um-button type="button" color="primary">Publish course</um-button>`,
+    'Open another page from a button with a vague label', 'Відкривати іншу сторінку кнопкою з нечітким підписом',
+    'A click handler cannot be opened in a new tab, and “OK” does not say where it leads. Use Link for pages.', 'Такий перехід не відкрити в новій вкладці, а «ОК» не пояснює, куди він веде. Для сторінок є Link.',
+    `<um-button onclick="location.href='/courses'">OK</um-button>`,
   ),
 
   'icon-button': pair(
-    'Provide an accessible name for icon-only actions', 'Доступна назва для кнопки лише з іконкою',
-    'Screen readers and voice control need aria-label when there is no visible text.', 'Екранні диктори та голосове керування потребують aria-label без видимого тексту.',
-    '<um-button icon-only aria-label="Delete draft" variant="light">\n  <svg aria-hidden="true">...</svg>\n</um-button>',
-    'Render an icon-only button with no name', 'Кнопка з іконкою без доступної назви',
-    'Assistive technology only announces “button”, leaving the purpose unknown.', 'Асистивні технології озвучують лише «кнопка» без пояснення дії.',
-    '<um-button icon-only variant="light">\n  <svg>...</svg>\n</um-button>',
+    'Name the action when only an icon is visible', 'Назвіть дію, якщо видно лише іконку',
+    'aria-label is what a screen reader says and what voice control listens for.', 'Саме aria-label озвучує програма зчитування з екрана, і за ним працює голосове керування.',
+    `<um-button icon-only aria-label="Delete draft" variant="light">
+  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3-3h6" /></svg>
+</um-button>`,
+    'Leave the icon without a name', 'Залишити іконку без назви',
+    'A screen reader says only “button”, so nobody knows that it deletes something.', 'Програма зчитування з екрана скаже лише «кнопка», і ніхто не дізнається, що вона видаляє.',
+    `<um-button icon-only variant="light">
+  <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Zm3-3h6" /></svg>
+</um-button>`,
   ),
 
   toggle: pair(
-    'Use Toggle for pressed toolbar states', 'Використання Toggle для стану панелі інструментів',
-    'Toggle exposes aria-pressed cleanly for formatting or filter buttons.', 'Toggle передає aria-pressed для кнопок форматування чи фільтрів.',
-    '<um-toggle-button aria-label="Pin course">Pinned</um-toggle-button>',
-    'Use Toggle instead of Checkbox in a consent form', 'Toggle замість Checkbox у формі згоди',
-    'Toggle buttons do not submit a form field value with FormData.', 'Кнопки-перемикачі не передають значення поля у FormData.',
-    '<form><um-toggle-button>I agree to terms</um-toggle-button></form>',
+    'Keep the label the same in both states', 'Не змінюйте підпис разом зі станом',
+    'The pressed look and aria-pressed already show the state, so “Show archived” stays true either way.', 'Стан уже видно з вигляду кнопки та aria-pressed, тому «Показати архівні» лишається правильним завжди.',
+    `<um-toggle-button selected>Show archived courses</um-toggle-button>`,
+    'Collect consent in a form with Toggle', 'Збирати згоду у формі через Toggle',
+    'Toggle sends nothing with the form, so the answer is lost. Use Checkbox.', 'Toggle нічого не надсилає разом із формою, тому відповідь загубиться. Використовуйте Checkbox.',
+    `<form>
+  <um-toggle-button>I agree to the terms</um-toggle-button>
+  <um-button type="submit">Continue</um-button>
+</form>`,
   ),
 
   'button-group': pair(
-    'Group closely related actions with one primary choice', 'Групування пов’язаних дій з одним акцентом',
-    'Limit a group to related options and keep labels short so narrow screens wrap cleanly.', 'Об’єднуйте лише пов’язані дії й тримайте підписи короткими для вузьких екранів.',
-    '<um-button-group aria-label="View mode">\n  <um-button variant="bordered">Day</um-button>\n  <um-button variant="bordered">Week</um-button>\n  <um-button variant="bordered">Month</um-button>\n</um-button-group>',
-    'Pack unrelated destructive and navigation actions together', 'Поєднання непов’язаних дій і видалення в одній групі',
-    'Placing Delete right beside Save increases accidental clicks.', 'Розміщення «Видалити» поруч із «Зберегти» провокує помилкові натискання.',
-    '<um-button-group>\n  <um-button color="primary">Save</um-button>\n  <um-button color="danger">Delete all</um-button>\n</um-button-group>',
+    'Join two or three actions on the same thing', 'Об’єднуйте дві-три дії над одним об’єктом',
+    'Buttons that touch look related, so they should be: here both move through the same slides.', 'З’єднані кнопки сприймаються як пов’язані. Тут обидві гортають ті самі слайди.',
+    `<um-button-group>
+  <um-button type="button">Previous slide</um-button>
+  <um-button type="button">Next slide</um-button>
+</um-button-group>`,
+    'Put Save and Delete side by side in one group', 'Ставити «Зберегти» і «Видалити» впритул',
+    'There is no gap between the buttons, so a small slip deletes the work.', 'Між кнопками немає відступу, тож через випадковий промах можна втратити роботу.',
+    `<um-button-group>
+  <um-button type="button" color="primary">Save</um-button>
+  <um-button type="button" color="danger">Delete all</um-button>
+</um-button-group>`,
   ),
 
   'copy-button': pair(
-    'Name what will be copied and provide exact text', 'Назва об’єкта копіювання та точний текст',
-    'A specific label lets users distinguish multiple copy buttons on the same page.', 'Конкретний підпис відрізняє кілька кнопок копіювання на одній сторінці.',
-    '<um-copy-button text="https://umstack.dev/invite/42" label="Copy invite link"></um-copy-button>',
-    'Use identical “Copy” labels with empty text', 'Однакові підписи «Копіювати» без тексту',
-    'Repeated generic labels confuse screen-reader lists, and empty text fails silently.', 'Однакові підписи плутають у списку елементів, а порожній текст нічого не копіює.',
-    '<um-copy-button label="Copy"></um-copy-button>',
+    'Say what will be copied', 'Напишіть, що саме буде скопійовано',
+    'With several copy buttons on a page, “Copy invite link” is clear on its own.', 'Коли на сторінці кілька таких кнопок, «Копіювати посилання-запрошення» зрозуміле без контексту.',
+    `<um-copy-button text="https://example.com/invite/42" label="Copy invite link" copied-label="Invite link copied"></um-copy-button>`,
+    'Forget the text to copy', 'Забути текст для копіювання',
+    'Without text the button is disabled, and the default label “Copy” does not explain why.', 'Без text кнопка вимкнена, а стандартний підпис «Copy» не пояснює чому.',
+    `<um-copy-button></um-copy-button>`,
   ),
 
   'floating-action': pair(
-    'Use one primary floating action with a clear label', 'Одна плаваюча кнопка з чітким підписом',
-    'Reserve a floating action for the single most frequent creation task on the screen.', 'Залишайте плаваючу кнопку для однієї головної дії створення на екрані.',
-    '<um-floating-action label="New announcement" color="primary">+ New</um-floating-action>',
-    'Stack multiple floating buttons over page content', 'Кілька плаваючих кнопок поверх контенту',
-    'Multiple floating buttons cover table actions and fail narrow-viewport readability.', 'Кілька плаваючих кнопок перекривають елементи керування на вузьких екранах.',
-    '<um-floating-action>+</um-floating-action>\n<um-floating-action>?</um-floating-action>',
+    'Keep one for the main task of the screen', 'Одна кнопка для головної дії екрана',
+    'It stays above the content all the time, so it must be worth that place.', 'Вона завжди лежить поверх вмісту, тож має бути справді потрібною.',
+    `<um-floating-action label="Add course" extended color="primary">
+  <span slot="icon">+</span>
+</um-floating-action>`,
+    'Place several in the same corner', 'Кілька кнопок в одному куті',
+    'They cover each other and the end of the page. Put extra actions in Dropdown.', 'Вони перекривають одна одну й кінець сторінки. Додаткові дії сховайте в Dropdown.',
+    `<um-floating-action label="Add course"><span slot="icon">+</span></um-floating-action>
+<um-floating-action label="Help"><span slot="icon">?</span></um-floating-action>`,
   ),
 
   form: pair(
-    'Group fields inside Form with named controls', 'Поля з name усередині Form',
-    'Native constraint validation and reset work automatically across all umstack controls.', 'Нативна валідація та скидання працюють автоматично для всіх елементів umstack.',
-    '<um-form>\n  <um-input name="email" type="email" label="Work email" required></um-input>\n  <um-button type="submit" color="primary">Continue</um-button>\n</um-form>',
-    'Disable the submit button without explaining why', 'Вимкнена кнопка надсилання без пояснення',
-    'A disabled button gives no hint which required field is missing or invalid.', 'Вимкнена кнопка не пояснює, яке саме поле заповнене неправильно.',
-    '<um-form>\n  <um-input label="Email"></um-input>\n  <um-button type="submit" disabled>Continue</um-button>\n</um-form>',
+    'Give every field a name and leave Submit enabled', 'Дайте кожному полю name і не вимикайте кнопку надсилання',
+    'The name becomes the key of the value. On submit, the browser points to the first field that needs attention.', 'name стає ключем значення. Під час надсилання браузер сам покаже перше поле, яке треба виправити.',
+    `<um-form>
+  <um-input name="email" type="email" label="Work email" required></um-input>
+  <um-button type="submit" color="primary">Continue</um-button>
+</um-form>`,
+    'Keep Submit disabled until everything is right', 'Тримати кнопку вимкненою, доки все не заповнено',
+    'A disabled button does not say which field is wrong, so people get stuck.', 'Вимкнена кнопка не підказує, яке поле неправильне, і людина не знає, що робити.',
+    `<um-form>
+  <um-input name="email" type="email" label="Work email" required></um-input>
+  <um-button type="submit" disabled>Continue</um-button>
+</um-form>`,
   ),
 
   input: pair(
-    'Use a visible label, name, and actionable error text', 'Видимий підпис, name і корисна помилка',
-    'Placeholders disappear on typing; visible labels and clear fixes stay readable.', 'Placeholder зникає під час введення; видимий label і підказка залишаються.',
-    '<um-input name="email" type="email" label="Email" error-message="Enter an address with @, such as ada@uni.edu"></um-input>',
-    'Rely on placeholder text instead of a label', 'Використання placeholder замість label',
-    'Users lose context as soon as they type and assistive tech may miss the field name.', 'Користувач втрачає контекст після введення, а диктор не читає назву поля.',
-    '<um-input placeholder="Email" error-message="Invalid"></um-input>',
+    'Show a label and explain how to fix the value', 'Покажіть підпис і поясніть, як виправити значення',
+    'The label stays visible while typing, and the message gives an example of a correct answer.', 'Підпис видно й під час введення, а повідомлення містить приклад правильної відповіді.',
+    `<um-input name="email" type="email" label="Email" error-message="Add the part after @, for example ada@example.com"></um-input>`,
+    'Use the placeholder instead of a label', 'Замінити підпис текстом-підказкою',
+    'The hint disappears after the first letter, and “Invalid” does not help to correct the value.', 'Підказка зникає після першої літери, а «Invalid» не допомагає виправити значення.',
+    `<um-input name="email" type="email" placeholder="Email" error-message="Invalid"></um-input>`,
   ),
 
   textarea: pair(
-    'State length expectations and keep the label visible', 'Підказка щодо обсягу та видимий підпис',
-    'Description text explains what belongs in a multi-line field before the user submits.', 'Опис одразу пояснює, що саме написати у багаторядковому полі.',
-    '<um-textarea name="notes" label="Review summary" description="Include key changes for students." rows="4"></um-textarea>',
-    'Use a single-line Input for paragraphs or omit label', 'Однорядковий Input для абзаців або поле без підпису',
-    'Long notes become unreadable in one line and unnamed textareas fail accessibility.', 'Довгий текст незручно редагувати в один рядок, а поле без назви недоступне.',
-    '<um-textarea placeholder="Write here..."></um-textarea>',
+    'Say what to write and leave enough room', 'Підкажіть, що писати, і залиште достатньо місця',
+    'The description answers “how much and about what” before a person starts.', 'Опис одразу відповідає на запитання «скільки і про що писати».',
+    `<um-textarea name="summary" label="Course summary" description="Two or three sentences about what students will learn." rows="4"></um-textarea>`,
+    'Ask for a long answer in a one-line field', 'Просити довгу відповідь у полі на один рядок',
+    'Only a small part of the text is visible, so it is hard to read it again and correct it.', 'Видно лише невелику частину тексту, тож його важко перечитати й виправити.',
+    `<um-input name="summary" label="Describe the course in a few sentences"></um-input>`,
   ),
 
   select: pair(
-    'Use native Select for 6–25 static single choices', 'Нативний Select для 6–25 статичних варіантів',
-    'Native <select> delivers reliable mobile wheels, typeahead, and FormData submission.', 'Нативний <select> забезпечує зручний вибір на телефонах, набір із клавіатури та FormData.',
-    '<um-select name="department" label="Department" required>\n  <option value="">Choose a department</option>\n  <option value="cs">Computer Science</option>\n  <option value="math">Mathematics</option>\n</um-select>',
-    'Put 500 unsearchable items into Select', '500 варіантів без пошуку у Select',
-    'Very long lists need text filtering — use Autocomplete instead.', 'Для дуже довгих списків потрібен пошук — використовуйте Autocomplete.',
-    '<um-select label="Student"><!-- 500 options without search --></um-select>',
+    'Offer a known list of about 5 to 25 options', 'Пропонуйте відомий список приблизно з 5–25 варіантів',
+    'Select opens the system list, which is comfortable on a phone and works with the keyboard.', 'Select відкриває системний список: він зручний на телефоні й працює з клавіатури.',
+    `<um-select name="department" label="Department" placeholder="Choose a department" required
+  options='[{"value":"cs","label":"Computer Science"},{"value":"math","label":"Mathematics"},{"value":"law","label":"Law"}]'></um-select>`,
+    'Hide a yes or no question in a list', 'Ховати запитання «так чи ні» у списку',
+    'People must open the list to see two answers. Use Radio, or Checkbox for a single yes.', 'Щоб побачити дві відповіді, треба відкрити список. Краще Radio або Checkbox для одного «так».',
+    `<um-select name="online" label="Is the course online?" options='[{"value":"yes","label":"Yes"},{"value":"no","label":"No"}]'></um-select>`,
   ),
 
   'checkbox-group': pair(
-    'Group related checkboxes under one fieldset label', 'Групування прапорців під спільною назвою',
-    'CheckboxGroup exposes a shared legend and group-level error message to screen readers.', 'CheckboxGroup об’єднує спільний заголовок fieldset і повідомлення про помилку.',
-    '<um-checkbox-group name="channels" label="Notify via">\n  <um-checkbox value="email">Email</um-checkbox>\n  <um-checkbox value="sms">SMS</um-checkbox>\n</um-checkbox-group>',
-    'Use independent checkboxes with no group heading', 'Окремі прапорці без спільної назви групи',
-    'Without a shared legend, “Email” and “SMS” lose the question they answer.', 'Без спільної назви групи незрозуміло, до чого належать пункти «Email» та «SMS».',
-    '<um-checkbox>Email</um-checkbox>\n<um-checkbox>SMS</um-checkbox>',
+    'Ask one question above all the options', 'Поставте одне запитання над усіма варіантами',
+    'The group label is read together with each option, so “Email” makes sense.', 'Назва групи озвучується разом із кожним варіантом, тому «Email» зрозуміле.',
+    `<um-checkbox-group name="channels" label="How should we contact you?">
+  <um-checkbox value="email">Email</um-checkbox>
+  <um-checkbox value="sms">SMS</um-checkbox>
+</um-checkbox-group>`,
+    'Leave related checkboxes without a common name', 'Залишити пов’язані прапорці без спільної назви',
+    '“Email” and “SMS” alone do not say what a person agrees to.', 'Самі по собі «Email» і «SMS» не пояснюють, на що людина погоджується.',
+    `<um-checkbox name="email">Email</um-checkbox>
+<um-checkbox name="sms">SMS</um-checkbox>`,
   ),
 
   checkbox: pair(
-    'Write affirmative labels for form opt-ins', 'Стверджувальні підписи для прапорців',
-    'Positive wording avoids double negatives when unchecked.', 'Стверджувальне формулювання усуває подвійне заперечення.',
-    '<um-checkbox name="terms" required>Send weekly digest emails</um-checkbox>',
-    'Use double-negative phrasing', 'Формулювання з подвійним запереченням',
-    'Users cannot tell whether checking the box opts in or opts out.', 'Користувачеві важко зрозуміти, вмикає чи вимикає позначка цю опцію.',
-    '<um-checkbox name="noDigest">Do not disable weekly emails</um-checkbox>',
+    'Write what a tick means', 'Пишіть, що означає позначка',
+    'A positive sentence is clear in both states: ticked means yes, empty means no.', 'Ствердне речення зрозуміле в обох станах: є позначка — так, немає — ні.',
+    `<um-checkbox name="digest" value="weekly">Send me a weekly summary</um-checkbox>`,
+    'Use “do not” in the label', 'Писати підпис із запереченням',
+    'With two negatives, people cannot tell whether a tick turns the emails on or off.', 'Через подвійне заперечення незрозуміло, вмикає позначка листи чи вимикає.',
+    `<um-checkbox name="noDigest">Do not stop weekly emails</um-checkbox>`,
   ),
 
   radio: pair(
-    'Use Radio for mutually exclusive visible choices', 'Radio для взаємовиключних видимих варіантів',
-    'Keep 2–6 options visible so users can compare them at once.', 'Тримайте 2–6 варіантів видимими для миттєвого порівняння.',
-    '<um-radio-group name="grading" label="Grading scale" value="ects">\n  <um-radio value="ects">ECTS (A–F)</um-radio>\n  <um-radio value="pass">Pass / Fail</um-radio>\n</um-radio-group>',
-    'Render a single Radio that cannot be unchecked', 'Один Radio, який неможливо зняти',
-    'A lone radio button traps the user once clicked — use Checkbox for a single opt-in.', 'Одинарну радіокнопку не можна зняти після натискання — для цього є Checkbox.',
-    '<um-radio value="yes">Subscribe</um-radio>',
+    'Show two to six options when only one can be chosen', 'Покажіть два–шість варіантів, коли обрати можна лише один',
+    'All answers are visible at once, so they are easy to compare.', 'Усі відповіді видно одразу, тож їх легко порівняти.',
+    `<um-radio-group name="grading" aria-label="Grading scale" value="ects">
+  <um-radio value="ects">ECTS (A–F)</um-radio>
+  <um-radio value="pass">Pass or fail</um-radio>
+</um-radio-group>`,
+    'Use one radio button on its own', 'Ставити одну радіокнопку',
+    'After a click it cannot be cleared. Use Checkbox for a single yes.', 'Після натискання її не можна зняти. Для одного «так» є Checkbox.',
+    `<um-radio name="subscribe" value="yes">Subscribe to updates</um-radio>`,
   ),
 
   switch: pair(
-    'Use Switch for immediate on/off preferences', 'Switch для миттєвих налаштувань увімк./вимк.',
-    'Label the setting clearly without changing the label text when toggled.', 'Підпис має називати налаштування і не змінювати зміст після перемикання.',
-    '<um-switch name="autoSave" checked>Auto-save drafts</um-switch>',
-    'Flip the label meaning when toggled', 'Зміна змісту підпису при перемиканні',
-    'Changing “Enable alerts” to “Disable alerts” makes the checked state ambiguous.', 'Зміна підпису між «Увімкнути» й «Вимкнути» плутає поточний стан.',
-    '<um-switch>Disable notifications (on)</um-switch>',
+    'Turn a setting on or off at once', 'Вмикайте й вимикайте налаштування одразу',
+    'People expect a switch to work immediately, without a Save button.', 'Від перемикача очікують негайної дії, без кнопки «Зберегти».',
+    `<um-switch name="autoSave" checked>Save drafts automatically</um-switch>`,
+    'Write the state inside the label', 'Писати стан у самому підписі',
+    'When it is off, the label still says “on”, and the two contradict each other.', 'Коли перемикач вимкнено, підпис і далі каже «увімкнено» — вони суперечать одне одному.',
+    `<um-switch name="alerts">Alerts are on</um-switch>`,
   ),
 
   slider: pair(
-    'Show label, units, and current numeric value', 'Підпис, одиниці виміру та поточне значення',
-    'Native range input plus formatted output lets keyboard and touch users tune values accurately.', 'Нативний повзунок із видимим значенням дозволяє точно налаштовувати параметри.',
-    '<um-slider name="volume" label="Playback speed" min="0.5" max="2" step="0.25" value="1"></um-slider>',
-    'Use Slider for exact entry like a birth year or price', 'Slider для точного числа, наприклад року чи суми',
-    'Dragging a thumb across hundreds of values is tedious — use NumberInput or MoneyField.', 'Виставляти точне значення серед сотень позицій незручно — краще NumberInput.',
-    '<um-slider label="Invoice amount (UAH)" min="0" max="100000"></um-slider>',
+    'Use it when a rough value is enough', 'Використовуйте, коли досить приблизного значення',
+    'A short range with a clear step is easy to set, and show-value displays the number.', 'Невеликий діапазон із чітким кроком легко налаштувати, а show-value показує число.',
+    `<um-slider name="speed" label="Playback speed" min="0.5" max="2" step="0.25" value="1" show-value></um-slider>`,
+    'Ask for an exact sum of money', 'Запитувати точну суму грошей',
+    'Each millimetre changes the sum by hundreds. Use MoneyField.', 'Кожен міліметр змінює суму на сотні. Для грошей є MoneyField.',
+    `<um-slider name="amount" label="Invoice amount, UAH" min="0" max="100000"></um-slider>`,
   ),
 
   'number-input': pair(
-    'Set min, max, step, and clear units in the label', 'Межі min/max, крок і одиниці в підписі',
-    'Clear constraints prevent out-of-range guesses and make stepper buttons predictable.', 'Явні межі й одиниці виміру роблять кнопки +/- передбачуваними.',
-    '<um-number-input name="credits" label="Course credits" min="1" max="12" step="1" value="4"></um-number-input>',
-    'Use NumberInput for phone numbers or postal codes', 'NumberInput для телефонів чи індексів',
-    'Steppers and numeric formatting strip leading zeros and break phone/ZIP input.', 'Числовий формат обрізає початкові нулі та псує телефони й індекси.',
-    '<um-number-input name="zip" label="Postal code"></um-number-input>',
+    'Set the limits and name the unit', 'Задайте межі й назвіть одиницю виміру',
+    'min and max stop impossible answers, and “credits” says what is counted.', 'min і max не пропускають неможливих відповідей, а «кредити» пояснює, що рахуємо.',
+    `<um-number-input name="credits" label="Course credits" min="1" max="12" step="1" value="4"></um-number-input>`,
+    'Collect a postal code', 'Збирати поштовий індекс',
+    'An index is not a quantity: adding one to it has no meaning. Use Input or MaskedInput.', 'Індекс — не кількість: додавати до нього одиницю немає сенсу. Краще Input або MaskedInput.',
+    `<um-number-input name="zip" label="Postal code"></um-number-input>`,
   ),
 
   'toggle-button': pair(
-    'Use ToggleButton for pressed toolbar controls', 'ToggleButton для кнопок стану на панелі',
-    'Paired with a group label, aria-pressed announces whether the formatting option is active.', 'Разом із назвою групи aria-pressed озвучує активність параметра.',
-    '<um-toggle-button-group aria-label="Text style">\n  <um-toggle-button value="bold">Bold</um-toggle-button>\n  <um-toggle-button value="italic">Italic</um-toggle-button>\n</um-toggle-button-group>',
-    'Use ToggleButton as a regular submit action', 'ToggleButton замість звичайної кнопки дії',
-    'A pressed toggle state confuses one-shot actions like “Download PDF”.', 'Стан натискання збиває з пантелику для одноразових дій на кшталт «Завантажити».',
-    '<um-toggle-button>Download PDF</um-toggle-button>',
+    'Group independent on and off options', 'Групуйте незалежні параметри',
+    'Bold and italic can be on together, and the group name says what they change.', 'Жирний і курсив можна ввімкнути разом, а назва групи пояснює, що вони змінюють.',
+    `<um-toggle-button-group aria-label="Text style">
+  <um-toggle-button selected>Bold</um-toggle-button>
+  <um-toggle-button>Italic</um-toggle-button>
+</um-toggle-button-group>`,
+    'Start a one-time action with it', 'Запускати ним одноразову дію',
+    'After a download the button stays pressed, as if the download were a setting. Use Button.', 'Після завантаження кнопка лишається натиснутою, ніби це налаштування. Використовуйте Button.',
+    `<um-toggle-button onclick="downloadReport()">Download PDF</um-toggle-button>`,
   ),
 
   'input-otp': pair(
-    'Match exact code length and support pasting', 'Точна довжина коду та підтримка вставлення',
-    'InputOTP distributes pasted 6-digit codes across segments and announces the group label.', 'InputOTP розподіляє вставлений код по клітинках і має спільну назву.',
-    '<um-input-otp name="code" label="Verification code" length="6"></um-input-otp>',
-    'Use InputOTP for passwords or free-form strings', 'InputOTP для паролів або довільного тексту',
-    'Segmented boxes slow down typing for variable-length secrets and break password managers.', 'Окремі клітинки заважають менеджерам паролів і введенню змінної довжини.',
-    '<um-input-otp label="Account password" length="12"></um-input-otp>',
+    'Match the length of the code you send', 'Вкажіть довжину коду, який надсилаєте',
+    'A pasted code fills all the cells. Listen for um-complete to check it without an extra click.', 'Вставлений код заповнює всі клітинки. Подія um-complete дає змогу перевірити його без зайвого натискання.',
+    `<um-input-otp length="6" aria-label="Code from the SMS"></um-input-otp>`,
+    'Ask for a password', 'Запитувати пароль',
+    'The cells accept digits only, and the value is visible. Use Input with type="password".', 'Клітинки приймають лише цифри, а значення видно. Використовуйте Input із type="password".',
+    `<um-input-otp length="12" aria-label="Password"></um-input-otp>`,
   ),
 
   autocomplete: pair(
-    'Use Autocomplete when filtering a large list', 'Autocomplete для пошуку у великому списку',
-    'Typing narrows dozens or hundreds of items while preserving keyboard listbox navigation.', 'Введення тексту звужує великий список зі збереженням навігації клавіатурою.',
-    '<um-autocomplete name="instructor" label="Instructor" placeholder="Type a name…"></um-autocomplete>',
-    'Use Autocomplete for three static choices', 'Autocomplete для трьох простих варіантів',
-    'For 2–5 static options, Radio or Select is simpler and needs fewer clicks.', 'Для 2–5 варіантів Radio або Select простіші та зрозуміліші.',
-    '<um-autocomplete label="Status"><!-- Open, Draft, Closed --></um-autocomplete>',
+    'Let people type to find one item in a long list', 'Дайте знайти один пункт у довгому списку за текстом',
+    'A few letters are faster than scrolling through a hundred names.', 'Ввести кілька літер швидше, ніж гортати сотню імен.',
+    `<um-autocomplete name="teacher" label="Teacher" placeholder="Start typing a name"
+  items='[{"value":"koval","label":"Olena Koval"},{"value":"bondar","label":"Taras Bondar"},{"value":"melnyk","label":"Iryna Melnyk"}]'></um-autocomplete>`,
+    'Use it for three short options', 'Використовувати для трьох коротких варіантів',
+    'Nobody needs to search among three words. Radio shows them at once.', 'Серед трьох слів шукати не потрібно. Radio покаже їх одразу.',
+    `<um-autocomplete name="status" label="Status" items='[{"value":"open","label":"Open"},{"value":"draft","label":"Draft"},{"value":"closed","label":"Closed"}]'></um-autocomplete>`,
   ),
 
   'multi-autocomplete': pair(
-    'Allow searching and removing selected tags cleanly', 'Пошук і зручне видалення обраних тегів',
-    'Users can filter a large pool of skills or reviewers and remove chips with Backspace or click.', 'Користувач шукає у великому списку та прибирає чипи клавішею Backspace або кліком.',
-    '<um-multi-autocomplete name="reviewers" label="Reviewers" placeholder="Add reviewers…"></um-multi-autocomplete>',
-    'Use MultiAutocomplete for 3 fixed checkboxes', 'MultiAutocomplete для 3 фіксованих прапорців',
-    'A CheckboxGroup lets people see all three options immediately without opening a popup.', 'CheckboxGroup одразу показує всі варіанти без відкриття списку.',
-    '<um-multi-autocomplete label="Meal preference"><!-- Vegan, Halal, None --></um-multi-autocomplete>',
+    'Let people find and collect several items', 'Дайте знайти й зібрати кілька пунктів',
+    'Selected items stay visible in the field and can be removed one by one.', 'Обране видно прямо в полі, і кожен пункт можна прибрати окремо.',
+    `<um-multi-autocomplete name="reviewers" label="Reviewers" placeholder="Add a reviewer"
+  items='[{"value":"koval","label":"Olena Koval"},{"value":"bondar","label":"Taras Bondar"},{"value":"melnyk","label":"Iryna Melnyk"}]'></um-multi-autocomplete>`,
+    'Hide two options that could always be visible', 'Ховати два варіанти, які можна показати завжди',
+    'People see the choices only after they open the list. Use CheckboxGroup.', 'Варіанти стають видимими лише після відкриття списку. Використовуйте CheckboxGroup.',
+    `<um-multi-autocomplete name="meals" label="Meals" items='[{"value":"lunch","label":"Lunch"},{"value":"dinner","label":"Dinner"}]'></um-multi-autocomplete>`,
   ),
 
   calendar: pair(
-    'Use inline Calendar when dates are the main task', 'Вбудований Calendar, коли дата — головна дія',
-    'Always provide a label and explicit locale so month headings and week start match.', 'Завжди задавайте label і locale, щоб назви місяців і початок тижня збігалися.',
-    '<um-calendar label="Exam date" locale="uk-UA" min-value="2026-09-01"></um-calendar>',
-    'Embed a full inline Calendar inside a tiny sidebar form', 'Повний Calendar у вузькій формі',
-    'Use DatePicker or DateInput when vertical space is tight.', 'Коли мало місця, обирайте DatePicker або DateInput.',
-    '<aside style="width:200px"><um-calendar></um-calendar></aside>',
+    'Keep it open when choosing a day is the main task', 'Показуйте відкритим, коли вибір дня — головна справа',
+    'min and max turn off the days that cannot be booked, so nobody chooses them by mistake.', 'min і max вимикають недоступні дні, тож їх не оберуть помилково.',
+    `<um-calendar label="Exam date" locale="uk-UA" min="2026-09-01" max="2026-12-20"></um-calendar>`,
+    'Fill a short form with a whole month', 'Займати коротку форму цілим місяцем',
+    'The calendar takes more space than the other fields and sends no value with the form. Use DatePicker.', 'Календар займає більше місця, ніж решта полів, і не надсилає значення з формою. Краще DatePicker.',
+    `<form>
+  <um-input name="title" label="Title"></um-input>
+  <um-calendar label="Start date"></um-calendar>
+</form>`,
   ),
 
   'color-picker': pair(
-    'Pair preset swatches with hex input and label', 'Готові зразки кольору разом із hex-полем',
-    'Swatches speed up brand-safe selection while hex input supports exact values.', 'Зразки пришвидшують вибір брендових кольорів, а hex-поле дає точність.',
-    '<um-color-picker name="accent" label="Brand accent" value="#006fee"></um-color-picker>',
-    'Let users pick text colour without contrast guidance', 'Вибір кольору тексту без підказки про контраст',
-    'Unconstrained colour pickers without labels or presets invite illegible combinations.', 'Довільний вибір кольору без підпису й палітри призводить до низького контрасту.',
-    '<um-color-picker></um-color-picker>',
+    'Offer a few named colours first', 'Спершу запропонуйте кілька названих кольорів',
+    'Most people pick a ready colour, and an exact value can still be typed.', 'Більшість обере готовий колір, а точне значення все одно можна ввести.',
+    `<um-color-picker name="accent" label="Course colour" default-value="#006fee"
+  swatches='[{"value":"#006fee","label":"Blue"},{"value":"#17c964","label":"Green"}]'></um-color-picker>`,
+    'Let people choose any text colour without a warning', 'Дозволяти будь-який колір тексту без попередження',
+    'It is easy to choose pale text that nobody can read. Offer tested colours instead.', 'Легко обрати блідий текст, який неможливо прочитати. Краще запропонувати перевірені кольори.',
+    `<um-color-picker name="text" label="Text colour"></um-color-picker>`,
   ),
 
   'masked-input': pair(
-    'Explain the expected format and submit raw value', 'Пояснення формату та передача чистого значення',
-    'MaskedInput formats display text while keeping clean unformatted data in the form.', 'MaskedInput форматує відображення й передає чисте значення у форму.',
-    '<um-masked-input name="iban" mask="iban" label="IBAN" description="UA followed by 27 digits"></um-masked-input>',
-    'Mask free-form names or international addresses', 'Маска для імен або довільних адрес',
-    'Rigid masks reject valid names with hyphens, apostrophes, or varying lengths.', 'Жорсткі маски відхиляють коректні імена з апострофами чи різною довжиною.',
-    '<um-masked-input mask="aaaa-aaaa" label="Full name"></um-masked-input>',
+    'Use it for values with one fixed format', 'Використовуйте для значень з одним сталим форматом',
+    'Spaces appear while typing, and the form receives the value without them.', 'Пробіли з’являються під час введення, а форма отримує значення без них.',
+    `<um-masked-input name="iban" mask="iban" label="IBAN" description="29 characters, starts with UA" incomplete-message="Enter all 29 characters"></um-masked-input>`,
+    'Force names into a pattern', 'Заганяти імена в шаблон',
+    'Real names have different lengths, hyphens and apostrophes, so correct names are refused.', 'Імена бувають різної довжини, з дефісами й апострофами, тож правильне ім’я не вдасться ввести.',
+    `<um-masked-input name="fullName" mask="@@@@ @@@@@@" label="Full name"></um-masked-input>`,
   ),
 
   'signature-pad': pair(
-    'Keep the typed-name alternative accessible', 'Збереження текстової альтернативи підпису',
-    'Not everyone can draw with a mouse; SignaturePad includes a keyboard-accessible typed mode.', 'Не кожен може малювати мишею; SignaturePad надає текстову альтернативу з клавіатури.',
-    '<um-signature-pad name="signature" label="Student signature" required></um-signature-pad>',
-    'Require canvas drawing with no label or fallback', 'Обов’язкове малювання без підпису й альтернативи',
-    'Blocking keyboard users from signing fails WCAG 2.2 dragging-movement requirements.', 'Заборона введення з клавіатури порушує вимоги доступності WCAG 2.2.',
-    '<canvas width="300" height="120"></canvas>',
+    'Tell people that they can also type their name', 'Скажіть, що ім’я можна також надрукувати',
+    'Not everyone can draw with a mouse or a finger. The typed name is accepted in the same way.', 'Не всі можуть малювати мишею чи пальцем. Надруковане ім’я приймається так само.',
+    `<um-signature-pad name="signature" label="Student signature" description="Draw or type your name." required></um-signature-pad>`,
+    'Build your own drawing area', 'Робити власне поле для малювання',
+    'A bare canvas has no name, does not work with the keyboard and sends nothing with the form.', 'Звичайний canvas не має назви, не працює з клавіатури й нічого не надсилає з формою.',
+    `<p>Sign here:</p>
+<canvas width="300" height="120"></canvas>`,
   ),
 
   'transfer-list': pair(
-    'Name both lists and support keyboard Move buttons', 'Назви обох списків і кнопки переміщення',
-    'Clear Available/Selected headings let users assign permissions or courses confidently.', 'Чіткі заголовки «Доступні» / «Обрані» спрощують призначення ролей або курсів.',
-    '<um-transfer-list label="Assign modules" source-label="Available" target-label="Assigned"></um-transfer-list>',
-    'Use TransferList for choosing one item', 'TransferList для вибору одного елемента',
-    'Two side-by-side lists are overkill for single selection — use Select or Autocomplete.', 'Два списки поруч зайві для одного вибору — краще Select або Autocomplete.',
-    '<um-transfer-list label="Pick your country"></um-transfer-list>',
+    'Use it when people compare chosen and remaining items', 'Використовуйте, коли важливо бачити й обране, і решту',
+    'Both lists are visible, and buttons move items without dragging.', 'Видно обидва списки, а кнопки переміщують пункти без перетягування.',
+    `<um-transfer-list name="students" label="Course students" default-value='["anna"]'
+  items='[{"value":"anna","label":"Anna"},{"value":"bohdan","label":"Bohdan"},{"value":"clara","label":"Clara"}]'></um-transfer-list>`,
+    'Choose a single item with two lists', 'Обирати один пункт у двох списках',
+    'It takes a lot of space and allows several countries by mistake. Use Autocomplete.', 'Займає багато місця й дозволяє помилково обрати кілька країн. Краще Autocomplete.',
+    `<um-transfer-list name="country" label="Your country" items='[{"value":"ua","label":"Ukraine"},{"value":"pl","label":"Poland"}]'></um-transfer-list>`,
   ),
 
   'tree-select': pair(
-    'Use TreeSelect for nested categories inside a form', 'TreeSelect для вкладених категорій у формі',
-    'Preserves hierarchy (faculty → department → group) while submitting a native form value.', 'Зберігає ієрархію (факультет → кафедра → група) і передає нативне значення форми.',
-    '<um-tree-select name="unit" label="Academic unit" placeholder="Select department"></um-tree-select>',
-    'Use TreeSelect for a flat list of 5 options', 'TreeSelect для плоского списку з 5 пунктів',
-    'Tree keyboard navigation adds unnecessary complexity when there are no child nodes.', 'Деревоподібна навігація зайва, якщо у списку немає вкладеності.',
-    '<um-tree-select label="Priority"><!-- Low, Medium, High --></um-tree-select>',
+    'Use it when options have levels', 'Використовуйте, коли варіанти мають рівні',
+    'People open a faculty and see only its departments.', 'Людина відкриває факультет і бачить лише його кафедри.',
+    `<um-tree-select name="unit" label="Department" searchable
+  items='[{"value":"science","label":"Science","children":[{"value":"math","label":"Mathematics"},{"value":"physics","label":"Physics"}]}]'></um-tree-select>`,
+    'Use it for a plain list', 'Використовувати для звичайного списку',
+    'There is nothing to expand, so the tree only makes a simple choice slower. Use Select.', 'Розгортати нічого, тож дерево лише сповільнює простий вибір. Краще Select.',
+    `<um-tree-select name="priority" label="Priority" items='[{"value":"low","label":"Low"},{"value":"high","label":"High"}]'></um-tree-select>`,
   ),
 
   'phone-field': pair(
-    'Set a sensible default country and submit E.164', 'Типова країна та передача формату E.164',
-    'PhoneField lets users pick any country code while submitting a normalized international number.', 'PhoneField дозволяє змінити код країни та надсилає нормалізований міжнародний номер.',
-    '<um-phone-field name="phone" label="Phone number" default-country="UA" required></um-phone-field>',
-    'Restrict a phone input with a single country regex', 'Жорстка перевірка лише одного формату країни',
-    'International students or partners cannot enter valid numbers with different lengths.', 'Користувачі з інших країн не зможуть ввести дійсний номер іншої довжини.',
-    '<um-input label="Phone" pattern="^0\\d{9}$"></um-input>',
+    'Start with the most common country', 'Почніть із найпоширенішої країни',
+    'Most people type only the number, and others can change the country code.', 'Більшість вводить лише номер, а решта може змінити код країни.',
+    `<um-phone-field name="phone" label="Phone number" default-country="UA" required></um-phone-field>`,
+    'Accept the numbers of one country only', 'Приймати номери лише однієї країни',
+    'A student with a foreign number cannot finish the form, although the number is correct.', 'Студент з іноземним номером не завершить форму, хоча номер правильний.',
+    `<um-input name="phone" label="Phone number" pattern="0[0-9]{9}" required></um-input>`,
   ),
 
   'money-field': pair(
-    'Pass explicit currency and locale for formatting', 'Явна валюта та locale для форматування',
-    'MoneyField handles decimal separators and currency precision without type="number" bugs.', 'MoneyField коректно працює з розділювачами та валютами без помилок type="number".',
-    '<um-money-field name="tuition" label="Tuition fee" currency="UAH" locale="uk-UA" min="0"></um-money-field>',
-    'Use a plain float input without currency context', 'Звичайне числове поле без валюти',
-    'Users cannot tell whether to type UAH, USD, or cents, and decimal commas get rejected.', 'Незрозуміло, у якій валюті вводити суму, а кома в десятковому числі відхиляється.',
-    '<um-input type="number" label="Amount"></um-input>',
+    'Always show the currency', 'Завжди показуйте валюту',
+    'The sum is formatted for the reader’s language, and both a comma and a full stop work.', 'Сума має звичний для мови вигляд, а дробову частину можна відділити комою чи крапкою.',
+    `<um-money-field name="fee" label="Tuition fee" currency="UAH" locale="uk-UA" min="0"></um-money-field>`,
+    'Ask for a sum in a plain number field', 'Запитувати суму у звичайному числовому полі',
+    'Nobody knows whether “100” means hryvnias, dollars or kopiykas.', 'Незрозуміло, «100» — це гривні, долари чи копійки.',
+    `<um-input name="fee" type="number" label="Amount"></um-input>`,
   ),
 
   'date-input': pair(
-    'Use DateInput for fast keyboard entry of known dates', 'DateInput для швидкого введення відомих дат',
-    'Dates like birth dates are much faster to type segment-by-segment than clicking through years.', 'Дати на кшталт дати народження значно швидше ввести з клавіатури, ніж гортати календар.',
-    '<um-date-input name="birthDate" label="Date of birth" locale="uk-UA"></um-date-input>',
-    'Force users to browse 30 years in a month grid', 'Гортання 30 років у сітці календаря',
-    'Picking a distant year with month arrows takes dozens of clicks.', 'Пошук далекого року стрілками місяців вимагає десятків натискань.',
-    '<um-calendar label="Date of birth"></um-calendar>',
+    'Use it for a date that people already know', 'Використовуйте для дати, яку людина вже знає',
+    'A birthday is faster to type than to find in a calendar.', 'День народження швидше надрукувати, ніж знайти в календарі.',
+    `<um-date-input name="birthDate" label="Date of birth" locale="uk-UA" max="2026-12-31"></um-date-input>`,
+    'Show a calendar for a date from many years ago', 'Показувати календар для дати багаторічної давнини',
+    'A person born in 1980 must go back hundreds of months.', 'Людині 1980 року народження доведеться гортати сотні місяців назад.',
+    `<um-calendar label="Date of birth"></um-calendar>`,
   ),
 
   'date-picker': pair(
-    'Combine keyboard segments with a popup calendar', 'Поєднання сегментів із клавіатури та календаря',
-    'DatePicker works both for users who type dates and those who check days of the week.', 'DatePicker зручний і для введення з клавіатури, і для перевірки дня тижня.',
-    '<um-date-picker name="deadline" label="Submission deadline" locale="uk-UA" required></um-date-picker>',
-    'Disable typing and force mouse-only calendar picking', 'Заборона введення з клавіатури в полі дати',
-    'Read-only inputs that only open on click slow down keyboard and screen-reader users.', 'Поле лише для читання ускладнює роботу з клавіатури та екранного диктора.',
-    '<um-input readonly placeholder="Click to pick date"></um-input>',
+    'Use it when the day of the week matters', 'Використовуйте, коли важливий день тижня',
+    'People can type the date or open the calendar to see whether it is a working day.', 'Дату можна надрукувати або відкрити календар і побачити, чи це робочий день.',
+    `<um-date-picker name="deadline" label="Submission deadline" locale="uk-UA" min="2026-09-01" required></um-date-picker>`,
+    'Block typing in the date field', 'Забороняти вводити дату з клавіатури',
+    'People who do not use a mouse cannot fill in this field at all.', 'Люди, які не користуються мишею, взагалі не зможуть заповнити поле.',
+    `<um-input name="deadline" label="Submission deadline" readonly onclick="openCalendar()"></um-input>`,
   ),
 
   'file-upload': pair(
-    'State accepted formats, size limit, and label', 'Дозволені формати, обмеження розміру й підпис',
-    'Telling users requirements up front prevents failed uploads and wasted time.', 'Попередження про формати та розмір зменшує кількість невдалих завантажень.',
-    '<um-upload name="syllabus" label="Syllabus PDF" accept=".pdf" description="PDF up to 10 MB"></um-upload>',
-    'Hide the native file control without a reachable label', 'Приховане поле файлу без доступного підпису',
-    'Div-only dropzones without a real file input cannot be activated by keyboard.', 'Зона перетягування без нативного input[type=file] недоступна з клавіатури.',
-    '<div class="dropzone">Drop files here</div>',
+    'Say which files are accepted before the choice', 'Повідомте про дозволені файли до вибору',
+    'The description and the limits match, so people do not upload a file that will be refused.', 'Опис збігається з обмеженнями, тож людина не вибере файл, який буде відхилено.',
+    `<um-upload name="outline" label="Course outline" description="One PDF, up to 10 MB." accept="application/pdf" max-size="10485760"></um-upload>`,
+    'Offer only an area for dragging', 'Залишити лише зону для перетягування',
+    'Without a real file field, it does not work with a keyboard or on most phones.', 'Без справжнього поля для файлу вона не працює з клавіатури та на більшості телефонів.',
+    `<div class="dropzone" ondrop="upload(event)">Drop files here</div>`,
   ),
 
   'search-input': pair(
-    'Label the search scope and keep clear accessible', 'Конкретна назва пошуку та кнопка очищення',
-    'Naming what is searched (“Search courses”) makes multiple search fields unambiguous.', 'Уточнення «Пошук курсів» робить поле зрозумілим серед інших елементів.',
-    '<um-search-input name="q" label="Search courses" placeholder="Title or code…"></um-search-input>',
-    'Use a generic Input without search semantics or clear', 'Звичайний Input без ролі пошуку й очищення',
-    'Users lose Escape-to-clear, clear button, and mobile search-key ergonomics.', 'Користувач втрачає очищення клавішею Escape та кнопку пошуку на мобільній клавіатурі.',
-    '<um-input placeholder="Search"></um-input>',
+    'Say what the search covers', 'Напишіть, де саме шукаємо',
+    '“Search courses” is clear when a page has more than one search. Escape clears the field.', '«Пошук курсів» зрозумілий, коли на сторінці кілька пошуків. Escape очищує поле.',
+    `<um-search-input name="q" label="Search courses" placeholder="Title or code" debounce-ms="250"></um-search-input>`,
+    'Use a plain text field for search', 'Робити пошук зі звичайного текстового поля',
+    'There is no button to clear it, and a request is sent after every letter.', 'Немає кнопки очищення, а запит надсилається після кожної літери.',
+    `<um-input label="Search" oninput="loadCourses(event.target.value)"></um-input>`,
   ),
 
   stack: pair(
-    'Use Stack for consistent one-dimensional spacing', 'Stack для рівномірних відступів в одному напрямку',
-    'Design-token gap values stay consistent across breakpoints and RTL layouts.', 'Токени відступів працюють узгоджено на всіх ширинах екрана та в RTL.',
-    '<um-stack direction="horizontal" gap="3" align="center" wrap>\n  <um-button color="primary">Save</um-button>\n  <um-button variant="bordered">Cancel</um-button>\n</um-stack>',
-    'Hard-code physical margin-right spacing everywhere', 'Жорсткі фізичні margin-right між елементами',
-    'Physical left/right margins break when wrapping or switching to dir="rtl".', 'Фізичні відступи margin-right ламаються при перенесенні рядка та в RTL.',
-    '<div><um-button style="margin-right:12px">Save</um-button><um-button>Cancel</um-button></div>',
+    'Set one gap for all items in a row or column', 'Задайте один відступ для всього ряду чи стовпця',
+    'The space stays equal when items wrap, are added or are removed.', 'Відступи лишаються рівними, коли елементи переносяться, додаються чи зникають.',
+    `<um-stack direction="horizontal" gap="12" align="center" wrap>
+  <um-button color="primary">Save</um-button>
+  <um-button variant="bordered">Cancel</um-button>
+</um-stack>`,
+    'Add a margin to each item', 'Додавати відступ кожному елементу окремо',
+    'The last item gets extra space, and in right-to-left languages the margin is on the wrong side.', 'Останній елемент отримує зайвий відступ, а в мовах із письмом справа наліво він опиняється не з того боку.',
+    `<um-button style="margin-right: 12px">Save</um-button>
+<um-button style="margin-right: 12px">Cancel</um-button>`,
   ),
 
   grid: pair(
-    'Use responsive Grid tracks that collapse on mobile', 'Адаптивна сітка Grid для вузьких екранів',
-    'Responsive columns prevent horizontal overflow at 320px width and 400% zoom.', 'Адаптивні колонки запобігають горизонтальній прокрутці при 320px і масштабі 400%.',
-    '<um-grid columns="auto" min-column-width="240px" gap="4">\n  <um-card>Card 1</um-card>\n  <um-card>Card 2</um-card>\n</um-grid>',
-    'Force 4 fixed columns regardless of viewport width', 'Фіксовані 4 колонки на будь-якій ширині',
-    'Fixed multi-column tracks crush cards on phones and fail WCAG reflow.', 'Фіксовані колонки стискають картки на телефонах і порушують WCAG Reflow.',
-    '<div style="display:grid;grid-template-columns:repeat(4,1fr)">...</div>',
+    'Say how narrow a card may be', 'Вкажіть, наскільки вузькою може бути картка',
+    'The number of columns then fits the screen without separate rules for phones.', 'Тоді кількість колонок сама підлаштовується під екран, без окремих правил для телефонів.',
+    `<um-grid min-item-width="240" gap="1rem">
+  <um-card>Algorithms</um-card>
+  <um-card>Databases</um-card>
+  <um-card>Networks</um-card>
+</um-grid>`,
+    'Fix many columns for every screen', 'Задавати багато колонок для будь-якого екрана',
+    'On a phone, six columns are too narrow to read.', 'На телефоні шість колонок надто вузькі, щоб їх прочитати.',
+    `<um-grid columns="6">
+  <um-card>Algorithms</um-card>
+  <um-card>Databases</um-card>
+  <um-card>Networks</um-card>
+</um-grid>`,
   ),
 
   container: pair(
-    'Constrain reading width with Container', 'Обмеження ширини тексту через Container',
-    'Keeping prose and forms within a readable measure improves scanning on wide monitors.', 'Помірна ширина рядка полегшує читання на широких моніторах.',
-    '<um-container size="lg">\n  <h1>Course settings</h1>\n  <p>Manage enrollment and grading rules.</p>\n</um-container>',
-    'Stretch body paragraphs across an ultra-wide viewport', 'Розтягування абзаців на всю ширину монітора',
-    'Lines longer than 80–90 characters slow reading and make jumping to the next line harder.', 'Надто довгі рядки втомлюють очі та ускладнюють перехід на наступний рядок.',
-    '<div style="width:100%"><p>Very long instructions spanning 2400px...</p></div>',
+    'Limit the width of the page content', 'Обмежте ширину вмісту сторінки',
+    'Lines stay short enough to read, and the content is centred on a wide screen.', 'Рядки лишаються зручними для читання, а вміст стоїть по центру широкого екрана.',
+    `<um-container size="md">
+  <h1>Course rules</h1>
+  <p>Read these rules before you apply.</p>
+</um-container>`,
+    'Put a container inside another container', 'Вкладати один контейнер в інший',
+    'The side space is added twice, so the inner text is no longer in line with the page title.', 'Бічні відступи подвоюються, і внутрішній текст уже не стоїть рівно із заголовком сторінки.',
+    `<um-container size="md">
+  <h1>Course rules</h1>
+  <um-container size="md"><p>Read these rules before you apply.</p></um-container>
+</um-container>`,
   ),
 
   divider: pair(
-    'Separate distinct sections with semantic Divider', 'Відокремлення розділів через семантичний Divider',
-    'Divider renders a native <hr> that screen readers recognize as a thematic break.', 'Divider рендерить нативний <hr>, який позначає змістовну межу.',
-    '<section>...</section>\n<um-divider></um-divider>\n<section>...</section>',
-    'Draw decorative borders between every single row', 'Декоративні лінії після кожного рядка без потреби',
-    'Visual noise hides actual section boundaries; use whitespace (Stack gap) for related rows.', 'Зайві лінії створюють шум — для споріднених рядків достатньо відступів.',
-    '<um-divider></um-divider><um-divider></um-divider>',
+    'Separate two different topics', 'Відокремлюйте дві різні теми',
+    'It is a real <hr>, so a screen reader also knows that a new part begins.', 'Це справжній <hr>, тому й програма зчитування з екрана розуміє, що почалася нова частина.',
+    `<p>Your personal details</p>
+<um-divider></um-divider>
+<p>Payment history</p>`,
+    'Draw a line after every row', 'Малювати лінію після кожного рядка',
+    'When everything is separated, the important border is lost. Use the gap of Stack.', 'Коли відокремлено все, важливу межу вже не видно. Краще відступ у Stack.',
+    `<p>Name</p>
+<um-divider></um-divider>
+<p>Email</p>
+<um-divider></um-divider>
+<p>Phone</p>`,
   ),
 
   spacer: pair(
-    'Use Spacer intentionally inside flex toolbars', 'Використання Spacer у гнучких панелях',
-    'Spacer pushes trailing toolbar actions cleanly in both LTR and RTL.', 'Spacer коректно відсуває дії на кінець панелі в LTR та RTL.',
-    '<um-stack direction="horizontal" align="center">\n  <strong>Courses</strong>\n  <um-spacer></um-spacer>\n  <um-button size="sm">Export</um-button>\n</um-stack>',
-    'Insert multiple empty Spacers instead of Stack gap', 'Кілька порожніх Spacer замість gap у Stack',
-    'Repeated spacers bloat the DOM and drift out of sync across screens.', 'Повторювані spacer-елементи засмічують DOM і порушують ритм відступів.',
-    '<p>Title</p><um-spacer y="4"></um-spacer><um-spacer y="4"></um-spacer><p>Body</p>',
+    'Add one larger space at a single place', 'Додайте один більший відступ в одному місці',
+    'Spacer has a fixed size, so it suits an exception that the gap of Stack does not cover.', 'Spacer має сталий розмір, тож підходить для винятку, якого не покриває gap у Stack.',
+    `<p>Account settings</p>
+<um-spacer y="2rem"></um-spacer>
+<p>Delete the account</p>`,
+    'Push a button to the other side', 'Відсувати ним кнопку до іншого краю',
+    'Spacer does not grow, so the button never reaches the edge. Use Stack with justify="between".', 'Spacer не розтягується, тому кнопка не дійде до краю. Використовуйте Stack із justify="between".',
+    `<um-stack direction="horizontal">
+  <strong>Courses</strong>
+  <um-spacer x="20rem"></um-spacer>
+  <um-button>Export</um-button>
+</um-stack>`,
   ),
 
   'aspect-ratio': pair(
-    'Reserve media dimensions to prevent layout shift', 'Фіксація пропорцій медіа без стрибків верстки',
-    'AspectRatio holds space while images or video load, preventing CLS jumps.', 'AspectRatio резервує місце під час завантаження, усуваючи стрибки сторінки.',
-    '<um-aspect-ratio ratio="16/9">\n  <img src="/avatar-demo.svg" alt="Lecture preview" />\n</um-aspect-ratio>',
-    'Crop tall text forms inside a fixed aspect ratio', 'Обрізання текстових форм у фіксованих пропорціях',
-    'Text grows at 200% zoom and gets clipped when trapped in an aspect-ratio box.', 'Текст збільшується при масштабуванні 200% і обрізається у жорсткій рамці.',
-    '<um-aspect-ratio ratio="16/9"><form>...</form></um-aspect-ratio>',
+    'Keep the place of a picture while it loads', 'Залиште місце для зображення, поки воно завантажується',
+    'The text below does not jump when the picture appears.', 'Текст нижче не стрибає, коли зображення з’являється.',
+    `<um-aspect-ratio ratio="16 / 9">
+  <img src="/avatar-demo.svg" alt="Lecture preview" />
+</um-aspect-ratio>`,
+    'Put text in a box with a fixed shape', 'Класти текст у рамку зі сталими пропорціями',
+    'When a person makes the text larger, the last lines do not fit.', 'Коли людина збільшує текст, останні рядки вже не вміщаються.',
+    `<um-aspect-ratio ratio="16 / 9">
+  <p>To join the course, send an application, wait for the answer and pay the fee before Friday.</p>
+</um-aspect-ratio>`,
   ),
 
   'scroll-area': pair(
-    'Cue overflow on scrollable panels with ScrollArea', 'Підказка прокрутки через ScrollArea',
-    'Scroll shadows show that more items exist below or to the side, including in RTL.', 'Тіні прокрутки показують, що є ще вміст, зокрема й у режимі RTL.',
-    '<um-scroll-shadow style="max-height:220px">\n  <ul>...</ul>\n</um-scroll-shadow>',
-    'Nest multiple small scrollable boxes inside each other', 'Вкладені одна в одну малі області прокрутки',
-    'Nested scroll traps frustrate wheel and touch scrolling.', 'Вкладені прокрутки перехоплюють колесо миші та жест свайпу.',
-    '<um-scroll-shadow><um-scroll-shadow>...</um-scroll-shadow></um-scroll-shadow>',
+    'Name the area and limit its height', 'Дайте області назву й обмежте висоту',
+    'The shadow at the edge shows that there is more, and the name explains what is scrolled.', 'Тінь біля краю показує, що є ще вміст, а назва пояснює, що саме прокручується.',
+    `<um-scroll-shadow label="Course list" style="height: 8rem">
+  <ul>
+    <li><a href="#algebra">Linear Algebra</a></li>
+    <li><a href="#physics">Physics</a></li>
+    <li><a href="#writing">Academic Writing</a></li>
+  </ul>
+</um-scroll-shadow>`,
+    'Put one scrolling area inside another', 'Вкладати одну область прокрутки в іншу',
+    'The inner area catches the finger or the wheel, and the page seems stuck.', 'Внутрішня область перехоплює палець чи коліщатко, і здається, що сторінка застрягла.',
+    `<um-scroll-shadow label="Page" style="height: 20rem">
+  <um-scroll-shadow label="Course list" style="height: 8rem"><p>Linear Algebra</p></um-scroll-shadow>
+</um-scroll-shadow>`,
   ),
 
   card: pair(
-    'Keep interactive actions on inner buttons or links', 'Інтерактивні дії на кнопках або посиланнях усередині Card',
-    'Card stays a structural container so nested controls remain valid HTML and keyboard-reachable.', 'Card лишається контейнером, тому вкладені кнопки й посилання зберігають валідний HTML.',
-    '<um-card>\n  <div slot="header">Algorithms 101</div>\n  <p>Fall semester · 4 credits</p>\n  <div slot="footer"><um-button size="sm">Open syllabus</um-button></div>\n</um-card>',
-    'Wrap a whole Card containing buttons inside a button', 'Обгортання картки з кнопками в одну кнопку',
-    'Nested interactive elements violate HTML specs and break screen readers.', 'Вкладені інтерактивні елементи порушують HTML і ламають екранні диктори.',
-    '<button><um-card><a href="#edit">Edit</a></um-card></button>',
+    'Put the link or button inside the card', 'Розміщуйте посилання чи кнопку всередині картки',
+    'The card stays a plain container, and each action can be reached with the keyboard.', 'Картка лишається звичайним контейнером, а до кожної дії можна дійти з клавіатури.',
+    `<um-card>
+  <um-card-header><h2>Algorithms</h2></um-card-header>
+  <um-card-body><p>Autumn semester, 4 credits.</p></um-card-body>
+  <um-card-footer><a href="#syllabus">Open the syllabus</a></um-card-footer>
+</um-card>`,
+    'Wrap a card that has a link in a button', 'Обгортати картку з посиланням у кнопку',
+    'A link inside a button is not valid HTML, and it is unclear which of them opens.', 'Посилання в кнопці — неправильний HTML, і незрозуміло, що саме відкриється.',
+    `<button type="button">
+  <um-card><a href="#syllabus">Open the syllabus</a></um-card>
+</button>`,
   ),
 
   avatar: pair(
-    'Supply initials fallback and meaningful alt text', 'Ініціали як запасний варіант і змістовний alt',
-    'When a photo fails to load, initials keep the person identifiable.', 'Якщо фото не завантажиться, ініціали дозволяють упізнати людину.',
-    '<um-avatar src="/avatar-demo.svg" name="Olena Koval" alt="Olena Koval"></um-avatar>',
-    'Use Avatar with an empty fallback and no name', 'Avatar без імені, ініціалів та alt',
-    'A broken image leaves a blank circle with no identity for any user.', 'Помилка завантаження залишає порожнє коло без підпису.',
-    '<um-avatar src="/broken.png"></um-avatar>',
+    'Always pass the name of the person', 'Завжди передавайте ім’я людини',
+    'If the photo does not load, the initials appear instead.', 'Якщо фото не завантажиться, замість нього з’являться ініціали.',
+    `<um-avatar src="/avatar-demo.svg" name="Olena Koval"></um-avatar>`,
+    'Pass only a photo', 'Передавати лише фото',
+    'If it fails, everyone gets the same icon, and a screen reader says only “Avatar”.', 'Якщо фото не завантажиться, усі матимуть однакову іконку, а програма зчитування з екрана скаже лише «Avatar».',
+    `<um-avatar src="/photos/1842.jpg"></um-avatar>`,
   ),
 
   user: pair(
-    'Show name with concise role or handle context', 'Ім’я разом із короткою роллю або підписом',
-    'Pairing Avatar, display name, and one-line metadata fits list rows and headers cleanly.', 'Поєднання аватара, імені та короткої ролі добре читається в рядках і заголовках.',
-    '<um-user name="Taras Bondar" description="Course lead · CS"></um-user>',
-    'Pack paragraphs or action buttons into description', 'Довгі абзаци або кнопки в полі description',
-    'Keep User compact and place row actions beside it in a flex row.', 'Залишайте User компактним, а кнопки дій розміщуйте поруч.',
-    '<um-user name="Taras" description="Teaches 4 courses and manages all grading rules in the faculty since 2019"></um-user>',
+    'Add one short detail to the name', 'Додайте до імені одну коротку деталь',
+    'A role or a group is enough to tell apart two people with the same name.', 'Ролі чи групи досить, щоб відрізнити двох людей з однаковим іменем.',
+    `<um-user name="Taras Bondar" description="Course teacher"></um-user>`,
+    'Write a biography in the description', 'Писати в описі біографію',
+    'The row becomes tall, and the names in a list are hard to find.', 'Рядок стає високим, і в списку важко знайти імена.',
+    `<um-user name="Taras Bondar" description="Has taught four courses since 2019, is responsible for grading rules and answers students on Mondays"></um-user>`,
   ),
 
   badge: pair(
-    'Keep counts concise and name what the badge counts', 'Короткі числа й зрозумілий контекст бейджа',
-    'Short counts like “3” or “99+” avoid overflowing the corner of the target control.', 'Короткі значення на кшталт «3» або «99+» не перекривають елемент.',
-    '<um-badge content="4" color="primary">\n  <um-button variant="bordered" aria-label="Notifications (4 unread)">Inbox</um-button>\n</um-badge>',
-    'Put full sentences inside a floating corner Badge', 'Цілі речення всередині кутового Badge',
-    'Long strings obscure the underlying icon or button — use Chip or Alert instead.', 'Довгий текст перекриває кнопку — для цього краще Chip або Alert.',
-    '<um-badge content="Updated 5 minutes ago"><um-button>Inbox</um-button></um-badge>',
+    'Show a short number and explain it in the name', 'Показуйте коротке число й пояснюйте його в назві',
+    'People see “4”, and a screen reader says “4 unread messages”.', 'Люди бачать «4», а програма зчитування з екрана каже «4 непрочитані повідомлення».',
+    `<um-badge content="4" color="danger">
+  <um-button variant="bordered" aria-label="Messages, 4 unread">Messages</um-button>
+</um-badge>`,
+    'Write a sentence in the badge', 'Писати в значку речення',
+    'It covers the button below it. Put the text next to the button or in Chip.', 'Воно закриває кнопку під ним. Розмістіть текст поруч або в Chip.',
+    `<um-badge content="Updated 5 minutes ago">
+  <um-button variant="bordered">Messages</um-button>
+</um-badge>`,
   ),
 
   chip: pair(
-    'Use Chip for compact status labels or removable filters', 'Chip для компактних статусів і фільтрів',
-    'Combine colour with clear text so status does not rely on colour alone.', 'Поєднуйте колір із текстом, щоб статус не залежав лише від кольору.',
-    '<um-chip color="success" variant="flat">Published</um-chip>',
-    'Use a clickable Chip instead of a primary action Button', 'Клікабельний Chip замість кнопки основної дії',
-    'Chips represent attributes or filters; actions like “Submit” belong in Button.', 'Чипи позначають властивості чи фільтри; дії належать компоненту Button.',
-    '<um-chip color="primary" onclick="submitForm()">Submit</um-chip>',
+    'Show a status with a word and a colour', 'Показуйте стан і словом, і кольором',
+    'The word is still clear to people who do not see the difference between colours.', 'Слово зрозуміле й тим, хто не розрізняє кольорів.',
+    `<um-chip color="success" variant="flat">Published</um-chip>`,
+    'Use it as a button', 'Використовувати замість кнопки',
+    'Chip cannot be focused or pressed with the keyboard. Use Button for actions.', 'Chip не отримує фокус і не натискається з клавіатури. Для дій є Button.',
+    `<um-chip color="primary" onclick="submitForm()">Submit</um-chip>`,
   ),
 
   code: pair(
-    'Use Code for inline identifiers, flags, and tokens', 'Code для вбудованих ідентифікаторів і токенів',
-    'Inline monospace styling distinguishes API names from surrounding prose.', 'Моноширинний стиль чітко відокремлює імена API від звичайного тексту.',
-    '<p>Import <um-code>@umstack/core/css</um-code> once at startup.</p>',
-    'Use inline Code for multi-line scripts', 'Вбудований Code для багаторядкових скриптів',
-    'Multi-line commands need horizontal scroll and copy — use Snippet instead.', 'Багаторядкові команди потребують прокрутки й копіювання — використовуйте Snippet.',
-    '<um-code>pnpm install && pnpm build && pnpm test</um-code>',
+    'Mark a short name inside a sentence', 'Позначайте коротку назву всередині речення',
+    'It is clear which characters to type exactly as they are.', 'Одразу видно, які символи треба ввести точно так само.',
+    `<p>Set <um-code>required</um-code> on the fields that cannot be empty.</p>`,
+    'Show a command that people will copy', 'Показувати команду, яку копіюватимуть',
+    'There is no copy button, and a long command wraps in the middle of the text. Use Snippet.', 'Тут немає кнопки копіювання, а довга команда переноситься посеред тексту. Краще Snippet.',
+    `<p>Run <um-code>pnpm add @umstack/core @umstack/web && pnpm build</um-code>.</p>`,
   ),
 
   kbd: pair(
-    'Display real keyboard shortcuts with Kbd', 'Відображення реальних гарячих клавіш через Kbd',
-    'Kbd marks actual keystrokes that match what the application listens for.', 'Kbd позначає справжні комбінації клавіш, які підтримує застосунок.',
-    '<p>Open search with <um-kbd keys="command">K</um-kbd>.</p>',
-    'Use Kbd as a visual tag for statuses or categories', 'Kbd як декоративний бейдж статусу',
-    'Screen readers interpret <kbd> as keyboard input; use Chip or Badge for statuses.', 'Екранні диктори читають <kbd> як клавішу; для статусів є Chip або Badge.',
-    '<um-kbd>Beta</um-kbd>',
+    'Show keys that really work in your app', 'Показуйте клавіші, які справді працюють у застосунку',
+    'keys adds the usual symbol of a special key, and the text is the letter to press.', 'keys додає звичний символ службової клавіші, а текст — літера, яку треба натиснути.',
+    `<p>Open the search with <um-kbd keys="command">K</um-kbd></p>`,
+    'Use it as a decorative label', 'Використовувати як декоративну мітку',
+    'It looks like a key, so people will try to press it. Use Chip for “Beta”.', 'Це схоже на клавішу, тож люди спробують її натиснути. Для «Beta» є Chip.',
+    `<h2>Reports <um-kbd>Beta</um-kbd></h2>`,
   ),
 
   snippet: pair(
-    'Use Snippet for copyable commands or tokens', 'Snippet для команд, які зручно копіювати',
-    'Built-in clipboard copy and status feedback save users from manual selection errors.', 'Вбудоване копіювання з підтвердженням усуває помилки виділення.',
-    '<um-snippet symbol="$">pnpm add @umstack/core @umstack/web</um-snippet>',
-    'Include prompt symbols inside copied text manually', 'Вставлення символу $ у текст, що копіюється',
-    'Let the symbol attribute render visually so pasted commands run cleanly.', 'Передавайте $ через атрибут symbol, щоб скопійована команда запускалася без правок.',
-    '<pre>$ pnpm add @umstack/core</pre>',
+    'Show a command that is ready to run', 'Показуйте команду, готову до запуску',
+    'The $ sign is only drawn. The copy button takes the command without it.', 'Знак $ лише намальований. Кнопка копіює команду без нього.',
+    `<um-snippet symbol="$">pnpm add @umstack/core @umstack/web</um-snippet>`,
+    'Type the $ sign into the command', 'Писати знак $ у самій команді',
+    'It is copied too, and the terminal answers with an error.', 'Він теж копіюється, і термінал відповідає помилкою.',
+    `<um-snippet symbol="">$ pnpm add @umstack/core @umstack/web</um-snippet>`,
   ),
 
   image: pair(
-    'Always provide meaningful alt text or alt="" for decor', 'Змістовний alt або порожній alt="" для декору',
-    'Explicit width/height or aspect ratio avoids layout shift while loading.', 'Явні розміри або пропорції запобігають стрибкам верстки.',
-    '<um-image src="/avatar-demo.svg" alt="Student portal preview" width="320" height="180"></um-image>',
-    'Omit alt or repeat “Image of...” filler text', 'Відсутній alt або зайве «Зображення...»',
-    'Missing alt makes screen readers read raw file URLs.', 'Без alt екранний диктор зачитує шлях до файлу.',
-    '<um-image src="/uploads/img_9281.png"></um-image>',
+    'Describe what the picture tells', 'Опишіть, що показує зображення',
+    'alt replaces the picture for people who cannot see it. The size keeps its place while it loads.', 'alt замінює зображення тим, хто його не бачить. Розміри зберігають місце під час завантаження.',
+    `<um-image src="/avatar-demo.svg" alt="White profile silhouette on a blue background" width="80" height="80"></um-image>`,
+    'Leave out alt for a picture with meaning', 'Не вказувати alt для важливого зображення',
+    'Without alt the picture counts as decoration, and a screen reader skips the schedule.', 'Без alt зображення вважається декорацією, і програма зчитування з екрана пропускає розклад.',
+    `<um-image src="/files/exam-schedule.png" width="640" height="480"></um-image>`,
   ),
 
   tag: pair(
-    'Keep Tag text short and provide clear remove labels', 'Короткий текст тегу та зрозуміле видалення',
-    'Tags categorize items cleanly without crowding card headers.', 'Теги акуратно класифікують елементи, не перевантажуючи заголовки.',
-    '<um-chip variant="flat" color="secondary">TypeScript</um-chip>',
-    'Add 20 tags to every card in a dense grid', '20 тегів на кожній картці в сітці',
-    'Too many tags hide the title and make scanning impossible.', 'Надмірна кількість тегів заважає зчитувати заголовки карток.',
-    '<!-- 15+ chips wrapping over 4 lines inside one small card -->',
+    'Let people remove a filter where they see it', 'Дайте прибрати фільтр там, де його видно',
+    'closeable adds a button. Remove the tag in your um-close handler.', 'closeable додає кнопку. Приберіть мітку в обробнику події um-close.',
+    `<um-chip closeable variant="flat">Autumn semester</um-chip>
+<um-chip closeable variant="flat">Online</um-chip>`,
+    'Show every possible tag on a card', 'Показувати на картці всі можливі мітки',
+    'The title is lost among them. Keep the two or three that help to choose.', 'Серед них губиться назва. Залиште дві-три, які допомагають обрати.',
+    `<h3>Algorithms</h3>
+<um-chip>Autumn</um-chip>
+<um-chip>Online</um-chip>
+<um-chip>4 credits</um-chip>
+<um-chip>English</um-chip>
+<um-chip>Exam</um-chip>
+<um-chip>Second year</um-chip>`,
   ),
 
   counter: pair(
-    'Bound Counter with min/max and clear item label', 'Обмеження min/max і чітка назва лічильника',
-    'Users immediately see what quantity is changing and its allowed bounds.', 'Користувач одразу бачить, яку кількість змінює і які межі дозволені.',
-    '<um-number-input name="seats" label="Lab seats" min="1" max="30" value="12"></um-number-input>',
-    'Render +/- buttons with no accessible label', 'Кнопки +/- без доступної назви поля',
-    'Unlabelled steppers give no context to keyboard or screen-reader users.', 'Непідписаний лічильник не пояснює, що саме збільшується.',
-    '<um-number-input value="1"></um-number-input>',
+    'Start from a sensible number and set both limits', 'Почніть зі зручного числа й задайте обидві межі',
+    'Most people change the value by one or two, so the buttons are enough.', 'Зазвичай число змінюють на один-два, тож вистачає кнопок.',
+    `<um-number-input name="seats" label="Seats in the lab" min="1" max="30" value="12"></um-number-input>`,
+    'Show plus and minus without a name', 'Показувати плюс і мінус без назви',
+    'It is unclear what is counted, and the number can go below zero.', 'Незрозуміло, що рахуємо, а число може стати меншим за нуль.',
+    `<button type="button">−</button> 1 <button type="button">+</button>`,
   ),
 
   list: pair(
-    'Use Listbox with an accessible label for rich selection', 'Listbox із назвою для списків із вибором',
-    'Supports single/multiple selection, disabled keys, and keyboard roving focus.', 'Підтримує одиничний і множинний вибір, вимкнені пункти та клавіатурну навігацію.',
-    '<um-listbox label="Enrolled sections" selection-mode="multiple">\n  <um-listbox-item value="lab-a">Lab A · Monday</um-listbox-item>\n  <um-listbox-item value="lab-b">Lab B · Wednesday</um-listbox-item>\n</um-listbox>',
-    'Use Listbox for a simple navigation menu', 'Listbox замість навігаційних посилань',
-    'Navigation items should be <a> links inside <nav>, not ARIA options.', 'Навігація має бути посиланнями <a> у <nav>, а не ARIA-опціями.',
-    '<um-listbox><um-listbox-item value="/home">Home</um-listbox-item></um-listbox>',
+    'Use Listbox when people choose from a visible list', 'Використовуйте Listbox, коли вибирають із видимого списку',
+    'Arrow keys move through the items, and the name says what is being chosen.', 'Стрілки переміщують між пунктами, а назва пояснює, що саме обирають.',
+    `<um-listbox aria-label="Lab groups" selection-mode="multiple">
+  <um-listbox-item value="lab-a">Lab A, Monday</um-listbox-item>
+  <um-listbox-item value="lab-b">Lab B, Wednesday</um-listbox-item>
+</um-listbox>`,
+    'Build site navigation from it', 'Будувати з нього навігацію сайту',
+    'Options are not links: they cannot be opened in a new tab. Use SidebarNav.', 'Пункти списку — не посилання: їх не відкрити в новій вкладці. Краще SidebarNav.',
+    `<um-listbox aria-label="Site pages">
+  <um-listbox-item value="/home">Home</um-listbox-item>
+  <um-listbox-item value="/courses">Courses</um-listbox-item>
+</um-listbox>`,
   ),
 
   'tree-view': pair(
-    'Use TreeView for real multi-level hierarchies', 'TreeView для багаторівневих ієрархій',
-    'Arrow keys expand, collapse, and move across parent/child branches cleanly.', 'Стрілки клавіатури зручно розгортають і згортають вкладені гілки.',
-    '<um-tree-view label="Project files"></um-tree-view>',
-    'Use TreeView for a flat FAQ or two-link nav', 'TreeView для плоского FAQ або короткого меню',
-    'Plain disclosures belong in Accordion and site links belong in SidebarNav.', 'Для розкриття тексту є Accordion, а для меню сайту — SidebarNav.',
-    '<um-tree-view label="FAQ"><!-- flat Q&A items --></um-tree-view>',
+    'Show items that contain other items', 'Показуйте елементи, які містять інші елементи',
+    'Open the first level at the start, so people understand that the rest can be opened too.', 'Одразу розгорніть перший рівень, щоб було зрозуміло, що решту теж можна відкрити.',
+    `<um-tree-view label="Course files" selection-mode="single" default-expanded-keys='["lessons"]'
+  items='[{"value":"lessons","label":"Lessons","children":[{"value":"intro","label":"Introduction"},{"value":"graphs","label":"Graphs"}]}]'></um-tree-view>`,
+    'Show questions and answers in a tree', 'Показувати в дереві запитання й відповіді',
+    'A tree is for short names, not for paragraphs. Use Accordion.', 'Дерево призначене для коротких назв, а не для абзаців. Використовуйте Accordion.',
+    `<um-tree-view label="Questions"
+  items='[{"value":"q1","label":"How do I apply?","children":[{"value":"a1","label":"Send the form and wait for a letter from the office."}]}]'></um-tree-view>`,
   ),
 
   kanban: pair(
-    'Keep column limits clear and keep the Move menu intact', 'Чіткі колонки й клавіатурне меню переміщення',
-    'Kanban’s “Move to…” menu makes moving cards work for keyboard, touch, and screen readers.', 'Меню «Перемістити в…» дозволяє рухати картки з клавіатури й на сенсорних екранах.',
-    '<um-kanban label="Sprint board"></um-kanban>',
-    'Rely only on mouse drag-and-drop without button moves', 'Тільки перетягування мишею без альтернативи кнопкою',
-    'Mouse-only drag fails WCAG 2.2 Dragging Movements and mobile usability.', 'Лише drag-and-drop порушує вимоги WCAG 2.2 і погано працює на телефонах.',
-    '<div draggable="true">Task card (no keyboard move)</div>',
+    'Name the board and limit the columns that get stuck', 'Назвіть дошку й обмежте колонки, де все застрягає',
+    'limit shows when there is too much work. Each card also has a menu to move it without dragging.', 'limit показує, що роботи забагато. Кожна картка має ще й меню для переміщення без перетягування.',
+    `<um-kanban label="Course preparation"
+  columns='[{"value":"todo","label":"To do","cards":[{"value":"outline","label":"Write the outline"}]},{"value":"review","label":"Review","limit":3,"cards":[]}]'></um-kanban>`,
+    'Allow moving cards only by dragging', 'Дозволяти рухати картки лише перетягуванням',
+    'It does not work with the keyboard and is hard for many people on a phone.', 'Це не працює з клавіатури й незручно багатьом людям на телефоні.',
+    `<div class="column">
+  <div class="card" draggable="true">Write the outline</div>
+</div>`,
   ),
 
   table: pair(
-    'Use native Table headers and scope attributes', 'Нативні заголовки таблиці та атрибути scope',
-    'Real <thead>, <th scope="col">, and clear labels make rows navigable with screen readers.', 'Справжні <thead> і <th scope="col"> дозволяють читати таблицю за колонками.',
-    '<um-table label="Semester grades">\n  <thead><tr><th scope="col">Course</th><th scope="col">Grade</th></tr></thead>\n  <tbody><tr><td>Algorithms</td><td>95</td></tr></tbody>\n</um-table>',
-    'Build a data table out of nested flex divs', 'Верстка таблиці даних на вкладених div',
-    'Div grids lose column-header announcements and table navigation shortcuts.', 'Сітка з div втрачає зв’язок між клітинкою та заголовком колонки.',
-    '<div class="row"><div>Algorithms</div><div>95</div></div>',
+    'Name the table and give every column a heading', 'Дайте назву таблиці й заголовок кожній колонці',
+    'A screen reader repeats the heading with each value: “Grade, 95”.', 'Програма зчитування з екрана повторює заголовок із кожним значенням: «Оцінка, 95».',
+    `<um-table aria-label="Semester grades">
+  <um-table-header>
+    <um-table-row><um-table-column>Course</um-table-column><um-table-column>Grade</um-table-column></um-table-row>
+  </um-table-header>
+  <um-table-body>
+    <um-table-row><um-table-cell>Algorithms</um-table-cell><um-table-cell>95</um-table-cell></um-table-row>
+  </um-table-body>
+</um-table>`,
+    'Build rows and columns from plain blocks', 'Складати рядки й колонки зі звичайних блоків',
+    'It only looks like a table: “95” is no longer connected to “Grade”.', 'Це лише схоже на таблицю: «95» уже не пов’язане з «Оцінка».',
+    `<div class="row"><div>Course</div><div>Grade</div></div>
+<div class="row"><div>Algorithms</div><div>95</div></div>`,
   ),
 
   stat: pair(
-    'Pair the metric value with label and trend direction', 'Значення показника з назвою та трендом',
-    'Trend text explains the period and direction instead of relying on green/red colour alone.', 'Текст тренду пояснює період і напрямок, не покладаючись лише на колір.',
-    '<um-stat label="Active students" value="1 240" trend="+8% vs last term" direction="up" tone="success"></um-stat>',
-    'Show a bare number with colour-only delta', 'Голе число зі зміною лише кольором',
-    'Without a unit or direction word, colour-blind users cannot tell if the figure rose or fell.', 'Без підпису й напрямку неможливо зрозуміти, виріс показник чи впав.',
-    '<um-stat value="1240" trend="8%" tone="danger"></um-stat>',
+    'Say what is counted and what it is compared with', 'Напишіть, що рахуємо і з чим порівнюємо',
+    '“8% more than last term” is clear without the arrow and the colour.', '«На 8% більше, ніж минулого семестру» зрозуміле без стрілки й кольору.',
+    `<um-stat label="Active students" value="1 240" trend="8% more than last term" direction="up" tone="success"></um-stat>`,
+    'Show a number and a coloured percentage', 'Показувати число й кольоровий відсоток',
+    'Nobody can tell what 1240 is, or whether 8% is growth or loss.', 'Незрозуміло, що таке 1240 і чи 8% — це зростання, чи спад.',
+    `<um-stat value="1240" trend="8%" tone="danger"></um-stat>`,
   ),
 
   timeline: pair(
-    'Order events consistently with exact timestamps', 'Послідовний порядок подій і зрозумілі дати',
-    'Clear headings and dates let users trace status history at a glance.', 'Чіткі заголовки й дати дозволяють швидко простежити історію подій.',
-    '<um-timeline>\n  <um-timeline-item title="Submitted" time="10:15">Assignment uploaded</um-timeline-item>\n  <um-timeline-item title="Reviewed" time="14:30">Grade published</um-timeline-item>\n</um-timeline>',
-    'Dump huge multi-paragraph articles into timeline nodes', 'Величезні статті всередині пунктів шкали',
-    'Timeline entries should stay scannable; link to a detail view for full logs.', 'Пункти хронології мають бути стислими; повний журнал відкривайте окремо.',
-    '<um-timeline><um-timeline-item title="Log"><!-- 500 lines --></um-timeline-item></um-timeline>',
+    'Show short events in order and mark the current one', 'Показуйте короткі події по порядку й позначайте поточну',
+    'date-time gives the exact date to programs, while people read the usual text.', 'date-time передає точну дату програмам, а люди бачать звичний текст.',
+    `<um-timeline label="Application history">
+  <um-timeline-item title="Sent" time="1 September" date-time="2026-09-01">We received your form.</um-timeline-item>
+  <um-timeline-item title="Review" color="primary" current>The office is checking it.</um-timeline-item>
+</um-timeline>`,
+    'Paste a whole document into one event', 'Вставляти в одну подію цілий документ',
+    'The next event moves far down, and the order is no longer visible. Link to the document.', 'Наступна подія опиняється далеко внизу, і порядку вже не видно. Дайте посилання на документ.',
+    `<um-timeline label="Application history">
+  <um-timeline-item title="Review">Section 1. General rules. Section 2. Who may apply. Section 3. Required documents. Section 4. Dates and payment. Section 5. Appeals.</um-timeline-item>
+</um-timeline>`,
   ),
 
   'key-value': pair(
-    'Summarize one record with concise label-value pairs', 'Стислий опис одного запису парами ключ-значення',
-    'Definition-list semantics pair each property with its value cleanly.', 'Семантика списку визначень чітко пов’язує назву поля та його значення.',
-    '<um-key-value>\n  <um-key-value-item label="Course code">CS-301</um-key-value-item>\n  <um-key-value-item label="Credits">4 ECTS</um-key-value-item>\n</um-key-value>',
-    'Use KeyValue to compare 20 records side by side', 'KeyValue для порівняння 20 записів',
-    'Multi-record comparison belongs in Table so columns align.', 'Для порівняння багатьох записів використовуйте Table.',
-    '<!-- 20 repeated KeyValue blocks instead of one Table -->',
+    'Show the details of one record', 'Показуйте подробиці одного запису',
+    'Each value has its name next to it, and both are read together.', 'Біля кожного значення є його назва, і вони озвучуються разом.',
+    `<um-key-value divided>
+  <um-key-value-item label="Course code">CS-301</um-key-value-item>
+  <um-key-value-item label="Credits">4 ECTS</um-key-value-item>
+</um-key-value>`,
+    'Repeat it for records that people compare', 'Повторювати для записів, які треба порівняти',
+    'The same names repeat, and the numbers are not in one column. Use Table.', 'Ті самі назви повторюються, а числа не стоять в одній колонці. Краще Table.',
+    `<um-key-value><um-key-value-item label="CS-301 credits">4</um-key-value-item></um-key-value>
+<um-key-value><um-key-value-item label="CS-302 credits">6</um-key-value-item></um-key-value>
+<um-key-value><um-key-value-item label="CS-303 credits">5</um-key-value-item></um-key-value>`,
   ),
 
   carousel: pair(
-    'Name the Carousel and keep rotation optional/pausable', 'Назва каруселі та керування автопрокруткою',
-    'Users can step slide-by-slide with buttons or keyboard, and reduced motion stops rotation.', 'Користувач може гортати слайди кнопками чи клавіатурою, а reduced motion зупиняє рух.',
-    '<um-carousel label="Campus photos">\n  <um-carousel-slide>Library</um-carousel-slide>\n  <um-carousel-slide>Lab</um-carousel-slide>\n</um-carousel>',
-    'Hide critical warnings inside an auto-advancing slide', 'Критичні повідомлення на слайді з автопрокруткою',
-    'Users miss key alerts hidden on slide 3; show important notices in Alert or Banner.', 'Важливі попередження на слайді легко пропустити — показуйте їх в Alert або Banner.',
-    '<um-carousel autoplay interval="2000"><um-carousel-slide>Urgent deadline!</um-carousel-slide></um-carousel>',
+    'Use it for extra content that is fine to miss', 'Використовуйте для додаткового вмісту, який можна пропустити',
+    'Name the carousel and every slide, so it is clear what the buttons change.', 'Назвіть карусель і кожен слайд, щоб було зрозуміло, що змінюють кнопки.',
+    `<um-carousel label="Campus news">
+  <um-carousel-slide label="Open day">Meet the teachers on 12 September.</um-carousel-slide>
+  <um-carousel-slide label="Library">The reading room is open until 22:00.</um-carousel-slide>
+</um-carousel>`,
+    'Hide an important message on a moving slide', 'Ховати важливе повідомлення на рухомому слайді',
+    'Two seconds are not enough to read it, and most people never see the second slide. Use Banner.', 'За дві секунди його не прочитати, а другого слайда більшість не побачить. Використовуйте Banner.',
+    `<um-carousel label="News" autoplay autoplay-interval="2000">
+  <um-carousel-slide label="Library">New books have arrived.</um-carousel-slide>
+  <um-carousel-slide label="Deadline">Pay the fee today.</um-carousel-slide>
+</um-carousel>`,
   ),
 
   'diff-viewer': pair(
-    'Provide clear before/after titles and accessible label', 'Назви версій «до/після» та доступний label',
-    'DiffViewer renders semantic <del>/<ins> inside a table so changes are clear without colour.', 'DiffViewer використовує <del>/<ins> у таблиці, тому зміни зрозумілі навіть без кольору.',
-    '<um-diff-viewer label="Policy changes" before-label="v1.0" after-label="v1.1"></um-diff-viewer>',
-    'Show two colour-only blocks without labels or <del>/<ins>', 'Два блоки лише з кольором без міток',
-    'Colour-blind and screen-reader users cannot distinguish additions from deletions.', 'Без маркерів +/- і <del>/<ins> неможливо відрізнити додане від видаленого.',
-    '<pre style="color:red">old</pre><pre style="color:green">new</pre>',
+    'Pass both full texts and name the comparison', 'Передайте обидва тексти повністю й назвіть порівняння',
+    'It finds the changed words itself and marks them with signs, not only with colour.', 'Компонент сам знаходить змінені слова й позначає їх знаками, а не лише кольором.',
+    `<um-diff-viewer label="Changes in the course rules" old-text="Lectures start at 9:00 in room 214." new-text="Lectures start at 9:30 in room 214."></um-diff-viewer>`,
+    'Show old text in red and new text in green', 'Показувати старе червоним, а нове зеленим',
+    'Colour alone is not visible to everyone, and people must find the changed word themselves.', 'Сам колір бачать не всі, а змінене слово доводиться шукати самостійно.',
+    `<p style="color: red">Lectures start at 9:00 in room 214.</p>
+<p style="color: green">Lectures start at 9:30 in room 214.</p>`,
   ),
 
   'line-chart': pair(
-    'Set label, description with units, and explicit locale', 'Назва, опис з одиницями та явний locale',
-    'Built-in data table and explicit units make trends understandable to everyone.', 'Вбудована таблиця даних та одиниці виміру роблять тренди зрозумілими всім.',
-    '<um-line-chart label="Weekly active students" description="Count per week" locale="en-US"></um-line-chart>',
-    'Plot 12 overlapping lines with no title or units', '12 ліній, що перекриваються, без назви й одиниць',
-    'Spaghetti charts obscure trends; limit to 3–5 series or split into small charts.', 'Надмірна кількість серій заважає читати графік — обмежуйтеся 3–5 лініями.',
-    '<um-line-chart></um-line-chart>',
+    'Show how a few values change over time', 'Показуйте, як кілька показників змінюються з часом',
+    'The description names the unit, and null leaves a gap where there is no data.', 'Опис називає одиницю виміру, а null лишає розрив там, де немає даних.',
+    `<um-line-chart label="Course enrolment" description="Students per month"
+  categories='["September","October","November"]'
+  series='[{"name":"Day courses","values":[320,342,338]},{"name":"Online courses","values":[210,null,262]}]'></um-line-chart>`,
+    'Connect things that have no order', 'З’єднувати лінією речі без порядку',
+    'A line between two faculties suggests a change that does not exist. Use BarChart.', 'Лінія між двома факультетами натякає на зміну, якої немає. Використовуйте BarChart.',
+    `<um-line-chart label="Students by faculty" categories='["Law","Medicine","History"]' series='[{"name":"Students","values":[420,610,180]}]'></um-line-chart>`,
   ),
 
   'bar-chart': pair(
-    'Use BarChart for categorical comparisons starting at zero', 'BarChart для порівняння категорій від нуля',
-    'Starting at zero preserves truthful visual proportions across categories.', 'Початок осі з нуля зберігає чесні пропорції між категоріями.',
-    '<um-bar-chart label="Enrollments by faculty" description="Students" locale="en-US"></um-bar-chart>',
-    'Use BarChart for 100 daily time-series points', 'BarChart для 100 щоденних точок у часі',
-    'Dense continuous time series read much better as LineChart or CalendarHeatmap.', 'Для щільних часових рядів краще підходить LineChart або CalendarHeatmap.',
-    '<um-bar-chart label="100 days"><!-- cramped bars --></um-bar-chart>',
+    'Compare amounts between a few groups', 'Порівнюйте кількість у кількох групах',
+    'The length of a bar shows the size, so the difference is visible at once.', 'Довжина стовпця показує величину, тож різницю видно одразу.',
+    `<um-bar-chart label="Students by faculty" description="Number of students"
+  categories='["Law","Medicine","History"]' series='[{"name":"Students","values":[420,610,180]}]'></um-bar-chart>`,
+    'Mix different units in one chart', 'Змішувати різні одиниці в одному графіку',
+    'Next to 24,000 hryvnias, a grade of 4 looks like zero. Draw two charts.', 'Поруч із 24 000 гривень оцінка 4 виглядає як нуль. Зробіть два графіки.',
+    `<um-bar-chart label="Fee and average grade" categories='["Law","History"]'
+  series='[{"name":"Fee, UAH","values":[24000,18000]},{"name":"Average grade","values":[4,5]}]'></um-bar-chart>`,
   ),
 
   'donut-chart': pair(
-    'Limit DonutChart to 2–6 slices that sum to a whole', '2–6 секторів у DonutChart, що складають ціле',
-    'Grouping tiny slices into “Other” keeps labels legible and proportions clear.', 'Об’єднання дрібних часток в «Інше» зберігає читабельність.',
-    '<um-donut-chart label="Budget share" description="Percent of total" locale="en-US"></um-donut-chart>',
-    'Put 15 slices or unrelated percentages in DonutChart', '15 секторів або відсотки, що не дають 100%',
-    'Too many slices become unreadable slivers — use BarChart for many categories.', 'Забагато секторів неможливо порівняти — використовуйте BarChart.',
-    '<um-donut-chart label="15 categories"></um-donut-chart>',
+    'Show two to six parts of one whole', 'Показуйте від двох до шести частин одного цілого',
+    'All parts together make the total, which stands in the middle.', 'Усі частини разом дають підсумок, який стоїть у центрі.',
+    `<um-donut-chart label="Teaching load" description="Hours in the autumn semester"
+  items='[{"label":"Lectures","value":64},{"label":"Seminars","value":48},{"label":"Labs","value":32}]'></um-donut-chart>`,
+    'Show numbers that do not add up to a whole', 'Показувати числа, які не складаються в ціле',
+    'The sum of average grades means nothing, but the chart shows it as the total. Use BarChart.', 'Сума середніх оцінок нічого не означає, але графік покаже її як підсумок. Краще BarChart.',
+    `<um-donut-chart label="Average grade by course" items='[{"label":"Algorithms","value":4.2},{"label":"Physics","value":3.9}]'></um-donut-chart>`,
   ),
 
   'chat-message': pair(
-    'Include author, timestamp, and accessible feed region', 'Автор, час і доступна область чату',
-    'ChatMessageList announces finished replies cleanly without spamming screen readers mid-stream.', 'ChatMessageList озвучує завершені відповіді, не перебиваючи під час стрімінгу.',
-    '<um-chat-message author="Assistant" role="assistant" timestamp="14:02">Here is the syllabus link.</um-chat-message>',
-    'Emit live-region announcements on every streamed token', 'Озвучування кожного окремого токена під час стрімінгу',
-    'Token-by-token aria-live floods assistive technology with gibberish.', 'Постійна зміна aria-live на кожній літері робить чат нечитабельним.',
-    '<div aria-live="assertive">H... He... Hel...</div>',
+    'Keep messages in one list with an author and a time', 'Тримайте повідомлення в одному списку з автором і часом',
+    'The list scrolls to new messages and announces a finished answer once.', 'Список прокручується до нових повідомлень і один раз повідомляє про готову відповідь.',
+    `<um-chat-message-list label="Course assistant">
+  <um-chat-message author="You" side="end" status="read" time="10:24">When is the exam?</um-chat-message>
+  <um-chat-message author="Assistant" variant="plain" time="10:25">The exam is on Monday at 09:00.</um-chat-message>
+</um-chat-message-list>`,
+    'Announce every new word of an answer', 'Озвучувати кожне нове слово відповіді',
+    'A screen reader interrupts itself again and again, so nobody understands the answer.', 'Програма зчитування з екрана раз у раз перебиває сама себе, і відповідь неможливо зрозуміти.',
+    `<div aria-live="assertive" id="answer">The exam is on</div>`,
   ),
 
   sparkline: pair(
-    'Give Sparkline a clear label alongside the headline stat', 'Підпис Sparkline поруч із головним числом',
-    'Sparklines show direction quickly when paired with the exact current figure.', 'Спарклайн швидко показує напрямок поруч із точним поточним значенням.',
-    '<um-sparkline label="7-day attendance trend" values="[82,85,84,88,91,90,94]"></um-sparkline>',
-    'Use Sparkline when users need to read exact axis values', 'Sparkline там, де потрібні точні значення по осях',
-    'Sparklines omit axes by design — use LineChart when exact ticks matter.', 'Спарклайн не має осей — для точних значень потрібен LineChart.',
-    '<um-sparkline values="[10,20,30]"></um-sparkline>',
+    'Put it next to the exact number', 'Ставте поруч із точним числом',
+    'The number gives the value, and the small line shows where it is going.', 'Число дає значення, а маленька лінія показує, куди воно рухається.',
+    `<um-stat label="Applications this week" value="31"></um-stat>
+<um-sparkline label="Applications per week" values="[14,18,22,25,31]"></um-sparkline>`,
+    'Make it the only source of the numbers', 'Робити його єдиним джерелом чисел',
+    'There are no axes, so exact values cannot be read. Use LineChart.', 'Осей немає, тож точних значень не прочитати. Використовуйте LineChart.',
+    `<h2>Monthly report</h2>
+<um-sparkline label="Income by month" values="[120400,98200,143900]"></um-sparkline>`,
   ),
 
   heatmap: pair(
-    'Name rows, columns, and share min/max across comparisons', 'Назви рядків, колонок і спільний масштаб min/max',
-    'Consistent scale bounds let users compare two heatmaps honestly.', 'Спільні межі min/max дозволяють чесно порівнювати дві теплокарти.',
-    '<um-heatmap label="Room utilization by hour" min="0" max="100"></um-heatmap>',
-    'Rely on colour shade alone without labels or values', 'Лише відтінки кольору без підписів і значень',
-    'Always provide accessible cell values and clear row/column headers.', 'Завжди додавайте доступні значення клітинок і підписи осей.',
-    '<um-heatmap></um-heatmap>',
+    'Find busy and free places in rows and columns', 'Шукайте завантажені й вільні місця в рядках і колонках',
+    'Sort rows and columns naturally, such as days and hours. Use null when there is no data.', 'Розташуйте рядки й колонки природно, як-от дні й години. Де даних немає, передайте null.',
+    `<um-heatmap label="Rooms in use" description="Number of rooms"
+  rows='["Monday","Tuesday"]' columns='["08:30","10:20","12:10"]' values='[[21,38,0],[18,null,39]]'></um-heatmap>`,
+    'Show a single row', 'Показувати один рядок',
+    'Shades are harder to compare than lengths, and there is no second direction. Use BarChart.', 'Відтінки порівнювати важче, ніж довжину, а другого напрямку немає. Краще BarChart.',
+    `<um-heatmap label="Rooms in use" rows='["Monday"]' columns='["08:30","10:20","12:10"]' values='[[21,38,30]]'></um-heatmap>`,
   ),
 
   'calendar-heatmap': pair(
-    'Set explicit locale and clear legend for daily activity', 'Явний locale та зрозуміла легенда активності',
-    'Shows daily streaks and seasonal clusters across months cleanly.', 'Наочно показує щоденну активність і сезонні сплески.',
-    '<um-calendar-heatmap label="Daily submissions" locale="uk-UA"></um-calendar-heatmap>',
-    'Use CalendarHeatmap for only 3 days of data', 'CalendarHeatmap лише для 3 днів даних',
-    'A sparse 3-day dataset looks empty on a full calendar grid — use Stat or BarChart.', 'Для 3 днів календарна сітка майже порожня — краще Stat або BarChart.',
-    '<um-calendar-heatmap label="3 days"></um-calendar-heatmap>',
+    'Show a value for each day over several months', 'Показуйте значення за кожен день протягом кількох місяців',
+    'Weekends, holidays and busy weeks become visible at once.', 'Одразу видно вихідні, свята й напружені тижні.',
+    `<um-calendar-heatmap label="Library visits" year="2026" first-day-of-week="mon"
+  items='[{"date":"2026-01-12","value":84},{"date":"2026-01-13","value":61},{"date":"2026-01-14","value":0}]'></um-calendar-heatmap>`,
+    'Use it for totals by month', 'Використовувати для підсумків за місяць',
+    'One coloured day per month leaves the calendar almost empty. Use BarChart.', 'Один кольоровий день на місяць лишає календар майже порожнім. Краще BarChart.',
+    `<um-calendar-heatmap label="Visits by month" year="2026"
+  items='[{"date":"2026-01-01","value":2400},{"date":"2026-02-01","value":2150}]'></um-calendar-heatmap>`,
   ),
 
   'file-viewer': pair(
-    'Provide file name, type, and download fallback', 'Назва файлу, тип і посилання для завантаження',
-    'Users can zoom, rotate, or download the original file even if inline preview is limited.', 'Користувач може масштабувати, повертати або завантажити файл у будь-якому разі.',
-    '<um-file-viewer name="syllabus.pdf" src="/syllabus.pdf" mime-type="application/pdf"></um-file-viewer>',
-    'Pass untrusted javascript: URLs or omit filename', 'Передача неперевіреного URL або відсутня назва файлу',
-    'Always pass safe https/blob/relative URLs and a readable title for the viewer.', 'Передавайте лише безпечні URL і зрозумілу назву документа.',
-    '<um-file-viewer src="javascript:alert(1)"></um-file-viewer>',
+    'Give the file a readable name', 'Дайте файлу зрозумілу назву',
+    'The name is shown above the file and is used for the download.', 'Назву видно над файлом, і з нею файл завантажується.',
+    `<um-file-viewer label="Attachments" src="/files/8f2c91.pdf" name="Course plan.pdf" type="application/pdf"></um-file-viewer>`,
+    'Pass an address without a name or a type', 'Передавати адресу без назви й типу',
+    'People see “8f2c91” instead of the name of the document.', 'Замість назви документа люди бачать «8f2c91».',
+    `<um-file-viewer src="/files/8f2c91"></um-file-viewer>`,
   ),
 
   alert: pair(
-    'State what happened and how to fix it', 'Пояснення проблеми та способу виправлення',
-    'Specific guidance saves users from guessing what went wrong.', 'Конкретна порада позбавляє користувача здогадок.',
-    '<um-alert color="danger" title="Could not save grades">Check your connection and click Retry.</um-alert>',
-    'Show vague error codes with no next step', 'Незрозумілий код помилки без наступного кроку',
-    '“Error 500” tells a student or teacher nothing actionable.', '«Помилка 500» не пояснює, що робити далі.',
-    '<um-alert color="danger">Error 500</um-alert>',
+    'Say what happened and what to do next', 'Напишіть, що сталося і що робити далі',
+    'The person can solve the problem without asking for help.', 'Людина може розв’язати проблему сама, без звернення по допомогу.',
+    `<um-alert color="danger" title="Grades were not saved">Check your connection and select Save again.</um-alert>`,
+    'Show only a technical code', 'Показувати лише технічний код',
+    '“Error 500” does not say what is lost or how to continue.', '«Error 500» не пояснює, що втрачено і як продовжити.',
+    `<um-alert color="danger">Error 500</um-alert>`,
   ),
 
   toast: pair(
-    'Use Toast for brief, non-blocking confirmations', 'Toast для коротких неблокуючих підтверджень',
-    'Keep messages concise so users can read them before auto-dismissal (which pauses on hover/focus).', 'Тримайте текст коротким; автозакриття призупиняється при наведенні або фокусі.',
-    'queue.add({ title: "Course archived", actionLabel: "Undo" })',
-    'Put critical form validation errors only in a Toast', 'Критичні помилки форми лише у Toast',
-    'A toast disappears before the user finishes fixing the fields — use inline Alert and field errors.', 'Тост зникає до виправлення полів — використовуйте Alert і помилки біля полів.',
-    'queue.add({ title: "Fix 5 form errors above", timeout: 2000 })',
+    'Confirm a finished action in a few words', 'Підтвердіть завершену дію кількома словами',
+    'It does not interrupt the work, and nothing is lost if a person misses it.', 'Повідомлення не перериває роботу, і якщо його не помітити, нічого не втратиться.',
+    `import { defaultToastQueue } from '@umstack/web'
+
+// Place <um-toaster></um-toaster> on the page once.
+defaultToastQueue.add({ title: 'Course saved', color: 'success' })`,
+    'Report form errors for two seconds', 'Показувати помилки форми дві секунди',
+    'The message disappears before the person finds the field. Use error-message on the field, and Alert.', 'Повідомлення зникає раніше, ніж людина знайде поле. Використовуйте error-message біля поля та Alert.',
+    `import { defaultToastQueue } from '@umstack/web'
+
+defaultToastQueue.add({ title: 'Five fields are wrong', color: 'danger', duration: 2000 })`,
   ),
 
   progress: pair(
-    'Use determinate Progress with clear label when measurable', 'Визначений Progress із підписом, коли прогрес відомий',
-    'Backed by native <progress>, announcing exact percentage completion.', 'Побудовано на нативному <progress>, що озвучує точний відсоток.',
-    '<um-progress label="Uploading assignment" value="65" max="100"></um-progress>',
-    'Fake progress stuck at 99% for an unknown duration', 'Імітація прогресу на 99% для невідомого часу',
-    'Use indeterminate mode (omit value) when completion time is unknown.', 'Якщо час невідомий, використовуйте невизначений режим без value.',
-    '<um-progress value="99"></um-progress>',
+    'Show how much of a known task is done', 'Показуйте, яку частину відомого завдання виконано',
+    'show-value-label adds the percentage, so people can decide whether to wait.', 'show-value-label додає відсоток, і людина вирішує, чи варто чекати.',
+    `<um-progress label="Uploading the report" value="65" show-value-label></um-progress>`,
+    'Stop at 99% when the time is unknown', 'Зупинятися на 99%, коли час невідомий',
+    'It looks as if the page has frozen. Use the indeterminate attribute instead.', 'Здається, що сторінка зависла. Краще додати атрибут indeterminate.',
+    `<um-progress label="Preparing the report" value="99" show-value-label></um-progress>`,
   ),
 
   spinner: pair(
-    'Give Spinner an accessible label describing the wait', 'Доступна назва Spinner про те, що завантажується',
-    'Screen-reader users hear “Loading schedule” instead of silence.', 'Екранний диктор озвучує «Завантаження розкладу» замість тиші.',
-    '<um-spinner label="Loading schedule"></um-spinner>',
-    'Flash a Spinner for 50ms requests with no label', 'Спалах спінера на 50 мс без підпису',
-    'Immediate flashes look like glitches and silent spinners leave assistive tech uninformed.', 'Короткі спалахи виглядають як збій, а спінер без label незрозумілий.',
-    '<um-spinner></um-spinner>',
+    'Name what is loading', 'Назвіть, що завантажується',
+    'A screen reader says “Loading the schedule” instead of the general “Loading”.', 'Програма зчитування з екрана скаже «Завантаження розкладу» замість загального «Loading».',
+    `<um-spinner label="Loading the schedule"></um-spinner>`,
+    'Show one for every row', 'Показувати окремий для кожного рядка',
+    'Many moving circles distract, and each of them is announced. Use one, or Skeleton.', 'Багато рухомих кіл відволікає, і кожне озвучується. Досить одного або Skeleton.',
+    `<ul>
+  <li><um-spinner></um-spinner></li>
+  <li><um-spinner></um-spinner></li>
+  <li><um-spinner></um-spinner></li>
+</ul>`,
   ),
 
   'progress-circle': pair(
-    'Always set a task label on ProgressCircle', 'Обов’язкова назва задачі для ProgressCircle',
-    'Circular tracks need a text label so their meaning is clear in small cards.', 'Кільцевий індикатор потребує label, щоб було зрозуміло, що вимірюється.',
-    '<um-progress-circle label="Storage used" value="72" show-value-label></um-progress-circle>',
-    'Omit value and label for a bare coloured ring', 'Порожнє кольорове кільце без значення й підпису',
-    'Without label or value, users cannot tell whether it shows progress or a decorative ring.', 'Без підпису й значення незрозуміло, чи це прогрес, чи декор.',
-    '<um-progress-circle value="72"></um-progress-circle>',
+    'Use it in a small place and name the task', 'Використовуйте в тісному місці й назвіть завдання',
+    'The label says what is being measured, also when the ring stands in a card.', 'Підпис пояснює, що вимірюється, навіть коли кільце стоїть у картці.',
+    `<um-progress-circle label="Storage used" value="72"></um-progress-circle>`,
+    'Show a ring without a label', 'Показувати кільце без підпису',
+    'It could be an upload, a grade or a decoration.', 'Це може бути завантаження, оцінка або прикраса.',
+    `<um-progress-circle value="72"></um-progress-circle>`,
   ),
 
   skeleton: pair(
-    'Match Skeleton shape to the real content layout', 'Форма Skeleton відповідає реальній верстці',
-    'Matching heights and widths prevents jarring layout jumps when data arrives.', 'Відповідні розміри прибирають різкі стрибки сторінки після завантаження.',
-    '<um-skeleton style="height:1.5rem;width:60%"></um-skeleton>\n<um-skeleton style="height:1rem;width:90%"></um-skeleton>',
-    'Keep Skeleton stuck forever when a request fails', 'Вічний Skeleton при помилці запиту',
-    'Always replace Skeleton with an Alert + Retry button on error.', 'При помилці завжди замінюйте Skeleton на Alert із кнопкою повтору.',
-    '<!-- Never switches out of skeleton on network error -->',
+    'Repeat the shape of the content', 'Повторіть форму вмісту',
+    'Nothing moves when the data arrives. Add loaded to show the content.', 'Коли дані надійдуть, нічого не зрушиться. Щоб показати вміст, додайте loaded.',
+    `<um-skeleton id="course" style="width: 20rem; height: 1.5rem">
+  <p>Linear Algebra, 4 credits</p>
+</um-skeleton>`,
+    'Forget what happens after an error', 'Забути, що буде після помилки',
+    'The request fails, but the grey blocks stay, and people wait for nothing. Show Alert instead.', 'Запит не вдався, а сірі блоки лишилися, і людина чекає даремно. Покажіть Alert.',
+    `const skeleton = document.querySelector('um-skeleton')
+const response = await fetch('/api/course')
+if (response.ok) skeleton.toggleAttribute('loaded', true)`,
   ),
 
   banner: pair(
-    'Use Banner sparingly for app-wide notices', 'Помірне використання Banner для системних оголошень',
-    'One clear top notice with an action link keeps the workspace readable.', 'Одне чітке оголошення зверху з посиланням не заважає роботі.',
-    '<um-banner tone="warning">Scheduled maintenance on Sunday 02:00–03:00 UTC.</um-banner>',
-    'Stack three full-width Banners at the top of the screen', 'Три банери один під одним зверху сторінки',
-    'Multiple banners push real content below the fold on laptops and phones.', 'Кілька банерів витісняють основний вміст за межі екрана.',
-    '<um-banner>Notice 1</um-banner><um-banner>Notice 2</um-banner><um-banner>Notice 3</um-banner>',
+    'Tell everyone one important thing', 'Повідомте всім одну важливу річ',
+    'It stays at the top until the person closes it, so give the date and the time.', 'Він лишається вгорі, доки його не закриють, тож вкажіть дату й час.',
+    `<um-banner label="Maintenance" color="warning" dismissible close-label="Hide the notice">
+  The site will not work on Sunday from 02:00 to 03:00.
+</um-banner>`,
+    'Show several at the same time', 'Показувати кілька одночасно',
+    'On a phone they push the page itself off the screen. Show the most important one.', 'На телефоні вони витісняють саму сторінку за межі екрана. Покажіть найважливіший.',
+    `<um-banner label="Maintenance">The site will not work on Sunday.</um-banner>
+<um-banner label="News">We have a new design.</um-banner>
+<um-banner label="Survey">Tell us what you think.</um-banner>`,
   ),
 
   'empty-state': pair(
-    'Explain why the view is empty and offer the next step', 'Пояснення порожнього стану та наступна дія',
-    'Distinguishing “no results for filter” from “nothing created yet” helps users recover immediately.', 'Розрізнення «немає збігів фільтра» і «ще нічого не створено» підказує дію.',
-    '<um-empty-state title="No matching courses" description="Clear the search filter or create a new course.">\n  <um-button slot="action" color="primary">Create course</um-button>\n</um-empty-state>',
-    'Show a blank screen or terse “No data”', 'Порожній екран або сухе «Немає даних»',
-    'Users cannot tell if the page failed to load or simply has no items yet.', 'Користувач не розуміє, чи стався збій, чи список справді порожній.',
-    '<p>No data</p>',
+    'Explain why it is empty and offer the first step', 'Поясніть, чому тут порожньо, і запропонуйте перший крок',
+    'People know that nothing is broken and what to do now.', 'Людина розуміє, що нічого не зламалося, і знає, що робити.',
+    `<um-empty-state title="No courses yet" description="Create a course to start planning.">
+  <um-button color="primary">Create a course</um-button>
+</um-empty-state>`,
+    'Use it for a failed request', 'Використовувати для невдалого запиту',
+    '“Nothing here” is not true: the courses exist but did not load. Use Alert with a way to try again.', '«Тут нічого немає» — неправда: курси є, але не завантажилися. Використовуйте Alert із кнопкою повтору.',
+    `<um-empty-state title="Nothing here" description="Request failed with status 503."></um-empty-state>`,
   ),
 
   tabs: pair(
-    'Use Tabs for sibling views within the same context', 'Tabs для пов’язаних розділів в одному контексті',
-    'Arrow keys switch tabs in both LTR and RTL while keeping users on the same page.', 'Стрілки перемикають вкладки в LTR і RTL без переходу на іншу сторінку.',
-    '<um-tabs aria-label="Course sections">\n  <um-tab slot="tab" value="overview">Overview</um-tab>\n  <um-tab slot="tab" value="grades">Grades</um-tab>\n  <um-tab-panel value="overview">Summary</um-tab-panel>\n  <um-tab-panel value="grades">Gradebook</um-tab-panel>\n</um-tabs>',
-    'Use Tabs for a multi-step checkout or sequential wizard', 'Tabs для послідовного майстра кроків',
-    'Sequential steps with validation belong in Stepper, not free-jumping Tabs.', 'Послідовні кроки з перевіркою краще будувати на Stepper.',
-    '<um-tabs><um-tab value="1">Step 1</um-tab><um-tab value="2">Step 2</um-tab></um-tabs>',
+    'Switch between parts of the same page', 'Перемикайте частини однієї сторінки',
+    'All parts are about one course, and people can open them in any order.', 'Усі частини — про один курс, і відкривати їх можна в будь-якому порядку.',
+    `<um-tabs default-selected-key="overview">
+  <um-tab-list aria-label="Course sections">
+    <um-tab tab-id="overview">Overview</um-tab>
+    <um-tab tab-id="grades">Grades</um-tab>
+  </um-tab-list>
+  <um-tab-panel tab-id="overview">What you will learn</um-tab-panel>
+  <um-tab-panel tab-id="grades">Your results</um-tab-panel>
+</um-tabs>`,
+    'Split steps that must be done in order', 'Розділяти кроки, які треба пройти по порядку',
+    'Nothing stops a person from opening “Payment” before “Details”. Use Stepper.', 'Ніщо не заважає відкрити «Оплату» раніше за «Дані». Використовуйте Stepper.',
+    `<um-tabs default-selected-key="details">
+  <um-tab-list aria-label="Application">
+    <um-tab tab-id="details">1. Details</um-tab>
+    <um-tab tab-id="payment">2. Payment</um-tab>
+  </um-tab-list>
+  <um-tab-panel tab-id="details">Your name</um-tab-panel>
+  <um-tab-panel tab-id="payment">Your card</um-tab-panel>
+</um-tabs>`,
   ),
 
   accordion: pair(
-    'Use native Accordion for independent FAQ or detail panels', 'Нативний Accordion для FAQ і додаткових розділів',
-    'Built on <details>/<summary>, so browser Find-in-Page opens matching answers automatically.', 'Побудовано на <details>/<summary>, тому пошук на сторінці автоматично розкриває відповіді.',
-    '<um-accordion>\n  <um-accordion-item value="grading" title="How is attendance graded?">Attendance counts for 10%.</um-accordion-item>\n</um-accordion>',
-    'Hide required form fields inside collapsed accordion items', 'Обов’язкові поля форми у згорнутих секціях',
-    'Hidden invalid fields confuse users when form submission fails silently.', 'Приховані невалідні поля збивають із пантелику при надсиланні форми.',
-    '<um-accordion><um-accordion-item title="Required"><um-input required></um-input></um-accordion-item></um-accordion>',
+    'Write titles that say what is inside', 'Пишіть заголовки, з яких зрозуміло, що всередині',
+    'People open only the answer they need and skip the rest.', 'Людина відкриває лише потрібну відповідь і пропускає решту.',
+    `<um-accordion>
+  <um-accordion-item title="How are grades calculated?">The exam gives 60%, and practical work gives 40%.</um-accordion-item>
+  <um-accordion-item title="Can I take the exam again?">Yes, once, within two weeks.</um-accordion-item>
+</um-accordion>`,
+    'Hide required fields in a closed section', 'Ховати обов’язкові поля в закритій секції',
+    'The form is not sent, and the browser cannot show the hidden field that stops it.', 'Форма не надсилається, а браузер не може показати приховане поле, яке цьому заважає.',
+    `<form>
+  <um-accordion>
+    <um-accordion-item title="More details"><um-input name="phone" label="Phone" required></um-input></um-accordion-item>
+  </um-accordion>
+  <um-button type="submit">Send</um-button>
+</form>`,
   ),
 
   breadcrumb: pair(
-    'Show the path hierarchy with the current page marked', 'Ієрархія шляху з позначеною поточною сторінкою',
-    'Breadcrumbs help users jump up a level and expose aria-current="page" on the last item.', 'Хлібні крихти дозволяють піднятися на рівень вище й позначають поточну сторінку.',
-    '<um-breadcrumbs aria-label="Breadcrumb">\n  <um-breadcrumb-item href="#courses">Courses</um-breadcrumb-item>\n  <um-breadcrumb-item current>Algorithms 101</um-breadcrumb-item>\n</um-breadcrumbs>',
-    'Use Breadcrumbs for linear wizard steps', 'Хлібні крихти для кроків майстра',
-    'Breadcrumbs represent parent-child hierarchy, not sequential progress — use Stepper.', 'Хлібні крихти показують ієрархію, а не етапи процесу — для етапів є Stepper.',
-    '<um-breadcrumbs><um-breadcrumb-item>Step 1</um-breadcrumb-item><um-breadcrumb-item>Step 2</um-breadcrumb-item></um-breadcrumbs>',
+    'Show where the page is in the site', 'Покажіть, де сторінка розташована на сайті',
+    'Every level above is a link, and the last one is marked as the current page.', 'Кожен вищий рівень — посилання, а останній позначено як поточну сторінку.',
+    `<um-breadcrumbs>
+  <um-breadcrumb-item href="#courses">Courses</um-breadcrumb-item>
+  <um-breadcrumb-item href="#science">Science</um-breadcrumb-item>
+  <um-breadcrumb-item current>Algorithms</um-breadcrumb-item>
+</um-breadcrumbs>`,
+    'Show the pages a person visited before', 'Показувати сторінки, які людина відвідала раніше',
+    'The same page then has a different path each time. The Back button already does this.', 'Тоді та сама сторінка щоразу має інший шлях. Для цього вже є кнопка «Назад» у браузері.',
+    `<um-breadcrumbs>
+  <um-breadcrumb-item href="#search">Search results</um-breadcrumb-item>
+  <um-breadcrumb-item href="#profile">My profile</um-breadcrumb-item>
+  <um-breadcrumb-item current>Algorithms</um-breadcrumb-item>
+</um-breadcrumbs>`,
   ),
 
   navbar: pair(
-    'Keep top-level links concise with a mobile menu toggle', 'Стисла верхня навігація з мобільним меню',
-    'A focused set of 4–6 links prevents wrapping collisions and scales down to mobile cleanly.', '4–6 головних пунктів не перекриваються та акуратно згортаються на телефонах.',
-    '<um-navbar aria-label="Primary">\n  <a slot="brand" href="#home">UMSystem</a>\n  <um-nav-link href="#courses" active>Courses</um-nav-link>\n</um-navbar>',
-    'Stuff 15 top-level links and nested dropdowns into Navbar', '15 посилань у верхній панелі навігації',
-    'Overcrowded headers wrap awkwardly and hide the brand on smaller laptops.', 'Перевантажена панель переноситься в кілька рядків і ховає бренд.',
-    '<um-navbar><!-- 15 top-level links --></um-navbar>',
+    'Keep the main links and hide the rest in a menu', 'Залиште головні посилання, а решту сховайте в меню',
+    'On a phone the menu button opens the same links, and the current page is marked.', 'На телефоні кнопка меню відкриває ті самі посилання, а поточну сторінку позначено.',
+    `<um-navbar>
+  <um-navbar-brand><a href="#home">Course portal</a></um-navbar-brand>
+  <um-navbar-content justify="end">
+    <um-navbar-item active><a href="#courses" aria-current="page">Courses</a></um-navbar-item>
+    <um-navbar-menu-toggle></um-navbar-menu-toggle>
+  </um-navbar-content>
+  <um-navbar-menu><a href="#reports">Reports</a></um-navbar-menu>
+</um-navbar>`,
+    'Put every page in the top bar', 'Виносити у верхню панель усі сторінки',
+    'The links do not fit on a laptop, and on a phone there is no menu to open.', 'Посилання не вміщаються на ноутбуці, а на телефоні немає меню, яке можна відкрити.',
+    `<um-navbar>
+  <um-navbar-content>
+    <um-navbar-item><a href="#courses">Courses</a></um-navbar-item>
+    <um-navbar-item><a href="#teachers">Teachers</a></um-navbar-item>
+    <um-navbar-item><a href="#rooms">Rooms</a></um-navbar-item>
+    <um-navbar-item><a href="#reports">Reports</a></um-navbar-item>
+    <um-navbar-item><a href="#payments">Payments</a></um-navbar-item>
+    <um-navbar-item><a href="#settings">Settings</a></um-navbar-item>
+    <um-navbar-item><a href="#help">Help</a></um-navbar-item>
+  </um-navbar-content>
+</um-navbar>`,
   ),
 
   link: pair(
-    'Write descriptive link text that makes sense out of context', 'Описовий текст посилання, зрозумілий без контексту',
-    'Screen-reader users often scan a list of links without surrounding sentences.', 'Користувачі дикторів часто переглядають список усіх посилань на сторінці.',
-    '<um-link href="#syllabus">Read the Fall 2026 syllabus</um-link>',
-    'Use “Click here” or bare URLs as link text', 'Текст «Натисніть тут» або сирий URL',
-    '“Click here” gives zero information about where the link goes.', '«Натисніть тут» не пояснює, куди веде посилання.',
-    '<um-link href="#syllabus">Click here</um-link>',
+    'Write where the link goes', 'Пишіть, куди веде посилання',
+    'Many people jump from link to link and hear only the link text.', 'Багато людей переходять від посилання до посилання й чують лише їхній текст.',
+    `<p>Before you apply, <um-link href="#rules">read the course rules</um-link>.</p>`,
+    'Write “click here”', 'Писати «натисніть тут»',
+    'In a list of links, “here” says nothing.', 'У списку посилань слово «тут» нічого не означає.',
+    `<p>To read the course rules, click <um-link href="#rules">here</um-link>.</p>`,
   ),
 
   menu: pair(
-    'Group Menu actions logically with short verb labels', 'Логічне групування дій у Menu з дієсловами',
-    'Sections and dividers separate safe actions from destructive ones.', 'Розділи й розділювачі відокремлюють безпечні дії від видалення.',
-    '<um-menu label="Course actions">\n  <um-menu-item value="edit">Edit details</um-menu-item>\n  <um-menu-divider></um-menu-divider>\n  <um-menu-item value="delete" color="danger">Delete course</um-menu-item>\n</um-menu>',
-    'Use Menu to pick a form value', 'Menu для вибору значення у формі',
-    'Menus run commands; form selection belongs in Select or Radio.', 'Меню виконує команди; вибір значення у формі належить Select або Radio.',
-    '<um-menu label="Choose country"><!-- 100 countries --></um-menu>',
+    'Start each action with a verb and separate dangerous ones', 'Починайте кожну дію з дієслова й відокремте небезпечні',
+    'The line and the red colour make it harder to delete something by accident.', 'Лінія та червоний колір зменшують ризик випадкового видалення.',
+    `<um-menu aria-label="Course actions">
+  <um-menu-item value="edit">Edit the course</um-menu-item>
+  <um-menu-item value="copy">Make a copy</um-menu-item>
+  <um-menu-divider></um-menu-divider>
+  <um-menu-item value="delete" danger>Delete the course</um-menu-item>
+</um-menu>`,
+    'Choose a value for a form', 'Обирати значення для форми',
+    'A menu runs actions and sends nothing with the form. Use Select.', 'Меню виконує дії й нічого не надсилає з формою. Використовуйте Select.',
+    `<form>
+  <um-menu aria-label="Country">
+    <um-menu-item value="ua">Ukraine</um-menu-item>
+    <um-menu-item value="pl">Poland</um-menu-item>
+  </um-menu>
+</form>`,
   ),
 
   pagination: pair(
-    'Sync Pagination with URL or table state and label nav', 'Синхронізація Pagination зі станом і назвою',
-    'Explicit total pages and accessible prev/next labels keep keyboard and RTL navigation clear.', 'Явна кількість сторінок і підписи стрілок працюють передбачувано в LTR і RTL.',
-    '<um-pagination total="12" page="3" aria-label="Course pages"></um-pagination>',
-    'Hide total count or reset focus to body on page change', 'Приховування кількості сторінок або втрата фокусу',
-    'Keep focus stable and announce the current page cleanly.', 'Зберігайте фокус стабільним і чітко позначайте активну сторінку.',
-    '<um-pagination total="0"></um-pagination>',
+    'Pass the number of pages and say what they contain', 'Передайте кількість сторінок і напишіть, що на них',
+    'total is the number of pages: 240 courses with 20 on a page make 12.', 'total — це кількість сторінок: 240 курсів по 20 на сторінці дають 12.',
+    `<um-pagination label="Pages of the course list" total="12" page="3" show-controls></um-pagination>`,
+    'Pass the number of records as total', 'Передавати в total кількість записів',
+    'The control offers 240 pages, and most of them are empty.', 'Компонент пропонує 240 сторінок, і більшість із них порожні.',
+    `<um-pagination label="Pages of the course list" total="240" page="3"></um-pagination>`,
   ),
 
   stepper: pair(
-    'Use Stepper for 3–6 clear sequential workflow steps', 'Stepper для 3–6 зрозумілих послідовних кроків',
-    'Shows completed, active, and upcoming steps with concise labels.', 'Показує виконані, поточний і наступні кроки зі стислими назвами.',
-    '<um-stepper label="Course setup">\n  <um-stepper-item value="details" title="Details"></um-stepper-item>\n  <um-stepper-item value="students" title="Students"></um-stepper-item>\n  <um-stepper-item value="review" title="Review"></um-stepper-item>\n</um-stepper>',
-    'Create a 12-step horizontal Stepper', 'Горизонтальний Stepper із 12 кроків',
-    'Too many horizontal steps overflow narrow screens — consolidate into 3–6 stages.', 'Занадто багато горизонтальних кроків ламають верстку — об’єднайте їх у 3–6 етапів.',
-    '<um-stepper><!-- 12 horizontal steps --></um-stepper>',
+    'Show three to six named steps', 'Показуйте три–шість кроків із назвами',
+    'People see how much is left and what comes next.', 'Видно, скільки лишилося і що буде далі.',
+    `<um-stepper label="New course" default-active-step="details">
+  <um-stepper-item value="details" title="Details"></um-stepper-item>
+  <um-stepper-item value="students" title="Students"></um-stepper-item>
+  <um-stepper-item value="review" title="Check and publish"></um-stepper-item>
+</um-stepper>`,
+    'Number the steps without naming them', 'Нумерувати кроки без назв',
+    '“Step 2” does not tell what information to prepare.', '«Крок 2» не підказує, які дані підготувати.',
+    `<um-stepper label="New course" default-active-step="1">
+  <um-stepper-item value="1" title="Step 1"></um-stepper-item>
+  <um-stepper-item value="2" title="Step 2"></um-stepper-item>
+  <um-stepper-item value="3" title="Step 3"></um-stepper-item>
+</um-stepper>`,
   ),
 
   'nav-link': pair(
-    'Mark the active route with active (aria-current="page")', 'Позначення активного маршруту через active',
-    'NavLink styles and announces the current page consistently across sidebars and navbars.', 'NavLink однаково оформлює й озвучує поточну сторінку в меню.',
-    '<nav aria-label="Course sections">\n  <um-nav-link href="#overview" active>Overview</um-nav-link>\n  <um-nav-link href="#students">Students</um-nav-link>\n</nav>',
-    'Use an onclick div instead of a real NavLink anchor', 'Звичайний div з onclick замість NavLink',
-    'Divs cannot be opened in a new tab, bookmarked, or focused by default.', 'Div не відкривається в новій вкладці й не працює як справжнє посилання.',
-    '<div class="nav-item active" onclick="go(\'overview\')">Overview</div>',
+    'Mark the page that is open now', 'Позначайте відкриту зараз сторінку',
+    'active changes the look and also tells a screen reader which page is current.', 'active змінює вигляд і повідомляє програмі зчитування з екрана, яка сторінка поточна.',
+    `<nav aria-label="Course">
+  <um-nav-link href="#overview" active>Overview</um-nav-link>
+  <um-nav-link href="#students">Students</um-nav-link>
+</nav>`,
+    'Mark several links as active', 'Позначати активними кілька посилань',
+    'Only one page is open, so people no longer know where they are.', 'Відкрита лише одна сторінка, тож людина вже не розуміє, де вона.',
+    `<nav aria-label="Course">
+  <um-nav-link href="#overview" active>Overview</um-nav-link>
+  <um-nav-link href="#students" active>Students</um-nav-link>
+</nav>`,
   ),
 
   'sidebar-nav': pair(
-    'Organize links into clear labelled sections', 'Організація посилань у зрозумілі розділи',
-    'SidebarNav gives large workspaces clear grouping and keyboard focus order.', 'SidebarNav впорядковує великі інтерфейси та зберігає порядок фокусу.',
-    '<um-sidebar-nav label="Workspace">\n  <um-nav-link href="#courses" active>Courses</um-nav-link>\n  <um-nav-link href="#reports">Reports</um-nav-link>\n</um-sidebar-nav>',
-    'Nest four levels of collapsing menus inside SidebarNav', 'Чотири рівні вкладених меню в SidebarNav',
-    'Deep nesting hides destinations; keep sidebar navigation to 1–2 levels.', 'Глибока вкладеність ховає розділи — обмежуйтеся 1–2 рівнями.',
-    '<um-sidebar-nav><!-- 4 nested levels --></um-sidebar-nav>',
+    'Group links by topic and open the current group', 'Групуйте посилання за темами й відкрийте поточну групу',
+    'People see the page they are on without searching for it.', 'Людина бачить сторінку, на якій перебуває, і не шукає її.',
+    `<um-sidebar-nav label="Course sections">
+  <um-nav-link href="#overview">Overview</um-nav-link>
+  <um-sidebar-nav-group title="Settings" default-open>
+    <um-nav-link href="#roles" active>Roles</um-nav-link>
+    <um-nav-link href="#payments">Payments</um-nav-link>
+  </um-sidebar-nav-group>
+</um-sidebar-nav>`,
+    'Hide a page behind several closed groups', 'Ховати сторінку за кількома закритими групами',
+    'It takes three clicks only to see that the page exists.', 'Потрібно три натискання, щоб лише дізнатися, що така сторінка є.',
+    `<um-sidebar-nav label="Course sections">
+  <um-sidebar-nav-group title="Settings">
+    <um-sidebar-nav-group title="People">
+      <um-sidebar-nav-group title="Access"><um-nav-link href="#roles">Roles</um-nav-link></um-sidebar-nav-group>
+    </um-sidebar-nav-group>
+  </um-sidebar-nav-group>
+</um-sidebar-nav>`,
   ),
 
   modal: pair(
-    'Provide a clear heading and restore focus on close', 'Чіткий заголовок і повернення фокусу після закриття',
-    'Native <dialog>.showModal() traps focus, handles Escape, and returns focus to the trigger.', 'Нативний <dialog>.showModal() утримує фокус, обробляє Escape і повертає фокус на кнопку.',
-    '<um-modal open>\n  <um-modal-header>Edit course title</um-modal-header>\n  <um-modal-body><um-input label="Title"></um-input></um-modal-body>\n  <um-modal-footer><um-button color="primary">Save</um-button></um-modal-footer>\n</um-modal>',
-    'Open a Modal on top of another Modal', 'Відкриття одного Modal поверх іншого Modal',
-    'Stacked modals disorient users and complicate focus restoration — use one flow or a dedicated page.', 'Накладені діалоги дезорієнтують і ламають повернення фокусу.',
-    '<um-modal open><um-modal open>Nested modal</um-modal></um-modal>',
+    'Use it for one short task with a clear title', 'Використовуйте для одного короткого завдання з чітким заголовком',
+    'The page behind is blocked. After closing, focus returns to the button that opened the window.', 'Сторінка позаду заблокована. Після закриття фокус повертається до кнопки, яка відкрила вікно.',
+    `<um-modal id="rename">
+  <um-modal-header>Rename the course</um-modal-header>
+  <um-modal-body><um-input name="title" label="New name"></um-input></um-modal-body>
+  <um-modal-footer>
+    <um-button data-dialog-close="cancel" variant="light">Cancel</um-button>
+    <um-button color="primary">Save</um-button>
+  </um-modal-footer>
+</um-modal>`,
+    'Open one window from another', 'Відкривати одне вікно з іншого',
+    'It is unclear which window will close and what happens to the first one. Use a page or Stepper.', 'Незрозуміло, яке вікно закриється і що буде з першим. Краще окрема сторінка або Stepper.',
+    `<um-modal open>
+  <um-modal-header>Edit the course</um-modal-header>
+  <um-modal-body>
+    <um-modal open><um-modal-header>Choose a teacher</um-modal-header></um-modal>
+  </um-modal-body>
+</um-modal>`,
   ),
 
   drawer: pair(
-    'Use Drawer for contextual editing or filter panels', 'Drawer для контекстного редагування або фільтрів',
-    'Slide-over drawers keep context visible while providing room for forms and filters.', 'Бічна панель залишає контекст поруч і дає простір для фільтрів або деталей.',
-    '<um-drawer placement="right" label="Filter courses">\n  <um-select label="Faculty"></um-select>\n</um-drawer>',
-    'Use Drawer for a tiny two-word confirmation', 'Drawer для короткого підтвердження з двох слів',
-    'Destructive confirmations belong in AlertDialog so the decision is centered and unmistakable.', 'Підтвердження видалення належить AlertDialog, а не бічній панелі.',
-    '<um-drawer><p>Delete?</p><um-button color="danger">Yes</um-button></um-drawer>',
+    'Show details or filters next to the page', 'Показуйте подробиці чи фільтри збоку від сторінки',
+    'There is more room than in Popover, and people remember which list they came from.', 'Місця більше, ніж у Popover, і людина пам’ятає, з якого списку прийшла.',
+    `<um-drawer id="filters">
+  <um-drawer-header>Filter the courses</um-drawer-header>
+  <um-drawer-body><um-checkbox name="online">Online only</um-checkbox></um-drawer-body>
+  <um-drawer-footer><um-button data-dialog-close="apply" color="primary">Show the courses</um-button></um-drawer-footer>
+</um-drawer>`,
+    'Ask a short yes or no question', 'Ставити коротке запитання «так чи ні»',
+    'A question about deleting needs full attention. Use AlertDialog.', 'Запитання про видалення потребує повної уваги. Використовуйте AlertDialog.',
+    `<um-drawer id="remove">
+  <um-drawer-header>Delete?</um-drawer-header>
+  <um-drawer-footer><um-button color="danger">Yes</um-button></um-drawer-footer>
+</um-drawer>`,
   ),
 
   'alert-dialog': pair(
-    'Name the specific item and label buttons with verbs', 'Конкретна назва об’єкта й дієслова на кнопках',
-    'Saying “Delete Algorithms 101” and “Delete course” / “Cancel” prevents costly mistakes.', 'Конкретні кнопки «Видалити курс» і «Скасувати» зменшують ризик помилки.',
-    '<um-alert-dialog title="Delete Algorithms 101?" confirm-label="Delete course" cancel-label="Cancel">\n  This removes all draft modules permanently.\n</um-alert-dialog>',
-    'Ask “Are you sure?” with “Yes” and “No” buttons', 'Запитання «Ви впевнені?» з кнопками «Так» і «Ні»',
-    'Users scanning quickly cannot tell what “Yes” confirms.', 'При швидкому перегляді незрозуміло, що саме підтверджує «Так».',
-    '<um-alert-dialog title="Are you sure?" confirm-label="Yes" cancel-label="No"></um-alert-dialog>',
+    'Name the thing and repeat the action on the button', 'Назвіть об’єкт і повторіть дію на кнопці',
+    'People can decide after reading only the title and the buttons. Focus starts on the safe one.', 'Щоб вирішити, досить прочитати заголовок і кнопки. Фокус спершу стоїть на безпечній.',
+    `<um-alert-dialog id="remove" initial-focus="#keep">
+  <um-alert-dialog-header><um-alert-dialog-heading>Delete the course “Algorithms”?</um-alert-dialog-heading></um-alert-dialog-header>
+  <um-alert-dialog-body>All 12 lessons will be deleted. This cannot be undone.</um-alert-dialog-body>
+  <um-alert-dialog-footer>
+    <button id="keep" type="button" data-dialog-close="cancel">Keep the course</button>
+    <button type="button" data-dialog-close="delete">Delete the course</button>
+  </um-alert-dialog-footer>
+</um-alert-dialog>`,
+    'Ask “Are you sure?” with “Yes” and “No”', 'Запитувати «Ви впевнені?» з «Так» і «Ні»',
+    'It does not say what will be lost, so people press “Yes” out of habit.', 'Не сказано, що буде втрачено, тож «Так» натискають за звичкою.',
+    `<um-alert-dialog id="remove">
+  <um-alert-dialog-header><um-alert-dialog-heading>Are you sure?</um-alert-dialog-heading></um-alert-dialog-header>
+  <um-alert-dialog-footer>
+    <button type="button" data-dialog-close="no">No</button>
+    <button type="button" data-dialog-close="yes">Yes</button>
+  </um-alert-dialog-footer>
+</um-alert-dialog>`,
   ),
 
   'command-palette': pair(
-    'Provide a visible trigger alongside the keyboard shortcut', 'Видима кнопка запуску разом із гарячою клавішею',
-    'Touch and first-time users need a visible Search button, not only Cmd/Ctrl+K.', 'Користувачі на сенсорних екранах потребують видимої кнопки, а не лише Cmd/Ctrl+K.',
-    '<um-button type="button" onclick="palette.showModal()">Search (⌘K)</um-button>\n<um-command-palette id="palette" label="Quick search" hotkey="mod+k"></um-command-palette>',
-    'Hide essential navigation exclusively behind Cmd+K', 'Приховування основної навігації лише за Cmd+K',
-    'Shortcuts speed up power users but must never replace visible navigation.', 'Гарячі клавіші доповнюють, але не замінюють видиму навігацію.',
-    '<um-command-palette hotkey="mod+k"><!-- no visible trigger --></um-command-palette>',
+    'Add a visible button next to the shortcut', 'Додайте видиму кнопку поруч зі сполученням клавіш',
+    'On a phone there are no shortcuts, and new people do not know them.', 'На телефоні немає сполучень клавіш, а нові люди про них не знають.',
+    `<um-button aria-haspopup="dialog" onclick="document.getElementById('commands').showModal()">Search commands</um-button>
+<um-command-palette id="commands" hotkey="mod+k" label="Course commands"
+  items='[{"value":"new","label":"New course"},{"value":"grades","label":"Open grades"}]'></um-command-palette>`,
+    'Make it the only way to a page', 'Робити її єдиним шляхом до сторінки',
+    'A person who does not know the shortcut will never find the page. Add a link too.', 'Хто не знає сполучення клавіш, ніколи не знайде сторінку. Додайте ще й посилання.',
+    `<um-command-palette hotkey="mod+k" label="Pages" items='[{"value":"payments","label":"Payments"}]'></um-command-palette>`,
   ),
 
   'product-tour': pair(
-    'Keep tours short, skippable, and user-initiated', 'Короткий тур із можливістю пропустити',
-    '3–5 focused steps with a clear Skip button respect users’ time and restore focus cleanly.', '3–5 коротких кроків із кнопкою «Пропустити» поважають час користувача.',
-    '<um-product-tour label="Workspace tour"></um-product-tour>',
-    'Force a 15-step unskippable tour on every sign-in', 'Примусовий 15-кроковий тур при кожному вході',
-    'Blocking experienced users from their task causes instant frustration.', 'Блокування роботи на кожному вході дратує користувачів.',
-    '<!-- 15 mandatory steps with no Skip button -->',
+    'Show a few steps when a person asks for them', 'Показуйте кілька кроків, коли людина про це просить',
+    'Each step points to a real control. “Skip tour” is always there until the last step.', 'Кожен крок указує на справжній елемент. Кнопка пропуску доступна аж до останнього кроку.',
+    `<input id="course-search" type="search" aria-label="Search courses" />
+<um-button onclick="document.getElementById('tour').start()">Show me around</um-button>
+<um-product-tour id="tour" version="2026-12"
+  steps='[{"target":"#course-search","title":"Find a course","content":"Search by name or teacher."}]'></um-product-tour>`,
+    'Start it on every visit', 'Запускати щоразу, коли відкривають сторінку',
+    'People come to work and must close the same tour each day. Remember that it was shown.', 'Люди приходять працювати й щодня закривають той самий тур. Запам’ятовуйте, що його вже показано.',
+    `window.addEventListener('load', () => {
+  document.querySelector('um-product-tour').start()
+})`,
   ),
 
   'feature-hint': pair(
-    'Use FeatureHint for one subtle new-feature callout', 'FeatureHint для однієї ненав’язливої підказки',
-    'Point to a real control with a short explanation and a Dismiss button.', 'Вказуйте на реальний елемент коротким поясненням і кнопкою закриття.',
-    '<um-feature-hint title="Export CSV" description="Download filtered grades in one click."></um-feature-hint>',
-    'Cover the interface with five pulsing hints at once', 'П’ять пульсуючих підказок одночасно на екрані',
-    'Multiple beacons compete for attention and distract from the primary workflow.', 'Кілька підказок водночас створюють візуальний шум.',
-    '<um-feature-hint></um-feature-hint><um-feature-hint></um-feature-hint>',
+    'Point to one new control', 'Вкажіть на один новий елемент',
+    'version lets you remember that this hint was closed and not show it again.', 'version допомагає запам’ятати, що підказку закрили, і більше її не показувати.',
+    `<um-button id="export">Export grades</um-button>
+<um-feature-hint target="#export" heading="New: export to Excel" content="Download all grades in one file." version="export-1"></um-feature-hint>`,
+    'Explain a control that people cannot do without', 'Пояснювати елемент, без якого не обійтися',
+    'After the hint is closed, the explanation is gone. Write it in the label.', 'Після закриття підказки пояснення зникає. Напишіть його в підписі.',
+    `<um-button id="go">Go</um-button>
+<um-feature-hint target="#go" heading="This sends your application" content="You cannot change it later."></um-feature-hint>`,
   ),
 
   popover: pair(
-    'Use Popover for small interactive floating panels', 'Popover для невеликих інтерактивних панелей',
-    'Popover uses the native Popover API and allows inputs, links, and buttons inside.', 'Popover працює на нативному Popover API й підтримує поля, посилання та кнопки всередині.',
-    '<um-popover>\n  <um-button slot="trigger" type="button">Filter</um-button>\n  <div><um-checkbox>Only active</um-checkbox></div>\n</um-popover>',
-    'Put a full multi-section form inside a tiny Popover', 'Велика форма в маленькому Popover',
-    'Large editing flows belong in Modal or Drawer so they have proper scroll and focus trapping.', 'Великі форми краще відкривати в Modal або Drawer.',
-    '<um-popover><form><!-- 15 fields --></form></um-popover>',
+    'Open a few related controls next to a button', 'Відкривайте кілька пов’язаних елементів біля кнопки',
+    'The list stays visible, so the result of a filter can be seen at once.', 'Список лишається на виду, тож результат фільтра видно одразу.',
+    `<um-popover>
+  <button slot="trigger" type="button">Filter</button>
+  <um-checkbox name="active">Active only</um-checkbox>
+</um-popover>`,
+    'Put a long form inside', 'Розміщувати всередині довгу форму',
+    'A click outside closes it, and people lose what they were filling in. Use Modal or Drawer.', 'Натискання поза ним закриває його посеред заповнення. Використовуйте Modal або Drawer.',
+    `<um-popover>
+  <button slot="trigger" type="button">New student</button>
+  <form>
+    <um-input name="name" label="Name"></um-input>
+    <um-input name="email" label="Email"></um-input>
+    <um-input name="address" label="Address"></um-input>
+    <um-textarea name="notes" label="Notes"></um-textarea>
+  </form>
+</um-popover>`,
   ),
 
   tooltip: pair(
-    'Use Tooltip only for brief non-interactive hints', 'Tooltip лише для короткого тексту без кнопок',
-    'Tooltips open on hover and focus and add supplementary context via aria-describedby.', 'Tooltip відкривається при наведенні та фокусі й додає опис через aria-describedby.',
-    '<um-tooltip content="Export current view as CSV">\n  <um-button type="button" variant="bordered">Export</um-button>\n</um-tooltip>',
-    'Put clickable links or essential error messages inside Tooltip', 'Посилання або критичні помилки всередині Tooltip',
-    'Touch users cannot hover, and links inside tooltips are unreachable — use Popover or Alert.', 'На сенсорних екранах немає наведення, а посилання в підказці недосяжні — краще Popover.',
-    '<um-tooltip content="Click here for help"><um-button>?</um-button></um-tooltip>',
+    'Add a short detail to a button that is already clear', 'Додайте коротку деталь до вже зрозумілої кнопки',
+    'It appears on hover and on keyboard focus. Nothing is lost for those who do not see it.', 'Підказка з’являється під курсором і під час фокусу з клавіатури. Хто її не побачить, нічого не втратить.',
+    `<um-tooltip content="Downloads a CSV file">
+  <button type="button">Export the list</button>
+</um-tooltip>`,
+    'Hide an important rule in it', 'Ховати в ній важливе правило',
+    'Phones have no hover, so many people never read it. Write the rule on the page.', 'На телефоні немає наведення курсора, тож багато хто не прочитає. Напишіть правило на сторінці.',
+    `<um-tooltip content="You can send the form only once">
+  <button type="submit">Send</button>
+</um-tooltip>`,
   ),
 
   dropdown: pair(
-    'Trigger Dropdown from a clear native button', 'Запуск Dropdown із чіткої нативної кнопки',
-    'Dropdown items render native buttons with proper disabled state and keyboard arrow navigation.', 'Пункти Dropdown — це нативні кнопки з коректним disabled і навігацією стрілками.',
-    '<um-dropdown>\n  <um-button slot="trigger" variant="bordered">Actions</um-button>\n  <um-dropdown-item value="duplicate">Duplicate</um-dropdown-item>\n  <um-dropdown-item value="archive">Archive</um-dropdown-item>\n</um-dropdown>',
-    'Use Dropdown as a replacement for form Select', 'Dropdown замість Select у формі',
-    'Dropdown does not participate in native FormData or Constraint Validation.', 'Dropdown не бере участі у FormData та нативній валідації форми.',
-    '<form><um-dropdown><um-dropdown-item>Option A</um-dropdown-item></um-dropdown></form>',
+    'Collect less common actions behind one button', 'Зберіть рідші дії за однією кнопкою',
+    'The button says what the actions are about, and arrow keys move between them.', 'Кнопка пояснює, чого стосуються дії, а стрілки переміщують між ними.',
+    `<um-dropdown>
+  <button slot="trigger" type="button">Course actions</button>
+  <um-dropdown-item>Make a copy</um-dropdown-item>
+  <um-dropdown-item>Move to the archive</um-dropdown-item>
+</um-dropdown>`,
+    'Hide the main action of the page', 'Ховати головну дію сторінки',
+    'People look for “Save” and do not see it. Keep it visible as Button.', 'Люди шукають «Зберегти» й не бачать. Залиште цю дію видимою кнопкою Button.',
+    `<um-dropdown>
+  <button slot="trigger" type="button">More</button>
+  <um-dropdown-item>Save</um-dropdown-item>
+  <um-dropdown-item>Print</um-dropdown-item>
+</um-dropdown>`,
   ),
 
   hooks: pair(
-    'Clean up subscriptions and respect reduced motion', 'Очищення підписок і повага до reduced motion',
-    'Always dispose media-query or controller subscriptions on unmount to avoid leaks.', 'Завжди скасовуйте підписки під час розмонтування, щоб уникнути витоків пам’яті.',
-    'const media = createMediaQuery("(prefers-reduced-motion: reduce)")\nconst stop = media.subscribe(reduced => applyMotion(!reduced))\n// On unmount:\nstop()',
-    'Subscribe to window listeners without cleanup', 'Підписка на події window без очищення',
-    'Unremoved listeners keep firing after navigation and retain detached DOM nodes.', 'Невидалені слухачі продовжують спрацьовувати після переходу й тримають старий DOM.',
-    'window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", update)',
+    'Use the ready function and stop it when it is not needed', 'Візьміть готову функцію й зупиніть її, коли вона не потрібна',
+    'It gives the current value at once. In framework packages, the hook stops by itself.', 'Вона одразу повертає поточне значення. У пакетах для фреймворків хук зупиняється сам.',
+    `import { createMediaQuery } from '@umstack/core'
+
+const wide = createMediaQuery('(min-width: 60rem)')
+const stop = wide.subscribe(matches => showSidebar(matches))
+
+// When the page is closed:
+stop()`,
+    'Listen to the browser and never stop', 'Слухати браузер і ніколи не зупинятися',
+    'After the page is closed, the old code still runs and keeps using memory.', 'Після закриття сторінки старий код і далі працює та займає пам’ять.',
+    `window.matchMedia('(min-width: 60rem)').addEventListener('change', event => {
+  showSidebar(event.matches)
+})`,
   ),
 }
 
@@ -910,40 +1241,74 @@ export interface GoodBadCoverageIssue {
   readonly issues: readonly string[]
 }
 
+const compact = (text: string) => text.replace(/\s+/g, ' ').trim()
+const comparable = (text: string) => compact(text).toLocaleLowerCase()
+const withoutComments = (code: string) => code
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '')
+
+const cyrillic = /\p{Script=Cyrillic}/u
+/** Shorter texts are placeholders such as "Good" or "Because". */
+const minimumLength = { title: 8, reason: 25 } as const
+
+function sideIssues(side: 'good' | 'bad', part: ExampleSide): string[] {
+  const issues: string[] = []
+  for (const field of ['title', 'reason'] as const) {
+    for (const locale of ['en', 'uk'] as const) {
+      const text = compact(part[field][locale])
+      const name = `${side}.${field}.${locale}`
+      if (!text) issues.push(`${name} is empty`)
+      else if (text.length < minimumLength[field]) issues.push(`${name} is too short to explain anything`)
+      if (text && (locale === 'uk') !== cyrillic.test(text)) {
+        issues.push(`${name} is not ${locale === 'uk' ? 'Ukrainian' : 'English'}`)
+      }
+    }
+  }
+  if (!compact(part.code)) issues.push(`${side}.code is empty`)
+  else if (part.code.includes('<!--')) issues.push(`${side}.code has a comment in place of markup`)
+  else if (!compact(withoutComments(part.code))) issues.push(`${side}.code is only a comment`)
+  return issues
+}
+
+/**
+ * Names every component whose examples are absent, empty, in the wrong language, or filler.
+ * A text or a code sample used for two components explains neither, so repeats count as filler.
+ */
 export function findMissingGoodBadExamples(
   entries: readonly Pick<ComponentEntry, 'slug' | 'name'>[],
   examples: Readonly<Record<string, GoodBadExample>> = goodBadExamples,
 ): GoodBadCoverageIssue[] {
-  const failures: GoodBadCoverageIssue[] = []
-
-  for (const entry of entries) {
-    const item = examples[entry.slug]
-    if (!item) {
-      failures.push({
-        slug: entry.slug,
-        name: entry.name,
-        issues: ['missing good and bad example'],
-      })
-      continue
-    }
-
-    const issues: string[] = []
-    for (const side of ['good', 'bad'] as const) {
-      const part = item[side]
-      if (!part.title.en.trim()) issues.push(`${side}.title.en is empty`)
-      if (!part.title.uk.trim()) issues.push(`${side}.title.uk is empty`)
-      if (!part.reason.en.trim()) issues.push(`${side}.reason.en is empty`)
-      if (!part.reason.uk.trim()) issues.push(`${side}.reason.uk is empty`)
-      if (!part.code.trim()) issues.push(`${side}.code is empty`)
-    }
-    if (item.good.code.trim() && item.good.code.trim() === item.bad.code.trim()) {
-      issues.push('good.code and bad.code must differ')
-    }
-
-    if (issues.length > 0) {
-      failures.push({ slug: entry.slug, name: entry.name, issues })
+  const usedIn = new Map<string, Set<string>>()
+  const parts = (item: GoodBadExample) => (['good', 'bad'] as const).flatMap(side => [
+    [`${side}.title.en`, item[side].title.en],
+    [`${side}.title.uk`, item[side].title.uk],
+    [`${side}.reason.en`, item[side].reason.en],
+    [`${side}.reason.uk`, item[side].reason.uk],
+    [`${side}.code`, item[side].code],
+  ] as const)
+  for (const [slug, item] of Object.entries(examples)) {
+    for (const [, text] of parts(item)) {
+      const key = comparable(text)
+      if (key) usedIn.set(key, (usedIn.get(key) ?? new Set()).add(slug))
     }
   }
 
+  const failures: GoodBadCoverageIssue[] = []
+  for (const entry of entries) {
+    const item = examples[entry.slug]
+    if (!item) {
+      failures.push({ slug: entry.slug, name: entry.name, issues: ['missing good and bad example'] })
+      continue
+    }
+    const issues = [...sideIssues('good', item.good), ...sideIssues('bad', item.bad)]
+    if (compact(item.good.code) && compact(item.good.code) === compact(item.bad.code)) {
+      issues.push('good.code and bad.code must differ')
+    }
+    for (const [name, text] of parts(item)) {
+      const others = [...usedIn.get(comparable(text)) ?? []].filter(slug => slug !== entry.slug)
+      if (others.length > 0) issues.push(`${name} is repeated in ${others.join(', ')}`)
+    }
+    if (issues.length > 0) failures.push({ slug: entry.slug, name: entry.name, issues })
+  }
   return failures
 }
