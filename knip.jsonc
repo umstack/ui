@@ -14,7 +14,7 @@
         "e2e/visual/*.visual.ts"
       ],
       "ignore": [
-        // Sample good and bad screens scored as plain text by evals/agent-screens/score.mjs.
+        // Sample good and bad screens read as files by evals/agent-screens/score.mjs and scripts/check-examples.mjs.
         "evals/agent-screens/fixtures/**"
       ],
       "ignoreDependencies": [

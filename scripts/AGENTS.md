@@ -9,6 +9,7 @@ Read [repository instructions](../AGENTS.md) first. These Node ESM scripts valid
 - `check-direction.mjs`: `pnpm check:direction`; fails on physical left/right rules in `packages/*/src` stylesheets and scripts that have no `rtl: <reason>` comment. CI runs it through `tests/check-direction.test.mjs`.
 - `check-package-types.mjs`: `pnpm check:published-types`; packs every built package and runs `attw` on the tarball. `relevantProblems` lists the resolutions we do not support.
 - `component-exports.ts`: text-only regex parser for adapter `src/index.ts` barrels (`export { ... }` and `export *`). Shared by `generate-component-guides.mjs` and `packages/mcp/scripts/generate-catalog.ts`.
+- `check-examples.mjs`: `pnpm check:examples`; after a build it compiles the code of the component guides, the consumer skills, the good eval screens and the Agent tools page. `compile-examples.mjs` writes them to a temporary application and runs each framework's own compiler; `evals/agent-screens/score.mjs` uses it for submissions.
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
 - `props-manifest.mjs`: builds `docs/props-manifest.json`, the list of all props, values, defaults, events, slots and selectors of the seven adapters (`generate-props-manifest.mjs`, `pnpm props:manifest` / `--check`). The TypeScript compiler reads the types: `props-program.mjs` creates one program per adapter, with the script part of `.vue`/`.svelte` files and core taken from source; `props-types.mjs` turns a type into props; `props-extractors.mjs` knows where each framework declares them.
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
@@ -30,7 +31,7 @@ Read [repository instructions](../AGENTS.md) first. These Node ESM scripts valid
 - **Complete coverage gate:** Every public component exported by any adapter must appear in `component-examples/*.mjs`, and obsolete generated guides must be removed, or `pnpm docs:components --check` fails.
 - **`bundle-sizes.json` is generated:** Never edit it by hand, and update it only from a fresh build. A Vite, Svelte or Angular upgrade can move many rows at once; record those in the upgrade commit.
 - **The props list must fail, not shrink:** An extractor that meets an unknown form throws with the component's name. Teach it the new form; never return an empty list or skip the component.
-- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). Only `bench/` and `props-program.mjs` load the bundler and framework compilers the workspace packages already install.
+- **No external runtime dependencies:** Keep scripts pure Node built-ins (Node `>=24.15.0`). Only `bench/`, `props-program.mjs` and `compile-examples.mjs` use the bundler and framework compilers the workspace packages already install.
 
 ## Verification
 

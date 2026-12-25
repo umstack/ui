@@ -34,6 +34,9 @@ runs:
     - name: Verify published types
       shell: bash
       run: pnpm check:published-types
+    - name: Compile documentation examples
+      shell: bash
+      run: pnpm check:examples
     - name: Test packages
       shell: bash
       run: pnpm test

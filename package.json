@@ -12,6 +12,7 @@
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",
+    "check:examples": "node scripts/check-examples.mjs",
     "check:unused": "knip --no-progress",
     "dev": "pnpm --filter playground dev",
     "docs:components": "node scripts/generate-component-guides.mjs",
