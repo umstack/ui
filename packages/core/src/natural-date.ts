@@ -20,12 +20,13 @@ export interface ParseNaturalDateOptions {
   referenceDate?: string
   /**
    * When a year is omitted (such as `"15 січня"` or `"Jan 15"`), roll to the next year if that date
-   * has already passed before `referenceDate`. Defaults to `false` (uses the reference year).
+   * has already passed before `referenceDate`; 29 February goes to the next leap year.
+   * Defaults to `false` (uses the reference year, and 29 February exists only in a leap year).
    */
   preferFuture?: boolean
 }
 
-const relativeDays: Readonly<Record<string, number>> = {
+const relativeDays = new Map(Object.entries({
   // Ukrainian
   сьогодні: 0,
   завтра: 1,
@@ -56,18 +57,18 @@ const relativeDays: Readonly<Record<string, number>> = {
   ubermorgen: 2,
   gestern: -1,
   vorgestern: -2,
-}
+}))
 
 /** ISO weekday: 1 = Monday ... 7 = Sunday. */
-const weekdays: Readonly<Record<string, number>> = {
-  // Ukrainian (nominative, accusative, short)
-  понеділок: 1, пн: 1,
-  вівторок: 2, вт: 2,
-  середа: 3, середу: 3, ср: 3,
-  четвер: 4, чт: 4,
-  пятниця: 5, пятницю: 5, пт: 5,
-  субота: 6, суботу: 6, сб: 6,
-  неділя: 7, неділю: 7, нд: 7,
+const weekdays = new Map(Object.entries({
+  // Ukrainian (nominative, accusative, genitive, short), without the apostrophe
+  понеділок: 1, понеділка: 1, пн: 1,
+  вівторок: 2, вівторка: 2, вт: 2,
+  середа: 3, середу: 3, середи: 3, ср: 3,
+  четвер: 4, четверга: 4, чт: 4,
+  пятниця: 5, пятницю: 5, пятниці: 5, пт: 5,
+  субота: 6, суботу: 6, суботи: 6, сб: 6,
+  неділя: 7, неділю: 7, неділі: 7, нд: 7,
   // English
   monday: 1, mon: 1,
   tuesday: 2, tue: 2, tues: 2,
@@ -76,9 +77,24 @@ const weekdays: Readonly<Record<string, number>> = {
   friday: 5, fri: 5,
   saturday: 6, sat: 6,
   sunday: 7, sun: 7,
-}
+  // Polish & German
+  poniedziałek: 1, montag: 1,
+  wtorek: 2, dienstag: 2,
+  środa: 3, środę: 3, mittwoch: 3,
+  czwartek: 4, donnerstag: 4,
+  piątek: 5, freitag: 5,
+  sobota: 6, sobotę: 6, samstag: 6, sonnabend: 6,
+  niedziela: 7, niedzielę: 7, sonntag: 7,
+}))
 
-const months: Readonly<Record<string, number>> = {
+/** Short names that formatted Polish and German dates start with. Alone they are ordinary words, so they only count before a date. */
+const weekdayPrefixes = new Set([
+  ...weekdays.keys(),
+  'pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'niedz',
+  'mo', 'di', 'mi', 'do', 'fr', 'sa', 'so',
+])
+
+const months = new Map(Object.entries({
   // Ukrainian (nominative, genitive, short)
   січень: 1, січня: 1, січ: 1,
   лютий: 2, лютого: 2, лют: 2,
@@ -118,7 +134,7 @@ const months: Readonly<Record<string, number>> = {
   październik: 10, października: 10, oktober: 10,
   listopad: 11, listopada: 11,
   grudzień: 12, grudnia: 12, dezember: 12,
-}
+}))
 
 const formatterCache = new Map<string, DateFormatter>()
 
@@ -179,12 +195,17 @@ function isoWeekday(date: CalendarDate): number {
 }
 
 function resolveYearlessDate(month: number, day: number, ref: CalendarDate, preferFuture: boolean): CalendarDate | undefined {
-  const candidate = makeCalendarDate(ref.year, month, day)
-  if (!candidate) return undefined
-  if (preferFuture && candidate.compare(ref) < 0) {
-    return makeCalendarDate(ref.year + 1, month, day)
+  if (!preferFuture) return makeCalendarDate(ref.year, month, day)
+  // 29 February can be up to eight years away.
+  for (let year = ref.year; year <= ref.year + 8; year++) {
+    const candidate = makeCalendarDate(year, month, day)
+    if (candidate && candidate.compare(ref) >= 0) return candidate
   }
-  return candidate
+  return undefined
+}
+
+function resolveDate(year: string | undefined, month: number, day: number, ref: CalendarDate, preferFuture: boolean): CalendarDate | undefined {
+  return year ? makeCalendarDate(Number(year), month, day) : resolveYearlessDate(month, day, ref, preferFuture)
 }
 
 function normalizeInput(raw: string): string {
@@ -192,136 +213,98 @@ function normalizeInput(raw: string): string {
     .replace(/\s+/g, ' ')
 }
 
+type OffsetUnit = 'days' | 'weeks' | 'months' | 'years'
+
+const offsetUnits = new Map<string, OffsetUnit>([
+  ...['день', 'дні', 'днів', 'day', 'days'].map((word): [string, OffsetUnit] => [word, 'days']),
+  ...['тиждень', 'тижні', 'тижнів', 'week', 'weeks'].map((word): [string, OffsetUnit] => [word, 'weeks']),
+  ...['місяць', 'місяці', 'місяців', 'month', 'months'].map((word): [string, OffsetUnit] => [word, 'months']),
+  ...['рік', 'роки', 'років', 'year', 'years'].map((word): [string, OffsetUnit] => [word, 'years']),
+])
+
+function shift(ref: CalendarDate, amount: string | undefined, unitWord: string, direction: 1 | -1): CalendarDate | undefined {
+  const unit = offsetUnits.get(unitWord)
+  if (!unit) return undefined
+  const count = amount === undefined || /^an?$/.test(amount) ? 1 : Number(amount)
+  if (count > 10_000) return undefined
+  const date = ref.add({ [unit]: count * direction })
+  // The calendar stops at the year 9999 and continues before the year 1. Neither is what was typed.
+  return date.era === 'AD' && date.year < 9999 ? date : undefined
+}
+
 function matchRelativeOffset(text: string, ref: CalendarDate): CalendarDate | undefined {
-  // Ukrainian: "через 3 дні", "через тиждень", "через 2 місяці", "через рік"
-  const ukFuture = /^через\s+(?:(\d+)\s+)?(день|дні|днів|тиждень|тижні|тижнів|місяць|місяці|місяців|рік|роки|років)$/.exec(text)
-  if (ukFuture) {
-    const amount = ukFuture[1] ? Number(ukFuture[1]) : 1
-    if (amount > 10_000) return undefined
-    const unit = ukFuture[2]!
-    if (unit.startsWith('д')) return ref.add({ days: amount })
-    if (unit.startsWith('т')) return ref.add({ weeks: amount })
-    if (unit.startsWith('м')) return ref.add({ months: amount })
-    return ref.add({ years: amount })
-  }
-  // Ukrainian: "3 дні тому", "тиждень тому", "2 місяці тому"
-  const ukPast = /^(?:(\d+)\s+)?(день|дні|днів|тиждень|тижні|тижнів|місяць|місяці|місяців|рік|роки|років)\s+тому$/.exec(text)
-  if (ukPast) {
-    const amount = ukPast[1] ? Number(ukPast[1]) : 1
-    if (amount > 10_000) return undefined
-    const unit = ukPast[2]!
-    if (unit.startsWith('д')) return ref.subtract({ days: amount })
-    if (unit.startsWith('т')) return ref.subtract({ weeks: amount })
-    if (unit.startsWith('м')) return ref.subtract({ months: amount })
-    return ref.subtract({ years: amount })
-  }
-  // English: "in 3 days", "in a week", "in 2 months", "in a year"
-  const enFuture = /^in\s+(a|an|\d+)\s+(days?|weeks?|months?|years?)$/.exec(text)
-  if (enFuture) {
-    const amount = enFuture[1] === 'a' || enFuture[1] === 'an' ? 1 : Number(enFuture[1])
-    if (amount > 10_000) return undefined
-    const unit = enFuture[2]!
-    if (unit.startsWith('day')) return ref.add({ days: amount })
-    if (unit.startsWith('week')) return ref.add({ weeks: amount })
-    if (unit.startsWith('month')) return ref.add({ months: amount })
-    return ref.add({ years: amount })
-  }
-  // English: "3 days ago", "a week ago", "2 months ago"
-  const enPast = /^(a|an|\d+)\s+(days?|weeks?|months?|years?)\s+ago$/.exec(text)
-  if (enPast) {
-    const amount = enPast[1] === 'a' || enPast[1] === 'an' ? 1 : Number(enPast[1])
-    if (amount > 10_000) return undefined
-    const unit = enPast[2]!
-    if (unit.startsWith('day')) return ref.subtract({ days: amount })
-    if (unit.startsWith('week')) return ref.subtract({ weeks: amount })
-    if (unit.startsWith('month')) return ref.subtract({ months: amount })
-    return ref.subtract({ years: amount })
-  }
-  return undefined
+  // "через 3 дні", "через тиждень", "in 3 days", "in a week"
+  const future = /^через (?:(\d+) )?([а-яії]+)$/.exec(text) ?? /^in (an?|\d+) ([a-z]+)$/.exec(text)
+  if (future) return shift(ref, future[1], future[2]!, 1)
+  // "3 дні тому", "тиждень тому", "3 days ago", "a week ago"
+  const past = /^(?:(\d+) )?([а-яії]+) тому$/.exec(text) ?? /^(an?|\d+) ([a-z]+) ago$/.exec(text)
+  return past ? shift(ref, past[1], past[2]!, -1) : undefined
 }
 
 function matchWeekday(text: string, ref: CalendarDate): CalendarDate | undefined {
-  const match = /^(?:(next|last|this|наступний|наступна|наступну|наступного|минулий|минула|минулу|минулого|у|в)\s+)?([a-zа-яєіїґ]+)$/.exec(text)
-  if (!match) return undefined
+  // "п’ятниця", "у п’ятницю", "наступного понеділка", "у наступний понеділок", "on Friday", "next Friday"
+  const match = /^(?:(?:у|в|on) )?(?:(next|last|this|наступн|минул|ц)(?:ий|ого|а|у|ої|ей|ього|я|ю|ієї)? )?(\p{L}+)$/u.exec(text)
+  const target = match ? weekdays.get(match[2]!) : undefined
+  if (!match || target === undefined) return undefined
+
   const modifier = match[1]
-  const dayWord = match[2]!
-  const target = weekdays[dayWord]
-  if (target === undefined) return undefined
-
-  const current = isoWeekday(ref)
-  const isPast = modifier === 'last' || modifier?.startsWith('минул')
-  const isStrictNext = modifier === 'next' || modifier?.startsWith('наступн')
-
-  if (isPast) {
-    const diff = ((current - target) + 7) % 7 || 7
-    return ref.subtract({ days: diff })
-  }
-  if (isStrictNext) {
-    const diff = ((target - current) + 7) % 7 || 7
-    return ref.add({ days: diff })
-  }
-  // Bare weekday or "this/в/у": upcoming occurrence (today if same day for "this", else next).
-  const diff = (target - current + 7) % 7
-  return ref.add({ days: diff === 0 && modifier !== 'this' ? 7 : diff })
+  const ahead = (target - isoWeekday(ref) + 7) % 7
+  if (modifier === 'last' || modifier === 'минул') return ref.subtract({ days: 7 - ahead })
+  // On a Friday, "this Friday" is today; "Friday" and "next Friday" are in a week.
+  if (modifier === 'this' || modifier === 'ц') return ref.add({ days: ahead })
+  return ref.add({ days: ahead || 7 })
 }
 
+const yearPattern = String.raw`(?:,? (\d{4})(?: ?(?:р\.?|року|r\.?|roku))?)?`
+/** "15 січня", "15-го січня", "15 січня 2027 року", "15th January 2027", "15. Januar 2027" */
+const dayFirstPattern = new RegExp(String.raw`^(\d{1,2})(?:-?го|st|nd|rd|th|\.)? (\p{L}+)\.?${yearPattern}$`, 'u')
+/** "January 15", "Jan 15, 2027", "січень 15" */
+const monthFirstPattern = new RegExp(String.raw`^(\p{L}+)\.? (\d{1,2})(?:st|nd|rd|th)?${yearPattern}$`, 'u')
+
 function matchNamedMonth(text: string, ref: CalendarDate, preferFuture: boolean): CalendarDate | undefined {
-  // Day first: "15 січня", "15 січня 2027", "15 січня 2027 р.", "15th January 2027", "15. Januar 2027"
-  const dayFirst = /^(\d{1,2})(?:st|nd|rd|th|\.)?\s+([a-zа-яєіїґąćęłńóśźżäöüß]+)\.?(?:,?\s+(\d{4})(?:\s*р\.?)?)?$/.exec(text)
-  if (dayFirst) {
-    const day = Number(dayFirst[1])
-    const month = months[dayFirst[2]!]
-    if (month !== undefined) {
-      if (dayFirst[3]) return makeCalendarDate(Number(dayFirst[3]), month, day)
-      return resolveYearlessDate(month, day, ref, preferFuture)
-    }
-  }
-  // Month first: "January 15", "Jan 15, 2027", "січень 15"
-  const monthFirst = /^([a-zа-яєіїґąćęłńóśźżäöüß]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4})(?:\s*р\.?)?)?$/.exec(text)
-  if (monthFirst) {
-    const month = months[monthFirst[1]!]
-    const day = Number(monthFirst[2])
-    if (month !== undefined) {
-      if (monthFirst[3]) return makeCalendarDate(Number(monthFirst[3]), month, day)
-      return resolveYearlessDate(month, day, ref, preferFuture)
-    }
-  }
-  return undefined
+  const dayFirst = dayFirstPattern.exec(text)
+  const monthFirst = dayFirst ? null : monthFirstPattern.exec(text)
+  const [day, name, year] = dayFirst
+    ? [dayFirst[1], dayFirst[2], dayFirst[3]]
+    : [monthFirst?.[2], monthFirst?.[1], monthFirst?.[3]]
+  const month = name === undefined ? undefined : months.get(name)
+  return month === undefined ? undefined : resolveDate(year, month, Number(day), ref, preferFuture)
+}
+
+/** Whether the locale writes the month before the day, as in 1/15/2027. */
+function isMonthFirst(locale: string): boolean {
+  const parts = new DateFormatter(locale, { month: 'numeric', day: 'numeric', calendar: 'gregory' })
+    .formatToParts(new Date(0)).map(part => part.type)
+  return parts.indexOf('month') < parts.indexOf('day')
 }
 
 function matchNumeric(text: string, ref: CalendarDate, locale: string, preferFuture: boolean): CalendarDate | undefined {
   // ISO YYYY-MM-DD
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text)
-  if (iso) {
-    return makeCalendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]))
-  }
-  // European / Ukrainian DD.MM.YYYY or DD.MM
+  if (iso) return makeCalendarDate(Number(iso[1]), Number(iso[2]), Number(iso[3]))
+  // DD.MM.YYYY or DD.MM, in every locale
   const dotted = /^(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?$/.exec(text)
-  if (dotted) {
-    const day = Number(dotted[1])
-    const month = Number(dotted[2])
-    return dotted[3]
-      ? makeCalendarDate(Number(dotted[3]), month, day)
-      : resolveYearlessDate(month, day, ref, preferFuture)
-  }
-  // Slashed MM/DD/YYYY (en-US) or DD/MM/YYYY
+  if (dotted) return resolveDate(dotted[3], Number(dotted[2]), Number(dotted[1]), ref, preferFuture)
+  // MM/DD/YYYY or DD/MM/YYYY by locale. The other order counts only when a number is too large for a month.
   const slashed = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/.exec(text)
-  if (slashed) {
-    const first = Number(slashed[1])
-    const second = Number(slashed[2])
-    const monthFirst = /^en-US\b/i.test(locale) && first <= 12
-    const month = monthFirst ? first : second
-    const day = monthFirst ? second : first
-    return slashed[3]
-      ? makeCalendarDate(Number(slashed[3]), month, day)
-      : resolveYearlessDate(month, day, ref, preferFuture)
-  }
-  return undefined
+  if (!slashed) return undefined
+  const first = Number(slashed[1])
+  const second = Number(slashed[2])
+  const monthFirst = second > 12 || (first <= 12 && isMonthFirst(locale))
+  return resolveDate(slashed[3], monthFirst ? first : second, monthFirst ? second : first, ref, preferFuture)
+}
+
+/** Formatted dates start with a weekday: "чт, 15 січня". It is not compared, because an edit of the day leaves it behind. */
+function withoutWeekday(text: string): string {
+  const match = /^(\p{L}+)(?:\.,|[.,])? (?=.*\d)/u.exec(text)
+  return match && weekdayPrefixes.has(match[1]!) ? text.slice(match[0].length) : text
 }
 
 /**
- * Parses natural-language and numeric date expressions in Ukrainian, English, Polish, and German
- * (such as `"завтра"`, `"вчора"`, `"15 січня"`, `"tomorrow"`, `"in 3 days"`, `"2026-01-15"`).
+ * Parses natural-language and numeric date expressions in Ukrainian and English
+ * (such as `"завтра"`, `"наступного понеділка"`, `"15 січня"`, `"tomorrow"`, `"in 3 days"`, `"2026-01-15"`),
+ * and days, weekdays and dates with a month name in Polish and German. It never guesses: a date that does
+ * not exist or a two-digit year is not recognized.
  * Returns the resolved ISO date and locale-formatted preview, or `undefined` if unrecognized or invalid.
  */
 export function parseNaturalDate(input: string, options: ParseNaturalDateOptions = {}): NaturalDateMatch | undefined {
@@ -332,36 +315,20 @@ export function parseNaturalDate(input: string, options: ParseNaturalDateOptions
   const ref = resolveReference(options.referenceDate, locale)
   const preferFuture = options.preferFuture ?? false
 
-  const relativeOffset = relativeDays[normalized]
-  if (relativeOffset !== undefined) {
-    const date = ref.add({ days: relativeOffset })
+  const found = (date: CalendarDate, kind: NaturalDateKind): NaturalDateMatch => {
     const iso = date.toString()
-    return { iso, formatted: formatNaturalDate(iso, locale), kind: 'relative' }
+    return { iso, formatted: formatNaturalDate(iso, locale), kind }
   }
 
-  const offsetDate = matchRelativeOffset(normalized, ref)
-  if (offsetDate) {
-    const iso = offsetDate.toString()
-    return { iso, formatted: formatNaturalDate(iso, locale), kind: 'relative' }
-  }
-
-  const weekdayDate = matchWeekday(normalized, ref)
-  if (weekdayDate) {
-    const iso = weekdayDate.toString()
-    return { iso, formatted: formatNaturalDate(iso, locale), kind: 'weekday' }
-  }
-
-  const namedDate = matchNamedMonth(normalized, ref, preferFuture)
-  if (namedDate) {
-    const iso = namedDate.toString()
-    return { iso, formatted: formatNaturalDate(iso, locale), kind: 'named-month' }
-  }
-
-  const numericDate = matchNumeric(normalized, ref, locale, preferFuture)
-  if (numericDate) {
-    const iso = numericDate.toString()
-    return { iso, formatted: formatNaturalDate(iso, locale), kind: 'numeric' }
-  }
-
-  return undefined
+  const relativeDay = relativeDays.get(normalized)
+  if (relativeDay !== undefined) return found(ref.add({ days: relativeDay }), 'relative')
+  const offset = matchRelativeOffset(normalized, ref)
+  if (offset) return found(offset, 'relative')
+  const weekday = matchWeekday(normalized, ref)
+  if (weekday) return found(weekday, 'weekday')
+  const text = withoutWeekday(normalized)
+  const named = matchNamedMonth(text, ref, preferFuture)
+  if (named) return found(named, 'named-month')
+  const numeric = matchNumeric(text, ref, locale, preferFuture)
+  return numeric && found(numeric, 'numeric')
 }

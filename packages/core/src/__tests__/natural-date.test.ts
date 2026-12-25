@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { formatNaturalDate, parseNaturalDate } from '../natural-date.js'
 
 const ref = '2026-12-25'
@@ -65,4 +65,73 @@ describe('parseNaturalDate', () => {
     expect(formatted).toContain('2026')
     expect(formatted).toContain('15')
   })
+})
+
+describe('parseNaturalDate — phrases people type', () => {
+  const uk = (text: string, options = {}) => parseNaturalDate(text, { referenceDate: ref, locale: 'uk', ...options })?.iso
+
+  it('understands the genitive and a preposition before a weekday', () => {
+    // 2026-12-25 is a Friday.
+    expect(uk('наступного понеділка')).toBe('2026-12-28')
+    expect(uk('у наступний понеділок')).toBe('2026-12-28')
+    expect(uk('в наступну середу')).toBe('2026-12-30')
+    expect(uk('минулої п’ятниці')).toBe('2026-12-18')
+    expect(uk('цієї неділі')).toBe('2026-12-27')
+    expect(uk('у четвер')).toBe('2026-12-31')
+    expect(uk('on Monday')).toBe('2026-12-28')
+    expect(uk('poniedziałek')).toBe('2026-12-28')
+    expect(uk('Montag')).toBe('2026-12-28')
+  })
+
+  it('understands "року" and the ordinal ending', () => {
+    expect(uk('15 січня 2027 року')).toBe('2027-01-15')
+    expect(uk('15 січня 2027р.')).toBe('2027-01-15')
+    expect(uk('15-го січня')).toBe('2026-01-15')
+  })
+
+  it.each(['uk-UA', 'en-US', 'en-GB', 'pl-PL', 'de-DE'])('reads back the text it shows in %s', locale => {
+    for (let month = 1; month <= 12; month++) {
+      const iso = `2027-${String(month).padStart(2, '0')}-0${(month % 7) + 1}`
+      const text = formatNaturalDate(iso, locale)
+      expect(parseNaturalDate(text, { referenceDate: ref, locale })?.iso, text).toBe(iso)
+    }
+  })
+
+  it('goes to the next leap year for 29 February only when a future date is wanted', () => {
+    expect(uk('29 лютого')).toBeUndefined()
+    expect(uk('29 лютого', { preferFuture: true })).toBe('2028-02-29')
+    expect(uk('29 лютого', { preferFuture: true, referenceDate: '2028-02-29' })).toBe('2028-02-29')
+    expect(uk('29 лютого', { preferFuture: true, referenceDate: '2028-03-01' })).toBe('2032-02-29')
+    expect(uk('29.02', { preferFuture: true })).toBe('2028-02-29')
+    expect(uk('30 лютого', { preferFuture: true })).toBeUndefined()
+  })
+
+  it('reads slash dates in the order of the locale, and the other way when only that is a date', () => {
+    const slash = (text: string, locale: string) => parseNaturalDate(text, { referenceDate: ref, locale })?.iso
+    expect(slash('01/02/2027', 'en')).toBe('2027-01-02')
+    expect(slash('01/02/2027', 'en-US')).toBe('2027-01-02')
+    expect(slash('01/02/2027', 'en-GB')).toBe('2027-02-01')
+    expect(slash('01/02/2027', 'uk')).toBe('2027-02-01')
+    expect(slash('01/15/2027', 'uk')).toBe('2027-01-15')
+    expect(slash('15/01/2027', 'en-US')).toBe('2027-01-15')
+    expect(slash('13/13/2027', 'uk')).toBeUndefined()
+  })
+
+  it.each([
+    'constructor', '__proto__', '15 constructor', 'через 10000 років', '10000 років тому', 'in 9000 years',
+    '15', '15.01.27', '32 січня', '0 січня', 'січень', '15 січня 27',
+  ])('does not guess a date from "%s"', text => {
+    expect(uk(text)).toBeUndefined()
+  })
+})
+
+it('takes "today" from the clock of the device, not from UTC', () => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 31, 23, 30) })
+  try {
+    expect(parseNaturalDate('завтра', { locale: 'uk' })?.iso).toBe('2027-01-01')
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 30))
+    expect(parseNaturalDate('сьогодні', { locale: 'uk' })?.iso).toBe('2027-01-01')
+  } finally {
+    vi.useRealTimers()
+  }
 })
