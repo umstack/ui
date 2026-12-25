@@ -341,3 +341,57 @@ export { createThrottle, Throttler } from './throttle.js'
 export type { ThrottleOptions } from './throttle.js'
 export { createObjectUrl, ObjectUrlController, ObjectUrlPool } from './object-url.js'
 export type { ObjectUrlSnapshot, ObjectUrlSource } from './object-url.js'
+export { createNetworkStatus, NetworkStatusController, readNetworkStatus } from './network-status.js'
+export type {
+  ConnectionQuality,
+  EffectiveConnectionType,
+  NetworkInformationLike,
+  NetworkStatusOptions,
+  NetworkStatusSnapshot,
+} from './network-status.js'
+export { createInViewport, InViewportController, observeInViewport } from './in-viewport.js'
+export type { InViewportOptions, InViewportSnapshot } from './in-viewport.js'
+export { createScrollPosition, observeScrollPosition, ScrollPositionController } from './scroll-position.js'
+export type {
+  HorizontalScrollDirection,
+  ScrollPositionOptions,
+  ScrollPositionSnapshot,
+  VerticalScrollDirection,
+} from './scroll-position.js'
+export { createFullscreen, FullscreenController } from './fullscreen.js'
+export type { FullscreenOptions, FullscreenSnapshot } from './fullscreen.js'
+export { createPageVisibility, observePageVisibility, PageVisibilityController, readPageVisibility } from './page-visibility.js'
+export type { PageVisibilitySnapshot } from './page-visibility.js'
+export { createIdle, IdleController } from './idle.js'
+export type { IdleOptions, IdleSnapshot } from './idle.js'
+export { createShare, ShareController } from './share.js'
+export type { ShareOptions, SharePayload, ShareSnapshot, ShareStatus } from './share.js'
+export { createPrintSection, printElement, PrintSectionController } from './print-section.js'
+export type { PrintSectionOptions, PrintSectionSnapshot } from './print-section.js'
+export {
+  createSpeechSynthesis,
+  matchVoicesForLanguage,
+  selectVoiceForLanguage,
+  SpeechSynthesisController,
+} from './speech-synthesis.js'
+export type {
+  SpeechSpeakOptions,
+  SpeechStatus,
+  SpeechSynthesisOptions,
+  SpeechSynthesisSnapshot,
+  SpeechVoiceInfo,
+} from './speech-synthesis.js'
+export { createDictation, DictationController } from './dictation.js'
+export type {
+  DictationOptions,
+  DictationProcessingLocation,
+  DictationSnapshot,
+  DictationStartOptions,
+  DictationStatus,
+  SpeechRecognitionAlternativeLike,
+  SpeechRecognitionConstructorLike,
+  SpeechRecognitionErrorEventLike,
+  SpeechRecognitionEventLike,
+  SpeechRecognitionLike,
+  SpeechRecognitionResultLike,
+} from './dictation.js'

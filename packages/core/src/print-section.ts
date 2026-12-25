@@ -1,0 +1,174 @@
+export interface PrintSectionOptions {
+  /** Optional temporary document title used while printing. */
+  documentTitle?: string
+  /** Additional `@media print` CSS rules applied during the print operation. */
+  pageStyle?: string
+  /** Called right before `window.print()` runs. */
+  onBeforePrint?: () => void
+  /** Called after printing finishes and DOM attributes are restored. */
+  onAfterPrint?: () => void
+}
+
+export interface PrintSectionSnapshot {
+  readonly printing: boolean
+  readonly supported: boolean
+}
+
+const PRINT_STYLE_ATTR = 'data-um-print-style'
+const PRINT_HIDDEN_ATTR = 'data-um-print-hidden'
+const PRINT_TARGET_ATTR = 'data-um-print-target'
+
+function canPrint(): boolean {
+  return typeof window !== 'undefined' && typeof document !== 'undefined' && typeof window.print === 'function'
+}
+
+/**
+ * Isolate a single DOM subtree for printing by hiding all non-ancestor siblings
+ * inside `@media print`, calling `window.print()`, and restoring the DOM afterward.
+ * Returns a cleanup function that restores the document immediately if needed.
+ */
+export function printElement(element: Element, options: PrintSectionOptions = {}): () => void {
+  if (!canPrint()) return () => {}
+  const doc = element.ownerDocument ?? document
+  const win = doc.defaultView ?? window
+  if (!doc.body || !doc.head || !doc.body.contains(element)) return () => {}
+
+  const hiddenElements: Element[] = []
+  let current: Element | null = element
+  while (current && current !== doc.body) {
+    const parent: Element | null = current.parentElement
+    if (!parent) break
+    for (const sibling of Array.from(parent.children)) {
+      if (sibling === current) continue
+      if (!sibling.hasAttribute(PRINT_HIDDEN_ATTR)) {
+        sibling.setAttribute(PRINT_HIDDEN_ATTR, '')
+        hiddenElements.push(sibling)
+      }
+    }
+    current = parent
+  }
+
+  element.setAttribute(PRINT_TARGET_ATTR, '')
+
+  const style = doc.createElement('style')
+  style.setAttribute(PRINT_STYLE_ATTR, '')
+  const extraRules = options.pageStyle ? `\n${options.pageStyle}` : ''
+  style.textContent = `@media print { [${PRINT_HIDDEN_ATTR}] { display: none !important; }${extraRules} }`
+  doc.head.append(style)
+
+  const previousTitle = doc.title
+  const changedTitle = typeof options.documentTitle === 'string' && options.documentTitle.length > 0
+  if (changedTitle) doc.title = options.documentTitle!
+
+  let cleaned = false
+  const cleanup = () => {
+    if (cleaned) return
+    cleaned = true
+    win.removeEventListener('afterprint', cleanup)
+    for (const node of hiddenElements) node.removeAttribute(PRINT_HIDDEN_ATTR)
+    element.removeAttribute(PRINT_TARGET_ATTR)
+    style.remove()
+    if (changedTitle) doc.title = previousTitle
+    options.onAfterPrint?.()
+  }
+
+  win.addEventListener('afterprint', cleanup, { once: true })
+  options.onBeforePrint?.()
+
+  try {
+    win.print()
+  } finally {
+    // Most desktop browsers block inside `window.print()` and fire `afterprint` synchronously,
+    // while some environments never dispatch `afterprint`; restore on next microtask if still active.
+    queueMicrotask(cleanup)
+  }
+
+  return cleanup
+}
+
+/**
+ * Stateful controller for printing a specific section of a page while keeping
+ * live form values, canvas drawings, and CSS custom properties intact.
+ */
+export class PrintSectionController {
+  private getTarget: (() => Element | null | undefined) | undefined
+  private options: PrintSectionOptions
+  private activeCleanup: (() => void) | undefined
+  private disposed = false
+  private readonly listeners = new Set<() => void>()
+  private snapshot: PrintSectionSnapshot
+
+  constructor(options: PrintSectionOptions & { target?: () => Element | null | undefined } = {}) {
+    this.getTarget = options.target
+    this.options = options
+    this.snapshot = { printing: false, supported: canPrint() }
+  }
+
+  private emit(printing: boolean): void {
+    const supported = canPrint()
+    if (this.snapshot.printing === printing && this.snapshot.supported === supported) return
+    this.snapshot = { printing, supported }
+    for (const listener of this.listeners) listener()
+  }
+
+  setOptions(options: PrintSectionOptions & { target?: () => Element | null | undefined }): void {
+    this.getTarget = options.target
+    this.options = options
+  }
+
+  getSnapshot(): PrintSectionSnapshot {
+    return this.snapshot
+  }
+
+  print(explicitTarget?: Element | null, overrideOptions?: PrintSectionOptions): boolean {
+    if (this.disposed || !canPrint()) return false
+    const target = explicitTarget !== undefined ? explicitTarget : this.getTarget?.()
+    if (!target) return false
+
+    this.activeCleanup?.()
+    this.emit(true)
+    const merged: PrintSectionOptions = {
+      ...this.options,
+      ...overrideOptions,
+      onBeforePrint: () => {
+        this.options.onBeforePrint?.()
+        overrideOptions?.onBeforePrint?.()
+      },
+      onAfterPrint: () => {
+        this.activeCleanup = undefined
+        if (!this.disposed) this.emit(false)
+        this.options.onAfterPrint?.()
+        overrideOptions?.onAfterPrint?.()
+      },
+    }
+    this.activeCleanup = printElement(target, merged)
+    return true
+  }
+
+  cancel(): void {
+    this.activeCleanup?.()
+    this.activeCleanup = undefined
+    if (!this.disposed) this.emit(false)
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  dispose(): void {
+    if (this.disposed) return
+    this.disposed = true
+    this.activeCleanup?.()
+    this.activeCleanup = undefined
+    this.listeners.clear()
+  }
+}
+
+export function createPrintSection(
+  options?: PrintSectionOptions & { target?: () => Element | null | undefined },
+): PrintSectionController {
+  return new PrintSectionController(options)
+}
