@@ -32,7 +32,7 @@ test.describe('NaturalDateInput and language helpers', () => {
     await expect(output).toContainText('2026-01-15')
   })
 
-  test('switches the playground to the long-word pseudo-locale without horizontal overflow', async ({ page }) => {
+  test('switches the playground to the long-word test language', async ({ page }) => {
     const preview = new ComponentPreview(page, 'languages')
     await preview.goto()
 

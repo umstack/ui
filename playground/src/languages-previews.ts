@@ -48,13 +48,14 @@ export function naturalDateInputPreview(c: HTMLElement) {
   const text = getLocale() === 'uk' ? dateUk : dateEn
   const example = naturalDateExample()
   const phrases = ['завтра', 'вчора', '15 січня', 'tomorrow', 'in 3 days', 'через тиждень', '2026-01-15']
+  const attr = (value: string) => value.replaceAll('"', '&quot;')
   const field = (label: string, attrs = '') =>
     `<um-natural-date-input label="${label}" locale="${example.locale}" reference-date="${example.referenceDate}" ${attrs}></um-natural-date-input>`
 
   c.innerHTML = showcase(
     section(text.form, `<form id="ndi-form" style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:26rem">
-        ${field(example.label, `id="ndi-main" name="deadline" default-value="${example.defaultValue}" placeholder="${example.placeholder}" description="${example.description}" clearable required`)}
-        <div style="display:flex;gap:0.375rem;flex-wrap:wrap" aria-label="${text.quickPhrases}">
+        ${field(example.label, `id="ndi-main" name="deadline" default-value="${example.defaultValue}" placeholder="${example.placeholder}" description="${attr(example.description)}" clearable required`)}
+        <div style="display:flex;gap:0.375rem;flex-wrap:wrap" role="group" aria-label="${text.quickPhrases}">
           ${phrases.map(phrase => `<button type="button" class="ndi-phrase" data-phrase="${phrase}" style="padding:0.25rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:0.8125rem">${phrase}</button>`).join('')}
         </div>
         <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
@@ -64,7 +65,7 @@ export function naturalDateInputPreview(c: HTMLElement) {
         <output aria-live="polite"></output>
       </form>`),
     section(text.constraints, `<div style="inline-size:100%;max-inline-size:26rem">
-        ${field(text.constraints, `variant="bordered" min="2026-12-26" unavailable-dates='["2026-12-28"]' description="${text.constraintsDesc}" placeholder="вчора, 2026-12-28, завтра"`)}
+        ${field(text.constraints, `variant="bordered" min="2026-12-26" unavailable-dates='["2026-12-28"]' description="${attr(text.constraintsDesc)}" placeholder="вчора, 2026-12-28, завтра"`)}
       </div>`),
     section(text.direction, `<div dir="rtl" style="inline-size:100%;max-inline-size:26rem">
         ${field(example.label, `variant="bordered" default-value="2026-12-26" placeholder="${example.placeholder}" clearable`)}
@@ -136,6 +137,11 @@ const labEn = {
   pluralCount: 'Count',
   amountTitle: 'Contract amount in words (668)',
   amountInput: 'Amount (exact string)',
+  amountCurrency: 'Currency',
+  amountLanguage: 'Language',
+  amountMinor: 'Kopiyky and cents',
+  amountMinorWords: 'in words',
+  amountMinorDigits: 'in digits (00)',
   amountPrecisionHint: 'Try 0, 0.50, 1234.56, 2002, 1000000000, or 12.345 (refused for precision loss).',
   translitTitle: 'Official Ukrainian → Latin spelling — KMU No. 55 (669)',
   translitInput: 'Ukrainian name or place',
@@ -157,6 +163,11 @@ const labUk: typeof labEn = {
   pluralCount: 'Кількість',
   amountTitle: 'Сума прописом для договорів (668)',
   amountInput: 'Сума (точний рядок)',
+  amountCurrency: 'Валюта',
+  amountLanguage: 'Мова',
+  amountMinor: 'Копійки та центи',
+  amountMinorWords: 'словами',
+  amountMinorDigits: 'цифрами (00)',
   amountPrecisionHint: 'Спробуйте 0, 0.50, 1234.56, 2002, 1000000000 або 12.345 (відхиляється через втрату точності).',
   translitTitle: 'Офіційна транслітерація — постанова КМУ № 55 (669)',
   translitInput: 'Українське ім’я або назва',
@@ -196,7 +207,7 @@ export function languagesPreview(c: HTMLElement) {
     section(text.pluralTitle, `<div style="display:grid;gap:0.75rem;inline-size:100%;max-inline-size:32rem">
         <label style="display:flex;align-items:center;gap:0.75rem;font-size:0.875rem">
           <span>${text.pluralCount}</span>
-          <input id="lang-plural-count" type="number" value="2" min="0" max="9999" style="inline-size:7rem;padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:transparent;color:inherit;font:inherit" />
+          <input id="lang-plural-count" type="number" value="2" step="any" style="inline-size:7rem;padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:transparent;color:inherit;font:inherit" />
         </label>
         <div id="lang-plural-out" style="display:grid;gap:0.375rem;font-size:0.875rem"></div>
       </div>`),
@@ -207,18 +218,18 @@ export function languagesPreview(c: HTMLElement) {
             <span>${text.amountInput}</span>
             <input id="lang-amount-val" type="text" value="1234.56" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:transparent;color:inherit;font:inherit" />
           </label>
-          <select id="lang-amount-currency" aria-label="Currency" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
+          <select id="lang-amount-currency" aria-label="${text.amountCurrency}" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
             <option value="UAH">UAH</option>
             <option value="USD">USD</option>
             <option value="EUR">EUR</option>
           </select>
-          <select id="lang-amount-locale" aria-label="Language" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
+          <select id="lang-amount-locale" aria-label="${text.amountLanguage}" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
             <option value="uk" ${isUk ? 'selected' : ''}>Українська</option>
             <option value="en" ${isUk ? '' : 'selected'}>English</option>
           </select>
-          <select id="lang-amount-minor" aria-label="Minor units" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
-            <option value="words">words</option>
-            <option value="digits">digits (00)</option>
+          <select id="lang-amount-minor" aria-label="${text.amountMinor}" style="padding:0.375rem 0.5rem;border:1px solid var(--um-default-300);border-radius:var(--um-radius-small);background:var(--um-content1);color:inherit;font:inherit">
+            <option value="words">${text.amountMinorWords}</option>
+            <option value="digits">${text.amountMinorDigits}</option>
           </select>
         </div>
         <div style="display:flex;gap:0.375rem;flex-wrap:wrap">
