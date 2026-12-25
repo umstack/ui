@@ -19,6 +19,16 @@ Extend the existing `@umstack/core` `ChartView` + `ChartController` + `@umstack/
 
 For Wave 2 (`charts-shapes`: scatter, histogram, gauge, funnel, treemap, zoom, export), `packages/core/src/chart.ts` exposes composable pure helpers (`createValueScale`, `stackSeries`, `buildAnnotations`, `compareValue`, `sharedChartDomain`, `chartIdentities`, `ChartTextures`, `markerPath`) documented in [docs/components/charts.md](../components/charts.md). All seven adapters render new `ChartMark['kind']` values through the existing `ChartFrame` without framework-specific geometry logic.
 
+## Review on the same day
+
+The review by a second model changed these behaviors, each with a test that failed before:
+
+- A group of small multiples keeps its panels while no panel has values. Replacing them with one message dropped the focus on every reload, which single charts never do.
+- Annotations never land outside the plot: they follow the axis in use, and shares accept `0..1` only.
+- Stacked combo bars draw their previous period as a second stack, instead of naming it in the legend only.
+- A zero in a series that is otherwise negative stays on the negative side of a stacked area.
+- Solid and Web keep the element of each panel across updates, and Web panels work again after the element moved in the page.
+
 ## Verification limits
 
 - Core arithmetic (`chartTicks`, `createValueScale`, `stackSeries`, `compareValue`, `sharedChartDomain`) is verified with seeded property-style tests (Mulberry32) and unit tests; all seven adapters pass the shared `chart-bars-contract.ts` suite, plus React/Vue SSR hydration and Remix server/client path parity.

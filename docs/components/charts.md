@@ -26,6 +26,7 @@ The value axis starts at zero. LineChart and unstacked AreaChart accept `zeroBas
 - **AreaChart**: draws translucent fills (`data-kind="area"`), textures for series past the first, top lines, and markers. Set `stacked` to stack areas cumulatively around zero with `Total` in the readout and table. Gaps break both polygons and lines; isolated points keep their marker.
 - **ComboChart**: combines `type: 'bar'` and `type: 'line'` series in one chart, drawing bars behind lines.
   - Uses **one shared left value axis by default**.
+  - `barLayout="stacked"` stacks the bars of each axis; a previous period stands beside them as its own stack.
   - When any series sets `axis: 'secondary'`, a right value axis is drawn with its own ticks and optional `formatSecondaryValue`. Both axes are always clearly labelled at the top of the plot (`primaryAxisLabel` / `secondaryAxisLabel`, falling back to the series name or `labels.primaryAxis` / `labels.secondaryAxis`) and named in the image summary, legend, and table.
 
 ## Target lines and marked ranges
@@ -35,16 +36,16 @@ All cartesian charts (`LineChart`, `BarChart`, `AreaChart`, `ComboChart`, and `S
 - `targets`: `{ label, value, axis?, color? }[]` — horizontal dashed reference lines drawn above data marks.
 - `ranges`: `{ label, from, to, axis?, color? }[]` — shaded, dashed-outline bands drawn behind data marks (`from` and `to` may be in either order).
 
-Finite targets and ranges widen the automatic value scale so they never clip (in `layout="percent"`, pass fractions in `0..1`, e.g. `0.5` for `50%`). Every target line and marked range is named with its formatted value or bounds in **the legend, the point readout (`aria-valuetext` and tooltip), and the data table**.
+Finite targets and ranges widen the automatic value scale so they never clip. In `layout="percent"`, pass fractions in `0..1`, such as `0.5` for `50%`: ranges are cut to that span, and a target outside it is left out. In a combo chart, an annotation belongs to the axis in use when there is only one, and is left out when its axis has no values. Every target line and marked range is named with its formatted value or bounds in **the legend, the point readout (`aria-valuetext` and tooltip), and the data table**.
 
 ## Several small charts with one scale
 
 - Every cartesian chart accepts optional `min` and `max` bounds (data outside them widens the axis) for manual synchronization using `sharedChartDomain`.
-- `SmallMultiples` renders a responsive CSS grid of `line`, `bar`, or `area` panels sharing one automatically computed domain (`sharedChartDomain`), consistent series colors by series name, and a single hoisted legend when all panels share the same series. Each panel mounts its own native range input, controller, and data table.
+- `SmallMultiples` renders a responsive CSS grid of `line`, `bar`, or `area` panels sharing one automatically computed domain (`sharedChartDomain`), consistent series colors by series name, and a single hoisted legend when all panels share the same series. Each panel mounts its own native range input, controller, and data table. A panel without values shows its own message and stays in place, so reloading data keeps the focus; the group shows a message only without panels. Give panels a stable `key` when their order changes. The palette has eight colors, so with more than eight series names across all panels, assign `color` yourself.
 
 ## Comparison with the previous period
 
-All cartesian charts accept `comparison: { label?, series, categories? }`, aligned by position with `categories` and `series`:
+All cartesian charts accept `comparison: { label?, series, categories? }`, aligned by position with `categories` and `series` (a previous series without a current one is ignored):
 
 - Previous-period series inherit their paired series' palette slot and render with a distinct non-color cue: dashed strokes and hollow markers (`comparison-line`, `comparison-marker`) for lines/areas, and outlined tinted bars (`comparison-bar`) paired beside current bars.
 - The readout (`aria-valuetext` and tooltip) and data table report the current value, previous-period value, and signed difference with relative percentage change (`diff / |previous|`, omitting percentage when `previous === 0` or either value is missing).
@@ -110,7 +111,7 @@ The plot is always left to right, also in a right-to-left page, so the arrow key
 
 ## Theme
 
-`--um-chart-1` to `--um-chart-8` hold the palette for each theme. Set `--chart-surface` on a chart placed on a colored panel, so that marker outlines and textures match it. Assign `color` (1 to 8) to a series or item to keep its identity when the data is filtered; series without one take the remaining colors.
+`--um-chart-1` to `--um-chart-8` hold the palette for each theme. Set `--chart-surface` on a chart, or on a `SmallMultiples` group, placed on a colored panel, so that marker outlines and textures match it. Assign `color` (1 to 8) to a series or item to keep its identity when the data is filtered; series without one take the remaining colors.
 
 ## Server rendering and text
 
