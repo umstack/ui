@@ -15,6 +15,9 @@ Read [repository instructions](../AGENTS.md) first. These Node ESM scripts valid
 - `props-manifest.mjs`: builds `docs/props-manifest.json`, the list of all props, values, defaults, events, slots and selectors of the seven adapters (`generate-props-manifest.mjs`, `pnpm props:manifest` / `--check`). The TypeScript compiler reads the types: `props-program.mjs` creates one program per adapter, with the script part of `.vue`/`.svelte` files and core taken from source; `props-types.mjs` turns a type into props; `props-extractors.mjs` knows where each framework declares them.
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
+- `export-native-tokens.mjs` + `native-tokens.mjs`: generate `docs/native/` (SwiftUI and Compose) from the same CSS (`pnpm tokens:native` / `--check`). The test compiles the Swift file when `swiftc` is installed.
+- `import-figma-tokens.mjs`: `pnpm tokens:figma:import`; shows what a file exported from Figma changes in `theme.css` and writes only with `--write`. The rules are in `packages/core/src/figma-import.ts`.
+- `generate-css-scales.mjs` + `css-scales.mjs`: generate `density.css` and `text-size.css` from the component stylesheets (`pnpm css:scales` / `--check`).
 - `generate-phone-countries.mjs`: rewrites `packages/core/src/phone-countries.ts` from an unpacked `libphonenumber-js` package (`node scripts/generate-phone-countries.mjs <folder>`). Run it by hand to refresh numbering plans; the package is not a dependency.
 - `check-release.mjs` and `prepare-nightly.mjs`: release-tag and nightly version tooling invoked by `.github/workflows/`.
 - `version-packages.mjs`: `pnpm version:packages`; runs Changesets to turn the notes in `.changeset/` into one lockstep version, then writes the root changelog and the version mentions listed in `versionedFiles`.
@@ -41,6 +44,8 @@ node --test scripts/tests/*.test.mjs
 pnpm docs:components --check
 pnpm props:manifest --check
 pnpm tokens:figma --check
+pnpm tokens:native --check
+pnpm css:scales --check
 ```
 
 Copy `scripts/tests/component-guides.test.mjs` for new `node:test` suites.

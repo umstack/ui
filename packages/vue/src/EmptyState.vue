@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import {
+  computed,
   useId,
 } from 'vue'
-import { cls } from '@umstack/core'
+import { cls, getEmptyStateIllustration } from '@umstack/core'
 import type { EmptyStateOptions } from '@umstack/core'
 import '@umstack/core/css/empty-state'
 defineOptions({ inheritAttrs: false })
@@ -18,6 +19,7 @@ const slots = defineSlots<{
   default?: () => unknown
 }>()
 const id = useId()
+const illustration = computed(() => (slots.icon ? undefined : getEmptyStateIllustration(p.illustration)))
 </script>
 <template>
   <section
@@ -33,6 +35,21 @@ const id = useId()
       ><div class="empty-state-icon" aria-hidden="true">
         <slot name="icon" /></div
     ></template>
+    <div
+      v-else-if="illustration"
+      class="empty-state-illustration"
+      :data-illustration="illustration.name"
+      aria-hidden="true"
+    >
+      <svg :viewBox="illustration.viewBox" fill="none" aria-hidden="true" focusable="false">
+        <component
+          v-for="(shape, index) in illustration.shapes"
+          :key="index"
+          :is="shape.tag"
+          v-bind="shape.attrs"
+        />
+      </svg>
+    </div>
     <div class="empty-state-body">
       <component
         :is="'h' + (p.headingLevel ?? 3)"

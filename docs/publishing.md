@@ -1,6 +1,6 @@
 # Package Publishing
 
-All eleven public workspace packages (`@umstack/core`, `@umstack/web`, `@umstack/remix`,
+All twelve public workspace packages (`@umstack/core`, `@umstack/icons`, `@umstack/web`, `@umstack/remix`,
 `@umstack/react`, `@umstack/vue`, `@umstack/svelte`, `@umstack/solid`,
 `@umstack/angular`, `@umstack/cli`, `@umstack/mcp`, and `@umstack/oxlint-plugin`) are versioned in
 lockstep and published through GitHub Actions. [Changesets](https://github.com/changesets/changesets)
@@ -11,8 +11,8 @@ keeps the notes and calculates the next version. It does not publish: do not use
 
 | Registry | Status | Packages | Auth & Provenance |
 | --- | --- | --- | --- |
-| **npm** (`https://registry.npmjs.org`) | Supported; tagged releases need approval | All 11 `@umstack/*` packages | npm OIDC Trusted Publishing (`id-token: write` scoped only to `publish-npm`) + `--provenance` |
-| **GitHub Packages** (`https://npm.pkg.github.com`) | Skipped while the repository owner is `andrew-shpak` | None now; all 11 if the owner becomes `umstack` (see [Repository owner](#repository-owner)) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
+| **npm** (`https://registry.npmjs.org`) | Supported; tagged releases need approval | All 12 `@umstack/*` packages | npm OIDC Trusted Publishing (`id-token: write` scoped only to `publish-npm`) + `--provenance` |
+| **GitHub Packages** (`https://npm.pkg.github.com`) | Skipped while the repository owner is `andrew-shpak` | None now; all 12 if the owner becomes `umstack` (see [Repository owner](#repository-owner)) | `secrets.GITHUB_TOKEN` (`packages: write` scoped only to `publish-github-packages`); no provenance (unsupported by GitHub Packages) |
 | **JSR** (`https://jsr.io`) | Not supported | None | Does not fit this distribution (see [JSR assessment](#jsr-assessment)) |
 
 ## Workflows
@@ -99,17 +99,17 @@ Do this after every tagged release. Until then `npm install` keeps giving users 
 version.
 
 1. Open the finished **Publish packages** run on GitHub and read the summary of the **Stage on
-   npm** job. All eleven packages must be listed as staged.
+   npm** job. All twelve packages must be listed as staged.
 2. Run `npm login` once on your computer, then `pnpm stage list`. Compare the versions, the tag
    (`latest` or `next`) and each `shasum` with the summary. To look inside a package, run
    `pnpm stage download <stage-id>`.
 3. In an up-to-date checkout of this repository, paste the `pnpm stage approve …` command from
    the summary and enter your 2FA code. pnpm approves `@umstack/core` first and skips a package
    if the core version it needs could not be approved.
-4. Check that all eleven are live:
+4. Check that all twelve are live:
 
    ```sh
-   for name in core web remix react vue svelte solid angular cli mcp oxlint-plugin; do
+   for name in core icons web remix react vue svelte solid angular cli mcp oxlint-plugin; do
      npm view "@umstack/$name@<version>" name version
    done
    ```
@@ -131,7 +131,7 @@ the older version.
 
 ## Owner setup steps (required before first real release)
 
-The repository is public at <https://github.com/andrew-shpak/umstack>, and all eleven manifests point
+The repository is public at <https://github.com/andrew-shpak/umstack>, and all twelve manifests point
 to it. npm compares `repository.url` with the repository that runs the workflow, including letter
 case. `scripts/check-release.mjs` stops a real release when a manifest has no repository links, so
 add them to every new public package.
@@ -157,12 +157,12 @@ Do steps 4 to 7 within two days: a trusted publisher expires if it has not compl
      rule for the branch `main`.
 2. **Do a dry run.** Push `main`, then run **Actions** -> **Publish packages** -> **Run workflow**
    with `dry_run` on. All three jobs must pass.
-3. **Create the eleven packages.** You need npm 11.15 or newer (`npm --version`). This stages an empty
+3. **Create the twelve packages.** You need npm 11.15 or newer (`npm --version`). This stages an empty
    version of each package. npm publishes a public placeholder, `0.0.0-stage`, for each name.
 
    ```sh
    npm login
-   packages=(core web remix react vue svelte solid angular cli mcp oxlint-plugin)
+   packages=(core icons web remix react vue svelte solid angular cli mcp oxlint-plugin)
    work=$(mktemp -d) && cd "$work"
    for name in "${packages[@]}"; do
      mkdir "$name"
@@ -189,7 +189,7 @@ Do steps 4 to 7 within two days: a trusted publisher expires if it has not compl
 5. **Release.** Follow [Cut a release](#cut-a-release). Its notes decide the version; do not tag
    `v0.1.0`. Start with a stable version, not a release candidate: until one is approved, a plain
    `npm install @umstack/core` may get the empty placeholder.
-6. **Approve it** as described in [Approve a release](#approve-a-release). Then reject the eleven
+6. **Approve it** as described in [Approve a release](#approve-a-release). Then reject the twelve
    `0.0.0-setup.0` versions from step 3; `pnpm stage list` shows their ids. Never approve them.
 7. **Start nightlies.** Enable **Nightly builds** if you disabled it, and run it once by hand. This
    confirms its trusted publisher before the two days are over.
@@ -244,16 +244,16 @@ was just run. The script:
   never queried on any public registry).
 - Uses an isolated temporary `HOME` and `.npmrc` (`--npmrc-auth-file` /
   `npm_config_userconfig`), never reading or modifying `~/.npmrc`.
-- Rehearses a tagged release on its own Verdaccio registry: stages all 11 tarballs, confirms none
+- Rehearses a tagged release on its own Verdaccio registry: stages all 12 tarballs, confirms none
   can be installed, approves only `@umstack/core`, re-runs the job, then approves the rest and
   compares the live files with the tarballs.
-- Publishes all 11 tarballs directly, as a nightly does, and re-runs to verify idempotent
+- Publishes all 12 tarballs directly, as a nightly does, and re-runs to verify idempotent
   partial-publish skipping.
-- Installs all 11 packages from Verdaccio into a fresh temp consumer and verifies:
+- Installs all 12 packages from Verdaccio into a fresh temp consumer and verifies:
   - zero `workspace:` ranges survive in published or installed manifests,
   - `LICENSE` and `README.md` are present at every package root,
   - all `@umstack/core` CSS subpaths resolve to non-empty `.css` files,
-  - every runtime export subpath across `@umstack/core`, `@umstack/web`,
+  - every runtime export subpath across `@umstack/core`, `@umstack/icons`, `@umstack/web`,
     `@umstack/remix`, `@umstack/react`, `@umstack/vue`, `@umstack/solid`,
     `@umstack/angular`, `@umstack/mcp`, and `@umstack/oxlint-plugin` imports cleanly,
   - every `@umstack/svelte` subpath compiles and bundles with Vite + Svelte 5,

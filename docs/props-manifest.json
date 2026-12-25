@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.1.0",
-  "stats": {"componentCount":141,"frameworkCount":7,"propCount":10224,"sharedTypeCount":78},
+  "stats": {"componentCount":151,"frameworkCount":7,"propCount":10794,"sharedTypeCount":100},
   "frameworks": {
     "web": {"packageName":"@umstack/web","version":"0.1.0"},
     "remix": {"packageName":"@umstack/remix","version":"0.1.0"},
@@ -23,6 +23,7 @@
     "BadgeShape": ["circle","rectangle"],
     "BadgeVariant": ["solid","flat","faded","shadow"],
     "BarChartLayout": ["grouped","stacked","percent"],
+    "BrandHarmony": ["analogous","complementary","triadic"],
     "BreadcrumbUnderline": ["always","hover","active","focus"],
     "BrowserFeatureId": ["css-scope","container-style-queries","custom-highlights","command-invoker","open-pseudo","toggle-event-source","trusted-types","scoped-element-registries","base-select","view-transition-types"],
     "ButtonVariant": ["solid","bordered","light","flat","faded","shadow","ghost"],
@@ -31,16 +32,23 @@
     "ChartAxis": ["primary","secondary"],
     "ChatMessageStatus": ["sending","sent","delivered","read","streaming","failed"],
     "ChipVariant": ["solid","bordered","light","flat","faded","shadow","dot"],
+    "ColorVisionType": ["achromatopsia","deuteranopia","normal","protanopia","tritanopia"],
+    "ContainerBreakpoint": ["xs","sm","md","lg","xl"],
     "ContainerSize": ["sm","md","lg","xl","2xl","full"],
+    "ContainerVisibilityMode": ["show","hide"],
     "CopyState": ["idle","pending","copied","error"],
     "DateGranularity": ["day","hour","minute","second"],
     "DateSegmentType": ["year","month","day","hour","minute","second","dayPeriod"],
     "DayOfWeek": ["sun","mon","tue","wed","thu","fri","sat"],
+    "Density": ["comfortable","compact","default"],
     "DialogCloseReason": ["escape","backdrop","action","native","programmatic"],
     "DialogCommand": ["show-modal","close","request-close"],
+    "DichromacyType": ["achromatopsia","deuteranopia","protanopia","tritanopia"],
     "DiffViewerView": ["split","unified"],
     "DrawerPlacement": ["left","right","top","bottom"],
     "DrawerSize": ["sm","md","lg","xl","full"],
+    "EmptyStateIllustrationName": ["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"],
+    "FigmaScheme": ["light","dark"],
     "FileViewerAction": ["previous","next","zoom-out","zoom-reset","zoom-in","rotate"],
     "FileViewerKind": ["pdf","image","text","other"],
     "FileViewerStatus": ["empty","loading","ready","error","unsupported"],
@@ -59,9 +67,12 @@
     "ModalRadius": ["none","sm","md","lg"],
     "ModalScrollBehavior": ["normal","inside","outside"],
     "ModalSize": ["xs","sm","md","lg","xl","2xl","3xl","4xl","5xl","full"],
+    "MotionDurationName": ["fast","instant","moderate","normal","slow","slower"],
+    "MotionEasingName": ["enter","exit","linear","spring","standard"],
     "NaturalDateKind": ["relative","weekday","named-month","numeric"],
     "NavbarMaxWidth": ["sm","md","lg","xl","2xl","full"],
     "Orientation": ["horizontal","vertical"],
+    "OverflowCollapseFrom": ["end","start"],
     "PluralCategory": ["zero","one","two","few","many","other"],
     "PopoverCommand": ["show-popover","hide-popover","toggle-popover"],
     "PopoverPlacement": ["top","bottom","left","right"],
@@ -72,12 +83,17 @@
     "Shadow": ["none","sm","md","lg"],
     "SignaturePadVariant": ["flat","bordered","faded"],
     "Size": ["sm","md","lg"],
+    "SnapRowAlign": ["start","center","end"],
     "SnippetVariant": ["flat","solid","bordered","shadow"],
     "SpinnerVariant": ["default","gradient","spinner","simple","wave","dots"],
+    "SplitSide": ["start","end"],
+    "SplitTabsMode": ["split","tabs"],
     "StatDirection": ["up","down","neutral"],
     "StatTone": ["default","primary","secondary","success","warning","danger","blue","green","purple"],
     "TableLayout": ["auto","fixed"],
     "TabsVariant": ["solid","bordered","light","underlined"],
+    "TextElement": ["p","span","div","label","strong","em","small"],
+    "TextSize": ["lg","md","sm","xl"],
     "ToastPlacement": ["top-right","top-left","top-center","bottom-right","bottom-left","bottom-center"],
     "ToastVariant": ["solid","bordered","flat","faded"],
     "ToggleVariant": ["default","ghost"],
@@ -87,9 +103,15 @@
     "TransferListAction": ["add","remove","up","down"],
     "TransferListSide": ["available","chosen"],
     "TreeRowKind": ["item","loading","error"],
+    "TypographyAlign": ["start","center","end"],
+    "TypographySize": ["2xl","3xl","4xl","lg","md","sm","xl","xs"],
+    "TypographyTone": ["default","muted","primary","secondary","success","warning","danger"],
+    "TypographyWeight": ["regular","medium","semibold","bold"],
+    "TypographyWrap": ["normal","balance","pretty","nowrap"],
     "ValidationBehavior": ["native","aria"],
     "ValidationState": ["valid","invalid","warning"],
-    "ViewTransitionDirection": ["forward","back","replace"]
+    "ViewTransitionDirection": ["forward","back","replace"],
+    "VisuallyHiddenElement": ["span","div"]
   },
   "nativeAttributes": {
     "react": {
@@ -1261,6 +1283,134 @@
           "props": [
             {"name":"class","type":"string","required":false},
             {"name":"ratio","type":"number | string","required":false}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "auto-hide-header",
+      "name": "AutoHideHeader",
+      "category": "Layout",
+      "description": "Sticky header that hides on scroll down, comes back on scroll up or keyboard focus, and stays visible with reduced motion.",
+      "descriptionUk": "Липка шапка, що ховається під час прокручування вниз, повертається при прокручуванні вгору або фокусі та лишається на місці за зменшеного руху.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmAutoHideHeader",
+          "importPath": "@umstack/web/auto-hide-header",
+          "sourceFile": "packages/web/src/elements/um-auto-hide-header.ts",
+          "tagName": "um-auto-hide-header",
+          "events": ["um-hidden-change"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false},
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false},
+            {"name":"scroll-target","type":"string","required":false},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false,"property":true},
+            {"name":"threshold","type":"number","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "AutoHideHeader",
+          "importPath": "@umstack/remix/auto-hide-header",
+          "sourceFile": "packages/remix/src/auto-hide-header.tsx",
+          "events": ["onHiddenChange"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false,"stage":"render"},
+            {"name":"bordered","type":"boolean","required":false,"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"delta","type":"number","required":false,"stage":"render"},
+            {"name":"disabled","type":"boolean","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLElement>","required":false,"stage":"render"},
+            {"name":"onHiddenChange","type":"(hidden: boolean) => void","required":false,"stage":"render"},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false,"stage":"render"},
+            {"name":"threshold","type":"number","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "AutoHideHeader",
+          "importPath": "@umstack/react/auto-hide-header",
+          "sourceFile": "packages/react/src/auto-hide-header.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onHiddenChange"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false},
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false},
+            {"name":"onHiddenChange","type":"(hidden: boolean) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false},
+            {"name":"threshold","type":"number","required":false}
+          ]
+        },
+        "vue": {
+          "exportName": "AutoHideHeader",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/AutoHideHeader.vue",
+          "events": ["hiddenChange"],
+          "slots": ["default"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false},
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false},
+            {"name":"threshold","type":"number","required":false}
+          ]
+        },
+        "svelte": {
+          "exportName": "AutoHideHeader",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/AutoHideHeader.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onHiddenChange"],
+          "slots": ["children"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false},
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false},
+            {"name":"onHiddenChange","type":"(hidden: boolean) => void","required":false},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false},
+            {"name":"threshold","type":"number","required":false}
+          ]
+        },
+        "solid": {
+          "exportName": "AutoHideHeader",
+          "importPath": "@umstack/solid/auto-hide-header",
+          "sourceFile": "packages/solid/src/auto-hide-header.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "events": ["onHiddenChange"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false},
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false},
+            {"name":"onHiddenChange","type":"(hidden: boolean) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false,"native":true},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false},
+            {"name":"threshold","type":"number","required":false}
+          ]
+        },
+        "angular": {
+          "exportName": "UmAutoHideHeader",
+          "importPath": "@umstack/angular/auto-hide-header",
+          "sourceFile": "packages/angular/src/auto-hide-header.component.ts",
+          "tagName": "um-auto-hide-header",
+          "events": ["hiddenChange"],
+          "slots": ["default"],
+          "props": [
+            {"name":"blurred","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"bordered","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"class","type":"string","required":false},
+            {"name":"delta","type":"number","required":false},
+            {"name":"disabled","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"scrollTarget","type":"AutoHideScrollTarget","required":false},
+            {"name":"threshold","type":"number","required":false}
           ]
         }
       }
@@ -5437,6 +5587,133 @@
       }
     },
     {
+      "slug": "container-visibility",
+      "name": "ContainerVisibility",
+      "category": "Layout",
+      "description": "Shows or hides content by container inline size using CSS container queries so hidden content also leaves the accessibility tree.",
+      "descriptionUk": "Показує або приховує вміст за шириною контейнера через CSS-запити контейнера так, що прихований вміст також зникає з дерева доступності.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmContainerVisibility",
+          "importPath": "@umstack/web/container-visibility",
+          "sourceFile": "packages/web/src/elements/um-container-visibility.ts",
+          "tagName": "um-container-visibility",
+          "events": ["um-visibility-change"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"default-visible","type":"boolean","required":false},
+            {"name":"max-width","type":"number","required":false},
+            {"name":"min-width","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"]}
+          ]
+        },
+        "remix": {
+          "exportName": "ContainerVisibility",
+          "importPath": "@umstack/remix/container-visibility",
+          "sourceFile": "packages/remix/src/container-visibility.tsx",
+          "events": ["onVisibilityChange"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"],"stage":"render"},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"],"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"defaultVisible","type":"boolean","required":false,"stage":"render"},
+            {"name":"maxWidth","type":"number","required":false,"stage":"render"},
+            {"name":"minWidth","type":"number","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLDivElement>","required":false,"stage":"render"},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"],"stage":"render"},
+            {"name":"onVisibilityChange","type":"(visible: boolean, width: number) => void","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "ContainerVisibility",
+          "importPath": "@umstack/react/container-visibility",
+          "sourceFile": "packages/react/src/container-visibility.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onVisibilityChange"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"defaultVisible","type":"boolean","required":false,"defaultValue":"true"},
+            {"name":"maxWidth","type":"number","required":false},
+            {"name":"minWidth","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"],"defaultValue":"'show'"},
+            {"name":"onVisibilityChange","type":"(visible: boolean, width: number) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false}
+          ]
+        },
+        "vue": {
+          "exportName": "ContainerVisibility",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/ContainerVisibility.vue",
+          "events": ["visibilityChange"],
+          "slots": ["default"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"defaultVisible","type":"boolean","required":false,"defaultValue":"true"},
+            {"name":"maxWidth","type":"number","required":false},
+            {"name":"minWidth","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"],"defaultValue":"'show'"}
+          ]
+        },
+        "svelte": {
+          "exportName": "ContainerVisibility",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/ContainerVisibility.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onVisibilityChange"],
+          "slots": ["children"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"defaultVisible","type":"boolean","required":false,"defaultValue":"true"},
+            {"name":"maxWidth","type":"number","required":false},
+            {"name":"minWidth","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"],"defaultValue":"'show'"},
+            {"name":"onVisibilityChange","type":"(visible: boolean, width: number) => void","required":false}
+          ]
+        },
+        "solid": {
+          "exportName": "ContainerVisibility",
+          "importPath": "@umstack/solid/container-visibility",
+          "sourceFile": "packages/solid/src/container-visibility.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "events": ["onVisibilityChange"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"defaultVisible","type":"boolean","required":false},
+            {"name":"maxWidth","type":"number","required":false},
+            {"name":"minWidth","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"]},
+            {"name":"onVisibilityChange","type":"(visible: boolean, width: number) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false,"native":true}
+          ]
+        },
+        "angular": {
+          "exportName": "UmContainerVisibility",
+          "importPath": "@umstack/angular/container-visibility",
+          "sourceFile": "packages/angular/src/container-visibility.component.ts",
+          "tagName": "um-container-visibility",
+          "events": ["visibilityChange"],
+          "slots": ["default"],
+          "props": [
+            {"name":"above","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"below","type":"ContainerBreakpoint","required":false,"values":["xs","sm","md","lg","xl"]},
+            {"name":"class","type":"string","required":false},
+            {"name":"defaultVisible","type":"boolean","required":false,"defaultValue":"true"},
+            {"name":"maxWidth","type":"number","required":false},
+            {"name":"minWidth","type":"number","required":false},
+            {"name":"mode","type":"ContainerVisibilityMode","required":false,"values":["show","hide"],"defaultValue":"'show'"}
+          ]
+        }
+      }
+    },
+    {
       "slug": "copy-button",
       "name": "CopyButton",
       "category": "Actions",
@@ -7150,6 +7427,7 @@
             {"name":"description","type":"string","required":false},
             {"name":"disable-animation","type":"boolean","required":false},
             {"name":"heading-level","type":"string","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"string","required":false},
@@ -7168,6 +7446,7 @@
             {"name":"disableAnimation","type":"boolean","required":false,"stage":"setup"},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false,"stage":"setup","defaultValue":"3"},
             {"name":"icon","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"],"stage":"both"},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"],"stage":"setup"},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"],"stage":"setup","defaultValue":"'default'"},
             {"name":"title","type":"RemixNode","required":true,"stage":"render"},
@@ -7186,6 +7465,7 @@
             {"name":"disableAnimation","type":"boolean","required":false},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false},
             {"name":"icon","type":"ReactNode","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"ReactNode","required":true},
@@ -7202,6 +7482,7 @@
             {"name":"description","type":"string","required":false},
             {"name":"disableAnimation","type":"boolean","required":false},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"string","required":true},
@@ -7218,6 +7499,7 @@
             {"name":"description","type":"string","required":false},
             {"name":"disableAnimation","type":"boolean","required":false},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"string","required":true},
@@ -7236,6 +7518,7 @@
             {"name":"disableAnimation","type":"boolean","required":false},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false},
             {"name":"icon","type":"JSX.Element","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"JSX.Element","required":true},
@@ -7255,6 +7538,7 @@
             {"name":"disableAnimation","type":"boolean","required":false,"defaultValue":"false"},
             {"name":"headingLevel","type":"1 | 2 | 3 | 4 | 5 | 6","required":false},
             {"name":"icon","type":"TemplateRef<unknown>","required":false},
+            {"name":"illustration","type":"EmptyStateIllustrationName","required":false,"values":["empty-box","empty-folder","error","no-access","no-data","no-messages","no-results","offline"]},
             {"name":"shadow","type":"Shadow","required":false,"values":["none","sm","md","lg"]},
             {"name":"size","type":"'default' | 'compact'","required":false,"values":["default","compact"]},
             {"name":"title","type":"string","required":true},
@@ -7902,6 +8186,138 @@
             {"name":"columns","type":"number","required":false},
             {"name":"gap","type":"number | string","required":false},
             {"name":"minItemWidth","type":"number | string","required":false}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "heading",
+      "name": "Heading",
+      "category": "Layout",
+      "description": "Semantic heading (h1-h6) whose outline level is decoupled from its visual size on the shared typography scale.",
+      "descriptionUk": "Семантичний заголовок (h1-h6), рівень якого відокремлений від візуального розміру на спільній шкалі типографіки.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmHeading",
+          "importPath": "@umstack/web/typography",
+          "sourceFile": "packages/web/src/elements/um-typography.ts",
+          "tagName": "um-heading",
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"for","type":"string","required":false},
+            {"name":"level","type":"string","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "remix": {
+          "exportName": "Heading",
+          "importPath": "@umstack/remix/typography",
+          "sourceFile": "packages/remix/src/typography.tsx",
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"],"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"clamp","type":"number","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"id","type":"string","required":false,"stage":"render"},
+            {"name":"level","type":"HeadingLevel","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLHeadingElement>","required":false,"stage":"render"},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"stage":"render"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"],"stage":"render"},
+            {"name":"truncate","type":"boolean","required":false,"stage":"render"},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"],"stage":"render"},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"],"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "Heading",
+          "importPath": "@umstack/react/typography",
+          "sourceFile": "packages/react/src/typography.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"level","type":"HeadingLevel","required":false,"defaultValue":"2"},
+            {"name":"ref","type":"Ref<HTMLHeadingElement>","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "vue": {
+          "exportName": "Heading",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/Heading.vue",
+          "slots": ["default"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"level","type":"HeadingLevel","required":false,"defaultValue":"2"},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "svelte": {
+          "exportName": "Heading",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/Heading.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "slots": ["children"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"level","type":"HeadingLevel","required":false,"defaultValue":"2"},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "solid": {
+          "exportName": "Heading",
+          "importPath": "@umstack/solid/typography",
+          "sourceFile": "packages/solid/src/typography.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"level","type":"HeadingLevel","required":false},
+            {"name":"ref","type":"Ref<HTMLHeadingElement>","required":false,"native":true},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "angular": {
+          "exportName": "UmHeading",
+          "importPath": "@umstack/angular/typography",
+          "sourceFile": "packages/angular/src/typography.component.ts",
+          "tagName": "um-heading",
+          "slots": ["default"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"class","type":"string","required":false},
+            {"name":"level","type":"HeadingLevel","required":false,"defaultValue":"2"},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
           ]
         }
       }
@@ -9941,6 +10357,108 @@
             {"name":"submitValue","type":"'raw' | 'masked'","required":false,"values":["raw","masked"]},
             {"name":"value","type":"string","required":false},
             {"name":"variant","type":"InputVariant","required":false,"values":["flat","bordered","faded","underlined"]}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "masonry",
+      "name": "Masonry",
+      "category": "Layout",
+      "description": "Uneven-height card wall built on CSS Grid row spanning so visual reading order and Tab order always match DOM order.",
+      "descriptionUk": "Стіна карток різної висоти на CSS Grid, що зберігає порядок читання та переходу за Tab відповідно до DOM.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmMasonry",
+          "importPath": "@umstack/web/masonry",
+          "sourceFile": "packages/web/src/elements/um-masonry.ts",
+          "tagName": "um-masonry",
+          "props": [
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"string","required":false},
+            {"name":"min-item-width","type":"string","required":false},
+            {"name":"row-unit","type":"number","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "Masonry",
+          "importPath": "@umstack/remix/masonry",
+          "sourceFile": "packages/remix/src/masonry.tsx",
+          "props": [
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"columns","type":"number","required":false,"stage":"render"},
+            {"name":"gap","type":"number | string","required":false,"stage":"render"},
+            {"name":"minItemWidth","type":"number | string","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLDivElement>","required":false,"stage":"render"},
+            {"name":"rowUnit","type":"number","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "Masonry",
+          "importPath": "@umstack/react/masonry",
+          "sourceFile": "packages/react/src/masonry.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "props": [
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"minItemWidth","type":"number | string","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false},
+            {"name":"rowUnit","type":"number","required":false,"defaultValue":"1"}
+          ]
+        },
+        "vue": {
+          "exportName": "Masonry",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/Masonry.vue",
+          "slots": ["default"],
+          "props": [
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"minItemWidth","type":"number | string","required":false},
+            {"name":"rowUnit","type":"number","required":false,"defaultValue":"1"}
+          ]
+        },
+        "svelte": {
+          "exportName": "Masonry",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/Masonry.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "slots": ["children"],
+          "props": [
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"minItemWidth","type":"number | string","required":false},
+            {"name":"rowUnit","type":"number","required":false,"defaultValue":"1"}
+          ]
+        },
+        "solid": {
+          "exportName": "Masonry",
+          "importPath": "@umstack/solid/masonry",
+          "sourceFile": "packages/solid/src/masonry.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "props": [
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"minItemWidth","type":"number | string","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false,"native":true},
+            {"name":"rowUnit","type":"number","required":false}
+          ]
+        },
+        "angular": {
+          "exportName": "UmMasonry",
+          "importPath": "@umstack/angular/masonry",
+          "sourceFile": "packages/angular/src/masonry.component.ts",
+          "tagName": "um-masonry",
+          "slots": ["default"],
+          "props": [
+            {"name":"class","type":"string","required":false},
+            {"name":"columns","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"minItemWidth","type":"number | string","required":false},
+            {"name":"rowUnit","type":"number","required":false,"defaultValue":"1"}
           ]
         }
       }
@@ -12595,6 +13113,138 @@
             {"name":"step","type":"number","required":false,"defaultValue":"1"},
             {"name":"value","type":"string","required":false,"defaultValue":"''","bindable":true},
             {"name":"variant","type":"InputVariant","required":false,"values":["flat","bordered","faded","underlined"],"defaultValue":"'flat'"}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "overflow-list",
+      "name": "OverflowList",
+      "category": "Layout",
+      "description": "Horizontal list that shows what fits and collapses remaining items into a \"+N\" button with an accessible keyboard menu.",
+      "descriptionUk": "Горизонтальний список, що показує елементи, які вміщуються, і згортає решту в кнопку «+N» із доступним меню з клавіатури.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmOverflowList",
+          "importPath": "@umstack/web/overflow-list",
+          "sourceFile": "packages/web/src/elements/um-overflow-list.ts",
+          "tagName": "um-overflow-list",
+          "events": ["um-overflow-change","um-select"],
+          "props": [
+            {"name":"collapse-from","type":"OverflowCollapseFrom","required":false,"values":["end","start"]},
+            {"name":"gap","type":"string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false,"property":true},
+            {"name":"max-visible","type":"number","required":false},
+            {"name":"min-visible","type":"number","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "OverflowList",
+          "importPath": "@umstack/remix/overflow-list",
+          "sourceFile": "packages/remix/src/overflow-list.tsx",
+          "events": ["onOverflowChange","onSelect"],
+          "props": [
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"],"stage":"render"},
+            {"name":"gap","type":"number | string","required":false,"stage":"render"},
+            {"name":"items","type":"readonly OverflowListItem[]","required":true,"stage":"render"},
+            {"name":"label","type":"string","required":false,"stage":"render"},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false,"stage":"render"},
+            {"name":"maxVisible","type":"number","required":false,"stage":"render"},
+            {"name":"minVisible","type":"number","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLDivElement>","required":false,"stage":"render"},
+            {"name":"onOverflowChange","type":"(result: OverflowCountResult) => void","required":false,"stage":"render"},
+            {"name":"onSelect","type":"(key: string, item: OverflowListItem) => void","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "OverflowList",
+          "importPath": "@umstack/react/overflow-list",
+          "sourceFile": "packages/react/src/overflow-list.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"],"without":["children"]},
+          "events": ["onOverflowChange","onSelect"],
+          "props": [
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"],"defaultValue":"'end'"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":true},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false},
+            {"name":"maxVisible","type":"number","required":false},
+            {"name":"minVisible","type":"number","required":false},
+            {"name":"onOverflowChange","type":"(result: OverflowCountResult) => void","required":false},
+            {"name":"onSelect","type":"(key: string, item: OverflowListItem) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false}
+          ]
+        },
+        "vue": {
+          "exportName": "OverflowList",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/OverflowList.vue",
+          "events": ["overflowChange","select"],
+          "props": [
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"],"defaultValue":"'end'"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":true},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false},
+            {"name":"maxVisible","type":"number","required":false},
+            {"name":"minVisible","type":"number","required":false}
+          ]
+        },
+        "svelte": {
+          "exportName": "OverflowList",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/OverflowList.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"],"without":["children"]},
+          "events": ["onOverflowChange","onSelect"],
+          "props": [
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"],"defaultValue":"'end'"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":true},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false},
+            {"name":"maxVisible","type":"number","required":false},
+            {"name":"minVisible","type":"number","required":false},
+            {"name":"onOverflowChange","type":"(result: OverflowCountResult) => void","required":false},
+            {"name":"onSelect","type":"(key: string, item: OverflowListItem) => void","required":false}
+          ]
+        },
+        "solid": {
+          "exportName": "OverflowList",
+          "importPath": "@umstack/solid/overflow-list",
+          "sourceFile": "packages/solid/src/overflow-list.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "events": ["onOverflowChange","onSelect"],
+          "props": [
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"]},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":true},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false},
+            {"name":"maxVisible","type":"number","required":false},
+            {"name":"minVisible","type":"number","required":false},
+            {"name":"onOverflowChange","type":"(result: OverflowCountResult) => void","required":false},
+            {"name":"onSelect","type":"(key: string, item: OverflowListItem) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false,"native":true}
+          ]
+        },
+        "angular": {
+          "exportName": "UmOverflowList",
+          "importPath": "@umstack/angular/overflow-list",
+          "sourceFile": "packages/angular/src/overflow-list.component.ts",
+          "tagName": "um-overflow-list",
+          "events": ["itemSelect","overflowChange"],
+          "props": [
+            {"name":"class","type":"string","required":false},
+            {"name":"collapseFrom","type":"OverflowCollapseFrom","required":false,"values":["end","start"],"defaultValue":"'end'"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"items","type":"readonly OverflowListItem[]","required":false,"defaultValue":"[]"},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<OverflowListLabels>","required":false},
+            {"name":"maxVisible","type":"number","required":false},
+            {"name":"minVisible","type":"number","required":false}
           ]
         }
       }
@@ -15293,6 +15943,147 @@
       }
     },
     {
+      "slug": "snap-row",
+      "name": "SnapRow",
+      "category": "Layout",
+      "description": "Horizontal scroll-snap card strip that stops at each card, supports RTL-aware keyboard navigation, and shows the active position.",
+      "descriptionUk": "Горизонтальна стрічка карток із фіксацією на кожній картці, клавіатурною навігацією з урахуванням RTL і видимою позицією.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmSnapRow",
+          "importPath": "@umstack/web/snap-row",
+          "sourceFile": "packages/web/src/elements/um-snap-row.ts",
+          "tagName": "um-snap-row",
+          "events": ["um-change"],
+          "props": [
+            {"name":"default-index","type":"number","required":false},
+            {"name":"gap","type":"string","required":false},
+            {"name":"hide-controls","type":"boolean","required":false},
+            {"name":"index","type":"number","required":false},
+            {"name":"item-width","type":"string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false,"property":true},
+            {"name":"snap-align","type":"SnapRowAlign","required":false,"values":["start","center","end"]}
+          ]
+        },
+        "remix": {
+          "exportName": "SnapRow",
+          "importPath": "@umstack/remix/snap-row",
+          "sourceFile": "packages/remix/src/snap-row.tsx",
+          "events": ["onIndexChange"],
+          "props": [
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"defaultIndex","type":"number","required":false,"stage":"render"},
+            {"name":"gap","type":"number | string","required":false,"stage":"render"},
+            {"name":"hideControls","type":"boolean","required":false,"stage":"render"},
+            {"name":"index","type":"number","required":false,"stage":"render"},
+            {"name":"itemWidth","type":"number | string","required":false,"stage":"render"},
+            {"name":"label","type":"string","required":false,"stage":"render"},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLElement>","required":false,"stage":"render"},
+            {"name":"onIndexChange","type":"(index: number) => void","required":false,"stage":"render"},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"],"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "SnapRow",
+          "importPath": "@umstack/react/snap-row",
+          "sourceFile": "packages/react/src/snap-row.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onIndexChange"],
+          "props": [
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"defaultIndex","type":"number","required":false,"defaultValue":"0"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"hideControls","type":"boolean","required":false},
+            {"name":"index","type":"number","required":false},
+            {"name":"itemWidth","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false},
+            {"name":"onIndexChange","type":"(index: number) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"],"defaultValue":"'start'"}
+          ]
+        },
+        "vue": {
+          "exportName": "SnapRow",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/SnapRow.vue",
+          "events": ["indexChange","update:index"],
+          "slots": ["default"],
+          "props": [
+            {"name":"defaultIndex","type":"number","required":false,"defaultValue":"0"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"hideControls","type":"boolean","required":false},
+            {"name":"index","type":"number","required":false,"bindable":true},
+            {"name":"itemWidth","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"],"defaultValue":"'start'"}
+          ]
+        },
+        "svelte": {
+          "exportName": "SnapRow",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/SnapRow.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "events": ["onIndexChange"],
+          "slots": ["children"],
+          "props": [
+            {"name":"defaultIndex","type":"number","required":false,"defaultValue":"0"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"hideControls","type":"boolean","required":false},
+            {"name":"index","type":"number","required":false},
+            {"name":"itemWidth","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false},
+            {"name":"onIndexChange","type":"(index: number) => void","required":false},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"],"defaultValue":"'start'"}
+          ]
+        },
+        "solid": {
+          "exportName": "SnapRow",
+          "importPath": "@umstack/solid/snap-row",
+          "sourceFile": "packages/solid/src/snap-row.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "events": ["onIndexChange"],
+          "props": [
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"defaultIndex","type":"number","required":false},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"hideControls","type":"boolean","required":false},
+            {"name":"index","type":"number","required":false},
+            {"name":"itemWidth","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false},
+            {"name":"onIndexChange","type":"(index: number) => void","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false,"native":true},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"]}
+          ]
+        },
+        "angular": {
+          "exportName": "UmSnapRow",
+          "importPath": "@umstack/angular/snap-row",
+          "sourceFile": "packages/angular/src/snap-row.component.ts",
+          "tagName": "um-snap-row",
+          "events": ["indexChange"],
+          "slots": ["default"],
+          "props": [
+            {"name":"class","type":"string","required":false},
+            {"name":"defaultIndex","type":"number","required":false,"defaultValue":"0"},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"hideControls","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"index","type":"number","required":false},
+            {"name":"itemWidth","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"labels","type":"Partial<SnapRowLabels>","required":false},
+            {"name":"snapAlign","type":"SnapRowAlign","required":false,"values":["start","center","end"],"defaultValue":"'start'"}
+          ]
+        }
+      }
+    },
+    {
       "slug": "snippet",
       "name": "Snippet",
       "category": "Data Display",
@@ -15737,6 +16528,155 @@
             {"name":"label","type":"string","required":false},
             {"name":"size","type":"Size","required":false,"values":["sm","md","lg"]},
             {"name":"variant","type":"SpinnerVariant","required":false,"values":["default","gradient","spinner","simple","wave","dots"],"defaultValue":"'default'"}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "split-tabs",
+      "name": "SplitTabs",
+      "category": "Layout",
+      "description": "Two-column layout that turns into WAI-ARIA tabs on narrow containers while keeping both sides mounted with their state intact.",
+      "descriptionUk": "Двоколонкове компонування, яке на вузькому контейнері перетворюється на вкладки WAI-ARIA, зберігаючи стан обох сторін.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmSplitTabs",
+          "importPath": "@umstack/web/split-tabs",
+          "sourceFile": "packages/web/src/elements/um-split-tabs.ts",
+          "tagName": "um-split-tabs",
+          "events": ["um-change","um-mode-change"],
+          "slots": ["end"],
+          "props": [
+            {"name":"active-side","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"breakpoint","type":"string","required":false},
+            {"name":"default-active-side","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"end-label","type":"string","required":false},
+            {"name":"gap","type":"string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"start-label","type":"string","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "SplitTabs",
+          "importPath": "@umstack/remix/split-tabs",
+          "sourceFile": "packages/remix/src/split-tabs.tsx",
+          "events": ["onActiveSideChange","onModeChange"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"],"stage":"render"},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"],"stage":"render"},
+            {"name":"end","type":"RemixNode","required":true,"stage":"render"},
+            {"name":"endLabel","type":"string","required":true,"stage":"render"},
+            {"name":"gap","type":"number | string","required":false,"stage":"render"},
+            {"name":"label","type":"string","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLDivElement>","required":false,"stage":"render"},
+            {"name":"onActiveSideChange","type":"(side: SplitSide) => void","required":false,"stage":"render"},
+            {"name":"onModeChange","type":"(mode: SplitTabsMode) => void","required":false,"stage":"render"},
+            {"name":"ratio","type":"string","required":false,"stage":"render"},
+            {"name":"start","type":"RemixNode","required":true,"stage":"render"},
+            {"name":"startLabel","type":"string","required":true,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "SplitTabs",
+          "importPath": "@umstack/react/split-tabs",
+          "sourceFile": "packages/react/src/split-tabs.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"],"without":["children"]},
+          "events": ["onActiveSideChange","onModeChange"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"],"defaultValue":"'start'"},
+            {"name":"end","type":"ReactNode","required":true},
+            {"name":"endLabel","type":"string","required":true},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false,"defaultValue":"'Panels'"},
+            {"name":"onActiveSideChange","type":"(side: SplitSide) => void","required":false},
+            {"name":"onModeChange","type":"(mode: SplitTabsMode) => void","required":false},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false},
+            {"name":"start","type":"ReactNode","required":true},
+            {"name":"startLabel","type":"string","required":true}
+          ]
+        },
+        "vue": {
+          "exportName": "SplitTabs",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/SplitTabs.vue",
+          "events": ["activeSideChange","modeChange","update:activeSide"],
+          "slots": ["end","start"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"],"bindable":true},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"],"defaultValue":"'start'"},
+            {"name":"endLabel","type":"string","required":true},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false,"defaultValue":"'Panels'"},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"startLabel","type":"string","required":true}
+          ]
+        },
+        "svelte": {
+          "exportName": "SplitTabs",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/SplitTabs.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"],"without":["children"]},
+          "events": ["onActiveSideChange","onModeChange"],
+          "slots": ["end","start"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"],"defaultValue":"'start'"},
+            {"name":"endLabel","type":"string","required":true},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false,"defaultValue":"'Panels'"},
+            {"name":"onActiveSideChange","type":"(side: SplitSide) => void","required":false},
+            {"name":"onModeChange","type":"(mode: SplitTabsMode) => void","required":false},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"startLabel","type":"string","required":true}
+          ]
+        },
+        "solid": {
+          "exportName": "SplitTabs",
+          "importPath": "@umstack/solid/split-tabs",
+          "sourceFile": "packages/solid/src/split-tabs.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "events": ["onActiveSideChange","onModeChange"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"end","type":"JSX.Element","required":true},
+            {"name":"endLabel","type":"string","required":true},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"onActiveSideChange","type":"(side: SplitSide) => void","required":false},
+            {"name":"onModeChange","type":"(mode: SplitTabsMode) => void","required":false},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"ref","type":"Ref<HTMLDivElement>","required":false,"native":true},
+            {"name":"start","type":"JSX.Element","required":true},
+            {"name":"startLabel","type":"string","required":true}
+          ]
+        },
+        "angular": {
+          "exportName": "UmSplitTabs",
+          "importPath": "@umstack/angular/split-tabs",
+          "sourceFile": "packages/angular/src/split-tabs.component.ts",
+          "tagName": "um-split-tabs",
+          "events": ["activeSideChange","modeChange"],
+          "slots": ["[end]","[start]"],
+          "props": [
+            {"name":"activeSide","type":"SplitSide","required":false,"values":["start","end"]},
+            {"name":"breakpoint","type":"ContainerBreakpoint | number","required":false},
+            {"name":"class","type":"string","required":false},
+            {"name":"defaultActiveSide","type":"SplitSide","required":false,"values":["start","end"],"defaultValue":"'start'"},
+            {"name":"endLabel","type":"string","required":true},
+            {"name":"gap","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false,"defaultValue":"'Panels'"},
+            {"name":"ratio","type":"string","required":false},
+            {"name":"startLabel","type":"string","required":true}
           ]
         }
       }
@@ -16258,6 +17198,129 @@
             {"name":"panelId","type":"string","required":false},
             {"name":"title","type":"string","required":false},
             {"name":"value","type":"string","required":true}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "sticky-section",
+      "name": "StickySection",
+      "category": "Layout",
+      "description": "Section with sticky header and footer bars whose scroll padding and focus guard keep focused controls uncovered.",
+      "descriptionUk": "Секція з липкими шапкою та підвалом, де scroll-padding і захист фокуса не дозволяють сфокусованим елементам сховатися за ними.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmStickySection",
+          "importPath": "@umstack/web/sticky-section",
+          "sourceFile": "packages/web/src/elements/um-sticky-section.ts",
+          "tagName": "um-sticky-section",
+          "slots": ["footer","header"],
+          "props": [
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"footer-offset","type":"string","required":false},
+            {"name":"header-offset","type":"string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"max-height","type":"string","required":false},
+            {"name":"scroll-margin","type":"string","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "StickySection",
+          "importPath": "@umstack/remix/sticky-section",
+          "sourceFile": "packages/remix/src/sticky-section.tsx",
+          "props": [
+            {"name":"bordered","type":"boolean","required":false,"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"footer","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"footerOffset","type":"number | string","required":false,"stage":"render"},
+            {"name":"header","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"headerOffset","type":"number | string","required":false,"stage":"render"},
+            {"name":"label","type":"string","required":false,"stage":"render"},
+            {"name":"maxHeight","type":"number | string","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLElement>","required":false,"stage":"render"},
+            {"name":"scrollMargin","type":"number | string","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "StickySection",
+          "importPath": "@umstack/react/sticky-section",
+          "sourceFile": "packages/react/src/sticky-section.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "props": [
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"footer","type":"ReactNode","required":false},
+            {"name":"footerOffset","type":"number | string","required":false},
+            {"name":"header","type":"ReactNode","required":false},
+            {"name":"headerOffset","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"maxHeight","type":"number | string","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false},
+            {"name":"scrollMargin","type":"number | string","required":false}
+          ]
+        },
+        "vue": {
+          "exportName": "StickySection",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/StickySection.vue",
+          "slots": ["default","footer","header"],
+          "props": [
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"footerOffset","type":"number | string","required":false},
+            {"name":"headerOffset","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"maxHeight","type":"number | string","required":false},
+            {"name":"scrollMargin","type":"number | string","required":false}
+          ]
+        },
+        "svelte": {
+          "exportName": "StickySection",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/StickySection.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "slots": ["children","footer","header"],
+          "props": [
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"footerOffset","type":"number | string","required":false},
+            {"name":"headerOffset","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"maxHeight","type":"number | string","required":false},
+            {"name":"scrollMargin","type":"number | string","required":false}
+          ]
+        },
+        "solid": {
+          "exportName": "StickySection",
+          "importPath": "@umstack/solid/sticky-section",
+          "sourceFile": "packages/solid/src/sticky-section.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "props": [
+            {"name":"bordered","type":"boolean","required":false},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"footer","type":"JSX.Element","required":false},
+            {"name":"footerOffset","type":"number | string","required":false},
+            {"name":"header","type":"JSX.Element","required":false},
+            {"name":"headerOffset","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"maxHeight","type":"number | string","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false,"native":true},
+            {"name":"scrollMargin","type":"number | string","required":false}
+          ]
+        },
+        "angular": {
+          "exportName": "UmStickySection",
+          "importPath": "@umstack/angular/sticky-section",
+          "sourceFile": "packages/angular/src/sticky-section.component.ts",
+          "tagName": "um-sticky-section",
+          "slots": ["[footer]","[header]","default"],
+          "props": [
+            {"name":"bordered","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"class","type":"string","required":false},
+            {"name":"footerOffset","type":"number | string","required":false},
+            {"name":"headerOffset","type":"number | string","required":false},
+            {"name":"label","type":"string","required":false},
+            {"name":"maxHeight","type":"number | string","required":false},
+            {"name":"scrollMargin","type":"number | string","required":false}
           ]
         }
       }
@@ -17420,6 +18483,142 @@
             {"name":"radius","type":"Radius","required":false,"values":["none","sm","md","lg","full"]},
             {"name":"size","type":"Size","required":false,"values":["sm","md","lg"]},
             {"name":"variant","type":"TabsVariant","required":false,"values":["solid","bordered","light","underlined"]}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "text",
+      "name": "Text",
+      "category": "Layout",
+      "description": "Body and inline typography component sharing one unified size scale with Heading, plus logical alignment, tones, truncation, and clamping.",
+      "descriptionUk": "Текстовий компонент зі спільною шкалою розмірів із Heading, логічним вирівнюванням, тонами, обрізанням і обмеженням рядків.",
+      "frameworks": {
+        "web": {
+          "exportName": "UmText",
+          "importPath": "@umstack/web/typography",
+          "sourceFile": "packages/web/src/elements/um-typography.ts",
+          "tagName": "um-text",
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"]},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"for","type":"string","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "remix": {
+          "exportName": "Text",
+          "importPath": "@umstack/remix/typography",
+          "sourceFile": "packages/remix/src/typography.tsx",
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"],"stage":"render"},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"],"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"clamp","type":"number","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"for","type":"string","required":false,"stage":"render"},
+            {"name":"id","type":"string","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLElement>","required":false,"stage":"render"},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"stage":"render"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"],"stage":"render"},
+            {"name":"truncate","type":"boolean","required":false,"stage":"render"},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"],"stage":"render"},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"],"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "Text",
+          "importPath": "@umstack/react/typography",
+          "sourceFile": "packages/react/src/typography.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"],"defaultValue":"'p'"},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"htmlFor","type":"string","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"defaultValue":"'md'"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "vue": {
+          "exportName": "Text",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/Text.vue",
+          "slots": ["default"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"],"defaultValue":"'p'"},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"defaultValue":"'md'"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "svelte": {
+          "exportName": "Text",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/Text.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "slots": ["children"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"],"defaultValue":"'p'"},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"for","type":"string","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"defaultValue":"'md'"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "solid": {
+          "exportName": "Text",
+          "importPath": "@umstack/solid/typography",
+          "sourceFile": "packages/solid/src/typography.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"]},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"for","type":"string","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"]},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
+          ]
+        },
+        "angular": {
+          "exportName": "UmText",
+          "importPath": "@umstack/angular/typography",
+          "sourceFile": "packages/angular/src/typography.component.ts",
+          "tagName": "um-text",
+          "slots": ["default"],
+          "props": [
+            {"name":"align","type":"TypographyAlign","required":false,"values":["start","center","end"]},
+            {"name":"as","type":"TextElement","required":false,"values":["p","span","div","label","strong","em","small"],"defaultValue":"'p'"},
+            {"name":"clamp","type":"number","required":false},
+            {"name":"class","type":"string","required":false},
+            {"name":"for","type":"string","required":false},
+            {"name":"size","type":"TypographySize","required":false,"values":["2xl","3xl","4xl","lg","md","sm","xl","xs"],"defaultValue":"'md'"},
+            {"name":"tone","type":"TypographyTone","required":false,"values":["default","muted","primary","secondary","success","warning","danger"]},
+            {"name":"truncate","type":"boolean","required":false,"defaultValue":"false"},
+            {"name":"weight","type":"TypographyWeight","required":false,"values":["regular","medium","semibold","bold"]},
+            {"name":"wrap","type":"TypographyWrap","required":false,"values":["normal","balance","pretty","nowrap"]}
           ]
         }
       }
@@ -19507,6 +20706,93 @@
             {"name":"avatarSrc","type":"string","required":false},
             {"name":"description","type":"string","required":false},
             {"name":"name","type":"string","required":true}
+          ]
+        }
+      }
+    },
+    {
+      "slug": "visually-hidden",
+      "name": "VisuallyHidden",
+      "category": "Layout",
+      "description": "Hides content visually while keeping it available to screen readers, with an optional focusable mode that reveals on focus (such as skip links).",
+      "descriptionUk": "Візуально приховує вміст, залишаючи його доступним для читачів екрана, з опцією показу при фокусі (наприклад, для посилань пропуску).",
+      "frameworks": {
+        "web": {
+          "exportName": "UmVisuallyHidden",
+          "importPath": "@umstack/web/visually-hidden",
+          "sourceFile": "packages/web/src/elements/um-visually-hidden.ts",
+          "tagName": "um-visually-hidden",
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"]},
+            {"name":"focusable","type":"boolean","required":false}
+          ]
+        },
+        "remix": {
+          "exportName": "VisuallyHidden",
+          "importPath": "@umstack/remix/visually-hidden",
+          "sourceFile": "packages/remix/src/visually-hidden.tsx",
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"],"stage":"render"},
+            {"name":"children","type":"RemixNode","required":false,"stage":"render"},
+            {"name":"class","type":"string","required":false,"stage":"render"},
+            {"name":"focusable","type":"boolean","required":false,"stage":"render"},
+            {"name":"mix","type":"MixValue<HTMLElement>","required":false,"stage":"render"}
+          ]
+        },
+        "react": {
+          "exportName": "VisuallyHidden",
+          "importPath": "@umstack/react/visually-hidden",
+          "sourceFile": "packages/react/src/visually-hidden.tsx",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"],"defaultValue":"'span'"},
+            {"name":"children","type":"ReactNode","required":false},
+            {"name":"focusable","type":"boolean","required":false},
+            {"name":"ref","type":"Ref<HTMLElement>","required":false}
+          ]
+        },
+        "vue": {
+          "exportName": "VisuallyHidden",
+          "importPath": "@umstack/vue",
+          "sourceFile": "packages/vue/src/VisuallyHidden.vue",
+          "slots": ["default"],
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"],"defaultValue":"'span'"},
+            {"name":"focusable","type":"boolean","required":false}
+          ]
+        },
+        "svelte": {
+          "exportName": "VisuallyHidden",
+          "importPath": "@umstack/svelte",
+          "sourceFile": "packages/svelte/src/VisuallyHidden.svelte",
+          "native": {"from":["AriaAttributes","DOMAttributes","HTMLAttributes"]},
+          "slots": ["children"],
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"],"defaultValue":"'span'"},
+            {"name":"focusable","type":"boolean","required":false}
+          ]
+        },
+        "solid": {
+          "exportName": "VisuallyHidden",
+          "importPath": "@umstack/solid/visually-hidden",
+          "sourceFile": "packages/solid/src/visually-hidden.tsx",
+          "native": {"from":["AriaAttributes","ElementAttributes","EventHandlersElement","HTMLAttributes"]},
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"]},
+            {"name":"children","type":"JSX.Element","required":false},
+            {"name":"focusable","type":"boolean","required":false}
+          ]
+        },
+        "angular": {
+          "exportName": "UmVisuallyHidden",
+          "importPath": "@umstack/angular/visually-hidden",
+          "sourceFile": "packages/angular/src/visually-hidden.component.ts",
+          "tagName": "um-visually-hidden",
+          "slots": ["default"],
+          "props": [
+            {"name":"as","type":"VisuallyHiddenElement","required":false,"values":["span","div"],"defaultValue":"'span'"},
+            {"name":"class","type":"string","required":false},
+            {"name":"focusable","type":"boolean","required":false,"defaultValue":"false"}
           ]
         }
       }

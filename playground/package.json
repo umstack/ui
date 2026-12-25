@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@umstack/core": "workspace:*",
+    "@umstack/icons": "workspace:*",
     "@umstack/web": "workspace:*",
     "@umstack/remix": "workspace:*",
     "@remix-run/component": "^1.5.0",

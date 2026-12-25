@@ -9,6 +9,7 @@ Read `docs/components/<slug>/AGENTS.md` before working on a public component. Th
 | Directory | Responsibility and local guidance |
 | --- | --- |
 | `packages/core/` | [Shared types, CSS, and behavior helpers](packages/core/AGENTS.md) |
+| `packages/icons/` | [Tree-shakeable icon set for all seven frameworks](packages/icons/AGENTS.md) |
 | `packages/web/` | [Custom Elements for vanilla HTML/JS](packages/web/AGENTS.md) |
 | `packages/remix/` | [Remix component adapter](packages/remix/AGENTS.md) |
 | `packages/react/` | [React adapter](packages/react/AGENTS.md) |
@@ -70,11 +71,13 @@ pnpm check:examples           # After a build: compiles the examples of guides, 
 pnpm docs:components --check  # Verifies generated component guides (when examples/guides change)
 pnpm props:manifest --check   # Verifies docs/props-manifest.json against adapter types
 pnpm tokens:figma --check     # Verifies docs/figma/ against the --um-* CSS (when theme tokens change)
+pnpm tokens:native --check    # Verifies docs/native/ (Swift, Kotlin) against the --um-* CSS
+pnpm css:scales --check       # Verifies density.css and text-size.css (when a component stylesheet changes)
 pnpm check:direction          # Find left/right rules that ignore dir="rtl"
 pnpm peers check              # Verifies peer ranges (when manifests/dependencies change)
 ```
 
-Every workspace package (`core`, `web`, all six framework adapters, `cli`, `mcp`, `oxlint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
+Every workspace package (`core`, `icons`, `web`, all six framework adapters, `cli`, `mcp`, `oxlint-plugin`, and `playground`) defines a `test` script, and `node --test scripts/tests/*.test.mjs` covers workspace scripts. For targeted work, build `@umstack/core` first when consumers need its generated exports (`pnpm --filter @umstack/core build`), and build `@umstack/angular` before running its tests (`dist/` is tested). In a shared checkout, avoid running concurrent `pnpm build` or `@umstack/core` builds while another session is building or migrating, as overlapping writes to `packages/core/dist/` break sibling runs. In a detached worktree whose `node_modules` is symlinked to another checkout, do not run `pnpm`; invoke `node_modules/.bin/<tool>` directly.
 
 CI fails when a component outgrows its recorded bundle size, starts loading another component or stylesheet, or has no recorded size yet (every new export). If that is intended, run `pnpm size:update` (rebuilds, then records) and commit `scripts/bench/bundle-sizes.json`; resolve merge conflicts in that file the same way.
 
