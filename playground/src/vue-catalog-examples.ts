@@ -10,6 +10,7 @@ import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
+import { MaskedInput } from '@umstack/vue/masked-input'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -41,6 +42,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -175,6 +177,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
+  const iban = ref('')
+  const ibanShown = ref('')
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -506,6 +510,42 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           ),
           h('output', { 'aria-live': 'polite' }, result.value || `Value: ${accent.value}`),
         ])
+      }
+
+      if (kind === 'masked-input') {
+        const copy = maskedInputCopy()
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;max-inline-size:26rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              result.value = `${copy.sent}: ${rawText(new FormData(event.currentTarget as HTMLFormElement).get('iban'))}`
+            },
+            onReset: () => { iban.value = ibanShown.value = result.value = '' },
+          },
+          [
+            h(MaskedInput, {
+              mask: 'iban',
+              name: 'iban',
+              label: `Vue: ${copy.iban}`,
+              description: copy.ibanHelp,
+              incompleteMessage: copy.ibanShort,
+              required: true,
+              value: iban.value,
+              onValueChange: (next: string, details: { masked: string }) => {
+                iban.value = next
+                ibanShown.value = details.masked
+              },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, copy.save),
+              h('button', { type: 'reset' }, copy.reset),
+            ]),
+            h('output', { 'aria-live': 'polite' },
+              `${copy.shown}: ${rawText(ibanShown.value)} · ${copy.raw}: ${rawText(iban.value)} · ${result.value || copy.nothing}`),
+          ],
+        )
       }
 
       if (kind === 'date-input') {

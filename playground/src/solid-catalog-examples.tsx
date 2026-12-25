@@ -12,6 +12,7 @@ import { TreeView } from '@umstack/solid/tree-view'
 import { NavLink } from '@umstack/solid/nav-link'
 import { Calendar } from '@umstack/solid/calendar'
 import { ColorPicker } from '@umstack/solid/color-picker'
+import { MaskedInput } from '@umstack/solid/masked-input'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -386,6 +388,47 @@ function ColorPickerDemo() {
   )
 }
 
+function MaskedInputDemo() {
+  const copy = maskedInputCopy()
+  const [value, setValue] = createSignal('')
+  const [shown, setShown] = createSignal('')
+  const [sent, setSent] = createSignal(copy.nothing)
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSent(`${copy.sent}: ${rawText(new FormData(event.currentTarget).get('iban'))}`)
+      }}
+      onReset={() => {
+        setValue('')
+        setShown('')
+        setSent(copy.nothing)
+      }}
+    >
+      <MaskedInput
+        mask="iban"
+        name="iban"
+        label={`Solid: ${copy.iban}`}
+        description={copy.ibanHelp}
+        incompleteMessage={copy.ibanShort}
+        required
+        value={value()}
+        onValueChange={(next, details) => {
+          setValue(next)
+          setShown(details.masked)
+        }}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{copy.save}</button>
+        <button type="reset">{copy.reset}</button>
+      </div>
+      <output aria-live="polite">{copy.shown}: {rawText(shown())} · {copy.raw}: {rawText(value())} · {sent()}</output>
+    </form>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = createSignal(calendarRange.defaultValue)
   const [submitted, setSubmitted] = createSignal('Not submitted yet')
@@ -653,6 +696,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'sidebar-nav'}><SidebarNavDemo /></Match>
       <Match when={props.kind === 'calendar'}><CalendarDemo /></Match>
       <Match when={props.kind === 'color-picker'}><ColorPickerDemo /></Match>
+      <Match when={props.kind === 'masked-input'}><MaskedInputDemo /></Match>
       <Match when={props.kind === 'date-input'}><DateInputDemo /></Match>
       <Match when={props.kind === 'tree-view'}><TreeViewDemo /></Match>
       <Match when={props.kind === 'multi-autocomplete'}><MultiAutocompleteDemo /></Match>

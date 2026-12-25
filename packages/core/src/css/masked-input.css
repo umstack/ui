@@ -1,0 +1,7 @@
+/* MaskedInput uses the Input classes. Codes and dates stay left to right on every page, so only their side changes. */
+@layer components {
+  um-masked-input { display: block; }
+
+  .masked-input-wrapper .input { font-variant-numeric: tabular-nums; }
+  .masked-input-wrapper:dir(rtl) .input { text-align: right; }
+}

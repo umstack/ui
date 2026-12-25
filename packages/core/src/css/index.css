@@ -25,6 +25,7 @@
 @import './image.css';
 @import './input-otp.css';
 @import './input.css';
+@import './masked-input.css';
 @import './kbd.css';
 @import './link.css';
 @import './listbox.css';

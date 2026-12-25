@@ -14,6 +14,7 @@ Build on the HTML element that supplies the behavior whenever the public contrac
 | Input, SearchInput, Textarea, NumberInput | `input` / `textarea`; preserve native names, labels, validity and disabled behavior. Number steppers use buttons. |
 | Checkbox, CheckboxGroup, Radio, RadioGroup, Switch | Native checkbox/radio inputs; `fieldset`/`legend` for CheckboxGroup. Radio/Switch containers provide grouping and styling. |
 | ColorPicker | Native color input for the popup, plus a text input, optional `input type="range"` for opacity, and swatch buttons with `aria-pressed`. See [ColorPicker](color-picker.md). |
+| MaskedInput | Native text input that the browser edits first, plus a hidden input with the raw value. See [MaskedInput](masked-input.md). |
 | Slider | `input type="range"`; do not replace its native keyboard behavior with an ARIA slider. |
 | Select | **Changed:** visible `select`/`option` in all seven adapters, replacing simulated combobox/listbox pickers and hidden form surrogates. |
 | Autocomplete, MultiAutocomplete | Native text input plus ARIA listbox and native selected-value form fields. Keep the custom suggestion layer: filtering, async results and removable multiple selections exceed the single-choice Select contract. |

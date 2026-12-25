@@ -10,6 +10,7 @@
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
+  import { MaskedInput } from '@umstack/svelte/masked-input'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -41,6 +42,7 @@
     milestones,
     type CatalogKind,
   } from './catalog-example-data'
+  import { maskedInputCopy, rawText } from './masked-input-copy'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -62,6 +64,9 @@
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
+  const maskCopy = maskedInputCopy()
+  let iban = $state('')
+  let ibanShown = $state('')
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
@@ -359,6 +364,34 @@
     </form>
     <output aria-live="polite">{result || `Value: ${accent}`}</output>
   </div>
+{:else if kind === 'masked-input'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:26rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = `${maskCopy.sent}: ${rawText(new FormData(event.currentTarget).get('iban'))}`
+    }}
+    onreset={() => { iban = ibanShown = result = '' }}
+  >
+    <MaskedInput
+      mask="iban"
+      name="iban"
+      label={`Svelte: ${maskCopy.iban}`}
+      description={maskCopy.ibanHelp}
+      incompleteMessage={maskCopy.ibanShort}
+      required
+      value={iban}
+      onValueChange={(next, details) => {
+        iban = next
+        ibanShown = details.masked
+      }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{maskCopy.save}</button>
+      <button type="reset">{maskCopy.reset}</button>
+    </div>
+    <output aria-live="polite">{maskCopy.shown}: {rawText(ibanShown)} · {maskCopy.raw}: {rawText(iban)} · {result || maskCopy.nothing}</output>
+  </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
     <form

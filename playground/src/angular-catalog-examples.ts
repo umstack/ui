@@ -17,6 +17,7 @@ import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
 import { UmColorPicker } from '@umstack/angular/color-picker'
+import { UmMaskedInput } from '@umstack/angular/masked-input'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmFloatingAction } from '@umstack/angular/floating-action'
 import {
@@ -52,6 +53,7 @@ import {
   inviteCode,
   milestones,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -447,6 +449,55 @@ Component({
   `,
 })(ColorPickerHost)
 
+class MaskedInputHost {
+  readonly copy = maskedInputCopy()
+  readonly rawText = rawText
+  readonly value = signal('')
+  readonly shown = signal('')
+  readonly sent = signal(this.copy.nothing)
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.sent.set(`${this.copy.sent}: ${rawText(new FormData(event.target as HTMLFormElement).get('iban'))}`)
+  }
+
+  onReset(): void {
+    this.value.set('')
+    this.shown.set('')
+    this.sent.set(this.copy.nothing)
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmMaskedInput],
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:26rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <um-masked-input
+        mask="iban"
+        name="iban"
+        [label]="'Angular: ' + copy.iban"
+        [description]="copy.ibanHelp"
+        [incompleteMessage]="copy.ibanShort"
+        [required]="true"
+        [value]="value()"
+        (valueChange)="value.set($event)"
+        (maskChange)="shown.set($event.masked)"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ copy.save }}</button>
+        <button type="reset">{{ copy.reset }}</button>
+      </div>
+      <output aria-live="polite">
+        {{ copy.shown }}: {{ rawText(shown()) }} · {{ copy.raw }}: {{ rawText(value()) }} · {{ sent() }}
+      </output>
+    </form>
+  `,
+})(MaskedInputHost)
+
 class DateInputHost {
   readonly range = calendarRange
   readonly value = signal(calendarRange.defaultValue)
@@ -756,6 +807,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'sidebar-nav': SidebarNavHost,
   calendar: CalendarHost,
   'color-picker': ColorPickerHost,
+  'masked-input': MaskedInputHost,
   'date-input': DateInputHost,
   'multi-autocomplete': MultiAutocompleteHost,
   'tree-view': TreeViewHost,

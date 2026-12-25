@@ -20,6 +20,9 @@ the Web Components and framework adapters.
   controller, and the Ukrainian-aware text folding it matches with.
 - `src/color.ts` and `src/color-picker.ts`: color parsing, and the ColorPicker
   state, render model, and DOM wiring that every adapter binds.
+- `src/input-mask.ts`, `src/input-mask-controller.ts`, and `src/masked-input.ts`: the
+  general mask rules (no DOM), their binding to a native input, and what MaskedInput
+  derives from its props. Build other masked fields on the first two.
 - `src/number-input.ts` and `src/progress.ts`: NumberInput stepping and range
   percentages (Progress and Slider fill) used by every adapter.
 - `src/__tests__/`: behavior and CSS contract tests. `test-support/` contains

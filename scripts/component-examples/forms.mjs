@@ -101,6 +101,15 @@ export const examples = [
     },
   },
   {
+    components: ['masked-input'],
+    notes: 'Use it for codes with one fixed shape. Ready masks: edrpou, rnokpp, iban (Ukrainian), and date. The value and the submitted value are raw, without separators. A mask checks the shape only, so check digits, real dates, and existence stay with the application. Do not mask names, addresses, email, or free text. Use DateInput when people choose a date rather than copy one. Put the format in the description, not only in the placeholder.',
+    markup: `<MaskedInput mask="edrpou" label="Код ЄДРПОУ" name="company" description="8 цифр" incompleteMessage="Введіть усі 8 цифр" required></MaskedInput>
+<MaskedInput mask="rnokpp" label="РНОКПП" name="taxNumber" description="10 цифр"></MaskedInput>
+<MaskedInput mask="iban" label="IBAN" name="account" description="29 символів, з UA або без"></MaskedInput>
+<MaskedInput mask="date" label="Дата народження" name="birthDate" placeholder="ДД.ММ.РРРР"></MaskedInput>
+<MaskedInput mask="@@ ######" label="Серія та номер паспорта" name="passport"></MaskedInput>`,
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

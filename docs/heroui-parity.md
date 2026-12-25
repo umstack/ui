@@ -374,3 +374,7 @@ HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters
 ### ColorPicker
 
 Added in every adapter as one field built on the native color input, with typed values, optional opacity, and swatches. It is not a port of HeroUI's compound color components: a custom color area, channel sliders, and channel fields are deliberately absent. See the [contract](components/color-picker.md) and [decision](decisions/2026-12-24-color-picker.md).
+
+### MaskedInput
+
+HeroUI v2 has no input mask, so this is an Umstack addition in every adapter. It shares the Input styles and has no clear button or start and end content. See the [contract](components/masked-input.md) and [decision](decisions/2026-12-25-masked-input.md).

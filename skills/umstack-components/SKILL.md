@@ -43,6 +43,7 @@ Read [references/styling.md](references/styling.md) for themes, cascade layers, 
 
 ## Implement the smallest complete integration
 
+- Use `MaskedInput` for codes with one fixed shape (ЄДРПОУ, РНОКПП, IBAN, a copied date). Its value is raw, and `complete` says only that every slot is filled, so validate check digits yourself. Never mask names, addresses, email, or free text.
 - Prefer documented composition and public subcomponents over copying internal implementation. Layout primitives (`Stack`, `Grid`, `Container`, `AspectRatio`) and application components (`Timeline`, `KeyValue`, `Banner`, `FloatingAction`, `SidebarNav`, `Carousel`) share `@umstack/core` CSS and contracts; tags and counters compose `Chip` and `NumberInput`.
 - Reuse the package's shared hooks (`useDisclosure`, `useCopy`, `useDebouncedValue`, `useHotkey`, `useInteractOutside`, `useElementSize`, `useAnnouncer`, `useMediaQuery`, `useReducedMotion`; `inject*` in Angular; `handle`-first in Remix; core primitives in `@umstack/core`) instead of reimplementing listeners, timers, or observers. Check the target adapter's hook signature before calling it.
 - Provide real labels for inputs and accessible names for icon controls. Keep disabled, loading, keyboard, and focus behavior supplied by the component.

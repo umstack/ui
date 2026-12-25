@@ -39,6 +39,7 @@ import {
   textareaPreview,
   toggleButtonPreview,
 } from './form-previews'
+import { maskedInputPreview } from './masked-input-previews'
 import { autocompletePreview, multiAutocompletePreview } from './autocomplete-previews'
 import { calendarPreview, dateInputPreview, datePickerPreview } from './date-previews'
 import {
@@ -72,6 +73,7 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'multi-autocomplete': withCatalogPreview(multiAutocompletePreview, 'multi-autocomplete'),
   calendar: withCatalogPreview(calendarPreview, 'calendar'),
   'color-picker': withCatalogPreview(colorPickerPreview, 'color-picker'),
+  'masked-input': withCatalogPreview(maskedInputPreview, 'masked-input'),
   'date-input': withCatalogPreview(dateInputPreview, 'date-input'),
   'checkbox-group': withCatalogPreview(checkboxGroupPreview, 'checkbox-group'),
   pagination: withCatalogPreview(paginationPreview, 'pagination'),

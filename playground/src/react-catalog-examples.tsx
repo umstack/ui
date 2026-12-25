@@ -12,6 +12,7 @@ import { TreeView } from '@umstack/react/tree-view'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
 import { ColorPicker } from '@umstack/react/color-picker'
+import { MaskedInput } from '@umstack/react/masked-input'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -43,6 +44,7 @@ import {
   milestones,
   type CatalogKind,
 } from './catalog-example-data'
+import { maskedInputCopy, rawText } from './masked-input-copy'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -401,6 +403,47 @@ function ColorPickerDemo() {
   )
 }
 
+function MaskedInputDemo() {
+  const copy = maskedInputCopy()
+  const [value, setValue] = useState('')
+  const [shown, setShown] = useState('')
+  const [sent, setSent] = useState(copy.nothing)
+
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSent(`${copy.sent}: ${rawText(new FormData(event.currentTarget).get('iban'))}`)
+      }}
+      onReset={() => {
+        setValue('')
+        setShown('')
+        setSent(copy.nothing)
+      }}
+    >
+      <MaskedInput
+        mask="iban"
+        name="iban"
+        label={`React: ${copy.iban}`}
+        description={copy.ibanHelp}
+        incompleteMessage={copy.ibanShort}
+        required
+        value={value}
+        onValueChange={(next, details) => {
+          setValue(next)
+          setShown(details.masked)
+        }}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{copy.save}</button>
+        <button type="reset">{copy.reset}</button>
+      </div>
+      <output aria-live="polite">{copy.shown}: {rawText(shown)} · {copy.raw}: {rawText(value)} · {sent}</output>
+    </form>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = useState(calendarRange.defaultValue)
   const [submitted, setSubmitted] = useState('Not submitted yet')
@@ -670,6 +713,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'sidebar-nav': return <SidebarNavDemo />
     case 'calendar': return <CalendarDemo />
     case 'color-picker': return <ColorPickerDemo />
+    case 'masked-input': return <MaskedInputDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />
