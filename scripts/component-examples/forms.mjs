@@ -101,6 +101,11 @@ export const examples = [
     },
   },
   {
+    components: ['phone-field'],
+    notes: 'Give the field a visible label and a form name. The form submits one international number such as +380671234567, whatever the user types or pastes. Set `defaultCountry` when most users share a country, and pass `locale` and translated labels when the page is not in English. The built-in check covers only the number of digits, so verify the number on the server.',
+    markup: '<PhoneField label="Contact phone" name="phone" defaultCountry="UA" required></PhoneField>',
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

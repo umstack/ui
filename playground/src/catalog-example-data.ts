@@ -3,7 +3,7 @@ import type { AutocompleteItem, CommandItem, SemanticColor, TreeItem } from '@um
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
-  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'date-input' | 'multi-autocomplete'
+  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'phone-field' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel'
 
 /** One set of sample content, so the framework demos stay comparable. */
@@ -58,3 +58,35 @@ export const accentSwatches = [
   { value: '#f31260', label: 'Red' },
 ]
 export const inviteCode = 'COURSE-2026'
+/** Ukrainian and English texts for the phone field, whose country names follow the same language. */
+export const phoneExamples = {
+  en: {
+    locale: 'en',
+    label: 'Contact phone',
+    description: 'Type a number or paste one from any country.',
+    submit: 'Submit phone',
+    reset: 'Reset phone',
+    labels: {},
+  },
+  uk: {
+    locale: 'uk',
+    label: 'Контактний телефон',
+    description: 'Введіть номер або вставте номер будь-якої країни.',
+    submit: 'Надіслати телефон',
+    reset: 'Скинути телефон',
+    labels: {
+      field: 'Номер телефону',
+      country: 'Країна',
+      noCountry: 'не вибрано',
+      search: 'Пошук країни',
+      empty: 'Країн не знайдено.',
+      results: (count: number) => `Знайдено країн: ${count}.`,
+      required: 'Введіть номер телефону.',
+      countryRequired: 'Виберіть країну.',
+      unknownCountry: 'Почніть із коду країни, наприклад +380.',
+      unavailable: 'Номери цієї країни не приймаються.',
+      tooShort: 'Номер закороткий.',
+      tooLong: 'Номер задовгий.',
+    },
+  },
+}

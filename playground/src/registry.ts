@@ -506,6 +506,26 @@ form.addEventListener('submit', event => {
 //   swatches='[{"value":"#006fee","label":"Blue"}]'></um-color-picker>`,
   },
   {
+    name: 'PhoneField', slug: 'phone-field', category: 'Forms', status: 'stable',
+    description: 'Phone number with a searchable country list, formatting while typing, and one international value.',
+    props: [
+      { name: 'value / default-value', type: 'string', description: 'International number such as +380671234567. The form submits the same format. Remix: value / defaultValue.' },
+      { name: 'default-country', type: 'string', description: 'ISO country code selected while there is no number, such as UA. Remix: defaultCountry.' },
+      { name: 'countries', type: 'string', description: 'ISO codes of the countries to offer, separated by spaces. All countries by default. Remix: string[].' },
+      { name: 'locale', type: 'string', default: "'en'", description: 'Language of the country names, taken from the browser through Intl.' },
+      { name: 'validate', type: '(value, country) => string | undefined', description: 'Extra check after the built-in length check. Returns the message to show. Web: a property, not an attribute.' },
+      { name: 'name / required / disabled / readonly', type: 'string / boolean', description: 'Native form participation and editing rules.' },
+      { name: 'label / description / error-message', type: 'string', description: 'Accessible field name, help, and application error. Remix: errorMessage.' },
+      { name: 'labels', type: 'Partial<PhoneFieldLabels>', description: 'Translations for the built-in names and messages. Web: a property, not an attribute.' },
+      { name: 'um-value-change', type: 'CustomEvent<{ value: string; country?: string }>', description: 'The number typed so far, possibly incomplete, or an empty string. Remix: onValueChange.' },
+      { name: 'um-country-change', type: 'CustomEvent<{ country?: string }>', description: 'A country picked from the list or recognized in the number. Remix: onCountryChange.' },
+    ],
+    example: `import '@umstack/web'
+
+// <um-phone-field label="Contact phone" name="phone" default-country="UA" required></um-phone-field>
+// The form submits phone=+380671234567.`,
+  },
+  {
     name: 'DateInput', slug: 'date-input', category: 'Forms', status: 'stable',
     description: 'Segmented date and time entry with native form validation and localized fields.',
     props: [

@@ -247,6 +247,10 @@
       "types": "./dist/color-picker.component.d.ts",
       "import": "./dist/color-picker.js"
     },
+    "./phone-field": {
+      "types": "./dist/phone-field.component.d.ts",
+      "import": "./dist/phone-field.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.component.d.ts",
       "import": "./dist/date-input.js"

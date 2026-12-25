@@ -3,6 +3,8 @@ export type { AutocompleteItemRenderer, AutocompleteTagRenderer } from './elemen
 export { UmCalendar } from './elements/um-calendar.js'
 export { UmColorPicker } from './elements/um-color-picker.js'
 export type { ColorPickerLabels, ColorSwatch } from './elements/um-color-picker.js'
+export { UmPhoneField } from './elements/um-phone-field.js'
+export type { PhoneFieldLabels } from './elements/um-phone-field.js'
 export { UmDateInput } from './elements/um-date-input.js'
 export { UmCheckboxGroup } from './elements/um-checkbox-group.js'
 export { UmPagination } from './elements/um-pagination.js'

@@ -10,6 +10,7 @@
   import { NavLink } from '@umstack/svelte/nav-link'
   import { Calendar } from '@umstack/svelte/calendar'
   import { ColorPicker } from '@umstack/svelte/color-picker'
+  import { PhoneField } from '@umstack/svelte/phone-field'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -39,8 +40,10 @@
     createArchiveLoader,
     inviteCode,
     milestones,
+    phoneExamples,
     type CatalogKind,
   } from './catalog-example-data'
+  import { getLocale } from './i18n'
 
   let { kind }: { kind: CatalogKind } = $props()
 
@@ -62,6 +65,9 @@
   let activeNav = $state('Courses')
   let calendarValue = $state(calendarRange.defaultValue)
   let accent = $state(defaultAccent)
+  let phone = $state('')
+  let phoneCountry = $state<string | undefined>('UA')
+  const phoneExample = phoneExamples[getLocale()]
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let selectedFiles = $state(['week-1'])
@@ -358,6 +364,39 @@
       </div>
     </form>
     <output aria-live="polite">{result || `Value: ${accent}`}</output>
+  </div>
+{:else if kind === 'phone-field'}
+  <div style="display:grid;gap:0.75rem;max-inline-size:22rem">
+    <form
+      style="display:grid;gap:0.75rem"
+      onsubmit={(event) => {
+        event.preventDefault()
+        result = String(new FormData(event.currentTarget).get('phone'))
+      }}
+      onreset={() => {
+        phone = ''
+        phoneCountry = 'UA'
+        result = ''
+      }}
+    >
+      <PhoneField
+        name="phone"
+        label={`Svelte: ${phoneExample.label}`}
+        description={phoneExample.description}
+        locale={phoneExample.locale}
+        labels={phoneExample.labels}
+        defaultCountry="UA"
+        value={phone}
+        required
+        onValueChange={(next) => { phone = next }}
+        onCountryChange={(next) => { phoneCountry = next }}
+      />
+      <div style="display:flex;gap:0.5rem">
+        <button type="submit">{phoneExample.submit}</button>
+        <button type="reset">{phoneExample.reset}</button>
+      </div>
+    </form>
+    <output aria-live="polite">{phoneCountry}: {phone || '—'} · FormData: {result || '—'}</output>
   </div>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

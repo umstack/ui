@@ -6,7 +6,7 @@
     .checkbox-group, .chip, .code, .color-picker, .copy-button, .date-input, .date-picker,
     .date-picker-wrapper, .drawer, .dropdown, .empty-state, .floating-action, .form, .img,
     .input-otp, .input-wrapper, .kbd, .link, .listbox, .menu, .modal, .navbar,
-    .nav-link, .number-input-wrapper, .pagination, .popover, .progress,
+    .nav-link, .number-input-wrapper, .pagination, .phone-field, .popover, .progress,
     .progress-circle, .radio, .radio-group, .scroll-shadow, .search-input,
     .search-input-wrapper, .select-wrapper, .sidebar-nav, .skeleton, .slider, .snippet,
     .spacer, .spinner, .stat, .stepper, .switch, .table, .table-root, .tabs,
@@ -30,7 +30,7 @@
   @media (forced-colors: active) {
     :is(.btn, .toggle-btn, .chip, .card, .input-field-wrapper,
       .textarea-field-wrapper, .number-input-field-wrapper, .select-field-wrapper,
-      .color-picker-field, .upload-dropzone, .modal, .drawer, .alert-dialog, .popover, .tooltip) {
+      .color-picker-field, .phone-field-control, .upload-dropzone, .modal, .drawer, .alert-dialog, .popover, .tooltip) {
       border: 1px solid ButtonText;
     }
     :is(.checkbox-input, .radio-input, .switch-input) {

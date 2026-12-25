@@ -10,6 +10,7 @@ import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
 import { ColorPicker } from '@umstack/vue/color-picker'
+import { PhoneField } from '@umstack/vue/phone-field'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -39,8 +40,10 @@ import {
   createArchiveLoader,
   inviteCode,
   milestones,
+  phoneExamples,
   type CatalogKind,
 } from './catalog-example-data'
+import { getLocale } from './i18n'
 
 const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
 const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -175,6 +178,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
   const accent = ref(defaultAccent)
+  const phone = ref('')
+  const phoneCountry = ref<string | undefined>('UA')
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -505,6 +510,46 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             ],
           ),
           h('output', { 'aria-live': 'polite' }, result.value || `Value: ${accent.value}`),
+        ])
+      }
+
+      if (kind === 'phone-field') {
+        const example = phoneExamples[getLocale()]
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                result.value = String(new FormData(event.currentTarget as HTMLFormElement).get('phone'))
+              },
+              onReset: () => {
+                phone.value = ''
+                phoneCountry.value = 'UA'
+                result.value = ''
+              },
+            },
+            [
+              h(PhoneField, {
+                name: 'phone',
+                label: `Vue: ${example.label}`,
+                description: example.description,
+                locale: example.locale,
+                labels: example.labels,
+                defaultCountry: 'UA',
+                value: phone.value,
+                required: true,
+                onValueChange: (next: string) => { phone.value = next },
+                onCountryChange: (next: string | undefined) => { phoneCountry.value = next },
+              }),
+              h('div', { style: 'display:flex;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, example.submit),
+                h('button', { type: 'reset' }, example.reset),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, `${phoneCountry.value}: ${phone.value || '—'} · FormData: ${result.value || '—'}`),
         ])
       }
 
