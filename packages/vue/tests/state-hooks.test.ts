@@ -31,7 +31,7 @@ function createDemoComponent(env: StateHooksContractEnv) {
       const unsaved = useUnsavedChanges()
       const draft = useFormDraft<{ title: string; password?: string }>({ key: 'sh-contract-draft', version: 1 })
       const restoredTitle = ref('')
-      const action = useAsyncAction(() => env.runAsyncAction())
+      const action = useAsyncAction((): Promise<string> => env.runAsyncAction(action.signal()))
       const loading = ref(false)
       const spinnerVisible = useDelayedLoading(loading, { delayMs: 200, minDurationMs: 400 })
       const step = ref(0)
@@ -42,6 +42,8 @@ function createDemoComponent(env: StateHooksContractEnv) {
       const viewport = useInViewport(viewportEl)
       const scrollerEl = ref<HTMLDivElement | null>(null)
       const scroll = useScrollPosition(scrollerEl)
+      const pageScroll = useScrollPosition()
+      const missingScroll = useScrollPosition(() => undefined)
       const fsEl = ref<HTMLDivElement | null>(null)
       const fullscreen = useFullscreen(fsEl)
       const visibility = usePageVisibility()
@@ -65,13 +67,16 @@ function createDemoComponent(env: StateHooksContractEnv) {
         return h('div', [
           h('button', { type: 'button', 'data-sh': 'dirty-toggle', onClick: () => unsaved.setDirty(!unsaved.state.value.dirty) }, 'Dirty'),
           h('output', { 'data-sh': 'dirty' }, String(unsaved.state.value.dirty)),
+          h('button', { type: 'button', 'data-sh': 'leave', onClick: () => { void unsaved.guardNavigation(env.navigate) } }, 'Leave'),
 
           h('output', { 'data-sh': 'draft-has' }, String(draft.state.value.hasDraft)),
           h('output', { 'data-sh': 'draft-title' }, restoredTitle.value),
           h('button', { type: 'button', 'data-sh': 'draft-restore', onClick: () => { restoredTitle.value = draft.restore()?.title ?? '' } }, 'Restore'),
           h('button', { type: 'button', 'data-sh': 'draft-save', onClick: () => { draft.save({ title: 'Геометрія', password: 'secret' }) } }, 'Save'),
+          h('button', { type: 'button', 'data-sh': 'draft-clear', onClick: () => draft.clear() }, 'Clear'),
 
           h('button', { type: 'button', 'data-sh': 'action-run', onClick: () => { void action.run() } }, 'Run'),
+          h('button', { type: 'button', 'data-sh': 'action-cancel', onClick: () => action.cancel() }, 'Cancel'),
           h('output', { 'data-sh': 'action-status' }, action.state.value.status),
           h('output', { 'data-sh': 'action-count' }, String(action.state.value.runCount)),
 
@@ -86,6 +91,7 @@ function createDemoComponent(env: StateHooksContractEnv) {
 
           h('output', { 'data-sh': 'table-state' }, `${t.sort?.column ?? 'none'}:${t.sort?.direction ?? 'none'}:${t.page}:${t.pageSize}`),
           h('button', { type: 'button', 'data-sh': 'table-sort', onClick: () => table.toggleSort('name') }, 'Sort'),
+          h('button', { type: 'button', 'data-sh': 'table-sync', onClick: () => table.syncFromLocation() }, 'Sync'),
 
           h('output', { 'data-sh': 'net-quality' }, net.value.quality),
           h('div', { ref: viewportEl, 'data-sh': 'viewport-box' }, 'Box'),
@@ -93,6 +99,8 @@ function createDemoComponent(env: StateHooksContractEnv) {
 
           h('div', { ref: scrollerEl, 'data-sh': 'scroller' }, 'Scroll'),
           h('output', { 'data-sh': 'scroll-info' }, `${s.y}:${s.directionY}`),
+          h('output', { 'data-sh': 'page-scroll' }, `${pageScroll.value.y}:${pageScroll.value.directionY}`),
+          h('output', { 'data-sh': 'missing-scroll' }, `${missingScroll.value.y}:${missingScroll.value.directionY}`),
 
           h('div', { ref: fsEl, 'data-sh': 'fs-box' }, 'FS'),
           h('button', { type: 'button', 'data-sh': 'fs-toggle', onClick: () => { void fullscreen.toggle() } }, 'FS Toggle'),
@@ -125,6 +133,8 @@ function createDemoComponent(env: StateHooksContractEnv) {
 
           h('output', { 'data-sh': 'dictation-status' }, `${d.status}:${d.onDevice}`),
           h('button', { type: 'button', 'data-sh': 'dictation-start', onClick: () => { dictation.start() } }, 'Start Dictation'),
+          h('button', { type: 'button', 'data-sh': 'dictation-stop', onClick: () => dictation.stop() }, 'Stop Dictation'),
+          h('output', { 'data-sh': 'dictation-text' }, d.transcript),
           h('button', { type: 'button', 'data-sh': 'dictation-allow', onClick: () => dictation.acknowledgeDisclosure() }, 'Allow'),
         ])
       }
@@ -139,7 +149,7 @@ stateHooksContract('Vue', (host, env) => {
 })
 
 it('renders all 20 state hooks safely during Vue SSR', async () => {
-  const app = createSSRApp(createDemoComponent({ runAsyncAction: async () => 'ok' }))
+  const app = createSSRApp(createDemoComponent({ runAsyncAction: async () => 'ok', navigate: () => {} }))
   const html = await renderToString(app)
   expect(html).toContain('data-sh="dirty">false<')
   expect(html).toContain('data-sh="net-quality">unknown<')

@@ -172,6 +172,8 @@ export interface UseAsyncActionReturn<TArgs extends unknown[], TResult> {
   run: (...args: TArgs) => Promise<TResult | undefined>
   cancel: () => void
   reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  signal: () => AbortSignal | undefined
 }
 
 export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -192,6 +194,7 @@ export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
     run: (...args) => controller.run(...args),
     cancel: () => controller.cancel(),
     reset: () => controller.reset(),
+    signal: () => controller.signal,
   }
 }
 
@@ -277,6 +280,8 @@ export interface UseTableUrlStateReturn {
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
   reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  syncFromLocation: () => void
 }
 
 export function useTableUrlState(options: TableUrlStateOptions = {}): UseTableUrlStateReturn {
@@ -294,6 +299,7 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): UseTableUr
     setPage: page => get()?.setPage(page),
     setPageSize: size => get()?.setPageSize(size),
     reset: () => get()?.reset(),
+    syncFromLocation: () => get()?.syncFromLocation(),
   }
 }
 
@@ -378,7 +384,8 @@ export function useScrollPosition(
       if (controller) snapshot.value = controller.getSnapshot()
     })
     stopWatch = watch(
-      () => (target !== undefined ? toValue(target) : undefined),
+      // Without a target follow the page; an element that is not mounted yet is not the page.
+      () => (target !== undefined ? toValue(target) ?? null : undefined),
       resolved => {
         controller?.observe(resolved)
         if (controller) snapshot.value = controller.getSnapshot()

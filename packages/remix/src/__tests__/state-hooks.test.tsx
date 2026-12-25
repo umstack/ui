@@ -27,7 +27,7 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
   const unsaved = useUnsavedChanges(handle)
   const draft = useFormDraft<{ title: string; password?: string }>(handle, { key: 'sh-contract-draft', version: 1 })
   let restoredTitle = ''
-  const action = useAsyncAction(handle, () => handle.props.env.runAsyncAction())
+  const action = useAsyncAction(handle, (): Promise<string> => handle.props.env.runAsyncAction(action.signal()))
   let loading = false
   const spinnerVisible = useDelayedLoading(handle, () => loading, { delayMs: 200, minDurationMs: 400 })
   let step = 0
@@ -36,6 +36,8 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
   const net = useNetworkStatus(handle)
   const viewport = useInViewport(handle)
   const scroll = useScrollPosition(handle)
+  const pageScroll = useScrollPosition(handle)
+  const missingScroll = useScrollPosition(handle, { target: () => undefined })
   const fullscreen = useFullscreen(handle)
   const visibility = usePageVisibility(handle)
   const idle = useIdle(handle, { timeoutMs: 5000 })
@@ -61,13 +63,16 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
       <div>
         <button type="button" data-sh="dirty-toggle" mix={on('click', () => unsaved.setDirty(!unsaved.state().dirty))}>Dirty</button>
         <output data-sh="dirty">{String(unsaved.state().dirty)}</output>
+        <button type="button" data-sh="leave" mix={on('click', () => { void unsaved.guardNavigation(handle.props.env.navigate) })}>Leave</button>
 
         <output data-sh="draft-has">{String(draft.state().hasDraft)}</output>
         <output data-sh="draft-title">{restoredTitle}</output>
         <button type="button" data-sh="draft-restore" mix={on('click', () => { restoredTitle = draft.restore()?.title ?? ''; void handle.update() })}>Restore</button>
         <button type="button" data-sh="draft-save" mix={on('click', () => { draft.save({ title: 'Геометрія', password: 'secret' }) })}>Save</button>
+        <button type="button" data-sh="draft-clear" mix={on('click', () => draft.clear())}>Clear</button>
 
         <button type="button" data-sh="action-run" mix={on('click', () => { void action.run() })}>Run</button>
+        <button type="button" data-sh="action-cancel" mix={on('click', () => action.cancel())}>Cancel</button>
         <output data-sh="action-status">{action.state().status}</output>
         <output data-sh="action-count">{String(action.state().runCount)}</output>
 
@@ -82,6 +87,7 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
 
         <output data-sh="table-state">{`${t.sort?.column ?? 'none'}:${t.sort?.direction ?? 'none'}:${t.page}:${t.pageSize}`}</output>
         <button type="button" data-sh="table-sort" mix={on('click', () => table.toggleSort('name'))}>Sort</button>
+        <button type="button" data-sh="table-sync" mix={on('click', () => table.syncFromLocation())}>Sync</button>
 
         <output data-sh="net-quality">{net().quality}</output>
         <div mix={viewport.mix} data-sh="viewport-box">Box</div>
@@ -89,6 +95,8 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
 
         <div mix={scroll.mix} data-sh="scroller">Scroll</div>
         <output data-sh="scroll-info">{`${s.y}:${s.directionY}`}</output>
+        <output data-sh="page-scroll">{`${pageScroll.state().y}:${pageScroll.state().directionY}`}</output>
+        <output data-sh="missing-scroll">{`${missingScroll.state().y}:${missingScroll.state().directionY}`}</output>
 
         <div mix={fullscreen.mix} data-sh="fs-box">FS</div>
         <button type="button" data-sh="fs-toggle" mix={on('click', () => { void fullscreen.toggle() })}>FS Toggle</button>
@@ -121,6 +129,8 @@ function StateHooksExample(handle: Handle<{ env: StateHooksContractEnv }>) {
 
         <output data-sh="dictation-status">{`${d.status}:${d.onDevice}`}</output>
         <button type="button" data-sh="dictation-start" mix={on('click', () => { dictation.start() })}>Start Dictation</button>
+        <button type="button" data-sh="dictation-stop" mix={on('click', () => dictation.stop())}>Stop Dictation</button>
+        <output data-sh="dictation-text">{d.transcript}</output>
         <button type="button" data-sh="dictation-allow" mix={on('click', () => dictation.acknowledgeDisclosure())}>Allow</button>
       </div>
     )

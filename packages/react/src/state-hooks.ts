@@ -174,7 +174,7 @@ export function useFormDraft<T extends Record<string, unknown> = Record<string, 
       controller.dispose()
       controllerRef.current = null
     }
-  }, [options.key, options.version, options.maxAgeMs, options.debounceMs, options.storage])
+  }, [options.key, options.scope, options.version, options.maxAgeMs, options.debounceMs, options.storage])
 
   const save = useCallback((values: T) => controllerRef.current?.save(values) ?? false, [])
   const saveNow = useCallback((values: T) => controllerRef.current?.saveNow(values) ?? false, [])
@@ -196,6 +196,8 @@ export interface UseAsyncActionResult<TArgs extends unknown[], TResult> extends 
   run: (...args: TArgs) => Promise<TResult | undefined>
   cancel: () => void
   reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  signal: () => AbortSignal | undefined
 }
 
 export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -249,7 +251,9 @@ export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
   const cancel = useCallback(() => controllerRef.current?.cancel(), [])
   const reset = useCallback(() => controllerRef.current?.reset(), [])
 
-  return { ...snapshot, run, cancel, reset }
+  const signal = useCallback(() => controllerRef.current?.signal, [])
+
+  return { ...snapshot, run, cancel, reset, signal }
 }
 
 // 622: Show a spinner only after a short delay and then for a minimum time
@@ -339,6 +343,8 @@ export interface UseTableUrlStateResult extends TableUrlState {
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
   reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  syncFromLocation: () => void
 }
 
 export function useTableUrlState(options: TableUrlStateOptions = {}): UseTableUrlStateResult {
@@ -377,7 +383,20 @@ export function useTableUrlState(options: TableUrlStateOptions = {}): UseTableUr
   const setPageSize = useCallback((pageSize: number) => controllerRef.current?.setPageSize(pageSize), [])
   const reset = useCallback(() => controllerRef.current?.reset(), [])
 
-  return { ...state, setSort, toggleSort, setFilter, setFilters, clearFilters, setPage, setPageSize, reset }
+  const syncFromLocation = useCallback(() => controllerRef.current?.syncFromLocation(), [])
+
+  return {
+    ...state,
+    setSort,
+    toggleSort,
+    setFilter,
+    setFilters,
+    clearFilters,
+    setPage,
+    setPageSize,
+    reset,
+    syncFromLocation,
+  }
 }
 
 // 628: Slow or lost connection
@@ -423,6 +442,8 @@ export function useInViewport<T extends Element = HTMLElement>(
     intersectionRatio: fallback ? 1 : 0,
     supported: false,
   }))
+  // Inline arrays are new on every render; compare their content.
+  const threshold = String(options.threshold)
   const nodeRef = useRef<T | null>(null)
   const controllerRef = useRef<InViewportController | null>(null)
   const optionsRef = useRef(options)
@@ -442,7 +463,7 @@ export function useInViewport<T extends Element = HTMLElement>(
       controller.dispose()
       controllerRef.current = null
     }
-  }, [options.root, options.rootMargin, options.once, options.fallback])
+  }, [options.root, options.rootMargin, options.once, options.fallback, threshold])
 
   const ref = useCallback((node: T | null) => {
     nodeRef.current = node
@@ -471,6 +492,7 @@ export function useScrollPosition<T extends Element = HTMLElement>(
 ): UseScrollPositionResult<T> {
   const [snapshot, setSnapshot] = useState<ScrollPositionSnapshot>(INITIAL_SCROLL)
   const nodeRef = useRef<T | null>(null)
+  const usesRef = useRef(false)
   const controllerRef = useRef<ScrollPositionController | null>(null)
   const explicitTarget = options.target
   const threshold = options.threshold
@@ -480,8 +502,8 @@ export function useScrollPosition<T extends Element = HTMLElement>(
     const controller = new ScrollPositionController({ threshold, throttleMs })
     controllerRef.current = controller
     const resolved = explicitTarget !== undefined
-      ? (typeof Window !== 'undefined' && explicitTarget instanceof Window ? explicitTarget : unwrapElement(explicitTarget as ElementRefInput<T>))
-      : (nodeRef.current ?? undefined)
+      ? (explicitTarget && 'window' in explicitTarget ? explicitTarget : unwrapElement(explicitTarget))
+      : (usesRef.current ? nodeRef.current : undefined)
     controller.observe(resolved)
     setSnapshot(controller.getSnapshot())
     const unsub = controller.subscribe(() => setSnapshot(controller.getSnapshot()))
@@ -494,9 +516,9 @@ export function useScrollPosition<T extends Element = HTMLElement>(
 
   const ref = useCallback((node: T | null) => {
     nodeRef.current = node
-    if (explicitTarget === undefined) {
-      controllerRef.current?.observe(node ?? undefined)
-    }
+    // Once `ref` is in use, a removed element must not switch the hook to the page.
+    usesRef.current = true
+    if (explicitTarget === undefined) controllerRef.current?.observe(node)
   }, [explicitTarget])
 
   return { ref, ...snapshot }

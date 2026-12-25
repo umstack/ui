@@ -1,7 +1,7 @@
 import { act, StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { stateHooksContract, type StateHooksContractEnv } from '../../core/test-support/state-hooks-contract.js'
 import {
   useAsyncAction,
@@ -40,7 +40,7 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
   const unsaved = useUnsavedChanges()
   const draft = useFormDraft<{ title: string; password?: string }>({ key: 'sh-contract-draft', version: 1 })
   const [restoredTitle, setRestoredTitle] = useState('')
-  const action = useAsyncAction(() => env.runAsyncAction())
+  const action = useAsyncAction((): Promise<string> => env.runAsyncAction(action.signal()))
   const [loading, setLoading] = useState(false)
   const spinnerVisible = useDelayedLoading(loading, { delayMs: 200, minDurationMs: 400 })
   const [step, setStep] = useState(0)
@@ -49,6 +49,8 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
   const net = useNetworkStatus()
   const viewport = useInViewport<HTMLDivElement>()
   const scroll = useScrollPosition<HTMLDivElement>()
+  const pageScroll = useScrollPosition()
+  const missingScroll = useScrollPosition({ target: null })
   const fullscreen = useFullscreen<HTMLDivElement>()
   const visibility = usePageVisibility()
   const idle = useIdle({ timeoutMs: 5000 })
@@ -67,13 +69,16 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
     <div>
       <button type="button" data-sh="dirty-toggle" onClick={() => unsaved.setDirty(!unsaved.dirty)}>Dirty</button>
       <output data-sh="dirty">{String(unsaved.dirty)}</output>
+      <button type="button" data-sh="leave" onClick={() => { void unsaved.guardNavigation(env.navigate) }}>Leave</button>
 
       <output data-sh="draft-has">{String(draft.hasDraft)}</output>
       <output data-sh="draft-title">{restoredTitle}</output>
       <button type="button" data-sh="draft-restore" onClick={() => setRestoredTitle(draft.restore()?.title ?? '')}>Restore</button>
       <button type="button" data-sh="draft-save" onClick={() => draft.save({ title: 'Геометрія', password: 'secret' })}>Save</button>
+      <button type="button" data-sh="draft-clear" onClick={() => draft.clear()}>Clear</button>
 
       <button type="button" data-sh="action-run" onClick={() => { void action.run() }}>Run</button>
+      <button type="button" data-sh="action-cancel" onClick={() => action.cancel()}>Cancel</button>
       <output data-sh="action-status">{action.status}</output>
       <output data-sh="action-count">{String(action.runCount)}</output>
 
@@ -100,6 +105,7 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
         {`${table.sort?.column ?? 'none'}:${table.sort?.direction ?? 'none'}:${table.page}:${table.pageSize}`}
       </output>
       <button type="button" data-sh="table-sort" onClick={() => table.toggleSort('name')}>Sort</button>
+      <button type="button" data-sh="table-sync" onClick={() => table.syncFromLocation()}>Sync</button>
 
       <output data-sh="net-quality">{net.quality}</output>
       <div ref={viewport.ref} data-sh="viewport-box">Box</div>
@@ -107,6 +113,8 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
 
       <div ref={scroll.ref} data-sh="scroller">Scroll</div>
       <output data-sh="scroll-info">{`${scroll.y}:${scroll.directionY}`}</output>
+      <output data-sh="page-scroll">{`${pageScroll.y}:${pageScroll.directionY}`}</output>
+      <output data-sh="missing-scroll">{`${missingScroll.y}:${missingScroll.directionY}`}</output>
 
       <div ref={fullscreen.ref} data-sh="fs-box">FS</div>
       <button type="button" data-sh="fs-toggle" onClick={() => { void fullscreen.toggle() }}>FS Toggle</button>
@@ -139,6 +147,8 @@ function StateHooksDemo({ env }: { env: StateHooksContractEnv }) {
 
       <output data-sh="dictation-status">{`${dictation.status}:${dictation.onDevice}`}</output>
       <button type="button" data-sh="dictation-start" onClick={() => dictation.start()}>Start Dictation</button>
+      <button type="button" data-sh="dictation-stop" onClick={() => dictation.stop()}>Stop Dictation</button>
+      <output data-sh="dictation-text">{dictation.transcript}</output>
       <button type="button" data-sh="dictation-allow" onClick={() => dictation.acknowledgeDisclosure()}>Allow</button>
     </div>
   )
@@ -164,10 +174,48 @@ stateHooksContract('React', async (host, env) => {
 })
 
 it('renders all 20 state hooks safely during React SSR', () => {
-  const html = renderToString(<StateHooksDemo env={{ runAsyncAction: async () => 'ok' }} />)
+  const html = renderToString(<StateHooksDemo env={{ runAsyncAction: async () => 'ok', navigate: () => {} }} />)
   expect(html).toContain('data-sh="dirty">false<')
   expect(html).toContain('data-sh="net-quality">unknown<')
   expect(html).toContain('data-sh="visibility">visible<')
   expect(html).toContain('data-sh="blob-url">none<')
   expect(html).toContain('data-sh="speech-status">unavailable<')
+})
+
+it('stops following the scroll box when it leaves the page, and applies changed options', async () => {
+  const options: (IntersectionObserverInit | undefined)[] = []
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(_callback: IntersectionObserverCallback, init?: IntersectionObserverInit) { options.push(init) }
+    observe() {}
+    disconnect() {}
+  })
+  vi.stubGlobal('scrollY', 60)
+  localStorage.setItem('person-draft:b', JSON.stringify({ version: 1, savedAt: Date.now(), data: { title: 'B' } }))
+  function Demo({ box, threshold, scope }: { box: boolean; threshold: number[]; scope: string }) {
+    const scroll = useScrollPosition<HTMLDivElement>()
+    const viewport = useInViewport<HTMLDivElement>({ threshold })
+    const draft = useFormDraft<{ title: string }>({ key: 'person-draft', scope })
+    return (
+      <div ref={viewport.ref}>
+        {box && <div ref={scroll.ref}>Scroll</div>}
+        <output>{`${scroll.y} ${draft.hasDraft}`}</output>
+      </div>
+    )
+  }
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    await runAct(() => root.render(<Demo box threshold={[0.5]} scope="a" />))
+    expect(host.querySelector('output')!.textContent).toBe('0 false')
+    const observers = options.length
+    await runAct(() => root.render(<Demo box threshold={[0.5]} scope="a" />))
+    expect(options).toHaveLength(observers)
+    await runAct(() => root.render(<Demo box={false} threshold={[0.9]} scope="b" />))
+    expect(host.querySelector('output')!.textContent).toBe('0 true')
+    expect(options.at(-1)?.threshold).toEqual([0.9])
+  } finally {
+    await runAct(() => root.unmount())
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  }
 })

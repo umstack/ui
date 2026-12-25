@@ -181,6 +181,8 @@ export interface AsyncActionResult<TArgs extends unknown[], TResult> {
   run: (...args: TArgs) => Promise<TResult | undefined>
   cancel: () => void
   reset: () => void
+  /** Signal of the current run: read it at the start of the action and pass it to `fetch`. */
+  signal: () => AbortSignal | undefined
 }
 
 export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
@@ -208,6 +210,7 @@ export function useAsyncAction<TArgs extends unknown[] = [], TResult = void>(
     run: (...args) => (handle.signal.aborted ? Promise.resolve(undefined) : controller.run(...args)),
     cancel: () => controller.cancel(),
     reset: () => controller.reset(),
+    signal: () => controller.signal,
   }
 }
 
@@ -305,6 +308,8 @@ export interface TableUrlStateResult {
   setPage: (page: number) => void
   setPageSize: (pageSize: number) => void
   reset: () => void
+  /** Read the address again after a client-side router changed it without the back button. */
+  syncFromLocation: () => void
 }
 
 export function useTableUrlState(
@@ -328,6 +333,7 @@ export function useTableUrlState(
     setPage: page => holder.get()?.setPage(page),
     setPageSize: size => holder.get()?.setPageSize(size),
     reset: () => holder.get()?.reset(),
+    syncFromLocation: () => holder.get()?.syncFromLocation(),
   }
 }
 
@@ -432,7 +438,8 @@ export function useScrollPosition(
       return
     }
     if (!attachedByMix) {
-      const target = typeof options.target === 'function' ? options.target() : options.target
+      // Without a target follow the page; an element that is not mounted yet is not the page.
+      const target = typeof options.target === 'function' ? options.target() ?? null : options.target
       controller.observe(target)
       snapshot = controller.getSnapshot()
     }
