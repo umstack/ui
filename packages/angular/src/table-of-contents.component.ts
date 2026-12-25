@@ -14,6 +14,7 @@ import {
   untracked,
 } from '@angular/core'
 import {
+  acceptsSelection,
   cls,
   flattenTocItems,
   resolveTocActiveId,
@@ -44,7 +45,7 @@ export type { FlatTocItem, TableOfContentsOptions, TocItem }
               [attr.data-depth]="item.depth > 0 ? item.depth : null"
               [attr.data-active]="item.id === resolvedId() ? 'true' : null"
               [attr.aria-current]="item.id === resolvedId() ? 'location' : null"
-              (click)="selectId(item.id)"
+              (click)="chooseId(item.id, $event)"
             >{{ item.label }}</a>
           </li>
         }
@@ -95,7 +96,11 @@ export class UmTableOfContents {
     })
   }
 
-  protected selectId(id: string): void {
+  protected chooseId(id: string, event: Event): void {
+    if (acceptsSelection(event)) this.controller?.choose(id)
+  }
+
+  private selectId(id: string): void {
     if (this.activeId() === undefined) this.internalId.set(id)
     this.activeIdChange.emit(id)
     this.activeChange.emit(id)

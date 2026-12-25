@@ -2,6 +2,7 @@
   import '@umstack/core/css/table-of-contents'
   import { untrack } from 'svelte'
   import {
+    acceptsSelection,
     cls,
     flattenTocItems,
     resolveTocActiveId,
@@ -64,7 +65,7 @@
           data-depth={item.depth > 0 ? String(item.depth) : undefined}
           data-active={item.id === resolvedId ? 'true' : undefined}
           aria-current={item.id === resolvedId ? 'location' : undefined}
-          onclick={() => selectId(item.id)}
+          onclick={event => { if (acceptsSelection(event)) controller?.choose(item.id) }}
         >{item.label}</a>
       </li>
     {/each}

@@ -1,5 +1,6 @@
 import '@umstack/core/css/table-of-contents'
 import {
+  acceptsSelection,
   cls,
   flattenTocItems,
   resolveTocActiveId,
@@ -77,7 +78,7 @@ export function TableOfContents({
                 data-depth={item.depth > 0 ? String(item.depth) : undefined}
                 data-active={active ? 'true' : undefined}
                 aria-current={active ? 'location' : undefined}
-                onClick={() => selectId(item.id)}
+                onClick={event => { if (acceptsSelection(event)) controllerRef.current?.choose(item.id) }}
               >
                 {item.label}
               </a>

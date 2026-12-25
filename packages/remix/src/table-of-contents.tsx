@@ -2,6 +2,7 @@ import '@umstack/core/css/table-of-contents'
 import { on, ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import {
+  acceptsSelection,
   cls,
   flattenTocItems,
   resolveTocActiveId,
@@ -46,7 +47,7 @@ export function TableOfContents(handle: Handle<TableOfContentsProps>) {
 
   const onNavClick = on<HTMLElement, 'click'>('click', event => {
     const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('.toc-link')
-    if (link?.dataset.id) selectId(link.dataset.id)
+    if (link?.dataset.id && acceptsSelection(event)) controller?.choose(link.dataset.id)
   })
 
   return () => {

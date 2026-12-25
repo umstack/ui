@@ -83,6 +83,18 @@ export function tableOfContentsContract(
       expect(overviewLink.getAttribute('aria-current')).toBe('location')
     })
 
+    it('leaves a link that the browser opens in a new tab alone', async () => {
+      const onActiveChange = vi.fn()
+      view = await mount({ items: sampleTocItems, defaultActiveId: 'overview', onActiveChange })
+      await view.flush()
+      const grading = view.container.querySelector<HTMLAnchorElement>('a.toc-link[href="#grading"]')!
+      view.container.addEventListener('click', event => event.preventDefault())
+      grading.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }))
+      await view.flush()
+      expect(onActiveChange).not.toHaveBeenCalled()
+      expect(grading.getAttribute('aria-current')).toBeNull()
+    })
+
     it('respects controlled activeId', async () => {
       const onActiveChange = vi.fn()
       view = await mount({ items: sampleTocItems, activeId: 'overview', onActiveChange })

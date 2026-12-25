@@ -1,3 +1,5 @@
+import { findScrollContainer } from './focus-clearance.js'
+
 export interface TocItem {
   id: string
   label: string
@@ -81,8 +83,15 @@ export function resolveTocActiveId(
   return items[0]?.id
 }
 
+/** Room above a section that the author's own CSS keeps free when the browser scrolls to it. */
+function scrollClearance(section: HTMLElement, scroller: Element): number {
+  const margin = Number.parseFloat(getComputedStyle(section).scrollMarginTop) || 0
+  const padding = Number.parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0
+  return margin + padding
+}
+
 /**
- * Tracks headings referenced by TableOfContents links via IntersectionObserver, scroll, and hashchange.
+ * Follows the sections of TableOfContents links while the page or the panel around them scrolls.
  * Links remain real `<a href="#id">` elements that work without JavaScript.
  */
 export class TableOfContentsController {
@@ -92,6 +101,12 @@ export class TableOfContentsController {
   private abort: AbortController | undefined
   private observer: IntersectionObserver | undefined
   private lastId: string | undefined
+  /**
+   * The section the reader asked for. Several short sections at the end of a page share one scroll
+   * position, so only the request tells which of them is meant.
+   */
+  private chosen: string | undefined
+  private reachedEnd = false
 
   constructor(config: {
     getItems: () => readonly FlatTocItem[]
@@ -108,11 +123,14 @@ export class TableOfContentsController {
     this.abort = new AbortController()
     const { signal } = this.abort
 
-    window.addEventListener('scroll', this.updateFromDom, { passive: true, signal })
+    // Scrolling panels do not bubble their scroll event.
+    window.addEventListener('scroll', this.updateFromDom, { capture: true, passive: true, signal })
     window.addEventListener('hashchange', this.onHashChange, { signal })
+    this.chosen = this.idFromAddress()
     this.observeHeadings()
   }
 
+  /** Look the sections up again. Call when the items or the offset change. */
   refresh(): void {
     if (!this.abort) return
     this.observeHeadings()
@@ -123,6 +141,14 @@ export class TableOfContentsController {
     this.abort = undefined
     this.observer?.disconnect()
     this.observer = undefined
+  }
+
+  /** The reader activated the link of a section. */
+  choose(id: string): void {
+    this.chosen = id
+    this.reachedEnd = false
+    this.lastId = id
+    this.onActive(id)
   }
 
   private observeHeadings(): void {
@@ -144,27 +170,55 @@ export class TableOfContentsController {
     for (const target of targets) this.observer.observe(target)
   }
 
+  private idFromAddress(): string | undefined {
+    const raw = window.location.hash.slice(1)
+    let id = raw
+    try { id = decodeURIComponent(raw) } catch { /* Not encoded by a browser, so use it as it is. */ }
+    return this.getItems().find(item => item.id === id || item.id === raw)?.id
+  }
+
   private readonly onHashChange = (): void => {
-    const hash = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''
-    if (!hash) return
-    if (this.getItems().some(item => item.id === hash)) {
-      this.emit(hash)
-    }
+    const id = this.idFromAddress()
+    if (!id || id === this.lastId) return
+    this.choose(id)
   }
 
   readonly updateFromDom = (): void => {
     if (typeof document === 'undefined') return
-    const positions: TocSectionPosition[] = []
+    const sections: Array<{ id: string; element: HTMLElement; top: number }> = []
     for (const item of this.getItems()) {
-      const el = document.getElementById(item.id)
-      if (el) positions.push({ id: item.id, top: el.getBoundingClientRect().top })
+      const element = document.getElementById(item.id)
+      if (element && element.checkVisibility?.() !== false) {
+        sections.push({ id: item.id, element, top: element.getBoundingClientRect().top })
+      }
     }
-    const next = resolveActiveTocId(positions, this.getOffset())
-    if (next) this.emit(next)
+    if (sections.length === 0) return
+
+    const container = findScrollContainer(sections[0]!.element)
+    const scroller = container instanceof Element ? container : document.documentElement
+    const viewTop = container instanceof Element ? container.getBoundingClientRect().top : 0
+    const viewBottom = viewTop + scroller.clientHeight
+    const offset = Math.max(this.getOffset(), ...sections.map(section => scrollClearance(section.element, scroller)))
+    // One pixel more: browsers round the position they scroll to.
+    const byPosition = resolveActiveTocId(sections.map(({ id, top }) => ({ id, top: top - viewTop })), offset + 1)
+
+    const range = scroller.scrollHeight - scroller.clientHeight
+    if (range > 1 && scroller.scrollTop >= range - 1) {
+      // The last sections cannot reach the top, so the end of the page marks them.
+      this.reachedEnd = true
+      const visible = sections.filter(section => section.top < viewBottom)
+      const chosen = visible.find(section => section.id === this.chosen && section.top >= viewTop - 1)
+      this.emit((chosen ?? visible.at(-1))?.id ?? byPosition)
+      return
+    }
+    // The reader arrived at the chosen section, or scrolled away from it.
+    if (this.reachedEnd || byPosition === this.chosen) this.chosen = undefined
+    this.reachedEnd = false
+    this.emit(byPosition)
   }
 
-  private emit(id: string): void {
-    if (this.lastId === id) return
+  private emit(id: string | undefined): void {
+    if (!id || this.lastId === id) return
     this.lastId = id
     this.onActive(id)
   }

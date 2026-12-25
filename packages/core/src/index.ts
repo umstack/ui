@@ -63,7 +63,7 @@ export type {
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'
-export { clickOnActivationKey } from './activation.js'
+export { acceptsSelection, clickOnActivationKey } from './activation.js'
 export { decimalPlaces, stepNumberValue } from './number-input.js'
 export type { NumberStepOptions } from './number-input.js'
 export { cssLength, tooltipPlacementSide, scrollShadowState, updateScrollShadow, observeScrollShadow } from './layout.js'

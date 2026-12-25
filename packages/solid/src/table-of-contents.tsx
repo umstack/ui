@@ -2,6 +2,7 @@ import '@umstack/core/css/table-of-contents'
 import { createEffect, createMemo, createSignal, For, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import {
+  acceptsSelection,
   cls,
   flattenTocItems,
   resolveTocActiveId,
@@ -70,7 +71,7 @@ export function TableOfContents(props: TableOfContentsProps) {
                 data-depth={item().depth > 0 ? String(item().depth) : undefined}
                 data-active={active() ? 'true' : undefined}
                 aria-current={active() ? 'location' : undefined}
-                onClick={() => selectId(id)}
+                onClick={event => { if (acceptsSelection(event)) controller?.choose(id) }}
               >{item().label}</a>
             </li>
           )

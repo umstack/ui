@@ -12,3 +12,17 @@ export function clickOnActivationKey(
   event.preventDefault()
   if (!event.repeat) item.click()
 }
+
+/**
+ * Whether a click on a navigation item selects it. A disabled item is stopped. A link that the browser
+ * opens elsewhere (Ctrl, ⌘, Shift, Alt, or another button) stays with the browser: this page does not change.
+ */
+export function acceptsSelection(event: Pick<Event, 'target' | 'preventDefault'>, disabled = false): boolean {
+  if (disabled) {
+    event.preventDefault()
+    return false
+  }
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+  const { button, ctrlKey, metaKey, shiftKey, altKey } = event as Partial<MouseEvent>
+  return !link || !(button || ctrlKey || metaKey || shiftKey || altKey)
+}

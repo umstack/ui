@@ -1,4 +1,5 @@
 import {
+  acceptsSelection,
   flattenTocItems,
   resolveTocActiveId,
   TableOfContentsController,
@@ -147,7 +148,7 @@ export class UmTableOfContents extends HTMLElement {
       a.dataset.id = item.id
       if (item.depth > 0) a.dataset.depth = String(item.depth)
       a.textContent = item.label
-      a.addEventListener('click', () => this._setActive(item.id))
+      a.addEventListener('click', event => { if (acceptsSelection(event)) this._controller?.choose(item.id) })
       li.appendChild(a)
       return li
     })

@@ -2,6 +2,7 @@
 import '@umstack/core/css/table-of-contents'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
+  acceptsSelection,
   flattenTocItems,
   resolveTocActiveId,
   TableOfContentsController,
@@ -38,6 +39,10 @@ function selectId(id: string) {
   emit('activeChange', id)
 }
 
+function chooseId(id: string, event: MouseEvent) {
+  if (acceptsSelection(event)) controller?.choose(id)
+}
+
 onMounted(() => {
   controller = new TableOfContentsController({
     getItems: () => flat.value,
@@ -65,7 +70,7 @@ onUnmounted(() => {
           :data-depth="item.depth > 0 ? String(item.depth) : undefined"
           :data-active="item.id === resolvedId ? 'true' : undefined"
           :aria-current="item.id === resolvedId ? 'location' : undefined"
-          @click="selectId(item.id)"
+          @click="chooseId(item.id, $event)"
         >{{ item.label }}</a>
       </li>
     </ol>
