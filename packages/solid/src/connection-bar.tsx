@@ -19,8 +19,8 @@ export function ConnectionBar(props: ConnectionBarProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.status, props.placement, props.onlineDuration, props.offlineMessage, props.reconnectingMessage, props.onlineMessage, props.retryLabel, props.dismissLabel, props.disableAnimation],
+    () => [props.status, props.checkConnection, props.placement, props.offlineDelay, props.onlineDuration, props.offlineMessage, props.reconnectingMessage, props.onlineMessage, props.retryLabel, props.dismissLabel, props.disableAnimation, props.onRetry],
     () => { untrack(() => controller?.sync()) },
   )
-  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={cls('connection-bar', props.class)} />
+  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={cls('connection-bar', props.class)} hidden />
 }

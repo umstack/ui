@@ -17,6 +17,7 @@ import type {
   OverlayQueue,
   Shadow,
 } from '@umstack/core'
+import { moveIcon } from '@umstack/core'
 import { bindDialog } from './dialog-binding.js'
 
 @Component({
@@ -46,6 +47,13 @@ import { bindDialog } from './dialog-binding.js'
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </button>
+      @if (movable()) {
+        <button type="button" class="modal-move-btn" [attr.aria-label]="moveLabel()" [attr.title]="moveLabel()" data-dialog-move>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path [attr.d]="moveIcon" />
+          </svg>
+        </button>
+      }
       <ng-content />
     </dialog>
   `,
@@ -67,13 +75,19 @@ export class UmModal {
   noDismiss = input(false)
   noKeyboardDismiss = input(false)
   hideCloseButton = input(false)
+  /** Fill the screen on phones. */
   fullScreenOnMobile = input(false)
+  /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
   movable = input(false)
+  /** Name of the button that moves the window. */
+  moveLabel = input('Move window')
+  /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
   nonModal = input(false)
   queue = input<boolean | OverlayQueue | undefined>(undefined)
   queuePriority = input<OverlayPriority | undefined>(undefined)
   disableAnimation = input(false)
 
+  protected readonly moveIcon = moveIcon
   private readonly dialogEl = viewChild.required<ElementRef<HTMLDialogElement>>('dialogEl')
 
   constructor() {

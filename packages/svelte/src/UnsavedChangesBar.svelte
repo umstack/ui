@@ -19,4 +19,4 @@
   })
 </script>
 
-<div bind:this={root} class={cls('unsaved-changes-bar', className)}></div>
+<div bind:this={root} class={cls('unsaved-changes-bar', className)} hidden></div>

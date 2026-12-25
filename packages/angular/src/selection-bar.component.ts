@@ -23,7 +23,7 @@ export type { SelectionBarAction, SelectionBarOptions }
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   template: `
-    <div #rootEl [class]="cls('selection-bar', class())">
+    <div #rootEl hidden [class]="cls('selection-bar', class())">
       <div class="selection-bar-slot"><ng-content /></div>
     </div>
   `,
@@ -39,6 +39,8 @@ export class UmSelectionBar {
   readonly selectAllLabel = input<string | undefined>(undefined)
   readonly actions = input<readonly SelectionBarAction[] | undefined>(undefined)
   readonly dismissOnEscape = input<boolean | undefined>(undefined)
+  /** Show the "Select all" button while fewer than `total` rows are selected. */
+  readonly showSelectAll = input<boolean | undefined>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -62,7 +64,7 @@ export class UmSelectionBar {
     disableAnimation: this.disableAnimation(),
     onAction: (id, action) => this.action.emit({ id, action }),
     onClear: () => this.clear.emit(),
-    onSelectAll: () => this.selectAll.emit(),
+    onSelectAll: this.showSelectAll() ? () => this.selectAll.emit() : undefined,
   }))
   private controller: SelectionBarController | undefined
 

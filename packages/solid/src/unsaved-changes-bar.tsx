@@ -19,8 +19,8 @@ export function UnsavedChangesBar(props: UnsavedChangesBarProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.dirty, props.saving, props.disabled, props.error, props.placement, props.label, props.message, props.saveLabel, props.savingLabel, props.discardLabel, props.hideDiscard, props.disableAnimation],
+    () => [props.dirty, props.saving, props.disabled, props.error, props.placement, props.label, props.message, props.saveLabel, props.savingLabel, props.savedLabel, props.failedLabel, props.discardLabel, props.hideDiscard, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
-  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={cls('unsaved-changes-bar', props.class)} />
+  return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={cls('unsaved-changes-bar', props.class)} hidden />
 }

@@ -21,6 +21,6 @@ export function ConnectionBar(handle: Handle<ConnectionBarProps>) {
   return () => {
     const { class: className, mix } = handle.props
     handle.queueTask(() => controller?.sync())
-    return <div class={cls('connection-bar', className)} mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
+    return <div class={cls('connection-bar', className)} hidden mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
   }
 }

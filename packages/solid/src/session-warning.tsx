@@ -20,7 +20,7 @@ export function SessionWarning(props: SessionWarningProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.open, props.remainingSeconds, props.totalSeconds, props.extending, props.title, props.description, props.staySignedInLabel, props.signOutLabel, props.queue, props.disableAnimation],
+    () => [props.open, props.remainingSeconds, props.totalSeconds, props.extending, props.title, props.description, props.staySignedInLabel, props.signOutLabel, props.error, props.failedLabel, props.formatRemaining, props.formatAnnouncement, props.queue, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
   return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} style={{ display: 'contents' }} />

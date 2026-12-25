@@ -28,5 +28,5 @@ export function UnsavedChangesBar(props: UnsavedChangesBarProps) {
     return () => current.disconnect()
   }, [])
 
-  return <div ref={mergedRef} className={cls('unsaved-changes-bar', className)} />
+  return <div ref={mergedRef} className={cls('unsaved-changes-bar', className)} hidden />
 }

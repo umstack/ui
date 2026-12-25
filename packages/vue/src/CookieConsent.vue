@@ -11,11 +11,18 @@ const props = withDefaults(defineProps<CookieConsentOptions>(), {
   queue: undefined,
   disableAnimation: undefined,
 })
+const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 const root = ref<HTMLDivElement>()
 let controller: CookieConsentController | undefined
 
 onMounted(() => {
-  controller = new CookieConsentController(root.value!, () => props)
+  controller = new CookieConsentController(root.value!, () => ({
+    ...props,
+    onOpenChange: open => {
+      emit('update:open', open)
+      props.onOpenChange?.(open)
+    },
+  }))
   controller.connect()
 })
 watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })

@@ -23,7 +23,7 @@ export function SelectionBar(handle: Handle<SelectionBarProps>) {
     const { class: className, children, mix } = handle.props
     handle.queueTask(() => controller?.sync())
     return (
-      <div class={cls('selection-bar', className)} mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]}>
+      <div class={cls('selection-bar', className)} hidden mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]}>
         {children != null && <div class="selection-bar-slot">{children}</div>}
       </div>
     )

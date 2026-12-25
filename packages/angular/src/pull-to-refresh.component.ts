@@ -38,6 +38,9 @@ export class UmPullToRefresh {
   readonly refreshingLabel = input<string | undefined>(undefined)
   readonly completeLabel = input<string | undefined>(undefined)
   readonly refreshButtonLabel = input<string | undefined>(undefined)
+  readonly failedLabel = input<string | undefined>(undefined)
+  /** Runs after `(refresh)`. Return a promise to show progress until the content is new. */
+  readonly refreshAction = input<PullToRefreshOptions['onRefresh']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -55,8 +58,12 @@ export class UmPullToRefresh {
     refreshingLabel: this.refreshingLabel(),
     completeLabel: this.completeLabel(),
     refreshButtonLabel: this.refreshButtonLabel(),
+    failedLabel: this.failedLabel(),
     disableAnimation: this.disableAnimation(),
-    onRefresh: () => this.refresh.emit(),
+    onRefresh: () => {
+      this.refresh.emit()
+      return this.refreshAction()?.()
+    },
   }))
   private controller: PullToRefreshController | undefined
 

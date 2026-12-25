@@ -1,16 +1,18 @@
 import { SelectionBarController } from '@umstack/core'
 import type { SelectionBarAction, SelectionBarOptions } from '@umstack/core'
 import '@umstack/core/css/selection-bar'
+import { ChildAdopter } from './dom.js'
 
 export type { SelectionBarAction, SelectionBarOptions } from '@umstack/core'
 
 export class UmSelectionBar extends HTMLElement {
   static observedAttributes = [
     'count', 'total', 'open', 'placement', 'label', 'clear-label',
-    'select-all-label', 'dismiss-on-escape', 'disable-animation',
+    'select-all-label', 'dismiss-on-escape', 'show-select-all', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
+  private adopter: ChildAdopter | undefined
   private controller: SelectionBarController | undefined
   private actionItems: readonly SelectionBarAction[] = []
   private countFormatter: SelectionBarOptions['formatCount']
@@ -33,22 +35,31 @@ export class UmSelectionBar extends HTMLElement {
 
   connectedCallback() {
     if (!this.root) {
-      const existing = [...this.childNodes]
-      this.root = document.createElement('div')
-      this.root.className = 'selection-bar'
-      if (existing.length) {
-        const slot = document.createElement('div')
-        slot.className = 'selection-bar-slot'
-        slot.append(...existing)
-        this.root.append(slot)
-      }
-      this.append(this.root)
+      const root = this.root = document.createElement('div')
+      root.className = 'selection-bar'
+      this.append(root)
+      let slot: HTMLDivElement | undefined
+      this.adopter = new ChildAdopter(this, root, () => {
+        if (!slot) {
+          slot = document.createElement('div')
+          slot.className = 'selection-bar-slot'
+          root.append(slot)
+        }
+        return slot
+      })
       this.controller = new SelectionBarController(this.root, () => this.options())
     }
+    this.adopter!.connect()
     this.controller!.connect()
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.adopter?.disconnect()
+    this.controller?.disconnect()
+  }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): SelectionBarOptions {
@@ -75,7 +86,7 @@ export class UmSelectionBar extends HTMLElement {
         this.dispatchEvent(new CustomEvent('um-clear', { bubbles: true, composed: true }))
         this.clearHandler?.()
       },
-      onSelectAll: this.selectAllHandler
+      onSelectAll: this.selectAllHandler || this.hasAttribute('show-select-all')
         ? () => {
             this.dispatchEvent(new CustomEvent('um-select-all', { bubbles: true, composed: true }))
             this.selectAllHandler?.()

@@ -1,7 +1,7 @@
 import '@umstack/core/css/modal'
-import { cls } from '@umstack/core'
+import { cls, moveIcon } from '@umstack/core'
 import type { ModalBackdrop, ModalPlacement, ModalRadius, ModalScrollBehavior, ModalSize, Shadow } from '@umstack/core'
-import { omit } from 'solid-js'
+import { omit, Show } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import { bindDialog, DialogCloseButton, dialogPropKeys } from './dialog.js'
 import type { DialogProps } from './dialog.js'
@@ -16,8 +16,13 @@ export interface ModalProps extends DialogProps {
   noDismiss?: boolean
   noKeyboardDismiss?: boolean
   hideCloseButton?: boolean
+  /** Fill the screen on phones. */
   fullScreenOnMobile?: boolean
+  /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
   movable?: boolean
+  /** Name of the button that moves the window. */
+  moveLabel?: string
+  /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
   nonModal?: boolean
   disableAnimation?: boolean
 }
@@ -34,7 +39,7 @@ export type ModalFooterProps = ModalHeaderProps
 export function Modal(props: ModalProps) {
   const rest = omit(props,
     ...dialogPropKeys, 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scrollBehavior',
-    'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'fullScreenOnMobile', 'movable', 'nonModal', 'disableAnimation'
+    'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'fullScreenOnMobile', 'movable', 'moveLabel', 'nonModal', 'disableAnimation'
   )
   const dialogRef = bindDialog(props, 'modal', () => ({
     dismissable: !props.noDismiss,
@@ -63,6 +68,11 @@ export function Modal(props: ModalProps) {
       {...rest}
     >
       <DialogCloseButton class="modal-close-btn" hidden={props.hideCloseButton} />
+      <Show when={props.movable}>
+        <button type="button" class="modal-move-btn" aria-label={props.moveLabel ?? 'Move window'} title={props.moveLabel ?? 'Move window'} data-dialog-move="">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={moveIcon} /></svg>
+        </button>
+      </Show>
       {props.children}
     </dialog>
   )

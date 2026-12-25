@@ -4,17 +4,25 @@
   import type { CookieConsentProps } from './cookie-consent.js'
   import '@umstack/core/css/cookie-consent'
 
-  let { class: className, ...options }: CookieConsentProps = $props()
+  let { class: className, open = $bindable(), onOpenChange, ...options }: CookieConsentProps = $props()
   let root: HTMLDivElement
   let controller: CookieConsentController | undefined
 
   onMount(() => {
-    controller = new CookieConsentController(root, () => options)
+    controller = new CookieConsentController(root, () => ({
+      ...options,
+      open,
+      onOpenChange: next => {
+        // Keeps `bind:open` in step. Without `open` the component owns its state.
+        if (open !== undefined) open = next
+        onOpenChange?.(next)
+      },
+    }))
     controller.connect()
     return () => controller?.disconnect()
   })
   $effect(() => {
-    Object.values(options)
+    void [open, ...Object.values(options)]
     untrack(() => controller?.sync())
   })
 </script>

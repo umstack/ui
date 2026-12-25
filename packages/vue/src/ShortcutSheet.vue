@@ -14,11 +14,18 @@ const props = withDefaults(defineProps<ShortcutSheetOptions>(), {
   queue: undefined,
   disableAnimation: undefined,
 })
+const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 const root = ref<HTMLDivElement>()
 let controller: ShortcutSheetController | undefined
 
 onMounted(() => {
-  controller = new ShortcutSheetController(root.value!, () => props)
+  controller = new ShortcutSheetController(root.value!, () => ({
+    ...props,
+    onOpenChange: open => {
+      emit('update:open', open)
+      props.onOpenChange?.(open)
+    },
+  }))
   controller.connect()
 })
 watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })

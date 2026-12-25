@@ -19,6 +19,6 @@
   })
 </script>
 
-<div bind:this={root} class={cls('selection-bar', className)}>
+<div bind:this={root} class={cls('selection-bar', className)} hidden>
   {#if children}<div class="selection-bar-slot">{@render children()}</div>{/if}
 </div>

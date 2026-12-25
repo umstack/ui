@@ -37,6 +37,12 @@ export class UmSessionWarning {
   readonly formatRemaining = input<SessionWarningOptions['formatRemaining']>(undefined)
   readonly formatAnnouncement = input<SessionWarningOptions['formatAnnouncement']>(undefined)
   readonly queue = input<boolean | OverlayQueue | undefined>(undefined)
+  readonly error = input<string | undefined>(undefined)
+  readonly failedLabel = input<string | undefined>(undefined)
+  /** Runs after `(extend)`. Return a promise to keep the window busy until the session is extended. */
+  readonly extendAction = input<SessionWarningOptions['onExtend']>(undefined)
+  /** Runs after `(signOut)`. Return a promise to keep the window busy until the person is signed out. */
+  readonly signOutAction = input<SessionWarningOptions['onSignOut']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -57,9 +63,17 @@ export class UmSessionWarning {
     formatRemaining: this.formatRemaining(),
     formatAnnouncement: this.formatAnnouncement(),
     queue: this.queue(),
+    error: this.error(),
+    failedLabel: this.failedLabel(),
     disableAnimation: this.disableAnimation(),
-    onExtend: () => this.extend.emit(),
-    onSignOut: () => this.signOut.emit(),
+    onExtend: () => {
+      this.extend.emit()
+      return this.extendAction()?.()
+    },
+    onSignOut: () => {
+      this.signOut.emit()
+      return this.signOutAction()?.()
+    },
     onExpire: () => this.expire.emit(),
   }))
   private controller: SessionWarningController | undefined

@@ -19,4 +19,4 @@
   })
 </script>
 
-<div bind:this={root} class={cls('connection-bar', className)}></div>
+<div bind:this={root} class={cls('connection-bar', className)} hidden></div>

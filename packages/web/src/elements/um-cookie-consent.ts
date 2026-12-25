@@ -2,13 +2,14 @@ import { CookieConsentController } from '@umstack/core'
 import type { CookieCategory, CookieConsentOptions, OverlayQueue } from '@umstack/core'
 import '@umstack/core/css/cookie-consent'
 
+export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from '@umstack/core'
 
 export class UmCookieConsent extends HTMLElement {
   static observedAttributes = [
     'open', 'default-open', 'modal', 'placement', 'title', 'description',
     'accept-all-label', 'reject-all-label', 'customize-label', 'save-label',
-    'storage-key', 'queue', 'disable-animation',
+    'storage-key', 'queue', 'policy-href', 'policy-label', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
@@ -18,6 +19,12 @@ export class UmCookieConsent extends HTMLElement {
   private customQueue: OverlayQueue | undefined
   private saveHandler: CookieConsentOptions['onSave']
 
+  /** Without it, the window opens until the person has decided. */
+  get open(): boolean | undefined { return this.hasAttribute('open') ? this.getAttribute('open') !== 'false' : undefined }
+  set open(value: boolean | undefined) {
+    if (value === undefined) this.removeAttribute('open')
+    else this.setAttribute('open', value ? '' : 'false')
+  }
   get categories() { return this.categoryList }
   set categories(value: readonly CookieCategory[] | undefined) { this.categoryList = value ? [...value] : undefined; this.controller?.sync() }
   get value() { return this.prefValue }
@@ -40,13 +47,16 @@ export class UmCookieConsent extends HTMLElement {
   }
 
   disconnectedCallback() { this.controller?.disconnect() }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): CookieConsentOptions {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const placement = attr('placement')
     return {
-      open: this.hasAttribute('open') ? this.getAttribute('open') !== 'false' : undefined,
+      open: this.open,
       defaultOpen: this.hasAttribute('default-open') ? this.getAttribute('default-open') !== 'false' : undefined,
       modal: this.hasAttribute('modal'),
       placement: placement === 'center' ? 'center' : placement === 'bottom' ? 'bottom' : undefined,
@@ -60,9 +70,12 @@ export class UmCookieConsent extends HTMLElement {
       saveLabel: attr('save-label'),
       storageKey: attr('storage-key'),
       queue: this.customQueue ?? (this.hasAttribute('queue') ? true : undefined),
+      policyHref: attr('policy-href'),
+      policyLabel: attr('policy-label'),
       disableAnimation: this.hasAttribute('disable-animation'),
       onOpenChange: open => {
-        this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open }, bubbles: true, composed: true }))
+        const accepted = this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open }, bubbles: true, composed: true, cancelable: true }))
+        if (accepted) this.open = open
       },
       onSave: (preferences, choice) => {
         this.dispatchEvent(new CustomEvent('um-save', { detail: { preferences, choice }, bubbles: true, composed: true }))

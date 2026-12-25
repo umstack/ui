@@ -1,14 +1,15 @@
-import { DialogController } from '@umstack/core'
+import { DialogController, moveIcon } from '@umstack/core'
 import type { DialogCloseReason, OverlayPriority, OverlayQueue } from '@umstack/core'
-import { createXIcon } from '../icons.js'
+import { createStrokeIcon, createXIcon } from '../icons.js'
 
 let nextDialog = 0
 export class UmDialogBase extends HTMLElement {
-  static observedAttributes = ['open', 'dialog-id', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus', 'non-modal', 'movable', 'full-screen-on-mobile', 'queue', 'queue-priority']
+  static observedAttributes = ['open', 'dialog-id', 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scroll-behavior', 'dismissable', 'keyboard-dismiss', 'no-dismiss', 'no-keyboard-dismiss', 'hide-close-button', 'disable-animation', 'aria-label', 'aria-labelledby', 'aria-describedby', 'initial-focus', 'non-modal', 'movable', 'move-label', 'full-screen-on-mobile', 'queue', 'queue-priority']
   protected get kind(): 'modal' | 'drawer' | 'alert-dialog' { return 'modal' }
   private dialogId = `um-dialog-${++nextDialog}`
   private dialog: HTMLDialogElement | undefined
   private closeButton: HTMLButtonElement | undefined
+  private moveButton: HTMLButtonElement | undefined
   private controller: DialogController | undefined
   private events: AbortController | undefined
   private customQueue: OverlayQueue | undefined
@@ -73,6 +74,22 @@ export class UmDialogBase extends HTMLElement {
     for (const node of [...this.childNodes]) if (node !== this.dialog) this.dialog!.append(node)
     if (this.events && !this.events.signal.aborted) this.patch()
   }
+  private patchMoveButton() {
+    if (!this.hasAttribute('movable')) {
+      this.moveButton?.remove()
+      return
+    }
+    const button = this.moveButton ??= document.createElement('button')
+    if (!button.firstChild) {
+      button.type = 'button'
+      button.className = 'modal-move-btn'
+      button.setAttribute('data-dialog-move', '')
+      button.append(createStrokeIcon(moveIcon))
+    }
+    button.title = this.getAttribute('move-label') || 'Move window'
+    button.setAttribute('aria-label', button.title)
+    if (!button.parentNode) this.closeButton!.after(button)
+  }
   private patch() {
     const dialog = this.dialog!
     const targetId = this.dialogElementId
@@ -92,7 +109,9 @@ export class UmDialogBase extends HTMLElement {
       if (this.closeButton.hidden) dialog.removeAttribute('data-has-close-button')
       else dialog.dataset.hasCloseButton = 'true'
     }
-    const queuePriority = this.getAttribute('queue-priority') === 'high' ? 'high' as OverlayPriority : undefined
+    if (this.kind === 'modal') this.patchMoveButton()
+    const priority = this.getAttribute('queue-priority')
+    const queuePriority: OverlayPriority | undefined = priority === 'high' || priority === 'immediate' ? priority : undefined
     this.controller!.update({
       open: this.open,
       modal: !this.hasAttribute('non-modal'),

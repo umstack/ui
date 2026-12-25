@@ -21,7 +21,7 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="selection-bar">
+  <div ref="root" class="selection-bar" hidden>
     <div v-if="$slots.default" class="selection-bar-slot"><slot /></div>
   </div>
 </template>

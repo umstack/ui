@@ -2,6 +2,7 @@ import { SwipeActionsController } from '@umstack/core'
 import type { SwipeActionItem, SwipeActionsOptions } from '@umstack/core'
 import '@umstack/core/css/popover'
 import '@umstack/core/css/swipe-actions'
+import { ChildAdopter } from './dom.js'
 
 export type { SwipeActionItem, SwipeActionsOptions } from '@umstack/core'
 
@@ -9,6 +10,7 @@ export class UmSwipeActions extends HTMLElement {
   static observedAttributes = ['menu-label', 'threshold', 'disabled', 'disable-animation']
 
   private root: HTMLDivElement | undefined
+  private adopter: ChildAdopter | undefined
   private controller: SwipeActionsController | undefined
   private leading: readonly SwipeActionItem[] = []
   private trailing: readonly SwipeActionItem[] = []
@@ -23,20 +25,26 @@ export class UmSwipeActions extends HTMLElement {
 
   connectedCallback() {
     if (!this.root) {
-      const existing = [...this.childNodes]
       this.root = document.createElement('div')
       this.root.className = 'swipe-actions'
       const content = document.createElement('div')
       content.className = 'swipe-actions-content'
-      content.append(...existing)
       this.root.append(content)
       this.append(this.root)
+      this.adopter = new ChildAdopter(this, this.root, () => content)
       this.controller = new SwipeActionsController(this.root, () => this.options())
     }
+    this.adopter!.connect()
     this.controller!.connect()
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.adopter?.disconnect()
+    this.controller?.disconnect()
+  }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): SwipeActionsOptions {

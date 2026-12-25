@@ -38,11 +38,18 @@ export class UmNotificationCenter {
   readonly emptyLabel = input<string | undefined>(undefined)
   readonly emptyUnreadLabel = input<string | undefined>(undefined)
   readonly dismissible = input<boolean | undefined>(undefined)
+  readonly formatUnread = input<NotificationCenterOptions['formatUnread']>(undefined)
+  readonly formatNew = input<NotificationCenterOptions['formatNew']>(undefined)
+  readonly markReadLabel = input<string | undefined>(undefined)
+  readonly markUnreadLabel = input<string | undefined>(undefined)
+  readonly dismissLabel = input<string | undefined>(undefined)
+  readonly markedAllAnnouncement = input<string | undefined>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
   readonly openChange = output<boolean>()
   readonly itemClick = output<NotificationItem>()
+  /** The owner changes `items` after this and the two events below. */
   readonly markRead = output<{ id: string; read: boolean }>()
   readonly markAllRead = output<void>()
   readonly dismiss = output<string>()
@@ -62,6 +69,12 @@ export class UmNotificationCenter {
     emptyLabel: this.emptyLabel(),
     emptyUnreadLabel: this.emptyUnreadLabel(),
     dismissible: this.dismissible(),
+    formatUnread: this.formatUnread(),
+    formatNew: this.formatNew(),
+    markReadLabel: this.markReadLabel(),
+    markUnreadLabel: this.markUnreadLabel(),
+    dismissLabel: this.dismissLabel(),
+    markedAllAnnouncement: this.markedAllAnnouncement(),
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
     onItemClick: item => this.itemClick.emit(item),

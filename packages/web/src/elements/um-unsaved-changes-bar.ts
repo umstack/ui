@@ -7,7 +7,7 @@ export type { UnsavedChangesBarOptions } from '@umstack/core'
 export class UmUnsavedChangesBar extends HTMLElement {
   static observedAttributes = [
     'dirty', 'saving', 'disabled', 'error', 'placement', 'label',
-    'message', 'save-label', 'saving-label', 'discard-label', 'hide-discard', 'disable-animation',
+    'message', 'save-label', 'saving-label', 'discard-label', 'hide-discard', 'saved-label', 'failed-label', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
@@ -33,6 +33,9 @@ export class UmUnsavedChangesBar extends HTMLElement {
   }
 
   disconnectedCallback() { this.controller?.disconnect() }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): UnsavedChangesBarOptions {
@@ -50,6 +53,8 @@ export class UmUnsavedChangesBar extends HTMLElement {
       savingLabel: attr('saving-label'),
       discardLabel: attr('discard-label'),
       hideDiscard: this.hasAttribute('hide-discard'),
+      savedLabel: attr('saved-label'),
+      failedLabel: attr('failed-label'),
       disableAnimation: this.hasAttribute('disable-animation'),
       onSave: () => {
         this.dispatchEvent(new CustomEvent('um-save', { bubbles: true, composed: true }))

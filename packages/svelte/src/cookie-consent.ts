@@ -5,4 +5,5 @@ export interface CookieConsentProps extends CookieConsentOptions {
 }
 
 export { default as CookieConsent } from './CookieConsent.svelte'
+export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from '@umstack/core'

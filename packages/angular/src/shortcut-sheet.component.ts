@@ -38,6 +38,7 @@ export class UmShortcutSheet {
   readonly closeLabel = input<string | undefined>(undefined)
   readonly locale = input<string | undefined>(undefined)
   readonly queue = input<boolean | OverlayQueue | undefined>(undefined)
+  readonly formatResults = input<ShortcutSheetOptions['formatResults']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -56,6 +57,7 @@ export class UmShortcutSheet {
     closeLabel: this.closeLabel(),
     locale: this.locale(),
     queue: this.queue(),
+    formatResults: this.formatResults(),
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
   }))

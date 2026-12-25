@@ -4,6 +4,7 @@ import type { CookieConsentOptions } from '@umstack/core'
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/cookie-consent'
 
+export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from '@umstack/core'
 
 export interface CookieConsentProps extends CookieConsentOptions {

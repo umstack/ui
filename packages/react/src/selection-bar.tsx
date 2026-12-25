@@ -30,7 +30,7 @@ export function SelectionBar(props: SelectionBarProps) {
   }, [])
 
   return (
-    <div ref={mergedRef} className={cls('selection-bar', className)}>
+    <div ref={mergedRef} className={cls('selection-bar', className)} hidden>
       {children != null && <div className="selection-bar-slot">{children}</div>}
     </div>
   )

@@ -22,5 +22,5 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="unsaved-changes-bar" />
+  <div ref="root" class="unsaved-changes-bar" hidden />
 </template>

@@ -41,6 +41,9 @@ export class UmConfirmPopover {
   readonly showArrow = input<boolean | undefined>(undefined)
   readonly loading = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
+  readonly failedLabel = input<string | undefined>(undefined)
+  /** Runs after `(confirm)`. Return a promise to keep the bubble open and busy until the action is done. */
+  readonly confirmAction = input<ConfirmPopoverOptions['onConfirm']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -62,9 +65,13 @@ export class UmConfirmPopover {
     showArrow: this.showArrow(),
     loading: this.loading(),
     disabled: this.disabled(),
+    failedLabel: this.failedLabel(),
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
-    onConfirm: () => this.confirm.emit(),
+    onConfirm: () => {
+      this.confirm.emit()
+      return this.confirmAction()?.()
+    },
     onCancel: () => this.cancel.emit(),
   }))
   private controller: ConfirmPopoverController | undefined

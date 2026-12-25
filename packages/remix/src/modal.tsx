@@ -1,5 +1,5 @@
 import type { Handle, RemixNode } from '@remix-run/component'
-import { cls, xIcon } from '@umstack/core'
+import { cls, moveIcon, xIcon } from '@umstack/core'
 import type { ModalBackdrop, ModalPlacement, ModalRadius, ModalScrollBehavior, ModalSize, Shadow } from '@umstack/core'
 import { createDialogBinding } from './dialog.js'
 import type { DialogProps } from './dialog.js'
@@ -15,8 +15,13 @@ export interface ModalSetup {
   dismissable?: boolean
   keyboardDismissDisabled?: boolean
   hideCloseButton?: boolean
+  /** Fill the screen on phones. */
   fullScreenOnMobile?: boolean
+  /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
   movable?: boolean
+  /** Name of the button that moves the window. */
+  moveLabel?: string
+  /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
   nonModal?: boolean
   disableAnimation?: boolean
 }
@@ -38,7 +43,7 @@ export function Modal(handle: Handle<ModalProps & { setup?: ModalSetup }>) {
 
     const { size = 'md', radius = 'lg', placement = 'auto', shadow = 'lg', backdrop = 'opaque', scrollBehavior = 'normal',
       dismissable = true, keyboardDismissDisabled = false, hideCloseButton = false, fullScreenOnMobile = false,
-      movable = false, nonModal = false, disableAnimation = false } = { ...setup, ...props }
+      movable = false, moveLabel = 'Move window', nonModal = false, disableAnimation = false } = { ...setup, ...props }
     binding.update(props, { dismissable, keyboardDismissDisabled, modal: !nonModal, movable })
     return (
       <dialog id={props.id} class={cls('modal', props.class)} role="dialog" aria-modal={nonModal ? 'false' : 'true'}
@@ -52,6 +57,11 @@ export function Modal(handle: Handle<ModalProps & { setup?: ModalSetup }>) {
         <button class="modal-close-btn" type="button" aria-label="Close" data-dialog-close="" hidden={hideCloseButton}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={xIcon} /></svg>
         </button>
+        {movable && (
+          <button class="modal-move-btn" type="button" aria-label={moveLabel} title={moveLabel} data-dialog-move="">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={moveIcon} /></svg>
+          </button>
+        )}
         {props.children}
       </dialog>
     )

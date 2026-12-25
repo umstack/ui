@@ -8,7 +8,7 @@ export type { SessionWarningOptions } from '@umstack/core'
 export class UmSessionWarning extends HTMLElement {
   static observedAttributes = [
     'open', 'remaining-seconds', 'total-seconds', 'extending', 'title',
-    'description', 'stay-signed-in-label', 'sign-out-label', 'queue', 'disable-animation',
+    'description', 'stay-signed-in-label', 'sign-out-label', 'queue', 'error', 'failed-label', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
@@ -17,12 +17,14 @@ export class UmSessionWarning extends HTMLElement {
   private extendHandler: SessionWarningOptions['onExtend']
   private signOutHandler: SessionWarningOptions['onSignOut']
   private expireHandler: SessionWarningOptions['onExpire']
+  private remainingFormatter: SessionWarningOptions['formatRemaining']
+  private announcementFormatter: SessionWarningOptions['formatAnnouncement']
 
   get open() { return this.hasAttribute('open') }
   set open(value: boolean) { this.toggleAttribute('open', value) }
-  get queue(): boolean | OverlayQueue { return this.customQueue ?? this.hasAttribute('queue') }
+  get queue(): boolean | OverlayQueue { return this.customQueue ?? this.getAttribute('queue') !== 'false' }
   set queue(value: boolean | OverlayQueue) {
-    if (typeof value === 'boolean') { this.customQueue = undefined; this.toggleAttribute('queue', value) }
+    if (typeof value === 'boolean') { this.customQueue = undefined; this.setAttribute('queue', String(value)) }
     else { this.customQueue = value; this.controller?.sync() }
   }
   get onExtend() { return this.extendHandler }
@@ -31,6 +33,10 @@ export class UmSessionWarning extends HTMLElement {
   set onSignOut(fn: SessionWarningOptions['onSignOut']) { this.signOutHandler = fn; this.controller?.sync() }
   get onExpire() { return this.expireHandler }
   set onExpire(fn: SessionWarningOptions['onExpire']) { this.expireHandler = fn; this.controller?.sync() }
+  get formatRemaining() { return this.remainingFormatter }
+  set formatRemaining(fn: SessionWarningOptions['formatRemaining']) { this.remainingFormatter = fn; this.controller?.sync() }
+  get formatAnnouncement() { return this.announcementFormatter }
+  set formatAnnouncement(fn: SessionWarningOptions['formatAnnouncement']) { this.announcementFormatter = fn; this.controller?.sync() }
 
   connectedCallback() {
     if (!this.root) {
@@ -42,6 +48,9 @@ export class UmSessionWarning extends HTMLElement {
   }
 
   disconnectedCallback() { this.controller?.disconnect() }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): SessionWarningOptions {
@@ -56,7 +65,11 @@ export class UmSessionWarning extends HTMLElement {
       description: attr('description'),
       staySignedInLabel: attr('stay-signed-in-label'),
       signOutLabel: attr('sign-out-label'),
-      queue: this.customQueue ?? (this.hasAttribute('queue') ? true : undefined),
+      queue: this.queue,
+      error: attr('error'),
+      failedLabel: attr('failed-label'),
+      formatRemaining: this.remainingFormatter,
+      formatAnnouncement: this.announcementFormatter,
       disableAnimation: this.hasAttribute('disable-animation'),
       onExtend: () => {
         this.dispatchEvent(new CustomEvent('um-extend', { bubbles: true, composed: true }))
@@ -64,7 +77,7 @@ export class UmSessionWarning extends HTMLElement {
       },
       onSignOut: () => {
         this.dispatchEvent(new CustomEvent('um-sign-out', { bubbles: true, composed: true }))
-        this.signOutHandler?.()
+        return this.signOutHandler?.()
       },
       onExpire: () => {
         this.dispatchEvent(new CustomEvent('um-expire', { bubbles: true, composed: true }))

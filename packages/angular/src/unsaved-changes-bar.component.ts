@@ -22,7 +22,7 @@ export type { UnsavedChangesBarOptions }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<div #rootEl [class]="cls('unsaved-changes-bar', class())"></div>`,
+  template: `<div #rootEl hidden [class]="cls('unsaved-changes-bar', class())"></div>`,
 })
 export class UmUnsavedChangesBar {
   readonly dirty = input.required<boolean>()
@@ -36,6 +36,10 @@ export class UmUnsavedChangesBar {
   readonly savingLabel = input<string | undefined>(undefined)
   readonly discardLabel = input<string | undefined>(undefined)
   readonly hideDiscard = input<boolean | undefined>(undefined)
+  readonly savedLabel = input<string | undefined>(undefined)
+  readonly failedLabel = input<string | undefined>(undefined)
+  /** Runs after `(save)`. Return a promise to keep the bar busy until the changes are saved. */
+  readonly saveAction = input<UnsavedChangesBarOptions['onSave']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -56,8 +60,13 @@ export class UmUnsavedChangesBar {
     savingLabel: this.savingLabel(),
     discardLabel: this.discardLabel(),
     hideDiscard: this.hideDiscard(),
+    savedLabel: this.savedLabel(),
+    failedLabel: this.failedLabel(),
     disableAnimation: this.disableAnimation(),
-    onSave: () => this.save.emit(),
+    onSave: () => {
+      this.save.emit()
+      return this.saveAction()?.()
+    },
     onDiscard: () => this.discard.emit(),
   }))
   private controller: UnsavedChangesBarController | undefined

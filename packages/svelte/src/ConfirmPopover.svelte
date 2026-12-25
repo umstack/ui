@@ -5,17 +5,25 @@
   import '@umstack/core/css/popover'
   import '@umstack/core/css/confirm-popover'
 
-  let { class: className, children, ...options }: ConfirmPopoverProps = $props()
+  let { class: className, children, open = $bindable(), onOpenChange, ...options }: ConfirmPopoverProps = $props()
   let root: HTMLDivElement
   let controller: ConfirmPopoverController | undefined
 
   onMount(() => {
-    controller = new ConfirmPopoverController(root, () => options)
+    controller = new ConfirmPopoverController(root, () => ({
+      ...options,
+      open,
+      onOpenChange: next => {
+        // Keeps `bind:open` in step. Without `open` the component owns its state.
+        if (open !== undefined) open = next
+        onOpenChange?.(next)
+      },
+    }))
     controller.connect()
     return () => controller?.disconnect()
   })
   $effect(() => {
-    Object.values(options)
+    void [open, ...Object.values(options)]
     untrack(() => controller?.sync())
   })
 </script>

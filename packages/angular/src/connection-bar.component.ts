@@ -22,7 +22,7 @@ export type { ConnectionBarOptions, ConnectionStatus }
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
-  template: `<div #rootEl [class]="cls('connection-bar', class())"></div>`,
+  template: `<div #rootEl hidden [class]="cls('connection-bar', class())"></div>`,
 })
 export class UmConnectionBar {
   readonly status = input<ConnectionStatus | undefined>(undefined)
@@ -33,8 +33,14 @@ export class UmConnectionBar {
   readonly onlineMessage = input<string | undefined>(undefined)
   readonly retryLabel = input<string | undefined>(undefined)
   readonly dismissLabel = input<string | undefined>(undefined)
+  /** Ask your own server. Without it the bar trusts the browser. */
+  readonly checkConnection = input<ConnectionBarOptions['checkConnection']>(undefined)
+  readonly offlineDelay = input<number | undefined>(undefined)
+  /** Runs after `(retry)`. Return a promise to show the reconnecting message until the attempt ends. */
+  readonly retryAction = input<ConnectionBarOptions['onRetry']>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
-  readonly showRetry = input<boolean | undefined>(true)
+  /** Show the button for `(retry)`. `retryAction` and `checkConnection` show it too. */
+  readonly showRetry = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
   readonly retry = output<void>()
@@ -51,8 +57,13 @@ export class UmConnectionBar {
     onlineMessage: this.onlineMessage(),
     retryLabel: this.retryLabel(),
     dismissLabel: this.dismissLabel(),
+    checkConnection: this.checkConnection(),
+    offlineDelay: this.offlineDelay(),
     disableAnimation: this.disableAnimation(),
-    onRetry: this.showRetry() !== false ? () => this.retry.emit() : undefined,
+    onRetry: this.showRetry() ?? Boolean(this.retryAction() || this.checkConnection()) ? () => {
+      this.retry.emit()
+      return this.retryAction()?.()
+    } : undefined,
     onStatusChange: next => this.statusChange.emit(next),
   }))
   private controller: ConnectionBarController | undefined

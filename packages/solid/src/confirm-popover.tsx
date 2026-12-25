@@ -21,7 +21,7 @@ export function ConfirmPopover(props: ConfirmPopoverProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.open, props.title, props.description, props.confirmLabel, props.cancelLabel, props.color, props.placement, props.showArrow, props.loading, props.disabled, props.disableAnimation],
+    () => [props.open, props.title, props.description, props.confirmLabel, props.cancelLabel, props.failedLabel, props.color, props.placement, props.showArrow, props.loading, props.disabled, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
   return (

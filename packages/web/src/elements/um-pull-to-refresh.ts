@@ -1,6 +1,7 @@
 import { PullToRefreshController } from '@umstack/core'
 import type { PullToRefreshOptions } from '@umstack/core'
 import '@umstack/core/css/pull-to-refresh'
+import { ChildAdopter } from './dom.js'
 
 export type { PullToRefreshOptions, PullToRefreshState } from '@umstack/core'
 
@@ -8,10 +9,11 @@ export class UmPullToRefresh extends HTMLElement {
   static observedAttributes = [
     'threshold', 'refreshing', 'disabled', 'show-refresh-button',
     'pull-label', 'release-label', 'refreshing-label', 'complete-label',
-    'refresh-button-label', 'disable-animation',
+    'refresh-button-label', 'failed-label', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
+  private adopter: ChildAdopter | undefined
   private controller: PullToRefreshController | undefined
   private refreshHandler: PullToRefreshOptions['onRefresh']
 
@@ -20,20 +22,26 @@ export class UmPullToRefresh extends HTMLElement {
 
   connectedCallback() {
     if (!this.root) {
-      const existing = [...this.childNodes]
       this.root = document.createElement('div')
       this.root.className = 'pull-to-refresh'
       const content = document.createElement('div')
       content.className = 'pull-to-refresh-content'
-      content.append(...existing)
       this.root.append(content)
       this.append(this.root)
+      this.adopter = new ChildAdopter(this, this.root, () => content)
       this.controller = new PullToRefreshController(this.root, () => this.options())
     }
+    this.adopter!.connect()
     this.controller!.connect()
   }
 
-  disconnectedCallback() { this.controller?.disconnect() }
+  disconnectedCallback() {
+    this.adopter?.disconnect()
+    this.controller?.disconnect()
+  }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): PullToRefreshOptions {
@@ -49,6 +57,7 @@ export class UmPullToRefresh extends HTMLElement {
       refreshingLabel: attr('refreshing-label'),
       completeLabel: attr('complete-label'),
       refreshButtonLabel: attr('refresh-button-label'),
+      failedLabel: attr('failed-label'),
       disableAnimation: this.hasAttribute('disable-animation'),
       onRefresh: () => {
         this.dispatchEvent(new CustomEvent('um-refresh', { bubbles: true, composed: true }))

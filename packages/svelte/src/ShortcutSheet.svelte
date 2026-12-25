@@ -6,17 +6,25 @@
   import '@umstack/core/css/kbd'
   import '@umstack/core/css/shortcut-sheet'
 
-  let { class: className, ...options }: ShortcutSheetProps = $props()
+  let { class: className, open = $bindable(), onOpenChange, ...options }: ShortcutSheetProps = $props()
   let root: HTMLDivElement
   let controller: ShortcutSheetController | undefined
 
   onMount(() => {
-    controller = new ShortcutSheetController(root, () => options)
+    controller = new ShortcutSheetController(root, () => ({
+      ...options,
+      open,
+      onOpenChange: next => {
+        // Keeps `bind:open` in step. Without `open` the component owns its state.
+        if (open !== undefined) open = next
+        onOpenChange?.(next)
+      },
+    }))
     controller.connect()
     return () => controller?.disconnect()
   })
   $effect(() => {
-    Object.values(options)
+    void [open, ...Object.values(options)]
     untrack(() => controller?.sync())
   })
 </script>

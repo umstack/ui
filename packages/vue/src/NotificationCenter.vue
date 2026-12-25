@@ -11,11 +11,18 @@ const props = withDefaults(defineProps<NotificationCenterOptions>(), {
   dismissible: undefined,
   disableAnimation: undefined,
 })
+const emit = defineEmits<{ 'update:open': [open: boolean] }>()
 const root = ref<HTMLDivElement>()
 let controller: NotificationCenterController | undefined
 
 onMounted(() => {
-  controller = new NotificationCenterController(root.value!, () => props)
+  controller = new NotificationCenterController(root.value!, () => ({
+    ...props,
+    onOpenChange: open => {
+      emit('update:open', open)
+      props.onOpenChange?.(open)
+    },
+  }))
   controller.connect()
 })
 watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })

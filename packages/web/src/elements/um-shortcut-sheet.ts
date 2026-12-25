@@ -8,7 +8,7 @@ export type { ShortcutGroup, ShortcutItem, ShortcutSheetOptions } from '@umstack
 
 export class UmShortcutSheet extends HTMLElement {
   static observedAttributes = [
-    'open', 'default-open', 'hotkey', 'searchable', 'label',
+    'open', 'hotkey', 'searchable', 'label',
     'search-placeholder', 'empty-content', 'close-label', 'locale', 'queue', 'disable-animation',
   ]
 
@@ -16,6 +16,7 @@ export class UmShortcutSheet extends HTMLElement {
   private controller: ShortcutSheetController | undefined
   private groupData: readonly ShortcutGroup[] = []
   private customQueue: OverlayQueue | undefined
+  private resultsFormatter: ShortcutSheetOptions['formatResults']
 
   get groups() { return this.groupData }
   set groups(value: readonly ShortcutGroup[]) { this.groupData = [...value]; this.controller?.sync() }
@@ -26,17 +27,23 @@ export class UmShortcutSheet extends HTMLElement {
     if (typeof value === 'boolean') { this.customQueue = undefined; this.toggleAttribute('queue', value) }
     else { this.customQueue = value; this.controller?.sync() }
   }
+  get formatResults() { return this.resultsFormatter }
+  set formatResults(fn: ShortcutSheetOptions['formatResults']) { this.resultsFormatter = fn; this.controller?.sync() }
 
   connectedCallback() {
     if (!this.root) {
       this.root = document.createElement('div')
       this.append(this.root)
+      if (this.hasAttribute('default-open')) this.open = true
       this.controller = new ShortcutSheetController(this.root, () => this.options())
     }
     this.controller!.connect()
   }
 
   disconnectedCallback() { this.controller?.disconnect() }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): ShortcutSheetOptions {
@@ -44,8 +51,7 @@ export class UmShortcutSheet extends HTMLElement {
     const hotkeyAttr = attr('hotkey')
     return {
       groups: this.groupData,
-      open: this.hasAttribute('open') ? this.getAttribute('open') !== 'false' : undefined,
-      defaultOpen: this.hasAttribute('default-open'),
+      open: this.open,
       hotkey: hotkeyAttr === 'false' ? false : hotkeyAttr,
       searchable: this.getAttribute('searchable') !== 'false',
       label: attr('label'),
@@ -54,9 +60,11 @@ export class UmShortcutSheet extends HTMLElement {
       closeLabel: attr('close-label'),
       locale: attr('locale'),
       queue: this.customQueue ?? (this.hasAttribute('queue') ? true : undefined),
+      formatResults: this.resultsFormatter,
       disableAnimation: this.hasAttribute('disable-animation'),
       onOpenChange: open => {
-        this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open }, bubbles: true, composed: true }))
+        const accepted = this.dispatchEvent(new CustomEvent('um-open-change', { detail: { open }, bubbles: true, composed: true, cancelable: true }))
+        if (accepted) this.open = open
       },
     }
   }

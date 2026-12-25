@@ -21,6 +21,6 @@ export function UnsavedChangesBar(handle: Handle<UnsavedChangesBarProps>) {
   return () => {
     const { class: className, mix } = handle.props
     handle.queueTask(() => controller?.sync())
-    return <div class={cls('unsaved-changes-bar', className)} mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
+    return <div class={cls('unsaved-changes-bar', className)} hidden mix={[bind, ...(Array.isArray(mix) ? mix : mix ? [mix] : [])]} />
   }
 }

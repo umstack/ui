@@ -20,7 +20,7 @@ export function NotificationCenter(props: NotificationCenterProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.items, props.open, props.placement, props.triggerLabel, props.title, props.allLabel, props.unreadLabel, props.markAllReadLabel, props.emptyLabel, props.emptyUnreadLabel, props.dismissible, props.disableAnimation],
+    () => [props.items, props.open, props.placement, props.triggerLabel, props.title, props.allLabel, props.unreadLabel, props.formatUnread, props.formatNew, props.markAllReadLabel, props.markReadLabel, props.markUnreadLabel, props.dismissLabel, props.emptyLabel, props.emptyUnreadLabel, props.markedAllAnnouncement, props.dismissible, props.disableAnimation, props.onDismiss],
     () => { untrack(() => controller?.sync()) },
   )
   return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={cls('notification-center', props.class)} />

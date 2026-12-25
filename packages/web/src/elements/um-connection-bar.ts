@@ -7,18 +7,21 @@ export type { ConnectionBarOptions, ConnectionStatus } from '@umstack/core'
 export class UmConnectionBar extends HTMLElement {
   static observedAttributes = [
     'status', 'placement', 'online-duration', 'offline-message', 'reconnecting-message',
-    'online-message', 'retry-label', 'dismiss-label', 'disable-animation',
+    'online-message', 'retry-label', 'dismiss-label', 'offline-delay', 'show-retry', 'disable-animation',
   ]
 
   private root: HTMLDivElement | undefined
   private controller: ConnectionBarController | undefined
   private retryHandler: ConnectionBarOptions['onRetry']
   private statusHandler: ConnectionBarOptions['onStatusChange']
+  private connectionCheck: ConnectionBarOptions['checkConnection']
 
   get onRetry() { return this.retryHandler }
   set onRetry(fn: ConnectionBarOptions['onRetry']) { this.retryHandler = fn; this.controller?.sync() }
   get onStatusChange() { return this.statusHandler }
   set onStatusChange(fn: ConnectionBarOptions['onStatusChange']) { this.statusHandler = fn; this.controller?.sync() }
+  get checkConnection() { return this.connectionCheck }
+  set checkConnection(fn: ConnectionBarOptions['checkConnection']) { this.connectionCheck = fn; this.controller?.sync() }
 
   connectedCallback() {
     if (!this.root) {
@@ -31,6 +34,9 @@ export class UmConnectionBar extends HTMLElement {
   }
 
   disconnectedCallback() { this.controller?.disconnect() }
+  connectedMoveCallback() {
+    // A state-preserving move keeps the open parts and focus.
+  }
   attributeChangedCallback() { this.controller?.sync() }
 
   private options(): ConnectionBarOptions {
@@ -38,6 +44,7 @@ export class UmConnectionBar extends HTMLElement {
     const status = attr('status')
     const placement = attr('placement')
     const duration = attr('online-duration')
+    const delay = attr('offline-delay')
     return {
       status: status === 'online' || status === 'offline' || status === 'reconnecting' ? status : undefined,
       placement: placement === 'bottom' || placement === 'inline' ? placement : 'top',
@@ -47,11 +54,13 @@ export class UmConnectionBar extends HTMLElement {
       onlineMessage: attr('online-message'),
       retryLabel: attr('retry-label'),
       dismissLabel: attr('dismiss-label'),
+      offlineDelay: delay !== undefined ? Number(delay) : undefined,
+      checkConnection: this.connectionCheck,
       disableAnimation: this.hasAttribute('disable-animation'),
-      onRetry: this.retryHandler
+      onRetry: this.retryHandler || this.connectionCheck || this.hasAttribute('show-retry')
         ? () => {
             this.dispatchEvent(new CustomEvent('um-retry', { bubbles: true, composed: true }))
-            this.retryHandler?.()
+            return this.retryHandler?.()
           }
         : undefined,
       onStatusChange: next => {

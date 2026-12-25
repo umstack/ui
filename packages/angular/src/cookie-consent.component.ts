@@ -15,6 +15,7 @@ import {
 import { CookieConsentController } from '@umstack/core'
 import type { CookieCategory, CookieConsentChoice, CookieConsentOptions, OverlayQueue } from '@umstack/core'
 
+export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions }
 
 @Component({
@@ -39,6 +40,8 @@ export class UmCookieConsent {
   readonly saveLabel = input<string | undefined>(undefined)
   readonly storageKey = input<string | undefined>(undefined)
   readonly queue = input<boolean | OverlayQueue | undefined>(undefined)
+  readonly policyHref = input<string | undefined>(undefined)
+  readonly policyLabel = input<string | undefined>(undefined)
   readonly disableAnimation = input<boolean | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -61,6 +64,8 @@ export class UmCookieConsent {
     saveLabel: this.saveLabel(),
     storageKey: this.storageKey(),
     queue: this.queue(),
+    policyHref: this.policyHref(),
+    policyLabel: this.policyLabel(),
     disableAnimation: this.disableAnimation(),
     onOpenChange: open => this.openChange.emit(open),
     onSave: (preferences, choice) => this.save.emit({ preferences, choice }),

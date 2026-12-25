@@ -20,7 +20,7 @@ export function PullToRefresh(props: PullToRefreshProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.threshold, props.refreshing, props.disabled, props.showRefreshButton, props.pullLabel, props.releaseLabel, props.refreshingLabel, props.completeLabel, props.refreshButtonLabel, props.disableAnimation],
+    () => [props.threshold, props.refreshing, props.disabled, props.showRefreshButton, props.pullLabel, props.releaseLabel, props.refreshingLabel, props.completeLabel, props.failedLabel, props.refreshButtonLabel, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
   return (

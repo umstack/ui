@@ -3,6 +3,7 @@ import { CookieConsentController } from '@umstack/core'
 import type { CookieConsentOptions } from '@umstack/core'
 import '@umstack/core/css/cookie-consent'
 
+export { readCookieConsent } from '@umstack/core'
 export type { CookieCategory, CookieConsentChoice, CookieConsentOptions } from '@umstack/core'
 
 export interface CookieConsentProps extends CookieConsentOptions {
@@ -19,7 +20,7 @@ export function CookieConsent(props: CookieConsentProps) {
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.open, props.modal, props.placement, props.title, props.description, props.categories, props.value, props.acceptAllLabel, props.rejectAllLabel, props.customizeLabel, props.saveLabel, props.storageKey, props.queue, props.disableAnimation],
+    () => [props.open, props.modal, props.placement, props.title, props.description, props.policyHref, props.policyLabel, props.categories, props.value, props.acceptAllLabel, props.rejectAllLabel, props.customizeLabel, props.saveLabel, props.storageKey, props.queue, props.disableAnimation],
     () => { untrack(() => controller?.sync()) },
   )
   return <div ref={node => { root = node; untrack(() => props.ref?.(node)) }} class={props.class} style={{ display: 'contents' }} />

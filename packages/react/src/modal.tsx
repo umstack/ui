@@ -1,5 +1,5 @@
 import '@umstack/core/css/modal'
-import { cls, xIcon, type DialogCloseDetails } from '@umstack/core'
+import { cls, moveIcon, xIcon, type DialogCloseDetails } from '@umstack/core'
 import type {
   ModalSize,
   ModalRadius,
@@ -21,11 +21,13 @@ export interface ModalProps extends DialogProps {
   noDismiss?: boolean
   noKeyboardDismiss?: boolean
   hideCloseButton?: boolean
-  /** Render as a full-screen dialog on phone viewports (< 640px). */
+  /** Fill the screen on phones. */
   fullScreenOnMobile?: boolean
-  /** Allow moving the dialog by dragging its header or using arrow keys. */
+  /** Let people move the window by its header, or with the arrow keys and clicks of a button. No effect on phones. */
   movable?: boolean
-  /** Open as a non-blocking window without backdrop or scroll lock. */
+  /** Name of the button that moves the window. */
+  moveLabel?: string
+  /** Leave the page behind the window usable: no backdrop, no scroll lock, and Tab can leave the window. */
   nonModal?: boolean
   ref?: Ref<HTMLElement>
   onClose?: (details: DialogCloseDetails) => void
@@ -43,6 +45,7 @@ export function Modal({
   hideCloseButton,
   fullScreenOnMobile,
   movable,
+  moveLabel = 'Move window',
   nonModal,
   ref,
   onClose,
@@ -81,6 +84,13 @@ export function Modal({
           <path d={xIcon} />
         </svg>
       </button>
+      {movable && (
+        <button type="button" className="modal-move-btn" aria-label={moveLabel} title={moveLabel} data-dialog-move="">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d={moveIcon} />
+          </svg>
+        </button>
+      )}
       {props.children}
     </dialog>
   )

@@ -28,5 +28,5 @@ export function ConnectionBar(props: ConnectionBarProps) {
     return () => current.disconnect()
   }, [])
 
-  return <div ref={mergedRef} className={cls('connection-bar', className)} />
+  return <div ref={mergedRef} className={cls('connection-bar', className)} hidden />
 }

@@ -19,5 +19,5 @@ onBeforeUnmount(() => controller?.disconnect())
 </script>
 
 <template>
-  <div ref="root" class="connection-bar" />
+  <div ref="root" class="connection-bar" hidden />
 </template>
