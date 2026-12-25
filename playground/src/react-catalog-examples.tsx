@@ -10,6 +10,13 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { OrgChart } from '@umstack/react/org-chart'
+import { FlowDiagram } from '@umstack/react/flow-diagram'
+import { ComparisonTable } from '@umstack/react/comparison-table'
+import { PivotTable } from '@umstack/react/pivot-table'
+import { CommentThread } from '@umstack/react/comment-thread'
+import { ActivityFeed } from '@umstack/react/activity-feed'
+import { SeatMap } from '@umstack/react/seat-map'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -78,6 +85,15 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import {
+  activityFeedData,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1092,6 +1108,13 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'org-chart': { const d = orgChartData[getLocale()]; return <OrgChart label={d.label} items={d.items} searchable /> }
+    case 'flow-diagram': { const d = flowDiagramData[getLocale()]; return <FlowDiagram label={d.label} nodes={d.nodes} edges={d.edges} defaultSelectedNodeId="legal" /> }
+    case 'comparison-table': { const d = comparisonTableData[getLocale()]; return <ComparisonTable label={d.label} columns={d.columns} rows={d.rows} collapsibleGroups /> }
+    case 'pivot-table': { const d = pivotTableData[getLocale()]; return <PivotTable label={d.label} data={d.data} rows={d.rows} columns={d.columns} valueField={d.valueField} /> }
+    case 'comment-thread': { const d = commentThreadData[getLocale()]; return <CommentThread label={d.label} comments={d.comments} /> }
+    case 'activity-feed': { const d = activityFeedData[getLocale()]; return <ActivityFeed label={d.label} items={d.items} filterable typeLabels={d.typeLabels} /> }
+    case 'seat-map': { const d = seatMapData[getLocale()]; return <SeatMap label={d.label} stageLabel={d.stageLabel} items={d.items} defaultSelectedIds={['a1']} /> }
   }
 }
 

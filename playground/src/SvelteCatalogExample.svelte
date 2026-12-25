@@ -6,6 +6,13 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import { OrgChart } from '@umstack/svelte/org-chart'
+  import { FlowDiagram } from '@umstack/svelte/flow-diagram'
+  import { ComparisonTable } from '@umstack/svelte/comparison-table'
+  import { PivotTable } from '@umstack/svelte/pivot-table'
+  import { CommentThread } from '@umstack/svelte/comment-thread'
+  import { ActivityFeed } from '@umstack/svelte/activity-feed'
+  import { SeatMap } from '@umstack/svelte/seat-map'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -73,8 +80,25 @@
   import { moneyExample } from './money-example'
   import { diffExample } from './diff-viewer-example-data'
   import { createSampleFiles } from './file-viewer-samples'
+  import {
+    activityFeedData,
+    commentThreadData,
+    comparisonTableData,
+    flowDiagramData,
+    orgChartData,
+    pivotTableData,
+    seatMapData,
+  } from './diagrams-and-tables-data'
 
   let { kind }: { kind: CatalogKind } = $props()
+  const locale = getLocale()
+  const orgDemo = orgChartData[locale]
+  const flowDemo = flowDiagramData[locale]
+  const compDemo = comparisonTableData[locale]
+  const pivotDemo = pivotTableData[locale]
+  const commentDemo = commentThreadData[locale]
+  const activityDemo = activityFeedData[locale]
+  const seatDemo = seatMapData[locale]
 
   const tileStyle = 'padding:0.5rem 0.75rem;border:1px solid var(--um-default-200,#e4e4e7);border-radius:var(--um-radius-medium,8px)'
   const frameStyle = 'border:1px dashed var(--um-default-300,#d4d4d8);border-radius:var(--um-radius-medium,8px);padding:0.75rem'
@@ -351,6 +375,20 @@
     <FileViewer label="Svelte course attachments" files={sampleFiles} index={fileIndex} onIndexChange={(next) => { fileIndex = next }} />
     <output>Showing file {fileIndex + 1}</output>
   </div>
+{:else if kind === 'org-chart'}
+  <OrgChart label={orgDemo.label} items={orgDemo.items} searchable />
+{:else if kind === 'flow-diagram'}
+  <FlowDiagram label={flowDemo.label} nodes={flowDemo.nodes} edges={flowDemo.edges} defaultSelectedNodeId="legal" />
+{:else if kind === 'comparison-table'}
+  <ComparisonTable label={compDemo.label} columns={compDemo.columns} rows={compDemo.rows} collapsibleGroups />
+{:else if kind === 'pivot-table'}
+  <PivotTable label={pivotDemo.label} data={pivotDemo.data} rows={pivotDemo.rows} columns={pivotDemo.columns} valueField={pivotDemo.valueField} />
+{:else if kind === 'comment-thread'}
+  <CommentThread label={commentDemo.label} comments={commentDemo.comments} />
+{:else if kind === 'activity-feed'}
+  <ActivityFeed label={activityDemo.label} items={activityDemo.items} filterable typeLabels={activityDemo.typeLabels} />
+{:else if kind === 'seat-map'}
+  <SeatMap label={seatDemo.label} stageLabel={seatDemo.stageLabel} items={seatDemo.items} defaultSelectedIds={['a1']} />
 {:else if kind === 'floating-action'}
   <div style="display:grid;gap:0.75rem">
     <div style={fabStageStyle}>

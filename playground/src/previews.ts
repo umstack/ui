@@ -6,6 +6,15 @@ import { workflowPreview } from './workflow-example'
 import { copyButtonPreview, emptyStatePreview, navLinkPreview, searchInputPreview, statPreview, stepperPreview } from './umsystem-examples'
 import { fileViewerPreview } from './file-viewer-previews'
 import {
+  activityFeedPreview,
+  commentThreadPreview,
+  comparisonTablePreview,
+  flowDiagramPreview,
+  orgChartPreview,
+  pivotTablePreview,
+  seatMapPreview,
+} from './diagrams-and-tables-previews'
+import {
   aspectRatioPreview,
   bannerPreview,
   carouselPreview,
@@ -170,6 +179,13 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'org-chart': withCatalogPreview(orgChartPreview, 'org-chart'),
+  'flow-diagram': withCatalogPreview(flowDiagramPreview, 'flow-diagram'),
+  'comparison-table': withCatalogPreview(comparisonTablePreview, 'comparison-table'),
+  'pivot-table': withCatalogPreview(pivotTablePreview, 'pivot-table'),
+  'comment-thread': withCatalogPreview(commentThreadPreview, 'comment-thread'),
+  'activity-feed': withCatalogPreview(activityFeedPreview, 'activity-feed'),
+  'seat-map': withCatalogPreview(seatMapPreview, 'seat-map'),
 }
 
 let activeCleanup: (() => void) | undefined

@@ -16,6 +16,13 @@ import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
+import { UmOrgChart } from '@umstack/angular/org-chart'
+import { UmFlowDiagram } from '@umstack/angular/flow-diagram'
+import { UmComparisonTable } from '@umstack/angular/comparison-table'
+import { UmPivotTable } from '@umstack/angular/pivot-table'
+import { UmCommentThread } from '@umstack/angular/comment-thread'
+import { UmActivityFeed } from '@umstack/angular/activity-feed'
+import { UmSeatMap } from '@umstack/angular/seat-map'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -87,6 +94,15 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import {
+  activityFeedData,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const frameStyle =
   'border:1px dashed var(--um-default-300, #d4d4d8);border-radius:var(--um-radius-medium, 8px);padding:0.75rem'
@@ -418,6 +434,27 @@ Component({
     </div>
   `,
 })(FileViewerHost)
+
+class OrgChartHost { readonly d = orgChartData[getLocale()] }
+Component({ standalone: true, imports: [UmOrgChart], template: `<um-org-chart [label]="d.label" [items]="d.items" [searchable]="true" />` })(OrgChartHost)
+
+class FlowDiagramHost { readonly d = flowDiagramData[getLocale()] }
+Component({ standalone: true, imports: [UmFlowDiagram], template: `<um-flow-diagram [label]="d.label" [nodes]="d.nodes" [edges]="d.edges" defaultSelectedNodeId="legal" />` })(FlowDiagramHost)
+
+class ComparisonTableHost { readonly d = comparisonTableData[getLocale()] }
+Component({ standalone: true, imports: [UmComparisonTable], template: `<um-comparison-table [label]="d.label" [columns]="d.columns" [rows]="d.rows" [collapsibleGroups]="true" />` })(ComparisonTableHost)
+
+class PivotTableHost { readonly d = pivotTableData[getLocale()] }
+Component({ standalone: true, imports: [UmPivotTable], template: `<um-pivot-table [label]="d.label" [data]="d.data" [rows]="d.rows" [columns]="d.columns" [valueField]="d.valueField" />` })(PivotTableHost)
+
+class CommentThreadHost { readonly d = commentThreadData[getLocale()] }
+Component({ standalone: true, imports: [UmCommentThread], template: `<um-comment-thread [label]="d.label" [comments]="d.comments" />` })(CommentThreadHost)
+
+class ActivityFeedHost { readonly d = activityFeedData[getLocale()] }
+Component({ standalone: true, imports: [UmActivityFeed], template: `<um-activity-feed [label]="d.label" [items]="d.items" [filterable]="true" [typeLabels]="d.typeLabels" />` })(ActivityFeedHost)
+
+class SeatMapHost { readonly d = seatMapData[getLocale()] }
+Component({ standalone: true, imports: [UmSeatMap], template: `<um-seat-map [label]="d.label" [stageLabel]="d.stageLabel" [items]="d.items" [defaultSelectedIds]="['a1']" />` })(SeatMapHost)
 
 class FloatingActionHost {
   readonly fabStageStyle = fabStageStyle
@@ -1250,6 +1287,13 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'org-chart': OrgChartHost,
+  'flow-diagram': FlowDiagramHost,
+  'comparison-table': ComparisonTableHost,
+  'pivot-table': PivotTableHost,
+  'comment-thread': CommentThreadHost,
+  'activity-feed': ActivityFeedHost,
+  'seat-map': SeatMapHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

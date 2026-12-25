@@ -10,6 +10,13 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { OrgChart } from '@umstack/solid/org-chart'
+import { FlowDiagram } from '@umstack/solid/flow-diagram'
+import { ComparisonTable } from '@umstack/solid/comparison-table'
+import { PivotTable } from '@umstack/solid/pivot-table'
+import { CommentThread } from '@umstack/solid/comment-thread'
+import { ActivityFeed } from '@umstack/solid/activity-feed'
+import { SeatMap } from '@umstack/solid/seat-map'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -77,6 +84,15 @@ import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
+import {
+  activityFeedData,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1082,6 +1098,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} items={orgChartData[getLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} /></Match>
+      <Match when={props.kind === 'comment-thread'}><CommentThread label={commentThreadData[getLocale()].label} comments={commentThreadData[getLocale()].comments} /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
     </Switch>
   )
 }

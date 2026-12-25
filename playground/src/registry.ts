@@ -1442,6 +1442,173 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
 // Files from an input or a drop:
 // document.querySelector('um-file-viewer').files = [...input.files]`,
   },
+  {
+    name: 'OrgChart',
+    slug: 'org-chart',
+    category: 'Data Display',
+    description: 'Interactive organization chart with collapsible branches, search, RTL keyboard tree navigation, and vertical or horizontal layout.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly OrgChartNode[]', description: 'Hierarchical tree of people, roles, or units (compatible with TreeItem).' },
+      { name: 'orientation', type: "'vertical' | 'horizontal'", default: "'vertical'", description: 'Top-down or start-to-end branching layout.' },
+      { name: 'selectionMode', type: "'none' | 'single' | 'multiple'", default: "'single'", description: 'Node selection behavior across adapters.' },
+      { name: 'selectedKeys / defaultSelectedKeys', type: 'Iterable<string>', description: 'Controlled or initial selected member keys.' },
+      { name: 'expandedKeys / defaultExpandedKeys', type: 'Iterable<string>', description: 'Controlled or initial expanded branch keys.' },
+      { name: 'searchable', type: 'boolean', default: 'false', description: 'Show a Ukrainian-aware search box that highlights matches and opens ancestor paths.' },
+      { name: 'onSelectionChange / onExpandedChange / onAction', type: 'callbacks', description: 'Selection, expansion, and activation notifications (Web: um-selection-change, um-expanded-change, um-action).' },
+    ],
+    example: `import { OrgChart } from '@umstack/react/org-chart'
+
+<OrgChart
+  label="University leadership"
+  searchable
+  items={[{ value: 'rector', label: 'Olena Kovalenko', title: 'Rector', children: [] }]}
+/>`,
+  },
+  {
+    name: 'FlowDiagram',
+    slug: 'flow-diagram',
+    category: 'Data Display',
+    description: 'Approval-route flow diagram with automatic stage layering, parallel branches, status badges, cycle safety, and keyboard navigation.',
+    status: 'stable',
+    props: [
+      { name: 'nodes', type: 'readonly FlowNode[]', description: 'Workflow steps with id, label, kind, status, assignee, and description.' },
+      { name: 'edges', type: 'readonly FlowEdge[]', description: 'Directed transitions with optional labels or approval conditions.' },
+      { name: 'orientation', type: "'horizontal' | 'vertical'", default: "'horizontal'", description: 'Stage progression direction.' },
+      { name: 'selectedNodeId / defaultSelectedNodeId', type: 'string | null', description: 'Controlled or initial selected step showing route details.' },
+      { name: 'showSummary / showDetails', type: 'boolean', default: 'true', description: 'Show approval progress summary and selected step details panel.' },
+      { name: 'onSelect / onNodeAction', type: 'callbacks', description: 'Step selection and activation callbacks (Web: um-select, um-node-action).' },
+    ],
+    example: `import { FlowDiagram } from '@umstack/react/flow-diagram'
+
+<FlowDiagram
+  label="Purchase approval"
+  nodes={[
+    { id: 'draft', label: 'Request', status: 'approved' },
+    { id: 'legal', label: 'Legal review', status: 'active' },
+  ]}
+  edges={[{ from: 'draft', to: 'legal', label: 'Submitted' }]}
+/>`,
+  },
+  {
+    name: 'ComparisonTable',
+    slug: 'comparison-table',
+    category: 'Data Display',
+    description: 'Side-by-side plan or version comparison table with differences-only filtering, sticky headers, grouped features, and plan actions.',
+    status: 'stable',
+    props: [
+      { name: 'columns', type: 'readonly ComparisonColumn[]', description: 'Plans or versions compared side by side, with price, badge, highlight, and action button.' },
+      { name: 'rows', type: 'readonly ComparisonRow[]', description: 'Feature rows with optional group and per-column boolean, text, or status values.' },
+      { name: 'differencesOnly / defaultDifferencesOnly', type: 'boolean', default: 'false', description: 'Hide rows where all compared columns have identical values.' },
+      { name: 'highlightedColumn', type: 'string', description: 'Column key to emphasize as recommended.' },
+      { name: 'collapsibleGroups', type: 'boolean', default: 'false', description: 'Allow expanding and collapsing feature groups.' },
+      { name: 'onDifferencesOnlyChange / onColumnAction', type: 'callbacks', description: 'Toggle and plan CTA notifications (Web: um-differences-only-change, um-column-action).' },
+    ],
+    example: `import { ComparisonTable } from '@umstack/react/comparison-table'
+
+<ComparisonTable
+  label="Plan comparison"
+  columns={[{ key: 'free', label: 'Starter' }, { key: 'pro', label: 'Pro', highlighted: true }]}
+  rows={[{ key: 'sso', label: 'SAML SSO', values: { free: false, pro: true } }]}
+/>`,
+  },
+  {
+    name: 'PivotTable',
+    slug: 'pivot-table',
+    category: 'Data Display',
+    description: 'Multidimensional pivot table with hierarchical row groups, row and column totals, grand total, sorting, aggregation switching, and virtualized large rows.',
+    status: 'stable',
+    props: [
+      { name: 'data', type: 'readonly Record<string, unknown>[]', description: 'Raw tabular records aggregated in O(N) time.' },
+      { name: 'rows', type: 'readonly string[]', description: 'One or more row dimension fields forming expandable subtotals.' },
+      { name: 'columns', type: 'readonly string[]', description: 'Optional column dimension fields.' },
+      { name: 'valueField', type: 'string', description: 'Numeric field to aggregate (optional when counting records).' },
+      { name: 'aggregator / defaultAggregator', type: "'sum' | 'count' | 'avg' | 'min' | 'max'", default: "'sum'", description: 'Aggregation function applied to cells and totals.' },
+      { name: 'virtualized', type: 'boolean', default: 'rows > 100', description: 'Render only the visible row window for very large pivot tables.' },
+      { name: 'onAggregatorChange / onSortChange / onExpandedChange / onCellSelect', type: 'callbacks', description: 'Interactive pivot notifications (Web: um-aggregator-change, um-sort-change, um-expanded-change, um-cell-select).' },
+    ],
+    example: `import { PivotTable } from '@umstack/react/pivot-table'
+
+<PivotTable
+  label="Course enrollment"
+  data={records}
+  rows={['faculty', 'department']}
+  columns={['semester']}
+  valueField="students"
+/>`,
+  },
+  {
+    name: 'CommentThread',
+    slug: 'comment-thread',
+    category: 'Data Display',
+    description: 'Nested comment discussion with inline reply forms, validation, safe plain-text rendering, and thread or comment resolved states.',
+    status: 'stable',
+    props: [
+      { name: 'comments', type: 'readonly CommentItem[]', description: 'Nested tree of comments and replies.' },
+      { name: 'resolved / defaultResolved', type: 'boolean', default: 'false', description: 'Controlled or initial thread resolved state.' },
+      { name: 'allowCommentResolve', type: 'boolean', default: 'false', description: 'Enable per-comment resolve buttons.' },
+      { name: 'collapseWhenResolved', type: 'boolean', default: 'true', description: 'Collapse resolved thread content behind a Show resolved button.' },
+      { name: 'readOnly / disabled', type: 'boolean', default: 'false', description: 'Prevent replying, resolving, and deleting.' },
+      { name: 'onReply / onResolveChange / onDelete', type: 'callbacks', description: 'Reply, resolve, and delete notifications (Web: um-reply, um-resolve-change, um-delete).' },
+    ],
+    example: `import { CommentThread } from '@umstack/react/comment-thread'
+
+<CommentThread
+  label="Syllabus review"
+  comments={[{ id: 'c1', author: 'Olena Kovalenko', body: 'Check Week 3 dates.', time: '10:15' }]}
+  onReply={({ parentId, body }) => console.log(parentId, body)}
+/>`,
+  },
+  {
+    name: 'ActivityFeed',
+    slug: 'activity-feed',
+    category: 'Data Display',
+    description: 'Chronological activity feed that joins similar adjacent events into expandable groups, with type filtering, safe links, and pagination.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly ActivityEvent[]', description: 'Chronological stream of raw activity events.' },
+      { name: 'groupBy', type: "'none' | 'type' | 'actor' | 'target' | 'type-target' | 'type-actor'", default: "'type-target'", description: 'Key rule for joining consecutive similar events.' },
+      { name: 'groupWindowMs', type: 'number', description: 'Optional maximum time span between joined events when timestamps are set.' },
+      { name: 'filterable / filter / defaultFilter', type: 'boolean / string | null', description: 'Show event-type filter chips and control the active filter.' },
+      { name: 'pageSize / hasMore / loadingMore', type: 'number / boolean', description: 'Paginate long feeds with a Show more control.' },
+      { name: 'onFilterChange / onExpandedGroupsChange / onLoadMore', type: 'callbacks', description: 'Filter, group-expand, and load-more notifications (Web: um-filter-change, um-expanded-groups-change, um-load-more).' },
+    ],
+    example: `import { ActivityFeed } from '@umstack/react/activity-feed'
+
+<ActivityFeed
+  label="Workspace activity"
+  filterable
+  items={[
+    { id: '1', type: 'edit', actor: 'Olena', target: 'Syllabus', summary: 'Updated Week 1', time: '10:00' },
+    { id: '2', type: 'edit', actor: 'Taras', target: 'Syllabus', summary: 'Updated Week 2', time: '10:02' },
+  ]}
+/>`,
+  },
+  {
+    name: 'SeatMap',
+    slug: 'seat-map',
+    category: 'Data Display',
+    description: 'Interactive seat map and 2D floor plan with single or multi-seat selection, accessibility markers, zoom controls, 2D keyboard navigation, and form submission.',
+    status: 'stable',
+    props: [
+      { name: 'items', type: 'readonly SeatMapItem[]', description: 'Seats or floor-plan spaces with coordinates, status, price, and accessible marker.' },
+      { name: 'zones', type: 'readonly SeatMapZone[]', description: 'Optional labeled background regions for floor plans, rooms, or stages.' },
+      { name: 'mode', type: "'seats' | 'floor-plan'", default: "'seats'", description: 'Visual scale for auditorium seating or 2D rooms and desks.' },
+      { name: 'selectionMode / maxSelected', type: "'single' | 'multiple' | 'none' / number", default: "'multiple'", description: 'Selection mode and maximum seats allowed.' },
+      { name: 'selectedIds / defaultSelectedIds', type: 'Iterable<string>', description: 'Controlled or initial selected seat/space IDs.' },
+      { name: 'name / required / disabled / readOnly / errorMessage', type: 'form props', description: 'Native hidden form inputs, form reset restoration, and accessible error display.' },
+      { name: 'onSelectionChange / onItemAction', type: 'callbacks', description: 'Selection and activation notifications (Web: um-selection-change, um-item-action).' },
+    ],
+    example: `import { SeatMap } from '@umstack/react/seat-map'
+
+<SeatMap
+  label="Lecture Hall A"
+  stageLabel="Stage"
+  name="seats"
+  maxSelected={4}
+  items={[{ id: 'a1', label: 'A1', row: 'A', x: 1, y: 1, status: 'available' }]}
+/>`,
+  },
 
   // ── Feedback ─────────────────────────────────────────────
   {
