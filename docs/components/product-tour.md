@@ -58,7 +58,7 @@ A step whose element is missing, has no size or is `visibility: hidden` is skipp
 ## Behavior and accessibility
 
 - **The page stays usable.** The card is a dialog without `aria-modal`, there is no backdrop, and the ring around the element ignores the pointer. The user can try what the step describes.
-- **Focus.** The tour focuses its card when it starts, and the title, progress and text are read. Later steps keep focus on the button and are announced. When the tour ends, focus returns to the previous element, unless the user has moved it to the page.
+- **Focus.** The tour focuses its card when it starts, and the title, progress and text are read. Later steps keep focus on the button and are announced. When the tour ends, focus returns to the previous element, unless the user has moved it to the page. If the tour started from a menu that has closed, focus goes to the menu button.
 - **Escape** closes from anywhere, except when focus is in another open dialog, popover, menu or suggestion list on the page. That one closes first.
 - **Scrolling.** Each step scrolls its element into view. If the user scrolls away, the card stays at the edge of the screen.
 - **A hint** never moves focus or scrolls. It is announced politely. Render it right after its element so that its button is next in the Tab order.

@@ -45,7 +45,6 @@ export function productTourContract(name: string, mountTour: Mount<ProductTourOp
       return event
     }
     const relayout = async () => {
-      window.dispatchEvent(new Event('resize'))
       for (const frame of frames.splice(0)) frame(0)
       await settle()
     }
@@ -183,6 +182,39 @@ export function productTourContract(name: string, mountTour: Mount<ProductTourOp
       expect(onEnd.mock.calls).toEqual([[{ reason: 'missing', version: 'a', index: -1 }]])
     })
 
+    it('leaves Escape alone while nothing is shown and appears once an element arrives', async () => {
+      const onOpenChange = vi.fn(() => false)
+      const props: ProductTourOptions = { steps: [{ target: '#late', title: 'Late' }], open: true, onOpenChange }
+      app = await mountTour(host, props)
+      await settle()
+      expect((await escape()).defaultPrevented).toBe(false)
+      page.insertAdjacentHTML('beforeend', '<button id="late">Late</button>')
+      await relayout()
+      expect(root().hidden).toBe(false)
+      expect(document.activeElement).toBe(card())
+      expect(onOpenChange).toHaveBeenCalled()
+    })
+
+    it('hides Back when every earlier element has gone', async () => {
+      await own(mountTour, { steps, open: true })
+      await click('next')
+      page.querySelector('#search')!.remove()
+      await click('previous')
+      expect(text('title')).toBe('Filters')
+      expect(text('progress')).toBe('Step 1 of 2')
+      expect(button('previous').hidden).toBe(true)
+      expect(document.activeElement).toBe(button('next'))
+    })
+
+    it('returns focus to the menu button when the tour started from a menu that has closed', async () => {
+      page.insertAdjacentHTML('beforeend', '<button id="help" popovertarget="menu">Help</button><div id="menu" popover style="display:block"><button id="item">Tour</button></div>')
+      page.querySelector<HTMLElement>('#item')!.focus()
+      await own(mountTour, { steps, open: true })
+      page.querySelector<HTMLElement>('#menu')!.style.display = ''
+      await click('skip')
+      expect(document.activeElement).toBe(page.querySelector('#help'))
+    })
+
     it('can be skipped, and closes with Escape from the page unless something there is open', async () => {
       const onEnd = vi.fn()
       const tour = await own(mountTour, { steps, open: true, onEnd })
@@ -206,18 +238,28 @@ export function productTourContract(name: string, mountTour: Mount<ProductTourOp
     })
 
     it('stays open when the owner refuses, uses translated texts and cleans up on unmount', async () => {
-      const onOpenChange = vi.fn()
+      const onOpenChange = vi.fn(() => false)
+      const onEnd = vi.fn()
       const props: ProductTourOptions = {
-        steps, open: true, onOpenChange, previousLabel: 'Назад', nextLabel: 'Далі', skipLabel: 'Пропустити',
+        steps, open: true, onOpenChange, onEnd, previousLabel: 'Назад', nextLabel: 'Далі', skipLabel: 'Пропустити',
         formatProgress: (current, total) => `Крок ${current} з ${total}`,
       }
-      app = await mountTour(host, props)
+      const tour = await mountTour(host, props)
+      app = tour
       await settle()
       expect([text('progress'), button('skip').textContent!.trim(), button('previous').textContent!.trim(), button('next').textContent!.trim()])
         .toEqual(['Крок 1 з 3', 'Пропустити', 'Назад', 'Далі'])
       await escape()
       expect(onOpenChange.mock.calls).toEqual([[false]])
       expect(root().hidden).toBe(false)
+      // The application closes it later for its own reason, not because of the refused Escape.
+      await tour.update({ ...props, nextLabel: 'Наступний' })
+      await settle()
+      await tour.update({ ...props, open: false })
+      await settle()
+      expect(onEnd.mock.calls).toEqual([[{ reason: 'programmatic', version: undefined, index: 0 }]])
+      await tour.update(props)
+      await settle()
       await app.destroy()
       app = undefined
       expect(document.activeElement).toBe(opener)

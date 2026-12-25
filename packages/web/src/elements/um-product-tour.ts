@@ -93,7 +93,10 @@ abstract class TourElement extends HTMLElement {
       open: this.opened,
       version: this.text('version'),
       disableAnimation: this.hasAttribute('disable-animation'),
-      onOpenChange: (open: boolean) => { if (this.emit('um-open-change', { open }, true)) this.open = open },
+      onOpenChange: (open: boolean) => {
+        if (this.emit('um-open-change', { open }, true)) this.open = open
+        else this.patch()
+      },
       onEnd: (details: object) => { this.emit('um-end', details) },
     }
   }

@@ -18,9 +18,9 @@ const mount = <Element extends UmProductTour | UmFeatureHint>(tag: string, apply
       element.open = Boolean(next.open)
     }
     element.addEventListener('um-open-change', event => {
-      // The Web owner refuses a change by cancelling it. The contract then answers through `update`.
-      event.preventDefault()
-      props.onOpenChange?.((event as CustomEvent<{ open: boolean }>).detail.open)
+      // The Web owner refuses a change by cancelling it. The contract's refusing owner returns false.
+      const answer: unknown = props.onOpenChange?.((event as CustomEvent<{ open: boolean }>).detail.open)
+      if (answer === false) event.preventDefault()
     })
     element.addEventListener('um-step-change', event => {
       const { index, step } = (event as CustomEvent).detail

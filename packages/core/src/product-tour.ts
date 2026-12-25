@@ -154,7 +154,8 @@ export function placeTourCard(
 }
 
 function isVisible(element: Element): boolean {
-  if (!element.isConnected) return false
+  // A closed `details` can keep the box of its content, so ask the browser too where it can answer.
+  if (!element.isConnected || element.checkVisibility?.() === false) return false
   const { width, height } = element.getBoundingClientRect()
   return width > 0 && height > 0 && getComputedStyle(element).visibility === 'visible'
 }
@@ -165,6 +166,20 @@ function resolveTarget(target: TourTarget, doc: Document): Element | undefined {
   return element && isVisible(element) ? element : undefined
 }
 
+/** The opener may be gone by now, such as an item of a menu that has closed. Its menu button is the next best place. */
+function restoreFocus(opener: HTMLElement | undefined, target: Element | undefined) {
+  if (!opener) return
+  const doc = opener.ownerDocument
+  const menu = opener.closest('[popover][id], [role="menu"][id]')
+  const trigger = menu && [...doc.querySelectorAll('[popovertarget], [aria-controls]')].find(node =>
+    node.getAttribute('popovertarget') === menu.id || node.getAttribute('aria-controls') === menu.id)
+  for (const candidate of [opener, trigger, target]) {
+    if (!(candidate instanceof HTMLElement) || !candidate.isConnected) continue
+    candidate.focus({ preventScroll: true })
+    if (doc.activeElement === candidate) return
+  }
+}
+
 /**
  * Target lookup, position, focus, Escape and end events. Renderers own the nodes and call `commit`
  * after each render. The card's buttons only need `data-tour-action`.
@@ -172,15 +187,15 @@ function resolveTarget(target: TourTarget, doc: Document): Element | undefined {
 export class ProductTourController {
   private options: ProductTourOptions = {}
   private signal: AbortSignal | undefined
-  /** Listeners and observers that exist only while the tour runs. */
+  /** Exists only while the tour runs. */
   private run: AbortController | undefined
-  private observer: ResizeObserver | undefined
   private announcer: Announcer | undefined
   private target: Element | undefined
   private previousFocus: HTMLElement | undefined
   private entering: { focus: boolean } | undefined
   private reason: TourEndReason = 'programmatic'
   private frame: number | undefined
+  private layout = ''
   private shown = false
 
   constructor(readonly state: ProductTourState, readonly root: HTMLElement, private render: () => void, private passive = false) {}
@@ -212,15 +227,16 @@ export class ProductTourController {
       return
     }
     if (this.state.index < 0) return
+    // An owner update that keeps the tour open refuses the pending request.
+    this.reason = 'programmatic'
     const step = options.steps?.[this.state.index]
     if (!step) {
       this.recover()
       return
     }
     // A re-render may have replaced the element.
-    this.follow(resolveTarget(step.target, this.root.ownerDocument) ?? this.target)
+    this.target = resolveTarget(step.target, this.root.ownerDocument) ?? this.target
     if (this.entering && !this.root.hidden) this.present(step, this.entering.focus)
-    else this.schedule()
   }
 
   requestClose(reason: TourEndReason) {
@@ -233,32 +249,21 @@ export class ProductTourController {
 
   private start() {
     const doc = this.root.ownerDocument
-    const view = doc.defaultView!
     this.run = new AbortController()
-    const { signal } = this.run
     this.reason = 'programmatic'
     this.previousFocus = doc.activeElement instanceof HTMLElement && doc.activeElement !== doc.body ? doc.activeElement : undefined
-    doc.addEventListener('keydown', event => this.key(event), { signal })
-    const schedule = () => this.schedule()
-    // Capture also hears scrolling containers, whose scroll events do not bubble.
-    view.addEventListener('scroll', schedule, { signal, capture: true, passive: true })
-    view.addEventListener('resize', schedule, { signal })
-    if (typeof ResizeObserver !== 'undefined') this.observer = new ResizeObserver(schedule)
-    // The page around the element can move it without resizing it.
-    this.observer?.observe(doc.body)
-    this.observer?.observe(this.card)
+    doc.addEventListener('keydown', event => this.key(event), { signal: this.run.signal })
+    this.frame = requestAnimationFrame(this.track)
     const available = this.lookup()
     if (available[0] === undefined) this.requestClose('missing')
     else this.enter(available[0], available, !this.passive)
   }
 
   private stop() {
-    const { root, previousFocus } = this
+    const { root, previousFocus, target } = this
     const doc = root.ownerDocument
     this.run?.abort()
     this.run = undefined
-    this.observer?.disconnect()
-    this.observer = undefined
     this.announcer?.dispose()
     this.announcer = undefined
     if (this.frame !== undefined) cancelAnimationFrame(this.frame)
@@ -273,7 +278,7 @@ export class ProductTourController {
     this.shown = false
     this.state.index = -1
     this.state.available = []
-    if (returnFocus && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+    if (returnFocus) restoreFocus(previousFocus, target)
   }
 
   private lookup(): number[] {
@@ -299,6 +304,12 @@ export class ProductTourController {
       : available.filter(index => index < state.index).at(-1)
     if (finish || (direction === 1 && next === undefined)) this.requestClose('completed')
     else if (next !== undefined) this.enter(next, available, false)
+    else {
+      // Every earlier element has gone since the last move, so Back disappears.
+      this.state.available = available
+      this.card.querySelector<HTMLElement>('[data-tour-action="next"]')?.focus({ preventScroll: true })
+      this.render()
+    }
   }
 
   /** The element went away while its step was open: go on with the nearest step that still has one. */
@@ -314,13 +325,6 @@ export class ProductTourController {
     this.state.index = -1
     this.render()
     this.requestClose('missing')
-  }
-
-  private follow(target: Element | undefined) {
-    if (target === this.target) return
-    if (this.target) this.observer?.unobserve(this.target)
-    this.target = target
-    if (target) this.observer?.observe(target)
   }
 
   private present(step: TourStep, focus: boolean) {
@@ -344,16 +348,22 @@ export class ProductTourController {
         card.querySelector<HTMLElement>('[data-tour-action="next"]')?.focus({ preventScroll: true })
       }
     }
+    this.layout = ''
     this.place()
     if (!this.passive) this.options.onStepChange?.(this.state.index, step)
   }
 
-  private schedule() {
-    if (this.frame !== undefined || !this.shown) return
-    this.frame = requestAnimationFrame(() => {
-      this.frame = undefined
+  /** Scrolling, resizing, and page panels that push the element away have no common event, so compare each frame. */
+  private track = () => {
+    if (!this.run) return
+    this.frame = requestAnimationFrame(this.track)
+    if (this.state.index >= 0) {
       this.place()
-    })
+      return
+    }
+    // The owner kept `open` although nothing could be shown. An element may have arrived since.
+    const available = this.lookup()
+    if (available[0] !== undefined) this.enter(available[0], available, !this.passive && !this.shown)
   }
 
   private place() {
@@ -365,13 +375,16 @@ export class ProductTourController {
         this.recover()
         return
       }
-      this.follow(target)
+      this.target = target
     }
     const { root, card } = this
     const rect = this.target!.getBoundingClientRect()
     // Layout size, because the opening animation scales the card.
     const size = { width: card.offsetWidth, height: card.offsetHeight }
     const viewport = { width: root.ownerDocument.documentElement.clientWidth, height: window.innerHeight }
+    const layout = [rect.left, rect.top, rect.width, rect.height, size.width, size.height, viewport.width, viewport.height, step.placement].join()
+    if (layout === this.layout) return
+    this.layout = layout
     const onScreen = rect.bottom > 0 && rect.top < viewport.height && rect.right > 0 && rect.left < viewport.width
     // The tour card stays reachable when the user scrolls away. A hint leaves together with its element.
     const { left, top, side } = placeTourCard(
@@ -391,7 +404,7 @@ export class ProductTourController {
 
   private key(event: KeyboardEvent) {
     // Escape during IME composition only cancels the composition. Safari reports that through keyCode 229.
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+    if (this.state.index < 0 || event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return
     // The page stays usable: an open dialog, popover, menu or suggestion list there closes first.
     const owner = event.target instanceof Element && !this.root.contains(event.target)
       ? event.target.closest('dialog[open], [popover], [aria-haspopup][aria-expanded="true"], [role="combobox"][aria-expanded="true"]')
