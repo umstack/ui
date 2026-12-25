@@ -1,10 +1,10 @@
 import '@umstack/core/css/breadcrumbs'
-import { cls } from '@umstack/core'
-import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
-import { omit, type ParentProps } from 'solid-js'
+import { BreadcrumbsCollapseController, cls } from '@umstack/core'
+import type { BreadcrumbsCollapseOptions, BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
+import { createEffect, omit, onSettled, type ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 
-export interface BreadcrumbsProps extends ParentProps {
+export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions, ParentProps {
   size?: Size
   radius?: Radius
   color?: SemanticColor | 'foreground'
@@ -14,13 +14,56 @@ export interface BreadcrumbsProps extends ParentProps {
 }
 
 export function Breadcrumbs(props: BreadcrumbsProps) {
-  const others = omit(props,
-    'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children'
+  const others = omit(
+    props,
+    'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children',
+    'maxItems', 'itemsBeforeCollapse', 'itemsAfterCollapse', 'expandLabel', 'collapsedMenuLabel',
+  )
+  let listEl: HTMLOListElement | undefined
+  let controller: BreadcrumbsCollapseController | undefined
+
+  const readOptions = (): BreadcrumbsCollapseOptions => ({
+    maxItems: props.maxItems,
+    itemsBeforeCollapse: props.itemsBeforeCollapse,
+    itemsAfterCollapse: props.itemsAfterCollapse,
+    expandLabel: props.expandLabel,
+    collapsedMenuLabel: props.collapsedMenuLabel,
+  })
+
+  const syncCollapse = (options: BreadcrumbsCollapseOptions) => {
+    if (!listEl) return
+    if (options.maxItems === undefined) {
+      controller?.disconnect()
+      controller = undefined
+      return
+    }
+    if (!controller) {
+      controller = new BreadcrumbsCollapseController(listEl, options)
+      controller.connect()
+    } else {
+      controller.update(options)
+    }
+  }
+
+  onSettled(() => {
+    return () => {
+      controller?.disconnect()
+      controller = undefined
+    }
+  })
+
+  createEffect(
+    () => {
+      props.disabled
+      return readOptions()
+    },
+    options => syncCollapse(options),
   )
 
   return (
     <nav aria-label="Breadcrumb">
       <ol
+        ref={el => { listEl = el }}
         class={cls('breadcrumbs', props.class)}
         data-size={props.size}
         data-radius={props.radius}

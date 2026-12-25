@@ -1,9 +1,16 @@
 import '@umstack/core/css/breadcrumbs'
 import { cls } from './cls.js'
-import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
-import type { ReactNode, Ref } from 'react'
+import {
+  BreadcrumbsCollapseController,
+  type BreadcrumbsCollapseOptions,
+  type BreadcrumbUnderline,
+  type SemanticColor,
+  type Size,
+  type Radius,
+} from '@umstack/core'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 
-export interface BreadcrumbsProps {
+export interface BreadcrumbsProps extends BreadcrumbsCollapseOptions {
   size?: Size
   radius?: Radius
   color?: SemanticColor | 'foreground'
@@ -20,13 +27,50 @@ export function Breadcrumbs({
   color,
   underline,
   disabled,
+  maxItems,
+  itemsBeforeCollapse,
+  itemsAfterCollapse,
+  expandLabel,
+  collapsedMenuLabel,
   className,
   children,
   ref,
 }: BreadcrumbsProps) {
+  const listRef = useRef<HTMLOListElement>(null)
+  const controllerRef = useRef<BreadcrumbsCollapseController | null>(null)
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    if (maxItems === undefined) {
+      controllerRef.current?.disconnect()
+      controllerRef.current = null
+      return
+    }
+    const options: BreadcrumbsCollapseOptions = {
+      maxItems,
+      itemsBeforeCollapse,
+      itemsAfterCollapse,
+      expandLabel,
+      collapsedMenuLabel,
+    }
+    if (!controllerRef.current) {
+      controllerRef.current = new BreadcrumbsCollapseController(list, options)
+      controllerRef.current.connect()
+    } else {
+      controllerRef.current.update(options)
+    }
+  }, [maxItems, itemsBeforeCollapse, itemsAfterCollapse, expandLabel, collapsedMenuLabel, disabled, children])
+
+  useEffect(() => () => {
+    controllerRef.current?.disconnect()
+    controllerRef.current = null
+  }, [])
+
   return (
     <nav ref={ref} aria-label="Breadcrumb">
       <ol
+        ref={listRef}
         className={cls('breadcrumbs', className)}
         data-size={size}
         data-radius={radius}

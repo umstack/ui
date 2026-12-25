@@ -1,18 +1,36 @@
-import { accessibilityAttributes, syncAriaAttributes } from '@umstack/core'
+import {
+  accessibilityAttributes,
+  BreadcrumbsCollapseController,
+  syncAriaAttributes,
+} from '@umstack/core'
 import '@umstack/core/css/breadcrumbs'
 
+function parseOptionalInt(value: string | null): number | undefined {
+  if (value === null || value === '') return undefined
+  const num = Number(value)
+  return Number.isFinite(num) ? num : undefined
+}
+
 export class UmBreadcrumbs extends HTMLElement {
-  static observedAttributes = [...accessibilityAttributes,
+  static observedAttributes = [
+    ...accessibilityAttributes,
     'size', 'radius', 'color', 'underline', 'disabled',
+    'max-items', 'items-before-collapse', 'items-after-collapse', 'expand-label', 'collapsed-menu-label',
   ]
 
   private _nav: HTMLElement | null = null
-  private _el: HTMLElement | null = null
+  private _el: HTMLOListElement | null = null
+  private _collapse: BreadcrumbsCollapseController | null = null
 
   connectedCallback() {
     if (!this._el) this._buildDom()
     else this._patch()
     syncAriaAttributes(this, this._nav)
+  }
+
+  disconnectedCallback() {
+    this._collapse?.disconnect()
+    this._collapse = null
   }
 
   attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null) {
@@ -53,6 +71,26 @@ export class UmBreadcrumbs extends HTMLElement {
     if (disabled) { ol.dataset.disabled = 'true' } else { delete ol.dataset.disabled }
     for (const item of ol.querySelectorAll<UmBreadcrumbItem>('um-breadcrumb-item')) {
       if (item.closest('um-breadcrumbs') === this) item.syncGroup?.()
+    }
+
+    const maxItems = parseOptionalInt(this.getAttribute('max-items'))
+    if (maxItems !== undefined) {
+      const options = {
+        maxItems,
+        itemsBeforeCollapse: parseOptionalInt(this.getAttribute('items-before-collapse')),
+        itemsAfterCollapse: parseOptionalInt(this.getAttribute('items-after-collapse')),
+        expandLabel: this.getAttribute('expand-label') ?? undefined,
+        collapsedMenuLabel: this.getAttribute('collapsed-menu-label') ?? undefined,
+      }
+      if (!this._collapse) {
+        this._collapse = new BreadcrumbsCollapseController(ol, options)
+        this._collapse.connect()
+      } else {
+        this._collapse.update(options)
+      }
+    } else if (this._collapse) {
+      this._collapse.disconnect()
+      this._collapse = null
     }
   }
 }

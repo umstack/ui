@@ -1,9 +1,10 @@
 <script lang="ts">
   import '@umstack/core/css/breadcrumbs'
+  import { BreadcrumbsCollapseController, type BreadcrumbsCollapseOptions } from '@umstack/core'
   import type { BreadcrumbUnderline, Size, Radius } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
 
-  interface Props {
+  interface Props extends BreadcrumbsCollapseOptions {
     size?: Size
     radius?: Radius
     color?: string
@@ -18,12 +19,35 @@
     color,
     underline,
     disabled,
+    maxItems,
+    itemsBeforeCollapse,
+    itemsAfterCollapse,
+    expandLabel,
+    collapsedMenuLabel,
     children,
   }: Props = $props()
+
+  let listEl: HTMLOListElement | undefined = $state()
+
+  $effect(() => {
+    const list = listEl
+    if (!list || maxItems === undefined) return
+    const options: BreadcrumbsCollapseOptions = {
+      maxItems,
+      itemsBeforeCollapse,
+      itemsAfterCollapse,
+      expandLabel,
+      collapsedMenuLabel,
+    }
+    const controller = new BreadcrumbsCollapseController(list, options)
+    controller.connect()
+    return () => controller.disconnect()
+  })
 </script>
 
 <nav aria-label="Breadcrumb">
   <ol
+    bind:this={listEl}
     class="breadcrumbs"
     data-size={size}
     data-radius={radius}

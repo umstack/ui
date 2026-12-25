@@ -302,3 +302,11 @@ export type {
   FileViewerTool,
   FileViewerView,
 } from './file-viewer.js'
+export { defaultSidebarNavLabels, sidebarNavToggleLabel, syncSidebarNavTitles } from './sidebar-nav.js'
+export type { SidebarNavCollapseLabels } from './sidebar-nav.js'
+export {
+  BreadcrumbsCollapseController,
+  computeBreadcrumbCollapse,
+  defaultBreadcrumbsCollapseLabels,
+} from './breadcrumbs.js'
+export type { BreadcrumbCollapsePlan, BreadcrumbsCollapseOptions } from './breadcrumbs.js'
