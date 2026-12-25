@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   applyMutant,
+  discoverChangedCoreFiles,
   generateMutants,
   parseArgs,
   resolveCoreTestsForFile,
@@ -44,11 +45,24 @@ export function clamp(value: number, min: number, max: number, active: boolean):
 
 test('resolveCoreTestsForFile maps core modules to their test suites including random-data tests', async () => {
   const progressTests = await resolveCoreTestsForFile('packages/core/src/progress.ts')
-  assert.deepEqual(progressTests, ['src/__tests__/progress.test.ts'])
+  assert.ok(progressTests.includes('src/__tests__/progress.test.ts'))
 
   const moneyTests = await resolveCoreTestsForFile('packages/core/src/money.ts')
   assert.ok(moneyTests.includes('src/__tests__/money.test.ts'))
   assert.ok(moneyTests.includes('src/__tests__/random-data.test.ts'))
+
+  // No test is named after this file, but some import it.
+  assert.ok((await resolveCoreTestsForFile('packages/core/src/date-field.ts')).length > 0)
+})
+
+test('a mutant that is not valid code is left out, because every test would fail on it', () => {
+  const replacements = generateMutants('export const pick = (a?: number, b?: number) => a ?? b ?? 0', 'pick.ts').map(m => m.replacement)
+  assert.deepEqual(replacements, [])
+  assert.deepEqual(generateMutants('export const pick = (a?: number) => a ?? 0', 'pick.ts').map(m => m.replacement), ['||'])
+})
+
+test('an unknown base stops the run instead of finding no changes', () => {
+  assert.throws(() => discoverChangedCoreFiles('no-such-ref'))
 })
 
 test('parseArgs clamps workers to at most 2 and parses --file and --changed flags', () => {

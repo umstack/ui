@@ -14,6 +14,8 @@ it('parses real ISO dates including early years and rejects impossible dates', (
 it('validates inclusive day bounds, time bounds, required and unavailable dates', () => {
   expect(dateValidation('2026-09-06T22:30', { max: '2026-09-06' })).toBe('')
   expect(dateValidation('2026-09-06T22:30', { max: '2026-09-06T21:00' })).toContain('on or before')
+  expect(dateValidation('2026-09-06', { min: '2026-09-06' })).toBe('')
+  expect(dateValidation('2026-09-05T23:59', { min: '2026-09-06' })).toContain('on or after')
   expect(dateValidation('', { required: true })).toContain('select a date')
   expect(dateValidation('', { required: true, readOnly: true })).toBe('')
   expect(dateValidation('2026-09-06', { unavailableDates: ['2026-09-06'] })).toContain('unavailable')
@@ -60,6 +62,78 @@ describe('CalendarState', () => {
     expect(state.focusedValue).toBe('2026-09-20')
   })
 
+  it('accepts the first and the last allowed day, and pages to a month that has only that day', () => {
+    const state = new CalendarState({ defaultValue: '2026-09-15', min: '2026-08-31', max: '2026-10-01' })
+    expect([state.previousDisabled, state.nextDisabled]).toEqual([false, false])
+    expect(state.select('2026-10-01')).toBe('2026-10-01')
+    expect([state.value, state.month, state.nextDisabled]).toEqual(['2026-10-01', 10, true])
+    expect(state.select('2026-08-31')).toBe('2026-08-31')
+    expect([state.value, state.month, state.previousDisabled]).toEqual(['2026-08-31', 8, true])
+    state.page(-1)
+    expect([state.month, state.focusedValue]).toEqual([8, '2026-08-31'])
+    state.page(1)
+    expect([state.month, state.focusedValue]).toEqual([9, '2026-09-30'])
+  })
+
+  it('does not change the value when it is read-only, and does nothing at all when it is disabled', () => {
+    const readOnly = new CalendarState({ defaultValue: '2026-09-15', readOnly: true })
+    expect([readOnly.select('2026-09-16'), readOnly.value]).toEqual([undefined, '2026-09-15'])
+    expect([readOnly.key('ArrowRight'), readOnly.focusedValue]).toEqual([true, '2026-09-16'])
+
+    const disabled = new CalendarState({ defaultValue: '2026-09-15', disabled: true })
+    expect([disabled.select('2026-09-16'), disabled.key('ArrowRight')]).toEqual([undefined, false])
+    disabled.page(1)
+    disabled.page(-1)
+    disabled.setMonthYear(2, 2027)
+    expect([disabled.value, disabled.focusedValue, disabled.month, disabled.year]).toEqual(['2026-09-15', '2026-09-15', 9, 2026])
+  })
+
+  it('leaves keys that it does not use to the page', () => {
+    const state = new CalendarState({ defaultValue: '2026-09-15' })
+    expect([state.key('Tab'), state.key('a'), state.focusedValue]).toEqual([false, false, '2026-09-15'])
+  })
+
+  it('shows the month of the focused day, and moves two visible months only as far as needed', () => {
+    const state = new CalendarState({ defaultValue: '2026-09-15', visibleMonths: 2 })
+    state.focus('2026-10-31')
+    expect(state.month).toBe(9)
+    state.focus('2026-11-01')
+    expect(state.month).toBe(10)
+    state.focus('2026-10-01')
+    expect(state.month).toBe(10)
+    state.focus('2026-09-30')
+    expect(state.month).toBe(9)
+    state.focus('not a date')
+    expect(state.focusedValue).toBe('2026-09-30')
+  })
+
+  it('follows the value of its owner, also when the owner clears it', () => {
+    const state = new CalendarState({ value: '2026-09-15' })
+    state.key('ArrowRight')
+    state.sync({ value: '2026-09-15' })
+    expect(state.focusedValue).toBe('2026-09-16')
+    state.sync({ value: '2027-01-05' })
+    expect([state.focusedValue, state.month]).toEqual(['2027-01-05', 1])
+    expect(new CalendarState({ value: '', defaultValue: '2026-09-15' }).value).toBe('')
+  })
+
+  it('changes the calendar system when only that option changes', () => {
+    const state = new CalendarState({ defaultValue: '2026-09-15', locale: 'en-US' })
+    state.sync({ locale: 'en-US', calendar: 'buddhist' })
+    expect([state.year, state.value]).toEqual([2569, '2026-09-15'])
+  })
+
+  it('marks exactly one selected day and exactly one today', () => {
+    vi.useFakeTimers({ now: new Date(2026, 8, 6, 12) })
+    try {
+      const cells = new CalendarState({ defaultValue: '2026-09-15', locale: 'en-US' }).months[0]!.weeks.flat()
+      expect(cells.filter(cell => cell.selected).map(cell => cell.value)).toEqual(['2026-09-15'])
+      expect(cells.filter(cell => cell.today).map(cell => cell.value)).toEqual(['2026-09-06'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('reads bounds once per month grid and honors updates without stale constraints', () => {
     let minReads = 0, maxReads = 0
     let min = '2026-09-10', max = '2026-10-20'
@@ -92,6 +166,9 @@ describe('CalendarState', () => {
     state.key('ArrowRight')
     expect(state.select(state.focusedValue)).toBe('2026-09-16')
     state.setMonthYear(2, 2567)
+    expect(state.focusedValue).toBe('2024-02-16')
+    state.setMonthYear(NaN, 2568)
+    state.setMonthYear(3, NaN)
     expect(state.focusedValue).toBe('2024-02-16')
   })
 

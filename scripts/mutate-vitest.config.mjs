@@ -20,6 +20,8 @@ export default {
     : [],
   test: {
     environment: 'jsdom',
+    // The cache on disk looks at the file, not at what the plugin above loads, so it would serve the first mutant for all.
+    fsModuleCache: false,
     include: ['src/**/__tests__/**/*.test.ts'],
   },
 }

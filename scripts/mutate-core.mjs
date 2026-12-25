@@ -10,7 +10,8 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { basename, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { promisify } from 'node:util'
+import { promisify, stripVTControlCharacters } from 'node:util'
+import { Script } from 'node:vm'
 
 const execFileAsync = promisify(execFile)
 const repoRoot = resolve(import.meta.dirname, '..')
@@ -61,6 +62,17 @@ function isInTypeContext(node) {
   return false
 }
 
+/** TypeScript only reports some syntax errors when it also checks types, so let the engine read the code. */
+function isValidCode(source) {
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.CommonJS } })
+  try {
+    new Script(outputText)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Generate non-overlapping AST mutants for a TypeScript source string. */
 export function generateMutants(source, fileName = 'target.ts') {
   const sf = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
@@ -70,6 +82,9 @@ export function generateMutants(source, fileName = 'target.ts') {
   const addMutant = (kind, start, end, replacement) => {
     const original = source.slice(start, end)
     if (original === replacement) return
+    // `a ?? b || c` is not valid code. It would fail every test and count as found.
+    const changed = applyMutant(source, { start, end, replacement })
+    if (!isValidCode(changed)) return
     const { line, character } = sf.getLineAndCharacterOfPosition(start)
     mutants.push({
       id: nextId++,
@@ -123,30 +138,21 @@ export function applyMutant(source, mutant) {
   return source.slice(0, mutant.start) + mutant.replacement + source.slice(mutant.end)
 }
 
-/** Find matching `@umstack/core` test files for a given core source file. */
+/** The tests that import a core source file, and those named after it. */
 export async function resolveCoreTestsForFile(targetFile) {
   const stem = basename(targetFile, '.ts')
   const testDir = resolve(coreSrcDir, '__tests__')
-  const allTests = (await readdir(testDir)).filter(f => f.endsWith('.test.ts'))
-  const matched = allTests.filter(f =>
-    f === `${stem}.test.ts` || f.startsWith(`${stem}-`) || f.startsWith(`${stem}.`),
-  )
-  if (['date', 'calendar', 'date-field', 'money', 'input-mask'].includes(stem) && allTests.includes('random-data.test.ts')) {
-    if (!matched.includes('random-data.test.ts')) matched.push('random-data.test.ts')
-  }
-  return matched.map(f => `src/__tests__/${f}`)
+  const allTests = (await readdir(testDir)).filter(file => file.endsWith('.test.ts')).sort()
+  const matched = await Promise.all(allTests.map(async file =>
+    file === `${stem}.test.ts` || (await readFile(join(testDir, file), 'utf8')).includes(`from '../${stem}.js'`)))
+  return allTests.filter((_, index) => matched[index]).map(file => `src/__tests__/${file}`)
 }
 
 /** Discover changed `packages/core/src/*.ts` files relative to `baseRef` (plus uncommitted edits). */
 export function discoverChangedCoreFiles(baseRef = 'HEAD') {
   const files = new Set()
-  const runGit = args => {
-    try {
-      return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
-    } catch {
-      return []
-    }
-  }
+  // An unknown `baseRef` has to stop the run: an empty list would look like a pass.
+  const runGit = args => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim().split('\n').filter(Boolean)
   for (const line of [
     ...runGit(['diff', '--name-only', '--diff-filter=ACMR', baseRef, '--', 'packages/core/src']),
     ...runGit(['diff', '--name-only', '--diff-filter=ACMR', '--', 'packages/core/src']),
@@ -183,6 +189,7 @@ async function runVitest(testFiles, env = {}, timeoutMs = 20_000) {
     '--reporter=dot',
     ...testFiles,
   ]
+  const started = performance.now()
   try {
     await execFileAsync(vitestBin, args, {
       cwd: coreDir,
@@ -190,11 +197,14 @@ async function runVitest(testFiles, env = {}, timeoutMs = 20_000) {
       timeout: timeoutMs,
       maxBuffer: 4 * 1024 * 1024,
     })
-    return { status: 'survived' }
+    return { status: 'survived', durationMs: performance.now() - started }
   } catch (error) {
     if (error && typeof error === 'object' && 'killed' in error && error.killed) {
       return { status: 'timeout' }
     }
+    // Only a failed test finds a mutant. A runner that did not start says nothing about it.
+    const output = `${error?.stdout ?? ''}${error?.stderr ?? ''}`
+    if (!/^\s*Test Files .*\bfailed\b/m.test(stripVTControlCharacters(output))) throw new Error(`Vitest did not run:\n${output || error}`)
     return { status: 'killed' }
   }
 }
@@ -236,22 +246,23 @@ export async function mutateFile(targetFile, options = {}) {
     throw new Error(`No core tests found for ${relative(repoRoot, absTarget)}. Pass --test <path> explicitly.`)
   }
 
-  // Confirm baseline is green before mutating.
-  const baseline = await runVitest(testFiles)
-  if (baseline.status !== 'survived') {
-    throw new Error(`Baseline tests failed for ${relative(repoRoot, absTarget)} (${testFiles.join(', ')}). Fix tests first.`)
-  }
-
   const workDir = await mkdtemp(join(tmpdir(), 'umstack-mutate-'))
+  const runWith = async (name, content, timeoutMs) => {
+    const file = join(workDir, `${name}.ts`)
+    await writeFile(file, content, 'utf8')
+    return runVitest(testFiles, { UMSTACK_MUTATE_TARGET: absTarget, UMSTACK_MUTATE_FILE: file }, timeoutMs)
+  }
   try {
+    // The unchanged code goes the same way as a mutant. If it fails, every mutant would look found.
+    const baseline = await runWith('unchanged', source)
+    if (baseline.status !== 'survived') {
+      throw new Error(`The tests fail without a mutant for ${relative(repoRoot, absTarget)} (${testFiles.join(', ')}). Fix them first.`)
+    }
+    // A busy computer is not an endless loop.
+    const timeoutMs = Math.max(20_000, Math.ceil(baseline.durationMs) * 10)
     const outcomes = await mapConcurrent(mutants, workers, async mutant => {
-      const tempFile = join(workDir, `mutant-${mutant.id}.ts`)
-      await writeFile(tempFile, applyMutant(source, mutant), 'utf8')
-      const res = await runVitest(testFiles, {
-        UMSTACK_MUTATE_TARGET: absTarget,
-        UMSTACK_MUTATE_FILE: tempFile,
-      })
-      return { mutant, status: res.status }
+      const { status } = await runWith(`mutant-${mutant.id}`, applyMutant(source, mutant), timeoutMs)
+      return { mutant, status }
     })
 
     const killed = outcomes.filter(o => o.status === 'killed').length
@@ -335,12 +346,16 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   } else {
     for (const r of reports) {
       console.log(`\n${r.file} (${r.tests.join(', ')})`)
+      if (opts.dryRun) {
+        console.log(`  Mutants: ${r.total}, not run`)
+        continue
+      }
       console.log(`  Mutants: ${r.total} | Killed: ${r.killed} | Timeout: ${r.timedOut} | Survived: ${r.survived} | Score: ${r.score}%`)
       for (const s of r.survivors) {
         console.log(`  [SURVIVED] L${s.line}:${s.column} (${s.kind}) ${JSON.stringify(s.original)} -> ${JSON.stringify(s.replacement)}`)
       }
     }
-    console.log(`\nOverall: ${summary.killed}/${summary.total} killed (${summary.score}%), ${summary.survived} survived, workers=${opts.workers}`)
+    if (!opts.dryRun) console.log(`\nOverall: ${summary.killed}/${summary.total} killed (${summary.score}%), ${summary.survived} survived, workers=${opts.workers}`)
   }
 
   if (opts.threshold !== null && summary.score < opts.threshold) {
