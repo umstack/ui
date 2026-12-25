@@ -181,4 +181,89 @@ export const examples = [
   <button type="reset">Reset</button>
 </Form>`,
   },
+  {
+    components: ['tag-input'],
+    notes: 'Set type="email" or supply a validate function for domain checks. Pasted lists split on commas, semicolons, tabs, and newlines; duplicates and invalid entries are refused with a clear message. Read submitted entries with FormData.getAll.',
+    markup: `<TagInput label="Invite emails" name="emails" type="email" defaultValue={['anna@edu.ua']} required></TagInput>`,
+    variants: {
+      web: `<TagInput label="Invite emails" name="emails" type="email" defaultValue='["anna@edu.ua"]' required></TagInput>`,
+    },
+  },
+  {
+    components: ['repeatable-rows'],
+    notes: 'Define row fields once and set minRows and maxRows for group bounds. Row actions manage focus and announce changes, while field names stay indexed in visual order (e.g. team[0].name).',
+    markup: `<RepeatableRows label="Team members" name="team" minRows={1} maxRows={4}
+  fields={[{ name: 'name', label: 'Name', required: true }]}></RepeatableRows>`,
+    variants: {
+      web: `<RepeatableRows label="Team members" name="team" minRows={1} maxRows={4}
+  fields='[{"name":"name","label":"Name","required":true}]'></RepeatableRows>`,
+    },
+  },
+  {
+    components: ['cascading-select'],
+    notes: 'Provide ordered levels (such as faculty, department, group) with static children or async loadOptions. Earlier requests are aborted and late answers are ignored whenever an upper level changes.',
+    markup: `<CascadingSelect label="Academic unit"
+  levels={[{ id: 'faculty', label: 'Faculty', options: [{ value: 'science', label: 'Science' }] }, { id: 'department', label: 'Department' }]} required></CascadingSelect>`,
+    variants: {
+      web: `<CascadingSelect label="Academic unit"
+  levels='[{"id":"faculty","label":"Faculty","options":[{"value":"science","label":"Science"}]},{"id":"department","label":"Department"}]' required></CascadingSelect>`,
+    },
+  },
+  {
+    components: ['password-field'],
+    notes: 'Set purpose to "current-password" or "new-password" so password managers work correctly. Pasting is never blocked. List only verifiable rules and avoid unprovable strength labels.',
+    markup: '<PasswordField label="New password" name="password" purpose="new-password" minLength={12} required></PasswordField>',
+  },
+  {
+    components: ['choice-cards'],
+    notes: 'Built on native radio buttons (single mode) or checkboxes (multiple mode). Keep decorative card images with empty alt text so titles are not repeated by screen readers.',
+    markup: `<ChoiceCards label="Course format" name="format"
+  options={[{ value: 'online', title: 'Online' }, { value: 'campus', title: 'On campus' }]} required></ChoiceCards>`,
+    variants: {
+      web: `<ChoiceCards label="Course format" name="format"
+  options='[{"value":"online","title":"Online"},{"value":"campus","title":"On campus"}]' required></ChoiceCards>`,
+    },
+  },
+  {
+    components: ['survey-grid'],
+    notes: 'Applies one shared scale across many questions using native radio groups per row. Stacks into cards with visible scale labels on small screens.',
+    markup: `<SurveyGrid label="Course feedback" name="survey"
+  questions={[{ id: 'clarity', label: 'Goals were clear' }]}
+  scale={[{ value: '1', label: 'Disagree' }, { value: '2', label: 'Agree' }]} required></SurveyGrid>`,
+    variants: {
+      web: `<SurveyGrid label="Course feedback" name="survey"
+  questions='[{"id":"clarity","label":"Goals were clear"}]'
+  scale='[{"value":"1","label":"Disagree"},{"value":"2","label":"Agree"}]' required></SurveyGrid>`,
+    },
+  },
+  {
+    components: ['rating'],
+    notes: 'Built on native radio buttons with star and number variants. Supports native arrow-key navigation, required validation, and an optional clear button.',
+    markup: '<Rating label="Course rating" name="score" max={5} allowClear required></Rating>',
+  },
+  {
+    components: ['unit-field'],
+    notes: 'Use a fixed unitSymbol/unitLabel or a selectable units list (kg, m², litres). The spoken unit name is linked via aria-describedby so screen readers read it with the value.',
+    markup: '<UnitField label="Room area" name="area" unitName="areaUnit" unit="m2" unitSymbol="m²" unitLabel="square metres" required></UnitField>',
+  },
+  {
+    components: ['ukrainian-name-field'],
+    notes: 'Uses standard family-name, given-name, and additional-name autocomplete tokens. Patronymic is optional by default, and pasting a full name splits it into parts automatically.',
+    markup: '<UkrainianNameField label="Student full name" name="student" required></UkrainianNameField>',
+  },
+  {
+    components: ['address-field'],
+    notes: 'Uses address-level1, address-level2, address-line1, address-line2, and postal-code autocomplete tokens, with configurable postcode validation.',
+    markup: '<AddressField label="Postal address" name="address" required></AddressField>',
+  },
+  {
+    components: ['consent-field'],
+    notes: 'Never ticked in advance. Submits the consent version and SHA-256 hash of the displayed text only when agreed, and automatically unticks if the text or version changes.',
+    markup: '<ConsentField name="consent" version="2026-09-v1" text="I agree to the data processing policy."></ConsentField>',
+  },
+  {
+    components: ['slug-field'],
+    notes: 'Derives a clean Latin slug from source (including Ukrainian transliteration) until the user edits the slug manually, with a button to follow the title again.',
+    markup: '<SlugField label="Course address" name="slug" prefix="https://courses.edu.ua/" source="Вступ до алгебри" required></SlugField>',
+  },
 ]

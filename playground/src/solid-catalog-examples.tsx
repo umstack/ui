@@ -10,6 +10,7 @@ import { ChatMessage, ChatMessageList } from '@umstack/solid/chat-message'
 import { CopyButton } from '@umstack/solid/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/solid/diff-viewer'
 import { FileViewer } from '@umstack/solid/file-viewer'
+import { SolidFormBasicsDemo } from './solid-form-basics'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -1082,6 +1083,18 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'tag-input'}><SolidFormBasicsDemo kind="tag-input" /></Match>
+      <Match when={props.kind === 'repeatable-rows'}><SolidFormBasicsDemo kind="repeatable-rows" /></Match>
+      <Match when={props.kind === 'cascading-select'}><SolidFormBasicsDemo kind="cascading-select" /></Match>
+      <Match when={props.kind === 'password-field'}><SolidFormBasicsDemo kind="password-field" /></Match>
+      <Match when={props.kind === 'choice-cards'}><SolidFormBasicsDemo kind="choice-cards" /></Match>
+      <Match when={props.kind === 'survey-grid'}><SolidFormBasicsDemo kind="survey-grid" /></Match>
+      <Match when={props.kind === 'rating'}><SolidFormBasicsDemo kind="rating" /></Match>
+      <Match when={props.kind === 'unit-field'}><SolidFormBasicsDemo kind="unit-field" /></Match>
+      <Match when={props.kind === 'ukrainian-name-field'}><SolidFormBasicsDemo kind="ukrainian-name-field" /></Match>
+      <Match when={props.kind === 'address-field'}><SolidFormBasicsDemo kind="address-field" /></Match>
+      <Match when={props.kind === 'consent-field'}><SolidFormBasicsDemo kind="consent-field" /></Match>
+      <Match when={props.kind === 'slug-field'}><SolidFormBasicsDemo kind="slug-field" /></Match>
     </Switch>
   )
 }

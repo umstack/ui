@@ -6,6 +6,7 @@
   import { Carousel, CarouselSlide } from '@umstack/svelte/carousel'
   import { DiffViewer, type DiffViewerView } from '@umstack/svelte/diff-viewer'
   import { FileViewer } from '@umstack/svelte/file-viewer'
+  import SvelteFormBasics from './SvelteFormBasics.svelte'
   import { FloatingAction } from '@umstack/svelte/floating-action'
   import { SidebarNav, SidebarNavGroup } from '@umstack/svelte/sidebar-nav'
   import { TreeSelect } from '@umstack/svelte/tree-select'
@@ -833,4 +834,6 @@
     </div>
     <output aria-live="polite">{hookStatus}</output>
   </div>
+{:else if kind === 'tag-input' || kind === 'repeatable-rows' || kind === 'cascading-select' || kind === 'password-field' || kind === 'choice-cards' || kind === 'survey-grid' || kind === 'rating' || kind === 'unit-field' || kind === 'ukrainian-name-field' || kind === 'address-field' || kind === 'consent-field' || kind === 'slug-field'}
+  <SvelteFormBasics {kind} />
 {/if}

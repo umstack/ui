@@ -16,6 +16,7 @@ import { UmCarousel, UmCarouselSlide } from '@umstack/angular/carousel'
 import { UmBarChart, UmCalendarHeatmap, UmDonutChart, UmHeatmap, UmLineChart, UmSparkline } from '@umstack/angular/chart'
 import { UmChatMessage, UmChatMessageList } from '@umstack/angular/chat-message'
 import { UmFileViewer } from '@umstack/angular/file-viewer'
+import { angularFormBasicsHosts } from './angular-form-basics'
 import { UmCheckbox } from '@umstack/angular/checkbox'
 import { UmCheckboxGroup } from '@umstack/angular/checkbox-group'
 import { UmCommandPalette } from '@umstack/angular/command-palette'
@@ -1250,6 +1251,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  ...angularFormBasicsHosts,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

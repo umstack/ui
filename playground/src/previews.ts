@@ -70,6 +70,20 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import {
+  addressFieldPreview,
+  cascadingSelectPreview,
+  choiceCardsPreview,
+  consentFieldPreview,
+  passwordFieldPreview,
+  ratingPreview,
+  repeatableRowsPreview,
+  slugFieldPreview,
+  surveyGridPreview,
+  tagInputPreview,
+  ukrainianNameFieldPreview,
+  unitFieldPreview,
+} from './form-basics-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +184,18 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'tag-input': withCatalogPreview(tagInputPreview, 'tag-input'),
+  'repeatable-rows': withCatalogPreview(repeatableRowsPreview, 'repeatable-rows'),
+  'cascading-select': withCatalogPreview(cascadingSelectPreview, 'cascading-select'),
+  'password-field': withCatalogPreview(passwordFieldPreview, 'password-field'),
+  'choice-cards': withCatalogPreview(choiceCardsPreview, 'choice-cards'),
+  'survey-grid': withCatalogPreview(surveyGridPreview, 'survey-grid'),
+  rating: withCatalogPreview(ratingPreview, 'rating'),
+  'unit-field': withCatalogPreview(unitFieldPreview, 'unit-field'),
+  'ukrainian-name-field': withCatalogPreview(ukrainianNameFieldPreview, 'ukrainian-name-field'),
+  'address-field': withCatalogPreview(addressFieldPreview, 'address-field'),
+  'consent-field': withCatalogPreview(consentFieldPreview, 'consent-field'),
+  'slug-field': withCatalogPreview(slugFieldPreview, 'slug-field'),
 }
 
 let activeCleanup: (() => void) | undefined

@@ -10,6 +10,7 @@ import { ChatMessage, ChatMessageList } from '@umstack/react/chat-message'
 import { CopyButton } from '@umstack/react/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/react/diff-viewer'
 import { FileViewer } from '@umstack/react/file-viewer'
+import { ReactFormBasicsDemo } from './react-form-basics'
 import { FloatingAction } from '@umstack/react/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeSelect } from '@umstack/react/tree-select'
@@ -1092,6 +1093,19 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'tag-input':
+    case 'repeatable-rows':
+    case 'cascading-select':
+    case 'password-field':
+    case 'choice-cards':
+    case 'survey-grid':
+    case 'rating':
+    case 'unit-field':
+    case 'ukrainian-name-field':
+    case 'address-field':
+    case 'consent-field':
+    case 'slug-field':
+      return <ReactFormBasicsDemo kind={kind} />
   }
 }
 

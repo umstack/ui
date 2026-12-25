@@ -8,6 +8,8 @@ import { ChatMessage, ChatMessageList } from '@umstack/vue/chat-message'
 import { CopyButton } from '@umstack/vue/copy-button'
 import { DiffViewer, type DiffViewerView } from '@umstack/vue/diff-viewer'
 import { FileViewer } from '@umstack/vue/file-viewer'
+import { VueFormBasicsDemo } from './vue-form-basics'
+import type { FormBasicsSlug } from './remix-form-basics'
 import { FloatingAction } from '@umstack/vue/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeSelect } from '@umstack/vue/tree-select'
@@ -1053,6 +1055,15 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Page ${page.value} of 12`),
         ])
+      }
+
+      if (
+        kind === 'tag-input' || kind === 'repeatable-rows' || kind === 'cascading-select'
+        || kind === 'password-field' || kind === 'choice-cards' || kind === 'survey-grid'
+        || kind === 'rating' || kind === 'unit-field' || kind === 'ukrainian-name-field'
+        || kind === 'address-field' || kind === 'consent-field' || kind === 'slug-field'
+      ) {
+        return h(VueFormBasicsDemo, { kind: kind as FormBasicsSlug })
       }
 
       return h('output', { 'aria-live': 'polite' }, result.value)
