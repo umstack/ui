@@ -230,4 +230,25 @@ describe('wrong keyboard layout does not add surprising matches', () => {
     tree.search('z yf')
     expect(tree.tree.matchedKeys).toEqual(['x'])
   })
+
+  it('uses the other layout only when nothing in the whole list matches as typed', () => {
+    const items = [{ value: 'typed', label: 'Ghbdsn code' }, { value: 'other', label: 'Привіт' }]
+    const autocomplete = new AutocompleteState({ items })
+    autocomplete.input('ghbdsn')
+    expect(autocomplete.filteredItems.map(item => item.value)).toEqual(['typed'])
+
+    const palette = new CommandPaletteState('test')
+    palette.started = true
+    palette.query = 'ghbdsn'
+    expect(palette.view({ items }).groups.flatMap(group => group.entries.map(entry => entry.item.value))).toEqual(['typed'])
+
+    const tree = new TreeSelectState('ts', { items, searchable: true })
+    tree.setOpen(true)
+    tree.search('ghbdsn')
+    expect(tree.tree.matchedKeys).toEqual(['typed'])
+
+    const transfer = new TransferListState('tl', { items })
+    transfer.search('available', 'ghbdsn')
+    expect(transfer.view.available.rows.map(row => row.value)).toEqual(['typed'])
+  })
 })
