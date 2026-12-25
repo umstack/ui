@@ -120,11 +120,11 @@ describe('UMSystem presentation contracts', () => {
     expect(definitions.get('--um-animation-appearance-out')).toBe('um-appearance-out 60ms ease-in normal both')
     expect(definitions.get('--um-animation-indeterminate-bar'))
       .toBe('um-indeterminate-bar 1.5s cubic-bezier(0.65, 0.815, 0.735, 0.395) infinite normal none running')
-    expect(block(animations, '@keyframes um-shimmer')).toContain('transform: translateX(200%);')
+    expect(block(animations, '@keyframes um-shimmer')).toContain('transform: translateX(calc(var(--um-inline-sign) * 200%));')
     expect(block(animations, '@keyframes um-appearance-in')).toContain('transform: translateZ(0) scale(1.05);')
     expect(block(animations, '@keyframes um-appearance-out')).toContain('transform: scale(0.85);')
-    expect(block(animations, '@keyframes um-indeterminate-bar')).toContain('transform: translateX(-50%) scaleX(0.2);')
-    expect(block(animations, '@keyframes um-indeterminate-bar')).toContain('transform: translateX(100%) scaleX(1);')
+    expect(block(animations, '@keyframes um-indeterminate-bar')).toContain('transform: translateX(calc(var(--um-inline-sign) * -50%)) scaleX(0.2);')
+    expect(block(animations, '@keyframes um-indeterminate-bar')).toContain('transform: translateX(calc(var(--um-inline-sign) * 100%)) scaleX(1);')
   })
 
   it('preserves the sampled popover spring and transform-based countdown', () => {
@@ -136,7 +136,7 @@ describe('UMSystem presentation contracts', () => {
     expect(block(animations, '.um-popover-motion[data-entering]')).toContain('animation: um-popover-enter 300ms linear;')
     expect(block(animations, '.um-popover-motion[data-exiting]')).toContain('pointer-events: none;')
     expect(block(animations, '@keyframes um-toast-progress')).toContain('transform: scaleX(0);')
-    expect(block(animations, '.um-toast-progress')).toContain('transform-origin: left;')
+    expect(block(animations, '.um-toast-progress')).toContain('transform-origin: var(--um-side-start);')
   })
 
   it('honors animation opt-outs for loading descendants, pseudos, and backdrops', () => {

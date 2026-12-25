@@ -7,7 +7,7 @@ Date: 2026-12-24
 - `publish.yml` stages every tagged release on npm (`latest` and `next`). Users can install it only
   after a maintainer approves it with 2FA. The owner asked for this for stable releases.
 - `nightly.yml` keeps publishing directly, from a new GitHub environment named `npm-nightly`.
-- All ten manifests now link to `https://github.com/andrew-shpak/umstack`. This replaces the
+- All public manifests now link to `https://github.com/andrew-shpak/umstack`. This replaces the
   "no Git remote" parts of [2026-12-24-package-publishing.md](2026-12-24-package-publishing.md).
 - The steps for the owner are in [publishing.md](../publishing.md).
 

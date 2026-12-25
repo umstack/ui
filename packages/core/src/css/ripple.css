@@ -1,7 +1,7 @@
 @layer components {
   .ripple {
     position: absolute;
-    left: var(--ripple-x, 50%);
+    left: var(--ripple-x, 50%); /* rtl: a pointer position is physical. */
     top: var(--ripple-y, 50%);
     width: var(--ripple-size, 100px);
     height: var(--ripple-size, 100px);

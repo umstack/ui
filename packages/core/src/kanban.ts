@@ -1,5 +1,6 @@
 import { Announcer } from './announcer.js'
 import { CollectionTypeahead } from './collection.js'
+import { inlineArrowStep } from './direction.js'
 
 export interface KanbanCard {
   /** Stable identity, unique on the whole board. Later duplicates are ignored. */
@@ -765,8 +766,7 @@ export class KanbanController {
     if (!control || this.session?.ghost || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const { drag } = this.state
     const lifted = drag?.mode === 'keyboard' && drag.card === control.card && control.control === 'handle'
-    const sideways = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    const columns = sideways && getComputedStyle(this.root).direction === 'rtl' ? -sideways : sideways
+    const columns = inlineArrowStep(event.key, this.root) ?? 0
     const rows = rowKeys[event.key] ?? 0
     if ((event.key === 'Enter' || event.key === ' ') && control.control === 'handle') {
       event.preventDefault()
@@ -779,7 +779,7 @@ export class KanbanController {
       this.cancel()
     } else if (rows || columns) {
       event.preventDefault()
-      if (lifted) this.step(rows, columns as 1 | -1 | 0)
+      if (lifted) this.step(rows, columns)
       else this.focusControl(this.state.neighbour(control.card, rows, columns), control.control)
     }
   }
@@ -944,10 +944,11 @@ export class KanbanController {
     const toward = (at: number, start: number, end: number) => at < start + scrollEdge ? -scrollStep : at > end - scrollEdge ? scrollStep : 0
     let scrolled = false
     const scroll = (node: Element, left: number, top: number) => {
-      const before = [node.scrollLeft, node.scrollTop]
-      if (left) node.scrollLeft += left
+      // rtl: follows the pointer to a physical edge, and scrollLeft grows to the right in both directions.
+      const { scrollLeft, scrollTop } = node // rtl: same
+      if (left) node.scrollLeft += left // rtl: same
       if (top) node.scrollTop += top
-      const moved = node.scrollLeft !== before[0] || node.scrollTop !== before[1]
+      const moved = node.scrollLeft !== scrollLeft || node.scrollTop !== scrollTop // rtl: same
       scrolled ||= moved
       return moved
     }

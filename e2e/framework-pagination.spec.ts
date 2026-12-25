@@ -28,7 +28,8 @@ for (const framework of ['Vue', 'Svelte', 'Solid']) {
       const previous = nav.getByRole('button', { name: 'Previous page' })
       const next = nav.getByRole('button', { name: 'Next page' })
       expect((await previous.boundingBox())!.x).toBeGreaterThan((await next.boundingBox())!.x)
-      await expect(previous.locator('.pagination-chevron')).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)')
+      // The browser mirrors ‹ and › in right-to-left text; a transform would turn them back.
+      await expect(previous.locator('.pagination-chevron')).toHaveCSS('transform', 'none')
       await nav.getByRole('button', { name: 'Page 5', exact: true }).focus()
       await page.keyboard.press('ArrowRight')
       await expect(nav.getByRole('button', { name: 'Page 4', exact: true })).toBeFocused()

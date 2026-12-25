@@ -96,7 +96,7 @@ export function AccordionItem(props: AccordionItemProps) {
           </span>
         </h2>
         <span class="accordion-trigger-icon" aria-hidden="true">
-          <svg
+          <svg class="um-mirror-rtl"
             aria-hidden="true"
             fill="none"
             height="1em"

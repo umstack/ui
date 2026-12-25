@@ -1,5 +1,6 @@
 <script lang="ts">
   import '@umstack/core/css/scroll-shadow'
+  import { scrollShadowState } from '@umstack/core'
   import type { Orientation, Size } from '@umstack/core/types'
   import type { Snippet } from 'svelte'
   import { onMount } from 'svelte'
@@ -24,28 +25,7 @@
   function updateScroll() {
     const el = containerEl
     if (!el) return
-
-    const isVertical = orientation === 'vertical'
-    let atStart: boolean
-    let atEnd: boolean
-
-    if (isVertical) {
-      atStart = el.scrollTop <= 1
-      atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 1
-    } else {
-      atStart = el.scrollLeft <= 1
-      atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
-    }
-
-    if (atStart && atEnd) {
-      scrollState = undefined
-    } else if (atStart) {
-      scrollState = 'end'
-    } else if (atEnd) {
-      scrollState = 'start'
-    } else {
-      scrollState = 'both'
-    }
+    scrollState = scrollShadowState(el, orientation)
   }
 
   onMount(() => {

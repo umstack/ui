@@ -38,11 +38,11 @@
     &:not([data-placement]),
     &[data-placement="right"] {
       top: 0;
-      right: 0;
+      inset-inline-end: 0;
       bottom: 0;
       width: var(--drawer-size);
       height: 100dvh;
-      translate: 100% 0;
+      translate: calc(var(--um-inline-sign) * 100%) 0;
       &[open] {
         translate: 0 0;
       }
@@ -50,11 +50,11 @@
 
     &[data-placement="left"] {
       top: 0;
-      left: 0;
+      inset-inline-start: 0;
       bottom: 0;
       width: var(--drawer-size);
       height: 100dvh;
-      translate: -100% 0;
+      translate: calc(var(--um-inline-sign) * -100%) 0;
       &[open] {
         translate: 0 0;
       }
@@ -62,8 +62,7 @@
 
     &[data-placement="top"] {
       top: 0;
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       height: var(--drawer-size);
       width: 100dvw;
       translate: 0 -100%;
@@ -74,8 +73,7 @@
 
     &[data-placement="bottom"] {
       bottom: 0;
-      left: 0;
-      right: 0;
+      inset-inline: 0;
       height: var(--drawer-size);
       width: 100dvw;
       translate: 0 100%;
@@ -106,10 +104,10 @@
       &[open] {
         &:not([data-placement]),
         &[data-placement="right"] {
-          translate: 100% 0;
+          translate: calc(var(--um-inline-sign) * 100%) 0;
         }
         &[data-placement="left"] {
-          translate: -100% 0;
+          translate: calc(var(--um-inline-sign) * -100%) 0;
         }
         &[data-placement="top"] {
           translate: 0 -100%;
@@ -220,6 +218,7 @@
   @media (max-width: 639px), (max-height: 479px) {
     .drawer-header {
       padding-block-start: max(1rem, env(safe-area-inset-top));
+      /* rtl: safe areas belong to the device, so these stay physical. */
       padding-left: max(1.5rem, env(safe-area-inset-left));
       padding-right: max(1.5rem, env(safe-area-inset-right));
       padding-inline-end: max(4rem, env(safe-area-inset-left), env(safe-area-inset-right));
@@ -227,6 +226,7 @@
 
     .drawer-body,
     .drawer-footer {
+      /* rtl: safe areas belong to the device, so these stay physical. */
       padding-left: max(1.5rem, env(safe-area-inset-left));
       padding-right: max(1.5rem, env(safe-area-inset-right));
     }

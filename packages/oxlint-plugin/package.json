@@ -1,0 +1,57 @@
+{
+  "name": "@umstack/oxlint-plugin",
+  "version": "0.1.0",
+  "description": "Oxlint rules that catch umstack component mistakes TypeScript cannot see",
+  "keywords": [
+    "oxlint",
+    "oxlint-plugin",
+    "oxc",
+    "umstack",
+    "accessibility",
+    "react",
+    "remix",
+    "solid"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrew-shpak/umstack.git",
+    "directory": "packages/oxlint-plugin"
+  },
+  "homepage": "https://github.com/andrew-shpak/umstack#readme",
+  "bugs": {
+    "url": "https://github.com/andrew-shpak/umstack/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "recommended.json"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --emitDeclarationOnly",
+    "typecheck": "tsc --emitDeclarationOnly && tsc -p tsconfig.check.json",
+    "test": "pnpm build && node --test test/*.test.ts"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.98.0"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "^1.98.0",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
+    "oxlint": "^1.98.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite": "^8.4.5"
+  }
+}

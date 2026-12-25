@@ -363,6 +363,11 @@
       "svelte": "./dist/carousel.js",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "svelte": "./dist/chart.js",
+      "import": "./dist/chart.js"
+    },
     "./kanban": {
       "types": "./dist/kanban.d.ts",
       "svelte": "./dist/kanban.js",
