@@ -408,7 +408,7 @@ export const examples = [
   },
   {
     components: ['overflow-list'],
-    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. Use maxVisible or minVisible for predictable server-rendered output without layout jumps, and translate templates via labels.',
+    notes: 'Shows items that fit in a single horizontal row and collapses the rest into a "+N" button that opens an accessible keyboard menu. It measures the real width and follows late fonts and new items. Set maxVisible for predictable server-rendered output. Translate texts with labels; a text with a count takes {count} or a function, for languages with several plural forms.',
     markup: `<OverflowList
   label="Course topics"
   maxVisible={3}
@@ -427,7 +427,7 @@ export const examples = [
   },
   {
     components: ['sticky-section'],
-    notes: 'Renders a semantic <section> with sticky header and footer bars. Measures sticky bar heights into scroll-padding-block and guards focusin events so focused body controls never hide behind either sticky bar.',
+    notes: 'Renders a semantic <section> with sticky header and footer bars. With maxHeight the section scrolls inside itself; without it the bars stick to the page or the nearest scrolling ancestor. A control that gets keyboard focus is scrolled clear of both bars. Give the section a label, or it is not a landmark.',
     markup: `<StickySection label="Syllabus checkpoints" maxHeight={260} bordered header="Checkpoints" footer="Saved">
   <button type="button">Edit week 1</button>
 </StickySection>`,
@@ -465,7 +465,7 @@ export const examples = [
   },
   {
     components: ['split-tabs'],
-    notes: 'Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted in the DOM so inputs and local state on both sides are preserved when switching tabs or resizing.',
+    notes: 'Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted, so inputs and local state survive switching and resizing, and the side with focus stays on screen when the columns become tabs. Named breakpoints need no script for the first paint; a pixel breakpoint uses the nearest named one until the script runs.',
     markup: `<SplitTabs startLabel="Notes" endLabel="Checklist" breakpoint="md" start="Notes panel" end="Checklist panel" />`,
     variants: {
       web: `<SplitTabs start-label="Notes" end-label="Checklist" breakpoint="md">
@@ -488,7 +488,7 @@ export const examples = [
   },
   {
     components: ['snap-row'],
-    notes: 'Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter.',
+    notes: 'Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter. With index the owner decides: a swipe it does not accept scrolls back. Rows whose cards all fit show no controls.',
     markup: `<SnapRow label="Featured modules" itemWidth={240} gap={12}>
   <article>Linear Algebra</article>
   <article>Algorithms</article>
@@ -497,14 +497,14 @@ export const examples = [
   },
   {
     components: ['auto-hide-header'],
-    notes: 'Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active.',
+    notes: 'Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active. When it comes back over a control that has keyboard focus, it scrolls that control clear.',
     markup: `<AutoHideHeader scrollTarget="nearest" threshold={40} bordered blurred>
   <strong>Course Reader</strong>
 </AutoHideHeader>`,
   },
   {
     components: ['text'],
-    notes: 'Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping.',
+    notes: 'Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping. With as="label", point it at a field with for (htmlFor in React).',
     markup: `<Text size="lg" weight="semibold" tone="primary">Course overview</Text>`,
   },
   {

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted in the DOM so inputs and local state on both sides are preserved when switching tabs or resizing.
+Displays two side-by-side columns above the container breakpoint and switches to WAI-ARIA tabs below it. Both panels always stay mounted, so inputs and local state survive switching and resizing, and the side with focus stays on screen when the columns become tabs. Named breakpoints need no script for the first paint; a pixel breakpoint uses the nearest named one until the script runs.
 
 ## Web Components
 

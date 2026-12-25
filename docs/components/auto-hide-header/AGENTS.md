@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active.
+Sticky header that hides when scrolling down past threshold, returns on scroll up or keyboard focus inside the header, and stays permanently visible whenever prefers-reduced-motion: reduce is active. When it comes back over a control that has keyboard focus, it scrolls that control clear.
 
 ## Web Components
 

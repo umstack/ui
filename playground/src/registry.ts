@@ -2083,14 +2083,13 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'minVisible', type: 'number', default: '0', description: 'Minimum items kept visible in the row.' },
       { name: 'maxVisible', type: 'number', default: '—', description: 'Maximum items shown before collapsing the rest.' },
       { name: 'collapseFrom', type: "'end' | 'start'", default: "'end'", description: 'Which end collapses into the overflow menu.' },
-      { name: 'labels', type: 'Partial<OverflowListLabels>', default: '—', description: 'Localised labels and "+{count}" template.' },
+      { name: 'labels', type: 'Partial<OverflowListLabels>', default: '—', description: 'Localised labels. Texts with a count take "{count}" or a function for plural forms.' },
       { name: 'onSelect', type: '(key: string, item: OverflowListItem) => void', default: '—', description: 'Called when a visible or overflow menu item is activated.' },
     ],
     example: `import { OverflowList } from '@umstack/react/overflow-list'
 
 <OverflowList
   label="Course topics"
-  maxVisible={3}
   items={[
     { key: 'algorithms', label: 'Algorithms' },
     { key: 'a11y', label: 'Accessibility' },
@@ -2130,7 +2129,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
     status: 'stable',
     props: [
       { name: 'label', type: 'string', default: '—', description: 'Accessible name for the section landmark.' },
-      { name: 'maxHeight', type: 'number | string', default: '—', description: 'Max block size enabling internal scrolling.' },
+      { name: 'maxHeight', type: 'number | string', default: '—', description: 'Makes the section scroll inside itself. Without it the bars stick to the page.' },
       { name: 'scrollMargin', type: 'number | string', default: "'0.5rem'", description: 'Extra clearance around focused elements.' },
       { name: 'headerOffset', type: 'number | string', default: "'0px'", description: 'Top sticky offset for the header.' },
       { name: 'footerOffset', type: 'number | string', default: "'0px'", description: 'Bottom sticky offset for the footer.' },
@@ -2203,7 +2202,7 @@ viewer.addEventListener('um-compare', event => console.log(event.detail))`,
       { name: 'index', type: 'number', default: '—', description: 'Controlled active card index (0-based).' },
       { name: 'defaultIndex', type: 'number', default: '0', description: 'Initial active card index when uncontrolled.' },
       { name: 'hideControls', type: 'boolean', default: 'false', description: 'Hide the previous and next buttons.' },
-      { name: 'onIndexChange', type: '(index: number) => void', default: '—', description: 'Called when the active snapped card changes.' },
+      { name: 'onIndexChange', type: '(index: number) => void', default: '—', description: 'Called when a button, key, swipe, or removed card changes the active card.' },
     ],
     example: `import { SnapRow } from '@umstack/react/snap-row'
 

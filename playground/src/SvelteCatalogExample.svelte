@@ -847,7 +847,7 @@
   </div>
 {:else if kind === 'overflow-list'}
   <div style="display:grid;gap:0.75rem">
-    <OverflowList label="Svelte course topics" items={overflowTopics} maxVisible={3} onSelect={(_key, item) => { hookStatus = `Selected: ${item.label}` }} />
+    <OverflowList label="Svelte course topics" items={overflowTopics} onSelect={(_key, item) => { hookStatus = `Selected: ${item.label}` }} />
     <output aria-live="polite">{hookStatus || 'Selected: None'}</output>
   </div>
 {:else if kind === 'container-visibility'}

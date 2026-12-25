@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping.
+Body and inline text primitive sharing one size scale (xs through 4xl) with Heading, with logical alignment, semantic tones, single-line truncation, and multi-line clamping. With as="label", point it at a field with for (htmlFor in React).
 
 ## Web Components
 

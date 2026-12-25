@@ -1112,7 +1112,7 @@ function OverflowListDemo() {
   const [selected, setSelected] = createSignal('None')
   return (
     <div style={{ display: 'grid', gap: '0.75rem' }}>
-      <OverflowList label="Solid course topics" items={overflowTopics} maxVisible={3} onSelect={(_k, item) => setSelected(item.label)} />
+      <OverflowList label="Solid course topics" items={overflowTopics} onSelect={(_k, item) => setSelected(item.label)} />
       <output aria-live="polite">Selected: {selected()}</output>
     </div>
   )

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter.
+Horizontal CSS scroll-snap strip that stops at each card (scroll-snap-stop: always), supports RTL-aware Arrow, Home, End, PageUp, and PageDown navigation, and shows both clickable position markers and a visible counter. With index the owner decides: a swipe it does not accept scrolls back. Rows whose cards all fit show no controls.
 
 ## Web Components
 

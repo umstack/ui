@@ -1124,7 +1124,6 @@ function OverflowListDemo() {
       <OverflowList
         label="React course topics"
         items={overflowTopics}
-        maxVisible={3}
         onSelect={(_key, item) => setSelected(item.label)}
       />
       <output aria-live="polite">Selected: {selected}</output>

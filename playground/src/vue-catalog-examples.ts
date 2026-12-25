@@ -1072,7 +1072,6 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
           h(OverflowList, {
             label: 'Vue course topics',
             items: overflowTopics,
-            maxVisible: 3,
             onSelect: (_key: string, item: { label: string }) => { result.value = `Selected: ${item.label}` },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || 'Selected: None'),

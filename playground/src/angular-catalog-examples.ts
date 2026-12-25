@@ -1234,7 +1234,7 @@ Component({
   imports: [UmOverflowList],
   template: `
     <div style="display:grid;gap:0.75rem">
-      <um-overflow-list label="Angular course topics" [items]="items" [maxVisible]="3" (itemSelect)="onSelect($event)" />
+      <um-overflow-list label="Angular course topics" [items]="items" (itemSelect)="onSelect($event)" />
       <output aria-live="polite">Selected: {{ selected() }}</output>
     </div>
   `,

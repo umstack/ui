@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Renders a semantic <section> with sticky header and footer bars. Measures sticky bar heights into scroll-padding-block and guards focusin events so focused body controls never hide behind either sticky bar.
+Renders a semantic <section> with sticky header and footer bars. With maxHeight the section scrolls inside itself; without it the bars stick to the page or the nearest scrolling ancestor. A control that gets keyboard focus is scrolled clear of both bars. Give the section a label, or it is not a landmark.
 
 ## Web Components
 

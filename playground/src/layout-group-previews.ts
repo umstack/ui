@@ -1,4 +1,4 @@
-import type { OverflowListItem, SplitSide } from '@umstack/core'
+import type { OverflowListItem, OverflowListLabels, SplitSide } from '@umstack/core'
 import { section, showcase } from './showcase'
 import { masonryNotes, overflowTopics, snapCourseCards } from './catalog-example-data'
 
@@ -14,21 +14,21 @@ export function overflowListPreview(c: HTMLElement) {
           <input id="overflow-width-range" type="range" min="180" max="680" value="420" step="20" />
         </div>
         <div id="overflow-stage" style="inline-size:420px;max-inline-size:100%;${frameStyle}">
-          <um-overflow-list id="overflow-main" label="Course topics" max-visible="3"></um-overflow-list>
+          <um-overflow-list id="overflow-main" label="Course topics"></um-overflow-list>
         </div>
         <output id="overflow-status" aria-live="polite" style="font-size:0.875rem">Choose a visible topic or open the +N menu.</output>
       </div>
     `),
     section('Collapse from start (Ukrainian labels, RTL)', `
-      <div dir="rtl" style="inline-size:24rem;max-inline-size:100%;${frameStyle}">
-        <um-overflow-list id="overflow-uk" label="Теми семестру" max-visible="2" collapse-from="start"></um-overflow-list>
+      <div dir="rtl" style="inline-size:19rem;max-inline-size:100%;${frameStyle}">
+        <um-overflow-list id="overflow-uk" label="Теми семестру" collapse-from="start"></um-overflow-list>
       </div>
     `),
   )
 
   const main = c.querySelector<HTMLElement & { items: readonly OverflowListItem[] }>('#overflow-main')!
   main.items = overflowTopics
-  const uk = c.querySelector<HTMLElement & { items: readonly OverflowListItem[]; labels: Record<string, string> }>('#overflow-uk')!
+  const uk = c.querySelector<HTMLElement & { items: readonly OverflowListItem[]; labels: Partial<OverflowListLabels> }>('#overflow-uk')!
   uk.items = [
     { key: 'intro', label: 'Вступ' },
     { key: 'a11y', label: 'Доступність' },
@@ -36,7 +36,12 @@ export function overflowListPreview(c: HTMLElement) {
     { key: 'grid', label: 'Сітка' },
     { key: 'tests', label: 'Тести' },
   ]
-  uk.labels = { moreText: '+{count}', overflowTriggerLabel: 'Показати ще {count}', overflowMenuLabel: 'Інші теми' }
+  const plural = new Intl.PluralRules('uk')
+  const topics: Partial<Record<Intl.LDMLPluralRule, string>> = { one: 'тему', few: 'теми' }
+  uk.labels = {
+    overflowTriggerLabel: count => `Показати ще ${count} ${topics[plural.select(count)] ?? 'тем'}`,
+    overflowMenuLabel: 'Інші теми',
+  }
 
   const status = c.querySelector<HTMLOutputElement>('#overflow-status')!
   main.addEventListener('um-select', event => {
@@ -51,9 +56,6 @@ export function overflowListPreview(c: HTMLElement) {
     const w = Number(range.value)
     stage.style.inlineSize = `${w}px`
     val.textContent = `${w}px`
-    // Adjust max-visible dynamically as fallback when CSS container shrinks in demo
-    const approxFit = Math.max(1, Math.min(overflowTopics.length, Math.floor((w - 72) / 110)))
-    main.setAttribute('max-visible', String(approxFit))
   })
 }
 
@@ -111,6 +113,17 @@ export function stickySectionPreview(c: HTMLElement) {
             <um-button size="sm" color="primary">Save order</um-button>
           </div>
         </um-sticky-section>
+      </div>
+    `),
+    section('Without a maximum height the bars stick to the page or the nearest scrolling area', `
+      <div id="sticky-frame" style="inline-size:100%;max-inline-size:34rem;block-size:18rem;overflow-y:auto;${frameStyle}">
+        <p style="margin:0 0 1rem">Text above the section scrolls away first.</p>
+        <um-sticky-section label="Attendance" bordered>
+          <strong slot="header">Attendance</strong>
+          ${rows}
+          <span slot="footer">Saved a minute ago</span>
+        </um-sticky-section>
+        <p style="margin:1rem 0 0">Text below the section follows its footer.</p>
       </div>
     `),
   )
