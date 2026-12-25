@@ -12,6 +12,8 @@ let compiled: Record<string, Component>
 beforeAll(async () => {
   server = await createServer({
     root: resolve(import.meta.dirname, '..'),
+    // Test files run at the same time: a shared cache folder would be rewritten while another server reads it.
+    cacheDir: resolve(import.meta.dirname, '../node_modules/.vite/schedules'),
     configFile: false,
     logLevel: 'error',
     plugins: [svelte({ configFile: false })],

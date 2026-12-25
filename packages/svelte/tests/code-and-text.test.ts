@@ -47,6 +47,8 @@ beforeAll(async () => {
   const root = resolve(import.meta.dirname, '..')
   server = await createServer({
     root, configFile: resolve(root, 'vitest.config.ts'), logLevel: 'error', appType: 'custom',
+    // Test files run at the same time: a shared cache folder would be rewritten while another server reads it.
+    cacheDir: resolve(root, 'node_modules/.vite/code-and-text'),
     server: { middlewareMode: true, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
     resolve: { conditions: [] },
   })
