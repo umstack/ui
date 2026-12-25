@@ -14,6 +14,7 @@ Read [repository instructions](../AGENTS.md) first. Files under `docs/` fall int
   - `framework-support.md`: authoritative peer-range baseline table.
   - `heroui-parity.md`: component scope and open adapter parity backlog.
   - `nextui-v2-styles.md` and `umsystem-style-provenance.md`: visual style contracts (bundled into `@umstack/mcp`).
+  - `strict-csp.md`: what works under a strict Content Security Policy, and what `pnpm check:csp` checks.
   - `hooks.md`: framework-native media-query and reduced-motion lifecycle examples.
   - `publishing.md` and `nightly-builds.md`: tagged and nightly release contracts, registries, and owner setup.
   - `visual-tests.md`: how to run, update, and extend the screenshot suite.

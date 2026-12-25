@@ -1,6 +1,6 @@
 import type { DiffViewerResult, UmDiffViewer } from '@umstack/web'
 import { diffExample, longDocuments, ukrainianDiffLabels } from './diff-viewer-example-data'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { section, showcase } from './showcase'
 
 const texts = {
@@ -21,7 +21,7 @@ const texts = {
 const wide = 'display:block;inline-size:100%'
 
 export function diffViewerPreview(c: HTMLElement) {
-  const locale = getLocale()
+  const locale = getContentLocale()
   const text = texts[locale]
   const example = diffExample()
   c.innerHTML = showcase(

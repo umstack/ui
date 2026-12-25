@@ -14,7 +14,8 @@ let selectCounter = 0
     <div class="select-wrapper" [attr.data-variant]="variant()" [attr.data-color]="color()"
       [attr.data-size]="size()" [attr.data-radius]="radius()" [attr.data-label-placement]="labelPlacement()"
       [attr.data-disabled]="disabled() ? 'true' : null" [attr.data-required]="required() ? 'true' : null"
-      [attr.data-invalid]="errorMessage() ? 'true' : null" [attr.data-has-value]="resolvedValue() ? 'true' : null">
+      [attr.data-invalid]="errorMessage() ? 'true' : null" [attr.data-has-value]="resolvedValue() ? 'true' : null"
+      [attr.data-styled-picker]="styledPicker() ? 'true' : null">
       @if (label() && labelPlacement() !== 'inside') { <label [for]="id" class="select-label">{{ label() }}</label> }
       <div class="select-main-wrapper"><div class="select-field-wrapper">
         @if (label() && labelPlacement() === 'inside') { <label [for]="id" class="select-label">{{ label() }}</label> }
@@ -56,6 +57,8 @@ export class UmSelect {
   disabled = input(false)
   required = input(false)
   clearable = input(false)
+  /** Style the native list of options in browsers with `appearance: base-select`. Others keep the system list. */
+  styledPicker = input(false)
   readonly ariaLabel = input<string>(undefined, { alias: 'aria-label' })
   readonly ariaLabelledby = input<string>(undefined, { alias: 'aria-labelledby' })
   readonly ariaDescribedby = input<string>(undefined, { alias: 'aria-describedby' })

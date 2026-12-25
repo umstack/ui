@@ -1,0 +1,261 @@
+@layer components {
+  um-natural-date-input { display: block; }
+
+  .natural-date-input {
+    --natural-date-input-color: var(--um-foreground);
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    inline-size: fit-content;
+    font-family: inherit;
+
+    &[data-color="primary"] { --natural-date-input-color: var(--um-primary); }
+    &[data-color="secondary"] { --natural-date-input-color: var(--um-secondary); }
+    &[data-color="success"] { --natural-date-input-color: var(--um-success); }
+    &[data-color="warning"] { --natural-date-input-color: var(--um-warning); }
+    &[data-color="danger"] { --natural-date-input-color: var(--um-danger); }
+    &[data-full-width="true"] { inline-size: 100%; }
+    &[data-disabled="true"] { opacity: var(--um-opacity-disabled); }
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .natural-date-input-label {
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    font-weight: 500;
+    color: var(--um-foreground);
+
+    .natural-date-input[data-required="true"] &::after {
+      content: " *";
+      color: var(--um-danger);
+    }
+
+    .natural-date-input[data-invalid="true"] & {
+      color: var(--um-danger-700);
+    }
+  }
+
+  .natural-date-input-frame {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-block-size: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-default-100);
+    border: 2px solid transparent;
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+
+    &:focus-within {
+      outline: 2px solid var(--um-focus);
+      outline-offset: 2px;
+    }
+
+    .natural-date-input[data-variant="bordered"] & {
+      background-color: transparent;
+      border-color: var(--um-default-300);
+
+      &:focus-within { border-color: var(--natural-date-input-color); }
+    }
+
+    .natural-date-input[data-variant="faded"] & {
+      background-color: var(--um-default-100);
+      border-color: var(--um-default-200);
+
+      &:focus-within { border-color: var(--natural-date-input-color); }
+    }
+
+    .natural-date-input[data-variant="underlined"] & {
+      background-color: transparent;
+      border-radius: 0;
+      border-block-start-width: 0;
+      border-inline-width: 0;
+      border-block-end-color: var(--um-default-300);
+      padding-inline: 0.25rem;
+
+      &:focus-within { border-block-end-color: var(--natural-date-input-color); }
+    }
+
+    .natural-date-input[data-size="sm"] & { min-block-size: 2rem; padding-inline: 0.625rem; }
+    .natural-date-input[data-size="lg"] & { min-block-size: 3rem; padding-inline: 0.875rem; }
+
+    .natural-date-input[data-radius="none"] & { border-radius: 0; }
+    .natural-date-input[data-radius="sm"] & { border-radius: var(--um-radius-small); }
+    .natural-date-input[data-radius="md"] & { border-radius: var(--um-radius-medium); }
+    .natural-date-input[data-radius="lg"] & { border-radius: var(--um-radius-large); }
+    .natural-date-input[data-radius="full"] & { border-radius: 9999px; }
+
+    .natural-date-input[data-invalid="true"] & {
+      border-color: var(--um-danger);
+    }
+  }
+
+  .natural-date-input-field {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    inline-size: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    padding-block: 0.375rem;
+    outline: none;
+
+    &::placeholder { color: var(--um-foreground-500); }
+    &:disabled { cursor: not-allowed; }
+  }
+
+  .natural-date-input-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--um-foreground-600);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background-color: var(--um-default-200);
+      color: var(--um-foreground);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--um-focus);
+      outline-offset: 2px;
+    }
+
+    & svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  .natural-date-input-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-block: 0.5rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--um-radius-medium);
+    background-color: var(--um-content2);
+    border: 1px solid var(--um-default-200);
+    font-size: var(--um-font-size-small);
+    line-height: var(--um-line-height-small);
+    color: var(--um-foreground);
+
+    &[data-invalid="true"] {
+      border-color: var(--um-danger);
+      background-color: var(--um-danger-50, var(--um-content2));
+    }
+  }
+
+  .natural-date-input-preview-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+
+  .natural-date-input-preview-text {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .natural-date-input-preview-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--um-font-size-tiny);
+    line-height: var(--um-line-height-tiny);
+    color: var(--um-foreground-600);
+  }
+
+  .natural-date-input-preview-iso {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding-block: 0.0625rem;
+    padding-inline: 0.375rem;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-default-100);
+    color: var(--um-foreground);
+  }
+
+  .natural-date-input-accept {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding-block: 0.25rem;
+    padding-inline: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--um-radius-small);
+    background-color: var(--um-primary);
+    color: var(--um-primary-foreground);
+    font: inherit;
+    font-size: var(--um-font-size-tiny);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover:not(:disabled) { opacity: 0.9; }
+    &:disabled { opacity: var(--um-opacity-disabled); cursor: not-allowed; }
+    &:focus-visible {
+      outline: 2px solid var(--um-focus);
+      outline-offset: 2px;
+    }
+  }
+
+  .natural-date-input-helper {
+    padding-inline: 0.25rem;
+    font-size: var(--um-font-size-tiny);
+    line-height: var(--um-line-height-tiny);
+
+    &:not(:has(> :not([hidden]))) { display: none; }
+  }
+
+  .natural-date-input-description { color: var(--um-foreground-600); }
+  .natural-date-input-error { color: var(--um-danger-700); }
+
+  .natural-date-input-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .natural-date-input-field { font-size: max(1rem, 16px); }
+    .natural-date-input-clear,
+    .natural-date-input-accept {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .natural-date-input-frame { transition: none; }
+  }
+
+  @media (forced-colors: active) {
+    .natural-date-input-frame,
+    .natural-date-input-preview,
+    .natural-date-input-accept {
+      border: 1px solid ButtonBorder;
+    }
+  }
+}

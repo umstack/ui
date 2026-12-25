@@ -9,6 +9,7 @@
   "scripts": {
     "changeset": "changeset",
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
     "check:dependencies": "pnpm audit && pnpm audit signatures",
     "check:direction": "node scripts/check-direction.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",

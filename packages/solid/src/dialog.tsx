@@ -40,6 +40,9 @@ export function bindDialog(
     bodySelector: `.${kind}-body`,
     initialFocus: props.initialFocus,
     restoreFocus: props.restoreFocus,
+    onRequestOpen() {
+      props.onOpenChange?.(true, { reason: 'action', returnValue: '' })
+    },
     onRequestClose(reason, returnValue) {
       props.onOpenChange?.(false, { reason, returnValue })
       onCloseRequest?.()

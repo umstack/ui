@@ -96,7 +96,11 @@ function renderSettings() {
     onChange(event: Event) {
       setLocale((event.target as HTMLSelectElement).value as Locale)
     },
-  }, el('option', { value: 'en', lang: 'en' }, 'English'), el('option', { value: 'uk', lang: 'uk' }, 'Українська')) as HTMLSelectElement
+  },
+    el('option', { value: 'en', lang: 'en' }, 'English'),
+    el('option', { value: 'uk', lang: 'uk' }, 'Українська'),
+    el('option', { value: 'pseudo', lang: 'qps-ploc' }, 'Long test (Pseudo)'),
+  ) as HTMLSelectElement
   language.value = getLocale()
 
   const theme = el('select', {

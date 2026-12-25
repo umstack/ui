@@ -1,4 +1,4 @@
-# Calendar, DateInput, and DatePicker
+# Calendar, DateInput, DatePicker, and NaturalDateInput
 
 `Calendar` and `DateInput` are available in every adapter from the main export and the `/calendar` and `/date-input` subpaths (`UmCalendar` and `UmDateInput` in Angular). `DatePicker` is available through `@umstack/remix` and `@umstack/web` and their `/date-picker` subpaths; other framework adapters retain their previous DatePicker behavior. Import `@umstack/web` to register all custom elements. When registering individual classes yourself, register `UmCalendar` as `um-calendar` before using `UmDatePicker`. Styles are included with the components and exposed through the corresponding `@umstack/core/css/*` subpaths.
 
@@ -63,6 +63,23 @@ Arrow keys move by day/week, Home/End move to the locale's week boundaries, Page
 DateInput uses locale-ordered spinbuttons. Type numbers or use Up/Down to adjust a segment, Left/Right to move between segments, Home/End for segment bounds, and Delete/Backspace to clear a segment. Pasting a complete supported ISO value replaces the date. Segment labels and helper/error descriptions are associated with the visible inputs.
 
 DatePicker opens through its calendar button, Alt+Down, or F4. Its nonmodal popup closes on selection, Escape, the close button, outside interaction, or focus leaving the component. Selection and explicit dismissal return focus to the calendar button. Keyboard behavior follows the [WAI date-picker pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/); the popup does not trap focus.
+
+## NaturalDateInput
+
+`NaturalDateInput` is a text field for typed phrases, available in every adapter from the main export and the `/natural-date-input` subpath (`UmNaturalDateInput` in Angular, `um-natural-date-input` in Web Components). While someone types, it shows and announces the date it understood. Only Enter or the Accept button makes that date the value; Escape brings the accepted date back. Leaving the field never accepts a date silently: it shows an error, and a native form does not submit.
+
+It understands, in Ukrainian and English:
+
+- `завтра`, `позавчора`, `tomorrow`, and offsets such as `через 3 дні`, `2 тижні тому`, `in a week`, `3 days ago`;
+- weekdays: `п’ятниця`, `у середу`, `наступного понеділка`, `last Monday`. A weekday means its next occurrence, never today; `this Friday` can be today;
+- `15 січня`, `15 січня 2027 року`, `Jan 15, 2027`;
+- `2027-01-15`, `15.01.2027`, and `15/01/2027` in the order of `locale`. The other order is used only when a number is too large for a month.
+
+Polish and German day words, weekdays, and month names work too. A date that does not exist, a two-digit year, and a lone number are refused instead of guessed.
+
+A date without a year belongs to the current year, also when it has passed. Set `preferFuture` for deadlines and bookings: `15 січня` typed in December is then next January, and `29 лютого` is in the next leap year. "Today" comes from the clock of the device; pass `referenceDate` when it must come from elsewhere.
+
+`errorMessage` marks the field but does not block submission, as in MoneyField. All built-in text is English; pass `labels` to translate it.
 
 ## Validation and forms
 

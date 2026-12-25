@@ -182,11 +182,12 @@ import { UmTreeView } from './elements/um-tree-view.js'
 import { UmTransferList } from './elements/um-transfer-list.js'
 import { UmCarousel, UmCarouselSlide } from './elements/um-carousel.js'
 import { UmDiffViewer } from './elements/um-diff-viewer.js'
-import { UmLineChart, UmBarChart, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
+import { UmLineChart, UmBarChart, UmAreaChart, UmComboChart, UmSmallMultiples, UmDonutChart, UmHeatmap, UmCalendarHeatmap, UmSparkline } from './elements/um-chart.js'
 import { UmFeatureHint, UmProductTour } from './elements/um-product-tour.js'
 import { UmKanban } from './elements/um-kanban.js'
 import { UmChatMessage, UmChatMessageList } from './elements/um-chat-message.js'
 import { UmFileViewer } from './elements/um-file-viewer.js'
+import { UmNaturalDateInput } from './elements/um-natural-date-input.js'
 
 customElements.define('um-empty-state', UmEmptyState)
 customElements.define('um-stat', UmStat)
@@ -216,6 +217,9 @@ customElements.define('um-carousel-slide', UmCarouselSlide)
 customElements.define('um-diff-viewer', UmDiffViewer)
 customElements.define('um-line-chart', UmLineChart)
 customElements.define('um-bar-chart', UmBarChart)
+customElements.define('um-area-chart', UmAreaChart)
+customElements.define('um-combo-chart', UmComboChart)
+customElements.define('um-small-multiples', UmSmallMultiples)
 customElements.define('um-donut-chart', UmDonutChart)
 customElements.define('um-product-tour', UmProductTour)
 customElements.define('um-feature-hint', UmFeatureHint)
@@ -226,3 +230,4 @@ customElements.define('um-sparkline', UmSparkline)
 customElements.define('um-chat-message', UmChatMessage)
 customElements.define('um-chat-message-list', UmChatMessageList)
 customElements.define('um-file-viewer', UmFileViewer)
+customElements.define('um-natural-date-input', UmNaturalDateInput)

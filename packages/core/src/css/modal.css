@@ -27,7 +27,8 @@
       display 300ms allow-discrete,
       overlay 300ms allow-discrete;
 
-    &[open] {
+    /* `:is()` ignores `:open` where a browser does not know it. */
+    &:is(:open, [open]) {
       opacity: 1;
       scale: 1;
 
@@ -151,7 +152,7 @@
       overlay 300ms allow-discrete;
   }
 
-  .modal[open]::backdrop {
+  .modal:is(:open, [open])::backdrop {
     opacity: 1;
 
     @starting-style {
@@ -266,7 +267,7 @@
 
   /* ── Scroll lock ─────────────────────────────── */
 
-  body:has(dialog[open].modal) {
+  body:has(dialog:is(:open, [open]).modal) {
     overflow: hidden;
   }
 
