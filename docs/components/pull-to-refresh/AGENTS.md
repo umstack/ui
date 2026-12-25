@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Pull-down-to-refresh container with resistance curve, async refreshing state, polite live status announcements, and a keyboard-accessible Refresh button alternative.
+Loads new data after a pull on a touch screen or a press on the refresh button. Return a promise from the refresh callback (refreshAction in Angular) to keep the indicator until the data is there.
 
 ## Web Components
 

@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Shows offline, reconnecting, and transient back-online states. Follows navigator.onLine automatically when status is omitted and reuses ToastTimer for hover/focus-paused auto-dismiss.
+Says that the connection is lost, and shortly that it is back. Without status the bar follows the browser, which knows only about the network of the device: pass checkConnection to ask your server. The retry button appears when you pass onRetry or checkConnection. Angular cannot see whether someone listens to (retry), so also set showRetry.
 
 ## Web Components
 
@@ -15,7 +15,7 @@ Shows offline, reconnecting, and transient back-online states. Follows navigator
   import '@umstack/web'
 </script>
 
-<um-connection-bar status="offline" placement="inline"></um-connection-bar>
+<um-connection-bar status="offline" placement="inline" show-retry></um-connection-bar>
 ```
 
 ## Remix
@@ -112,7 +112,7 @@ import { UmConnectionBar } from '@umstack/angular'
   standalone: true,
   imports: [UmConnectionBar],
   template: `
-    <um-connection-bar status="offline" placement="inline" (retry)="retry()" />
+    <um-connection-bar status="offline" placement="inline" [showRetry]="true" (retry)="retry()" />
   `,
 })
 export class ExampleComponent {

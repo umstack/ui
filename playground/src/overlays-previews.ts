@@ -58,6 +58,7 @@ export function selectionBarPreview(c: HTMLElement) {
         <button type="button" id="sb-reset" class="showcase__trigger">${uk ? 'Скинути (0)' : 'Reset (0)'}</button>
       </div>
       <um-selection-bar id="sb-web" count="3" total="12" placement="inline"
+        label="${uk ? 'Дії з вибраними рядками' : 'Actions for selected rows'}"
         clear-label="${uk ? 'Очистити вибір' : 'Clear selection'}"
         select-all-label="${uk ? 'Вибрати всі' : 'Select all'}"
       ></um-selection-bar>
@@ -92,6 +93,10 @@ export function unsavedChangesBarPreview(c: HTMLElement) {
     section(uk ? 'Незбережені зміни' : 'Unsaved changes prompt', `
       <button type="button" id="uc-dirty" class="showcase__trigger">${uk ? 'Змінити форму' : 'Edit form'}</button>
       <um-unsaved-changes-bar id="uc-web" dirty placement="inline"
+        label="${uk ? 'Незбережені зміни' : 'Unsaved changes'}"
+        saving-label="${uk ? 'Збереження…' : 'Saving…'}"
+        saved-label="${uk ? 'Зміни збережено' : 'Changes saved'}"
+        failed-label="${uk ? 'Не вдалося зберегти. Спробуйте ще раз.' : 'Could not save. Try again.'}"
         message="${uk ? 'У вас є незбережені зміни' : 'You have unsaved changes'}"
         save-label="${uk ? 'Зберегти зміни' : 'Save changes'}"
         discard-label="${uk ? 'Скасувати' : 'Discard'}"
@@ -121,6 +126,7 @@ export function connectionBarPreview(c: HTMLElement) {
         <button type="button" id="cb-on" class="showcase__trigger">${uk ? 'Онлайн' : 'Back online'}</button>
       </div>
       <um-connection-bar id="cb-web" status="offline" placement="inline"
+        dismiss-label="${uk ? 'Закрити' : 'Dismiss'}"
         offline-message="${uk ? 'Немає зʼєднання з інтернетом. Зміни можуть не зберегтися.' : 'No internet connection. Changes may not be saved.'}"
         reconnecting-message="${uk ? 'Повторне підключення…' : 'Reconnecting…'}"
         online-message="${uk ? 'Зʼєднання відновлено' : 'Back online'}"
@@ -143,6 +149,7 @@ export function shortcutSheetPreview(c: HTMLElement) {
     section(uk ? 'Довідник гарячих клавіш (?)' : 'Keyboard shortcuts sheet (?)', `
       <button type="button" id="ss-open" class="showcase__trigger">${uk ? 'Відкрити гарячі клавіші (або натисніть ?)' : 'Open shortcuts (or press ?)'}</button>
       <um-shortcut-sheet id="ss-web"
+        empty-content="${uk ? 'Нічого не знайдено' : 'No shortcuts found'}"
         label="${uk ? 'Гарячі клавіші' : 'Keyboard shortcuts'}"
         search-placeholder="${uk ? 'Фільтрувати комбінації…' : 'Filter shortcuts…'}"
         close-label="${uk ? 'Закрити' : 'Close'}"
@@ -157,6 +164,7 @@ export function shortcutSheetPreview(c: HTMLElement) {
         { title: 'Редагування', items: [{ keys: 'mod+s', label: 'Зберегти чернетку' }, { keys: 'escape', label: 'Закрити накладку' }] },
       ]
     : sampleShortcuts
+  if (uk) el.formatResults = count => `Знайдено: ${count}`
   c.querySelector('#ss-open')!.addEventListener('click', () => { el.open = true })
   return attachRemix(c, '#remix-shortcut-sheet', 'shortcut-sheet')
 }
@@ -167,6 +175,7 @@ export function sessionWarningPreview(c: HTMLElement) {
     section(uk ? 'Попередження про завершення сесії' : 'Session expiry countdown', `
       <button type="button" id="sw-open" class="showcase__trigger">${uk ? 'Показати попередження сесії' : 'Open session warning'}</button>
       <um-session-warning id="sw-web" remaining-seconds="45"
+        failed-label="${uk ? 'Не вдалося. Спробуйте ще раз.' : 'That did not work. Try again.'}"
         title="${uk ? 'Сесія незабаром завершиться' : 'Your session is about to expire'}"
         description="${uk ? 'Ви будете виведені із системи через неактивність.' : 'You will be signed out soon due to inactivity.'}"
         stay-signed-in-label="${uk ? 'Залишитися в системі' : 'Stay signed in'}"
@@ -178,6 +187,7 @@ export function sessionWarningPreview(c: HTMLElement) {
   )
   const el = c.querySelector<UmSessionWarning>('#sw-web')!
   const out = c.querySelector('#sw-out')!
+  if (uk) el.formatAnnouncement = seconds => `Залишилося секунд: ${seconds}`
   el.onExtend = () => { el.open = false; out.textContent = uk ? 'Сесію продовжено' : 'Session extended' }
   el.onSignOut = () => { el.open = false; out.textContent = uk ? 'Вихід виконано' : 'Signed out' }
   el.onExpire = () => { el.open = false; out.textContent = uk ? 'Сесія завершилася' : 'Session expired' }
@@ -204,6 +214,14 @@ export function cookieConsentPreview(c: HTMLElement) {
   )
   const el = c.querySelector<UmCookieConsent>('#cc-web')!
   const out = c.querySelector('#cc-out')!
+  if (uk) {
+    el.categories = [
+      { id: 'essential', label: 'Обовʼязкові', description: 'Без них сайт не працює.', required: true },
+      { id: 'preferences', label: 'Налаштування', description: 'Памʼятають мову та вигляд сайту.' },
+      { id: 'analytics', label: 'Аналітика', description: 'Показують, як люди користуються сайтом.' },
+      { id: 'marketing', label: 'Реклама', description: 'Вимірюють рекламні кампанії.' },
+    ]
+  }
   el.onSave = (_prefs, choice) => {
     el.removeAttribute('open')
     out.textContent = uk ? `Збережено: ${choice}` : `Saved choice: ${choice}`
@@ -217,6 +235,13 @@ export function notificationCenterPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(uk ? 'Центр сповіщень' : 'Notification centre', `
       <um-notification-center id="nc-web" dismissible
+        trigger-label="${uk ? 'Сповіщення' : 'Notifications'}"
+        mark-read-label="${uk ? 'Позначити прочитаним' : 'Mark as read'}"
+        mark-unread-label="${uk ? 'Позначити непрочитаним' : 'Mark as unread'}"
+        dismiss-label="${uk ? 'Прибрати' : 'Dismiss'}"
+        empty-label="${uk ? 'Сповіщень немає' : 'No notifications'}"
+        empty-unread-label="${uk ? 'Усе прочитано' : 'You are all caught up'}"
+        marked-all-announcement="${uk ? 'Усі сповіщення прочитано' : 'All notifications marked as read'}"
         title="${uk ? 'Сповіщення' : 'Notifications'}"
         all-label="${uk ? 'Усі' : 'All'}"
         unread-label="${uk ? 'Непрочитані' : 'Unread'}"
@@ -240,6 +265,10 @@ export function notificationCenterPreview(c: HTMLElement) {
     const unread = items.filter(i => !i.read).length
     out.textContent = uk ? `Непрочитаних: ${unread}` : `${unread} unread`
   }
+  if (uk) {
+    el.formatUnread = count => `Непрочитаних: ${count}`
+    el.formatNew = count => `Нових сповіщень: ${count}`
+  }
   el.onMarkRead = (id, read) => { items = items.map(i => i.id === id ? { ...i, read } : i); sync() }
   el.onMarkAllRead = () => { items = items.map(i => ({ ...i, read: true })); sync() }
   el.onDismiss = id => { items = items.filter(i => i.id !== id); sync() }
@@ -252,7 +281,7 @@ export function swipeActionsPreview(c: HTMLElement) {
   c.innerHTML = showcase(
     section(uk ? 'Дії свайпом і меню' : 'Swipe actions with accessible menu', `
       <div style="max-inline-size:28rem;display:grid;gap:0.5rem">
-        <um-swipe-actions id="sa-web" menu-label="${uk ? 'Більше дій' : 'More actions'}">
+        <um-swipe-actions id="sa-web" menu-label="${uk ? 'Дії: Домашнє завдання №4 з алгебри' : 'Actions for Algebra homework #4'}">
           <div>
             <strong>${uk ? 'Домашнє завдання №4 з алгебри' : 'Algebra homework #4'}</strong>
             <div style="font-size:0.875rem;color:var(--um-foreground-600)">${uk ? 'Проведіть рядок або відкрийте меню ⋮' : 'Swipe row horizontally or open the ⋮ menu'}</div>

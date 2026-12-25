@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Alert dialog showing time remaining before session expiry with Stay signed in and Sign out actions. Tracks a real wall-clock deadline and announces milestones at 60s, 30s, 10s, and 0s.
+Shows how long the session still lasts. Your server ends the session; pass a new remainingSeconds when it gives more time. The countdown follows the clock, so it is right after a computer slept, and it is announced at 60, 30, 10 and 0 seconds. The warning opens over other dialogs, and Escape does not close it.
 
 ## Web Components
 

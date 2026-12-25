@@ -98,14 +98,14 @@ export const examples = [
     components: ['modal', 'modal-header', 'modal-body', 'modal-footer'],
     title: 'Enrollment details',
     body: 'Enrollment closes on Friday.',
-    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected. Pass movable for a draggable window (with Arrow-key movement and Home reset), fullScreenOnMobile for phone full-screen layout, nonModal to keep the page interactive, or queue to serialize dialogs through the shared overlay queue.',
+    notes: 'Use the header and body for the native dialog’s accessible name and description. The opener receives focus again after dismissal when it remains connected. Pass movable for a window that people drag by its header or move with a button in it (translate its name with moveLabel), fullScreenOnMobile to fill the screen of a phone, nonModal to keep the page usable, or queue to wait until no other dialog is open. See docs/components/dialogs.md.',
   }),
   dialogExample({
     component: 'Drawer',
     components: ['drawer', 'drawer-header', 'drawer-body', 'drawer-footer'],
     title: 'Course information',
     body: 'Two sections are available this term.',
-    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility. Pass nonModal for a non-blocking side panel that leaves the page behind interactive, or queue to serialize modal drawers through the shared overlay queue.',
+    notes: 'Name the drawer through its header and keep its content and actions inside the body and footer. Controlled owners should accept a close request by updating visibility. Pass nonModal for a side panel that leaves the page usable, or queue to wait until no other dialog is open.',
   }),
   dialogExample({
     component: 'AlertDialog',
@@ -118,7 +118,7 @@ export const examples = [
   }),
   {
     components: ['command-palette'],
-    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. Add children and pageTitle on an item for nested pages (Backspace/Escape returns to the parent page), and pass showRecent and allowFavorites for Recent and Favourites sections. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
+    notes: 'Commands are data. Handle the chosen value in the action callback: the palette has already closed and restored focus by then. hotkey has no default, and mod means Cmd on Apple devices and Ctrl elsewhere. A command’s shortcut is only a hint, so bind that key in your application. Add children and pageTitle on an item for nested pages (Backspace/Escape returns to the parent page), pass showRecent and allowFavorites for recent and favourite commands, and storageKey to keep both between visits. For server results, pass filter={false}, update items when the query changes and set loading while a request runs. See docs/components/command-palette.md for matching, controlled visibility and the per-framework names.',
     markup: `${paletteExample('onClick={() => setOpen(true)}', 'items={commands} open={open} onOpenChange={setOpen}')} onAction={value => console.log(value)} />`,
     variants: {
       web: `${paletteExample('id="open-commands"', 'id="commands"')}></CommandPalette>`,
@@ -345,7 +345,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['confirm-popover'],
-    notes: 'Small anchored confirmation bubble next to the trigger button. Focus starts on the safer Cancel button, Escape closes the bubble without confirming, and focus returns to the trigger.',
+    notes: 'Asks a question next to its button. Focus starts on the safer Cancel button, Escape and a press outside cancel, and focus returns to the trigger. When the confirm callback returns a promise (confirmAction in Angular), the bubble stays open and busy until it settles, and shows failedLabel when it rejects.',
     markup: `<ConfirmPopover title="Delete draft?" confirmLabel="Delete" cancelLabel="Keep" onConfirm={() => console.log('deleted')}>
   <button type="button">Delete draft</button>
 </ConfirmPopover>`,
@@ -364,7 +364,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['selection-bar'],
-    notes: 'Contextual action bar for selected table or list rows. Renders when count > 0, announces count changes politely, and supports Select all, Clear selection, and Escape.',
+    notes: 'Actions for selected rows. The bar is there while count is above zero. Escape clears the selection unless someone types or another overlay is open. Select all appears when you handle it (showSelectAll in Angular). The bar owns no selection: change count in your own state.',
     markup: `<SelectionBar count={3} total={12} placement="inline" actions={actions} onAction={id => console.log(id)} />`,
     variants: {
       web: `<SelectionBar id="selection-bar" count="3" total="12" placement="inline"></SelectionBar>`,
@@ -382,7 +382,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['unsaved-changes-bar'],
-    notes: 'Persistent save/discard bar shown when dirty is true. Supports async saving state and error announcements.',
+    notes: 'Save and discard stay in view while dirty is true. When the save callback returns a promise (saveAction in Angular), the bar is busy until it settles, and shows failedLabel when it rejects. The bar does not stop people from leaving the page.',
     markup: `<UnsavedChangesBar dirty={dirty} placement="inline" onSave={() => setDirty(false)} onDiscard={() => setDirty(false)} />`,
     variants: {
       web: `<UnsavedChangesBar id="unsaved-bar" dirty placement="inline"></UnsavedChangesBar>`,
@@ -404,11 +404,11 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['connection-bar'],
-    notes: 'Shows offline, reconnecting, and transient back-online states. Follows navigator.onLine automatically when status is omitted and reuses ToastTimer for hover/focus-paused auto-dismiss.',
+    notes: 'Says that the connection is lost, and shortly that it is back. Without status the bar follows the browser, which knows only about the network of the device: pass checkConnection to ask your server. The retry button appears when you pass onRetry or checkConnection. Angular cannot see whether someone listens to (retry), so also set showRetry.',
     markup: `<ConnectionBar status="offline" placement="inline" onRetry={() => console.log('retry')} />`,
     variants: {
-      web: `<ConnectionBar status="offline" placement="inline"></ConnectionBar>`,
-      angular: `<ConnectionBar status="offline" placement="inline" (retry)="retry()" />`,
+      web: `<ConnectionBar status="offline" placement="inline" show-retry></ConnectionBar>`,
+      angular: `<ConnectionBar status="offline" placement="inline" [showRetry]="true" (retry)="retry()" />`,
     },
     variantSetup: {
       angular: { body: "retry() { console.log('retry') }" },
@@ -416,7 +416,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['shortcut-sheet'],
-    notes: 'Keyboard shortcut reference dialog opened with ? (customizable via hotkey, or false to disable) and filterable with Ukrainian-aware search.',
+    notes: 'A list of keyboard shortcuts that ? opens and closes, except while someone types. Change the key with hotkey, or pass false. The list only describes shortcuts: bind them in your application. Offer a button as well, because phones have no ? key.',
     markup: `<ShortcutSheet groups={groups} searchable />`,
     variants: {
       web: `<ShortcutSheet id="shortcuts" searchable></ShortcutSheet>`,
@@ -434,7 +434,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['session-warning'],
-    notes: 'Alert dialog showing time remaining before session expiry with Stay signed in and Sign out actions. Tracks a real wall-clock deadline and announces milestones at 60s, 30s, 10s, and 0s.',
+    notes: 'Shows how long the session still lasts. Your server ends the session; pass a new remainingSeconds when it gives more time. The countdown follows the clock, so it is right after a computer slept, and it is announced at 60, 30, 10 and 0 seconds. The warning opens over other dialogs, and Escape does not close it.',
     markup: `<SessionWarning open={open} remainingSeconds={60} onExtend={() => setOpen(false)} onSignOut={() => setOpen(false)} />`,
     variants: {
       web: `<SessionWarning id="session-warning" remaining-seconds="60"></SessionWarning>`,
@@ -456,29 +456,22 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['cookie-consent'],
-    notes: 'Cookie choice window with visually equal Accept all and Reject all buttons, expandable per-category toggles (with required essential category locked on), and optional localStorage persistence.',
-    markup: `<CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
+    notes: 'Accept and reject look the same and take one press each. Optional categories start switched off. With storageKey the choice is kept in localStorage and the window asks once; read it with readCookieConsent from @umstack/core before you load optional scripts. Check your texts and categories with a lawyer.',
+    markup: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />`,
     variants: {
-      web: `<CookieConsent id="cookies"></CookieConsent>`,
-      remix: `<CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
-      vue: `<CookieConsent :open="open" :onOpenChange="next => { open = next }" :onSave="save" />`,
-      svelte: `<CookieConsent {open} onOpenChange={next => { open = next }} onSave={(_prefs, choice) => console.log(choice)} />`,
-      solid: `<CookieConsent open={open()} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />`,
-      angular: `<CookieConsent [open]="open" (openChange)="open = $event" (save)="save($event.choice)" />`,
+      web: `<CookieConsent id="cookies" storage-key="cookie-choice" policy-href="/cookies"></CookieConsent>`,
+      vue: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" :onSave="save" />`,
+      angular: `<CookieConsent storageKey="cookie-choice" policyHref="/cookies" (save)="save($event.choice)" />`,
     },
     variantSetup: {
       web: { body: "document.getElementById('cookies')?.addEventListener('um-save', event => console.log(event.detail.choice))" },
-      remix: { body: remixOpen },
-      react: { imports: ["import { useState } from 'react'"], body: 'const [open, setOpen] = useState(false)' },
-      vue: { imports: ["import { ref } from 'vue'"], body: 'const open = ref(false)\nconst save = (_prefs: Record<string, boolean>, choice: string) => console.log(choice)' },
-      svelte: { body: 'let open = $state(false)' },
-      solid: { imports: ["import { createSignal } from 'solid-js'"], body: 'const [open, setOpen] = createSignal(false)' },
-      angular: { body: 'open = false\nsave(choice: string) { console.log(choice) }' },
+      vue: { body: 'const save = (_preferences: Record<string, boolean>, choice: string) => console.log(choice)' },
+      angular: { body: 'save(choice: string) { console.log(choice) }' },
     },
   },
   {
     components: ['notification-center'],
-    notes: 'Anchored notification centre with unread count badge, All/Unread filter tabs, date/category grouping, Mark all as read, per-item read toggles, and optional dismiss.',
+    notes: 'Messages behind a button with the number of unread ones. When you handle a change, update items yourself. Without a handler, React, Vue, Svelte, Solid and Remix remember the change until the page closes; Web and Angular always leave items to you.',
     markup: `<NotificationCenter items={items} onMarkAllRead={() => console.log('all read')} />`,
     variants: {
       web: `<NotificationCenter id="notifications"></NotificationCenter>`,
@@ -496,7 +489,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['swipe-actions'],
-    notes: 'Row with pointer swipe-revealed leading/trailing actions paired with an accessible overflow menu (using CollectionController) that exposes the exact same actions to keyboard and screen-reader users.',
+    notes: 'Actions behind a row, revealed by a swipe and always available in a menu. Name the menu button after its row with menuLabel. Set destructive for actions that delete.',
     markup: `<SwipeActions trailingActions={trailing} onAction={id => console.log(id)}>
   <div>Algebra homework</div>
 </SwipeActions>`,
@@ -520,7 +513,7 @@ document.getElementById('show-tour')?.addEventListener('click', () => tour.start
   },
   {
     components: ['pull-to-refresh'],
-    notes: 'Pull-down-to-refresh container with resistance curve, async refreshing state, polite live status announcements, and a keyboard-accessible Refresh button alternative.',
+    notes: 'Loads new data after a pull on a touch screen or a press on the refresh button. Return a promise from the refresh callback (refreshAction in Angular) to keep the indicator until the data is there.',
     markup: `<PullToRefresh showRefreshButton onRefresh={() => console.log('refresh')}>
   <div>Course feed</div>
 </PullToRefresh>`,

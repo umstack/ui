@@ -17,6 +17,8 @@ Commands are plain data, so the same list works in every framework.
 | `keywords` | Extra search words that are not shown. |
 | `shortcut` | Hint in hotkey syntax, such as `mod+shift+n`. The palette shows it but does not bind it. |
 | `icon` | SVG path data for a 24×24 outline icon. |
+| `children` | Commands of a page that opens instead of running an action. |
+| `pageTitle` | Title of that page. Defaults to `label`. |
 | `disabled` | Keeps the command visible. The keyboard skips it and it cannot run. |
 
 For another kind of icon use `renderIcon(item)` in React, Remix, Solid and the Web property, the `renderIcon` snippet in Svelte, the `icon` slot in Vue, or `<ng-template #icon let-item>` in Angular.
@@ -33,6 +35,13 @@ For another kind of icon use `renderIcon(item)` in React, Remix, Solid and the W
 | `loading` | `loading` | Shows progress and announces the loading text. |
 | `closeOnSelect` | `keep-open` | Set `closeOnSelect={false}`, or `keep-open`, to run several commands in a row. |
 | `label`, `placeholder`, `emptyContent`, `loadingContent`, `closeLabel` | kebab-case | Translate every one of them. The defaults are English. |
+| `backLabel` | `back-label` | Name of the button that leaves a page. |
+| `showRecent`, `maxRecent` | `show-recent`, `max-recent` | Lists the commands that ran last, five by default, while the search is empty. |
+| `allowFavorites` | `allow-favorites` | Lets people mark favourites, which come first while the search is empty. |
+| `storageKey` | `storage-key` | Keeps recent and favourite commands in `localStorage`. |
+| `recentValues`, `favoriteValues` | properties | Set them when you keep the lists yourself. `defaultRecentValues` and `defaultFavoriteValues` only give a start. |
+| `recentSectionLabel`, `favoriteSectionLabel` | kebab-case | Headings of the two lists. |
+| `favoriteAddLabel(item)`, `favoriteRemoveLabel(item)`, `formatFavorite(item, favorite)` | properties | Texts of the star, and what is announced after a change. |
 | `formatResults(count)` | `.formatResults` | Result count that screen readers announce. |
 
 | Event | React, Remix, Solid, Svelte | Vue | Angular | Web |
@@ -40,10 +49,19 @@ For another kind of icon use `renderIcon(item)` in React, Remix, Solid and the W
 | A command runs | `onAction(value, item)` | `action(value, item)` | `(action)` with `{ value, item }` | `um-action` with `{ value, item }` |
 | Visibility request | `onOpenChange(open)` | `update:open`, `openChange` | `(openChange)` | `um-open-change` with `{ open }`, cancelable |
 | Search text changes | `onQueryChange(query)` | `queryChange` | `(queryChange)` | `um-query-change` with `{ query }` |
+| A page opens or closes | `onPageChange(pages)` | `pageChange` | `(pageChange)` | `um-page-change` with `{ pages }` |
+| Recent commands change | `onRecentChange(values)` | `recentChange` | `(recentChange)` | `um-recent-change` with `{ values }` |
+| Favourites change | `onFavoriteChange(values)` | `favoriteChange` | `(favoriteChange)` | `um-favorite-change` with `{ values }` |
 
 A controlled owner can refuse a request by keeping `open` unchanged. In Svelte, a one-way `open={value}` still closes locally, as it does for Modal; use a function binding, `bind:open={() => value, requestChange}`, to refuse.
 
 The palette closes and restores focus before the action runs. A dialog that the command opens therefore returns focus to the right element.
+
+## Pages, recent commands and favourites
+
+A command with `children` opens a page with its own list and search. Escape, the back button and Backspace in an empty search go back one page; Escape on the first page closes the palette. Holding Backspace only clears the text. The search on a page looks at that page only.
+
+Shift+Enter marks the highlighted command as a favourite, and so does the star of a row. The star is for the mouse and touch: a screen reader hears the change from Shift+Enter. A command that you removed from `items` also disappears from both lists.
 
 ## Opening shortcut
 
@@ -75,4 +93,4 @@ A status region announces the loading, empty and result-count texts. Hovering wi
 
 - The list is not virtualized. For thousands of commands, filter on the server or pass a shorter list.
 - Results render after the first opening, not on the server, because shortcut labels depend on the user's platform.
-- Nested pages of commands are not built in. Keep the palette open and replace `items` instead.
+- With a screen reader on a touch screen, favourites cannot be changed: the star is hidden from it, and there is no Shift+Enter.

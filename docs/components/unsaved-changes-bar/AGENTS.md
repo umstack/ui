@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Persistent save/discard bar shown when dirty is true. Supports async saving state and error announcements.
+Save and discard stay in view while dirty is true. When the save callback returns a promise (saveAction in Angular), the bar is busy until it settles, and shows failedLabel when it rejects. The bar does not stop people from leaving the page.
 
 ## Web Components
 

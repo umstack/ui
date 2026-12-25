@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Small anchored confirmation bubble next to the trigger button. Focus starts on the safer Cancel button, Escape closes the bubble without confirming, and focus returns to the trigger.
+Asks a question next to its button. Focus starts on the safer Cancel button, Escape and a press outside cancel, and focus returns to the trigger. When the confirm callback returns a promise (confirmAction in Angular), the bubble stays open and busy until it settles, and shows failedLabel when it rejects.
 
 ## Web Components
 

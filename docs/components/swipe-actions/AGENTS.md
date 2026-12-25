@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Row with pointer swipe-revealed leading/trailing actions paired with an accessible overflow menu (using CollectionController) that exposes the exact same actions to keyboard and screen-reader users.
+Actions behind a row, revealed by a swipe and always available in a menu. Name the menu button after its row with menuLabel. Set destructive for actions that delete.
 
 ## Web Components
 

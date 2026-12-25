@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Contextual action bar for selected table or list rows. Renders when count > 0, announces count changes politely, and supports Select all, Clear selection, and Escape.
+Actions for selected rows. The bar is there while count is above zero. Escape clears the selection unless someone types or another overlay is open. Select all appears when you handle it (showSelectAll in Angular). The bar owns no selection: change count in your own state.
 
 ## Web Components
 

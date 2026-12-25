@@ -1182,7 +1182,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Offline alert bar with retry and auto-dismissing \"Back online\" status bar.": "Панель «Немає зʼєднання» з повторною спробою та статус «Зʼєднання відновлено», що зникає автоматично.",
   "High-priority alert dialog with wall-clock countdown, progress bar, and Stay signed in / Sign out actions.": "Попередження про завершення сесії зі зворотним відліком, індикатором часу та кнопками «Залишитися в системі» й «Вийти».",
   "Cookie choice window with equal-weight Accept all and Reject all buttons plus category switches.": "Вікно вибору файлів cookie з рівнозначними кнопками «Прийняти всі» та «Відхилити всі» і перемикачами категорій.",
-  "Drag the dialog by its header or move with Arrow keys (Home / double-click resets position).": "Перетягування діалогу за заголовок або переміщення стрілками (Home чи подвійний клік скидає позицію).",
+  "Lets people drag the dialog by its header, or move it with the button in the header: arrow keys, Home, or single clicks.": "Дає змогу перетягувати діалог за заголовок або переміщувати кнопкою в заголовку: стрілками, клавішею Home чи звичайними кліками.",
   "Expand the modal to full viewport height and width on narrow mobile viewports.": "Розгортає модальне вікно на весь екран на вузьких мобільних екранах.",
   "Open without a blocking backdrop so the page behind stays interactive.": "Відкривається без блокуючого фону, залишаючи сторінку позаду інтерактивною.",
   "Queue modal dialogs through the shared overlay queue so two dialogs never open at once.": "Ставить модальні діалоги в спільну чергу накладок, щоб два діалоги не відкривалися одночасно.",
@@ -1219,7 +1219,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Categorized keyboard shortcuts rendered with platform-aware key labels.": "Згруповані гарячі клавіші з підписами клавіш відповідно до платформи.",
   "Global shortcut that toggles the sheet outside text inputs.": "Глобальна клавіша, що перемикає довідник поза текстовими полями.",
   "Filter input toggle, visibility control, and optional dialog queue.": "Перемикач поля пошуку, керування видимістю та необов’язкова черга діалогів.",
-  "Controlled status; omit to track navigator.onLine automatically.": "Керований статус; не вказуйте, щоб автоматично відстежувати navigator.onLine.",
+  "Set the state yourself. Without it the bar follows the browser.": "Задайте стан самостійно. Без нього панель стежить за браузером.",
   "Milliseconds to display \"Back online\" before auto-hiding (0 keeps it open).": "Мілісекунди показу «З’єднання відновлено» до автоматичного приховування (0 залишає відкритим).",
   "Retry action when offline and status transition callback.": "Дія повтору за відсутності мережі та обробник зміни статусу.",
   "Visibility and countdown window in seconds.": "Видимість та тривалість зворотного відліку в секундах.",
@@ -1227,7 +1227,7 @@ export const catalogUk: Readonly<Record<string, string>> = {
   "Extend session, sign out immediately, or handle expiry at 00:00.": "Подовжити сесію, вийти негайно або обробити завершення о 00:00.",
   "Visibility, modal vs non-blocking window, and bottom/center placement.": "Видимість, модальне чи неблокуюче вікно та розташування внизу або по центру.",
   "Cookie categories (essential required), controlled values, and optional localStorage key.": "Категорії cookie (необхідні є обов’язковими), керовані значення та необов’язковий ключ localStorage.",
-  "Called with saved preference map and choice (\"accept-all\", \"reject-all\", or \"custom\").": "Викликається зі збереженою картою налаштувань і типом вибору («accept-all», «reject-all» або «custom»)."
+  "Called with the chosen categories and the choice (\"accept-all\", \"reject-all\", or \"custom\").": "Викликається з вибраними категоріями й типом вибору («accept-all», «reject-all» або «custom»)."
 }
 
 /** Ukrainian category labels, shared by the interface and the bilingual search index. */
@@ -1242,4 +1242,7 @@ export const categoryNamesUk: Readonly<Record<string, string>> = {
   Hooks: "Хуки",
   Frameworks: "Фреймворки",
   Screens: "Екрани",
+  "Name of the button that moves the dialog.": "Назва кнопки, що переміщує діалог.",
+  "Keeps recent and favourite commands in localStorage between visits.": "Зберігає нещодавні й обрані команди в localStorage між відвідуваннями.",
+  "Asks your server whether it answers, and how long a break must last before the bar appears.": "Запитує, чи відповідає ваш сервер, і задає, скільки має тривати розрив, щоб панель зʼявилася."
 }

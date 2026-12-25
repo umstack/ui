@@ -10,4 +10,8 @@
 "@umstack/mcp": minor
 ---
 
-Add the shared overlay queue (`createOverlayQueue`, `getDialogQueue`, LIFO Escape stack, and ref-counted scroll lock), extend `Modal`, `Drawer`, `AlertDialog`, and `CommandPalette` (non-blocking side panels, movable dialogs, mobile full-screen modals, nested command pages, and recent/favourite commands), and add ten overlay components across all seven adapters: `ConfirmPopover`, `SelectionBar`, `UnsavedChangesBar`, `ConnectionBar`, `ShortcutSheet`, `SessionWarning`, `CookieConsent`, `NotificationCenter`, `SwipeActions`, and `PullToRefresh`.
+Add ten parts to every adapter: `ConfirmPopover`, `SelectionBar`, `UnsavedChangesBar`, `ConnectionBar`, `ShortcutSheet`, `SessionWarning`, `CookieConsent`, `NotificationCenter`, `SwipeActions` and `PullToRefresh`.
+
+- `Modal` and `Drawer` accept `nonModal` for a panel that leaves the page usable. `Modal` accepts `movable` and `fullScreenOnMobile`. `Modal`, `Drawer` and `AlertDialog` accept `queue`, so that two dialogs never open at once.
+- `CommandPalette` has pages of commands (`children`), recent commands (`showRecent`) and favourites (`allowFavorites`), which `storageKey` keeps between visits.
+- `Modal`, `Drawer` and `AlertDialog` stay open when someone cancels the file picker of a field inside them, or presses Escape to cancel text composition.

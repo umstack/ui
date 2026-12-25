@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Anchored notification centre with unread count badge, All/Unread filter tabs, date/category grouping, Mark all as read, per-item read toggles, and optional dismiss.
+Messages behind a button with the number of unread ones. When you handle a change, update items yourself. Without a handler, React, Vue, Svelte, Solid and Remix remember the change until the page closes; Web and Angular always leave items to you.
 
 ## Web Components
 

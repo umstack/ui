@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Keyboard shortcut reference dialog opened with ? (customizable via hotkey, or false to disable) and filterable with Ukrainian-aware search.
+A list of keyboard shortcuts that ? opens and closes, except while someone types. Change the key with hotkey, or pass false. The list only describes shortcuts: bind them in your application. Offer a button as well, because phones have no ? key.
 
 ## Web Components
 

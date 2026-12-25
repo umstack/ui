@@ -89,11 +89,11 @@ test.describe('Overlays 250 browser contracts', () => {
       `
     })
 
-    const header = page.locator('#movable um-modal-header')
+    const moveButton = page.locator('#movable [data-dialog-move]')
     const dialog = page.locator('#movable > dialog')
     const before = (await dialog.boundingBox())!
 
-    await header.focus()
+    await moveButton.focus()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowDown')
     const moved = (await dialog.boundingBox())!
@@ -130,7 +130,7 @@ test.describe('Overlays 250 browser contracts', () => {
 
     const dialog = page.locator('#cc-web dialog')
     await expect(dialog).toBeVisible()
-    const buttons = dialog.locator('.cookie-consent-equal-btn')
+    const buttons = dialog.locator('.cookie-consent-equal-group > button')
     await expect(buttons).toHaveCount(2)
     const first = (await buttons.nth(0).boundingBox())!
     const second = (await buttons.nth(1).boundingBox())!

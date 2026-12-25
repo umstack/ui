@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Cookie choice window with visually equal Accept all and Reject all buttons, expandable per-category toggles (with required essential category locked on), and optional localStorage persistence.
+Accept and reject look the same and take one press each. Optional categories start switched off. With storageKey the choice is kept in localStorage and the window asks once; read it with readCookieConsent from @umstack/core before you load optional scripts. Check your texts and categories with a lawyer.
 
 ## Web Components
 
@@ -17,7 +17,7 @@ Cookie choice window with visually equal Accept all and Reject all buttons, expa
   document.getElementById('cookies')?.addEventListener('um-save', event => console.log(event.detail.choice))
 </script>
 
-<um-cookie-consent id="cookies"></um-cookie-consent>
+<um-cookie-consent id="cookies" storage-key="cookie-choice" policy-href="/cookies"></um-cookie-consent>
 ```
 
 ## Remix
@@ -30,15 +30,9 @@ import '@umstack/core/css'
 import { CookieConsent } from '@umstack/remix'
 
 export function Example(handle: Handle) {
-  let open = false
-  function setOpen(next: boolean) {
-    open = next
-    handle.update()
-  }
-
   return () => (
     <>
-      <CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />
+      <CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />
     </>
   )
 }
@@ -50,15 +44,12 @@ export function Example(handle: Handle) {
 
 ```tsx
 import '@umstack/core/css'
-import { useState } from 'react'
 import { CookieConsent } from '@umstack/react'
 
 export function Example() {
-  const [open, setOpen] = useState(false)
-
   return (
     <>
-      <CookieConsent open={open} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />
+      <CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />
     </>
   )
 }
@@ -71,15 +62,13 @@ export function Example() {
 ```vue
 <script setup lang="ts">
 import '@umstack/core/css'
-import { ref } from 'vue'
 import { CookieConsent } from '@umstack/vue'
 
-const open = ref(false)
-const save = (_prefs: Record<string, boolean>, choice: string) => console.log(choice)
+const save = (_preferences: Record<string, boolean>, choice: string) => console.log(choice)
 </script>
 
 <template>
-  <CookieConsent :open="open" :onOpenChange="next => { open = next }" :onSave="save" />
+  <CookieConsent storageKey="cookie-choice" policyHref="/cookies" :onSave="save" />
 </template>
 ```
 
@@ -91,11 +80,9 @@ const save = (_prefs: Record<string, boolean>, choice: string) => console.log(ch
 <script lang="ts">
 import '@umstack/core/css'
 import { CookieConsent } from '@umstack/svelte'
-
-let open = $state(false)
 </script>
 
-<CookieConsent {open} onOpenChange={next => { open = next }} onSave={(_prefs, choice) => console.log(choice)} />
+<CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />
 ```
 
 ## Solid
@@ -104,15 +91,12 @@ let open = $state(false)
 
 ```tsx
 import '@umstack/core/css'
-import { createSignal } from 'solid-js'
 import { CookieConsent } from '@umstack/solid'
 
 export function Example() {
-  const [open, setOpen] = createSignal(false)
-
   return (
     <>
-      <CookieConsent open={open()} onOpenChange={setOpen} onSave={(_prefs, choice) => console.log(choice)} />
+      <CookieConsent storageKey="cookie-choice" policyHref="/cookies" onSave={(_preferences, choice) => console.log(choice)} />
     </>
   )
 }
@@ -132,11 +116,10 @@ import { UmCookieConsent } from '@umstack/angular'
   standalone: true,
   imports: [UmCookieConsent],
   template: `
-    <um-cookie-consent [open]="open" (openChange)="open = $event" (save)="save($event.choice)" />
+    <um-cookie-consent storageKey="cookie-choice" policyHref="/cookies" (save)="save($event.choice)" />
   `,
 })
 export class ExampleComponent {
-  open = false
   save(choice: string) { console.log(choice) }
 }
 ```
