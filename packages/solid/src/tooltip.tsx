@@ -4,6 +4,7 @@ import { omit, createEffect, onCleanup, createUniqueId } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import type { TooltipPlacement, TooltipColor, Radius } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface TooltipProps extends ParentProps {
   content: string | JSX.Element
@@ -25,6 +26,7 @@ const TOOLTIP_LOCAL_KEYS = [
 ] as const
 
 export function Tooltip(props: TooltipProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...TOOLTIP_LOCAL_KEYS)
   const autoId = createUniqueId()
   const id = `tooltip-${autoId}`
@@ -114,6 +116,7 @@ export function Tooltip(props: TooltipProps) {
         data-disabled={props.isDisabled || undefined}
         data-show-arrow={props.showArrow || undefined}
         data-disable-animation={props.disableAnimation || undefined}
+        dir={i18n().hasProvider ? i18n().direction : undefined}
         {...rest}
       >
         {props.showArrow && <span class="tooltip-arrow" aria-hidden="true" />}

@@ -2,6 +2,7 @@ import { createUniqueId, createEffect, onSettled, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { cls, bindStepper } from '@umstack/core'
 import type { StepperOptions, StepperItemOptions } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/stepper'
 export interface StepperProps extends StepperOptions {
   children?: JSX.Element
@@ -17,21 +18,33 @@ export interface StepperItemProps extends StepperItemOptions {
 }
 
 export function Stepper(p: StepperProps) {
+  const contextI18n = useI18n()
+  const i18n = () => p.i18n ?? contextI18n()
   let root!: HTMLElement
   let binding: ReturnType<typeof bindStepper> | undefined
   onSettled(() => {
-    const current = untrack(() => bindStepper(root, () => p))
+    const current = untrack(() => bindStepper(root, () => ({
+      activeStep: p.activeStep,
+      defaultActiveStep: p.defaultActiveStep,
+      onActiveStepChange: p.onActiveStepChange,
+      label: p.label,
+      disabled: p.disabled,
+      error: p.error,
+      orientation: p.orientation,
+      disableAnimation: p.disableAnimation,
+      i18n: i18n(),
+    })))
     binding = current
     return () => current.dispose()
   })
-  createEffect(() => [p.activeStep, p.disabled, p.error, p.orientation], () => untrack(() => { binding?.sync() }))
+  createEffect(() => [p.activeStep, p.disabled, p.error, p.orientation, p.i18n, contextI18n()], () => untrack(() => { binding?.sync() }))
   return (
     <nav
       ref={(node) => {
         root = node
       }}
       class={cls('stepper', p.class)}
-      aria-label={p.label ?? 'Progress'}
+      aria-label={p.label ?? i18n().t('stepper.label', 'Progress')}
       data-orientation={p.orientation}
       data-disabled={p.disabled || undefined}
       data-disable-animation={p.disableAnimation ? '' : undefined}

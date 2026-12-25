@@ -4,6 +4,7 @@ import { CheckboxGroupState } from '@umstack/core'
 import type { CheckboxGroupBinding, CheckboxGroupConfiguration, CheckboxGroupSnapshot } from '@umstack/core'
 import { CheckboxGroupContext } from './checkbox-group-context.js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/checkbox-group'
 
 export interface CheckboxGroupProps extends CheckboxGroupConfiguration, Omit<JSX.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'name' | 'color' | 'disabled' | 'onChange'> {
@@ -11,7 +12,9 @@ export interface CheckboxGroupProps extends CheckboxGroupConfiguration, Omit<JSX
 }
 
 export function CheckboxGroup(props: CheckboxGroupProps) {
-  const rest = omit(props, 'value', 'defaultValue', 'required', 'disabled', 'readOnly', 'validationBehavior', 'validationState', 'errorMessage', 'validate', 'name', 'label', 'description', 'orientation', 'color', 'size', 'radius', 'lineThrough', 'disableAnimation', 'children', 'class', 'ref', 'onValueChange', 'aria-describedby')
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'value', 'defaultValue', 'required', 'disabled', 'readOnly', 'validationBehavior', 'validationState', 'errorMessage', 'validate', 'i18n', 'name', 'label', 'description', 'orientation', 'color', 'size', 'radius', 'lineThrough', 'disableAnimation', 'children', 'class', 'ref', 'onValueChange', 'aria-describedby')
   const state = new CheckboxGroupState()
   const [version, setVersion] = createSignal(0)
   const [noValidate, setNoValidate] = createSignal(false)
@@ -25,6 +28,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
       readOnly: props.readOnly, validationState: props.validationState, errorMessage: props.errorMessage, validate: props.validate,
       validationBehavior: props.validationBehavior ?? (noValidate() ? 'aria' : 'native'), name: props.name,
       color: props.color, size: props.size, radius: props.radius, lineThrough: props.lineThrough, disableAnimation: props.disableAnimation,
+      i18n: i18n(),
     }
     state.update(current)
     const invalid = state.invalid

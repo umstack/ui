@@ -2,6 +2,7 @@ import { DialogController, xIcon } from '@umstack/core'
 import type { DialogCloseDetails, DialogOptions } from '@umstack/core'
 import { createEffect, createUniqueId, onSettled, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 export interface DialogProps extends ParentProps {
   id?: string
@@ -66,8 +67,9 @@ export function bindDialog(
 }
 
 export function DialogCloseButton(props: { class: string; hidden?: boolean }) {
+  const i18n = useI18n()
   return (
-    <button class={props.class} type="button" aria-label="Close" data-dialog-close="" hidden={props.hidden}>
+    <button class={props.class} type="button" aria-label={i18n().t('dialog.close', 'Close')} data-dialog-close="" hidden={props.hidden}>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d={xIcon} />
       </svg>

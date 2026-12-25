@@ -2,6 +2,7 @@ import { children, createEffect, createMemo, For, omit, onSettled, Show, untrack
 import type { JSX } from '@solidjs/web'
 import { ChatMessageListController, chatLatestIcon, chatMessageListLabels, chatMessageView } from '@umstack/core'
 import type { ChatMessageListOptions, ChatMessageOptions, ChatMessageSourceView } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chat-message'
 
 export type { ChatMessageLabels, ChatMessageListLabels, ChatMessageSource, ChatMessageStatus } from '@umstack/core'
@@ -20,9 +21,23 @@ export interface ChatMessageProps extends ChatMessageOptions, Omit<JSX.HTMLAttri
 }
 
 export function ChatMessage(props: ChatMessageProps) {
-  const rest = omit(props, 'author', 'time', 'dateTime', 'side', 'variant', 'status', 'statusText', 'continued', 'sources', 'labels',
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'author', 'time', 'dateTime', 'side', 'variant', 'status', 'statusText', 'continued', 'sources', 'labels', 'i18n',
     'avatar', 'actions', 'class', 'children')
-  const view = createMemo(() => chatMessageView(props))
+  const view = createMemo(() => chatMessageView({
+    author: props.author,
+    time: props.time,
+    dateTime: props.dateTime,
+    side: props.side,
+    variant: props.variant,
+    status: props.status,
+    statusText: props.statusText,
+    continued: props.continued,
+    sources: props.sources,
+    labels: props.labels,
+    i18n: i18n(),
+  }))
   const avatar = children(() => props.avatar)
   const actions = children(() => props.actions)
   const source = (item: ChatMessageSourceView, index: () => number) => {
@@ -90,17 +105,28 @@ export interface ChatMessageListProps extends ChatMessageListOptions, Omit<JSX.H
 }
 
 export function ChatMessageList(props: ChatMessageListProps) {
-  const rest = omit(props, 'label', 'hasOlder', 'loadingOlder', 'onLoadOlder', 'followOwn', 'disableAnimation', 'labels', 'class', 'ref', 'children')
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
+  const rest = omit(props, 'label', 'hasOlder', 'loadingOlder', 'onLoadOlder', 'followOwn', 'disableAnimation', 'labels', 'i18n', 'class', 'ref', 'children')
   let root!: HTMLElement
   let controller: ChatMessageListController | undefined
-  const names = createMemo(() => chatMessageListLabels(props.labels))
+  const names = createMemo(() => chatMessageListLabels(props.labels, i18n()))
   onSettled(() => {
-    const current = controller = new ChatMessageListController(root, () => props)
+    const current = controller = new ChatMessageListController(root, () => ({
+      label: props.label,
+      hasOlder: props.hasOlder,
+      loadingOlder: props.loadingOlder,
+      onLoadOlder: props.onLoadOlder,
+      followOwn: props.followOwn,
+      disableAnimation: props.disableAnimation,
+      labels: props.labels,
+      i18n: i18n(),
+    }))
     untrack(() => current.connect())
     return () => current.disconnect()
   })
   createEffect(
-    () => [props.hasOlder, props.loadingOlder, props.labels],
+    () => [props.hasOlder, props.loadingOlder, props.labels, props.i18n, contextI18n()],
     () => { untrack(() => controller?.sync()) },
   )
 

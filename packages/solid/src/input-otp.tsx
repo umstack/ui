@@ -3,6 +3,7 @@ import { cls } from '@umstack/core'
 import type { SemanticColor, Size } from '@umstack/core'
 import { createEffect, createMemo, createSignal, onSettled, Repeat, Show, untrack } from 'solid-js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 
 export interface InputOTPProps {
   'aria-label'?: string
@@ -26,6 +27,7 @@ function buildCells(value: string, length: number): string[] {
 }
 
 export function InputOTP(props: InputOTPProps) {
+  const i18n = useI18n()
   const resolvedLength = () => {
     const raw = props.length ?? 6
     return Number.isFinite(raw) ? Math.max(1, Math.floor(raw)) : 6
@@ -195,7 +197,7 @@ export function InputOTP(props: InputOTPProps) {
       }}
       class={cls('input-otp', props.class)}
       role="group"
-      aria-label={props['aria-label'] ?? 'One-time password'}
+      aria-label={props['aria-label'] ?? i18n().t('inputOtp.label', 'One-time password')}
       data-color={props.color}
       data-size={props.size}
       data-disabled={props.disabled ? 'true' : undefined}
@@ -221,7 +223,7 @@ export function InputOTP(props: InputOTPProps) {
             maxlength={i === 0 ? resolvedLength() : 1}
             pattern="[0-9]"
             autocomplete={i === 0 ? 'one-time-code' : 'off'}
-            aria-label={`Digit ${i + 1} of ${resolvedLength()}`}
+            aria-label={i18n().t('inputOtp.digit', 'Digit {index} of {length}', { index: i + 1, length: resolvedLength() })}
             value={currentCells()[i] ?? ''}
             disabled={props.disabled}
             readonly={props.readOnly}

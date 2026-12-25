@@ -5,6 +5,7 @@ import { omit } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import { bindDialog, DialogCloseButton, dialogPropKeys } from './dialog.js'
 import type { DialogProps } from './dialog.js'
+import { useI18n } from './i18n.js'
 
 export interface ModalProps extends DialogProps {
   size?: ModalSize
@@ -29,6 +30,7 @@ export type ModalBodyProps = ModalHeaderProps
 export type ModalFooterProps = ModalHeaderProps
 
 export function Modal(props: ModalProps) {
+  const i18n = useI18n()
   const rest = omit(props,
     ...dialogPropKeys, 'size', 'radius', 'placement', 'shadow', 'backdrop', 'scrollBehavior',
     'noDismiss', 'noKeyboardDismiss', 'hideCloseButton', 'disableAnimation'
@@ -52,6 +54,7 @@ export function Modal(props: ModalProps) {
       data-dismissable={props.noDismiss ? undefined : ''}
       data-has-close-button={props.hideCloseButton ? undefined : 'true'}
       data-disable-animation={props.disableAnimation ? '' : undefined}
+      dir={i18n().hasProvider ? i18n().direction : undefined}
       {...rest}
     >
       <DialogCloseButton class="modal-close-btn" hidden={props.hideCloseButton} />

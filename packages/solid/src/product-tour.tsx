@@ -3,6 +3,7 @@ import '@umstack/core/css/product-tour'
 import { ProductTourController, ProductTourState, cls, featureHintTour, featureHintView, productTourView } from '@umstack/core'
 import type { FeatureHintOptions, ProductTourOptions, ProductTourView, TourEndDetails, TourStep, TourTarget } from '@umstack/core'
 import { createEffect, createMemo, createSignal, createUniqueId, onSettled, untrack } from 'solid-js'
+import { useI18n } from './i18n.js'
 
 export type { TourEndDetails, TourStep, TourTarget }
 
@@ -38,6 +39,8 @@ function createTour(read: (state: ProductTourState) => { options: ProductTourOpt
 }
 
 export function ProductTour(props: ProductTourProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const { view, setRoot } = createTour(state => {
     const options: ProductTourOptions = {
       steps: props.steps,
@@ -49,6 +52,7 @@ export function ProductTour(props: ProductTourProps) {
       skipLabel: props.skipLabel,
       formatProgress: props.formatProgress,
       disableAnimation: props.disableAnimation,
+      i18n: i18n(),
       onOpenChange: open => props.onOpenChange?.(open),
       onStepChange: (index, step) => props.onStepChange?.(index, step),
       onEnd: details => props.onEnd?.(details),
@@ -56,7 +60,7 @@ export function ProductTour(props: ProductTourProps) {
     return { options, view: productTourView(state, options) }
   }, false)
   return (
-    <div ref={setRoot} class={cls('product-tour', props.class)} popover="manual" hidden={!view().open} data-disable-animation={props.disableAnimation ? '' : undefined}>
+    <div ref={setRoot} class={cls('product-tour', props.class)} popover="manual" dir={i18n().hasProvider ? i18n().direction : undefined} hidden={!view().open} data-disable-animation={props.disableAnimation ? '' : undefined}>
       <div class="product-tour-ring" aria-hidden="true" />
       <div class="product-tour-card" role="dialog" tabindex={-1} aria-labelledby={view().labelledBy} aria-describedby={view().describedBy}>
         <div aria-live="polite" aria-atomic="true">
@@ -75,6 +79,8 @@ export function ProductTour(props: ProductTourProps) {
 }
 
 export function FeatureHint(props: FeatureHintProps) {
+  const contextI18n = useI18n()
+  const i18n = () => props.i18n ?? contextI18n()
   const { view, setRoot } = createTour(state => {
     const options: FeatureHintOptions = {
       target: props.target,
@@ -85,13 +91,14 @@ export function FeatureHint(props: FeatureHintProps) {
       version: props.version,
       closeLabel: props.closeLabel,
       disableAnimation: props.disableAnimation,
+      i18n: i18n(),
       onOpenChange: open => props.onOpenChange?.(open),
       onEnd: details => props.onEnd?.(details),
     }
     return { options: featureHintTour(options), view: featureHintView(state, options) }
   }, true)
   return (
-    <div ref={setRoot} class={cls('product-tour', props.class)} popover="manual" hidden={!view().open} data-disable-animation={props.disableAnimation ? '' : undefined}>
+    <div ref={setRoot} class={cls('product-tour', props.class)} popover="manual" dir={i18n().hasProvider ? i18n().direction : undefined} hidden={!view().open} data-disable-animation={props.disableAnimation ? '' : undefined}>
       <div class="product-tour-card" role="group" aria-labelledby={view().labelledBy} aria-describedby={view().describedBy}>
         <div>
           <div id={view().titleId} class="product-tour-title" hidden={!view().title}>{view().title}</div>

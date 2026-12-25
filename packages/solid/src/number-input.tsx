@@ -9,6 +9,7 @@ import type {
 } from '@umstack/core'
 import { createUniqueId } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export interface NumberInputProps {
   'aria-label'?: string
@@ -24,6 +25,7 @@ export interface NumberInputProps {
   min?: number
   max?: number
   step?: number
+  locale?: string
   placeholder?: string
   label?: string
   description?: string
@@ -41,6 +43,7 @@ export interface NumberInputProps {
 }
 
 export function NumberInput(props: NumberInputProps) {
+  const i18n = useI18n()
   const fieldId = createUniqueId()
 
   let inputEl: HTMLInputElement | undefined
@@ -60,7 +63,12 @@ export function NumberInput(props: NumberInputProps) {
   function handleStep(direction: 1 | -1) {
     if (!inputEl || inputEl.disabled || inputEl.readOnly) return
 
-    const nextValue = stepNumberValue(inputEl.value, direction, { step: step(), min: props.min, max: props.max })
+    const nextValue = stepNumberValue(inputEl.value, direction, {
+      step: step(),
+      min: props.min,
+      max: props.max,
+      locale: props.locale ?? i18n().locale,
+    })
 
     inputEl.value = nextValue
     inputEl.focus()
@@ -133,7 +141,7 @@ export function NumberInput(props: NumberInputProps) {
               <button
                 type="button"
                 class="number-input-stepper"
-                aria-label="Increase value"
+                aria-label={i18n().t('numberInput.increase', 'Increase value')}
                 disabled={props.disabled}
                 onClick={() => handleStep(1)}
               >
@@ -142,7 +150,7 @@ export function NumberInput(props: NumberInputProps) {
               <button
                 type="button"
                 class="number-input-stepper"
-                aria-label="Decrease value"
+                aria-label={i18n().t('numberInput.decrease', 'Decrease value')}
                 disabled={props.disabled}
                 onClick={() => handleStep(-1)}
               >

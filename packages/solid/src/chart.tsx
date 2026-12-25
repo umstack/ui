@@ -1,4 +1,4 @@
-import { createMemo, createSignal, createUniqueId, For, omit, onSettled, Show, untrack } from 'solid-js'
+import { createMemo, createSignal, createUniqueId, For, merge, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
 import type {
@@ -15,6 +15,7 @@ import type {
   LineChartOptions,
   SparklineOptions,
 } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/chart'
 
 type FigureProps = Omit<
@@ -30,41 +31,71 @@ export type SparklineProps = SparklineOptions & Omit<JSX.HTMLAttributes<HTMLDivE
 
 /** Lines over ordered categories. */
 export function LineChart(props: LineChartProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'categories', 'series', 'height', 'zeroBaseline')
-  return <ChartFrame create={(id, width) => lineChartView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => lineChartView(options, id, width)} rest={rest} />
 }
 
 /** Grouped columns that compare series per category. */
 export function BarChart(props: BarChartProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'categories', 'series', 'height')
-  return <ChartFrame create={(id, width) => barChartView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => barChartView(options, id, width)} rest={rest} />
 }
 
 /** Shares of a total. */
 export function DonutChart(props: DonutChartProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'items', 'size', 'hideTotal')
-  return <ChartFrame create={id => donutChartView(props, id)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={id => donutChartView(options, id)} rest={rest} />
 }
 
 /** Rows by columns colored by value, such as weekdays by hours. */
 export function Heatmap(props: HeatmapProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'rows', 'columns', 'values', 'color', 'min', 'max', 'rowHeight')
-  return <ChartFrame create={(id, width) => heatmapView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => heatmapView(options, id, width)} rest={rest} />
 }
 
 /** Days of a year or another period colored by value. */
 export function CalendarHeatmap(props: CalendarHeatmapProps) {
+  const contextI18n = useI18n()
   const rest = omit(props, 'items', 'year', 'start', 'end', 'firstDayOfWeek', 'color', 'min', 'max', 'rowHeight')
-  return <ChartFrame create={(id, width) => calendarHeatmapView(props, id, width)} rest={rest} />
+  const options = merge(props, {
+    get locale() { return props.locale ?? (props.i18n ?? contextI18n()).locale },
+    get i18n() { return props.i18n ?? contextI18n() },
+  })
+  return <ChartFrame create={(id, width) => calendarHeatmapView(options, id, width)} rest={rest} />
 }
 
 /** Word-sized trend for a table cell or card. */
 export function Sparkline(props: SparklineProps) {
+  const contextI18n = useI18n()
   const attributes = omit(
     props,
     'label', 'values', 'categories', 'variant', 'color', 'min', 'max', 'dataTable', 'locale', 'formatValue', 'labels', 'class',
   )
-  const view = createMemo(() => sparklineView(props))
+  const options = merge(props, {
+    get locale() { return props.locale ?? contextI18n().locale },
+    get i18n() { return contextI18n() },
+  })
+  const view = createMemo(() => sparklineView(options))
   return (
     <div {...attributes} class={cls('sparkline', props.class)}>
       <svg class="sparkline-image" role="img" aria-label={view().imageLabel} viewBox={view().viewBox} preserveAspectRatio="none">
@@ -78,7 +109,7 @@ export function Sparkline(props: SparklineProps) {
 
 function ChartFrame(props: { create: (id: string, width?: number) => ChartView; rest: ChartOptions & FigureProps }) {
   const id = createUniqueId()
-  const attributes = omit(props.rest, 'label', 'description', 'hideLabel', 'locale', 'formatValue', 'labels', 'class')
+  const attributes = omit(props.rest, 'label', 'description', 'hideLabel', 'locale', 'i18n', 'formatValue', 'labels', 'class')
   const [state, setState] = createSignal<ChartState>(initialChartState)
   const width = createMemo(() => state().width)
   const view = createMemo(() => props.create(id, width()))

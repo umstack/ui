@@ -1,6 +1,7 @@
 import { createUniqueId, createSignal, createEffect, onCleanup, untrack } from 'solid-js'
 import { cls, CopyController } from '@umstack/core'
 import type { CopyButtonOptions, CopyState } from '@umstack/core'
+import { useI18n } from './i18n.js'
 import '@umstack/core/css/button'
 import '@umstack/core/css/copy-button'
 export interface CopyButtonProps extends CopyButtonOptions {
@@ -8,12 +9,14 @@ export interface CopyButtonProps extends CopyButtonOptions {
 }
 
 export function CopyButton(p: CopyButtonProps) {
+  const i18n = useI18n()
   const id = createUniqueId()
   const [state, setState] = createSignal<CopyState>('idle')
   const controller = untrack(() => new CopyController({
     text: () => p.text,
     disabled: () => !!p.disabled,
     resetDelay: () => p.resetDelay ?? 2000,
+    i18n: () => i18n(),
     onStateChange: setState,
     onCopy: (text) => p.onCopy?.(text),
     onCopyError: (error, text) => p.onCopyError?.(error, text),
@@ -23,12 +26,13 @@ export function CopyButton(p: CopyButtonProps) {
   const copy = () => controller.copy()
   const feedback = () =>
     state() === 'pending'
-      ? (p.pendingLabel ?? 'Copying…')
+      ? (p.pendingLabel ?? i18n().t('copyButton.copying', 'Copying…'))
       : state() === 'copied'
-        ? (p.copiedLabel ?? 'Copied')
+        ? (p.copiedLabel ?? i18n().t('copyButton.copied', 'Copied'))
         : state() === 'error'
-          ? (p.errorLabel ?? 'Copy failed')
+          ? (p.errorLabel ?? i18n().t('copyButton.error', 'Copy failed'))
           : ''
+  const idleLabel = () => p.label || i18n().t('copyButton.copy', 'Copy')
   return (
     <span class="copy-button-group">
       <button
@@ -37,7 +41,7 @@ export function CopyButton(p: CopyButtonProps) {
         title={p.title}
         disabled={p.disabled || !p.text || state() === 'pending'}
         aria-busy={state() === 'pending' ? 'true' : undefined}
-        aria-label={p.iconOnly ? feedback() || p.label || 'Copy' : undefined}
+        aria-label={p.iconOnly ? feedback() || idleLabel() : undefined}
         aria-describedby={id}
         data-state={state()}
         data-variant={p.variant ?? 'bordered'}
@@ -82,7 +86,7 @@ export function CopyButton(p: CopyButtonProps) {
         </span>
         {!p.iconOnly && (
           <span class="copy-button-label">
-            {feedback() || p.label || 'Copy'}
+            {feedback() || idleLabel()}
           </span>
         )}
       </button>

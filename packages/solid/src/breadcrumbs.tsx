@@ -3,6 +3,7 @@ import { cls } from '@umstack/core'
 import type { BreadcrumbUnderline, SemanticColor, Size, Radius } from '@umstack/core'
 import { omit, type ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
+import { useI18n } from './i18n.js'
 
 export interface BreadcrumbsProps extends ParentProps {
   size?: Size
@@ -14,12 +15,13 @@ export interface BreadcrumbsProps extends ParentProps {
 }
 
 export function Breadcrumbs(props: BreadcrumbsProps) {
+  const i18n = useI18n()
   const others = omit(props,
     'size', 'radius', 'color', 'underline', 'disabled', 'class', 'children'
   )
 
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={i18n().t('breadcrumbs.label', 'Breadcrumb')}>
       <ol
         class={cls('breadcrumbs', props.class)}
         data-size={props.size}

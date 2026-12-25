@@ -12,6 +12,7 @@ import {
   xIcon,
 } from '@umstack/core'
 import type { AccessibilityProps, InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '@umstack/core'
+import { useI18n } from './i18n.js'
 
 export interface DatePickerProps extends AccessibilityProps {
   variant?: InputVariant
@@ -24,6 +25,7 @@ export interface DatePickerProps extends AccessibilityProps {
   defaultValue?: string
   min?: string
   max?: string
+  locale?: string
   placeholder?: string
   label?: string
   description?: string
@@ -38,6 +40,8 @@ export interface DatePickerProps extends AccessibilityProps {
 }
 
 export function DatePicker(props: DatePickerProps) {
+  const i18n = useI18n()
+  const locale = () => props.locale ?? i18n().locale
 
   const autoId = createUniqueId()
   const inputId = `date-picker-input-${autoId}`
@@ -114,11 +118,11 @@ export function DatePicker(props: DatePickerProps) {
     })
   })
 
-  const weekdayLabels = createMemo(() => isOpen() ? getDatePickerWeekdayLabels() : [])
+  const weekdayLabels = createMemo(() => isOpen() ? getDatePickerWeekdayLabels(locale()) : [])
   const calendarDays = createMemo(() =>
-    isOpen() ? getDatePickerDays(displayedMonth(), selectedDate(), minDate(), maxDate()) : []
+    isOpen() ? getDatePickerDays(displayedMonth(), selectedDate(), minDate(), maxDate(), locale()) : []
   )
-  const monthTitle = createMemo(() => getDatePickerMonthTitle(displayedMonth()))
+  const monthTitle = createMemo(() => getDatePickerMonthTitle(displayedMonth(), locale()))
 
   const labelEl = () => props.label ? <label for={inputId} class="date-picker-label">{props.label}</label> : null
 
@@ -166,7 +170,7 @@ export function DatePicker(props: DatePickerProps) {
                 <button
                   type="button"
                   class="date-picker-clear-btn"
-                  aria-label="Clear date"
+                  aria-label={i18n().t('date.clear', 'Clear date')}
                   tabindex={-1}
                   onMouseDown={(e: MouseEvent) => { e.preventDefault(); e.stopPropagation() }}
                   onClick={(e: MouseEvent) => { e.stopPropagation(); clearDate() }}
@@ -180,7 +184,7 @@ export function DatePicker(props: DatePickerProps) {
             <button
               type="button"
               class="date-picker-selector-button"
-              aria-label="Open calendar"
+              aria-label={i18n().t('date.openCalendar', 'Open calendar')}
               aria-controls={popoverId}
               aria-haspopup="dialog"
               aria-expanded={isOpen() ? 'true' : 'false'}
@@ -204,6 +208,7 @@ export function DatePicker(props: DatePickerProps) {
           class="date-picker-popover"
           popover="manual"
           role="dialog"
+          dir={i18n().hasProvider ? i18n().direction : undefined}
           style={`position-anchor: ${anchorName}`}
         >
           <div class="date-picker-calendar">
@@ -214,7 +219,7 @@ export function DatePicker(props: DatePickerProps) {
                   <button
                     type="button"
                     class="date-picker-calendar-nav-button"
-                    aria-label="Previous month"
+                    aria-label={i18n().t('calendar.previousMonth', 'Previous month')}
                     onClick={() => setDisplayedMonth(addDatePickerMonths(displayedMonth(), -1))}
                   >
                     &#8249;
@@ -222,7 +227,7 @@ export function DatePicker(props: DatePickerProps) {
                   <button
                     type="button"
                     class="date-picker-calendar-nav-button"
-                    aria-label="Next month"
+                    aria-label={i18n().t('calendar.nextMonth', 'Next month')}
                     onClick={() => setDisplayedMonth(addDatePickerMonths(displayedMonth(), 1))}
                   >
                     &#8250;

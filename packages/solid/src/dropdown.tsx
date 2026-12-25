@@ -5,6 +5,7 @@ import { omit, createUniqueId, isStatic, untrack } from 'solid-js'
 import type { ParentProps } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { useOverlay, useOverlayTrigger } from './overlay.js'
+import { useI18n } from './i18n.js'
 
 export interface DropdownProps extends ParentProps {
   trigger?: JSX.Element
@@ -34,6 +35,7 @@ function focusItem(menuEl: HTMLElement | null, index: number): void {
 }
 
 export function Dropdown(props: DropdownProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...DROPDOWN_LOCAL_KEYS)
   const autoId = createUniqueId()
   const id = `dropdown-${autoId}`
@@ -141,6 +143,7 @@ export function Dropdown(props: DropdownProps) {
         data-disable-animation={props.disableAnimation || undefined}
         onClick={handleMenuClick}
         onKeyDown={handleMenuKeyDown}
+        dir={i18n().hasProvider ? i18n().direction : undefined}
         {...rest}
       >
         {props.children}

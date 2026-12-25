@@ -4,6 +4,7 @@ import type { InputVariant, SemanticColor, Size, Radius, LabelPlacement } from '
 import { createEffect, createSignal, createUniqueId, omit, onSettled, Show, untrack } from 'solid-js'
 import type { JSX } from '@solidjs/web'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -59,6 +60,7 @@ const INPUT_LOCAL_KEYS = [
 ] as const
 
 export function Input(props: InputProps) {
+  const i18n = useI18n()
   const rest = omit(props, ...INPUT_LOCAL_KEYS)
   const generatedId = createUniqueId()
   const inputId = () => props.id ?? generatedId
@@ -209,7 +211,7 @@ export function Input(props: InputProps) {
             <button
               type="button"
               class="input-clear-btn"
-              aria-label="Clear input"
+              aria-label={i18n().t('input.clear', 'Clear input')}
               tabindex={-1}
               onClick={handleClear}
             >

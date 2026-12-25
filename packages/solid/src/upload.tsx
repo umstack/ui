@@ -1,7 +1,8 @@
 import '@umstack/core/css/upload'
-import { cls, formatFileSize, mergeAriaIds, selectUploadFiles } from '@umstack/core'
+import { cls, formatLocalizedFileSize, mergeAriaIds, selectUploadFiles } from '@umstack/core'
 import { createUniqueId, omit, createSignal, For, onSettled } from 'solid-js'
 import { observeFormReset } from './form-reset.js'
+import { useI18n } from './i18n.js'
 
 export interface UploadProps {
   'aria-label'?: string
@@ -24,6 +25,7 @@ export interface UploadProps {
 }
 
 export function Upload(props: UploadProps) {
+  const i18n = useI18n()
   const fieldId = createUniqueId()
   const others = omit(props, 'aria-label', 'aria-labelledby', 'aria-describedby',
     'name', 'label', 'description', 'errorMessage', 'placeholder',
@@ -142,9 +144,13 @@ export function Upload(props: UploadProps) {
             d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z"
           />
         </svg>
-        <p class="upload-dropzone-text">{props.placeholder || 'Drop files here or click to browse'}</p>
+        <p class="upload-dropzone-text">{props.placeholder || i18n().t('upload.placeholder', 'Drop files here or click to browse')}</p>
         {(props.hint || props.accept) && <p class="upload-dropzone-hint">{props.hint ?? props.accept}</p>}
-        {props.maxSize && <p class="upload-dropzone-hint">Max size: {formatFileSize(props.maxSize)}</p>}
+        {props.maxSize && (
+          <p class="upload-dropzone-hint">
+            {i18n().t('upload.maxSize', 'Max size: {size}', { size: formatLocalizedFileSize(props.maxSize, i18n().hasProvider ? i18n().locale : undefined) })}
+          </p>
+        )}
       </div>
 
       {files().length > 0 && (
@@ -169,13 +175,13 @@ export function Upload(props: UploadProps) {
                   </svg>
                   <div class="upload-file-details">
                     <span class="upload-file-name">{file.name}</span>
-                    <span class="upload-file-size">{formatFileSize(file.size)}</span>
+                    <span class="upload-file-size">{formatLocalizedFileSize(file.size, i18n().hasProvider ? i18n().locale : undefined)}</span>
                   </div>
                 </div>
                 <button
                   type="button"
                   class="upload-file-remove"
-                  aria-label={`Remove ${file.name}`}
+                  aria-label={i18n().t('upload.removeFile', 'Remove {name}', { name: file.name })}
                   disabled={props.disabled}
                   onClick={() => removeFile(index())}
                 >
