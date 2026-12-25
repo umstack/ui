@@ -20,6 +20,7 @@
   import { SignaturePad } from '@umstack/svelte/signature-pad'
   import { PhoneField } from '@umstack/svelte/phone-field'
   import { MoneyField } from '@umstack/svelte/money-field'
+  import { NaturalDateInput } from '@umstack/svelte/natural-date-input'
   import { DateInput } from '@umstack/svelte/date-input'
   import { MultiAutocomplete } from '@umstack/svelte/multi-autocomplete'
   import { CheckboxGroup } from '@umstack/svelte/checkbox-group'
@@ -69,8 +70,9 @@
   import { maskedInputCopy, rawText } from './masked-input-copy'
   import { signaturePadTexts } from './signature-pad-texts'
   import { transferListExample } from './transfer-list-example'
-  import { getLocale } from './i18n'
+  import { getContentLocale } from './i18n'
   import { moneyExample } from './money-example'
+  import { naturalDateExample } from './natural-date-example'
   import { diffExample } from './diff-viewer-example-data'
   import { createSampleFiles } from './file-viewer-samples'
 
@@ -107,10 +109,12 @@
   let enrolled = $state(transferList.enrolled)
   let phone = $state('')
   let phoneCountry = $state<string | undefined>('UA')
-  const phoneExample = phoneExamples[getLocale()]
+  const phoneExample = phoneExamples[getContentLocale()]
   const money = moneyExample()
   let price = $state(money.defaultPrice)
   let priceCurrency = $state(money.defaultCurrency)
+  const naturalDate = naturalDateExample()
+  let naturalDateValue = $state(naturalDate.defaultValue)
   let dateInputValue = $state(calendarRange.defaultValue)
   let selectedCities = $state<string[]>(['kyiv'])
   let audience = $state(defaultAudience)
@@ -575,6 +579,37 @@
     </div>
     <!-- Not an output element: a form reset replaces its text node, and later updates would be lost. -->
     <p role="status" style="margin:0">{result || money.describe(price, priceCurrency)}</p>
+  </form>
+{:else if kind === 'natural-date-input'}
+  <form
+    style="display:grid;gap:0.75rem;max-inline-size:26rem"
+    onsubmit={(event) => {
+      event.preventDefault()
+      result = naturalDate.describeSubmission(event.currentTarget)
+    }}
+    onreset={() => {
+      naturalDateValue = naturalDate.defaultValue
+      result = ''
+    }}
+  >
+    <NaturalDateInput
+      name="deadline"
+      label={`Svelte: ${naturalDate.label}`}
+      placeholder={naturalDate.placeholder}
+      description={naturalDate.description}
+      locale={naturalDate.locale}
+      referenceDate={naturalDate.referenceDate}
+      labels={naturalDate.labels}
+      value={naturalDateValue}
+      clearable
+      required
+      onValueChange={(next) => { naturalDateValue = next }}
+    />
+    <div style="display:flex;gap:0.5rem">
+      <button type="submit">{naturalDate.submit}</button>
+      <button type="reset">{naturalDate.reset}</button>
+    </div>
+    <p role="status" style="margin:0">{result || naturalDate.describe(naturalDateValue)}</p>
   </form>
 {:else if kind === 'date-input'}
   <div style="display:grid;gap:0.75rem;max-inline-size:22rem">

@@ -70,6 +70,7 @@ import { alertPreview, progressCirclePreview, progressPreview, skeletonPreview, 
 import { accordionPreview, breadcrumbPreview, linkPreview, navbarPreview, paginationPreview, tabsPreview } from './navigation-previews'
 import { alertDialogPreview, commandPalettePreview, drawerPreview, dropdownPreview, modalPreview, popoverPreview, tooltipPreview } from './overlay-previews'
 import { transferListPreview } from './transfer-list-previews'
+import { languagesPreview, naturalDateInputPreview } from './languages-previews'
 
 /* ── Preview registry ─────────────────────────── */
 
@@ -170,6 +171,8 @@ const previews: Record<string, (container: HTMLElement) => void | (() => void)> 
   'chat-message': withCatalogPreview(chatMessagePreview, 'chat-message'),
   'diff-viewer': withCatalogPreview(diffViewerPreview, 'diff-viewer'),
   'file-viewer': withCatalogPreview(fileViewerPreview, 'file-viewer'),
+  'natural-date-input': withCatalogPreview(naturalDateInputPreview, 'natural-date-input'),
+  languages: languagesPreview,
 }
 
 let activeCleanup: (() => void) | undefined

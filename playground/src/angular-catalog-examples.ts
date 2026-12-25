@@ -25,6 +25,7 @@ import { UmMaskedInput } from '@umstack/angular/masked-input'
 import { UmSignaturePad } from '@umstack/angular/signature-pad'
 import { UmPhoneField } from '@umstack/angular/phone-field'
 import { UmMoneyField } from '@umstack/angular/money-field'
+import { UmNaturalDateInput } from '@umstack/angular/natural-date-input'
 import { UmCopyButton } from '@umstack/angular/copy-button'
 import { UmDateInput } from '@umstack/angular/date-input'
 import { UmDiffViewer, type DiffViewerView } from '@umstack/angular/diff-viewer'
@@ -82,8 +83,9 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { moneyExample } from './money-example'
+import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
@@ -656,7 +658,7 @@ Component({
 })(SignaturePadHost)
 
 class PhoneFieldHost {
-  readonly example = phoneExamples[getLocale()]
+  readonly example = phoneExamples[getContentLocale()]
   readonly value = signal('')
   readonly country = signal<string | undefined>('UA')
   readonly submitted = signal('')
@@ -753,6 +755,52 @@ Component({
     </form>
   `,
 })(MoneyFieldHost)
+
+class NaturalDateInputHost {
+  readonly example = naturalDateExample()
+  readonly value = signal(this.example.defaultValue)
+  readonly submitted = signal('')
+
+  onSubmit(event: SubmitEvent): void {
+    event.preventDefault()
+    this.submitted.set(this.example.describeSubmission(event.target as HTMLFormElement))
+  }
+
+  onReset(): void {
+    this.value.set(this.example.defaultValue)
+    this.submitted.set('')
+  }
+}
+Component({
+  standalone: true,
+  imports: [UmNaturalDateInput],
+  template: `
+    <form
+      style="display:flex;flex-direction:column;gap:0.75rem;max-inline-size:26rem"
+      (submit)="onSubmit($event)"
+      (reset)="onReset()"
+    >
+      <um-natural-date-input
+        name="deadline"
+        [label]="'Angular: ' + example.label"
+        [placeholder]="example.placeholder"
+        [description]="example.description"
+        [locale]="example.locale"
+        [referenceDate]="example.referenceDate"
+        [labels]="example.labels"
+        [clearable]="true"
+        [required]="true"
+        [value]="value()"
+        (valueChange)="value.set($event)"
+      />
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+        <button type="submit">{{ example.submit }}</button>
+        <button type="reset">{{ example.reset }}</button>
+      </div>
+      <p role="status" style="margin:0">{{ submitted() || example.describe(value()) }}</p>
+    </form>
+  `,
+})(NaturalDateInputHost)
 
 class DateInputHost {
   readonly range = calendarRange
@@ -1250,6 +1298,7 @@ const hosts: Record<CatalogKind, Type<unknown>> = {
   'calendar-heatmap': UmCalendarHeatmap,
   'chat-message': ChatMessageHost,
   'file-viewer': FileViewerHost,
+  'natural-date-input': NaturalDateInputHost,
 }
 
 export const angularKinds = Object.keys(hosts) as CatalogKind[]

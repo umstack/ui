@@ -1,6 +1,6 @@
 import type { UmPhoneField } from '@umstack/web'
 import { phoneExamples } from './catalog-example-data'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { grid, section, showcase } from './showcase'
 
 const texts = {
@@ -23,8 +23,9 @@ const texts = {
 }
 
 export function phoneFieldPreview(container: HTMLElement): () => void {
-  const t = texts[getLocale()]
-  const { locale, labels } = phoneExamples[getLocale()]
+  const localeKey = getContentLocale()
+  const t = texts[localeKey]
+  const { locale, labels } = phoneExamples[localeKey]
   const field = (attributes: string) => `<um-phone-field locale="${locale}" ${attributes}></um-phone-field>`
   const sample = 'default-value="+380671234567"'
 
