@@ -70,6 +70,7 @@ export function TextEditor({
               className="text-editor-tool"
               data-editor-feature={item.feature}
               disabled={item.disabled}
+              aria-disabled={item.unavailable || undefined}
               tabIndex={item.tabIndex}
               aria-label={item.label}
               aria-pressed={item.toggle ? item.active : undefined}
@@ -84,8 +85,12 @@ export function TextEditor({
             <label htmlFor={`${id}-link-url`} className="text-editor-link-label">{view.labels.linkUrl}</label>
             <input
               id={`${id}-link-url`}
-              type="url"
+              type="text"
+              inputMode="url"
+              autoComplete="off"
               className="text-editor-link-input text-editor-link-url"
+              aria-invalid={view.linkDialog.error ? 'true' : undefined}
+              aria-describedby={view.linkDialog.error ? view.linkDialog.errorId : undefined}
               placeholder={view.labels.linkUrlPlaceholder}
               defaultValue={view.linkDialog.url}
             />
@@ -105,7 +110,7 @@ export function TextEditor({
             <button type="button" className="text-editor-link-button" data-editor-link-action="remove" hidden={!view.linkDialog.editingExisting}>{view.labels.linkRemove}</button>
             <button type="button" className="text-editor-link-button" data-editor-link-action="cancel">{view.labels.linkCancel}</button>
           </div>
-          <p className="text-editor-link-error" role="alert" hidden={!view.linkDialog.error}>{view.linkDialog.error}</p>
+          <p id={view.linkDialog.errorId} className="text-editor-link-error" role="alert" hidden={!view.linkDialog.error}>{view.linkDialog.error}</p>
         </div>
         <div
           id={`${id}-surface`}
@@ -116,6 +121,7 @@ export function TextEditor({
           suppressContentEditableWarning
           tabIndex={view.disabled ? -1 : 0}
           data-placeholder={view.placeholder}
+          aria-placeholder={view.placeholder || undefined}
           data-empty={view.empty ? 'true' : 'false'}
           aria-label={view.surfaceLabel}
           aria-labelledby={view.surfaceLabelledby}
@@ -138,10 +144,10 @@ export function TextEditor({
         className="text-editor-validity"
         tabIndex={-1}
         aria-hidden="true"
-        readOnly
+        readOnly={view.readOnly}
         required={view.behavior === 'native' && view.required}
         disabled={view.disabled}
-        value={view.empty ? '' : 'ok'}
+        defaultValue={view.empty ? '' : 'ok'}
       />
       <input type="hidden" className="text-editor-value" name={name} value={view.value} disabled={view.disabled} />
       <p className="text-editor-status" role="status">{view.status}</p>

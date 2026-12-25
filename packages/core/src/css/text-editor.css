@@ -1,5 +1,6 @@
 @layer components {
   .text-editor {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.375rem;
@@ -85,7 +86,7 @@
       color var(--um-transition-duration) var(--um-transition-easing),
       border-color var(--um-transition-duration) var(--um-transition-easing);
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled="true"]) {
       background-color: var(--um-default-200);
       color: var(--um-foreground);
     }
@@ -96,7 +97,8 @@
       color: var(--um-primary-700);
     }
 
-    &:disabled {
+    /* Undo and Redo stay in the tab order when there is nothing to do. */
+    &:is(:disabled, [aria-disabled="true"]) {
       opacity: var(--um-opacity-disabled);
       cursor: not-allowed;
     }
@@ -191,7 +193,10 @@
     text-align: start;
 
     &[data-empty="true"]::before {
+      /* Without a height of its own, so the caret stays on the first line. */
       content: attr(data-placeholder);
+      float: inline-start;
+      block-size: 0;
       color: var(--um-foreground-500);
       pointer-events: none;
     }

@@ -213,7 +213,93 @@ export function textEditorContract(
       expect(surface().getAttribute('aria-readonly')).toBe('true')
     })
 
+    it('formats every selected paragraph on its own, and undoes it in one step', async () => {
+      await start({ name: 'body', label: 'Notes', defaultValue: '<p>Перший</p><p>Другий</p>' })
+      surface().focus()
+      selectAll(surface())
+      tool('bold').click()
+      await settle()
+      expect(submitted()).toBe('<p><strong>Перший</strong></p><p><strong>Другий</strong></p>')
+      expect(tool('bold').getAttribute('aria-pressed')).toBe('true')
+      tool('bulletList').click()
+      await settle()
+      expect(submitted()).toBe('<ul><li><strong>Перший</strong></li><li><strong>Другий</strong></li></ul>')
+      tool('undo').click()
+      await settle()
+      tool('undo').click()
+      await settle()
+      expect(submitted()).toBe('<p>Перший</p><p>Другий</p>')
+    })
+
+    it('follows the letter that the layout types, and leaves AltGr characters alone', async () => {
+      await start({ name: 'body', label: 'Notes', defaultValue: '<p>Text</p>' })
+      surface().focus()
+      selectAll(surface())
+      const press = async (init: KeyboardEventInit) => {
+        const event = new KeyboardEvent('keydown', { ...init, bubbles: true, cancelable: true })
+        surface().dispatchEvent(event)
+        await settle()
+        return event.defaultPrevented
+      }
+      // Dvorak: Cut sits on the physical key B. QWERTZ: Redo sits on the physical key Z.
+      expect(await press({ key: 'x', code: 'KeyB', ctrlKey: true })).toBe(false)
+      expect(await press({ key: 'ł', code: 'KeyB', ctrlKey: true, altKey: true, modifierAltGraph: true })).toBe(false)
+      expect(submitted()).toBe('<p>Text</p>')
+      expect(await press({ key: 'b', code: 'KeyN', ctrlKey: true })).toBe(true)
+      expect(submitted()).toBe('<p><strong>Text</strong></p>')
+      expect(await press({ key: 'z', code: 'KeyY', ctrlKey: true })).toBe(true)
+      expect(submitted()).toBe('<p>Text</p>')
+      expect(await press({ key: 'y', code: 'KeyZ', ctrlKey: true })).toBe(true)
+      expect(submitted()).toBe('<p><strong>Text</strong></p>')
+    })
+
+    it('stops a native submit while a required text is empty, and not because of an error message or a half-typed link', async () => {
+      const props = { name: 'body', label: 'Notes', required: true, onValueChange: () => {} }
+      await start(props)
+      expect(form().checkValidity()).toBe(false)
+      await settle()
+      surface().innerHTML = '<p>Text</p>'
+      surface().dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      tool('link').click()
+      await settle()
+      const url = host.querySelector<HTMLInputElement>('.text-editor-link-url')!
+      url.value = 'not an address:'
+      expect(form().checkValidity()).toBe(true)
+      host.querySelector<HTMLButtonElement>('[data-editor-link-action="apply"]')!.click()
+      await settle()
+      expect(url.getAttribute('aria-invalid')).toBe('true')
+      expect(document.getElementById(url.getAttribute('aria-describedby')!)?.textContent).toBeTruthy()
+
+      await app!.update({ ...props, errorMessage: 'Server refused it' })
+      await settle()
+      expect(host.querySelector('.text-editor-error')?.textContent).toBe('Server refused it')
+      expect(form().checkValidity()).toBe(true)
+    })
+
+    it('keeps the toolbar reachable when there is nothing to undo', async () => {
+      await start({ name: 'body', label: 'Notes', features: ['undo', 'redo'] })
+      expect(tool('undo').disabled).toBe(false)
+      expect(tool('undo').tabIndex).toBe(0)
+      expect(tool('undo').getAttribute('aria-disabled')).toBe('true')
+    })
+
     if (controlled) {
+      it('keeps the caret when the owner accepts an edit later', async () => {
+        let requested = ''
+        const props = { name: 'body', label: 'Notes', onValueChange: (value: string) => { requested = value } }
+        await start({ ...props, value: '<p>Прив</p>' })
+        surface().focus()
+        const text = surface().querySelector('p')!.firstChild as Text
+        text.insertData(2, 'ю')
+        document.getSelection()!.collapse(text, 3)
+        surface().dispatchEvent(new Event('input', { bubbles: true }))
+        await app!.update({ ...props, value: requested })
+        await settle()
+        expect(surface().innerHTML).toBe('<p>Прюив</p>')
+        expect(document.getSelection()!.anchorOffset).toBe(3)
+      })
+
       it('respects controlled value when the owner rejects edits', async () => {
         const requested: string[] = []
         await start({ name: 'body', label: 'Controlled', value: '<p>Fixed</p>', onValueChange: v => requested.push(v) })

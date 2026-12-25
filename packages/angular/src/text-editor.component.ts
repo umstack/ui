@@ -47,6 +47,7 @@ let nextTextEditorId = 0
               class="text-editor-tool"
               [attr.data-editor-feature]="item.feature"
               [disabled]="item.disabled"
+              [attr.aria-disabled]="item.unavailable ? 'true' : null"
               [tabIndex]="item.tabIndex"
               [attr.aria-label]="item.label"
               [attr.aria-pressed]="item.toggle ? (item.active ? 'true' : 'false') : null"
@@ -59,7 +60,16 @@ let nextTextEditorId = 0
         <div class="text-editor-link-bar" role="region" [attr.aria-label]="view().labels.linkPanel" [hidden]="!view().linkDialog.open">
           <div class="text-editor-link-field">
             <label [for]="id + '-link-url'" class="text-editor-link-label">{{ view().labels.linkUrl }}</label>
-            <input [id]="id + '-link-url'" type="url" class="text-editor-link-input text-editor-link-url" [attr.placeholder]="view().labels.linkUrlPlaceholder" />
+            <input
+              [id]="id + '-link-url'"
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              class="text-editor-link-input text-editor-link-url"
+              [attr.placeholder]="view().labels.linkUrlPlaceholder"
+              [attr.aria-invalid]="view().linkDialog.error ? 'true' : null"
+              [attr.aria-describedby]="view().linkDialog.error ? view().linkDialog.errorId : null"
+            />
           </div>
           <div class="text-editor-link-field">
             <label [for]="id + '-link-text'" class="text-editor-link-label">{{ view().labels.linkText }}</label>
@@ -70,7 +80,7 @@ let nextTextEditorId = 0
             <button type="button" class="text-editor-link-button" data-editor-link-action="remove" [hidden]="!view().linkDialog.editingExisting">{{ view().labels.linkRemove }}</button>
             <button type="button" class="text-editor-link-button" data-editor-link-action="cancel">{{ view().labels.linkCancel }}</button>
           </div>
-          <p class="text-editor-link-error" role="alert" [hidden]="!view().linkDialog.error">{{ view().linkDialog.error }}</p>
+          <p [id]="view().linkDialog.errorId" class="text-editor-link-error" role="alert" [hidden]="!view().linkDialog.error">{{ view().linkDialog.error }}</p>
         </div>
         <div
           [id]="id + '-surface'"
@@ -80,6 +90,7 @@ let nextTextEditorId = 0
           [attr.contenteditable]="view().locked ? 'false' : 'true'"
           [tabIndex]="view().disabled ? -1 : 0"
           [attr.data-placeholder]="view().placeholder"
+          [attr.aria-placeholder]="view().placeholder || null"
           [attr.data-empty]="view().empty ? 'true' : 'false'"
           [attr.aria-label]="view().surfaceLabel ?? null"
           [attr.aria-labelledby]="view().surfaceLabelledby ?? null"
@@ -104,7 +115,7 @@ let nextTextEditorId = 0
         class="text-editor-validity"
         tabindex="-1"
         aria-hidden="true"
-        readonly
+        [readOnly]="view().readOnly"
         [required]="view().behavior === 'native' && view().required"
         [disabled]="view().disabled"
         [value]="view().empty ? '' : 'ok'"
@@ -170,7 +181,7 @@ export class UmTextEditor {
 
   constructor() {
     const destroyRef = inject(DestroyRef)
-    afterRenderEffect(() => syncTextEditor(this.rootEl().nativeElement, this.view(), this.state))
+    afterRenderEffect(() => syncTextEditor(this.rootEl().nativeElement, this.view(), this.state!))
     afterNextRender(() => {
       destroyRef.onDestroy(connectTextEditor(this.rootEl().nativeElement, this.state!, {
         onValueChange: value => this.valueChange.emit(value),

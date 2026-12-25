@@ -128,7 +128,9 @@ export class UmTextEditor extends HTMLElement {
     this._toolbar.setAttribute('role', 'toolbar')
     this._linkBar.setAttribute('role', 'region')
 
-    this._linkUrl.type = 'url'
+    this._linkUrl.type = 'text'
+    this._linkUrl.inputMode = 'url'
+    this._linkUrl.autocomplete = 'off'
     this._linkUrl.id = `${id}-link-url`
     this._linkUrlLabel.htmlFor = this._linkUrl.id
     const urlField = el('div', 'text-editor-link-field')
@@ -206,6 +208,7 @@ export class UmTextEditor extends HTMLElement {
       const btn = buttons[idx]!
       btn.textContent = item.shortText
       btn.disabled = item.disabled
+      setAttr(btn, 'aria-disabled', item.unavailable ? 'true' : null)
       btn.tabIndex = item.tabIndex
       btn.setAttribute('aria-label', item.label)
       setAttr(btn, 'title', item.shortcut ? `${item.label} (${item.shortcut})` : item.label)
@@ -224,10 +227,14 @@ export class UmTextEditor extends HTMLElement {
     this._linkCancel.textContent = view.labels.linkCancel
     this._linkError.textContent = view.linkDialog.error
     this._linkError.hidden = !view.linkDialog.error
+    this._linkError.id = view.linkDialog.errorId
+    setAttr(this._linkUrl, 'aria-invalid', view.linkDialog.error ? 'true' : null)
+    setAttr(this._linkUrl, 'aria-describedby', view.linkDialog.error ? view.linkDialog.errorId : null)
 
     this._surface.setAttribute('contenteditable', view.locked ? 'false' : 'true')
     this._surface.tabIndex = view.disabled ? -1 : 0
     this._surface.dataset.placeholder = view.placeholder
+    setAttr(this._surface, 'aria-placeholder', view.placeholder || null)
     setAttr(this._surface, 'aria-label', view.surfaceLabel ?? null)
     setAttr(this._surface, 'aria-labelledby', view.surfaceLabelledby ?? null)
     setAttr(this._surface, 'aria-describedby', view.describedBy ?? null)
@@ -244,6 +251,7 @@ export class UmTextEditor extends HTMLElement {
 
     this._validity.required = view.behavior === 'native' && view.required
     this._validity.disabled = view.disabled
+    this._validity.readOnly = view.readOnly
     setAttr(this._hidden, 'name', this.getAttribute('name'))
     this._hidden.disabled = view.disabled
     this._status.textContent = view.status

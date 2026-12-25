@@ -23,7 +23,7 @@ const aliases: Record<string, string> = {
   esc: 'escape', space: ' ', plus: '+', up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright',
 }
 
-const isApple = () => typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
+export const isApple = () => typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
 
 function parseHotkey(hotkey: string): ParsedHotkey {
   const parts = hotkey.toLowerCase().split('+').map(part => part.trim())
@@ -81,6 +81,11 @@ function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   if (key === hotkey.key) return true
   // Cyrillic and other non-Latin layouts report their own letter, so use the physical key.
   return key.length === 1 && key.charCodeAt(0) > 127 && event.code.toLowerCase() === `key${hotkey.key}`
+}
+
+/** Whether a key press is this combination, in `bindHotkey` syntax. */
+export function matchesHotkey(hotkey: string, event: KeyboardEvent): boolean {
+  return matches(parseHotkey(hotkey), event)
 }
 
 function isEditable(event: Event): boolean {

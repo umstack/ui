@@ -97,6 +97,7 @@ export function TextEditor(props: TextEditorProps) {
                   class="text-editor-tool"
                   data-editor-feature={feature}
                   disabled={item().disabled}
+                  aria-disabled={item().unavailable ? 'true' : undefined}
                   tabindex={item().tabIndex}
                   aria-label={item().label}
                   aria-pressed={item().toggle ? (item().active ? 'true' : 'false') : undefined}
@@ -111,7 +112,16 @@ export function TextEditor(props: TextEditorProps) {
         <div class="text-editor-link-bar" role="region" aria-label={view().labels.linkPanel} hidden={!view().linkDialog.open}>
           <div class="text-editor-link-field">
             <label for={`${id}-link-url`} class="text-editor-link-label">{view().labels.linkUrl}</label>
-            <input id={`${id}-link-url`} type="url" class="text-editor-link-input text-editor-link-url" placeholder={view().labels.linkUrlPlaceholder} />
+            <input
+              id={`${id}-link-url`}
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              class="text-editor-link-input text-editor-link-url"
+              placeholder={view().labels.linkUrlPlaceholder}
+              aria-invalid={view().linkDialog.error ? 'true' : undefined}
+              aria-describedby={view().linkDialog.error ? view().linkDialog.errorId : undefined}
+            />
           </div>
           <div class="text-editor-link-field">
             <label for={`${id}-link-text`} class="text-editor-link-label">{view().labels.linkText}</label>
@@ -122,7 +132,7 @@ export function TextEditor(props: TextEditorProps) {
             <button type="button" class="text-editor-link-button" data-editor-link-action="remove" hidden={!view().linkDialog.editingExisting}>{view().labels.linkRemove}</button>
             <button type="button" class="text-editor-link-button" data-editor-link-action="cancel">{view().labels.linkCancel}</button>
           </div>
-          <p class="text-editor-link-error" role="alert" hidden={!view().linkDialog.error}>{view().linkDialog.error}</p>
+          <p id={view().linkDialog.errorId} class="text-editor-link-error" role="alert" hidden={!view().linkDialog.error}>{view().linkDialog.error}</p>
         </div>
         <div
           id={`${id}-surface`}
@@ -132,6 +142,7 @@ export function TextEditor(props: TextEditorProps) {
           contenteditable={view().locked ? 'false' : 'true'}
           tabindex={view().disabled ? -1 : 0}
           data-placeholder={view().placeholder}
+          aria-placeholder={view().placeholder || undefined}
           data-empty={view().empty ? 'true' : 'false'}
           aria-label={view().surfaceLabel}
           aria-labelledby={view().surfaceLabelledby}
@@ -156,7 +167,7 @@ export function TextEditor(props: TextEditorProps) {
         class="text-editor-validity"
         tabindex={-1}
         aria-hidden="true"
-        readonly
+        readonly={view().readOnly}
         required={view().behavior === 'native' && view().required}
         disabled={view().disabled}
         value={view().empty ? '' : 'ok'}
