@@ -19,7 +19,6 @@
     "lint": "oxlint",
     "playground": "pnpm --filter playground dev",
     "rehearse:publish": "node scripts/rehearse-publish.mjs",
-    "snippets:vscode": "node scripts/generate-vscode-snippets.mjs",
     "tokens:figma": "node scripts/export-figma-tokens.mjs",
     "version:packages": "node scripts/version-packages.mjs",
     "size": "node scripts/bench/bundle-size.mjs",

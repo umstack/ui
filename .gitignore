@@ -13,8 +13,7 @@ dist/
 
 # IDE
 .idea/
-.vscode/*
-!.vscode/umstack.code-snippets
+.vscode/
 *.swp
 *.swo
 

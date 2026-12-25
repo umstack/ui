@@ -12,6 +12,9 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `generate-component-guides.mjs`: generates `docs/components/<slug>/AGENTS.md` for all seven frameworks from `component-examples/*.mjs` (`pnpm docs:components` / `--check`).
 - `component-examples/{display,forms,navigation,overlays}.mjs` + `render.mjs`: canonical component example definitions and framework syntax rewriter.
 - `export-figma-tokens.mjs`: generates `docs/figma/` from the `--um-*` CSS (`pnpm tokens:figma` / `--check`). `theme-tokens.mjs` reads the CSS per mode; `figma-tokens.mjs` converts values to what Figma imports.
+- `component-catalog-source.mjs`: reads component names, elements, peer ranges and tokens from the source. The CLI and the Oxlint plugin add the result to their builds.
+- `vscode-snippets.mjs`: generates the VS Code snippets for `library snippets`. The CLI build calls it; the result is not kept in the repository.
+- `export-figma-connect.mjs`: `pnpm figma:connect`; writes Code Connect templates for the components linked in `docs/figma/component-urls.json`. `figma-code-connect.mjs` holds the templates. Never add a made-up Figma link.
 - `generate-phone-countries.mjs`: rewrites `packages/core/src/phone-countries.ts` from an unpacked `libphonenumber-js` package (`node scripts/generate-phone-countries.mjs <folder>`). Run it by hand to refresh numbering plans; the package is not a dependency.
 - `check-release.mjs` and `prepare-nightly.mjs`: release-tag and nightly version tooling invoked by `.github/workflows/`.
 - `version-packages.mjs`: `pnpm version:packages`; runs Changesets to turn the notes in `.changeset/` into one lockstep version, then writes the root changelog and the version mentions listed in `versionedFiles`.
@@ -20,6 +23,7 @@ Read [repository instructions](../AGENTS.md) first. These dependency-free Node E
 - `rehearse-publish.mjs`: `pnpm rehearse:publish`; publishes to and installs from a throwaway localhost Verdaccio registry. It must keep refusing other hosts.
 - `bench/bundle-size.mjs`: `pnpm size` measures every public entry of core and the seven adapters from `dist/` and compares it with `bench/bundle-sizes.json`; `pnpm size:update` rebuilds and records. Entries come from each manifest's `exports`. `measure-bundles.mjs` bundles, `compare-sizes.mjs` holds the allowance and messages.
 - `bench/perf.bench.tsx`: on-demand jsdom timings for core, Web and Remix (Vue and Svelte keep theirs in `packages/*/benchmarks/`). Not part of `pnpm test`; compare two revisions, not absolute times.
+- `tests/support/check-types.mjs`: type-checks generated React code against the source of `@umstack/react`, without a build.
 - `tests/*.test.mjs`: `node:test` suites covering these scripts and agent guidance. `tests/support/fake-npm-registry.mjs` is a localhost npm with staging and trusted publishing; never let these tests reach a real registry or create provenance.
 
 ## Traps

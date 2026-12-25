@@ -1,12 +1,43 @@
 import { collectWorkspaceCatalog, componentSlug } from './component-catalog-source.mjs'
 
-const JSX_SCOPES = 'typescriptreact,javascriptreact,vue,svelte'
+const JSX_SCOPES = 'typescriptreact,javascriptreact'
+/** Editor languages and the adapters whose components are written as tags there. */
+const TAG_LANGUAGES = [
+  { id: 'jsx', scope: JSX_SCOPES, adapters: ['react', 'remix', 'solid'], label: '' },
+  { id: 'vue', scope: 'vue', adapters: ['vue'], label: ' (Vue)' },
+  { id: 'svelte', scope: 'svelte', adapters: ['svelte'], label: ' (Svelte)' },
+]
 const HTML_SCOPES = 'html,vue,svelte,typescriptreact,javascriptreact'
 const CSS_SCOPES = 'css,scss'
 const TS_SCOPES = 'typescript,typescriptreact,javascript,javascriptreact'
 
-/** Rich templates for the most frequently authored components. Every other exported component gets a generated snippet automatically. */
-const RICH_JSX_TEMPLATES = {
+/** The open state of a dialog, in the syntax of each language. */
+const OPEN_STATE = {
+  jsx: 'open={${1:open}} onOpenChange={${2:setOpen}}',
+  vue: 'v-model:open="${1:open}"',
+  svelte: 'bind:open={${1:open}}',
+}
+
+/** Tabs are named `id` in JSX and `tabId` in Vue and Svelte, where the selected one is marked itself. */
+function tabsBody(language) {
+  const id = language === 'jsx' ? 'id' : 'tabId'
+  return [
+    language === 'jsx' ? '<Tabs defaultSelectedKey="${1:overview}">' : '<Tabs>',
+    '\t<TabList ariaLabel="${2:Sections}">',
+    `\t\t<Tab ${id}="\${1:overview}"${language === 'jsx' ? '' : ' selected'}>\${3:Overview}</Tab>`,
+    `\t\t<Tab ${id}="\${4:details}">\${5:Details}</Tab>`,
+    '\t</TabList>',
+    `\t<TabPanel ${id}="\${1:overview}">\${6:Overview content}</TabPanel>`,
+    `\t<TabPanel ${id}="\${4:details}">\${7:Details content}</TabPanel>`,
+    '</Tabs>$0',
+  ]
+}
+
+/**
+ * Rich templates for the most frequently authored components. Every other exported component gets a generated snippet
+ * automatically. A body is a function where the languages differ in syntax.
+ */
+const RICH_TEMPLATES = {
   Button: {
     body: [
       '<Button variant="${1|solid,bordered,light,flat,faded,shadow,ghost|}" color="${2|primary,default,secondary,success,warning,danger|}" type="${3|button,submit,reset|}">',
@@ -38,15 +69,15 @@ const RICH_JSX_TEMPLATES = {
     description: 'umstack Textarea with label and helper description',
   },
   Select: {
-    body: [
+    body: language => [
       '<Select',
       '\tlabel="${1:Select an option}"',
       '\tname="${2:selection}"',
       '\tplaceholder="${3:Choose one}"',
-      '\toptions={[',
+      language === 'vue' ? '\t:options="[' : '\toptions={[',
       "\t\t{ value: '${4:one}', label: '${5:Option one}' },",
       "\t\t{ value: '${6:two}', label: '${7:Option two}' },",
-      '\t]}',
+      language === 'vue' ? '\t]"' : '\t]}',
       '/>$0',
     ],
     description: 'umstack Select with label and options array',
@@ -60,8 +91,8 @@ const RICH_JSX_TEMPLATES = {
     description: 'umstack Switch with visible child label',
   },
   Modal: {
-    body: [
-      '<Modal open={${1:open}} onOpenChange={${2:setOpen}}>',
+    body: language => [
+      `<Modal ${OPEN_STATE[language]}>`,
       '\t<ModalHeader>${3:Dialog title}</ModalHeader>',
       '\t<ModalBody>${4:Dialog content}</ModalBody>',
       '\t<ModalFooter>',
@@ -73,8 +104,8 @@ const RICH_JSX_TEMPLATES = {
     description: 'umstack Modal with Header, Body, Footer, and controlled open state',
   },
   AlertDialog: {
-    body: [
-      '<AlertDialog open={${1:open}} onOpenChange={${2:setOpen}} dismissable={false} keyboardDismissDisabled>',
+    body: language => [
+      `<AlertDialog ${OPEN_STATE[language]}>`,
       '\t<AlertDialogHeader>',
       '\t\t<AlertDialogHeading>${3:Confirm removal?}</AlertDialogHeading>',
       '\t</AlertDialogHeader>',
@@ -88,8 +119,8 @@ const RICH_JSX_TEMPLATES = {
     description: 'umstack AlertDialog with accessible heading and explicit choice actions',
   },
   Drawer: {
-    body: [
-      '<Drawer open={${1:open}} onOpenChange={${2:setOpen}} placement="${3|right,left,top,bottom|}">',
+    body: language => [
+      `<Drawer ${OPEN_STATE[language]} placement="\${3|right,left,top,bottom|}">`,
       '\t<DrawerHeader>${4:Details}</DrawerHeader>',
       '\t<DrawerBody>${5:Panel content}</DrawerBody>',
       '\t<DrawerFooter>',
@@ -110,23 +141,14 @@ const RICH_JSX_TEMPLATES = {
     description: 'umstack Card with Header, Body, and Footer',
   },
   Tabs: {
-    body: [
-      '<Tabs defaultSelectedKey="${1:overview}">',
-      '\t<TabList aria-label="${2:Sections}">',
-      '\t\t<Tab id="${1:overview}">${3:Overview}</Tab>',
-      '\t\t<Tab id="${4:details}">${5:Details}</Tab>',
-      '\t</TabList>',
-      '\t<TabPanel id="${1:overview}">${6:Overview content}</TabPanel>',
-      '\t<TabPanel id="${4:details}">${7:Details content}</TabPanel>',
-      '</Tabs>$0',
-    ],
+    body: tabsBody,
     description: 'umstack Tabs with accessible TabList and TabPanels',
   },
   Form: {
     body: [
-      '<Form onSubmit={${1:handleSubmit}}>',
-      '\t${2}',
-      '\t<Button type="submit" color="primary">${3:Submit}</Button>',
+      '<Form>',
+      '\t${1}',
+      '\t<Button type="submit" color="primary">${2:Submit}</Button>',
       '</Form>$0',
     ],
     description: 'umstack Form with explicit submit button',
@@ -160,6 +182,7 @@ const SELF_CLOSING_COMPONENTS = new Set([
   'Textarea',
   'NumberInput',
   'InputOTP',
+  'InputOtp',
   'Calendar',
   'DateInput',
   'DatePicker',
@@ -230,27 +253,21 @@ export function buildVsCodeSnippets(catalog = collectWorkspaceCatalog()) {
     description: 'Import umstack shared theme tokens and component styles',
   }
 
-  // 2. JSX / framework component snippets for every exported component
+  // 2. Component snippets, each in the languages where an adapter exports that name
   for (const name of catalog.components) {
-    const slug = componentSlug(name)
-    const rich = RICH_JSX_TEMPLATES[name]
-    if (rich) {
-      snippets[`umstack: ${name}`] = {
-        scope: JSX_SCOPES,
-        prefix: [`um-${slug}`, `um${name}`],
-        body: rich.body,
-        description: rich.description,
-      }
-      continue
-    }
-    const body = SELF_CLOSING_COMPONENTS.has(name)
+    const rich = RICH_TEMPLATES[name]
+    const generated = SELF_CLOSING_COMPONENTS.has(name)
       ? [`<${name} \${1}/>$0`]
       : [`<${name}\${1}>`, '\t${2}', `</${name}>$0`]
-    snippets[`umstack: ${name}`] = {
-      scope: JSX_SCOPES,
-      prefix: [`um-${slug}`, `um${name}`],
-      body,
-      description: `umstack ${name} component`,
+    for (const { id, scope, adapters, label } of TAG_LANGUAGES) {
+      if (!adapters.some(adapter => catalog.adapters[adapter].includes(name))) continue
+      const body = rich?.body ?? generated
+      snippets[`umstack: ${name}${label}`] = {
+        scope,
+        prefix: [`um-${componentSlug(name)}`, `um${name}`],
+        body: typeof body === 'function' ? body(id) : body,
+        description: rich?.description ?? `umstack ${name} component`,
+      }
     }
   }
 
@@ -274,22 +291,16 @@ export function buildVsCodeSnippets(catalog = collectWorkspaceCatalog()) {
       '\t--um-primary: ${1:#006fee};',
       '\t--um-primary-foreground: ${2:#ffffff};',
       '\t--um-focus: var(--um-primary);',
-      '}',
-      '',
-      '[data-theme="dark"] {',
-      '\t--um-primary: ${3:#338ef7};',
-      '\t--um-primary-foreground: ${4:#ffffff};',
-      '}',
-      '$0',
+      '}$0',
     ],
-    description: 'Override umstack light and dark theme tokens in CSS',
+    description: 'Change the umstack primary color. `library init` writes a complete theme file',
   }
 
   const availableTokens = new Set(catalog.themeTokens)
   const tokenChoices = KEY_THEME_TOKENS.filter(token => availableTokens.has(token))
   if (tokenChoices.length > 0) {
     snippets['umstack CSS: Design token var()'] = {
-      scope: `${CSS_SCOPES},${JSX_SCOPES}`,
+      scope: `${CSS_SCOPES},${JSX_SCOPES},vue,svelte`,
       prefix: 'um-var',
       body: [`var(\${1|${tokenChoices.join(',')}|})$0`],
       description: 'Insert an umstack CSS custom property from packages/core/src/css/theme.css',
