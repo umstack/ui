@@ -50,55 +50,88 @@ onUnmounted(() => disconnect())
   >
     <span v-if="label" class="repeat-rule-label">{{ label }}</span>
     <div class="repeat-rule-row">
-      <select class="repeat-rule-select" data-rr-field="freq" :aria-label="view.frequencyLabel" :value="view.spec.freq" :disabled="view.locked">
-        <option v-for="item in view.frequencies" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
-      <input type="number" class="repeat-rule-input" data-rr-field="interval" :aria-label="view.intervalLabel" min="1" max="999" :value="String(view.spec.interval)" :disabled="disabled" :readonly="readOnly" />
+      <label class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.frequency }}</span>
+        <select class="repeat-rule-select" data-rr-field="freq" :aria-label="view.frequencyLabel" :value="view.frequency" :disabled="view.locked">
+          <option v-for="item in view.frequencies" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
+      <label v-if="view.editable" class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.interval }}</span>
+        <input type="number" class="repeat-rule-input" data-rr-field="interval" :aria-label="view.intervalLabel" min="1" max="999" :value="view.intervalText" :disabled="disabled" :readonly="readOnly" />
+      </label>
     </div>
 
-    <div v-if="view.spec.freq === 'WEEKLY'" class="repeat-rule-weekdays" role="group" :aria-label="view.weekdaysLabel">
+    <div v-if="view.frequency === 'WEEKLY'" class="repeat-rule-weekdays" role="group" :aria-label="view.weekdaysLabel">
       <button v-for="wd in view.weekdays" :key="wd.code" type="button" class="repeat-rule-weekday" :data-rr-weekday="wd.code" :aria-label="wd.long" :aria-pressed="wd.selected ? 'true' : 'false'" :disabled="view.locked">
         {{ wd.short }}
       </button>
     </div>
 
-    <div v-if="view.spec.freq === 'MONTHLY'" class="repeat-rule-row">
-      <select class="repeat-rule-select" data-rr-field="monthlyMode" :aria-label="view.monthlyModeLabel" :value="view.spec.monthlyMode ?? 'monthday'" :disabled="view.locked">
-        <option v-for="item in view.monthlyModes" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
-      <select v-if="view.spec.monthlyMode !== 'weekday'" class="repeat-rule-select" data-rr-field="byMonthDay" :aria-label="view.dayOfMonthLabel" :value="String(view.spec.byMonthDay ?? 1)" :disabled="view.locked">
-        <option v-for="item in view.monthDays" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
-      </select>
+    <div v-if="view.frequency === 'MONTHLY'" class="repeat-rule-row">
+      <label class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.monthlyMode }}</span>
+        <select class="repeat-rule-select" data-rr-field="monthlyMode" :aria-label="view.monthlyModeLabel" :value="view.spec.monthlyMode ?? 'monthday'" :disabled="view.locked">
+          <option v-for="item in view.monthlyModes" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
+      <label v-if="view.spec.monthlyMode !== 'weekday'" class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.dayOfMonth }}</span>
+        <select class="repeat-rule-select" data-rr-field="byMonthDay" :aria-label="view.dayOfMonthLabel" :value="String(view.spec.byMonthDay ?? 1)" :disabled="view.locked">
+          <option v-for="item in view.monthDays" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
+        </select>
+      </label>
       <template v-else>
-        <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" :aria-label="view.ordinalLabel" :value="String(view.spec.monthlyOrdinal ?? 1)" :disabled="view.locked">
-          <option v-for="item in view.ordinals" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
-        </select>
-        <select class="repeat-rule-select" data-rr-field="monthlyWeekday" :aria-label="view.weekdayLabel" :value="view.spec.monthlyWeekday ?? 'MO'" :disabled="view.locked">
-          <option v-for="wd in view.weekdays" :key="wd.code" :value="wd.code">{{ wd.long }}</option>
-        </select>
+        <label class="repeat-rule-field">
+          <span class="repeat-rule-field-label">{{ view.captions.ordinal }}</span>
+          <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" :aria-label="view.ordinalLabel" :value="String(view.spec.monthlyOrdinal ?? 1)" :disabled="view.locked">
+            <option v-for="item in view.ordinals" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
+          </select>
+        </label>
+        <label class="repeat-rule-field">
+          <span class="repeat-rule-field-label">{{ view.captions.weekday }}</span>
+          <select class="repeat-rule-select" data-rr-field="monthlyWeekday" :aria-label="view.weekdayLabel" :value="view.spec.monthlyWeekday ?? 'MO'" :disabled="view.locked">
+            <option v-for="wd in view.weekdays" :key="wd.code" :value="wd.code">{{ wd.long }}</option>
+          </select>
+        </label>
       </template>
     </div>
 
-    <div v-if="view.spec.freq === 'YEARLY'" class="repeat-rule-row">
-      <select class="repeat-rule-select" data-rr-field="byMonth" :aria-label="view.monthLabel" :value="String(view.spec.byMonth ?? 1)" :disabled="view.locked">
-        <option v-for="item in view.months" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
-      </select>
-      <select class="repeat-rule-select" data-rr-field="byMonthDay" :aria-label="view.dayOfMonthLabel" :value="String(view.spec.byMonthDay ?? 1)" :disabled="view.locked">
-        <option v-for="item in view.monthDays" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
-      </select>
+    <div v-if="view.frequency === 'YEARLY'" class="repeat-rule-row">
+      <label class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.month }}</span>
+        <select class="repeat-rule-select" data-rr-field="byMonth" :aria-label="view.monthLabel" :value="String(view.spec.byMonth ?? 1)" :disabled="view.locked">
+          <option v-for="item in view.months" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
+        </select>
+      </label>
+      <label class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.dayOfMonth }}</span>
+        <select class="repeat-rule-select" data-rr-field="byMonthDay" :aria-label="view.dayOfMonthLabel" :value="String(view.spec.byMonthDay ?? 1)" :disabled="view.locked">
+          <option v-for="item in view.monthDays" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
+        </select>
+      </label>
     </div>
 
-    <div class="repeat-rule-row">
-      <select class="repeat-rule-select" data-rr-field="endMode" :aria-label="view.endsLabel" :value="view.spec.endMode" :disabled="view.locked">
-        <option v-for="item in view.endModes" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
-      <input v-if="view.spec.endMode === 'until'" type="date" class="repeat-rule-input" data-rr-field="until" :aria-label="view.untilDateLabel" :min="view.minUntil" :max="view.maxUntil" :value="view.spec.until ?? ''" :disabled="disabled" :readonly="readOnly" />
-      <input v-if="view.spec.endMode === 'count'" type="number" class="repeat-rule-input" data-rr-field="count" :aria-label="view.occurrencesLabel" min="1" max="9999" :value="String(view.spec.count ?? 5)" :disabled="disabled" :readonly="readOnly" />
+    <div v-if="view.editable" class="repeat-rule-row">
+      <label class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.ends }}</span>
+        <select class="repeat-rule-select" data-rr-field="endMode" :aria-label="view.endsLabel" :value="view.spec.endMode" :disabled="view.locked">
+          <option v-for="item in view.endModes" :key="item.value" :value="item.value">{{ item.label }}</option>
+        </select>
+      </label>
+      <label v-if="view.spec.endMode === 'until'" class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.untilDate }}</span>
+        <input type="date" class="repeat-rule-input" data-rr-field="until" :aria-label="view.untilDateLabel" :min="view.minUntil" :max="view.maxUntil" :value="view.untilText" :disabled="disabled" :readonly="readOnly" />
+      </label>
+      <label v-if="view.spec.endMode === 'count'" class="repeat-rule-field">
+        <span class="repeat-rule-field-label">{{ view.captions.occurrences }}</span>
+        <input type="number" class="repeat-rule-input" data-rr-field="count" :aria-label="view.occurrencesLabel" min="1" max="9999" :value="view.countText" :disabled="disabled" :readonly="readOnly" />
+      </label>
     </div>
 
-    <p v-if="view.sentence" class="repeat-rule-summary" aria-live="polite">{{ view.sentence }}</p>
+    <p v-if="view.sentence" class="repeat-rule-summary">{{ view.sentence }}</p>
 
-    <div class="repeat-rule-preview-box">
+    <div v-if="view.editable" class="repeat-rule-preview-box">
       <p class="repeat-rule-preview-heading">{{ view.previewHeading }}</p>
       <ol v-if="view.preview.length" class="repeat-rule-preview">
         <li v-for="item in view.preview" :key="item.value" class="repeat-rule-preview-item" :data-unavailable="item.unavailable ? 'true' : undefined">

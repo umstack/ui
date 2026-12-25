@@ -2,7 +2,7 @@ import { CalendarDate, DateFormatter, startOfWeek, toCalendar, toCalendarDate } 
 import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
 import { currentDate, dateLocale, isoWeekdayIndex, parseDateValue } from './date.js'
-import { connectFieldLifecycle } from './field-lifecycle.js'
+import { connectFieldLifecycle, redirectProxyFocus, setFieldError } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 export type RepeatFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
@@ -13,6 +13,8 @@ export type RepeatOrdinal = 1 | 2 | 3 | 4 | -1
 
 export const REPEAT_WEEKDAYS: readonly RepeatWeekday[] = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU']
 const WEEKDAY_ORDER: Record<RepeatWeekday, number> = { MO: 0, TU: 1, WE: 2, TH: 3, FR: 4, SA: 5, SU: 6 }
+const MAX_INTERVAL = 999
+const MAX_COUNT = 9999
 let cachedReferenceMonday: CalendarDate | undefined
 const referenceMonday = () => (cachedReferenceMonday ??= new CalendarDate(2026, 1, 5))
 
@@ -32,11 +34,26 @@ export interface RepeatRuleSpec {
   /** Month of year (`1..12`) for `YEARLY`. */
   byMonth?: number
   endMode: RepeatEndMode
-  /** Plain calendar end date (`YYYY-MM-DD`) when `endMode === 'until'`. */
+  /** Last possible date (`YYYY-MM-DD`, included) when `endMode === 'until'`. */
   until?: string
+  /** Time part of `UNTIL` as written, such as `T235959Z`. Kept so an edit does not lose it; dates ignore it. */
+  untilTime?: string
   /** Occurrence count (`>= 1`) when `endMode === 'count'`. */
   count?: number
+  /** `WKST`: the day a week starts on, which decides the skipped weeks when `interval > 1`. Monday when absent. */
+  weekStart?: RepeatWeekday
 }
+
+/**
+ * What an RRULE string is for this module:
+ * - `empty`: no rule;
+ * - `ok`: a rule that `spec` describes completely;
+ * - `unsupported`: a well-formed RFC 5545 rule with parts `RepeatRuleSpec` cannot hold. Keep the text;
+ * - `invalid`: not a valid rule.
+ */
+export type RepeatRuleReading =
+  | { kind: 'ok'; spec: RepeatRuleSpec }
+  | { kind: 'empty' | 'unsupported' | 'invalid'; spec?: undefined }
 
 /** Every string the repeat rule field adds. Replace them to translate the control. */
 export interface RepeatRuleLabels {
@@ -65,6 +82,12 @@ export interface RepeatRuleLabels {
   freqWeekly: string
   freqMonthly: string
   freqYearly: string
+  /** Frequency option of a field without a rule. */
+  freqNone: string
+  /** Frequency option shown while the value is a rule the field cannot edit. */
+  freqCustom: string
+  /** Shown before the text of a rule the field cannot edit. */
+  unsupported: string
   ordinalFirst: string
   ordinalSecond: string
   ordinalThird: string
@@ -74,7 +97,9 @@ export interface RepeatRuleLabels {
   invalid: string
   untilBeforeStart: string
   untilOutOfRange: string
+  untilRequired: string
   countInvalid: string
+  intervalInvalid: string
   weekdaysRequired: string
 }
 
@@ -82,7 +107,10 @@ export interface RepeatRuleOptions {
   /** Controlled RFC 5545 RRULE string (e.g. `FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;UNTIL=20261231`). */
   value?: string
   defaultValue?: string
-  /** Plain ISO start date (`YYYY-MM-DD`) used for preview and default day/month. */
+  /**
+   * Plain ISO start date (`YYYY-MM-DD`) used for the preview and the default day and month. Without it the
+   * field uses today, and only after it is connected, so server and client render the same markup.
+   */
   startDate?: string
   /** Inclusive lower bound for `UNTIL` (`YYYY-MM-DD`). */
   min?: string
@@ -105,6 +133,8 @@ export interface RepeatRuleOptions {
   errorMessage?: string
   validationBehavior?: ValidationBehavior
   labels?: Partial<RepeatRuleLabels>
+  /** Writes the summary sentence, for languages other than English and Ukrainian. */
+  formatSentence?: (spec: RepeatRuleSpec, locale: string) => string
 }
 
 export interface RepeatRulePreviewItem {
@@ -122,7 +152,16 @@ export interface RepeatRuleWeekdayOption {
 
 export interface RepeatRuleView {
   value: string
+  /** True for a rule the field can edit. Otherwise only the frequency select is shown. */
+  editable: boolean
+  /** Value of the frequency select: `''` without a rule, `CUSTOM` for a rule the field cannot edit. */
+  frequency: RepeatFrequency | '' | 'CUSTOM'
   spec: RepeatRuleSpec
+  intervalText: string
+  untilText: string
+  countText: string
+  /** Visible captions of the controls. */
+  captions: RepeatRuleLabels
   sentence: string
   preview: RepeatRulePreviewItem[]
   previewHeading: string
@@ -140,7 +179,7 @@ export interface RepeatRuleView {
   endsLabel: string
   untilDateLabel: string
   occurrencesLabel: string
-  frequencies: { value: RepeatFrequency; label: string }[]
+  frequencies: { value: RepeatFrequency | '' | 'CUSTOM'; label: string }[]
   weekdays: RepeatRuleWeekdayOption[]
   monthlyModes: { value: RepeatMonthlyMode; label: string }[]
   ordinals: { value: RepeatOrdinal; label: string }[]
@@ -151,6 +190,9 @@ export interface RepeatRuleView {
   maxUntil: string | undefined
   describedBy: string | undefined
   error: string
+  errorId: string
+  /** The control that has to change to fix `error`, when there is one. */
+  errorField: string | undefined
   customValidity: string
   behavior: ValidationBehavior
   locked: boolean
@@ -188,6 +230,9 @@ const englishLabels: RepeatRuleLabels = {
   freqWeekly: 'Weekly',
   freqMonthly: 'Monthly',
   freqYearly: 'Yearly',
+  freqNone: 'Does not repeat',
+  freqCustom: 'Custom rule',
+  unsupported: 'This rule cannot be edited here and is kept as it is:',
   ordinalFirst: 'First',
   ordinalSecond: 'Second',
   ordinalThird: 'Third',
@@ -197,7 +242,9 @@ const englishLabels: RepeatRuleLabels = {
   invalid: 'Enter a valid repeat rule.',
   untilBeforeStart: 'End date must be on or after the start date.',
   untilOutOfRange: 'End date is outside the allowed range.',
-  countInvalid: 'Occurrences must be at least 1.',
+  untilRequired: 'Enter an end date.',
+  countInvalid: 'Occurrences must be a whole number from 1 to 9999.',
+  intervalInvalid: 'The interval must be a whole number from 1 to 999.',
   weekdaysRequired: 'Select at least one weekday.',
 }
 
@@ -227,6 +274,9 @@ const ukrainianLabels: RepeatRuleLabels = {
   freqWeekly: 'Щотижня',
   freqMonthly: 'Щомісяця',
   freqYearly: 'Щороку',
+  freqNone: 'Не повторювати',
+  freqCustom: 'Особливе правило',
+  unsupported: 'Це правило не можна змінити тут, воно зберігається без змін:',
   ordinalFirst: 'Перший',
   ordinalSecond: 'Другий',
   ordinalThird: 'Третій',
@@ -236,12 +286,14 @@ const ukrainianLabels: RepeatRuleLabels = {
   invalid: 'Вкажіть коректне правило повторення.',
   untilBeforeStart: 'Дата завершення має бути не раніше початкової дати.',
   untilOutOfRange: 'Дата завершення поза дозволеним діапазоном.',
-  countInvalid: 'Кількість повторів має бути не менше 1.',
+  untilRequired: 'Вкажіть дату завершення.',
+  countInvalid: 'Кількість повторів має бути цілим числом від 1 до 9999.',
+  intervalInvalid: 'Інтервал має бути цілим числом від 1 до 999.',
   weekdaysRequired: 'Оберіть принаймні один день тижня.',
 }
 
 function isUkrainian(locale: string): boolean {
-  return locale.toLowerCase().startsWith('uk')
+  return /^uk(-|$)/i.test(locale)
 }
 
 function ukPlural(value: number, one: string, few: string, many: string): string {
@@ -257,129 +309,120 @@ function parsePlainDate(value?: string | null): CalendarDate | undefined {
   return parsed ? toCalendar(toCalendarDate(parsed), referenceMonday().calendar) : undefined
 }
 
-function formatCompactDate(isoDate: string): string {
-  return isoDate.replaceAll('-', '')
-}
-
-function parseUntilDate(raw: string): string | undefined {
-  const match = /^(\d{4})(\d{2})(\d{2})(?:T\d{6}Z?)?$/i.exec(raw.trim())
-  if (!match) return
-  const iso = `${match[1]}-${match[2]}-${match[3]}`
-  return parsePlainDate(iso)?.toString()
+function parseUntil(raw: string): { date: string; time: string | undefined } | undefined {
+  const match = /^(\d{4})(\d{2})(\d{2})(T(?:[01]\d|2[0-3])[0-5]\d(?:[0-5]\d|60)Z?)?$/.exec(raw)
+  const date = match && parsePlainDate(`${match[1]}-${match[2]}-${match[3]}`)
+  return date ? { date: date.toString(), time: match[4] } : undefined
 }
 
 function sortWeekdays(days: readonly RepeatWeekday[]): RepeatWeekday[] {
   return [...new Set(days)].sort((a, b) => WEEKDAY_ORDER[a] - WEEKDAY_ORDER[b])
 }
 
-/** Parses an RFC 5545 RRULE string (for the supported subset) into a structured spec. */
-export function parseRepeatRule(raw?: string | null): RepeatRuleSpec | undefined {
-  if (!raw) return
-  const cleaned = raw.trim().replace(/^RRULE:/i, '')
-  if (!cleaned) return
-  const parts = new Map<string, string>()
-  for (const token of cleaned.split(';')) {
-    if (!token) continue
-    const eq = token.indexOf('=')
-    if (eq <= 0) return
-    const key = token.slice(0, eq).trim().toUpperCase()
-    const val = token.slice(eq + 1).trim().toUpperCase()
-    if (!key || !val || parts.has(key)) return
-    parts.set(key, val)
-  }
+const isWeekday = (text: string): text is RepeatWeekday => Object.hasOwn(WEEKDAY_ORDER, text)
+const isIntegerIn = (value: number | undefined, min: number, max: number) =>
+  value !== undefined && Number.isInteger(value) && value >= min && value <= max
 
-  const freq = parts.get('FREQ')
-  if (freq !== 'DAILY' && freq !== 'WEEKLY' && freq !== 'MONTHLY' && freq !== 'YEARLY') return
-
-  let interval = 1
-  const rawInterval = parts.get('INTERVAL')
-  if (rawInterval !== undefined) {
-    if (!/^\d+$/.test(rawInterval)) return
-    interval = Number(rawInterval)
-    if (interval < 1 || interval > 999) return
-  }
-
-  const rawUntil = parts.get('UNTIL')
-  const rawCount = parts.get('COUNT')
-  // RFC 5545 forbids specifying both UNTIL and COUNT.
-  if (rawUntil !== undefined && rawCount !== undefined) return
-
-  let endMode: RepeatEndMode = 'never'
-  let until: string | undefined
-  let count: number | undefined
-  if (rawUntil !== undefined) {
-    const parsedUntil = parseUntilDate(rawUntil)
-    if (!parsedUntil) return
-    endMode = 'until'
-    until = parsedUntil
-  } else if (rawCount !== undefined) {
-    if (!/^\d+$/.test(rawCount)) return
-    count = Number(rawCount)
-    if (count < 1 || count > 9999) return
-    endMode = 'count'
-  }
-
-  const spec: RepeatRuleSpec = { freq, interval, endMode, until, count }
-
-  const rawByDay = parts.get('BYDAY')
-  const rawByMonthDay = parts.get('BYMONTHDAY')
-  const rawByMonth = parts.get('BYMONTH')
-
-  if (freq === 'WEEKLY' && rawByDay !== undefined) {
-    const list: RepeatWeekday[] = []
-    for (const item of rawByDay.split(',')) {
-      if (typeof WEEKDAY_ORDER[item as RepeatWeekday] !== 'number') return
-      list.push(item as RepeatWeekday)
-    }
-    if (!list.length) return
-    spec.byDay = sortWeekdays(list)
-  } else if (freq === 'MONTHLY') {
-    if (rawByDay !== undefined) {
-      const match = /^(-?1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/.exec(rawByDay)
-      if (!match) return
-      spec.monthlyMode = 'weekday'
-      spec.monthlyOrdinal = Number(match[1]) as RepeatOrdinal
-      spec.monthlyWeekday = match[2] as RepeatWeekday
-    } else {
-      spec.monthlyMode = 'monthday'
-      if (rawByMonthDay !== undefined) {
-        if (!/^-?\d+$/.test(rawByMonthDay)) return
-        const day = Number(rawByMonthDay)
-        if (day !== -1 && (day < 1 || day > 31)) return
-        spec.byMonthDay = day
-      }
-    }
-  } else if (freq === 'YEARLY') {
-    if (rawByMonth !== undefined) {
-      if (!/^\d+$/.test(rawByMonth)) return
-      const month = Number(rawByMonth)
-      if (month < 1 || month > 12) return
-      spec.byMonth = month
-    }
-    if (rawByMonthDay !== undefined) {
-      if (!/^-?\d+$/.test(rawByMonthDay)) return
-      const day = Number(rawByMonthDay)
-      if (day !== -1 && (day < 1 || day > 31)) return
-      spec.byMonthDay = day
-    }
-  } else if (rawByDay !== undefined || rawByMonthDay !== undefined || rawByMonth !== undefined) {
-    return
-  }
-
-  for (const key of parts.keys()) {
-    if (key !== 'FREQ' && key !== 'INTERVAL' && key !== 'BYDAY' && key !== 'BYMONTHDAY' && key !== 'BYMONTH' && key !== 'UNTIL' && key !== 'COUNT') {
-      return
-    }
-  }
-
-  return spec
+/** Comma-separated whole numbers, optionally signed, whose size is within the given limits. */
+function readNumberList(raw: string, max: number, signed = true): number[] | undefined {
+  const list = raw.split(',').map(item => (signed ? /^[+-]?\d{1,3}$/ : /^\d{1,3}$/).test(item) ? Number(item) : Number.NaN)
+  return list.every(value => isIntegerIn(Math.abs(value), 1, max)) ? list : undefined
 }
 
-/** Serializes a repeat rule spec into canonical RFC 5545 RRULE text. */
+/** Reads an RFC 5545 RRULE and says whether `RepeatRuleSpec` can describe all of it. */
+export function readRepeatRule(raw?: string | null): RepeatRuleReading {
+  const text = (raw ?? '').trim().replace(/^RRULE:/i, '')
+  if (!text) return { kind: 'empty' }
+  const invalid: RepeatRuleReading = { kind: 'invalid' }
+  const parts = new Map<string, string>()
+  for (const token of text.split(';')) {
+    if (!token) continue
+    const [, key, value] = /^\s*([A-Z-]+)\s*=\s*(\S+)\s*$/i.exec(token) ?? []
+    if (!key || !value || parts.has(key.toUpperCase())) return invalid
+    parts.set(key.toUpperCase(), value.toUpperCase())
+  }
+
+  // First the parts on their own. Anything that breaks RFC 5545 makes the rule invalid.
+  const freq = parts.get('FREQ') ?? ''
+  if (!/^(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)$/.test(freq)) return invalid
+  const rawInterval = parts.get('INTERVAL') ?? '1'
+  const interval = Number(rawInterval)
+  const rawCount = parts.get('COUNT')
+  const count = rawCount === undefined ? undefined : Number(rawCount)
+  if (!/^\d+$/.test(rawInterval) || interval < 1) return invalid
+  if (rawCount !== undefined && (!/^\d+$/.test(rawCount) || Number(rawCount) < 1)) return invalid
+  const rawUntil = parts.get('UNTIL')
+  const until = rawUntil === undefined ? undefined : parseUntil(rawUntil)
+  // UNTIL and COUNT must not be used together.
+  if (rawUntil !== undefined && (!until || rawCount !== undefined)) return invalid
+  const weekStart = parts.get('WKST')
+  if (weekStart !== undefined && !isWeekday(weekStart)) return invalid
+
+  const rawByDay = parts.get('BYDAY')
+  const byDay = rawByDay?.split(',').map(item => /^([+-]?\d{1,2})?(MO|TU|WE|TH|FR|SA|SU)$/.exec(item))
+  if (byDay?.some(match => !match || (match[1] !== undefined && !isIntegerIn(Math.abs(Number(match[1])), 1, 53)))) return invalid
+  const ordinals = byDay?.map(match => match![1] === undefined ? undefined : Number(match![1]))
+  const weekdays = byDay?.map(match => match![2] as RepeatWeekday)
+  if (ordinals?.some(value => value !== undefined) && freq !== 'MONTHLY' && freq !== 'YEARLY') return invalid
+  const rawByMonthDay = parts.get('BYMONTHDAY')
+  const byMonthDay = rawByMonthDay === undefined ? undefined : readNumberList(rawByMonthDay, 31)
+  if (rawByMonthDay !== undefined && (!byMonthDay || freq === 'WEEKLY')) return invalid
+  const rawByMonth = parts.get('BYMONTH')
+  const byMonth = rawByMonth === undefined ? undefined : readNumberList(rawByMonth, 12, false)
+  if (rawByMonth !== undefined && !byMonth) return invalid
+
+  // Then whether every part has a place in the spec. A rule that would lose a part is unsupported.
+  const unsupported: RepeatRuleReading = { kind: 'unsupported' }
+  if (freq !== 'DAILY' && freq !== 'WEEKLY' && freq !== 'MONTHLY' && freq !== 'YEARLY') return unsupported
+  if (interval > MAX_INTERVAL || (count ?? 0) > MAX_COUNT) return unsupported
+  for (const key of parts.keys()) {
+    if (!/^(FREQ|INTERVAL|COUNT|UNTIL|WKST|BYDAY|BYMONTHDAY|BYMONTH)$/.test(key)) return unsupported
+  }
+  const spec: RepeatRuleSpec = { freq, interval, endMode: until ? 'until' : count ? 'count' : 'never' }
+  if (until) spec.until = until.date
+  if (until?.time) spec.untilTime = until.time
+  if (count) spec.count = count
+  if (weekStart) spec.weekStart = weekStart as RepeatWeekday
+  const monthDay = byMonthDay?.[0]
+  if (byMonthDay && (byMonthDay.length > 1 || (monthDay! < 0 && monthDay !== -1))) return unsupported
+
+  if (freq === 'DAILY') {
+    if (byDay || byMonthDay || byMonth) return unsupported
+  } else if (freq === 'WEEKLY') {
+    if (byMonth) return unsupported
+    if (weekdays) spec.byDay = sortWeekdays(weekdays)
+  } else if (freq === 'MONTHLY') {
+    if (byMonth || (byDay && byMonthDay)) return unsupported
+    spec.monthlyMode = byDay ? 'weekday' : 'monthday'
+    if (byDay) {
+      const ordinal = ordinals![0]
+      // `MO` alone means every Monday of the month, and `5MO` only the months that have five.
+      if (byDay.length > 1 || (ordinal !== -1 && !isIntegerIn(ordinal, 1, 4))) return unsupported
+      spec.monthlyOrdinal = ordinal as RepeatOrdinal
+      spec.monthlyWeekday = weekdays![0]!
+    } else if (monthDay !== undefined) spec.byMonthDay = monthDay
+  } else {
+    // A day without a month means that day of every month, not one day a year.
+    if (byDay || (byMonthDay && !byMonth) || (byMonth && byMonth.length > 1)) return unsupported
+    if (byMonth) spec.byMonth = byMonth[0]!
+    if (monthDay !== undefined) spec.byMonthDay = monthDay
+  }
+  return { kind: 'ok', spec }
+}
+
+/** The spec of an RRULE string, or `undefined` when it is empty, invalid, or has parts the spec cannot hold. */
+export function parseRepeatRule(raw?: string | null): RepeatRuleSpec | undefined {
+  return readRepeatRule(raw).spec
+}
+
+/**
+ * Writes a spec as RFC 5545 RRULE text. Returns `''` when the spec is not a complete rule, for example
+ * `endMode: 'until'` without a date, because leaving the end out would make the rule endless.
+ */
 export function serializeRepeatRule(spec: RepeatRuleSpec): string {
+  if (!isIntegerIn(spec.interval, 1, MAX_INTERVAL)) return ''
   const parts = [`FREQ=${spec.freq}`]
-  const interval = Number.isInteger(spec.interval) && spec.interval > 1 ? Math.min(999, spec.interval) : 1
-  if (interval > 1) parts.push(`INTERVAL=${interval}`)
+  if (spec.interval > 1) parts.push(`INTERVAL=${spec.interval}`)
 
   if (spec.freq === 'WEEKLY' && spec.byDay?.length) {
     parts.push(`BYDAY=${sortWeekdays(spec.byDay).join(',')}`)
@@ -389,117 +432,110 @@ export function serializeRepeatRule(spec: RepeatRuleSpec): string {
     } else if (spec.byMonthDay !== undefined) {
       parts.push(`BYMONTHDAY=${spec.byMonthDay}`)
     }
-  } else if (spec.freq === 'YEARLY') {
-    if (spec.byMonth !== undefined) parts.push(`BYMONTH=${spec.byMonth}`)
+  } else if (spec.freq === 'YEARLY' && spec.byMonth !== undefined) {
+    parts.push(`BYMONTH=${spec.byMonth}`)
     if (spec.byMonthDay !== undefined) parts.push(`BYMONTHDAY=${spec.byMonthDay}`)
   }
 
-  if (spec.endMode === 'until' && spec.until && parsePlainDate(spec.until)) {
-    parts.push(`UNTIL=${formatCompactDate(spec.until)}`)
-  } else if (spec.endMode === 'count' && spec.count && spec.count >= 1) {
-    parts.push(`COUNT=${Math.trunc(spec.count)}`)
+  if (spec.endMode === 'until') {
+    const until = parsePlainDate(spec.until)
+    if (!until) return ''
+    parts.push(`UNTIL=${until.toString().replaceAll('-', '')}${spec.untilTime ?? ''}`)
+  } else if (spec.endMode === 'count') {
+    if (!isIntegerIn(spec.count, 1, MAX_COUNT)) return ''
+    parts.push(`COUNT=${spec.count}`)
   }
+  if (spec.weekStart) parts.push(`WKST=${spec.weekStart}`)
   return parts.join(';')
 }
 
-/** Generates up to `limit` upcoming plain ISO dates (`YYYY-MM-DD`) starting on or after `startDate`. */
-export function nextRepeatOccurrences(
-  rruleOrSpec: string | RepeatRuleSpec,
-  startDate: string,
-  limit = 5,
-): string[] {
+/** Days that fit the rule from `start` on, without the end of the rule. Stops at the last date of year 9999. */
+function* matchingDates(spec: RepeatRuleSpec, start: CalendarDate): Generator<CalendarDate> {
+  const { calendar } = start
+  const { interval } = spec
+  if (spec.freq === 'DAILY' || spec.freq === 'WEEKLY') {
+    const first = calendar.toJulianDay(start)
+    const last = calendar.toJulianDay(new CalendarDate(9999, 12, 31))
+    const startDay = isoWeekdayIndex(start)
+    const weekStart = WEEKDAY_ORDER[spec.weekStart ?? 'MO']
+    const sinceWeekStart = (day: number) => (day - weekStart + 7) % 7
+    const offsets = spec.freq === 'DAILY' ? [0]
+      : (spec.byDay?.length ? sortWeekdays(spec.byDay).map(day => WEEKDAY_ORDER[day]) : [startDay])
+        .map(sinceWeekStart).sort((a, b) => a - b)
+    const step = spec.freq === 'DAILY' ? interval : interval * 7
+    for (let base = spec.freq === 'DAILY' ? first : first - sinceWeekStart(startDay); base <= last; base += step) {
+      for (const offset of offsets) {
+        const day = base + offset
+        if (day >= first && day <= last) yield toCalendarDate(calendar.fromJulianDay(day))
+      }
+    }
+    return
+  }
+
+  const stepMonths = spec.freq === 'MONTHLY' ? interval : interval * 12
+  const firstMonth = spec.freq === 'YEARLY' ? spec.byMonth ?? start.month : start.month
+  for (let total = start.year * 12 + firstMonth - 1; total < 10000 * 12; total += stepMonths) {
+    const year = Math.floor(total / 12)
+    const month = total % 12 + 1
+    const daysInMonth = new Date(Date.UTC(2000 + year % 400, month, 0)).getUTCDate()
+    let day = spec.byMonthDay ?? start.day
+    if (spec.freq === 'MONTHLY' && spec.monthlyMode === 'weekday' && spec.monthlyOrdinal && spec.monthlyWeekday) {
+      const wanted = WEEKDAY_ORDER[spec.monthlyWeekday]
+      const inFirstWeek = 1 + (wanted - isoWeekdayIndex(new CalendarDate(year, month, 1)) + 7) % 7
+      day = spec.monthlyOrdinal > 0
+        ? inFirstWeek + (spec.monthlyOrdinal - 1) * 7
+        : inFirstWeek + Math.floor((daysInMonth - inFirstWeek) / 7) * 7
+    } else if (day === -1) day = daysInMonth
+    if (day < 1 || day > daysInMonth) continue
+    const date = new CalendarDate(year, month, day)
+    if (date.compare(start) >= 0) yield date
+  }
+}
+
+/**
+ * Every date of a rule in order, as plain ISO dates, computed only as far as they are read. An endless rule gives
+ * an endless list, so take what you need.
+ *
+ * `startDate` is the day the rule starts (DTSTART). It counts as an occurrence only when it fits the rule: "every
+ * Monday" from a Wednesday starts on the next Monday. `UNTIL` includes its own date, and `COUNT` counts from the
+ * start. Months without the wanted day are skipped, as RFC 5545 says.
+ */
+export function* repeatOccurrences(rruleOrSpec: string | RepeatRuleSpec, startDate: string): Generator<string, void> {
   const spec = typeof rruleOrSpec === 'string' ? parseRepeatRule(rruleOrSpec) : rruleOrSpec
   const start = parsePlainDate(startDate)
-  if (!spec || !start || limit <= 0) return []
-
-  const interval = Math.max(1, Math.trunc(spec.interval || 1))
-  const until = spec.endMode === 'until' && spec.until ? parsePlainDate(spec.until) : undefined
-  if (until && start.compare(until) > 0) return []
-  const maxCount = spec.endMode === 'count' && spec.count ? Math.min(limit, Math.trunc(spec.count)) : limit
-  if (maxCount <= 0) return []
-
-  const results: string[] = []
-
-  if (spec.freq === 'DAILY') {
-    let cursor = start
-    for (let step = 0; step < maxCount; step++) {
-      if (until && cursor.compare(until) > 0) break
-      results.push(cursor.toString())
-      cursor = cursor.add({ days: interval })
-    }
-    return results
+  if (!spec || !start || !serializeRepeatRule(spec)) return
+  const until = spec.endMode === 'until' ? parsePlainDate(spec.until) : undefined
+  let left = spec.endMode === 'count' ? spec.count! : Infinity
+  for (const date of matchingDates(spec, start)) {
+    if (until && date.compare(until) > 0) return
+    yield date.toString()
+    if (--left <= 0) return
   }
+}
 
-  if (spec.freq === 'WEEKLY') {
-    const startDow = isoWeekdayIndex(start)
-    const active = spec.byDay?.length
-      ? sortWeekdays(spec.byDay).map(day => WEEKDAY_ORDER[day])
-      : [startDow]
-    const week0Monday = start.subtract({ days: startDow })
-    for (let step = 0; step < 5000 && results.length < maxCount; step++) {
-      const monday = week0Monday.add({ days: step * interval * 7 })
-      if (until && monday.compare(until) > 0) break
-      for (const dow of active) {
-        const candidate = monday.add({ days: dow })
-        if (candidate.compare(start) < 0) continue
-        if (until && candidate.compare(until) > 0) return results
-        results.push(candidate.toString())
-        if (results.length >= maxCount) return results
-      }
-    }
-    return results
+/** The first `limit` dates of a rule on or after its start. See `repeatOccurrences`. */
+export function nextRepeatOccurrences(rruleOrSpec: string | RepeatRuleSpec, startDate: string, limit = 5): string[] {
+  const dates: string[] = []
+  if (!(limit > 0)) return dates
+  for (const date of repeatOccurrences(rruleOrSpec, startDate)) {
+    dates.push(date)
+    if (dates.length >= limit) break
   }
+  return dates
+}
 
-  if (spec.freq === 'MONTHLY') {
-    const startMonthTotal = start.year * 12 + (start.month - 1)
-    for (let step = 0; step < 2400 && results.length < maxCount; step++) {
-      const monthTotal = startMonthTotal + step * interval
-      const year = Math.floor(monthTotal / 12)
-      const month = (monthTotal % 12) + 1
-      if (year > 9999) break
-      const firstOfMonth = new CalendarDate(year, month, 1)
-      if (until && firstOfMonth.compare(until) > 0) break
-      let candidate: CalendarDate | undefined
-      const daysInMonth = firstOfMonth.calendar.getDaysInMonth(firstOfMonth)
-      if (spec.monthlyMode === 'weekday' && spec.monthlyOrdinal && spec.monthlyWeekday) {
-        const targetDow = WEEKDAY_ORDER[spec.monthlyWeekday]
-        const matches: CalendarDate[] = []
-        for (let day = 1; day <= daysInMonth; day++) {
-          const date = new CalendarDate(year, month, day)
-          if (isoWeekdayIndex(date) === targetDow) matches.push(date)
-        }
-        candidate = spec.monthlyOrdinal > 0
-          ? matches[spec.monthlyOrdinal - 1]
-          : matches[matches.length + spec.monthlyOrdinal]
-      } else {
-        const wanted = spec.byMonthDay ?? start.day
-        if (wanted === -1) candidate = new CalendarDate(year, month, daysInMonth)
-        else if (wanted >= 1 && wanted <= daysInMonth) candidate = new CalendarDate(year, month, wanted)
-      }
-      if (!candidate || candidate.compare(start) < 0) continue
-      if (until && candidate.compare(until) > 0) break
-      results.push(candidate.toString())
-    }
-    return results
+/** The dates of a rule between two dates, both included, for example the days a calendar shows. */
+export function repeatOccurrencesBetween(rruleOrSpec: string | RepeatRuleSpec, startDate: string, from: string, to: string): string[] {
+  const first = parsePlainDate(from)
+  const last = parsePlainDate(to)
+  const dates: string[] = []
+  if (!first || !last) return dates
+  // Years have four digits, so plain ISO dates compare as text.
+  for (const date of repeatOccurrences(rruleOrSpec, startDate)) {
+    if (date > last.toString()) break
+    if (date >= first.toString()) dates.push(date)
   }
-
-  // YEARLY
-  const targetMonth = spec.byMonth ?? start.month
-  const targetDay = spec.byMonthDay ?? start.day
-  for (let step = 0; step < 500 && results.length < maxCount; step++) {
-    const year = start.year + step * interval
-    if (year > 9999) break
-    const firstOfMonth = new CalendarDate(year, targetMonth, 1)
-    if (until && firstOfMonth.compare(until) > 0) break
-    const daysInMonth = firstOfMonth.calendar.getDaysInMonth(firstOfMonth)
-    const day = targetDay === -1 ? daysInMonth : (targetDay >= 1 && targetDay <= daysInMonth ? targetDay : undefined)
-    if (day === undefined) continue
-    const candidate = new CalendarDate(year, targetMonth, day)
-    if (candidate.compare(start) < 0) continue
-    if (until && candidate.compare(until) > 0) break
-    results.push(candidate.toString())
-  }
-  return results
+  return dates
 }
 
 function localizedWeekdayName(code: RepeatWeekday, locale: string, style: 'long' | 'short' = 'long'): string {
@@ -513,114 +549,138 @@ function localizedMonthName(month: number, locale: string): string {
   return new DateFormatter(locale, { month: 'long', calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
 }
 
-function localizedDate(iso: string, locale: string): string {
+function localizedDate(iso: string, locale: string, dateStyle: 'medium' | 'long' = 'medium'): string {
   const date = parsePlainDate(iso)
   if (!date) return iso
-  return new DateFormatter(locale, { dateStyle: 'medium', calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
+  return new DateFormatter(locale, { dateStyle, calendar: 'gregory', timeZone: 'UTC' }).format(date.toDate('UTC'))
 }
 
-/** Formats an RRULE or spec into a human-readable sentence in English or Ukrainian (with locale-formatted dates/weekdays). */
-export function formatRepeatRule(rruleOrSpec: string | RepeatRuleSpec, locale?: string): string {
-  const spec = typeof rruleOrSpec === 'string' ? parseRepeatRule(rruleOrSpec) : rruleOrSpec
-  if (!spec) return ''
-  const resolvedLocale = dateLocale(locale)
-  const uk = isUkrainian(resolvedLocale)
-  const interval = Math.max(1, Math.trunc(spec.interval || 1))
+type Sentence = (spec: RepeatRuleSpec, locale: string) => string
 
-  const weekdayList = (days: readonly RepeatWeekday[]) => {
-    const names = sortWeekdays(days).map(day => localizedWeekdayName(day, resolvedLocale, 'long'))
-    if (names.length <= 1) return names[0] ?? ''
-    const conjunction = uk ? ' та ' : ' and '
-    return `${names.slice(0, -1).join(', ')}${conjunction}${names[names.length - 1]}`
-  }
+const joinNames = (names: readonly string[], last: string) =>
+  names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} ${last} ${names.at(-1)}`
 
-  let body = ''
-  if (spec.freq === 'DAILY') {
-    body = uk
-      ? (interval === 1 ? 'Щодня' : `Кожні ${interval} ${ukPlural(interval, 'день', 'дні', 'днів')}`)
-      : (interval === 1 ? 'Every day' : `Every ${interval} days`)
-  } else if (spec.freq === 'WEEKLY') {
-    const base = uk
-      ? (interval === 1 ? 'Щотижня' : `Кожні ${interval} ${ukPlural(interval, 'тиждень', 'тижні', 'тижнів')}`)
-      : (interval === 1 ? 'Every week' : `Every ${interval} weeks`)
-    const days = spec.byDay?.length ? weekdayList(spec.byDay) : ''
-    body = days ? (uk ? `${base} (${days})` : `${base} on ${days}`) : base
+const englishSentence: Sentence = (spec, locale) => {
+  const every = (unit: string) => spec.interval === 1 ? `Every ${unit}` : `Every ${spec.interval} ${unit}s`
+  const weekday = (day: RepeatWeekday) => localizedWeekdayName(day, locale)
+  let body: string
+  if (spec.freq === 'DAILY') body = every('day')
+  else if (spec.freq === 'WEEKLY') {
+    body = every('week')
+    if (spec.byDay?.length) body += ` on ${joinNames(sortWeekdays(spec.byDay).map(weekday), 'and')}`
   } else if (spec.freq === 'MONTHLY') {
-    const base = uk
-      ? (interval === 1 ? 'Щомісяця' : `Кожні ${interval} ${ukPlural(interval, 'місяць', 'місяці', 'місяців')}`)
-      : (interval === 1 ? 'Every month' : `Every ${interval} months`)
+    body = every('month')
     if (spec.monthlyMode === 'weekday' && spec.monthlyOrdinal && spec.monthlyWeekday) {
-      const ordMap = uk
-        ? { 1: '1-й', 2: '2-й', 3: '3-й', 4: '4-й', '-1': 'останній' }
-        : { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' }
-      const wd = localizedWeekdayName(spec.monthlyWeekday, resolvedLocale, 'long')
-      body = uk ? `${base}: ${ordMap[spec.monthlyOrdinal]} ${wd}` : `${base} on the ${ordMap[spec.monthlyOrdinal]} ${wd}`
-    } else if (spec.byMonthDay === -1) {
-      body = uk ? `${base} в останній день` : `${base} on the last day`
-    } else if (spec.byMonthDay !== undefined) {
-      body = uk ? `${base} ${spec.byMonthDay}-го числа` : `${base} on day ${spec.byMonthDay}`
-    } else {
-      body = base
-    }
+      const ordinals = { 1: 'first', 2: 'second', 3: 'third', 4: 'fourth', '-1': 'last' }
+      body += ` on the ${ordinals[spec.monthlyOrdinal]} ${weekday(spec.monthlyWeekday)}`
+    } else if (spec.byMonthDay === -1) body += ' on the last day'
+    else if (spec.byMonthDay !== undefined) body += ` on day ${spec.byMonthDay}`
   } else {
-    const base = uk
-      ? (interval === 1 ? 'Щороку' : `Кожні ${interval} ${ukPlural(interval, 'рік', 'роки', 'років')}`)
-      : (interval === 1 ? 'Every year' : `Every ${interval} years`)
+    body = every('year')
     if (spec.byMonth !== undefined) {
-      const monthName = localizedMonthName(spec.byMonth, resolvedLocale)
-      if (spec.byMonthDay === -1) body = uk ? `${base} в останній день (${monthName})` : `${base} on the last day of ${monthName}`
-      else if (spec.byMonthDay !== undefined) body = uk ? `${base}: ${spec.byMonthDay} (${monthName})` : `${base} on ${monthName} ${spec.byMonthDay}`
-      else body = uk ? `${base}: ${monthName}` : `${base} in ${monthName}`
-    } else {
-      body = base
+      const month = localizedMonthName(spec.byMonth, locale)
+      if (spec.byMonthDay === -1) body += ` on the last day of ${month}`
+      else body += spec.byMonthDay === undefined ? ` in ${month}` : ` on ${month} ${spec.byMonthDay}`
     }
   }
-
-  if (spec.endMode === 'until' && spec.until && parsePlainDate(spec.until)) {
-    const formatted = localizedDate(spec.until, resolvedLocale)
-    return uk ? `${body}, до ${formatted}` : `${body}, until ${formatted}`
-  }
-  if (spec.endMode === 'count' && spec.count && spec.count >= 1) {
-    const count = Math.trunc(spec.count)
-    return uk
-      ? `${body}, ${count} ${ukPlural(count, 'раз', 'рази', 'разів')}`
-      : `${body}, ${count === 1 ? '1 time' : `${count} times`}`
-  }
+  if (spec.endMode === 'until') body += `, until ${localizedDate(spec.until!, locale)}`
+  if (spec.endMode === 'count') body += spec.count === 1 ? ', once' : `, ${spec.count} times`
   return body
 }
 
-function defaultSpecForStart(startDate: CalendarDate): RepeatRuleSpec {
-  const dow = REPEAT_WEEKDAYS[isoWeekdayIndex(startDate)]!
+/** Accusative, after «у»: «у середу». Feminine names change the ordinal too: «у першу середу». */
+const UK_WEEKDAYS: Record<RepeatWeekday, string> = {
+  MO: 'понеділок', TU: 'вівторок', WE: 'середу', TH: 'четвер', FR: 'пʼятницю', SA: 'суботу', SU: 'неділю',
+}
+const UK_MONTHS_OF = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня']
+const UK_MONTHS_IN = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні']
+
+const ukrainianSentence: Sentence = (spec, locale) => {
+  // «Кожні 2 тижні», but «Раз на 21 тиждень»: «кожні» does not agree with the singular form.
+  const every = (single: string, one: string, few: string, many: string) => {
+    if (spec.interval === 1) return single
+    const unit = ukPlural(spec.interval, one, few, many)
+    return `${unit === one ? 'Раз на' : 'Кожні'} ${spec.interval} ${unit}`
+  }
+  let body: string
+  if (spec.freq === 'DAILY') body = every('Щодня', 'день', 'дні', 'днів')
+  else if (spec.freq === 'WEEKLY') {
+    body = every('Щотижня', 'тиждень', 'тижні', 'тижнів')
+    if (spec.byDay?.length) body += ` у ${joinNames(sortWeekdays(spec.byDay).map(day => UK_WEEKDAYS[day]), 'та')}`
+  } else if (spec.freq === 'MONTHLY') {
+    body = every('Щомісяця', 'місяць', 'місяці', 'місяців')
+    if (spec.monthlyMode === 'weekday' && spec.monthlyOrdinal && spec.monthlyWeekday) {
+      const feminine = /[ую]$/.test(UK_WEEKDAYS[spec.monthlyWeekday])
+      const ordinals = feminine
+        ? { 1: 'у першу', 2: 'у другу', 3: 'у третю', 4: 'у четверту', '-1': 'в останню' }
+        : { 1: 'у перший', 2: 'у другий', 3: 'у третій', 4: 'у четвертий', '-1': 'в останній' }
+      body += ` ${ordinals[spec.monthlyOrdinal]} ${UK_WEEKDAYS[spec.monthlyWeekday]}`
+    } else if (spec.byMonthDay === -1) body += ' в останній день'
+    else if (spec.byMonthDay !== undefined) body += ` ${spec.byMonthDay}-го числа`
+  } else {
+    body = every('Щороку', 'рік', 'роки', 'років')
+    if (spec.byMonth !== undefined) {
+      if (spec.byMonthDay === -1) body += ` в останній день ${UK_MONTHS_OF[spec.byMonth - 1]}`
+      else if (spec.byMonthDay === undefined) body += ` у ${UK_MONTHS_IN[spec.byMonth - 1]}`
+      else body += ` ${spec.byMonthDay} ${UK_MONTHS_OF[spec.byMonth - 1]}`
+    }
+  }
+  if (spec.endMode === 'until') body += `, до ${localizedDate(spec.until!, locale, 'long')} включно`
+  if (spec.endMode === 'count') body += `, ${spec.count} ${ukPlural(spec.count!, 'раз', 'рази', 'разів')}`
+  return body
+}
+
+/**
+ * Says a rule in words, in Ukrainian for a Ukrainian locale and in English for every other one. The English sentence
+ * is English throughout, with no weekday or month names of another language in it. Returns `''` for a rule
+ * `parseRepeatRule` does not read.
+ */
+export function formatRepeatRule(rruleOrSpec: string | RepeatRuleSpec, locale?: string): string {
+  const spec = typeof rruleOrSpec === 'string' ? parseRepeatRule(rruleOrSpec) : rruleOrSpec
+  if (!spec || !serializeRepeatRule(spec)) return ''
+  const resolved = dateLocale(locale)
+  if (isUkrainian(resolved)) return ukrainianSentence(spec, resolved)
+  return englishSentence(spec, /^en(-|$)/i.test(resolved) ? resolved : 'en-US')
+}
+
+/** The parts a rule takes from its start date when it does not name them. */
+function defaultsForStart(start: CalendarDate) {
+  const weekday = REPEAT_WEEKDAYS[isoWeekdayIndex(start)]!
+  const week = Math.ceil(start.day / 7)
   return {
-    freq: 'WEEKLY',
-    interval: 1,
-    byDay: [dow],
-    monthlyMode: 'monthday',
-    monthlyOrdinal: 1,
-    monthlyWeekday: dow,
-    byMonthDay: startDate.day,
-    byMonth: startDate.month,
-    endMode: 'never',
+    byDay: [weekday],
+    monthlyMode: 'monthday' as const,
+    monthlyOrdinal: (week > 4 ? -1 : week) as RepeatOrdinal,
+    monthlyWeekday: weekday,
+    byMonthDay: start.day,
+    byMonth: start.month,
   }
 }
+
+type RuleField = 'interval' | 'until' | 'count'
 
 /** RFC 5545 RRULE editor state with localized summary and 5-date preview shared by every adapter. */
 export class RepeatRuleState {
   noValidate = false
+  /** Set on connect. Before that the field does not use today's date, which differs between server and client. */
+  connected = false
   private readonly id: string
   private options: RepeatRuleOptions
-  private internalSpec: RepeatRuleSpec
-  private rawInvalid = false
-  private lastControlled: string | undefined
+  /** The rule text is the value. An untouched rule goes back to the owner exactly as it came. */
+  private text: string
+  /** What the person typed while it is not a usable number or date yet. */
+  private drafts: Partial<Record<RuleField, string>> = {}
+  /** Choices of the frequencies and ends that are not shown now, so switching back finds them again. */
+  private memory: Partial<RepeatRuleSpec> = {}
+  private requested: string | undefined
   private touched = false
   private status = ''
+  private cache: { text: string; reading: RepeatRuleReading } | undefined
 
   constructor(id: string, options: RepeatRuleOptions = {}) {
     this.id = id
     this.options = options
-    this.internalSpec = this.hydrate(options.value ?? options.defaultValue)
-    this.lastControlled = options.value
-    this.sync(options)
+    this.text = options.value ?? options.defaultValue ?? ''
   }
 
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
@@ -632,84 +692,107 @@ export class RepeatRuleState {
   private get start(): CalendarDate {
     return parsePlainDate(this.options.startDate) ?? currentDate(this.locale, 'gregory')
   }
-  private get currentSpec(): RepeatRuleSpec {
-    if (this.options.value !== undefined) {
-      const parsed = parseRepeatRule(this.options.value)
-      return parsed ? this.fillDefaults(parsed) : this.internalSpec
-    }
-    return this.internalSpec
+  /** The start date once it is safe to show. */
+  private get shownStart(): CalendarDate | undefined {
+    return this.connected || parsePlainDate(this.options.startDate) ? this.start : undefined
+  }
+  private get reading(): RepeatRuleReading {
+    const text = this.value
+    if (this.cache?.text !== text) this.cache = { text, reading: readRepeatRule(text) }
+    return this.cache.reading
   }
 
-  get value(): string {
-    if (this.rawInvalid) return ''
-    return serializeRepeatRule(this.currentSpec)
-  }
+  get value(): string { return this.options.value ?? this.text }
 
   sync(options: RepeatRuleOptions): void {
+    const previous = this.options.value
     this.options = options
-    if (options.value !== this.lastControlled) {
-      this.lastControlled = options.value
-      if (options.value !== undefined) {
-        const parsed = parseRepeatRule(options.value)
-        this.rawInvalid = !!options.value && !parsed
-        if (parsed) this.internalSpec = this.fillDefaults(parsed)
-      } else {
-        this.rawInvalid = false
-      }
-    }
+    if (options.value === previous) return
+    this.text = options.value ?? previous ?? ''
+    // The owner accepting a request is not a new value: text still being typed stays.
+    if (options.value !== this.requested) this.drafts = {}
+    this.requested = undefined
   }
 
   setValue(raw: string): void {
-    const parsed = parseRepeatRule(raw)
-    this.rawInvalid = !!raw && !parsed
-    if (parsed) this.internalSpec = this.fillDefaults(parsed)
+    this.text = raw
+    this.drafts = {}
   }
 
+  /** Text of the interval, count or end date control. Returns the new rule when the text changes it. */
+  input(field: RuleField, text: string): string | undefined {
+    if (this.locked || !this.reading.spec) return
+    const complete = field === 'until'
+      // A year is typed digit by digit, so `0002-01-05` is a date on the way to `2026-01-05`.
+      ? (parsePlainDate(text)?.year ?? 0) >= 1000
+      : /^\d+$/.test(text) && isIntegerIn(Number(text), 1, field === 'interval' ? MAX_INTERVAL : MAX_COUNT)
+    if (!complete) {
+      this.drafts[field] = text
+      return
+    }
+    delete this.drafts[field]
+    if (field === 'interval') return this.updateSpec({ interval: Number(text) })
+    return this.updateSpec(field === 'until' ? { endMode: 'until', until: text } : { endMode: 'count', count: Number(text) })
+  }
+
+  /** `''` removes the rule. Choosing a frequency replaces a rule the field cannot edit. */
+  setFrequency(freq: RepeatFrequency | '' | 'CUSTOM'): string | undefined {
+    if (this.locked || freq === 'CUSTOM') return
+    if (freq) return this.updateSpec({ freq })
+    if (this.reading.spec) this.remember(this.reading.spec)
+    this.drafts = {}
+    return this.request('', this.labels.freqNone)
+  }
+
+  /** Changes parts of the rule. Returns the new rule, or `undefined` when it stays the same. */
   updateSpec(patch: Partial<RepeatRuleSpec>): string | undefined {
     if (this.locked) return
-    const prev = this.currentSpec
-    const next: RepeatRuleSpec = { ...prev, ...patch }
-    if (patch.freq && patch.freq !== prev.freq) {
-      const defaults = defaultSpecForStart(this.start)
-      if (patch.freq === 'WEEKLY' && !next.byDay?.length) next.byDay = defaults.byDay
-      if (patch.freq === 'MONTHLY') {
-        next.monthlyMode ??= 'monthday'
-        next.byMonthDay ??= defaults.byMonthDay
-        next.monthlyOrdinal ??= defaults.monthlyOrdinal
-        next.monthlyWeekday ??= defaults.monthlyWeekday
+    const previous: RepeatRuleSpec = this.reading.spec ?? { freq: 'WEEKLY', interval: 1, endMode: 'never' }
+    if (this.reading.spec) this.remember(previous)
+    const defaults = defaultsForStart(this.start)
+    const known = { ...defaults, ...this.memory }
+    const next: RepeatRuleSpec = { ...previous, ...patch }
+    if (patch.freq && patch.freq !== this.reading.spec?.freq) {
+      if (next.freq === 'WEEKLY' && !next.byDay?.length) next.byDay = known.byDay
+      if (next.freq === 'MONTHLY') {
+        next.monthlyMode ??= known.monthlyMode
+        if (next.monthlyMode === 'monthday') next.byMonthDay ??= known.byMonthDay
       }
-      if (patch.freq === 'YEARLY') {
-        next.byMonth ??= defaults.byMonth
-        next.byMonthDay ??= defaults.byMonthDay
+      if (next.freq === 'YEARLY') {
+        next.byMonth ??= known.byMonth
+        next.byMonthDay ??= known.byMonthDay
       }
     }
-    if (patch.endMode === 'until' && !next.until) {
-      next.until = this.start.add({ months: 3 }).toString()
-    }
-    if (patch.endMode === 'count' && (!next.count || next.count < 1)) {
-      next.count = 5
-    }
-    this.rawInvalid = false
-    this.touched = true
-    return this.commit(next)
+    if (next.freq === 'MONTHLY' && next.monthlyMode === 'weekday') {
+      next.monthlyOrdinal ??= known.monthlyOrdinal
+      next.monthlyWeekday ??= known.monthlyWeekday
+    } else if (next.freq === 'MONTHLY' && patch.monthlyMode) next.byMonthDay ??= known.byMonthDay
+    if (next.freq === 'YEARLY' && next.byMonthDay !== undefined) next.byMonth ??= defaults.byMonth
+    if (next.endMode === 'until') next.until ??= this.memory.until ?? this.defaultUntil()
+    if (next.endMode === 'count') next.count ??= this.memory.count ?? 5
+    if (next.endMode !== 'until') delete this.drafts.until
+    if (next.endMode !== 'count') delete this.drafts.count
+    return this.request(serializeRepeatRule(next), this.sentence(next))
   }
 
   toggleWeekday(code: RepeatWeekday): string | undefined {
     if (this.locked) return
-    const prev = this.currentSpec
-    const current = prev.byDay ?? []
-    const exists = current.includes(code)
-    // Keep at least one weekday selected when toggling off.
-    if (exists && current.length <= 1) return
-    const byDay = exists ? current.filter(day => day !== code) : sortWeekdays([...current, code])
-    return this.updateSpec({ freq: 'WEEKLY', byDay })
+    const current = this.shownSpec().byDay ?? []
+    const byDay = current.includes(code) ? current.filter(day => day !== code) : [...current, code]
+    if (!byDay.length) {
+      // A weekly rule needs a weekday. Say why the last one stays.
+      this.status = this.labels.weekdaysRequired
+      return
+    }
+    return this.updateSpec({ byDay })
   }
 
   showValidation(): void { this.touched = true }
 
   reset(): void {
-    this.internalSpec = this.hydrate(this.options.defaultValue)
-    this.rawInvalid = false
+    this.text = this.options.defaultValue ?? ''
+    this.drafts = {}
+    this.memory = {}
     this.touched = false
     this.status = ''
   }
@@ -718,64 +801,57 @@ export class RepeatRuleState {
     const { errorMessage, label, ariaLabel, ariaLabelledby, ariaDescribedby, description, firstDayOfWeek } = this.options
     const locale = this.locale
     const labels = this.labels
-    const spec = this.currentSpec
-    const rrule = this.rawInvalid ? '' : serializeRepeatRule(spec)
-    const previewCount = Math.max(1, Math.min(20, this.options.previewCount ?? 5))
+    const { kind } = this.reading
+    const editable = kind === 'ok'
+    const custom = kind === 'unsupported' || kind === 'invalid'
+    const spec = this.shownSpec()
+    const start = this.shownStart
+    const previewCount = Math.trunc(this.options.previewCount ?? 5) || 5
     const unavailable = new Set(this.options.unavailableDates ?? [])
-    const rawPreview = this.rawInvalid ? [] : nextRepeatOccurrences(spec, this.start.toString(), previewCount)
-    const preview: RepeatRulePreviewItem[] = rawPreview.map(iso => ({
+    const preview: RepeatRulePreviewItem[] = (editable && start
+      ? nextRepeatOccurrences(this.reading.spec!, start.toString(), Math.max(1, Math.min(20, previewCount)))
+      : []
+    ).map(iso => ({
       value: iso,
       text: localizedDate(iso, locale),
       unavailable: unavailable.has(iso) || !!this.options.isDateUnavailable?.(iso),
     }))
 
     // Order weekday buttons by the locale's first weekday.
-    const first = startOfWeek(referenceMonday(), locale, firstDayOfWeek)
-    const startOffset = isoWeekdayIndex(first)
-    const selectedSet = new Set(spec.byDay ?? [])
+    const startOffset = isoWeekdayIndex(startOfWeek(referenceMonday(), locale, firstDayOfWeek))
     const weekdays: RepeatRuleWeekdayOption[] = Array.from({ length: 7 }, (_, index) => {
       const code = REPEAT_WEEKDAYS[(startOffset + index) % 7]!
       return {
         code,
         short: localizedWeekdayName(code, locale, 'short'),
         long: localizedWeekdayName(code, locale, 'long'),
-        selected: selectedSet.has(code),
+        selected: !!spec.byDay?.includes(code),
       }
     })
 
-    const months = Array.from({ length: 12 }, (_, index) => ({
-      value: index + 1,
-      label: localizedMonthName(index + 1, locale),
-    }))
-    const monthDays = [
-      ...Array.from({ length: 31 }, (_, index) => ({ value: index + 1, label: String(index + 1) })),
-      { value: -1, label: labels.lastDay },
-    ]
-    const ordinals: { value: RepeatOrdinal; label: string }[] = [
-      { value: 1, label: labels.ordinalFirst },
-      { value: 2, label: labels.ordinalSecond },
-      { value: 3, label: labels.ordinalThird },
-      { value: 4, label: labels.ordinalFourth },
-      { value: -1, label: labels.ordinalLast },
-    ]
-
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
-    const problem = this.locked ? '' : this.problem(spec, labels)
-    const validation = problem || (this.options.required && !this.locked && !rrule ? labels.required : '')
-    const error = errorMessage || (problem || this.touched || behavior === 'aria' ? validation : '')
+    const problem = this.problem(labels)
+    const validation = this.locked ? '' : problem.text || (this.options.required && !this.value ? labels.required : '')
+    const visible = problem.immediate || (!this.locked && (this.touched || behavior === 'aria'))
+    const error = errorMessage || (visible ? problem.text || validation : '')
     const fieldName = ariaLabel || label
     const part = (name: string) => fieldName ? `${fieldName}: ${name}` : name
     const minDate = parsePlainDate(this.options.min)
-    const effectiveMin = minDate && minDate.compare(this.start) > 0 ? minDate : this.start
-    const maxDate = parsePlainDate(this.options.max)
+    const minUntil = minDate && start ? (minDate.compare(start) > 0 ? minDate : start) : minDate ?? start
 
     return {
-      value: rrule,
+      value: this.value,
+      editable,
+      frequency: editable ? spec.freq : custom ? 'CUSTOM' : '',
       spec,
-      sentence: this.rawInvalid ? '' : formatRepeatRule(spec, locale),
+      intervalText: this.drafts.interval ?? String(spec.interval),
+      untilText: this.drafts.until ?? spec.until ?? '',
+      countText: this.drafts.count ?? String(spec.count ?? ''),
+      captions: labels,
+      sentence: kind === 'unsupported' ? `${labels.unsupported} ${this.value}` : editable ? this.sentence(this.reading.spec!) : '',
       preview,
       previewHeading: labels.previewHeading,
-      previewEmpty: labels.previewEmpty,
+      previewEmpty: start ? labels.previewEmpty : '',
       unavailableBadge: labels.unavailableBadge,
       groupLabel: ariaLabelledby ? undefined : fieldName || labels.field,
       frequencyLabel: part(labels.frequency),
@@ -790,32 +866,45 @@ export class RepeatRuleState {
       untilDateLabel: part(labels.untilDate),
       occurrencesLabel: part(labels.occurrences),
       frequencies: [
+        { value: '', label: labels.freqNone },
         { value: 'DAILY', label: labels.freqDaily },
         { value: 'WEEKLY', label: labels.freqWeekly },
         { value: 'MONTHLY', label: labels.freqMonthly },
         { value: 'YEARLY', label: labels.freqYearly },
+        ...(custom ? [{ value: 'CUSTOM' as const, label: labels.freqCustom }] : []),
       ],
       weekdays,
       monthlyModes: [
         { value: 'monthday', label: labels.monthlyByDay },
         { value: 'weekday', label: labels.monthlyByWeekday },
       ],
-      ordinals,
-      monthDays,
-      months,
+      ordinals: [
+        { value: 1, label: labels.ordinalFirst },
+        { value: 2, label: labels.ordinalSecond },
+        { value: 3, label: labels.ordinalThird },
+        { value: 4, label: labels.ordinalFourth },
+        { value: -1, label: labels.ordinalLast },
+      ],
+      monthDays: [
+        ...Array.from({ length: 31 }, (_, index) => ({ value: index + 1, label: String(index + 1) })),
+        { value: -1, label: labels.lastDay },
+      ],
+      months: Array.from({ length: 12 }, (_, index) => ({ value: index + 1, label: localizedMonthName(index + 1, locale) })),
       endModes: [
         { value: 'never', label: labels.endNever },
         { value: 'until', label: labels.endUntil },
         { value: 'count', label: labels.endCount },
       ],
-      minUntil: effectiveMin.toString(),
-      maxUntil: maxDate?.toString(),
+      minUntil: minUntil?.toString(),
+      maxUntil: parsePlainDate(this.options.max)?.toString(),
       describedBy: mergeAriaIds(
         ariaDescribedby,
         description ? `${this.id}-description` : undefined,
         error ? `${this.id}-error` : undefined,
       ),
       error,
+      errorId: `${this.id}-error`,
+      errorField: error && !errorMessage ? (problem.text ? problem.field : 'freq') : undefined,
       customValidity: behavior === 'native' ? validation : '',
       behavior,
       locked: this.locked,
@@ -823,65 +912,77 @@ export class RepeatRuleState {
     }
   }
 
-  private hydrate(raw?: string): RepeatRuleSpec {
-    const parsed = parseRepeatRule(raw)
-    this.rawInvalid = !!raw && !parsed
-    return parsed ? this.fillDefaults(parsed) : defaultSpecForStart(this.start)
+  /** The rule with the parts it leaves to the start date filled in, for the controls to show. */
+  private shownSpec(): RepeatRuleSpec {
+    const spec = this.reading.spec ?? { freq: 'WEEKLY', interval: 1, endMode: 'never' }
+    const start = this.shownStart
+    return start ? { ...defaultsForStart(start), ...spec } : spec
   }
 
-  private fillDefaults(spec: RepeatRuleSpec): RepeatRuleSpec {
-    const defaults = defaultSpecForStart(this.start)
-    return {
-      ...defaults,
-      ...spec,
-      byDay: spec.byDay ?? defaults.byDay,
-      monthlyMode: spec.monthlyMode ?? defaults.monthlyMode,
-      monthlyOrdinal: spec.monthlyOrdinal ?? defaults.monthlyOrdinal,
-      monthlyWeekday: spec.monthlyWeekday ?? defaults.monthlyWeekday,
-      byMonthDay: spec.byMonthDay ?? defaults.byMonthDay,
-      byMonth: spec.byMonth ?? defaults.byMonth,
+  private remember(spec: RepeatRuleSpec): void { this.memory = { ...this.memory, ...spec } }
+
+  private sentence(spec: RepeatRuleSpec): string {
+    return this.options.formatSentence?.(spec, this.locale) ?? formatRepeatRule(spec, this.locale)
+  }
+
+  private defaultUntil(): string {
+    const start = this.start
+    const max = parsePlainDate(this.options.max)
+    const min = parsePlainDate(this.options.min)
+    let until = start.add({ months: 3 })
+    if (min && until.compare(min) < 0) until = min
+    if (max && until.compare(max) > 0) until = max
+    return until.toString()
+  }
+
+  /** What is wrong with the rule. An unfinished text waits until the person leaves; the rest shows at once. */
+  private problem(labels: RepeatRuleLabels): { text: string; field?: string; immediate?: boolean } {
+    const { kind, spec } = this.reading
+    if (kind === 'invalid') return { text: labels.invalid, field: 'freq', immediate: true }
+    if (!spec || this.locked) return { text: '' }
+    if (this.drafts.interval !== undefined) return { text: labels.intervalInvalid, field: 'interval' }
+    if (this.drafts.count !== undefined) return { text: labels.countInvalid, field: 'count' }
+    if (this.drafts.until !== undefined) return { text: labels.untilRequired, field: 'until' }
+    if (spec.endMode !== 'until') return { text: '' }
+    const until = parsePlainDate(spec.until)!
+    const start = this.shownStart
+    const min = parsePlainDate(this.options.min)
+    const max = parsePlainDate(this.options.max)
+    if (start && until.compare(start) < 0) return { text: labels.untilBeforeStart, field: 'until', immediate: true }
+    if ((min && until.compare(min) < 0) || (max && until.compare(max) > 0)) {
+      return { text: labels.untilOutOfRange, field: 'until', immediate: true }
     }
+    return { text: '' }
   }
 
-  private problem(spec: RepeatRuleSpec, labels: RepeatRuleLabels): string {
-    if (this.rawInvalid) return labels.invalid
-    if (!Number.isInteger(spec.interval) || spec.interval < 1) return labels.invalid
-    if (spec.freq === 'WEEKLY' && (!spec.byDay || spec.byDay.length === 0)) return labels.weekdaysRequired
-    if (spec.endMode === 'count' && (!spec.count || spec.count < 1)) return labels.countInvalid
-    if (spec.endMode === 'until') {
-      const until = parsePlainDate(spec.until)
-      if (!until) return labels.invalid
-      if (until.compare(this.start) < 0) return labels.untilBeforeStart
-      const min = parsePlainDate(this.options.min)
-      const max = parsePlainDate(this.options.max)
-      if ((min && until.compare(min) < 0) || (max && until.compare(max) > 0)) return labels.untilOutOfRange
-    }
-    return ''
-  }
-
-  private commit(next: RepeatRuleSpec): string {
-    if (this.options.value === undefined) this.internalSpec = next
-    const serialized = serializeRepeatRule(next)
-    this.status = formatRepeatRule(next, this.locale)
-    return serialized
+  private request(next: string, status: string): string | undefined {
+    if (next === this.value) return
+    if (this.options.value === undefined) this.text = next
+    else this.requested = next
+    this.status = status
+    return next
   }
 }
 
 export function syncRepeatRule(root: HTMLElement, view: RepeatRuleView): void {
-  const set = (selector: string, value: string) => {
-    const control = root.querySelector<HTMLInputElement | HTMLSelectElement>(selector)
-    if (control && control.value !== value) control.value = value
+  const values: Record<string, string> = {
+    freq: view.frequency,
+    interval: view.intervalText,
+    monthlyMode: view.spec.monthlyMode ?? 'monthday',
+    byMonthDay: String(view.spec.byMonthDay ?? 1),
+    monthlyOrdinal: String(view.spec.monthlyOrdinal ?? 1),
+    monthlyWeekday: view.spec.monthlyWeekday ?? 'MO',
+    byMonth: String(view.spec.byMonth ?? 1),
+    endMode: view.spec.endMode,
+    until: view.untilText,
+    count: view.countText,
   }
-  set('[data-rr-field="freq"]', view.spec.freq)
-  set('[data-rr-field="interval"]', String(view.spec.interval))
-  set('[data-rr-field="monthlyMode"]', view.spec.monthlyMode ?? 'monthday')
-  set('[data-rr-field="byMonthDay"]', String(view.spec.byMonthDay ?? 1))
-  set('[data-rr-field="monthlyOrdinal"]', String(view.spec.monthlyOrdinal ?? 1))
-  set('[data-rr-field="monthlyWeekday"]', view.spec.monthlyWeekday ?? 'MO')
-  set('[data-rr-field="byMonth"]', String(view.spec.byMonth ?? 1))
-  set('[data-rr-field="endMode"]', view.spec.endMode)
-  if (view.spec.until !== undefined) set('[data-rr-field="until"]', view.spec.until)
-  if (view.spec.count !== undefined) set('[data-rr-field="count"]', String(view.spec.count))
+  for (const control of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-rr-field]')) {
+    const field = control.dataset.rrField!
+    const value = values[field] ?? ''
+    if (control.value !== value) control.value = value
+    setFieldError(control, view.errorId, field === view.errorField)
+  }
 
   const hidden = root.querySelector<HTMLInputElement>('.repeat-rule-value')
   if (hidden && hidden.value !== view.value) hidden.value = view.value
@@ -902,37 +1003,28 @@ export function connectRepeatRule(root: HTMLElement, state: RepeatRuleState, bin
   }
 
   const handleField = (control: HTMLInputElement | HTMLSelectElement) => {
-    const field = control.dataset.rrField
-    if (!field) return
-    if (field === 'freq') update(state.updateSpec({ freq: control.value as RepeatFrequency }))
-    else if (field === 'interval') {
-      const value = Number(control.value)
-      if (Number.isInteger(value) && value >= 1 && value <= 999) update(state.updateSpec({ interval: value }))
-    } else if (field === 'monthlyMode') update(state.updateSpec({ monthlyMode: control.value as RepeatMonthlyMode }))
-    else if (field === 'byMonthDay') update(state.updateSpec({ byMonthDay: Number(control.value) }))
-    else if (field === 'monthlyOrdinal') update(state.updateSpec({ monthlyOrdinal: Number(control.value) as RepeatOrdinal }))
-    else if (field === 'monthlyWeekday') update(state.updateSpec({ monthlyWeekday: control.value as RepeatWeekday }))
-    else if (field === 'byMonth') update(state.updateSpec({ byMonth: Number(control.value) }))
-    else if (field === 'endMode') update(state.updateSpec({ endMode: control.value as RepeatEndMode }))
-    else if (field === 'until') update(state.updateSpec({ endMode: 'until', until: control.value }))
-    else if (field === 'count') {
-      const value = Number(control.value)
-      if (Number.isInteger(value) && value >= 1) update(state.updateSpec({ endMode: 'count', count: value }))
+    const { value } = control
+    switch (control.dataset.rrField) {
+      case 'freq': return update(state.setFrequency(value as RepeatFrequency | '' | 'CUSTOM'))
+      case 'interval': return update(state.input('interval', value))
+      case 'until': return update(state.input('until', value))
+      case 'count': return update(state.input('count', value))
+      case 'monthlyMode': return update(state.updateSpec({ monthlyMode: value as RepeatMonthlyMode }))
+      case 'byMonthDay': return update(state.updateSpec({ byMonthDay: Number(value) }))
+      case 'monthlyOrdinal': return update(state.updateSpec({ monthlyOrdinal: Number(value) as RepeatOrdinal }))
+      case 'monthlyWeekday': return update(state.updateSpec({ monthlyWeekday: value as RepeatWeekday }))
+      case 'byMonth': return update(state.updateSpec({ byMonth: Number(value) }))
+      case 'endMode': return update(state.updateSpec({ endMode: value as RepeatEndMode }))
     }
   }
 
   root.addEventListener('change', event => {
     const target = event.target
-    if ((target instanceof HTMLInputElement || target instanceof HTMLSelectElement) && target.dataset.rrField) {
-      handleField(target)
-    }
+    if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) handleField(target)
   }, { signal })
-
   root.addEventListener('input', event => {
-    const target = event.target
-    if (target instanceof HTMLInputElement && (target.dataset.rrField === 'interval' || target.dataset.rrField === 'count' || target.dataset.rrField === 'until')) {
-      handleField(target)
-    }
+    // A select also sends `change`, which is enough.
+    if (event.target instanceof HTMLInputElement) handleField(event.target)
   }, { signal })
 
   root.addEventListener('click', event => {
@@ -941,6 +1033,8 @@ export function connectRepeatRule(root: HTMLElement, state: RepeatRuleState, bin
       update(state.toggleWeekday(button.dataset.rrWeekday as RepeatWeekday))
     }
   }, { signal })
+  redirectProxyFocus(root, '.repeat-rule-proxy', signal, () =>
+    root.querySelector<HTMLElement>('[data-rr-field][aria-invalid="true"]') ?? root.querySelector<HTMLElement>('[data-rr-field="freq"]'))
 
   connectFieldLifecycle(root, signal, {
     leave: () => {
@@ -961,6 +1055,10 @@ export function connectRepeatRule(root: HTMLElement, state: RepeatRuleState, bin
       update()
     },
   })
+  if (!state.connected) {
+    state.connected = true
+    update()
+  }
 
   return () => events.abort()
 }

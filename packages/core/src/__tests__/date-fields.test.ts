@@ -164,8 +164,8 @@ describe('MonthPickerState (504)', () => {
 })
 
 describe('WeekPickerState (525)', () => {
-  it('uses locale first weekday while computing exact ISO weeks across year change and DST', () => {
-    const us = new WeekPickerState('wp-us', { defaultValue: '2026-W01', locale: 'en-US' })
+  it('marks exact ISO weeks across year change and DST, also in a Sunday-first grid', () => {
+    const us = new WeekPickerState('wp-us', { defaultValue: '2026-W01', locale: 'en-US', firstDayOfWeek: 'sun' })
     expect(us.view.weekdays[0]!.long).toBe('Sunday')
     expect(us.value).toBe('2026-W01')
     // Selected week highlights Mon 2025-12-29 .. Sun 2026-01-04
@@ -282,7 +282,7 @@ describe('RepeatRule helpers and RepeatRuleState (508)', () => {
       '2026-01-05', '2026-01-19', '2026-02-02', '2026-02-16',
     ])
     expect(formatRepeatRule(rrule, 'en-US')).toMatch(/Every 2 weeks on Monday, until/)
-    expect(formatRepeatRule(rrule, 'uk-UA')).toMatch(/Кожні 2 тижні \(понеділок\), до/)
+    expect(formatRepeatRule(rrule, 'uk-UA')).toMatch(/Кожні 2 тижні у понеділок, до .+ включно/)
   })
 
   it('handles month ends, leap years, never-ending rules, impossible dates, and Europe/Kyiv clock changes', () => {

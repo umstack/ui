@@ -239,8 +239,11 @@ export type {
 } from './working-hours.js'
 export {
   REPEAT_WEEKDAYS,
+  readRepeatRule,
   parseRepeatRule,
   serializeRepeatRule,
+  repeatOccurrences,
+  repeatOccurrencesBetween,
   nextRepeatOccurrences,
   formatRepeatRule,
   RepeatRuleState,
@@ -256,6 +259,7 @@ export type {
   RepeatRuleLabels,
   RepeatRuleOptions,
   RepeatRulePreviewItem,
+  RepeatRuleReading,
   RepeatRuleSpec,
   RepeatRuleView,
   RepeatRuleWeekdayOption,

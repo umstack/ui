@@ -40,15 +40,23 @@ let nextRepeatRuleId = 0
     >
       @if (label()) { <span class="repeat-rule-label">{{ label() }}</span> }
       <div class="repeat-rule-row">
-        <select class="repeat-rule-select" data-rr-field="freq" [attr.aria-label]="view().frequencyLabel" [disabled]="view().locked">
-          @for (item of view().frequencies; track item.value) {
-            <option [value]="item.value" [selected]="item.value === view().spec.freq">{{ item.label }}</option>
-          }
-        </select>
-        <input type="number" class="repeat-rule-input" data-rr-field="interval" [attr.aria-label]="view().intervalLabel" min="1" max="999" [value]="view().spec.interval" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
+        <label class="repeat-rule-field">
+          <span class="repeat-rule-field-label">{{ view().captions.frequency }}</span>
+          <select class="repeat-rule-select" data-rr-field="freq" [attr.aria-label]="view().frequencyLabel" [disabled]="view().locked">
+            @for (item of view().frequencies; track item.value) {
+              <option [value]="item.value" [selected]="item.value === view().frequency">{{ item.label }}</option>
+            }
+          </select>
+        </label>
+        @if (view().editable) {
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{{ view().captions.interval }}</span>
+            <input type="number" class="repeat-rule-input" data-rr-field="interval" [attr.aria-label]="view().intervalLabel" min="1" max="999" [value]="view().intervalText" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
+          </label>
+        }
       </div>
 
-      @if (view().spec.freq === 'WEEKLY') {
+      @if (view().frequency === 'WEEKLY') {
         <div class="repeat-rule-weekdays" role="group" [attr.aria-label]="view().weekdaysLabel">
           @for (wd of view().weekdays; track wd.code) {
             <button type="button" class="repeat-rule-weekday" [attr.data-rr-weekday]="wd.code" [attr.aria-label]="wd.long" [attr.aria-pressed]="wd.selected ? 'true' : 'false'" [disabled]="view().locked">
@@ -58,80 +66,111 @@ let nextRepeatRuleId = 0
         </div>
       }
 
-      @if (view().spec.freq === 'MONTHLY') {
+      @if (view().frequency === 'MONTHLY') {
         <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="monthlyMode" [attr.aria-label]="view().monthlyModeLabel" [disabled]="view().locked">
-            @for (item of view().monthlyModes; track item.value) {
-              <option [value]="item.value" [selected]="item.value === (view().spec.monthlyMode ?? 'monthday')">{{ item.label }}</option>
-            }
-          </select>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{{ view().captions.monthlyMode }}</span>
+            <select class="repeat-rule-select" data-rr-field="monthlyMode" [attr.aria-label]="view().monthlyModeLabel" [disabled]="view().locked">
+              @for (item of view().monthlyModes; track item.value) {
+                <option [value]="item.value" [selected]="item.value === (view().spec.monthlyMode ?? 'monthday')">{{ item.label }}</option>
+              }
+            </select>
+          </label>
           @if (view().spec.monthlyMode !== 'weekday') {
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{{ view().captions.dayOfMonth }}</span>
+              <select class="repeat-rule-select" data-rr-field="byMonthDay" [attr.aria-label]="view().dayOfMonthLabel" [disabled]="view().locked">
+                @for (item of view().monthDays; track item.value) {
+                  <option [value]="item.value" [selected]="item.value === (view().spec.byMonthDay ?? 1)">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+          } @else {
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{{ view().captions.ordinal }}</span>
+              <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" [attr.aria-label]="view().ordinalLabel" [disabled]="view().locked">
+                @for (item of view().ordinals; track item.value) {
+                  <option [value]="item.value" [selected]="item.value === (view().spec.monthlyOrdinal ?? 1)">{{ item.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{{ view().captions.weekday }}</span>
+              <select class="repeat-rule-select" data-rr-field="monthlyWeekday" [attr.aria-label]="view().weekdayLabel" [disabled]="view().locked">
+                @for (wd of view().weekdays; track wd.code) {
+                  <option [value]="wd.code" [selected]="wd.code === (view().spec.monthlyWeekday ?? 'MO')">{{ wd.long }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+      }
+
+      @if (view().frequency === 'YEARLY') {
+        <div class="repeat-rule-row">
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{{ view().captions.month }}</span>
+            <select class="repeat-rule-select" data-rr-field="byMonth" [attr.aria-label]="view().monthLabel" [disabled]="view().locked">
+              @for (item of view().months; track item.value) {
+                <option [value]="item.value" [selected]="item.value === (view().spec.byMonth ?? 1)">{{ item.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{{ view().captions.dayOfMonth }}</span>
             <select class="repeat-rule-select" data-rr-field="byMonthDay" [attr.aria-label]="view().dayOfMonthLabel" [disabled]="view().locked">
               @for (item of view().monthDays; track item.value) {
                 <option [value]="item.value" [selected]="item.value === (view().spec.byMonthDay ?? 1)">{{ item.label }}</option>
               }
             </select>
-          } @else {
-            <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" [attr.aria-label]="view().ordinalLabel" [disabled]="view().locked">
-              @for (item of view().ordinals; track item.value) {
-                <option [value]="item.value" [selected]="item.value === (view().spec.monthlyOrdinal ?? 1)">{{ item.label }}</option>
-              }
-            </select>
-            <select class="repeat-rule-select" data-rr-field="monthlyWeekday" [attr.aria-label]="view().weekdayLabel" [disabled]="view().locked">
-              @for (wd of view().weekdays; track wd.code) {
-                <option [value]="wd.code" [selected]="wd.code === (view().spec.monthlyWeekday ?? 'MO')">{{ wd.long }}</option>
-              }
-            </select>
-          }
+          </label>
         </div>
       }
 
-      @if (view().spec.freq === 'YEARLY') {
+      @if (view().editable) {
         <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="byMonth" [attr.aria-label]="view().monthLabel" [disabled]="view().locked">
-            @for (item of view().months; track item.value) {
-              <option [value]="item.value" [selected]="item.value === (view().spec.byMonth ?? 1)">{{ item.label }}</option>
-            }
-          </select>
-          <select class="repeat-rule-select" data-rr-field="byMonthDay" [attr.aria-label]="view().dayOfMonthLabel" [disabled]="view().locked">
-            @for (item of view().monthDays; track item.value) {
-              <option [value]="item.value" [selected]="item.value === (view().spec.byMonthDay ?? 1)">{{ item.label }}</option>
-            }
-          </select>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{{ view().captions.ends }}</span>
+            <select class="repeat-rule-select" data-rr-field="endMode" [attr.aria-label]="view().endsLabel" [disabled]="view().locked">
+              @for (item of view().endModes; track item.value) {
+                <option [value]="item.value" [selected]="item.value === view().spec.endMode">{{ item.label }}</option>
+              }
+            </select>
+          </label>
+          @if (view().spec.endMode === 'until') {
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{{ view().captions.untilDate }}</span>
+              <input type="date" class="repeat-rule-input" data-rr-field="until" [attr.aria-label]="view().untilDateLabel" [attr.min]="view().minUntil ?? null" [attr.max]="view().maxUntil ?? null" [value]="view().untilText" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
+            </label>
+          }
+          @if (view().spec.endMode === 'count') {
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{{ view().captions.occurrences }}</span>
+              <input type="number" class="repeat-rule-input" data-rr-field="count" [attr.aria-label]="view().occurrencesLabel" min="1" max="9999" [value]="view().countText" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
+            </label>
+          }
         </div>
       }
 
-      <div class="repeat-rule-row">
-        <select class="repeat-rule-select" data-rr-field="endMode" [attr.aria-label]="view().endsLabel" [disabled]="view().locked">
-          @for (item of view().endModes; track item.value) {
-            <option [value]="item.value" [selected]="item.value === view().spec.endMode">{{ item.label }}</option>
+      @if (view().sentence) { <p class="repeat-rule-summary">{{ view().sentence }}</p> }
+
+      @if (view().editable) {
+        <div class="repeat-rule-preview-box">
+          <p class="repeat-rule-preview-heading">{{ view().previewHeading }}</p>
+          @if (view().preview.length) {
+            <ol class="repeat-rule-preview">
+              @for (item of view().preview; track item.value) {
+                <li class="repeat-rule-preview-item" [attr.data-unavailable]="item.unavailable ? 'true' : null">
+                  <time [attr.datetime]="item.value">{{ item.text }}</time>
+                  @if (item.unavailable) { <span class="repeat-rule-preview-badge">{{ view().unavailableBadge }}</span> }
+                </li>
+              }
+            </ol>
+          } @else {
+            <p class="repeat-rule-preview-empty">{{ view().previewEmpty }}</p>
           }
-        </select>
-        @if (view().spec.endMode === 'until') {
-          <input type="date" class="repeat-rule-input" data-rr-field="until" [attr.aria-label]="view().untilDateLabel" [attr.min]="view().minUntil ?? null" [attr.max]="view().maxUntil ?? null" [value]="view().spec.until ?? ''" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
-        }
-        @if (view().spec.endMode === 'count') {
-          <input type="number" class="repeat-rule-input" data-rr-field="count" [attr.aria-label]="view().occurrencesLabel" min="1" max="9999" [value]="view().spec.count ?? 5" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" />
-        }
-      </div>
-
-      @if (view().sentence) { <p class="repeat-rule-summary" aria-live="polite">{{ view().sentence }}</p> }
-
-      <div class="repeat-rule-preview-box">
-        <p class="repeat-rule-preview-heading">{{ view().previewHeading }}</p>
-        @if (view().preview.length) {
-          <ol class="repeat-rule-preview">
-            @for (item of view().preview; track item.value) {
-              <li class="repeat-rule-preview-item" [attr.data-unavailable]="item.unavailable ? 'true' : null">
-                <time [attr.datetime]="item.value">{{ item.text }}</time>
-                @if (item.unavailable) { <span class="repeat-rule-preview-badge">{{ view().unavailableBadge }}</span> }
-              </li>
-            }
-          </ol>
-        } @else {
-          <p class="repeat-rule-preview-empty">{{ view().previewEmpty }}</p>
-        }
-      </div>
+        </div>
+      }
 
       <div class="repeat-rule-helper">
         @if (description()) { <p [id]="id + '-description'" class="repeat-rule-description">{{ description() }}</p> }
@@ -166,6 +205,7 @@ export class UmRepeatRule {
   readonly errorMessage = input<string | undefined>(undefined)
   readonly validationBehavior = input<ValidationBehavior | undefined>(undefined)
   readonly labels = input<Partial<RepeatRuleLabels> | undefined>(undefined)
+  readonly formatSentence = input<RepeatRuleOptions['formatSentence']>(undefined)
   readonly color = input<SemanticColor | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
@@ -201,6 +241,7 @@ export class UmRepeatRule {
       errorMessage: this.errorMessage(),
       validationBehavior: this.validationBehavior(),
       labels: this.labels(),
+      formatSentence: this.formatSentence(),
     }
     this.state ??= new RepeatRuleState(this.id, options)
     this.state.sync(options)

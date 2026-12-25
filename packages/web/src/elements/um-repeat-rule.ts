@@ -26,6 +26,14 @@ function syncOptions(select: HTMLSelectElement, items: readonly { value: string 
   if (!same) select.replaceChildren(...items.map(item => new Option(item.label, String(item.value))))
 }
 
+/** A control with its visible caption. The accessible name stays on the control and starts with the field name. */
+function field(control: HTMLInputElement | HTMLSelectElement) {
+  const wrapper = el('label', 'repeat-rule-field')
+  const caption = el('span', 'repeat-rule-field-label')
+  wrapper.append(caption, control)
+  return { wrapper, caption, control }
+}
+
 /** Repeat rule field producing RFC 5545 RRULE text, a localized summary, and the next 5 dates preview. */
 export class UmRepeatRule extends HTMLElement {
   static observedAttributes = [
@@ -39,26 +47,39 @@ export class UmRepeatRule extends HTMLElement {
   private _initialValue: string | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<RepeatRuleLabels> | undefined
+  private _formatSentence: RepeatRuleOptions['formatSentence']
   private _predicate: RepeatRuleOptions['isDateUnavailable']
 
   private readonly _root = el('div', 'repeat-rule')
   private readonly _label = el('span', 'repeat-rule-label')
   private readonly _primaryRow = el('div', 'repeat-rule-row')
   private readonly _freq = el('select', 'repeat-rule-select')
+  private readonly _freqField = field(this._freq)
   private readonly _interval = el('input', 'repeat-rule-input')
+  private readonly _intervalField = field(this._interval)
   private readonly _weeklyBox = el('div', 'repeat-rule-weekdays')
+  private readonly _weekdayButtons: HTMLButtonElement[] = []
   private readonly _monthlyRow = el('div', 'repeat-rule-row')
   private readonly _monthlyMode = el('select', 'repeat-rule-select')
+  private readonly _monthlyModeField = field(this._monthlyMode)
   private readonly _monthDay = el('select', 'repeat-rule-select')
+  private readonly _monthDayField = field(this._monthDay)
   private readonly _ordinal = el('select', 'repeat-rule-select')
+  private readonly _ordinalField = field(this._ordinal)
   private readonly _monthlyWeekday = el('select', 'repeat-rule-select')
+  private readonly _monthlyWeekdayField = field(this._monthlyWeekday)
   private readonly _yearlyRow = el('div', 'repeat-rule-row')
   private readonly _yearMonth = el('select', 'repeat-rule-select')
+  private readonly _yearMonthField = field(this._yearMonth)
   private readonly _yearDay = el('select', 'repeat-rule-select')
+  private readonly _yearDayField = field(this._yearDay)
   private readonly _endRow = el('div', 'repeat-rule-row')
   private readonly _endMode = el('select', 'repeat-rule-select')
+  private readonly _endModeField = field(this._endMode)
   private readonly _until = el('input', 'repeat-rule-input')
+  private readonly _untilField = field(this._until)
   private readonly _count = el('input', 'repeat-rule-input')
+  private readonly _countField = field(this._count)
   private readonly _summary = el('p', 'repeat-rule-summary')
   private readonly _previewBox = el('div', 'repeat-rule-preview-box')
   private readonly _previewHeading = el('p', 'repeat-rule-preview-heading')
@@ -109,6 +130,13 @@ export class UmRepeatRule extends HTMLElement {
     this._render()
   }
 
+  /** Writes the summary sentence, for languages other than English and Ukrainian. */
+  get formatSentence() { return this._formatSentence }
+  set formatSentence(fn: RepeatRuleOptions['formatSentence']) {
+    this._formatSentence = fn
+    this._render()
+  }
+
   get isDateUnavailable() { return this._predicate }
   set isDateUnavailable(fn: RepeatRuleOptions['isDateUnavailable']) {
     this._predicate = fn
@@ -146,6 +174,7 @@ export class UmRepeatRule extends HTMLElement {
       errorMessage: attr('error-message'),
       validationBehavior: attr('validation-behavior') as ValidationBehavior | undefined,
       labels: this._labelOverrides,
+      formatSentence: this._formatSentence,
     }
   }
 
@@ -156,7 +185,7 @@ export class UmRepeatRule extends HTMLElement {
     this._interval.min = '1'
     this._interval.max = '999'
     this._interval.dataset.rrField = 'interval'
-    this._primaryRow.append(this._freq, this._interval)
+    this._primaryRow.append(this._freqField.wrapper, this._intervalField.wrapper)
 
     this._weeklyBox.setAttribute('role', 'group')
 
@@ -164,11 +193,11 @@ export class UmRepeatRule extends HTMLElement {
     this._monthDay.dataset.rrField = 'byMonthDay'
     this._ordinal.dataset.rrField = 'monthlyOrdinal'
     this._monthlyWeekday.dataset.rrField = 'monthlyWeekday'
-    this._monthlyRow.append(this._monthlyMode, this._monthDay, this._ordinal, this._monthlyWeekday)
+    this._monthlyRow.append(this._monthlyModeField.wrapper, this._monthDayField.wrapper, this._ordinalField.wrapper, this._monthlyWeekdayField.wrapper)
 
     this._yearMonth.dataset.rrField = 'byMonth'
     this._yearDay.dataset.rrField = 'byMonthDay'
-    this._yearlyRow.append(this._yearMonth, this._yearDay)
+    this._yearlyRow.append(this._yearMonthField.wrapper, this._yearDayField.wrapper)
 
     this._endMode.dataset.rrField = 'endMode'
     this._until.type = 'date'
@@ -177,9 +206,8 @@ export class UmRepeatRule extends HTMLElement {
     this._count.min = '1'
     this._count.max = '9999'
     this._count.dataset.rrField = 'count'
-    this._endRow.append(this._endMode, this._until, this._count)
+    this._endRow.append(this._endModeField.wrapper, this._untilField.wrapper, this._countField.wrapper)
 
-    this._summary.setAttribute('aria-live', 'polite')
     this._previewBox.append(this._previewHeading, this._previewList, this._previewEmpty)
 
     this._desc.id = `${this._baseId}-description`
@@ -206,6 +234,13 @@ export class UmRepeatRule extends HTMLElement {
     const view = this._state.view
     const disabled = !!options.disabled
     const locked = view.locked
+    const { captions } = view
+    // A hidden input is also disabled, because the browser checks its min and max and could not show the message.
+    const show = ({ wrapper, caption }: ReturnType<typeof field>, visible: boolean, text: string) => {
+      wrapper.hidden = !visible
+      if (caption.textContent !== text) caption.textContent = text
+      return visible
+    }
 
     setData(this._root, 'color', this.getAttribute('color') || 'primary')
     setData(this._root, 'disabled', disabled ? 'true' : null)
@@ -218,42 +253,47 @@ export class UmRepeatRule extends HTMLElement {
     this._label.textContent = options.label ?? ''
     this._label.hidden = !options.label
 
+    show(this._freqField, true, captions.frequency)
     syncOptions(this._freq, view.frequencies)
     setAttr(this._freq, 'aria-label', view.frequencyLabel)
     this._freq.disabled = locked
     setAttr(this._interval, 'aria-label', view.intervalLabel)
-    this._interval.disabled = disabled
+    this._interval.disabled = disabled || !show(this._intervalField, view.editable, captions.interval)
     this._interval.readOnly = !!options.readOnly
 
     // Weekly buttons
-    const isWeekly = view.spec.freq === 'WEEKLY'
+    const isWeekly = view.frequency === 'WEEKLY'
     this._weeklyBox.hidden = !isWeekly
     setAttr(this._weeklyBox, 'aria-label', view.weekdaysLabel)
     if (isWeekly) {
-      const buttons = view.weekdays.map(wd => {
+      while (this._weekdayButtons.length < 7) {
         const btn = el('button', 'repeat-rule-weekday')
         btn.type = 'button'
-        btn.dataset.rrWeekday = wd.code
-        btn.textContent = wd.short
+        this._weekdayButtons.push(btn)
+        this._weeklyBox.append(btn)
+      }
+      view.weekdays.forEach((wd, index) => {
+        const btn = this._weekdayButtons[index]!
+        setData(btn, 'rrWeekday', wd.code)
+        if (btn.textContent !== wd.short) btn.textContent = wd.short
         btn.disabled = locked
         setAttr(btn, 'aria-label', wd.long)
         setAttr(btn, 'aria-pressed', String(wd.selected))
-        return btn
       })
-      this._weeklyBox.replaceChildren(...buttons)
     }
 
     // Monthly controls
-    const isMonthly = view.spec.freq === 'MONTHLY'
+    const isMonthly = view.frequency === 'MONTHLY'
     this._monthlyRow.hidden = !isMonthly
     if (isMonthly) {
       syncOptions(this._monthlyMode, view.monthlyModes)
       setAttr(this._monthlyMode, 'aria-label', view.monthlyModeLabel)
       this._monthlyMode.disabled = locked
       const byWeekday = view.spec.monthlyMode === 'weekday'
-      this._monthDay.hidden = byWeekday
-      this._ordinal.hidden = !byWeekday
-      this._monthlyWeekday.hidden = !byWeekday
+      show(this._monthDayField, !byWeekday, captions.dayOfMonth)
+      show(this._ordinalField, byWeekday, captions.ordinal)
+      show(this._monthlyWeekdayField, byWeekday, captions.weekday)
+      show(this._monthlyModeField, true, captions.monthlyMode)
       if (!byWeekday) {
         syncOptions(this._monthDay, view.monthDays)
         setAttr(this._monthDay, 'aria-label', view.dayOfMonthLabel)
@@ -269,9 +309,11 @@ export class UmRepeatRule extends HTMLElement {
     }
 
     // Yearly controls
-    const isYearly = view.spec.freq === 'YEARLY'
+    const isYearly = view.frequency === 'YEARLY'
     this._yearlyRow.hidden = !isYearly
     if (isYearly) {
+      show(this._yearMonthField, true, captions.month)
+      show(this._yearDayField, true, captions.dayOfMonth)
       syncOptions(this._yearMonth, view.months)
       setAttr(this._yearMonth, 'aria-label', view.monthLabel)
       this._yearMonth.disabled = locked
@@ -281,20 +323,21 @@ export class UmRepeatRule extends HTMLElement {
     }
 
     // End condition
+    this._endRow.hidden = !view.editable
+    show(this._endModeField, true, captions.ends)
     syncOptions(this._endMode, view.endModes)
     setAttr(this._endMode, 'aria-label', view.endsLabel)
     this._endMode.disabled = locked
-    this._until.hidden = view.spec.endMode !== 'until'
     setAttr(this._until, 'aria-label', view.untilDateLabel)
     this._until.min = view.minUntil ?? ''
     this._until.max = view.maxUntil ?? ''
-    this._until.disabled = disabled
+    this._until.disabled = disabled || !show(this._untilField, view.editable && view.spec.endMode === 'until', captions.untilDate)
     this._until.readOnly = !!options.readOnly
-    this._count.hidden = view.spec.endMode !== 'count'
     setAttr(this._count, 'aria-label', view.occurrencesLabel)
-    this._count.disabled = disabled
+    this._count.disabled = disabled || !show(this._countField, view.editable && view.spec.endMode === 'count', captions.occurrences)
     this._count.readOnly = !!options.readOnly
 
+    this._previewBox.hidden = !view.editable
     this._summary.textContent = view.sentence
     this._summary.hidden = !view.sentence
 

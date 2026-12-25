@@ -35,6 +35,7 @@ const fieldOptions = (props: RepeatRuleProps): RepeatRuleOptions => ({
   errorMessage: props.errorMessage,
   validationBehavior: props.validationBehavior,
   labels: props.labels,
+  formatSentence: props.formatSentence,
   ariaLabel: text(props['aria-label']),
   ariaLabelledby: text(props['aria-labelledby']),
   ariaDescribedby: text(props['aria-describedby']),
@@ -44,7 +45,7 @@ export function RepeatRule(props: RepeatRuleProps) {
   const rest = omit(
     props,
     'value', 'defaultValue', 'startDate', 'min', 'max', 'unavailableDates', 'isDateUnavailable', 'previewCount',
-    'locale', 'firstDayOfWeek', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels',
+    'locale', 'firstDayOfWeek', 'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior', 'labels', 'formatSentence',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'color', 'name', 'onValueChange', 'class', 'ref',
   )
   const id = `${createUniqueId().replace(/[^a-zA-Z0-9_-]/g, '-')}-repeat-rule`
@@ -59,10 +60,16 @@ export function RepeatRule(props: RepeatRuleProps) {
   })
 
   createEffect(view, current => { if (root) syncRepeatRule(root, current) })
-  onSettled(() => connectRepeatRule(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    render: () => { setVersion(v => v + 1); flush() },
-  }))
+  onSettled(() => {
+    // Connecting renders once itself, and Solid does not allow a flush inside this callback.
+    let connected = false
+    const disconnect = connectRepeatRule(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      render: () => { setVersion(v => v + 1); if (connected) flush() },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -80,82 +87,121 @@ export function RepeatRule(props: RepeatRuleProps) {
     >
       <Show when={props.label}><span class="repeat-rule-label">{props.label}</span></Show>
       <div class="repeat-rule-row">
-        <select class="repeat-rule-select" data-rr-field="freq" aria-label={view().frequencyLabel} value={view().spec.freq} disabled={view().locked}>
-          <For each={view().frequencies}>{item => <option value={item.value}>{item.label}</option>}</For>
-        </select>
-        <input type="number" class="repeat-rule-input" data-rr-field="interval" aria-label={view().intervalLabel} min={1} max={999} value={String(view().spec.interval)} disabled={props.disabled} readonly={props.readOnly} />
+        <label class="repeat-rule-field">
+          <span class="repeat-rule-field-label">{view().captions.frequency}</span>
+          <select class="repeat-rule-select" data-rr-field="freq" aria-label={view().frequencyLabel} value={view().frequency} disabled={view().locked}>
+            <For each={view().frequencies} keyed={false}>{item => <option value={item().value}>{item().label}</option>}</For>
+          </select>
+        </label>
+        <Show when={view().editable}>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view().captions.interval}</span>
+            <input type="number" class="repeat-rule-input" data-rr-field="interval" aria-label={view().intervalLabel} min={1} max={999} value={view().intervalText} disabled={props.disabled} readonly={props.readOnly} />
+          </label>
+        </Show>
       </div>
 
-      <Show when={view().spec.freq === 'WEEKLY'}>
+      <Show when={view().frequency === 'WEEKLY'}>
         <div class="repeat-rule-weekdays" role="group" aria-label={view().weekdaysLabel}>
-          <For each={view().weekdays}>{wd => (
-            <button type="button" class="repeat-rule-weekday" data-rr-weekday={wd.code} aria-label={wd.long} aria-pressed={wd.selected ? 'true' : 'false'} disabled={view().locked}>
-              {wd.short}
+          <For each={view().weekdays} keyed={false}>{wd => (
+            <button type="button" class="repeat-rule-weekday" data-rr-weekday={wd().code} aria-label={wd().long} aria-pressed={wd().selected ? 'true' : 'false'} disabled={view().locked}>
+              {wd().short}
             </button>
           )}</For>
         </div>
       </Show>
 
-      <Show when={view().spec.freq === 'MONTHLY'}>
+      <Show when={view().frequency === 'MONTHLY'}>
         <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="monthlyMode" aria-label={view().monthlyModeLabel} value={view().spec.monthlyMode ?? 'monthday'} disabled={view().locked}>
-            <For each={view().monthlyModes}>{item => <option value={item.value}>{item.label}</option>}</For>
-          </select>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view().captions.monthlyMode}</span>
+            <select class="repeat-rule-select" data-rr-field="monthlyMode" aria-label={view().monthlyModeLabel} value={view().spec.monthlyMode ?? 'monthday'} disabled={view().locked}>
+              <For each={view().monthlyModes} keyed={false}>{item => <option value={item().value}>{item().label}</option>}</For>
+            </select>
+          </label>
           <Show when={view().spec.monthlyMode !== 'weekday'} fallback={
             <>
-              <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" aria-label={view().ordinalLabel} value={String(view().spec.monthlyOrdinal ?? 1)} disabled={view().locked}>
-                <For each={view().ordinals}>{item => <option value={String(item.value)}>{item.label}</option>}</For>
-              </select>
-              <select class="repeat-rule-select" data-rr-field="monthlyWeekday" aria-label={view().weekdayLabel} value={view().spec.monthlyWeekday ?? 'MO'} disabled={view().locked}>
-                <For each={view().weekdays}>{wd => <option value={wd.code}>{wd.long}</option>}</For>
-              </select>
+              <label class="repeat-rule-field">
+                <span class="repeat-rule-field-label">{view().captions.ordinal}</span>
+                <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" aria-label={view().ordinalLabel} value={String(view().spec.monthlyOrdinal ?? 1)} disabled={view().locked}>
+                  <For each={view().ordinals} keyed={false}>{item => <option value={String(item().value)}>{item().label}</option>}</For>
+                </select>
+              </label>
+              <label class="repeat-rule-field">
+                <span class="repeat-rule-field-label">{view().captions.weekday}</span>
+                <select class="repeat-rule-select" data-rr-field="monthlyWeekday" aria-label={view().weekdayLabel} value={view().spec.monthlyWeekday ?? 'MO'} disabled={view().locked}>
+                  <For each={view().weekdays} keyed={false}>{wd => <option value={wd().code}>{wd().long}</option>}</For>
+                </select>
+              </label>
             </>
           }>
-            <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view().dayOfMonthLabel} value={String(view().spec.byMonthDay ?? 1)} disabled={view().locked}>
-              <For each={view().monthDays}>{item => <option value={String(item.value)}>{item.label}</option>}</For>
-            </select>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view().captions.dayOfMonth}</span>
+              <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view().dayOfMonthLabel} value={String(view().spec.byMonthDay ?? 1)} disabled={view().locked}>
+                <For each={view().monthDays} keyed={false}>{item => <option value={String(item().value)}>{item().label}</option>}</For>
+              </select>
+            </label>
           </Show>
         </div>
       </Show>
 
-      <Show when={view().spec.freq === 'YEARLY'}>
+      <Show when={view().frequency === 'YEARLY'}>
         <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="byMonth" aria-label={view().monthLabel} value={String(view().spec.byMonth ?? 1)} disabled={view().locked}>
-            <For each={view().months}>{item => <option value={String(item.value)}>{item.label}</option>}</For>
-          </select>
-          <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view().dayOfMonthLabel} value={String(view().spec.byMonthDay ?? 1)} disabled={view().locked}>
-            <For each={view().monthDays}>{item => <option value={String(item.value)}>{item.label}</option>}</For>
-          </select>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view().captions.month}</span>
+            <select class="repeat-rule-select" data-rr-field="byMonth" aria-label={view().monthLabel} value={String(view().spec.byMonth ?? 1)} disabled={view().locked}>
+              <For each={view().months} keyed={false}>{item => <option value={String(item().value)}>{item().label}</option>}</For>
+            </select>
+          </label>
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view().captions.dayOfMonth}</span>
+            <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view().dayOfMonthLabel} value={String(view().spec.byMonthDay ?? 1)} disabled={view().locked}>
+              <For each={view().monthDays} keyed={false}>{item => <option value={String(item().value)}>{item().label}</option>}</For>
+            </select>
+          </label>
         </div>
       </Show>
 
-      <div class="repeat-rule-row">
-        <select class="repeat-rule-select" data-rr-field="endMode" aria-label={view().endsLabel} value={view().spec.endMode} disabled={view().locked}>
-          <For each={view().endModes}>{item => <option value={item.value}>{item.label}</option>}</For>
-        </select>
-        <Show when={view().spec.endMode === 'until'}>
-          <input type="date" class="repeat-rule-input" data-rr-field="until" aria-label={view().untilDateLabel} min={view().minUntil} max={view().maxUntil} value={view().spec.until ?? ''} disabled={props.disabled} readonly={props.readOnly} />
-        </Show>
-        <Show when={view().spec.endMode === 'count'}>
-          <input type="number" class="repeat-rule-input" data-rr-field="count" aria-label={view().occurrencesLabel} min={1} max={9999} value={String(view().spec.count ?? 5)} disabled={props.disabled} readonly={props.readOnly} />
-        </Show>
-      </div>
+      <Show when={view().editable}>
+        <div class="repeat-rule-row">
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view().captions.ends}</span>
+            <select class="repeat-rule-select" data-rr-field="endMode" aria-label={view().endsLabel} value={view().spec.endMode} disabled={view().locked}>
+              <For each={view().endModes} keyed={false}>{item => <option value={item().value}>{item().label}</option>}</For>
+            </select>
+          </label>
+          <Show when={view().spec.endMode === 'until'}>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view().captions.untilDate}</span>
+              <input type="date" class="repeat-rule-input" data-rr-field="until" aria-label={view().untilDateLabel} min={view().minUntil} max={view().maxUntil} value={view().untilText} disabled={props.disabled} readonly={props.readOnly} />
+            </label>
+          </Show>
+          <Show when={view().spec.endMode === 'count'}>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view().captions.occurrences}</span>
+              <input type="number" class="repeat-rule-input" data-rr-field="count" aria-label={view().occurrencesLabel} min={1} max={9999} value={view().countText} disabled={props.disabled} readonly={props.readOnly} />
+            </label>
+          </Show>
+        </div>
+      </Show>
 
-      <Show when={view().sentence}><p class="repeat-rule-summary" aria-live="polite">{view().sentence}</p></Show>
+      <Show when={view().sentence}><p class="repeat-rule-summary">{view().sentence}</p></Show>
 
-      <div class="repeat-rule-preview-box">
-        <p class="repeat-rule-preview-heading">{view().previewHeading}</p>
-        <Show when={view().preview.length > 0} fallback={<p class="repeat-rule-preview-empty">{view().previewEmpty}</p>}>
-          <ol class="repeat-rule-preview">
-            <For each={view().preview}>{item => (
-              <li class="repeat-rule-preview-item" data-unavailable={item.unavailable ? 'true' : undefined}>
-                <time datetime={item.value}>{item.text}</time>
-                <Show when={item.unavailable}><span class="repeat-rule-preview-badge">{view().unavailableBadge}</span></Show>
-              </li>
-            )}</For>
-          </ol>
-        </Show>
-      </div>
+      <Show when={view().editable}>
+        <div class="repeat-rule-preview-box">
+          <p class="repeat-rule-preview-heading">{view().previewHeading}</p>
+          <Show when={view().preview.length > 0} fallback={<p class="repeat-rule-preview-empty">{view().previewEmpty}</p>}>
+            <ol class="repeat-rule-preview">
+              <For each={view().preview} keyed={false}>{item => (
+                <li class="repeat-rule-preview-item" data-unavailable={item().unavailable ? 'true' : undefined}>
+                  <time datetime={item().value}>{item().text}</time>
+                  <Show when={item().unavailable}><span class="repeat-rule-preview-badge">{view().unavailableBadge}</span></Show>
+                </li>
+              )}</For>
+            </ol>
+          </Show>
+        </div>
+      </Show>
 
       <div class="repeat-rule-helper">
         <Show when={props.description}><p id={`${id}-description`} class="repeat-rule-description">{props.description}</p></Show>

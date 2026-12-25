@@ -59,13 +59,21 @@ export function RepeatRule(handle: Handle<RepeatRuleProps>) {
       >
         {props.label && <span class="repeat-rule-label">{props.label}</span>}
         <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="freq" aria-label={view.frequencyLabel} value={view.spec.freq} disabled={view.locked}>
-            {view.frequencies.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-          <input type="number" class="repeat-rule-input" data-rr-field="interval" aria-label={view.intervalLabel} min={1} max={999} value={String(view.spec.interval)} disabled={props.disabled} readOnly={props.readOnly} />
+          <label class="repeat-rule-field">
+            <span class="repeat-rule-field-label">{view.captions.frequency}</span>
+            <select class="repeat-rule-select" data-rr-field="freq" aria-label={view.frequencyLabel} value={view.frequency} disabled={view.locked}>
+              {view.frequencies.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </label>
+          {view.editable && (
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view.captions.interval}</span>
+              <input type="number" class="repeat-rule-input" data-rr-field="interval" aria-label={view.intervalLabel} min={1} max={999} value={view.intervalText} disabled={props.disabled} readOnly={props.readOnly} />
+            </label>
+          )}
         </div>
 
-        {view.spec.freq === 'WEEKLY' && (
+        {view.frequency === 'WEEKLY' && (
           <div class="repeat-rule-weekdays" role="group" aria-label={view.weekdaysLabel}>
             {view.weekdays.map(wd => (
               <button key={wd.code} type="button" class="repeat-rule-weekday" data-rr-weekday={wd.code} aria-label={wd.long} aria-pressed={wd.selected} disabled={view.locked}>
@@ -75,68 +83,99 @@ export function RepeatRule(handle: Handle<RepeatRuleProps>) {
           </div>
         )}
 
-        {view.spec.freq === 'MONTHLY' && (
+        {view.frequency === 'MONTHLY' && (
           <div class="repeat-rule-row">
-            <select class="repeat-rule-select" data-rr-field="monthlyMode" aria-label={view.monthlyModeLabel} value={view.spec.monthlyMode ?? 'monthday'} disabled={view.locked}>
-              {view.monthlyModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-            {view.spec.monthlyMode !== 'weekday' ? (
-              <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view.dayOfMonthLabel} value={String(view.spec.byMonthDay ?? 1)} disabled={view.locked}>
-                {view.monthDays.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view.captions.monthlyMode}</span>
+              <select class="repeat-rule-select" data-rr-field="monthlyMode" aria-label={view.monthlyModeLabel} value={view.spec.monthlyMode ?? 'monthday'} disabled={view.locked}>
+                {view.monthlyModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
+            </label>
+            {view.spec.monthlyMode !== 'weekday' ? (
+              <label class="repeat-rule-field">
+                <span class="repeat-rule-field-label">{view.captions.dayOfMonth}</span>
+                <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view.dayOfMonthLabel} value={String(view.spec.byMonthDay ?? 1)} disabled={view.locked}>
+                  {view.monthDays.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
+                </select>
+              </label>
             ) : (
               <>
-                <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" aria-label={view.ordinalLabel} value={String(view.spec.monthlyOrdinal ?? 1)} disabled={view.locked}>
-                  {view.ordinals.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
-                </select>
-                <select class="repeat-rule-select" data-rr-field="monthlyWeekday" aria-label={view.weekdayLabel} value={view.spec.monthlyWeekday ?? 'MO'} disabled={view.locked}>
-                  {view.weekdays.map(wd => <option key={wd.code} value={wd.code}>{wd.long}</option>)}
-                </select>
+                <label class="repeat-rule-field">
+                  <span class="repeat-rule-field-label">{view.captions.ordinal}</span>
+                  <select class="repeat-rule-select" data-rr-field="monthlyOrdinal" aria-label={view.ordinalLabel} value={String(view.spec.monthlyOrdinal ?? 1)} disabled={view.locked}>
+                    {view.ordinals.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
+                  </select>
+                </label>
+                <label class="repeat-rule-field">
+                  <span class="repeat-rule-field-label">{view.captions.weekday}</span>
+                  <select class="repeat-rule-select" data-rr-field="monthlyWeekday" aria-label={view.weekdayLabel} value={view.spec.monthlyWeekday ?? 'MO'} disabled={view.locked}>
+                    {view.weekdays.map(wd => <option key={wd.code} value={wd.code}>{wd.long}</option>)}
+                  </select>
+                </label>
               </>
             )}
           </div>
         )}
 
-        {view.spec.freq === 'YEARLY' && (
+        {view.frequency === 'YEARLY' && (
           <div class="repeat-rule-row">
-            <select class="repeat-rule-select" data-rr-field="byMonth" aria-label={view.monthLabel} value={String(view.spec.byMonth ?? 1)} disabled={view.locked}>
-              {view.months.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
-            </select>
-            <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view.dayOfMonthLabel} value={String(view.spec.byMonthDay ?? 1)} disabled={view.locked}>
-              {view.monthDays.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
-            </select>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view.captions.month}</span>
+              <select class="repeat-rule-select" data-rr-field="byMonth" aria-label={view.monthLabel} value={String(view.spec.byMonth ?? 1)} disabled={view.locked}>
+                {view.months.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
+              </select>
+            </label>
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view.captions.dayOfMonth}</span>
+              <select class="repeat-rule-select" data-rr-field="byMonthDay" aria-label={view.dayOfMonthLabel} value={String(view.spec.byMonthDay ?? 1)} disabled={view.locked}>
+                {view.monthDays.map(item => <option key={item.value} value={String(item.value)}>{item.label}</option>)}
+              </select>
+            </label>
           </div>
         )}
 
-        <div class="repeat-rule-row">
-          <select class="repeat-rule-select" data-rr-field="endMode" aria-label={view.endsLabel} value={view.spec.endMode} disabled={view.locked}>
-            {view.endModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-          {view.spec.endMode === 'until' && (
-            <input type="date" class="repeat-rule-input" data-rr-field="until" aria-label={view.untilDateLabel} min={view.minUntil} max={view.maxUntil} value={view.spec.until ?? ''} disabled={props.disabled} readOnly={props.readOnly} />
-          )}
-          {view.spec.endMode === 'count' && (
-            <input type="number" class="repeat-rule-input" data-rr-field="count" aria-label={view.occurrencesLabel} min={1} max={9999} value={String(view.spec.count ?? 5)} disabled={props.disabled} readOnly={props.readOnly} />
-          )}
-        </div>
+        {view.editable && (
+          <div class="repeat-rule-row">
+            <label class="repeat-rule-field">
+              <span class="repeat-rule-field-label">{view.captions.ends}</span>
+              <select class="repeat-rule-select" data-rr-field="endMode" aria-label={view.endsLabel} value={view.spec.endMode} disabled={view.locked}>
+                {view.endModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+            {view.spec.endMode === 'until' && (
+              <label class="repeat-rule-field">
+                <span class="repeat-rule-field-label">{view.captions.untilDate}</span>
+                <input type="date" class="repeat-rule-input" data-rr-field="until" aria-label={view.untilDateLabel} min={view.minUntil} max={view.maxUntil} value={view.untilText} disabled={props.disabled} readOnly={props.readOnly} />
+              </label>
+            )}
+            {view.spec.endMode === 'count' && (
+              <label class="repeat-rule-field">
+                <span class="repeat-rule-field-label">{view.captions.occurrences}</span>
+                <input type="number" class="repeat-rule-input" data-rr-field="count" aria-label={view.occurrencesLabel} min={1} max={9999} value={view.countText} disabled={props.disabled} readOnly={props.readOnly} />
+              </label>
+            )}
+          </div>
+        )}
 
-        {view.sentence && <p class="repeat-rule-summary" aria-live="polite">{view.sentence}</p>}
+        {view.sentence && <p class="repeat-rule-summary">{view.sentence}</p>}
 
-        <div class="repeat-rule-preview-box">
-          <p class="repeat-rule-preview-heading">{view.previewHeading}</p>
-          {view.preview.length > 0 ? (
-            <ol class="repeat-rule-preview">
-              {view.preview.map(item => (
-                <li key={item.value} class="repeat-rule-preview-item" data-unavailable={item.unavailable ? 'true' : undefined}>
-                  <time dateTime={item.value}>{item.text}</time>
-                  {item.unavailable && <span class="repeat-rule-preview-badge">{view.unavailableBadge}</span>}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p class="repeat-rule-preview-empty">{view.previewEmpty}</p>
-          )}
-        </div>
+        {view.editable && (
+          <div class="repeat-rule-preview-box">
+            <p class="repeat-rule-preview-heading">{view.previewHeading}</p>
+            {view.preview.length > 0 ? (
+              <ol class="repeat-rule-preview">
+                {view.preview.map(item => (
+                  <li key={item.value} class="repeat-rule-preview-item" data-unavailable={item.unavailable ? 'true' : undefined}>
+                    <time dateTime={item.value}>{item.text}</time>
+                    {item.unavailable && <span class="repeat-rule-preview-badge">{view.unavailableBadge}</span>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p class="repeat-rule-preview-empty">{view.previewEmpty}</p>
+            )}
+          </div>
+        )}
 
         <div class="repeat-rule-helper">
           {props.description && <p id={`${id}-description`} class="repeat-rule-description">{props.description}</p>}
