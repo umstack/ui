@@ -97,7 +97,6 @@ export function WorkingHours({
                         disabled={field.disabled}
                         readOnly={field.readOnly}
                         aria-label={shift.startLabel}
-                        aria-invalid={shift.error ? 'true' : undefined}
                       />
                       <span className="working-hours-dash" aria-hidden="true">–</span>
                       <input
@@ -110,7 +109,6 @@ export function WorkingHours({
                         disabled={field.disabled}
                         readOnly={field.readOnly}
                         aria-label={shift.endLabel}
-                        aria-invalid={shift.error ? 'true' : undefined}
                       />
                       {shift.overnight && <span className="working-hours-badge" data-overnight="true">{shift.overnightBadge}</span>}
                       {shift.canRemove && (
@@ -144,7 +142,7 @@ export function WorkingHours({
                 </div>
               </div>
             )}
-            {day.error && <p className="working-hours-day-error">{day.error}</p>}
+            {day.error && <p id={day.errorId} className="working-hours-day-error">{day.error}</p>}
           </div>
         ))}
       </div>

@@ -3,7 +3,7 @@ import type { DayOfWeek } from '@internationalized/date'
 import { mergeAriaIds } from './a11y.js'
 import { dateLocale, isoWeekdayIndex } from './date.js'
 import { formatDurationText } from './duration.js'
-import { connectFieldLifecycle } from './field-lifecycle.js'
+import { connectFieldLifecycle, redirectProxyFocus, setFieldError } from './field-lifecycle.js'
 import type { ValidationBehavior } from './types.js'
 
 export const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const
@@ -12,7 +12,10 @@ export type WeekdayKey = typeof WEEKDAY_KEYS[number]
 export interface WorkingHoursShift {
   /** 24-hour wall time `HH:MM` (`00:00`..`23:59`). */
   start: string
-  /** 24-hour wall time `HH:MM` (`00:00`..`23:59`, or `24:00`). When `end < start` and `end !== '00:00'`, the shift runs past midnight into the next day. */
+  /**
+   * 24-hour wall time `HH:MM`. `00:00` and `24:00` are the midnight that ends the day, so `00:00`–`00:00` is the
+   * whole day. Any other end before the start is on the next day.
+   */
   end: string
 }
 
@@ -26,6 +29,8 @@ export type WorkingHoursSchedule = Record<WeekdayKey, WorkingHoursDay>
 export interface WorkingHoursIssue {
   day: WeekdayKey
   shiftIndex: number
+  /** The times to correct. */
+  edges: ('start' | 'end')[]
   kind: 'invalid' | 'empty' | 'overnight-disallowed' | 'overlap' | 'overnight-overlap'
   otherDay?: WeekdayKey
   message: string
@@ -91,6 +96,8 @@ export interface WorkingHoursShiftView {
   overnightBadge: string
   breakAfter: string
   error: string
+  startInvalid: boolean
+  endInvalid: boolean
   canRemove: boolean
   startLabel: string
   endLabel: string
@@ -112,6 +119,8 @@ export interface WorkingHoursDayView {
   closedLabel: string
   shifts: WorkingHoursShiftView[]
   error: string
+  /** Id for the element with `error`. The invalid times point to it. */
+  errorId: string
   canAddBreak: boolean
   addBreakLabel: string
   copyLabel: string
@@ -227,29 +236,32 @@ export function cloneWorkingHours(schedule: WorkingHoursSchedule): WorkingHoursS
   return out
 }
 
+/** Some servers write wall times with seconds. `09:00:00` is the same time as `09:00`. */
+const readTime = (value: unknown) => String(value ?? '').replace(/^(\d{2}:\d{2}):00(?:\.0+)?$/, '$1')
+
+/**
+ * Completes a stored schedule. A day that is missing, or open without any shift, has no working hours, so it is
+ * closed. Without a schedule at all the result is `defaultWorkingHours()`.
+ */
 export function normalizeWorkingHours(input?: Partial<WorkingHoursSchedule> | null): WorkingHoursSchedule {
-  const fallback = defaultWorkingHours()
-  if (!input) return fallback
+  if (!input) return defaultWorkingHours()
   const out = {} as WorkingHoursSchedule
   for (const day of WEEKDAY_KEYS) {
     const entry = input[day]
-    if (!entry) {
-      out[day] = fallback[day]
-      continue
-    }
-    const shifts = Array.isArray(entry.shifts)
-      ? entry.shifts.map(shift => ({ start: String(shift?.start ?? ''), end: String(shift?.end ?? '') }))
+    const shifts = Array.isArray(entry?.shifts)
+      ? entry.shifts.map(shift => ({ start: readTime(shift?.start), end: readTime(shift?.end) }))
       : []
-    out[day] = { closed: !!entry.closed, shifts }
+    out[day] = { closed: !!entry?.closed || shifts.length === 0, shifts }
   }
   return out
 }
 
+/** Reads a stored schedule. Returns `undefined` for text that is not JSON with at least one weekday in it. */
 export function parseWorkingHoursJson(raw?: string | null): WorkingHoursSchedule | undefined {
   if (!raw) return
   try {
     const parsed = JSON.parse(raw) as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+    if (!parsed || typeof parsed !== 'object' || !WEEKDAY_KEYS.some(day => Object.hasOwn(parsed, day))) return
     return normalizeWorkingHours(parsed as Partial<WorkingHoursSchedule>)
   } catch { return }
 }
@@ -323,26 +335,28 @@ export function validateWorkingHours(
     const entry = schedule[day]
     if (entry.closed) continue
     if (entry.shifts.length === 0) {
-      issues.push({ day, shiftIndex: 0, kind: 'invalid', message: labels.invalidTime })
+      issues.push({ day, shiftIndex: 0, edges: ['start', 'end'], kind: 'invalid', message: labels.invalidTime })
       continue
     }
     for (let shiftIndex = 0; shiftIndex < entry.shifts.length; shiftIndex++) {
       const shift = entry.shifts[shiftIndex]!
       const start = parseWallTime(shift.start)
       const end = parseWallTime(shift.end)
-      if (start === undefined || end === undefined || start === 1440) {
-        issues.push({ day, shiftIndex, kind: 'invalid', message: labels.invalidTime })
+      const badStart = start === undefined || start === 1440
+      if (badStart || end === undefined) {
+        const edges = [...(badStart ? ['start' as const] : []), ...(end === undefined ? ['end' as const] : [])]
+        issues.push({ day, shiftIndex, edges, kind: 'invalid', message: labels.invalidTime })
         continue
       }
-      if (start === end) {
-        issues.push({ day, shiftIndex, kind: 'empty', message: labels.emptyShift })
+      if (start === end && end !== 0) {
+        issues.push({ day, shiftIndex, edges: ['start', 'end'], kind: 'empty', message: labels.emptyShift })
         continue
       }
       // `22:00` to `00:00` ends at midnight of the same day without spilling into tomorrow.
       const effectiveEnd = end === 0 ? 1440 : end
       const overnight = effectiveEnd < start
       if (overnight && !allowOvernight) {
-        issues.push({ day, shiftIndex, kind: 'overnight-disallowed', message: labels.overnightDisallowed })
+        issues.push({ day, shiftIndex, edges: ['end'], kind: 'overnight-disallowed', message: labels.overnightDisallowed })
         continue
       }
       const absStart = dayIndex * 1440 + start
@@ -374,8 +388,8 @@ export function validateWorkingHours(
       if (a.start < b.end && b.start < a.end) {
         if (a.day === b.day) {
           const message = fill(labels.overlap, { day: names[a.day].long })
-          pushIssue({ day: a.day, shiftIndex: a.shiftIndex, kind: 'overlap', message })
-          pushIssue({ day: b.day, shiftIndex: b.shiftIndex, kind: 'overlap', message })
+          pushIssue({ day: a.day, shiftIndex: a.shiftIndex, edges: ['start', 'end'], kind: 'overlap', message })
+          pushIssue({ day: b.day, shiftIndex: b.shiftIndex, edges: ['start', 'end'], kind: 'overlap', message })
         } else {
           // Determine which segment is the overnight one spilling into the other day.
           const aDayIdx = WEEKDAY_INDEX[a.day]
@@ -384,8 +398,8 @@ export function validateWorkingHours(
           const from = aSpillsIntoB ? a : b
           const into = aSpillsIntoB ? b : a
           const message = fill(labels.overnightOverlap, { from: names[from.day].long, day: names[into.day].long })
-          pushIssue({ day: from.day, shiftIndex: from.shiftIndex, kind: 'overnight-overlap', otherDay: into.day, message })
-          pushIssue({ day: into.day, shiftIndex: into.shiftIndex, kind: 'overnight-overlap', otherDay: from.day, message })
+          pushIssue({ day: from.day, shiftIndex: from.shiftIndex, edges: ['end'], kind: 'overnight-overlap', otherDay: into.day, message })
+          pushIssue({ day: into.day, shiftIndex: into.shiftIndex, edges: ['start'], kind: 'overnight-overlap', otherDay: from.day, message })
         }
       }
     }
@@ -403,13 +417,14 @@ export class WorkingHoursState {
   private copySource: WeekdayKey | undefined
   private copyTargets = new Set<WeekdayKey>()
   private touched = false
+  /** The shift being typed now. A time is empty between two digits, so its message waits until focus leaves. */
+  private typing: string | undefined
   private status = ''
 
   constructor(id: string, options: WorkingHoursOptions = {}) {
     this.id = id
     this.options = options
     this.internalSchedule = normalizeWorkingHours(options.defaultValue)
-    this.sync(options)
   }
 
   private get locked() { return !!(this.options.disabled || this.options.readOnly) }
@@ -449,41 +464,52 @@ export class WorkingHoursState {
     const shift = next[day].shifts[index]
     if (!shift || shift[edge] === value) return
     shift[edge] = value
-    this.touched = true
+    this.typing = `${day}:${index}`
     return this.commit(next)
   }
 
-  /** Splits the last shift around a 1-hour break, or appends a second shift after it. */
+  canAddBreak(day: WeekdayKey, schedule = this.schedule): boolean {
+    const { closed, shifts } = schedule[day]
+    return !this.locked && !closed && shifts.length < this.maxShifts
+  }
+
+  /**
+   * Splits the last shift around a one-hour break. When it is too short for that, adds a shift one hour after it, or
+   * an empty one to fill in when the day has no room there.
+   */
   addBreak(day: WeekdayKey): WorkingHoursSchedule | undefined {
-    if (this.locked) return
-    const next = cloneWorkingHours(this.schedule)
-    const entry = next[day]
-    if (entry.closed || entry.shifts.length >= this.maxShifts) return
-    const last = entry.shifts[entry.shifts.length - 1]
-    if (!last) {
-      entry.shifts.push({ start: '09:00', end: '18:00' })
-      return this.commit(next)
+    const schedule = this.schedule
+    const entry = schedule[day]
+    const last = entry.shifts.at(-1)
+    if (!last || !this.canAddBreak(day)) return
+    const withShifts = (...shifts: WorkingHoursShift[]) => {
+      const next = cloneWorkingHours(schedule)
+      next[day].shifts.splice(-1, 1, ...shifts)
+      return next
     }
-    const startMin = parseWallTime(last.start)
-    const endMin = parseWallTime(last.end)
-    if (startMin !== undefined && endMin !== undefined) {
-      const effectiveEnd = endMin === 0 ? 1440 : endMin
-      const span = effectiveEnd > startMin ? effectiveEnd - startMin : (1440 - startMin) + effectiveEnd
-      if (span >= 120 && effectiveEnd > startMin) {
-        const breakStart = Math.floor((startMin + effectiveEnd) / 2 / 30) * 30 - 30
-        const safeBreakStart = Math.max(startMin + 30, Math.min(breakStart, effectiveEnd - 90))
-        const breakEnd = safeBreakStart + 60
-        last.end = formatWallTime(safeBreakStart)
-        entry.shifts.push({ start: formatWallTime(breakEnd), end: formatWallTime(effectiveEnd === 1440 ? 0 : effectiveEnd) })
-        return this.commit(next)
+    const candidates: WorkingHoursSchedule[] = []
+    const start = parseWallTime(last.start)
+    const end = parseWallTime(last.end)
+    if (start !== undefined && end !== undefined) {
+      // After midnight the time would mean this morning, so the break of an overnight shift goes before midnight.
+      const dayEnd = end === 0 || end < start ? 1440 : end
+      if (dayEnd - start >= 120) {
+        const middle = Math.floor((start + dayEnd) / 2 / 30) * 30 - 30
+        const breakStart = Math.max(start + 30, Math.min(middle, dayEnd - 90))
+        candidates.push(withShifts(
+          { start: last.start, end: formatWallTime(breakStart) },
+          { start: formatWallTime(breakStart + 60), end: last.end },
+        ))
       }
-      const nextStart = (effectiveEnd + 60) % 1440
-      const nextEnd = (nextStart + 180) % 1440
-      entry.shifts.push({ start: formatWallTime(nextStart), end: formatWallTime(nextEnd) })
-      return this.commit(next)
+      if (dayEnd + 120 <= 1440) {
+        candidates.push(withShifts(last, { start: formatWallTime(dayEnd + 60), end: formatWallTime(Math.min(dayEnd + 240, 1440)) }))
+      }
     }
-    entry.shifts.push({ start: '14:00', end: '18:00' })
-    return this.commit(next)
+    const known = this.validate(schedule).length
+    const next = candidates.find(candidate => this.validate(candidate).length <= known)
+    if (next) return this.commit(next)
+    this.typing = `${day}:${entry.shifts.length}`
+    return this.commit(withShifts(last, { start: '', end: '' }))
   }
 
   removeShift(day: WeekdayKey, index: number): WorkingHoursSchedule | undefined {
@@ -493,6 +519,7 @@ export class WorkingHoursState {
     if (index < 0 || index >= entry.shifts.length) return
     entry.shifts.splice(index, 1)
     if (entry.shifts.length === 0) entry.closed = true
+    this.typing = undefined
     return this.commit(next)
   }
 
@@ -539,13 +566,17 @@ export class WorkingHoursState {
     return this.commit(next)
   }
 
-  showValidation(): void { this.touched = true }
+  showValidation(): void {
+    this.touched = true
+    this.typing = undefined
+  }
 
   reset(): void {
     this.internalSchedule = normalizeWorkingHours(this.options.defaultValue)
     this.copySource = undefined
     this.copyTargets.clear()
     this.touched = false
+    this.typing = undefined
     this.status = ''
   }
 
@@ -555,17 +586,8 @@ export class WorkingHoursState {
     const schedule = this.schedule
     const names = weekdayNames(this.locale)
     const order = orderedWeekdays(this.locale, firstDayOfWeek)
-    const issues = this.locked
-      ? []
-      : validateWorkingHours(schedule, { allowOvernight: this.options.allowOvernight, locale: this.locale, labels })
-
-    const issueByShift = new Map<string, WorkingHoursIssue>()
-    const issueByDay = new Map<WeekdayKey, WorkingHoursIssue>()
-    for (const issue of issues) {
-      const key = `${issue.day}:${issue.shiftIndex}`
-      if (!issueByShift.has(key)) issueByShift.set(key, issue)
-      if (!issueByDay.has(issue.day)) issueByDay.set(issue.day, issue)
-    }
+    const issues = this.options.disabled ? [] : this.validate(schedule)
+    const shown = issues.filter(issue => issue.kind !== 'invalid' || this.typing !== `${issue.day}:${issue.shiftIndex}`)
 
     const days: WorkingHoursDayView[] = order.map(day => {
       const entry = schedule[day]
@@ -587,15 +609,18 @@ export class WorkingHoursState {
                 })
               }
             }
-            const shiftIssue = issueByShift.get(`${day}:${index}`)
+            const own = shown.filter(issue => issue.day === day && issue.shiftIndex === index)
             return {
               index,
               start: shift.start,
-              end: shift.end,
+              // A native time input has no 24:00.
+              end: shift.end === '24:00' ? '00:00' : shift.end,
               overnight,
               overnightBadge: overnight ? labels.overnightBadge : '',
               breakAfter,
-              error: shiftIssue?.message ?? '',
+              error: own[0]?.message ?? '',
+              startInvalid: own.some(issue => issue.edges.includes('start')),
+              endInvalid: own.some(issue => issue.edges.includes('end')),
               canRemove: !this.locked && entry.shifts.length > 1,
               startLabel: `${dayName.long}: ${labels.startTime} ${index + 1}`,
               endLabel: `${dayName.long}: ${labels.endTime} ${index + 1}`,
@@ -610,8 +635,9 @@ export class WorkingHoursState {
         closed: entry.closed,
         closedLabel: `${dayName.long}: ${labels.closed}`,
         shifts,
-        error: issueByDay.get(day)?.message ?? '',
-        canAddBreak: !this.locked && !entry.closed && entry.shifts.length < this.maxShifts,
+        error: [...new Set(shown.filter(issue => issue.day === day).map(issue => issue.message))].join(' '),
+        errorId: `${this.id}-${day}-error`,
+        canAddBreak: this.canAddBreak(day),
         addBreakLabel: `${dayName.long}: ${labels.addBreak}`,
         copyLabel: `${dayName.long}: ${labels.copy}`,
         copyOpen: this.copySource === day,
@@ -629,11 +655,12 @@ export class WorkingHoursState {
 
     const hasOpenDay = WEEKDAY_KEYS.some(day => !schedule[day].closed && schedule[day].shifts.length > 0)
     const behavior = this.options.validationBehavior ?? (this.noValidate ? 'aria' : 'native')
-    const issueError = issues[0]?.message ?? ''
-    const validation = this.locked
-      ? ''
-      : (issueError || (required && !hasOpenDay ? labels.required : ''))
-    const error = errorMessage || (issueError || this.touched || behavior === 'aria' ? validation : '')
+    // The message at the end of the editor is far from the day, so it names the day.
+    const describe = (issue: WorkingHoursIssue | undefined) => !issue ? ''
+      : issue.kind === 'overlap' || issue.kind === 'overnight-overlap' ? issue.message
+        : `${names[issue.day].long}: ${issue.message}`
+    const validation = this.locked ? '' : describe(issues[0]) || (required && !hasOpenDay ? labels.required : '')
+    const error = errorMessage || describe(shown[0]) || (!issues.length && (this.touched || behavior === 'aria') ? validation : '')
     const fieldName = ariaLabel || label
 
     return {
@@ -660,6 +687,10 @@ export class WorkingHoursState {
     }
   }
 
+  private validate(schedule: WorkingHoursSchedule): WorkingHoursIssue[] {
+    return validateWorkingHours(schedule, { allowOvernight: this.options.allowOvernight, locale: this.locale, labels: this.labels })
+  }
+
   private commit(next: WorkingHoursSchedule): WorkingHoursSchedule {
     if (this.options.value === undefined) this.internalSchedule = next
     return next
@@ -677,11 +708,17 @@ export function syncWorkingHours(root: HTMLElement, view: WorkingHoursView): voi
   for (const dayView of view.days) {
     const toggle = root.querySelector<HTMLInputElement>(`input[data-wh-closed="${dayView.day}"]`)
     if (toggle && toggle.checked !== dayView.closed) toggle.checked = dayView.closed
-    for (const shift of dayView.shifts) {
-      const start = root.querySelector<HTMLInputElement>(`input[data-wh-time="start"][data-wh-day="${dayView.day}"][data-wh-shift="${shift.index}"]`)
-      if (start && start.value !== shift.start) start.value = shift.start
-      const end = root.querySelector<HTMLInputElement>(`input[data-wh-time="end"][data-wh-day="${dayView.day}"][data-wh-shift="${shift.index}"]`)
-      if (end && end.value !== shift.end) end.value = shift.end
+    for (const input of root.querySelectorAll<HTMLInputElement>(`input[data-wh-time][data-wh-day="${dayView.day}"]`)) {
+      const shift = dayView.shifts[Number(input.dataset.whShift)]
+      if (!shift) continue
+      const isStart = input.dataset.whTime === 'start'
+      const value = isStart ? shift.start : shift.end
+      if (input.value !== value) input.value = value
+      setFieldError(input, dayView.errorId, isStart ? shift.startInvalid : shift.endInvalid)
+    }
+    for (const target of dayView.copyOpen ? dayView.copyTargets : []) {
+      const box = root.querySelector<HTMLInputElement>(`input[data-wh-copy-target="${target.day}"]`)
+      if (box && box.checked !== target.checked) box.checked = target.checked
     }
   }
 }
@@ -693,6 +730,14 @@ export function connectWorkingHours(root: HTMLElement, state: WorkingHoursState,
     syncWorkingHours(root, state.view)
     if (next) binding.onValueChange(next)
     binding.render()
+  }
+
+  const focus = (selector: string) => root.querySelector<HTMLElement>(selector)?.focus()
+  // Focus moves before the pressed button goes away, to a control that stays, so it is never lost.
+  const focusTime = (day: string, index: number) => focus(`input[data-wh-day="${day}"][data-wh-shift="${index}"][data-wh-time="start"]`)
+  const closeCopy = () => {
+    const day = root.querySelector<HTMLElement>('[data-wh-copy-open][aria-expanded="true"]')?.dataset.whCopyOpen
+    if (day) focus(`[data-wh-copy-open="${day}"]`)
   }
 
   const handleTime = (target: HTMLInputElement) => {
@@ -730,12 +775,19 @@ export function connectWorkingHours(root: HTMLElement, state: WorkingHoursState,
     if (!target) return
     const addBtn = target.closest<HTMLButtonElement>('[data-wh-add-break]')
     if (addBtn && root.contains(addBtn)) {
-      update(state.addBreak(addBtn.dataset.whAddBreak as WeekdayKey))
+      const day = addBtn.dataset.whAddBreak as WeekdayKey
+      const next = state.addBreak(day)
+      if (next && !state.canAddBreak(day, next)) focusTime(day, 0)
+      update(next)
       return
     }
     const removeBtn = target.closest<HTMLButtonElement>('[data-wh-remove-shift]')
     if (removeBtn && root.contains(removeBtn)) {
-      update(state.removeShift(removeBtn.dataset.whDay as WeekdayKey, Number(removeBtn.dataset.whRemoveShift)))
+      const day = removeBtn.dataset.whDay as WeekdayKey
+      const index = Number(removeBtn.dataset.whRemoveShift)
+      const next = state.removeShift(day, index)
+      if (next) focusTime(day, Math.max(0, index - 1))
+      update(next)
       return
     }
     const copyOpenBtn = target.closest<HTMLButtonElement>('[data-wh-copy-open]')
@@ -747,11 +799,15 @@ export function connectWorkingHours(root: HTMLElement, state: WorkingHoursState,
     const copyPresetBtn = target.closest<HTMLButtonElement>('[data-wh-copy-preset]')
     if (copyPresetBtn && root.contains(copyPresetBtn)) {
       const preset = copyPresetBtn.dataset.whCopyPreset
+      closeCopy()
       if (preset === 'all' || preset === 'weekdays' || preset === 'weekend') update(state.applyCopy(preset))
       else if (preset === 'apply') update(state.applyCopy())
       else if (preset === 'cancel') { state.closeCopy(); update() }
     }
   }, { signal })
+
+  redirectProxyFocus(root, '.working-hours-proxy', signal, () =>
+    root.querySelector<HTMLElement>('input[data-wh-time][aria-invalid="true"]') ?? root.querySelector<HTMLElement>('input[data-wh-closed]'))
 
   connectFieldLifecycle(root, signal, {
     leave: () => {

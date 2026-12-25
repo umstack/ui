@@ -61,9 +61,9 @@ let nextWorkingHoursId = 0
                 @for (shift of day.shifts; track shift.index) {
                   <div>
                     <div class="working-hours-shift-row">
-                      <input type="time" class="working-hours-time" data-wh-time="start" [attr.data-wh-day]="day.day" [attr.data-wh-shift]="shift.index" [value]="shift.start" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" [attr.aria-label]="shift.startLabel" [attr.aria-invalid]="shift.error ? 'true' : null" />
+                      <input type="time" class="working-hours-time" data-wh-time="start" [attr.data-wh-day]="day.day" [attr.data-wh-shift]="shift.index" [value]="shift.start" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" [attr.aria-label]="shift.startLabel" />
                       <span class="working-hours-dash" aria-hidden="true">–</span>
-                      <input type="time" class="working-hours-time" data-wh-time="end" [attr.data-wh-day]="day.day" [attr.data-wh-shift]="shift.index" [value]="shift.end" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" [attr.aria-label]="shift.endLabel" [attr.aria-invalid]="shift.error ? 'true' : null" />
+                      <input type="time" class="working-hours-time" data-wh-time="end" [attr.data-wh-day]="day.day" [attr.data-wh-shift]="shift.index" [value]="shift.end" [disabled]="disabled() ?? false" [readOnly]="readOnly() ?? false" [attr.aria-label]="shift.endLabel" />
                       @if (shift.overnight) { <span class="working-hours-badge" data-overnight="true">{{ shift.overnightBadge }}</span> }
                       @if (shift.canRemove) {
                         <button type="button" class="working-hours-btn" [attr.data-wh-day]="day.day" [attr.data-wh-remove-shift]="shift.index" [attr.aria-label]="shift.removeLabel">×</button>
@@ -96,7 +96,7 @@ let nextWorkingHoursId = 0
                 </div>
               </div>
             }
-            @if (day.error) { <p class="working-hours-day-error">{{ day.error }}</p> }
+            @if (day.error) { <p [id]="day.errorId" class="working-hours-day-error">{{ day.error }}</p> }
           </div>
         }
       </div>

@@ -92,9 +92,9 @@
             {#each day.shifts as shift (shift.index)}
               <div>
                 <div class="working-hours-shift-row">
-                  <input type="time" class="working-hours-time" data-wh-time="start" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.start} {disabled} readonly={readOnly} aria-label={shift.startLabel} aria-invalid={shift.error ? 'true' : undefined} />
+                  <input type="time" class="working-hours-time" data-wh-time="start" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.start} {disabled} readonly={readOnly} aria-label={shift.startLabel} />
                   <span class="working-hours-dash" aria-hidden="true">–</span>
-                  <input type="time" class="working-hours-time" data-wh-time="end" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.end} {disabled} readonly={readOnly} aria-label={shift.endLabel} aria-invalid={shift.error ? 'true' : undefined} />
+                  <input type="time" class="working-hours-time" data-wh-time="end" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.end} {disabled} readonly={readOnly} aria-label={shift.endLabel} />
                   {#if shift.overnight}<span class="working-hours-badge" data-overnight="true">{shift.overnightBadge}</span>{/if}
                   {#if shift.canRemove}
                     <button type="button" class="working-hours-btn" data-wh-day={day.day} data-wh-remove-shift={shift.index} aria-label={shift.removeLabel}>×</button>
@@ -127,7 +127,7 @@
             </div>
           </div>
         {/if}
-        {#if day.error}<p class="working-hours-day-error">{day.error}</p>{/if}
+        {#if day.error}<p id={day.errorId} class="working-hours-day-error">{day.error}</p>{/if}
       </div>
     {/each}
   </div>

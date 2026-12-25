@@ -2,6 +2,8 @@ import '@umstack/core/css/working-hours'
 import {
   accessibilityAttributes,
   connectWorkingHours,
+  defaultWorkingHours,
+  normalizeWorkingHours,
   parseWorkingHoursJson,
   syncWorkingHours,
   WorkingHoursState,
@@ -14,7 +16,7 @@ import type {
   WorkingHoursOptions,
   WorkingHoursSchedule,
 } from '@umstack/core'
-import { setAttr, setData } from './dom.js'
+import { patchChildren, setAttr, setData } from './dom.js'
 
 export type { WorkingHoursLabels, WorkingHoursSchedule }
 
@@ -23,6 +25,9 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string) {
   node.className = className
   return node
 }
+
+/** Text that is not a schedule gives a closed week, never working hours that nobody entered. */
+const readSchedule = (raw: string | null) => raw ? parseWorkingHoursJson(raw) ?? normalizeWorkingHours({}) : undefined
 
 /** Seven-day working-hours editor with breaks, closed days, copy to other days, overnight shifts, and overlap validation. */
 export class UmWorkingHours extends HTMLElement {
@@ -50,7 +55,7 @@ export class UmWorkingHours extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
-      this._defaultSchedule ??= parseWorkingHoursJson(this.getAttribute('value') ?? this.getAttribute('default-value'))
+      this._defaultSchedule ??= readSchedule(this.getAttribute('value') ?? this.getAttribute('default-value'))
       this._state = new WorkingHoursState(this._baseId, this._options())
       this._build()
     }
@@ -69,17 +74,15 @@ export class UmWorkingHours extends HTMLElement {
 
   attributeChangedCallback(name: string, previous: string | null, next: string | null) {
     if (!this._state || previous === next) return
-    if (name === 'value') {
-      const parsed = parseWorkingHoursJson(next)
-      if (parsed) this._state.setValue(parsed)
-    }
+    if (name === 'value') this._state.setValue(readSchedule(next) ?? defaultWorkingHours())
     this._render()
   }
 
   get value(): WorkingHoursSchedule { return this._state?.schedule ?? this._defaultSchedule! }
   set value(schedule: WorkingHoursSchedule) {
-    this._defaultSchedule = schedule
-    this._state?.setValue(schedule)
+    // Once connected, a form reset goes back to the value the element started with.
+    if (this._state) this._state.setValue(schedule)
+    else this._defaultSchedule = schedule
     this._render()
   }
 
@@ -107,7 +110,7 @@ export class UmWorkingHours extends HTMLElement {
     const attr = (name: string) => this.getAttribute(name) ?? undefined
     const maxShifts = attr('max-shifts-per-day')
     return {
-      defaultValue: parseWorkingHoursJson(this.getAttribute('default-value')) ?? this._defaultSchedule,
+      defaultValue: readSchedule(this.getAttribute('default-value')) ?? this._defaultSchedule,
       locale: attr('locale'),
       firstDayOfWeek: attr('first-day-of-week') as DayOfWeek | undefined,
       allowOvernight: this.getAttribute('allow-overnight') !== 'false',
@@ -197,7 +200,6 @@ export class UmWorkingHours extends HTMLElement {
         start.dataset.whDay = dayView.day
         start.dataset.whShift = String(shift.index)
         start.setAttribute('aria-label', shift.startLabel)
-        if (shift.error) start.setAttribute('aria-invalid', 'true')
 
         const dash = el('span', 'working-hours-dash')
         dash.setAttribute('aria-hidden', 'true')
@@ -212,7 +214,6 @@ export class UmWorkingHours extends HTMLElement {
         end.dataset.whDay = dayView.day
         end.dataset.whShift = String(shift.index)
         end.setAttribute('aria-label', shift.endLabel)
-        if (shift.error) end.setAttribute('aria-invalid', 'true')
 
         row.append(start, dash, end)
         if (shift.overnight) {
@@ -284,6 +285,7 @@ export class UmWorkingHours extends HTMLElement {
 
     if (dayView.error) {
       const err = el('p', 'working-hours-day-error')
+      err.id = dayView.errorId
       err.textContent = dayView.error
       card.append(err)
     }
@@ -309,7 +311,6 @@ export class UmWorkingHours extends HTMLElement {
     this._label.textContent = options.label ?? ''
     this._label.hidden = !options.label
 
-    const activeSelector = this._captureFocusSelector()
     const uiLabels = {
       copyAll: view.copyAllLabel,
       copyWeekdays: view.copyWeekdaysLabel,
@@ -320,8 +321,11 @@ export class UmWorkingHours extends HTMLElement {
       addBreakText: this._labelOverrides?.addBreak ?? 'Add break',
       copyText: this._labelOverrides?.copy ?? 'Copy to other days',
     }
-    this._days.replaceChildren(...view.days.map(day => this._renderDay(day, view.locked, disabled, readOnly, uiLabels)))
-    if (activeSelector) this._root.querySelector<HTMLElement>(activeSelector)?.focus()
+    const days = el('div', 'working-hours-days')
+    days.append(...view.days.map(day => this._renderDay(day, view.locked, disabled, readOnly, uiLabels)))
+    syncWorkingHours(days, view)
+    // The inputs stay the same elements, so typing and focus go on while the value changes.
+    patchChildren(this._days, days)
 
     this._desc.textContent = options.description ?? ''
     this._desc.hidden = !options.description
@@ -333,16 +337,5 @@ export class UmWorkingHours extends HTMLElement {
     this._hidden.disabled = disabled
     this._proxy.disabled = disabled
     syncWorkingHours(this._root, view)
-  }
-
-  private _captureFocusSelector(): string | undefined {
-    const active = document.activeElement
-    if (!(active instanceof HTMLElement) || !this._days.contains(active)) return
-    if (active.dataset.whTime && active.dataset.whDay && active.dataset.whShift) {
-      return `input[data-wh-time="${active.dataset.whTime}"][data-wh-day="${active.dataset.whDay}"][data-wh-shift="${active.dataset.whShift}"]`
-    }
-    if (active.dataset.whClosed) return `input[data-wh-closed="${active.dataset.whClosed}"]`
-    if (active.dataset.whCopyTarget) return `input[data-wh-copy-target="${active.dataset.whCopyTarget}"]`
-    return
   }
 }

@@ -74,54 +74,54 @@ export function WorkingHours(props: WorkingHoursProps) {
     >
       <Show when={props.label}><span class="working-hours-label">{props.label}</span></Show>
       <div class="working-hours-days">
-        <For each={view().days}>{day => (
-          <div class="working-hours-day" data-day={day.day} data-invalid={day.error ? 'true' : undefined}>
+        <For each={view().days} keyed={false}>{day => (
+          <div class="working-hours-day" data-day={day().day} data-invalid={day().error ? 'true' : undefined}>
             <div class="working-hours-day-head">
-              <span class="working-hours-day-name">{day.label}</span>
+              <span class="working-hours-day-name">{day().label}</span>
               <label class="working-hours-closed-toggle">
-                <input type="checkbox" data-wh-closed={day.day} checked={day.closed} disabled={view().locked} aria-label={day.closedLabel} />
+                <input type="checkbox" data-wh-closed={day().day} checked={day().closed} disabled={view().locked} aria-label={day().closedLabel} />
                 <span>{props.labels?.closed ?? 'Closed'}</span>
               </label>
               <div class="working-hours-actions">
-                <Show when={day.canAddBreak}>
-                  <button type="button" class="working-hours-btn" data-wh-add-break={day.day} aria-label={day.addBreakLabel}>{props.labels?.addBreak ?? 'Add break'}</button>
+                <Show when={day().canAddBreak}>
+                  <button type="button" class="working-hours-btn" data-wh-add-break={day().day} aria-label={day().addBreakLabel}>{props.labels?.addBreak ?? 'Add break'}</button>
                 </Show>
                 <Show when={!view().locked}>
-                  <button type="button" class="working-hours-btn" data-wh-copy-open={day.day} aria-label={day.copyLabel} aria-expanded={day.copyOpen ? 'true' : 'false'}>{props.labels?.copy ?? 'Copy to other days'}</button>
+                  <button type="button" class="working-hours-btn" data-wh-copy-open={day().day} aria-label={day().copyLabel} aria-expanded={day().copyOpen ? 'true' : 'false'}>{props.labels?.copy ?? 'Copy to other days'}</button>
                 </Show>
               </div>
             </div>
-            <Show when={!day.closed}>
+            <Show when={!day().closed}>
               <div class="working-hours-shifts">
-                <For each={day.shifts}>{shift => (
+                <For each={day().shifts} keyed={false}>{shift => (
                   <div>
                     <div class="working-hours-shift-row">
-                      <input type="time" class="working-hours-time" data-wh-time="start" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.start} disabled={props.disabled} readonly={props.readOnly} aria-label={shift.startLabel} aria-invalid={shift.error ? 'true' : undefined} />
+                      <input type="time" class="working-hours-time" data-wh-time="start" data-wh-day={day().day} data-wh-shift={shift().index} value={shift().start} disabled={props.disabled} readonly={props.readOnly} aria-label={shift().startLabel} />
                       <span class="working-hours-dash" aria-hidden="true">–</span>
-                      <input type="time" class="working-hours-time" data-wh-time="end" data-wh-day={day.day} data-wh-shift={shift.index} value={shift.end} disabled={props.disabled} readonly={props.readOnly} aria-label={shift.endLabel} aria-invalid={shift.error ? 'true' : undefined} />
-                      <Show when={shift.overnight}><span class="working-hours-badge" data-overnight="true">{shift.overnightBadge}</span></Show>
-                      <Show when={shift.canRemove}>
-                        <button type="button" class="working-hours-btn" data-wh-day={day.day} data-wh-remove-shift={shift.index} aria-label={shift.removeLabel}>×</button>
+                      <input type="time" class="working-hours-time" data-wh-time="end" data-wh-day={day().day} data-wh-shift={shift().index} value={shift().end} disabled={props.disabled} readonly={props.readOnly} aria-label={shift().endLabel} />
+                      <Show when={shift().overnight}><span class="working-hours-badge" data-overnight="true">{shift().overnightBadge}</span></Show>
+                      <Show when={shift().canRemove}>
+                        <button type="button" class="working-hours-btn" data-wh-day={day().day} data-wh-remove-shift={shift().index} aria-label={shift().removeLabel}>×</button>
                       </Show>
                     </div>
-                    <Show when={shift.breakAfter}><div class="working-hours-break">{shift.breakAfter}</div></Show>
+                    <Show when={shift().breakAfter}><div class="working-hours-break">{shift().breakAfter}</div></Show>
                   </div>
                 )}</For>
               </div>
             </Show>
-            <Show when={day.copyOpen}>
+            <Show when={day().copyOpen}>
               <div class="working-hours-copy-panel">
-                <p class="working-hours-copy-title">{day.copyHeading}</p>
+                <p class="working-hours-copy-title">{day().copyHeading}</p>
                 <div class="working-hours-copy-presets">
                   <button type="button" class="working-hours-btn" data-wh-copy-preset="weekdays">{view().copyWeekdaysLabel}</button>
                   <button type="button" class="working-hours-btn" data-wh-copy-preset="weekend">{view().copyWeekendLabel}</button>
                   <button type="button" class="working-hours-btn" data-wh-copy-preset="all">{view().copyAllLabel}</button>
                 </div>
                 <div class="working-hours-copy-targets">
-                  <For each={day.copyTargets}>{target => (
+                  <For each={day().copyTargets} keyed={false}>{target => (
                     <label class="working-hours-copy-option">
-                      <input type="checkbox" data-wh-copy-target={target.day} checked={target.checked} />
-                      <span>{target.shortLabel}</span>
+                      <input type="checkbox" data-wh-copy-target={target().day} checked={target().checked} />
+                      <span>{target().shortLabel}</span>
                     </label>
                   )}</For>
                 </div>
@@ -131,7 +131,7 @@ export function WorkingHours(props: WorkingHoursProps) {
                 </div>
               </div>
             </Show>
-            <Show when={day.error}><p class="working-hours-day-error">{day.error}</p></Show>
+            <Show when={day().error}><p id={day().errorId} class="working-hours-day-error">{day().error}</p></Show>
           </div>
         )}</For>
       </div>

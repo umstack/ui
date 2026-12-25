@@ -102,6 +102,46 @@ export function workingHoursContract(
       expect(submitted()!.tue.shifts[0]!.start).toBe('08:00')
     })
 
+    it('keeps the time input in place while it is typed in, and links the error to the inputs that cause it', async () => {
+      const schedule = defaultWorkingHours()
+      schedule.tue.shifts = [{ start: '09:00', end: '12:00' }, { start: '13:00', end: '17:00' }]
+      await start({ name: 'hours', label: 'Store hours', locale: 'en-US', defaultValue: schedule })
+      const input = timeInput('tue', 1, 'start')
+      input.focus()
+      input.value = '11:00'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      expect(timeInput('tue', 1, 'start')).toBe(input)
+      expect(document.activeElement).toBe(input)
+      expect(submitted()!.tue.shifts[1]).toEqual({ start: '11:00', end: '17:00' })
+      expect(input.getAttribute('aria-invalid')).toBe('true')
+      const message = document.getElementById(input.getAttribute('aria-describedby')!)!
+      expect(message.textContent).toContain('overlap')
+      expect(timeInput('mon', 0, 'start').hasAttribute('aria-invalid')).toBe(false)
+
+      input.value = '13:30'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+      expect(input.hasAttribute('aria-invalid')).toBe(false)
+      expect(input.hasAttribute('aria-describedby')).toBe(false)
+      expect(form().checkValidity()).toBe(true)
+    })
+
+    it('closes days that a stored schedule leaves out and reports a time that is not valid', async () => {
+      await start({
+        name: 'hours',
+        label: 'Store hours',
+        locale: 'en-US',
+        defaultValue: { mon: { closed: false, shifts: [{ start: '09:00:00', end: '25:00' }] } } as unknown as WorkingHoursSchedule,
+      })
+      expect(closedToggle('mon').checked).toBe(false)
+      for (const day of ['tue', 'sun']) expect(closedToggle(day).checked).toBe(true)
+      expect(submitted()!.mon.shifts[0]!.start).toBe('09:00')
+      expect(form().checkValidity()).toBe(false)
+      expect(timeInput('mon', 0, 'end').getAttribute('aria-invalid')).toBe('true')
+      expect(timeInput('mon', 0, 'start').hasAttribute('aria-invalid')).toBe(false)
+    })
+
     it.runIf(controlled)('respects controlled schedule until owner updates it', async () => {
       const initial = defaultWorkingHours()
       const onValueChange = vi.fn()

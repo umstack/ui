@@ -65,9 +65,9 @@ onUnmounted(() => disconnect())
         <div v-if="!day.closed" class="working-hours-shifts">
           <div v-for="shift in day.shifts" :key="shift.index">
             <div class="working-hours-shift-row">
-              <input type="time" class="working-hours-time" data-wh-time="start" :data-wh-day="day.day" :data-wh-shift="shift.index" :value="shift.start" :disabled="disabled" :readonly="readOnly" :aria-label="shift.startLabel" :aria-invalid="shift.error ? 'true' : undefined" />
+              <input type="time" class="working-hours-time" data-wh-time="start" :data-wh-day="day.day" :data-wh-shift="shift.index" :value="shift.start" :disabled="disabled" :readonly="readOnly" :aria-label="shift.startLabel" />
               <span class="working-hours-dash" aria-hidden="true">–</span>
-              <input type="time" class="working-hours-time" data-wh-time="end" :data-wh-day="day.day" :data-wh-shift="shift.index" :value="shift.end" :disabled="disabled" :readonly="readOnly" :aria-label="shift.endLabel" :aria-invalid="shift.error ? 'true' : undefined" />
+              <input type="time" class="working-hours-time" data-wh-time="end" :data-wh-day="day.day" :data-wh-shift="shift.index" :value="shift.end" :disabled="disabled" :readonly="readOnly" :aria-label="shift.endLabel" />
               <span v-if="shift.overnight" class="working-hours-badge" data-overnight="true">{{ shift.overnightBadge }}</span>
               <button v-if="shift.canRemove" type="button" class="working-hours-btn" :data-wh-day="day.day" :data-wh-remove-shift="shift.index" :aria-label="shift.removeLabel">×</button>
             </div>
@@ -92,7 +92,7 @@ onUnmounted(() => disconnect())
             <button type="button" class="working-hours-btn" data-wh-copy-preset="cancel">{{ view.copyCancelLabel }}</button>
           </div>
         </div>
-        <p v-if="day.error" class="working-hours-day-error">{{ day.error }}</p>
+        <p v-if="day.error" :id="day.errorId" class="working-hours-day-error">{{ day.error }}</p>
       </div>
     </div>
     <div class="working-hours-helper">
