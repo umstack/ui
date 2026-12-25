@@ -141,7 +141,7 @@
 		color: var(--um-default-400);
 
 		.accordion-item[open] & {
-			rotate: -90deg;
+			rotate: calc(var(--um-inline-sign) * -90deg);
 		}
 
 		.accordion-item[data-disable-animation]:not([data-disable-animation="false"]) &,

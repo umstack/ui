@@ -107,7 +107,7 @@ Solid reads current props and callbacks, retains keyed native buttons, and suppo
 | `item` | Vue scoped slot receives `{ item }`; Svelte snippet receives the item directly. The model contains `value`, destination `page`, `text`, `label`, `selected`, and `disabled`. |
 | `summary` | Receives `{ page, total }` to customize the compact live summary. |
 
-Content slots/snippets and Remix/Solid render callbacks customize the inside of native buttons; the adapters retain click, keyboard, disabled, and accessible-current behavior. The default chevrons mirror in RTL. For custom chevrons, the shared `pagination-chevron` class provides the same mirroring.
+Content slots/snippets and Remix/Solid render callbacks customize the inside of native buttons; the adapters retain click, keyboard, disabled, and accessible-current behavior. The default `‹` and `›` are characters that browsers mirror in right-to-left text. Give a custom SVG or arrow icon the shared `um-mirror-rtl` class to turn it around as well.
 
 When a changed page window removes the focused button, the adapters move focus to the current page. Compact navigation retains a usable control when a boundary disables the focused button. Programmatic updates do not take focus from outside the component. Modified keyboard shortcuts are left to the browser; a consumer keydown handler can cancel navigation with `preventDefault()`.
 

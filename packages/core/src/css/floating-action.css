@@ -34,6 +34,11 @@
     &[data-placement$="start"] {
       inset-inline: calc(1rem + env(safe-area-inset-left, 0px)) auto;
     }
+    /* Safe areas belong to the device: the inline end of a right-to-left page is its left edge. */
+    &:dir(rtl) {
+      inset-inline-end: calc(1rem + env(safe-area-inset-left, 0px));
+      &[data-placement$="start"] { inset-inline: calc(1rem + env(safe-area-inset-right, 0px)) auto; }
+    }
     &[data-placement^="top"] {
       inset-block: calc(1rem + env(safe-area-inset-top, 0px)) auto;
     }

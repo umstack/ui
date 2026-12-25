@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react'
-import { cls, DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon } from '@umstack/core'
+import { cls, DateFieldState, dateSegmentKey, mergeAriaIds, parseDateValue, xIcon, isRtl } from '@umstack/core'
 import type {
   DateFieldOptions,
   DateSegmentType,
@@ -190,7 +190,7 @@ export function DateInput(props: DateInputProps) {
 
   const handleSegmentKeyDown = (type: DateSegmentType, event: KeyboardEvent<HTMLInputElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return
-    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl'
+    const rtl = isRtl(event.currentTarget)
     const result = dateSegmentKey(state, type, event.key, rtl)
     if (!result.handled) return
     event.preventDefault()
@@ -252,7 +252,7 @@ export function DateInput(props: DateInputProps) {
         {labelPlacement === 'inside' && labelEl}
         <div className="date-picker-field">
           <span className="date-input-start">{startContent}</span>
-          <div className="date-input-segments" role="group" aria-label={accessibleName}>
+          <div className="date-input-segments" role="group" dir={state.segmentDirection} aria-label={accessibleName}>
             {segments.map((segment, index) =>
               segment.editable ? (
                 <input

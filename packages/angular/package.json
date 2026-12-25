@@ -303,6 +303,10 @@
       "types": "./dist/carousel.component.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./chart": {
+      "types": "./dist/chart.component.d.ts",
+      "import": "./dist/chart.js"
+    },
     "./hooks": {
       "types": "./dist/hooks.d.ts",
       "import": "./dist/hooks.js"

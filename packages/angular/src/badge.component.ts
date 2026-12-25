@@ -29,7 +29,7 @@ import type { BadgeVariant, SemanticColor, Size, BadgePlacement, BadgeShape } fr
         [attr.data-dot]="dot() ? '' : null"
         [attr.data-one-char]="isOneChar() && !dot() ? '' : null"
         [attr.data-disable-animation]="disableAnimation() ? '' : null"
-      >{{ dot() ? '' : contentStr() }}</span>
+      >@if (!dot()) {<bdi>{{ contentStr() }}</bdi>}</span>
     </div>
   `,
 })

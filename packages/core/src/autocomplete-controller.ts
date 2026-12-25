@@ -1,4 +1,5 @@
 import { AutocompleteState } from './autocomplete.js'
+import { inlineArrowStep } from './direction.js'
 
 export interface AutocompleteElements {
   root: HTMLElement
@@ -119,20 +120,19 @@ export class AutocompleteController {
     const removeKey = target.dataset.removeKey
     if (removeKey !== undefined) {
       if (event.key === 'Backspace' || event.key === 'Delete') { event.preventDefault(); this.remove(removeKey); this.render() }
-      else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-        const rtl = getComputedStyle(root).direction === 'rtl'
+      const step = inlineArrowStep(event.key, root)
+      if (step) {
         const keys = this.state.selectedKeys.filter(key => !this.state.isDisabled(key))
-        const direction = (event.key === 'ArrowLeft') !== rtl ? -1 : 1
-        this.pendingFocus = keys[keys.indexOf(removeKey) + direction] ?? null
+        this.pendingFocus = keys[keys.indexOf(removeKey) + step] ?? null
         event.preventDefault()
         this.paint()
       }
       return
     }
     if (target !== input) return
-    if (this.state.multiple && !input.value && (event.key === 'Backspace' || event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      const isBackArrow = event.key === 'Backspace' || event.key === (getComputedStyle(root).direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft')
-      if (isBackArrow) {
+    if (this.state.multiple && !input.value) {
+      const step = inlineArrowStep(event.key, root)
+      if (event.key === 'Backspace' || step === -1) {
         const last = this.state.selectedKeys.filter(key => !this.state.isDisabled(key)).at(-1)
         if (last !== undefined) {
           event.preventDefault()

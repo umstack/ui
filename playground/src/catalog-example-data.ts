@@ -1,10 +1,10 @@
-import type { AutocompleteItem, CommandItem, SemanticColor, TreeItem } from '@umstack/core'
+import type { AutocompleteItem, CommandItem, DonutChartItem, SemanticColor, TreeItem } from '@umstack/core'
 
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
   | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'money-field' | 'date-input' | 'multi-autocomplete'
-  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel'
+  | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks' | 'carousel' | 'line-chart' | 'bar-chart' | 'donut-chart'
 
 /** One set of sample content, so the framework demos stay comparable. */
 export const courses: [string, ...string[]] = ['Algebra', 'Biology', 'Chemistry', 'History']
@@ -58,3 +58,28 @@ export const accentSwatches = [
   { value: '#f31260', label: 'Red' },
 ]
 export const inviteCode = 'COURSE-2026'
+export const enrollment = {
+  label: 'Course enrollment',
+  description: 'Students per month; December was not recorded for evening courses.',
+  categories: ['September', 'October', 'November', 'December', 'January', 'February'],
+  series: [
+    { name: 'Day courses', values: [320, 342, 338, 351, 298, 365] },
+    { name: 'Evening courses', values: [120, 148, 163, null, 140, 171] },
+    { name: 'Online courses', values: [210, 236, 262, 281, 305, 330] },
+  ],
+}
+export const revenue: typeof enrollment = {
+  label: 'Balance by quarter',
+  description: 'Thousands of hryvnias.',
+  categories: ['Q1', 'Q2', 'Q3', 'Q4'],
+  series: [
+    { name: 'Tuition', values: [420, 380, 120, 510] },
+    { name: 'Grants', values: [90, 140, 60, 75] },
+    { name: 'Operating result', values: [60, -35, -110, 95] },
+  ],
+}
+export const workload: { label: string; description: string; items: DonutChartItem[] } = {
+  label: 'Teaching load',
+  description: 'Hours in the autumn semester.',
+  items: [{ label: 'Lectures', value: 64 }, { label: 'Seminars', value: 48 }, { label: 'Labs', value: 32 }, { label: 'Consultations', value: 16 }],
+}

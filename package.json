@@ -9,6 +9,7 @@
   "scripts": {
     "changeset": "changeset",
     "build": "pnpm -r run build && node scripts/check-package-exports.mjs",
+    "check:direction": "node scripts/check-direction.mjs",
     "dev": "pnpm --filter playground dev",
     "docs:components": "node scripts/generate-component-guides.mjs",
     "playground": "pnpm --filter playground dev",
