@@ -57,7 +57,7 @@ export class AsyncActionController<TArgs extends unknown[] = [], TResult = void>
     if (options) this.options = options
   }
 
-  /** AbortSignal for the currently running invocation, if any. */
+  /** AbortSignal of the current run. Read it at the start of the action and pass it to `fetch`. */
   get signal(): AbortSignal | undefined {
     return this.activeAbort?.signal
   }
@@ -84,20 +84,9 @@ export class AsyncActionController<TArgs extends unknown[] = [], TResult = void>
       runCount: this.snapshot.runCount + 1,
     })
 
+    let value: TResult
     try {
-      const value = await this.action(...args)
-      if (this.disposed || token !== this.activeToken) return undefined
-      this.activeAbort = undefined
-      this.emit({
-        status: 'success',
-        busy: false,
-        data: value,
-        error: undefined,
-        runCount: this.snapshot.runCount,
-      })
-      this.options.onSuccess?.(value)
-      this.options.onSettled?.()
-      return value
+      value = await this.action(...args)
     } catch (error) {
       if (this.disposed || token !== this.activeToken) return undefined
       this.activeAbort = undefined
@@ -112,6 +101,20 @@ export class AsyncActionController<TArgs extends unknown[] = [], TResult = void>
       this.options.onSettled?.()
       return undefined
     }
+
+    // Outside `try`: an error in a success callback is not a failed action.
+    if (this.disposed || token !== this.activeToken) return undefined
+    this.activeAbort = undefined
+    this.emit({
+      status: 'success',
+      busy: false,
+      data: value,
+      error: undefined,
+      runCount: this.snapshot.runCount,
+    })
+    this.options.onSuccess?.(value)
+    this.options.onSettled?.()
+    return value
   }
 
   /** Cancel the active run so any late answer is ignored and return to idle. */
