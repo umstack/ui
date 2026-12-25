@@ -110,10 +110,10 @@
       padding-block: calc(0.25rem * var(--um-density-space-y));
     }
     @scope (.accordion) to (:scope .accordion, :scope [data-um-scope-stop]) {
-      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-trigger {
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) :is([data-density], [data-density] *).accordion-trigger {
         padding-block: calc(1rem * var(--um-density-space-y));
       }
-      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) &.accordion-content {
+      :where(.accordion, .accordion-item):where([data-compact="true"]) :scope:not([data-compact="true"]) :where(.accordion-item:not([data-compact="true"])) :is([data-density], [data-density] *).accordion-content {
         padding-block: calc(0.5rem * var(--um-density-space-y));
       }
     }

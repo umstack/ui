@@ -27,6 +27,7 @@ function readCurrentNonce(): string | undefined {
 export function injectUmstackStyles(nonce?: string): HTMLStyleElement | null {
   const existing = document.head.querySelector<HTMLStyleElement>(`style[${STYLE_ATTR}]`)
   if (existing || shared.stylesAdopted) return existing
+  // csp: takes the nonce of the loading script, and falls back to an adopted stylesheet when the policy blocks it.
   const style = document.createElement('style')
   style.setAttribute(STYLE_ATTR, 'true')
   const resolvedNonce = nonce ?? readCurrentNonce()
