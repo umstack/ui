@@ -12,7 +12,7 @@ const themes = ['light', 'dark'] as const
 
 export default defineConfig({
   testDir: './e2e/visual',
-  testMatch: '*.visual.ts',
+  testMatch: 'components.visual.ts',
   outputDir: './test-results/visual',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

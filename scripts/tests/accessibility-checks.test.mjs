@@ -9,6 +9,12 @@ const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const checksSource = readFileSync(resolve(repoRoot, 'e2e/accessibility-checks.ts'), 'utf8')
 const checks = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(checksSource))}`)
 
+test('the CI screenshot suite does not run the accessibility scenes, which have a config and pictures of their own', () => {
+  const testMatch = file => /testMatch: '([^']+)'/.exec(readFileSync(resolve(repoRoot, file), 'utf8'))[1]
+  assert.equal(testMatch('playwright.visual.config.ts'), 'components.visual.ts')
+  assert.equal(testMatch('playwright.visual-a11y.config.ts'), 'accessibility.visual.ts')
+})
+
 test('evaluateTargetBoxes passes targets >= 24px, inline prose links, and well-spaced small targets', () => {
   const violations = checks.evaluateTargetBoxes([
     { id: 'b1', tag: 'button', label: 'Save', x: 0, y: 0, width: 44, height: 36 },
