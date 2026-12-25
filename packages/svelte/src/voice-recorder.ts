@@ -8,7 +8,7 @@ export interface VoiceRecorderProps
   variant?: VoiceRecorderVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  onValueChange?: (value: File | null) => void
 }
 
 export { default as VoiceRecorder } from './VoiceRecorder.svelte'

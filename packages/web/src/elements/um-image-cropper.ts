@@ -3,13 +3,14 @@ import {
   accessibilityAttributes,
   connectImageCropper,
   ImageCropperState,
+  normalizeImageCrop,
   syncImageCropper,
 } from '@umstack/core'
-import type { ImageCropperLabels, ImageCropperOptions, ValidationBehavior } from '@umstack/core'
-import { setAttr, setData } from './dom.js'
+import type { ImageCropperLabels, ImageCropperOptions, ImageCropValue, ValidationBehavior } from '@umstack/core'
+import { parseJson, setAttr, setData } from './dom.js'
 
-export { clampCrop, cropImageToBlob, formatImageCropValue, parseImageCropValue } from '@umstack/core'
-export type { ImageCropperLabels, ImageCropperVariant, ImageCropValue, ImageRotation } from '@umstack/core'
+export { clampCrop, cropImageToFile, cropPixels, normalizeImageCrop } from '@umstack/core'
+export type { ImageCropperLabels, ImageCropperVariant, ImageCropValue, ImageRotation, MediaExportOptions, MediaExportResult } from '@umstack/core'
 
 function el<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string) {
   const node = document.createElement(name)
@@ -27,22 +28,27 @@ function actionBtn(action: string) {
 /** Form field for cropping and rotating an image before upload. Emits `um-value-change` with `{ value }`. */
 export class UmImageCropper extends HTMLElement {
   static observedAttributes = [
-    ...accessibilityAttributes, 'value', 'default-value', 'src', 'aspect-ratio', 'min-zoom', 'max-zoom',
+    ...accessibilityAttributes, 'default-value', 'src', 'aspect-ratio', 'max-dimension', 'max-size', 'output-type',
     'accept', 'name', 'label', 'description', 'error-message', 'required', 'disabled', 'readonly',
     'variant', 'radius', 'validation-behavior',
   ]
   private static _counter = 0
   private readonly _baseId = `um-image-cropper-${++UmImageCropper._counter}`
   private _state: ImageCropperState | undefined
-  private _initialValue = ''
+  /** Set before the element was connected. */
+  private _earlyValue: ImageCropValue | null | undefined
+  private _defaultValue: ImageCropValue | null | undefined
   private _disconnect: (() => void) | undefined
+  private _storedJson: { json: string | null; value: ImageCropValue | null } | undefined
   private _labelOverrides: Partial<ImageCropperLabels> | undefined
 
   private readonly _root = el('div', 'image-cropper')
   private readonly _label = el('label', 'image-cropper-label')
   private readonly _stage = el('div', 'image-cropper-stage')
+  private readonly _canvas = el('div', 'image-cropper-canvas')
   private readonly _image = el('img', 'image-cropper-image')
   private readonly _frame = el('div', 'image-cropper-frame')
+  private readonly _handle = el('span', 'image-cropper-handle')
   private readonly _empty = el('p', 'image-cropper-empty')
   private readonly _choose = actionBtn('choose')
   private readonly _rotateLeft = actionBtn('rotate-left')
@@ -50,19 +56,22 @@ export class UmImageCropper extends HTMLElement {
   private readonly _flip = actionBtn('flip')
   private readonly _reset = actionBtn('reset')
   private readonly _remove = actionBtn('remove')
-  private readonly _zoomLabel = el('label', 'image-cropper-zoom-field')
-  private readonly _zoomText = el('span', 'image-cropper-zoom-label')
-  private readonly _zoom = el('input', 'image-cropper-zoom')
+  private readonly _width = el('input', 'image-cropper-size')
+  private readonly _widthText = el('span', '')
+  private readonly _widthField = el('label', 'image-cropper-size-field')
+  private readonly _height = el('input', 'image-cropper-size')
+  private readonly _heightText = el('span', '')
+  private readonly _heightField = el('label', 'image-cropper-size-field')
+  private readonly _result = el('span', 'image-cropper-result')
   private readonly _file = el('input', 'image-cropper-file')
-  private readonly _hiddenInput = el('input', 'image-cropper-value')
   private readonly _help = el('p', 'image-cropper-description')
   private readonly _error = el('p', 'image-cropper-error')
   private readonly _status = el('p', 'image-cropper-status')
 
   connectedCallback() {
     if (!this._state) {
-      this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
-      this._state = new ImageCropperState(this._baseId, { ...this._options(), defaultValue: this._initialValue })
+      this._state = new ImageCropperState(this._baseId, this._options())
+      if (this._earlyValue !== undefined) this._state.setValue(this._earlyValue)
       this._build()
     }
     this._disconnect?.()
@@ -80,17 +89,22 @@ export class UmImageCropper extends HTMLElement {
     this._disconnect = undefined
   }
 
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
+  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
     if (!this._state || previous === next) return
-    if (name === 'value') this._state.setValue(next ?? '')
-    else if (name === 'src' && next) this._state.loadImage(next)
     this._render()
   }
 
-  get value(): string { return this._state?.value ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
-  set value(value: string) {
-    this._state?.setValue(value)
-    this.setAttribute('value', value)
+  get value(): ImageCropValue | null { return this._state ? this._state.value : this._earlyValue ?? this._defaultValue ?? this._storedDefault() ?? null }
+  set value(value: ImageCropValue | null) {
+    if (this._state) this._state.setValue(value)
+    else this._earlyValue = value
+    this._render()
+  }
+
+  /** Value of an untouched field and after a form reset. Set it before the element is connected. */
+  get defaultValue(): ImageCropValue | null { return this._defaultValue ?? this._storedDefault() ?? null }
+  set defaultValue(value: ImageCropValue | null) {
+    this._defaultValue = value
     this._render()
   }
 
@@ -104,6 +118,13 @@ export class UmImageCropper extends HTMLElement {
   reportValidity() { return this._file.reportValidity() }
   override focus(options?: FocusOptions) { this._choose.focus(options) }
 
+  /** A stored value as JSON in the `default-value` attribute. */
+  private _storedDefault(): ImageCropValue | null {
+    const json = this.getAttribute('default-value')
+    if (json !== this._storedJson?.json) this._storedJson = { json, value: normalizeImageCrop(parseJson(json)) }
+    return this._storedJson?.value ?? null
+  }
+
   private _num(name: string): number | undefined {
     const raw = this.getAttribute(name)
     if (raw === null || raw === '') return undefined
@@ -114,11 +135,12 @@ export class UmImageCropper extends HTMLElement {
   private _options(): ImageCropperOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
     return {
-      defaultValue: text('default-value') ?? this._initialValue,
+      defaultValue: this._defaultValue ?? this._storedDefault(),
       src: text('src'),
       aspectRatio: this._num('aspect-ratio'),
-      minZoom: this._num('min-zoom'),
-      maxZoom: this._num('max-zoom'),
+      maxDimension: this._num('max-dimension'),
+      maxSize: this._num('max-size'),
+      outputType: text('output-type') as ImageCropperOptions['outputType'],
       accept: text('accept'),
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
@@ -135,7 +157,7 @@ export class UmImageCropper extends HTMLElement {
   }
 
   private _build() {
-    const { _baseId: id, _root: root, _label: label, _file: file, _zoom: zoom } = this
+    const { _baseId: id, _root: root, _label: label, _file: file } = this
     root.setAttribute('role', 'group')
     label.id = `${id}-label`
     label.htmlFor = file.id = `${id}-file`
@@ -145,13 +167,24 @@ export class UmImageCropper extends HTMLElement {
     this._image.draggable = false
     this._frame.tabIndex = 0
     this._frame.setAttribute('role', 'application')
-    this._stage.append(this._image, this._frame, this._empty)
+    this._handle.setAttribute('aria-hidden', 'true')
+    this._frame.append(this._handle)
+    this._canvas.dir = 'ltr'
+    this._canvas.append(this._image, this._frame)
+    this._stage.setAttribute('role', 'group')
+    this._stage.append(this._canvas, this._empty)
 
-    zoom.type = 'range'
-    zoom.step = '0.05'
-    zoom.id = `${id}-zoom`
-    this._zoomLabel.htmlFor = zoom.id
-    this._zoomLabel.append(this._zoomText, zoom)
+    for (const [side, slider, text, field] of [
+      ['width', this._width, this._widthText, this._widthField],
+      ['height', this._height, this._heightText, this._heightField],
+    ] as const) {
+      slider.type = 'range'
+      slider.min = '5'
+      slider.max = '100'
+      slider.dataset.side = side
+      field.htmlFor = slider.id = `${id}-${side}`
+      field.append(text, slider)
+    }
 
     const controls = el('div', 'image-cropper-controls')
     controls.append(
@@ -161,15 +194,16 @@ export class UmImageCropper extends HTMLElement {
       this._flip,
       this._reset,
       this._remove,
-      this._zoomLabel,
+      this._widthField,
+      this._heightField,
+      this._result,
     )
 
-    this._hiddenInput.type = 'hidden'
     this._help.id = `${id}-description`
     this._error.id = `${id}-error`
     this._error.setAttribute('aria-live', 'polite')
     this._status.setAttribute('role', 'status')
-    root.append(label, this._stage, controls, file, this._hiddenInput, this._help, this._error, this._status)
+    root.append(label, this._stage, controls, file, this._help, this._error, this._status)
     this.replaceChildren(root)
   }
 
@@ -178,7 +212,7 @@ export class UmImageCropper extends HTMLElement {
     const options = this._options()
     this._state.sync(options)
     const view = this._state.view
-    const { _root: root, _file: file, _hiddenInput: hiddenInput, _zoom: zoom } = this
+    const { _root: root, _file: file } = this
 
     setData(root, 'variant', this.getAttribute('variant') || 'flat')
     setData(root, 'radius', this.getAttribute('radius'))
@@ -191,11 +225,12 @@ export class UmImageCropper extends HTMLElement {
 
     this._fill(this._label, options.label)
     this._stage.setAttribute('aria-label', view.labels.stageLabel)
-    this._image.hidden = !view.hasImage
-    if (view.hasImage && this._image.getAttribute('src') !== view.src) this._image.src = view.src
-    else if (!view.hasImage) this._image.removeAttribute('src')
+    this._canvas.hidden = !view.hasImage
+    // Before `src`, which starts the request.
+    setAttr(this._image, 'crossorigin', view.crossOrigin ?? null)
+    setAttr(this._image, 'src', view.src || null)
 
-    this._frame.hidden = !view.hasImage
+    this._frame.hidden = !view.ready
     this._frame.tabIndex = view.canEdit ? 0 : -1
     this._frame.setAttribute('aria-label', view.labels.cropFrameLabel)
     this._empty.hidden = view.hasImage
@@ -212,24 +247,27 @@ export class UmImageCropper extends HTMLElement {
 
     for (const btn of [this._rotateLeft, this._rotateRight, this._flip, this._reset, this._remove]) {
       btn.disabled = view.locked
-      setAttr(btn, 'aria-disabled', view.canEdit ? null : 'true')
+      setAttr(btn, 'aria-disabled', (btn === this._remove ? view.canRemove : view.canEdit) ? null : 'true')
     }
 
-    this._zoomText.textContent = `${view.labels.zoom} ${view.zoomPercent}%`
-    zoom.min = String(view.minZoom)
-    zoom.max = String(view.maxZoom)
-    zoom.disabled = !view.canEdit
-    zoom.setAttribute('aria-label', view.labels.zoom)
+    this._widthText.textContent = view.fixedShape ? view.labels.size : view.labels.width
+    this._heightText.textContent = view.labels.height
+    this._width.max = String(view.maxWidthPercent)
+    this._width.setAttribute('aria-valuetext', `${view.widthPercent}%`)
+    this._height.setAttribute('aria-valuetext', `${view.heightPercent}%`)
+    this._width.disabled = this._height.disabled = !view.canEdit
+    this._heightField.hidden = view.fixedShape
+    this._fill(this._result, view.resultText)
 
+    setData(file, 'name', this.getAttribute('name'))
+    setAttr(file, 'aria-label', view.groupLabel ?? null)
+    setAttr(file, 'aria-labelledby', view.groupLabelledby ?? null)
     file.accept = view.accept
     file.disabled = !!options.disabled
     file.required = view.behavior === 'native' && view.inputRequired
     setAttr(file, 'aria-required', view.behavior === 'aria' && view.inputRequired ? 'true' : null)
     setAttr(file, 'aria-describedby', view.describedBy ?? null)
     setAttr(file, 'aria-invalid', view.error ? 'true' : null)
-
-    setAttr(hiddenInput, 'name', this.getAttribute('name'))
-    hiddenInput.disabled = !!options.disabled
 
     this._fill(this._help, options.description)
     this._fill(this._error, view.error)

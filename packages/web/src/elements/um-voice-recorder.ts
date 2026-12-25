@@ -39,14 +39,16 @@ function actionBtn(action: string) {
 /** Form field for recording a voice note or uploading an audio file. Emits `um-value-change` with `{ value }`. */
 export class UmVoiceRecorder extends HTMLElement {
   static observedAttributes = [
-    ...accessibilityAttributes, 'value', 'default-value', 'max-duration', 'mime-type', 'accept',
+    ...accessibilityAttributes, 'src', 'max-duration', 'max-size', 'mime-type', 'accept',
     'name', 'label', 'description', 'error-message', 'required', 'disabled', 'readonly',
     'variant', 'radius', 'validation-behavior',
   ]
   private static _counter = 0
   private readonly _baseId = `um-voice-recorder-${++UmVoiceRecorder._counter}`
   private _state: VoiceRecorderState | undefined
-  private _initialValue = ''
+  /** Set before the element was connected. */
+  private _earlyValue: File | null | undefined
+  private _defaultValue: File | null | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<VoiceRecorderLabels> | undefined
   private _mediaProvider: MediaDeviceProvider | undefined
@@ -69,7 +71,6 @@ export class UmVoiceRecorder extends HTMLElement {
   private readonly _upload = actionBtn('upload')
   private readonly _remove = actionBtn('remove')
   private readonly _file = el('input', 'voice-recorder-file')
-  private readonly _hiddenInput = el('input', 'voice-recorder-value')
   private readonly _deviceError = el('p', 'voice-recorder-device-error')
   private readonly _help = el('p', 'voice-recorder-description')
   private readonly _error = el('p', 'voice-recorder-error')
@@ -77,8 +78,8 @@ export class UmVoiceRecorder extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
-      this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
-      this._state = new VoiceRecorderState(this._baseId, { ...this._options(), defaultValue: this._initialValue })
+      this._state = new VoiceRecorderState(this._baseId, this._options())
+      if (this._earlyValue !== undefined) this._state.setValue(this._earlyValue)
       this._build()
     }
     this._disconnect?.()
@@ -96,16 +97,22 @@ export class UmVoiceRecorder extends HTMLElement {
     this._disconnect = undefined
   }
 
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
+  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
     if (!this._state || previous === next) return
-    if (name === 'value') this._state.setValue(next ?? '')
     this._render()
   }
 
-  get value(): string { return this._state?.value ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
-  set value(value: string) {
-    this._state?.setValue(value)
-    this.setAttribute('value', value)
+  get value(): File | null { return this._state ? this._state.value : this._earlyValue ?? this._defaultValue ?? null }
+  set value(value: File | null) {
+    if (this._state) this._state.setValue(value)
+    else this._earlyValue = value
+    this._render()
+  }
+
+  /** Value of an untouched field and after a form reset. Set it before the element is connected. */
+  get defaultValue(): File | null { return this._defaultValue ?? null }
+  set defaultValue(value: File | null) {
+    this._defaultValue = value
     this._render()
   }
 
@@ -129,15 +136,24 @@ export class UmVoiceRecorder extends HTMLElement {
 
   checkValidity() { return this._file.checkValidity() }
   reportValidity() { return this._file.reportValidity() }
-  override focus(options?: FocusOptions) { this._record.focus(options) }
+  override focus(options?: FocusOptions) {
+    this._root.querySelector<HTMLElement>('.voice-recorder-button:not([hidden], :disabled)')?.focus(options)
+  }
+
+  private _num(name: string): number | undefined {
+    const raw = this.getAttribute(name)
+    if (raw === null || raw === '') return undefined
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
 
   private _options(): VoiceRecorderOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
-    const maxRaw = text('max-duration')
-    const maxDuration = maxRaw !== undefined && maxRaw !== '' ? Number(maxRaw) : undefined
     return {
-      defaultValue: text('default-value') ?? this._initialValue,
-      maxDuration: Number.isFinite(maxDuration) ? maxDuration : undefined,
+      defaultValue: this._defaultValue,
+      src: text('src'),
+      maxDuration: this._num('max-duration'),
+      maxSize: this._num('max-size'),
       mimeType: text('mime-type'),
       accept: text('accept'),
       mediaProvider: this._mediaProvider,
@@ -171,7 +187,6 @@ export class UmVoiceRecorder extends HTMLElement {
     actions.append(this._record, this._pause, this._resume, this._stop, this._rerecord, this._upload, this._remove)
     this._panel.append(this._meter, this._empty, this._audio, actions)
 
-    this._hiddenInput.type = 'hidden'
     this._deviceError.id = `${id}-device-error`
     this._deviceError.setAttribute('role', 'alert')
     this._help.id = `${id}-description`
@@ -179,7 +194,7 @@ export class UmVoiceRecorder extends HTMLElement {
     this._error.setAttribute('aria-live', 'polite')
     this._status.setAttribute('role', 'status')
 
-    root.append(label, this._panel, file, this._hiddenInput, this._deviceError, this._help, this._error, this._status)
+    root.append(label, this._panel, file, this._deviceError, this._help, this._error, this._status)
     this.replaceChildren(root)
   }
 
@@ -188,7 +203,7 @@ export class UmVoiceRecorder extends HTMLElement {
     const options = this._options()
     this._state.sync(options)
     const view = this._state.view
-    const { _root: root, _file: file, _hiddenInput: hiddenInput } = this
+    const { _root: root, _file: file } = this
 
     setData(root, 'variant', this.getAttribute('variant') || 'flat')
     setData(root, 'radius', this.getAttribute('radius'))
@@ -205,17 +220,16 @@ export class UmVoiceRecorder extends HTMLElement {
     this._limit.textContent = view.formattedMaxDuration ? `/ ${view.formattedMaxDuration}` : ''
     this._limit.hidden = !view.formattedMaxDuration
 
-    const active = view.recording || view.paused
+    const { active } = view
     this._empty.hidden = active || view.hasAudio
     this._empty.textContent = view.labels.empty
     this._audio.hidden = active || !view.hasAudio
     this._audio.setAttribute('aria-label', view.labels.playbackLabel)
-    if (view.hasAudio && this._audio.getAttribute('src') !== view.value) this._audio.src = view.value
-    else if (!view.hasAudio) this._audio.removeAttribute('src')
+    setAttr(this._audio, 'src', view.src || null)
 
     this._record.textContent = view.labels.record
     this._record.hidden = active || view.hasAudio
-    this._record.disabled = view.locked || view.busy
+    this._record.disabled = view.locked
     this._pause.textContent = view.labels.pause
     this._pause.hidden = !view.recording || !view.canPause
     this._pause.disabled = view.locked
@@ -234,15 +248,15 @@ export class UmVoiceRecorder extends HTMLElement {
     this._remove.hidden = active || !view.hasAudio
     this._remove.disabled = view.locked
 
+    setData(file, 'name', this.getAttribute('name'))
+    setAttr(file, 'aria-label', view.groupLabel ?? null)
+    setAttr(file, 'aria-labelledby', view.groupLabelledby ?? null)
     file.accept = view.accept
     file.disabled = !!options.disabled
     file.required = view.behavior === 'native' && view.inputRequired
     setAttr(file, 'aria-required', view.behavior === 'aria' && view.inputRequired ? 'true' : null)
     setAttr(file, 'aria-describedby', view.describedBy ?? null)
     setAttr(file, 'aria-invalid', view.error ? 'true' : null)
-
-    setAttr(hiddenInput, 'name', this.getAttribute('name'))
-    hiddenInput.disabled = !!options.disabled
 
     this._fill(this._deviceError, view.deviceError)
     this._fill(this._help, options.description)

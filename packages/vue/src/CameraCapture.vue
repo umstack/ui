@@ -6,8 +6,8 @@ import '@umstack/core/css/camera-capture'
 
 const props = withDefaults(defineProps<CameraCaptureProps>(), { variant: 'flat' })
 const emit = defineEmits<{
-  'update:value': [value: string]
-  valueChange: [value: string]
+  'update:value': [value: File | null]
+  valueChange: [value: File | null]
 }>()
 
 const id = `${useId()}-camera-capture`
@@ -65,14 +65,14 @@ onUnmounted(() => disconnect())
       />
       <img
         class="camera-capture-preview"
-        :src="view.hasPhoto ? view.value : undefined"
+        :src="view.src || undefined"
         :alt="view.labels.previewAlt"
-        :hidden="view.cameraActive || !view.hasPhoto"
+        :hidden="!view.showPreview"
       />
-      <p class="camera-capture-empty" :hidden="view.cameraActive || view.hasPhoto">{{ view.labels.empty }}</p>
+      <p class="camera-capture-empty" :hidden="view.cameraActive || view.showPreview">{{ view.emptyText }}</p>
     </div>
     <div class="camera-capture-actions">
-      <button type="button" class="camera-capture-button" data-action="open" :hidden="view.cameraActive || view.hasPhoto" :disabled="view.locked || view.cameraBusy">
+      <button type="button" class="camera-capture-button" data-action="open" :hidden="view.cameraActive || view.hasPhoto" :disabled="view.locked" :aria-disabled="view.cameraBusy ? 'true' : undefined">
         {{ view.labels.openCamera }}
       </button>
       <button type="button" class="camera-capture-button" data-action="snap" :hidden="!view.cameraActive" :disabled="view.locked">
@@ -84,7 +84,7 @@ onUnmounted(() => disconnect())
       <button type="button" class="camera-capture-button" data-action="close" :hidden="!view.cameraActive && !view.cameraBusy" :disabled="view.locked">
         {{ view.labels.closeCamera }}
       </button>
-      <button type="button" class="camera-capture-button" data-action="retake" :hidden="view.cameraActive || !view.hasPhoto" :disabled="view.locked">
+      <button type="button" class="camera-capture-button" data-action="retake" :hidden="view.cameraActive || !view.hasPhoto" :disabled="view.locked" :aria-disabled="view.cameraBusy ? 'true' : undefined">
         {{ view.labels.retake }}
       </button>
       <button type="button" class="camera-capture-button" data-action="upload" :disabled="view.locked">
@@ -98,15 +98,16 @@ onUnmounted(() => disconnect())
       :id="`${id}-file`"
       type="file"
       class="camera-capture-file"
+      :data-name="name"
       :accept="view.accept"
-      capture="environment"
+      :aria-label="view.groupLabel"
+      :aria-labelledby="view.groupLabelledby"
       :disabled="disabled"
       :required="view.behavior === 'native' && view.inputRequired"
       :aria-required="view.behavior === 'aria' && view.inputRequired ? 'true' : undefined"
       :aria-describedby="view.describedBy"
       :aria-invalid="view.error ? 'true' : undefined"
     />
-    <input type="hidden" class="camera-capture-value" :name="name" :value="view.value" :disabled="disabled" />
     <p :id="`${id}-device-error`" class="camera-capture-device-error" role="alert" :hidden="!view.deviceError">{{ view.deviceError }}</p>
     <p v-if="description" :id="`${id}-description`" class="camera-capture-description">{{ description }}</p>
     <p :id="`${id}-error`" class="camera-capture-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>

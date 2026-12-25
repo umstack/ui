@@ -1,25 +1,24 @@
 import '@umstack/core/css/image-annotator'
 import {
   accessibilityAttributes,
-  annotatorHeight,
-  annotatorWidth,
   arrowHeadPoints,
   connectImageAnnotator,
-  describeAnnotationItem,
   ImageAnnotatorState,
+  normalizeImageAnnotations,
   syncImageAnnotator,
 } from '@umstack/core'
 import type {
   AnnotationColorSwatch,
   AnnotationTool,
+  ImageAnnotationDocument,
   ImageAnnotatorLabels,
   ImageAnnotatorOptions,
   ImageAnnotatorView,
   ValidationBehavior,
 } from '@umstack/core'
-import { setAttr, setData } from './dom.js'
+import { keepKeyed, parseJson, setAttr, setData } from './dom.js'
 
-export { formatImageAnnotations, parseImageAnnotations } from '@umstack/core'
+export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
 export type {
   AnnotationColorSwatch,
   AnnotationTool,
@@ -27,6 +26,8 @@ export type {
   ImageAnnotationItem,
   ImageAnnotatorLabels,
   ImageAnnotatorVariant,
+  MediaExportOptions,
+  MediaExportResult,
 } from '@umstack/core'
 
 function el<Name extends keyof HTMLElementTagNameMap>(name: Name, className: string) {
@@ -49,18 +50,32 @@ function actionBtn(action: string, tool?: AnnotationTool) {
   return button
 }
 
+function createListItem() {
+  const row = el('li', 'image-annotator-list-item')
+  const move = el('button', 'image-annotator-item')
+  const remove = el('button', 'image-annotator-remove-item')
+  move.type = remove.type = 'button'
+  remove.textContent = '×'
+  row.append(move, remove)
+  return row
+}
+
 /** Form field for drawing and writing notes on a picture. Emits `um-value-change` with `{ value }`. */
 export class UmImageAnnotator extends HTMLElement {
   static observedAttributes = [
-    ...accessibilityAttributes, 'value', 'default-value', 'src', 'alt', 'accept', 'stroke-width',
+    ...accessibilityAttributes, 'default-value', 'src', 'alt', 'accept', 'stroke-width',
+    'max-dimension', 'max-size', 'output-type',
     'name', 'label', 'description', 'error-message', 'required', 'disabled', 'readonly',
     'variant', 'radius', 'validation-behavior',
   ]
   private static _counter = 0
   private readonly _baseId = `um-image-annotator-${++UmImageAnnotator._counter}`
   private _state: ImageAnnotatorState | undefined
-  private _initialValue = ''
+  /** Set before the element was connected. */
+  private _earlyValue: ImageAnnotationDocument | null | undefined
+  private _defaultValue: ImageAnnotationDocument | null | undefined
   private _disconnect: (() => void) | undefined
+  private _storedJson: { json: string | null; value: ImageAnnotationDocument | null } | undefined
   private _labelOverrides: Partial<ImageAnnotatorLabels> | undefined
   private _colors: readonly AnnotationColorSwatch[] | undefined
 
@@ -73,6 +88,7 @@ export class UmImageAnnotator extends HTMLElement {
   private readonly _rect = actionBtn('tool', 'rect')
   private readonly _text = actionBtn('tool', 'text')
   private readonly _colorsBox = el('div', 'image-annotator-colors')
+  private readonly _addShape = actionBtn('add-shape')
   private readonly _undo = actionBtn('undo')
   private readonly _redo = actionBtn('redo')
   private readonly _clear = actionBtn('clear')
@@ -80,7 +96,6 @@ export class UmImageAnnotator extends HTMLElement {
   private readonly _picture = el('img', 'image-annotator-picture')
   private readonly _svg = svgEl('svg', {
     class: 'image-annotator-svg',
-    viewBox: `0 0 ${annotatorWidth} ${annotatorHeight}`,
     role: 'img',
   })
   private readonly _itemsGroup = svgEl('g', { class: 'image-annotator-items' })
@@ -97,15 +112,14 @@ export class UmImageAnnotator extends HTMLElement {
   private readonly _addNote = actionBtn('add-note')
   private readonly _list = el('ul', 'image-annotator-list')
   private readonly _file = el('input', 'image-annotator-file')
-  private readonly _hiddenInput = el('input', 'image-annotator-value')
   private readonly _help = el('p', 'image-annotator-description')
   private readonly _error = el('p', 'image-annotator-error')
   private readonly _status = el('p', 'image-annotator-status')
 
   connectedCallback() {
     if (!this._state) {
-      this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
-      this._state = new ImageAnnotatorState(this._baseId, { ...this._options(), defaultValue: this._initialValue })
+      this._state = new ImageAnnotatorState(this._baseId, this._options())
+      if (this._earlyValue !== undefined) this._state.setValue(this._earlyValue)
       this._build()
     }
     this._disconnect?.()
@@ -123,16 +137,22 @@ export class UmImageAnnotator extends HTMLElement {
     this._disconnect = undefined
   }
 
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
+  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
     if (!this._state || previous === next) return
-    if (name === 'value') this._state.setValue(next ?? '')
     this._render()
   }
 
-  get value(): string { return this._state?.value ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
-  set value(value: string) {
-    this._state?.setValue(value)
-    this.setAttribute('value', value)
+  get value(): ImageAnnotationDocument | null { return this._state ? this._state.value : this._earlyValue ?? this._defaultValue ?? this._storedDefault() ?? null }
+  set value(value: ImageAnnotationDocument | null) {
+    if (this._state) this._state.setValue(value)
+    else this._earlyValue = value
+    this._render()
+  }
+
+  /** Value of an untouched field and after a form reset. Set it before the element is connected. */
+  get defaultValue(): ImageAnnotationDocument | null { return this._defaultValue ?? this._storedDefault() ?? null }
+  set defaultValue(value: ImageAnnotationDocument | null) {
+    this._defaultValue = value
     this._render()
   }
 
@@ -148,21 +168,36 @@ export class UmImageAnnotator extends HTMLElement {
     this._render()
   }
 
-  checkValidity() { return this._noteInput.checkValidity() }
-  reportValidity() { return this._noteInput.reportValidity() }
+  checkValidity() { return this._file.checkValidity() }
+  reportValidity() { return this._file.reportValidity() }
   override focus(options?: FocusOptions) { this._noteInput.focus(options) }
+
+  /** A stored value as JSON in the `default-value` attribute. */
+  private _storedDefault(): ImageAnnotationDocument | null {
+    const json = this.getAttribute('default-value')
+    if (json !== this._storedJson?.json) this._storedJson = { json, value: normalizeImageAnnotations(parseJson(json)) }
+    return this._storedJson?.value ?? null
+  }
+
+  private _num(name: string): number | undefined {
+    const raw = this.getAttribute(name)
+    if (raw === null || raw === '') return undefined
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
 
   private _options(): ImageAnnotatorOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
-    const strokeRaw = text('stroke-width')
-    const strokeWidth = strokeRaw !== undefined && strokeRaw !== '' ? Number(strokeRaw) : undefined
     return {
-      defaultValue: text('default-value') ?? this._initialValue,
+      defaultValue: this._defaultValue ?? this._storedDefault(),
       src: text('src'),
       alt: text('alt'),
       accept: text('accept'),
       colors: this._colors,
-      strokeWidth: Number.isFinite(strokeWidth) ? strokeWidth : undefined,
+      strokeWidth: this._num('stroke-width'),
+      maxDimension: this._num('max-dimension'),
+      maxSize: this._num('max-size'),
+      outputType: text('output-type') as ImageAnnotatorOptions['outputType'],
       labels: this._labelOverrides,
       required: this.hasAttribute('required'),
       disabled: this.hasAttribute('disabled'),
@@ -181,10 +216,11 @@ export class UmImageAnnotator extends HTMLElement {
     const { _baseId: id, _root: root, _label: label, _noteLabel: noteLabel, _noteInput: noteInput } = this
     root.setAttribute('role', 'group')
     label.id = `${id}-label`
-    label.htmlFor = noteLabel.htmlFor = noteInput.id = `${id}-note`
+    label.htmlFor = this._file.id = `${id}-file`
+    noteLabel.htmlFor = noteInput.id = `${id}-note`
 
     const tools = el('div', 'image-annotator-tools')
-    tools.append(this._choose, this._pen, this._arrow, this._rect, this._text)
+    tools.append(this._choose, this._pen, this._arrow, this._rect, this._text, this._addShape)
     this._colorsBox.setAttribute('role', 'group')
     const history = el('div', 'image-annotator-history')
     history.append(this._undo, this._redo, this._clear)
@@ -200,9 +236,6 @@ export class UmImageAnnotator extends HTMLElement {
     noteRow.append(noteInput, this._addNote)
 
     this._file.type = 'file'
-    this._file.tabIndex = -1
-    this._file.setAttribute('aria-hidden', 'true')
-    this._hiddenInput.type = 'hidden'
     this._help.id = `${id}-description`
     this._error.id = `${id}-error`
     this._error.setAttribute('aria-live', 'polite')
@@ -216,7 +249,6 @@ export class UmImageAnnotator extends HTMLElement {
       noteRow,
       this._list,
       this._file,
-      this._hiddenInput,
       this._help,
       this._error,
       this._status,
@@ -229,7 +261,7 @@ export class UmImageAnnotator extends HTMLElement {
     const options = this._options()
     this._state.sync(options)
     const view = this._state.view
-    const { _root: root, _noteInput: noteInput, _hiddenInput: hiddenInput } = this
+    const { _root: root, _noteInput: noteInput } = this
 
     setData(root, 'variant', this.getAttribute('variant') || 'flat')
     setData(root, 'radius', this.getAttribute('radius'))
@@ -256,16 +288,20 @@ export class UmImageAnnotator extends HTMLElement {
     }
 
     this._colorsBox.setAttribute('aria-label', view.labels.colorGroup)
-    this._colorsBox.replaceChildren(...view.colors.map(swatch => {
+    // Kept by key: a new button would lose the focus of the pressed one.
+    keepKeyed(this._colorsBox, view.colors, swatch => swatch.value, () => {
       const btn = el('button', 'image-annotator-color')
       btn.type = 'button'
+      return btn
+    }, (btn, swatch) => {
       btn.dataset.color = swatch.value
       btn.style.backgroundColor = swatch.value
       btn.setAttribute('aria-label', swatch.label)
       btn.setAttribute('aria-pressed', view.color === swatch.value ? 'true' : 'false')
       btn.disabled = view.locked
-      return btn
-    }))
+    })
+    this._addShape.textContent = view.labels.addShape
+    this._addShape.hidden = !view.canAddShape
 
     for (const [btn, text, enabled] of [
       [this._undo, view.labels.undo, view.canUndo],
@@ -279,11 +315,13 @@ export class UmImageAnnotator extends HTMLElement {
 
     this._picture.hidden = !view.hasImage
     this._picture.alt = view.alt
-    if (view.hasImage && this._picture.getAttribute('src') !== view.src) this._picture.src = view.src
-    else if (!view.hasImage) this._picture.removeAttribute('src')
+    // Before `src`, which starts the request.
+    setAttr(this._picture, 'crossorigin', view.crossOrigin ?? null)
+    setAttr(this._picture, 'src', view.src || null)
     this._empty.hidden = view.hasImage
     this._empty.textContent = view.labels.emptyImage
-    this._svg.setAttribute('aria-label', view.labels.canvasLabel)
+    this._svg.setAttribute('viewBox', view.viewBox)
+    this._svg.setAttribute('aria-label', view.drawingLabel)
     this._livePath.setAttribute('stroke', view.color)
     this._livePath.setAttribute('stroke-width', String(view.strokeWidth))
     this._renderSvg(view)
@@ -292,33 +330,28 @@ export class UmImageAnnotator extends HTMLElement {
     noteInput.placeholder = view.labels.notePlaceholder
     noteInput.disabled = !!options.disabled
     noteInput.readOnly = !!options.readOnly
-    noteInput.required = view.behavior === 'native' && view.inputRequired
-    setAttr(noteInput, 'aria-required', view.behavior === 'aria' && view.inputRequired ? 'true' : null)
-    setAttr(noteInput, 'aria-describedby', view.describedBy ?? null)
-    setAttr(noteInput, 'aria-invalid', view.error ? 'true' : null)
     this._addNote.textContent = view.labels.addNote
     this._addNote.disabled = view.locked
+    setAttr(this._addNote, 'aria-disabled', view.canDraw ? null : 'true')
 
     this._list.hidden = view.items.length === 0
-    this._list.replaceChildren(...view.items.map((item, index) => {
-      const li = el('li', 'image-annotator-list-item')
-      const summary = describeAnnotationItem(item, index)
-      const span = document.createElement('span')
-      span.textContent = summary
-      const remove = el('button', 'image-annotator-remove-item')
-      remove.type = 'button'
-      remove.dataset.itemId = item.id
-      remove.setAttribute('aria-label', view.labels.removeItem(summary))
-      remove.disabled = view.locked
-      remove.textContent = '×'
-      li.append(span, remove)
-      return li
-    }))
+    keepKeyed(this._list, view.items, item => item.id, createListItem, (li, item) => {
+      const [move, remove] = li.children as unknown as [HTMLButtonElement, HTMLButtonElement]
+      move.dataset.itemId = remove.dataset.itemId = item.id
+      move.disabled = remove.disabled = view.locked
+      move.textContent = item.label
+      move.setAttribute('aria-label', view.labels.moveItem(item.label))
+      remove.setAttribute('aria-label', view.labels.removeItem(item.label))
+    })
 
+    setData(this._file, 'name', this.getAttribute('name'))
+    setAttr(this._file, 'aria-label', view.groupLabel ?? null)
+    setAttr(this._file, 'aria-labelledby', view.groupLabelledby ?? null)
+    setAttr(this._file, 'aria-required', view.behavior === 'aria' && view.inputRequired ? 'true' : null)
+    setAttr(this._file, 'aria-describedby', view.describedBy ?? null)
+    setAttr(this._file, 'aria-invalid', view.error ? 'true' : null)
     this._file.accept = view.accept
     this._file.disabled = !!options.disabled
-    setAttr(hiddenInput, 'name', this.getAttribute('name'))
-    hiddenInput.disabled = !!options.disabled
 
     this._fill(this._help, options.description)
     this._fill(this._error, view.error)
@@ -366,13 +399,15 @@ export class UmImageAnnotator extends HTMLElement {
         }))
       } else if (item.kind === 'text') {
         const text = svgEl('text', {
-          x: String(item.x),
-          y: String(item.y),
           fill: item.color,
           'font-size': String(item.fontSize),
           'font-weight': '600',
         })
-        text.textContent = item.text
+        text.append(...item.lines.map(line => {
+          const span = svgEl('tspan', { x: String(line.x), y: String(line.y) })
+          span.textContent = line.text
+          return span
+        }))
         nodes.push(text)
       }
     }

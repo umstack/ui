@@ -14,7 +14,7 @@ export interface VoiceRecorderProps
   variant?: VoiceRecorderVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  onValueChange?: (value: File | null) => void
 }
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
@@ -22,7 +22,9 @@ const text = (value: unknown) => typeof value === 'string' ? value : undefined
 const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
+  src: props.src,
   maxDuration: props.maxDuration,
+  maxSize: props.maxSize,
   mimeType: props.mimeType,
   accept: props.accept,
   mediaProvider: props.mediaProvider,
@@ -43,7 +45,7 @@ const fieldOptions = (props: VoiceRecorderProps): VoiceRecorderOptions => ({
 export function VoiceRecorder(props: VoiceRecorderProps) {
   const rest = omit(
     props,
-    'value', 'defaultValue', 'maxDuration', 'mimeType', 'accept', 'mediaProvider', 'recorderFactory', 'labels',
+    'value', 'defaultValue', 'src', 'maxDuration', 'maxSize', 'mimeType', 'accept', 'mediaProvider', 'recorderFactory', 'labels',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
@@ -57,16 +59,21 @@ export function VoiceRecorder(props: VoiceRecorderProps) {
     state.sync(fieldOptions(props))
     return state.view
   })
-  const active = createMemo(() => view().recording || view().paused)
 
   createEffect(view, current => { if (root) syncVoiceRecorder(root, current) })
-  onSettled(() => connectVoiceRecorder(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    render: () => {
-      setVersion(v => v + 1)
-      flush()
-    },
-  }))
+  onSettled(() => {
+    let connected = false
+    const disconnect = connectVoiceRecorder(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      render: () => {
+        setVersion(v => v + 1)
+        // Solid is still flushing while the field connects, and continues with this write by itself.
+        if (connected) flush()
+      },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -98,11 +105,11 @@ export function VoiceRecorder(props: VoiceRecorderProps) {
             {view().formattedMaxDuration ? `/ ${view().formattedMaxDuration}` : ''}
           </span>
         </div>
-        <p class="voice-recorder-empty" hidden={active() || view().hasAudio}>{view().labels.empty}</p>
+        <p class="voice-recorder-empty" hidden={view().active || view().hasAudio}>{view().labels.empty}</p>
         {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- User-recorded voice notes do not have a pre-authored caption track. */}
-        <audio class="voice-recorder-audio" controls src={view().hasAudio ? view().value : undefined} aria-label={view().labels.playbackLabel} hidden={active() || !view().hasAudio} />
+        <audio class="voice-recorder-audio" controls src={view().src || undefined} aria-label={view().labels.playbackLabel} hidden={view().active || !view().hasAudio} />
         <div class="voice-recorder-actions">
-          <button type="button" class="voice-recorder-button" data-action="record" hidden={active() || view().hasAudio} disabled={view().locked || view().busy}>
+          <button type="button" class="voice-recorder-button" data-action="record" hidden={view().active || view().hasAudio} disabled={view().locked}>
             {view().labels.record}
           </button>
           <button type="button" class="voice-recorder-button" data-action="pause" hidden={!view().recording || !view().canPause} disabled={view().locked}>
@@ -111,16 +118,16 @@ export function VoiceRecorder(props: VoiceRecorderProps) {
           <button type="button" class="voice-recorder-button" data-action="resume" hidden={!view().paused || !view().canPause} disabled={view().locked}>
             {view().labels.resume}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="stop" hidden={!active()} disabled={view().locked}>
+          <button type="button" class="voice-recorder-button" data-action="stop" hidden={!view().active} disabled={view().locked}>
             {view().labels.stop}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={active() || !view().hasAudio} disabled={view().locked}>
+          <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={view().active || !view().hasAudio} disabled={view().locked}>
             {view().labels.rerecord}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="upload" disabled={view().locked || active()}>
+          <button type="button" class="voice-recorder-button" data-action="upload" disabled={view().locked || view().active}>
             {view().labels.uploadAudio}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="remove" hidden={active() || !view().hasAudio} disabled={view().locked}>
+          <button type="button" class="voice-recorder-button" data-action="remove" hidden={view().active || !view().hasAudio} disabled={view().locked}>
             {view().labels.remove}
           </button>
         </div>
@@ -129,14 +136,16 @@ export function VoiceRecorder(props: VoiceRecorderProps) {
         id={`${id}-file`}
         type="file"
         class="voice-recorder-file"
+        data-name={props.name}
         accept={view().accept}
+        aria-label={view().groupLabel}
+        aria-labelledby={view().groupLabelledby}
         disabled={props.disabled}
         required={view().behavior === 'native' && view().inputRequired}
         aria-required={view().behavior === 'aria' && view().inputRequired ? 'true' : undefined}
         aria-describedby={view().describedBy}
         aria-invalid={view().error ? 'true' : undefined}
       />
-      <input type="hidden" class="voice-recorder-value" name={props.name} value={view().value} disabled={props.disabled} />
       <p id={`${id}-device-error`} class="voice-recorder-device-error" role="alert" hidden={!view().deviceError}>{view().deviceError}</p>
       <Show when={props.description}>
         <p id={`${id}-description`} class="voice-recorder-description">{props.description}</p>

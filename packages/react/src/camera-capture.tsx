@@ -4,6 +4,7 @@ import type { AccessibilityProps, CameraCaptureOptions, CameraCaptureVariant, Ra
 import { useMergedRef } from './merge-refs.js'
 import '@umstack/core/css/camera-capture'
 
+export { redrawPicture } from '@umstack/core'
 export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode } from '@umstack/core'
 
 export interface CameraCaptureProps
@@ -11,7 +12,8 @@ export interface CameraCaptureProps
   variant?: CameraCaptureVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  /** `null` after the photo was removed. */
+  onValueChange?: (value: File | null) => void
   className?: string
   ref?: Ref<HTMLDivElement>
 }
@@ -80,14 +82,14 @@ export function CameraCapture({
         />
         <img
           className="camera-capture-preview"
-          src={view.hasPhoto ? view.value : undefined}
+          src={view.src || undefined}
           alt={view.labels.previewAlt}
-          hidden={view.cameraActive || !view.hasPhoto}
+          hidden={!view.showPreview}
         />
-        <p className="camera-capture-empty" hidden={view.cameraActive || view.hasPhoto}>{view.labels.empty}</p>
+        <p className="camera-capture-empty" hidden={view.cameraActive || view.showPreview}>{view.emptyText}</p>
       </div>
       <div className="camera-capture-actions">
-        <button type="button" className="camera-capture-button" data-action="open" hidden={view.cameraActive || view.hasPhoto} disabled={view.locked || view.cameraBusy}>
+        <button type="button" className="camera-capture-button" data-action="open" hidden={view.cameraActive || view.hasPhoto} disabled={view.locked} aria-disabled={view.cameraBusy || undefined}>
           {view.labels.openCamera}
         </button>
         <button type="button" className="camera-capture-button" data-action="snap" hidden={!view.cameraActive} disabled={view.locked}>
@@ -99,7 +101,7 @@ export function CameraCapture({
         <button type="button" className="camera-capture-button" data-action="close" hidden={!view.cameraActive && !view.cameraBusy} disabled={view.locked}>
           {view.labels.closeCamera}
         </button>
-        <button type="button" className="camera-capture-button" data-action="retake" hidden={view.cameraActive || !view.hasPhoto} disabled={view.locked}>
+        <button type="button" className="camera-capture-button" data-action="retake" hidden={view.cameraActive || !view.hasPhoto} disabled={view.locked} aria-disabled={view.cameraBusy || undefined}>
           {view.labels.retake}
         </button>
         <button type="button" className="camera-capture-button" data-action="upload" disabled={view.locked}>
@@ -113,15 +115,16 @@ export function CameraCapture({
         id={`${id}-file`}
         type="file"
         className="camera-capture-file"
+        data-name={name}
         accept={view.accept}
-        capture="environment"
+        aria-label={view.groupLabel}
+        aria-labelledby={view.groupLabelledby}
         disabled={field.disabled}
         required={view.behavior === 'native' && view.inputRequired}
         aria-required={(view.behavior === 'aria' && view.inputRequired) || undefined}
         aria-describedby={view.describedBy}
         aria-invalid={view.error ? 'true' : undefined}
       />
-      <input type="hidden" className="camera-capture-value" name={name} value={view.value} disabled={field.disabled} readOnly />
       <p id={`${id}-device-error`} className="camera-capture-device-error" role="alert" hidden={!view.deviceError}>{view.deviceError}</p>
       {field.description && <p id={`${id}-description`} className="camera-capture-description">{field.description}</p>}
       <p id={`${id}-error`} className="camera-capture-error" aria-live="polite" hidden={!view.error}>{view.error}</p>

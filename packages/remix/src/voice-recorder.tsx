@@ -12,7 +12,7 @@ export interface VoiceRecorderProps
   variant?: VoiceRecorderVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  onValueChange?: (value: File | null) => void
   class?: string
   mix?: MixValue<HTMLDivElement>
 }
@@ -45,7 +45,6 @@ export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
     const { variant = 'flat', radius } = props
     state.sync(fieldOptions(props))
     const view = state.view
-    const active = view.recording || view.paused
     handle.queueTask(() => { if (root) syncVoiceRecorder(root, view) })
     return (
       <div
@@ -73,17 +72,17 @@ export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
               {view.formattedMaxDuration ? `/ ${view.formattedMaxDuration}` : ''}
             </span>
           </div>
-          <p class="voice-recorder-empty" hidden={active || view.hasAudio}>{view.labels.empty}</p>
+          <p class="voice-recorder-empty" hidden={view.active || view.hasAudio}>{view.labels.empty}</p>
           {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- User-recorded voice notes do not have a pre-authored caption track. */}
           <audio
             class="voice-recorder-audio"
             controls
-            src={view.hasAudio ? view.value : undefined}
+            src={view.src || undefined}
             aria-label={view.labels.playbackLabel}
-            hidden={active || !view.hasAudio}
+            hidden={view.active || !view.hasAudio}
           />
           <div class="voice-recorder-actions">
-            <button type="button" class="voice-recorder-button" data-action="record" hidden={active || view.hasAudio} disabled={view.locked || view.busy}>
+            <button type="button" class="voice-recorder-button" data-action="record" hidden={view.active || view.hasAudio} disabled={view.locked}>
               {view.labels.record}
             </button>
             <button type="button" class="voice-recorder-button" data-action="pause" hidden={!view.recording || !view.canPause} disabled={view.locked}>
@@ -92,16 +91,16 @@ export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
             <button type="button" class="voice-recorder-button" data-action="resume" hidden={!view.paused || !view.canPause} disabled={view.locked}>
               {view.labels.resume}
             </button>
-            <button type="button" class="voice-recorder-button" data-action="stop" hidden={!active} disabled={view.locked}>
+            <button type="button" class="voice-recorder-button" data-action="stop" hidden={!view.active} disabled={view.locked}>
               {view.labels.stop}
             </button>
-            <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={active || !view.hasAudio} disabled={view.locked}>
+            <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={view.active || !view.hasAudio} disabled={view.locked}>
               {view.labels.rerecord}
             </button>
-            <button type="button" class="voice-recorder-button" data-action="upload" disabled={view.locked || active}>
+            <button type="button" class="voice-recorder-button" data-action="upload" disabled={view.locked || view.active}>
               {view.labels.uploadAudio}
             </button>
-            <button type="button" class="voice-recorder-button" data-action="remove" hidden={active || !view.hasAudio} disabled={view.locked}>
+            <button type="button" class="voice-recorder-button" data-action="remove" hidden={view.active || !view.hasAudio} disabled={view.locked}>
               {view.labels.remove}
             </button>
           </div>
@@ -110,14 +109,16 @@ export function VoiceRecorder(handle: Handle<VoiceRecorderProps>) {
           id={`${id}-file`}
           type="file"
           class="voice-recorder-file"
+          data-name={props.name}
           accept={view.accept}
+          aria-label={view.groupLabel}
+          aria-labelledby={view.groupLabelledby}
           disabled={props.disabled}
           required={view.behavior === 'native' && view.inputRequired}
           aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
           aria-describedby={view.describedBy}
           aria-invalid={view.error ? 'true' : undefined}
         />
-        <input type="hidden" class="voice-recorder-value" name={props.name} value={view.value} disabled={props.disabled} />
         <p id={`${id}-device-error`} class="voice-recorder-device-error" role="alert" hidden={!view.deviceError}>{view.deviceError}</p>
         {props.description && <p id={`${id}-description`} class="voice-recorder-description">{props.description}</p>}
         <p id={`${id}-error`} class="voice-recorder-error" aria-live="polite" hidden={!view.error}>{view.error}</p>

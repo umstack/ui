@@ -32,18 +32,20 @@ function actionBtn(action: string) {
 /** Form field for taking a photo with the camera or uploading an image. Emits `um-value-change` with `{ value }`. */
 export class UmCameraCapture extends HTMLElement {
   static observedAttributes = [
-    ...accessibilityAttributes, 'value', 'default-value', 'facing-mode', 'accept', 'name',
+    ...accessibilityAttributes, 'src', 'facing-mode', 'accept', 'max-size', 'max-dimension', 'name',
     'label', 'description', 'error-message', 'required', 'disabled', 'readonly',
     'variant', 'radius', 'validation-behavior',
   ]
   private static _counter = 0
   private readonly _baseId = `um-camera-capture-${++UmCameraCapture._counter}`
   private _state: CameraCaptureState | undefined
-  private _initialValue = ''
+  /** Set before the element was connected. */
+  private _earlyValue: File | null | undefined
+  private _defaultValue: File | null | undefined
   private _disconnect: (() => void) | undefined
   private _labelOverrides: Partial<CameraCaptureLabels> | undefined
   private _mediaProvider: MediaDeviceProvider | undefined
-  private _captureFrame: ((video: HTMLVideoElement) => string | null) | undefined
+  private _captureFrame: CameraCaptureOptions['captureFrame']
 
   private readonly _root = el('div', 'camera-capture')
   private readonly _label = el('label', 'camera-capture-label')
@@ -59,7 +61,6 @@ export class UmCameraCapture extends HTMLElement {
   private readonly _upload = actionBtn('upload')
   private readonly _remove = actionBtn('remove')
   private readonly _file = el('input', 'camera-capture-file')
-  private readonly _hiddenInput = el('input', 'camera-capture-value')
   private readonly _deviceError = el('p', 'camera-capture-device-error')
   private readonly _help = el('p', 'camera-capture-description')
   private readonly _error = el('p', 'camera-capture-error')
@@ -67,8 +68,8 @@ export class UmCameraCapture extends HTMLElement {
 
   connectedCallback() {
     if (!this._state) {
-      this._initialValue = this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
-      this._state = new CameraCaptureState(this._baseId, { ...this._options(), defaultValue: this._initialValue })
+      this._state = new CameraCaptureState(this._baseId, this._options())
+      if (this._earlyValue !== undefined) this._state.setValue(this._earlyValue)
       this._build()
     }
     this._disconnect?.()
@@ -86,16 +87,22 @@ export class UmCameraCapture extends HTMLElement {
     this._disconnect = undefined
   }
 
-  attributeChangedCallback(name: string, previous: string | null, next: string | null) {
+  attributeChangedCallback(_name: string, previous: string | null, next: string | null) {
     if (!this._state || previous === next) return
-    if (name === 'value') this._state.setValue(next ?? '')
     this._render()
   }
 
-  get value(): string { return this._state?.value ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? '' }
-  set value(value: string) {
-    this._state?.setValue(value)
-    this.setAttribute('value', value)
+  get value(): File | null { return this._state ? this._state.value : this._earlyValue ?? this._defaultValue ?? null }
+  set value(value: File | null) {
+    if (this._state) this._state.setValue(value)
+    else this._earlyValue = value
+    this._render()
+  }
+
+  /** Value of an untouched field and after a form reset. Set it before the element is connected. */
+  get defaultValue(): File | null { return this._defaultValue ?? null }
+  set defaultValue(value: File | null) {
+    this._defaultValue = value
     this._render()
   }
 
@@ -111,20 +118,32 @@ export class UmCameraCapture extends HTMLElement {
     this._render()
   }
 
-  get captureFrame(): ((video: HTMLVideoElement) => string | null) | undefined { return this._captureFrame }
-  set captureFrame(fn: ((video: HTMLVideoElement) => string | null) | undefined) {
+  get captureFrame(): CameraCaptureOptions['captureFrame'] { return this._captureFrame }
+  set captureFrame(fn: CameraCaptureOptions['captureFrame']) {
     this._captureFrame = fn
     this._render()
   }
 
   checkValidity() { return this._file.checkValidity() }
   reportValidity() { return this._file.reportValidity() }
-  override focus(options?: FocusOptions) { this._open.focus(options) }
+  override focus(options?: FocusOptions) {
+    this._root.querySelector<HTMLElement>('.camera-capture-button:not([hidden], :disabled)')?.focus(options)
+  }
+
+  private _num(name: string): number | undefined {
+    const raw = this.getAttribute(name)
+    if (raw === null || raw === '') return undefined
+    const parsed = Number(raw)
+    return Number.isFinite(parsed) ? parsed : undefined
+  }
 
   private _options(): CameraCaptureOptions {
     const text = (name: string) => this.getAttribute(name) ?? undefined
     return {
-      defaultValue: text('default-value') ?? this._initialValue,
+      defaultValue: this._defaultValue,
+      src: text('src'),
+      maxSize: this._num('max-size'),
+      maxDimension: this._num('max-dimension'),
       facingMode: text('facing-mode') as CameraFacingMode | undefined,
       accept: text('accept'),
       mediaProvider: this._mediaProvider,
@@ -149,7 +168,6 @@ export class UmCameraCapture extends HTMLElement {
     label.id = `${id}-label`
     label.htmlFor = file.id = `${id}-file`
     file.type = 'file'
-    file.setAttribute('capture', 'environment')
 
     video.playsInline = true
     video.muted = true
@@ -159,7 +177,6 @@ export class UmCameraCapture extends HTMLElement {
     const actions = el('div', 'camera-capture-actions')
     actions.append(this._open, this._snap, this._switch, this._close, this._retake, this._upload, this._remove)
 
-    this._hiddenInput.type = 'hidden'
     this._deviceError.id = `${id}-device-error`
     this._deviceError.setAttribute('role', 'alert')
     this._help.id = `${id}-description`
@@ -167,7 +184,7 @@ export class UmCameraCapture extends HTMLElement {
     this._error.setAttribute('aria-live', 'polite')
     this._status.setAttribute('role', 'status')
 
-    root.append(label, this._stage, actions, file, this._hiddenInput, this._deviceError, this._help, this._error, this._status)
+    root.append(label, this._stage, actions, file, this._deviceError, this._help, this._error, this._status)
     this.replaceChildren(root)
   }
 
@@ -176,7 +193,7 @@ export class UmCameraCapture extends HTMLElement {
     const options = this._options()
     this._state.sync(options)
     const view = this._state.view
-    const { _root: root, _file: file, _hiddenInput: hiddenInput } = this
+    const { _root: root, _file: file } = this
 
     setData(root, 'variant', this.getAttribute('variant') || 'flat')
     setData(root, 'radius', this.getAttribute('radius'))
@@ -191,16 +208,16 @@ export class UmCameraCapture extends HTMLElement {
     this._fill(this._label, options.label)
     this._video.hidden = !view.cameraActive
     this._video.setAttribute('aria-label', view.labels.livePreviewLabel)
-    this._preview.hidden = view.cameraActive || !view.hasPhoto
+    this._preview.hidden = !view.showPreview
     this._preview.alt = view.labels.previewAlt
-    if (view.hasPhoto && this._preview.getAttribute('src') !== view.value) this._preview.src = view.value
-    else if (!view.hasPhoto) this._preview.removeAttribute('src')
-    this._empty.hidden = view.cameraActive || view.hasPhoto
-    this._empty.textContent = view.labels.empty
+    setAttr(this._preview, 'src', view.src || null)
+    this._empty.hidden = view.cameraActive || view.showPreview
+    this._empty.textContent = view.emptyText
 
     this._open.textContent = view.labels.openCamera
     this._open.hidden = view.cameraActive || view.hasPhoto
-    this._open.disabled = view.locked || view.cameraBusy
+    this._open.disabled = view.locked
+    setAttr(this._open, 'aria-disabled', view.cameraBusy ? 'true' : null)
     this._snap.textContent = view.labels.takePhoto
     this._snap.hidden = !view.cameraActive
     this._snap.disabled = view.locked
@@ -213,21 +230,22 @@ export class UmCameraCapture extends HTMLElement {
     this._retake.textContent = view.labels.retake
     this._retake.hidden = view.cameraActive || !view.hasPhoto
     this._retake.disabled = view.locked
+    setAttr(this._retake, 'aria-disabled', view.cameraBusy ? 'true' : null)
     this._upload.textContent = view.labels.uploadPhoto
     this._upload.disabled = view.locked
     this._remove.textContent = view.labels.removePhoto
     this._remove.hidden = !view.hasPhoto
     this._remove.disabled = view.locked
 
+    setData(file, 'name', this.getAttribute('name'))
+    setAttr(file, 'aria-label', view.groupLabel ?? null)
+    setAttr(file, 'aria-labelledby', view.groupLabelledby ?? null)
     file.accept = view.accept
     file.disabled = !!options.disabled
     file.required = view.behavior === 'native' && view.inputRequired
     setAttr(file, 'aria-required', view.behavior === 'aria' && view.inputRequired ? 'true' : null)
     setAttr(file, 'aria-describedby', view.describedBy ?? null)
     setAttr(file, 'aria-invalid', view.error ? 'true' : null)
-
-    setAttr(hiddenInput, 'name', this.getAttribute('name'))
-    hiddenInput.disabled = !!options.disabled
 
     this._fill(this._deviceError, view.deviceError)
     this._fill(this._help, options.description)

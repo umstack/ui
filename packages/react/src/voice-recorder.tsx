@@ -12,7 +12,8 @@ export interface VoiceRecorderProps
   variant?: VoiceRecorderVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  /** `null` after the voice note was removed. */
+  onValueChange?: (value: File | null) => void
   className?: string
   ref?: Ref<HTMLDivElement>
 }
@@ -39,7 +40,7 @@ export function VoiceRecorder({
 
   state.sync(options)
   const view = state.view
-  const active = view.recording || view.paused
+  const { active } = view
 
   useEffect(() => {
     callbackRef.current = onValueChange
@@ -84,12 +85,12 @@ export function VoiceRecorder({
         <audio
           className="voice-recorder-audio"
           controls
-          src={view.hasAudio ? view.value : undefined}
+          src={view.src || undefined}
           aria-label={view.labels.playbackLabel}
           hidden={active || !view.hasAudio}
         />
         <div className="voice-recorder-actions">
-          <button type="button" className="voice-recorder-button" data-action="record" hidden={active || view.hasAudio} disabled={view.locked || view.busy}>
+          <button type="button" className="voice-recorder-button" data-action="record" hidden={active || view.hasAudio} disabled={view.locked}>
             {view.labels.record}
           </button>
           <button type="button" className="voice-recorder-button" data-action="pause" hidden={!view.recording || !view.canPause} disabled={view.locked}>
@@ -116,14 +117,16 @@ export function VoiceRecorder({
         id={`${id}-file`}
         type="file"
         className="voice-recorder-file"
+        data-name={name}
         accept={view.accept}
+        aria-label={view.groupLabel}
+        aria-labelledby={view.groupLabelledby}
         disabled={field.disabled}
         required={view.behavior === 'native' && view.inputRequired}
         aria-required={(view.behavior === 'aria' && view.inputRequired) || undefined}
         aria-describedby={view.describedBy}
         aria-invalid={view.error ? 'true' : undefined}
       />
-      <input type="hidden" className="voice-recorder-value" name={name} value={view.value} disabled={field.disabled} readOnly />
       <p id={`${id}-device-error`} className="voice-recorder-device-error" role="alert" hidden={!view.deviceError}>{view.deviceError}</p>
       {field.description && <p id={`${id}-description`} className="voice-recorder-description">{field.description}</p>}
       <p id={`${id}-error`} className="voice-recorder-error" aria-live="polite" hidden={!view.error}>{view.error}</p>

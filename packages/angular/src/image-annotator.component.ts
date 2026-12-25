@@ -14,12 +14,9 @@ import {
   viewChild,
 } from '@angular/core'
 import {
-  annotatorHeight,
-  annotatorWidth,
   arrowHeadPoints,
   cls,
   connectImageAnnotator,
-  describeAnnotationItem,
   ImageAnnotatorState,
   syncImageAnnotator,
 } from '@umstack/core'
@@ -35,7 +32,8 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 
-export { formatImageAnnotations, parseImageAnnotations } from '@umstack/core'
+export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
+export type { MediaExportOptions, MediaExportResult } from '@umstack/core'
 export type {
   AnnotationColorSwatch,
   AnnotationTool,
@@ -67,7 +65,7 @@ let nextImageAnnotatorId = 0
       [attr.data-invalid]="view().error ? 'true' : null"
     >
       @if (label()) {
-        <label [id]="id + '-label'" [for]="id + '-note'" class="image-annotator-label">{{ label() }}</label>
+        <label [id]="id + '-label'" [for]="id + '-file'" class="image-annotator-label">{{ label() }}</label>
       }
       <div class="image-annotator-toolbar">
         <div class="image-annotator-tools">
@@ -86,6 +84,9 @@ let nextImageAnnotatorId = 0
               {{ tool === 'pen' ? view().labels.toolPen : tool === 'arrow' ? view().labels.toolArrow : tool === 'rect' ? view().labels.toolRect : view().labels.toolText }}
             </button>
           }
+          <button type="button" class="image-annotator-button" data-action="add-shape" [hidden]="!view().canAddShape">
+            {{ view().labels.addShape }}
+          </button>
         </div>
         <div class="image-annotator-colors" role="group" [attr.aria-label]="view().labels.colorGroup">
           @for (swatch of view().colors; track swatch.value) {
@@ -113,8 +114,8 @@ let nextImageAnnotatorId = 0
         </div>
       </div>
       <div class="image-annotator-stage">
-        <img class="image-annotator-picture" [attr.src]="view().hasImage ? view().src : null" [alt]="view().alt" draggable="false" [hidden]="!view().hasImage" />
-        <svg class="image-annotator-svg" [attr.viewBox]="viewBox" role="img" [attr.aria-label]="view().labels.canvasLabel">
+        <img class="image-annotator-picture" [attr.crossorigin]="view().crossOrigin ?? null" [attr.src]="view().src || null" [alt]="view().alt" draggable="false" [hidden]="!view().hasImage" />
+        <svg class="image-annotator-svg" [attr.viewBox]="view().viewBox" role="img" [attr.aria-label]="view().drawingLabel">
           <g class="image-annotator-items">
             @for (item of view().items; track item.id) {
               @if (item.kind === 'path') {
@@ -127,7 +128,11 @@ let nextImageAnnotatorId = 0
               } @else if (item.kind === 'rect') {
                 <rect [attr.x]="item.x" [attr.y]="item.y" [attr.width]="item.width" [attr.height]="item.height" fill="none" [attr.stroke]="item.color" [attr.stroke-width]="item.strokeWidth" />
               } @else {
-                <text [attr.x]="item.x" [attr.y]="item.y" [attr.fill]="item.color" [attr.font-size]="item.fontSize" font-weight="600">{{ item.text }}</text>
+                <text [attr.fill]="item.color" [attr.font-size]="item.fontSize" font-weight="600">
+                  @for (line of item.lines; track $index) {
+                    <tspan [attr.x]="line.x" [attr.y]="line.y">{{ line.text }}</tspan>
+                  }
+                </text>
               }
             }
           </g>
@@ -155,31 +160,33 @@ let nextImageAnnotatorId = 0
           [value]="view().noteText"
           [disabled]="disabled() ?? false"
           [readOnly]="readOnly() ?? false"
-          [required]="view().behavior === 'native' && view().inputRequired"
-          [attr.aria-required]="view().behavior === 'aria' && view().inputRequired ? 'true' : null"
-          [attr.aria-describedby]="view().describedBy ?? null"
-          [attr.aria-invalid]="view().error ? 'true' : null"
         />
-        <button type="button" class="image-annotator-button" data-action="add-note" [disabled]="view().locked">
+        <button type="button" class="image-annotator-button" data-action="add-note" [disabled]="view().locked" [attr.aria-disabled]="view().canDraw ? null : 'true'">
           {{ view().labels.addNote }}
         </button>
       </div>
       <ul class="image-annotator-list" [hidden]="view().items.length === 0">
-        @for (item of view().items; track item.id; let index = $index) {
+        @for (item of view().items; track item.id) {
           <li class="image-annotator-list-item">
-            <span>{{ describeAnnotationItem(item, index) }}</span>
-            <button
-              type="button"
-              class="image-annotator-remove-item"
-              [attr.data-item-id]="item.id"
-              [attr.aria-label]="view().labels.removeItem(describeAnnotationItem(item, index))"
-              [disabled]="view().locked"
-            >×</button>
+            <button type="button" class="image-annotator-item" [attr.data-item-id]="item.id" [attr.aria-label]="view().labels.moveItem(item.label)" [disabled]="view().locked">{{ item.label }}</button>
+            <button type="button" class="image-annotator-remove-item" [attr.data-item-id]="item.id" [attr.aria-label]="view().labels.removeItem(item.label)" [disabled]="view().locked">×</button>
           </li>
         }
       </ul>
-      <input type="file" class="image-annotator-file" [attr.accept]="view().accept" tabindex="-1" aria-hidden="true" [disabled]="disabled() ?? false" />
-      <input type="hidden" class="image-annotator-value" [attr.name]="name() ?? null" [value]="view().value" [disabled]="disabled() ?? false" />
+      <input
+        [id]="id + '-file'"
+        type="file"
+        class="image-annotator-file"
+        [attr.data-name]="name() ?? null"
+        [attr.accept]="view().accept"
+        [attr.aria-label]="view().groupLabel ?? null"
+        [attr.aria-labelledby]="view().groupLabelledby ?? null"
+        [disabled]="disabled() ?? false"
+        [required]="view().behavior === 'native' && view().inputRequired"
+        [attr.aria-required]="view().behavior === 'aria' && view().inputRequired ? 'true' : null"
+        [attr.aria-describedby]="view().describedBy ?? null"
+        [attr.aria-invalid]="view().error ? 'true' : null"
+      />
       @if (description()) {
         <p [id]="id + '-description'" class="image-annotator-description">{{ description() }}</p>
       }
@@ -189,10 +196,13 @@ let nextImageAnnotatorId = 0
   `,
 })
 export class UmImageAnnotator {
-  readonly value = input<string | undefined>(undefined)
-  readonly defaultValue = input<string | undefined>(undefined)
+  readonly value = input<ImageAnnotationDocument | null | undefined>(undefined)
+  readonly defaultValue = input<ImageAnnotationDocument | null | undefined>(undefined)
   readonly src = input<string | undefined>(undefined)
   readonly alt = input<string | undefined>(undefined)
+  readonly maxDimension = input<number | undefined>(undefined)
+  readonly outputType = input<ImageAnnotatorOptions['outputType']>(undefined)
+  readonly maxSize = input<number | undefined>(undefined)
   readonly accept = input<string | undefined>(undefined)
   readonly colors = input<readonly AnnotationColorSwatch[] | undefined>(undefined)
   readonly strokeWidth = input<number | undefined>(undefined)
@@ -212,13 +222,11 @@ export class UmImageAnnotator {
   readonly radius = input<Radius | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
-  readonly valueChange = output<string>()
+  readonly valueChange = output<ImageAnnotationDocument | null>()
 
   protected readonly cls = cls
   protected readonly tools = ['pen', 'arrow', 'rect', 'text'] as const
-  protected readonly viewBox = `0 0 ${annotatorWidth} ${annotatorHeight}`
   protected readonly arrowHeadPoints = arrowHeadPoints
-  protected readonly describeAnnotationItem = describeAnnotationItem
   protected readonly id = `um-image-annotator-${++nextImageAnnotatorId}`
   private readonly rootEl = viewChild.required<ElementRef<HTMLElement>>('rootEl')
   private readonly version = signal(0)
@@ -231,6 +239,9 @@ export class UmImageAnnotator {
       defaultValue: this.defaultValue(),
       src: this.src(),
       alt: this.alt(),
+      maxDimension: this.maxDimension(),
+      outputType: this.outputType(),
+      maxSize: this.maxSize(),
       accept: this.accept(),
       colors: this.colors(),
       strokeWidth: this.strokeWidth(),

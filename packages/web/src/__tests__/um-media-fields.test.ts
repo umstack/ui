@@ -9,7 +9,7 @@ import { barcodeScannerContract } from '../../../core/test-support/barcode-scann
 import type { BarcodeScannerContractProps } from '../../../core/test-support/barcode-scanner-contract.js'
 import { imageAnnotatorContract } from '../../../core/test-support/image-annotator-contract.js'
 import type { ImageAnnotatorContractProps } from '../../../core/test-support/image-annotator-contract.js'
-import type { BarcodeScanResult } from '@umstack/core'
+import type { BarcodeScanResult, ImageAnnotationDocument, ImageCropValue } from '@umstack/core'
 import { UmImageCropper } from '../elements/um-image-cropper.js'
 import { UmCameraCapture } from '../elements/um-camera-capture.js'
 import { UmVoiceRecorder } from '../elements/um-voice-recorder.js'
@@ -28,8 +28,9 @@ afterEach(() => document.body.replaceChildren())
 const attrMap: Record<string, string> = {
   defaultValue: 'default-value',
   aspectRatio: 'aspect-ratio',
-  minZoom: 'min-zoom',
-  maxZoom: 'max-zoom',
+  maxDimension: 'max-dimension',
+  maxSize: 'max-size',
+  outputType: 'output-type',
   facingMode: 'facing-mode',
   maxDuration: 'max-duration',
   mimeType: 'mime-type',
@@ -49,6 +50,11 @@ function applyAttrs<T extends object>(el: HTMLElement, next: T, prev: Partial<T>
   for (const key of keys) {
     if (propOnlyKeys.has(key)) continue
     const value = (next as Record<string, unknown>)[key]
+    // Files and objects do not fit into an attribute.
+    if (key === 'defaultValue' && typeof value !== 'string') {
+      (el as HTMLElement & { defaultValue: unknown }).defaultValue = value ?? null
+      continue
+    }
     const attr = attrMap[key] ?? key
     if (value === undefined || value === false) el.removeAttribute(attr)
     else el.setAttribute(attr, value === true ? '' : String(value))
@@ -58,7 +64,7 @@ function applyAttrs<T extends object>(el: HTMLElement, next: T, prev: Partial<T>
 imageCropperContract('Web', (host, initial) => {
   let current: ImageCropperContractProps = initial
   const el = document.createElement('um-image-cropper') as UmImageCropper
-  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: string }>).detail.value))
+  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: ImageCropValue | null }>).detail.value))
   el.labels = initial.labels
   applyAttrs(el, initial)
   const form = document.createElement('form')
@@ -78,7 +84,7 @@ imageCropperContract('Web', (host, initial) => {
 cameraCaptureContract('Web', (host, initial) => {
   let current: CameraCaptureContractProps = initial
   const el = document.createElement('um-camera-capture') as UmCameraCapture
-  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: string }>).detail.value))
+  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: File | null }>).detail.value))
   el.labels = initial.labels
   el.mediaProvider = initial.mediaProvider
   el.captureFrame = initial.captureFrame
@@ -102,7 +108,7 @@ cameraCaptureContract('Web', (host, initial) => {
 voiceRecorderContract('Web', (host, initial) => {
   let current: VoiceRecorderContractProps = initial
   const el = document.createElement('um-voice-recorder') as UmVoiceRecorder
-  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: string }>).detail.value))
+  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: File | null }>).detail.value))
   el.labels = initial.labels
   el.mediaProvider = initial.mediaProvider
   el.recorderFactory = initial.recorderFactory
@@ -153,7 +159,7 @@ barcodeScannerContract('Web', (host, initial) => {
 imageAnnotatorContract('Web', (host, initial) => {
   let current: ImageAnnotatorContractProps = initial
   const el = document.createElement('um-image-annotator') as UmImageAnnotator
-  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: string }>).detail.value))
+  el.addEventListener('um-value-change', e => current.onValueChange?.((e as CustomEvent<{ value: ImageAnnotationDocument | null }>).detail.value))
   el.labels = initial.labels
   el.colors = initial.colors
   applyAttrs(el, initial)

@@ -25,6 +25,7 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 
+export { redrawPicture } from '@umstack/core'
 export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode }
 
 let nextCameraCaptureId = 0
@@ -54,11 +55,11 @@ let nextCameraCaptureId = 0
       }
       <div class="camera-capture-stage">
         <video class="camera-capture-video" playsinline muted autoplay [attr.aria-label]="view().labels.livePreviewLabel" [hidden]="!view().cameraActive"></video>
-        <img class="camera-capture-preview" [attr.src]="view().hasPhoto ? view().value : null" [alt]="view().labels.previewAlt" [hidden]="view().cameraActive || !view().hasPhoto" />
-        <p class="camera-capture-empty" [hidden]="view().cameraActive || view().hasPhoto">{{ view().labels.empty }}</p>
+        <img class="camera-capture-preview" [attr.src]="view().src || null" [alt]="view().labels.previewAlt" [hidden]="!view().showPreview" />
+        <p class="camera-capture-empty" [hidden]="view().cameraActive || view().showPreview">{{ view().emptyText }}</p>
       </div>
       <div class="camera-capture-actions">
-        <button type="button" class="camera-capture-button" data-action="open" [hidden]="view().cameraActive || view().hasPhoto" [disabled]="view().locked || view().cameraBusy">
+        <button type="button" class="camera-capture-button" data-action="open" [hidden]="view().cameraActive || view().hasPhoto" [disabled]="view().locked" [attr.aria-disabled]="view().cameraBusy ? 'true' : null">
           {{ view().labels.openCamera }}
         </button>
         <button type="button" class="camera-capture-button" data-action="snap" [hidden]="!view().cameraActive" [disabled]="view().locked">
@@ -70,7 +71,7 @@ let nextCameraCaptureId = 0
         <button type="button" class="camera-capture-button" data-action="close" [hidden]="!view().cameraActive && !view().cameraBusy" [disabled]="view().locked">
           {{ view().labels.closeCamera }}
         </button>
-        <button type="button" class="camera-capture-button" data-action="retake" [hidden]="view().cameraActive || !view().hasPhoto" [disabled]="view().locked">
+        <button type="button" class="camera-capture-button" data-action="retake" [hidden]="view().cameraActive || !view().hasPhoto" [disabled]="view().locked" [attr.aria-disabled]="view().cameraBusy ? 'true' : null">
           {{ view().labels.retake }}
         </button>
         <button type="button" class="camera-capture-button" data-action="upload" [disabled]="view().locked">
@@ -84,15 +85,16 @@ let nextCameraCaptureId = 0
         [id]="id + '-file'"
         type="file"
         class="camera-capture-file"
+        [attr.data-name]="name() ?? null"
         [attr.accept]="view().accept"
-        capture="environment"
+        [attr.aria-label]="view().groupLabel ?? null"
+        [attr.aria-labelledby]="view().groupLabelledby ?? null"
         [disabled]="disabled() ?? false"
         [required]="view().behavior === 'native' && view().inputRequired"
         [attr.aria-required]="view().behavior === 'aria' && view().inputRequired ? 'true' : null"
         [attr.aria-describedby]="view().describedBy ?? null"
         [attr.aria-invalid]="view().error ? 'true' : null"
       />
-      <input type="hidden" class="camera-capture-value" [attr.name]="name() ?? null" [value]="view().value" [disabled]="disabled() ?? false" />
       <p [id]="id + '-device-error'" class="camera-capture-device-error" role="alert" [hidden]="!view().deviceError">{{ view().deviceError }}</p>
       @if (description()) {
         <p [id]="id + '-description'" class="camera-capture-description">{{ description() }}</p>
@@ -103,12 +105,15 @@ let nextCameraCaptureId = 0
   `,
 })
 export class UmCameraCapture {
-  readonly value = input<string | undefined>(undefined)
-  readonly defaultValue = input<string | undefined>(undefined)
+  readonly value = input<File | null | undefined>(undefined)
+  readonly defaultValue = input<File | null | undefined>(undefined)
+  readonly src = input<string | undefined>(undefined)
   readonly facingMode = input<CameraFacingMode | undefined>(undefined)
+  readonly maxSize = input<number | undefined>(undefined)
+  readonly maxDimension = input<number | undefined>(undefined)
   readonly accept = input<string | undefined>(undefined)
   readonly mediaProvider = input<MediaDeviceProvider | undefined>(undefined)
-  readonly captureFrame = input<((video: HTMLVideoElement) => string | null) | undefined>(undefined)
+  readonly captureFrame = input<CameraCaptureOptions['captureFrame']>(undefined)
   readonly labels = input<Partial<CameraCaptureLabels> | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
   readonly disabled = input<boolean | undefined>(undefined)
@@ -125,7 +130,7 @@ export class UmCameraCapture {
   readonly radius = input<Radius | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
-  readonly valueChange = output<string>()
+  readonly valueChange = output<File | null>()
 
   protected readonly cls = cls
   protected readonly id = `um-camera-capture-${++nextCameraCaptureId}`
@@ -138,7 +143,10 @@ export class UmCameraCapture {
     const options: CameraCaptureOptions = {
       value: this.value(),
       defaultValue: this.defaultValue(),
+      src: this.src(),
       facingMode: this.facingMode(),
+      maxSize: this.maxSize(),
+      maxDimension: this.maxDimension(),
       accept: this.accept(),
       mediaProvider: this.mediaProvider(),
       captureFrame: this.captureFrame(),

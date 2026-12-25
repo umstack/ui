@@ -62,16 +62,16 @@ let nextVoiceRecorderId = 0
             {{ view().formattedMaxDuration ? '/ ' + view().formattedMaxDuration : '' }}
           </span>
         </div>
-        <p class="voice-recorder-empty" [hidden]="active() || view().hasAudio">{{ view().labels.empty }}</p>
+        <p class="voice-recorder-empty" [hidden]="view().active || view().hasAudio">{{ view().labels.empty }}</p>
         <audio
           class="voice-recorder-audio"
           controls
-          [attr.src]="view().hasAudio ? view().value : null"
+          [attr.src]="view().src || null"
           [attr.aria-label]="view().labels.playbackLabel"
-          [hidden]="active() || !view().hasAudio"
+          [hidden]="view().active || !view().hasAudio"
         ></audio>
         <div class="voice-recorder-actions">
-          <button type="button" class="voice-recorder-button" data-action="record" [hidden]="active() || view().hasAudio" [disabled]="view().locked || view().busy">
+          <button type="button" class="voice-recorder-button" data-action="record" [hidden]="view().active || view().hasAudio" [disabled]="view().locked">
             {{ view().labels.record }}
           </button>
           <button type="button" class="voice-recorder-button" data-action="pause" [hidden]="!view().recording || !view().canPause" [disabled]="view().locked">
@@ -80,16 +80,16 @@ let nextVoiceRecorderId = 0
           <button type="button" class="voice-recorder-button" data-action="resume" [hidden]="!view().paused || !view().canPause" [disabled]="view().locked">
             {{ view().labels.resume }}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="stop" [hidden]="!active()" [disabled]="view().locked">
+          <button type="button" class="voice-recorder-button" data-action="stop" [hidden]="!view().active" [disabled]="view().locked">
             {{ view().labels.stop }}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="rerecord" [hidden]="active() || !view().hasAudio" [disabled]="view().locked">
+          <button type="button" class="voice-recorder-button" data-action="rerecord" [hidden]="view().active || !view().hasAudio" [disabled]="view().locked">
             {{ view().labels.rerecord }}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="upload" [disabled]="view().locked || active()">
+          <button type="button" class="voice-recorder-button" data-action="upload" [disabled]="view().locked || view().active">
             {{ view().labels.uploadAudio }}
           </button>
-          <button type="button" class="voice-recorder-button" data-action="remove" [hidden]="active() || !view().hasAudio" [disabled]="view().locked">
+          <button type="button" class="voice-recorder-button" data-action="remove" [hidden]="view().active || !view().hasAudio" [disabled]="view().locked">
             {{ view().labels.remove }}
           </button>
         </div>
@@ -98,14 +98,16 @@ let nextVoiceRecorderId = 0
         [id]="id + '-file'"
         type="file"
         class="voice-recorder-file"
+        [attr.data-name]="name() ?? null"
         [attr.accept]="view().accept"
+        [attr.aria-label]="view().groupLabel ?? null"
+        [attr.aria-labelledby]="view().groupLabelledby ?? null"
         [disabled]="disabled() ?? false"
         [required]="view().behavior === 'native' && view().inputRequired"
         [attr.aria-required]="view().behavior === 'aria' && view().inputRequired ? 'true' : null"
         [attr.aria-describedby]="view().describedBy ?? null"
         [attr.aria-invalid]="view().error ? 'true' : null"
       />
-      <input type="hidden" class="voice-recorder-value" [attr.name]="name() ?? null" [value]="view().value" [disabled]="disabled() ?? false" />
       <p [id]="id + '-device-error'" class="voice-recorder-device-error" role="alert" [hidden]="!view().deviceError">{{ view().deviceError }}</p>
       @if (description()) {
         <p [id]="id + '-description'" class="voice-recorder-description">{{ description() }}</p>
@@ -116,9 +118,11 @@ let nextVoiceRecorderId = 0
   `,
 })
 export class UmVoiceRecorder {
-  readonly value = input<string | undefined>(undefined)
-  readonly defaultValue = input<string | undefined>(undefined)
+  readonly value = input<File | null | undefined>(undefined)
+  readonly defaultValue = input<File | null | undefined>(undefined)
+  readonly src = input<string | undefined>(undefined)
   readonly maxDuration = input<number | undefined>(undefined)
+  readonly maxSize = input<number | undefined>(undefined)
   readonly mimeType = input<string | undefined>(undefined)
   readonly accept = input<string | undefined>(undefined)
   readonly mediaProvider = input<MediaDeviceProvider | undefined>(undefined)
@@ -139,7 +143,7 @@ export class UmVoiceRecorder {
   readonly radius = input<Radius | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
-  readonly valueChange = output<string>()
+  readonly valueChange = output<File | null>()
 
   protected readonly cls = cls
   protected readonly id = `um-voice-recorder-${++nextVoiceRecorderId}`
@@ -152,7 +156,9 @@ export class UmVoiceRecorder {
     const options: VoiceRecorderOptions = {
       value: this.value(),
       defaultValue: this.defaultValue(),
+      src: this.src(),
       maxDuration: this.maxDuration(),
+      maxSize: this.maxSize(),
       mimeType: this.mimeType(),
       accept: this.accept(),
       mediaProvider: this.mediaProvider(),
@@ -173,8 +179,6 @@ export class UmVoiceRecorder {
     this.state.sync(options)
     return this.state.view
   })
-
-  protected readonly active = computed(() => this.view().recording || this.view().paused)
 
   constructor() {
     const destroyRef = inject(DestroyRef)

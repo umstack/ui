@@ -8,7 +8,9 @@
   let {
     value,
     defaultValue,
+    src,
     maxDuration,
+    maxSize,
     mimeType,
     accept,
     mediaProvider,
@@ -38,7 +40,9 @@
     return {
       value,
       defaultValue,
+      src,
       maxDuration,
+      maxSize,
       mimeType,
       accept,
       mediaProvider,
@@ -66,7 +70,6 @@
     fieldState.sync(fieldOptions())
     return fieldState.view
   })
-  const active = $derived(view.recording || view.paused)
 
   $effect(() => {
     if (root) syncVoiceRecorder(root, view)
@@ -104,16 +107,16 @@
         {view.formattedMaxDuration ? `/ ${view.formattedMaxDuration}` : ''}
       </span>
     </div>
-    <p class="voice-recorder-empty" hidden={active || view.hasAudio}>{view.labels.empty}</p>
+    <p class="voice-recorder-empty" hidden={view.active || view.hasAudio}>{view.labels.empty}</p>
     <audio
       class="voice-recorder-audio"
       controls
-      src={view.hasAudio ? view.value : undefined}
+      src={view.src || undefined}
       aria-label={view.labels.playbackLabel}
-      hidden={active || !view.hasAudio}
+      hidden={view.active || !view.hasAudio}
     ></audio>
     <div class="voice-recorder-actions">
-      <button type="button" class="voice-recorder-button" data-action="record" hidden={active || view.hasAudio} disabled={view.locked || view.busy}>
+      <button type="button" class="voice-recorder-button" data-action="record" hidden={view.active || view.hasAudio} disabled={view.locked}>
         {view.labels.record}
       </button>
       <button type="button" class="voice-recorder-button" data-action="pause" hidden={!view.recording || !view.canPause} disabled={view.locked}>
@@ -122,16 +125,16 @@
       <button type="button" class="voice-recorder-button" data-action="resume" hidden={!view.paused || !view.canPause} disabled={view.locked}>
         {view.labels.resume}
       </button>
-      <button type="button" class="voice-recorder-button" data-action="stop" hidden={!active} disabled={view.locked}>
+      <button type="button" class="voice-recorder-button" data-action="stop" hidden={!view.active} disabled={view.locked}>
         {view.labels.stop}
       </button>
-      <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={active || !view.hasAudio} disabled={view.locked}>
+      <button type="button" class="voice-recorder-button" data-action="rerecord" hidden={view.active || !view.hasAudio} disabled={view.locked}>
         {view.labels.rerecord}
       </button>
-      <button type="button" class="voice-recorder-button" data-action="upload" disabled={view.locked || active}>
+      <button type="button" class="voice-recorder-button" data-action="upload" disabled={view.locked || view.active}>
         {view.labels.uploadAudio}
       </button>
-      <button type="button" class="voice-recorder-button" data-action="remove" hidden={active || !view.hasAudio} disabled={view.locked}>
+      <button type="button" class="voice-recorder-button" data-action="remove" hidden={view.active || !view.hasAudio} disabled={view.locked}>
         {view.labels.remove}
       </button>
     </div>
@@ -140,14 +143,16 @@
     id={`${id}-file`}
     type="file"
     class="voice-recorder-file"
+    data-name={name}
     accept={view.accept}
+    aria-label={view.groupLabel}
+    aria-labelledby={view.groupLabelledby}
     {disabled}
     required={view.behavior === 'native' && view.inputRequired}
     aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
     aria-describedby={view.describedBy}
     aria-invalid={view.error ? 'true' : undefined}
   />
-  <input type="hidden" class="voice-recorder-value" {name} value={view.value} {disabled} />
   <p id={`${id}-device-error`} class="voice-recorder-device-error" role="alert" hidden={!view.deviceError}>{view.deviceError}</p>
   {#if description}
     <p id={`${id}-description`} class="voice-recorder-description">{description}</p>

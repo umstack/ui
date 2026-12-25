@@ -94,13 +94,13 @@ export function BarcodeScanner({
           aria-invalid={view.error ? 'true' : undefined}
         />
         <div className="barcode-scanner-actions">
-          <button type="button" className="barcode-scanner-button" data-action="scan" hidden={view.scanning} disabled={view.locked || view.busy}>
+          <button type="button" className="barcode-scanner-button" data-action="scan" hidden={view.scanning || view.busy || !view.canScan} disabled={view.locked}>
             {view.labels.startScan}
           </button>
           <button type="button" className="barcode-scanner-button" data-action="stop" hidden={!view.scanning && !view.busy} disabled={view.locked}>
             {view.labels.stopScan}
           </button>
-          <button type="button" className="barcode-scanner-button" data-action="image" disabled={view.locked}>
+          <button type="button" className="barcode-scanner-button" data-action="image" hidden={!view.canScan} disabled={view.locked}>
             {view.labels.scanFromImage}
           </button>
           <button type="button" className="barcode-scanner-button" data-action="clear" disabled={view.locked} aria-disabled={view.canClear ? undefined : 'true'}>
@@ -113,6 +113,7 @@ export function BarcodeScanner({
         <div className="barcode-scanner-reticle" aria-hidden="true" />
       </div>
       <input type="file" className="barcode-scanner-file" accept="image/*" tabIndex={-1} aria-hidden="true" disabled={field.disabled} />
+      <p id={`${id}-hint`} className="barcode-scanner-hint" hidden={!view.hint}>{view.hint}</p>
       <p id={`${id}-device-error`} className="barcode-scanner-device-error" role="alert" hidden={!view.deviceError}>{view.deviceError}</p>
       {field.description && <p id={`${id}-description`} className="barcode-scanner-description">{field.description}</p>}
       <p id={`${id}-error`} className="barcode-scanner-error" aria-live="polite" hidden={!view.error}>{view.error}</p>

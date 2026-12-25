@@ -73,13 +73,13 @@ let nextBarcodeScannerId = 0
           [attr.aria-invalid]="view().error ? 'true' : null"
         />
         <div class="barcode-scanner-actions">
-          <button type="button" class="barcode-scanner-button" data-action="scan" [hidden]="view().scanning" [disabled]="view().locked || view().busy">
+          <button type="button" class="barcode-scanner-button" data-action="scan" [hidden]="view().scanning || view().busy || !view().canScan" [disabled]="view().locked">
             {{ view().labels.startScan }}
           </button>
           <button type="button" class="barcode-scanner-button" data-action="stop" [hidden]="!view().scanning && !view().busy" [disabled]="view().locked">
             {{ view().labels.stopScan }}
           </button>
-          <button type="button" class="barcode-scanner-button" data-action="image" [disabled]="view().locked">
+          <button type="button" class="barcode-scanner-button" data-action="image" [hidden]="!view().canScan" [disabled]="view().locked">
             {{ view().labels.scanFromImage }}
           </button>
           <button type="button" class="barcode-scanner-button" data-action="clear" [disabled]="view().locked" [attr.aria-disabled]="view().canClear ? null : 'true'">
@@ -92,6 +92,7 @@ let nextBarcodeScannerId = 0
         <div class="barcode-scanner-reticle" aria-hidden="true"></div>
       </div>
       <input type="file" class="barcode-scanner-file" accept="image/*" tabindex="-1" aria-hidden="true" [disabled]="disabled() ?? false" />
+      <p [id]="id + '-hint'" class="barcode-scanner-hint" [hidden]="!view().hint">{{ view().hint }}</p>
       <p [id]="id + '-device-error'" class="barcode-scanner-device-error" role="alert" [hidden]="!view().deviceError">{{ view().deviceError }}</p>
       @if (description()) {
         <p [id]="id + '-description'" class="barcode-scanner-description">{{ description() }}</p>

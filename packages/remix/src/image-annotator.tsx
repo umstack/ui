@@ -1,19 +1,16 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
 import {
-  annotatorHeight,
-  annotatorWidth,
   arrowHeadPoints,
   cls,
   connectImageAnnotator,
-  describeAnnotationItem,
   ImageAnnotatorState,
   syncImageAnnotator,
 } from '@umstack/core'
-import type { AccessibilityProps, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
+import type { AccessibilityProps, ImageAnnotationDocument, ImageAnnotatorOptions, ImageAnnotatorVariant, Radius } from '@umstack/core'
 import '@umstack/core/css/image-annotator'
 
-export { formatImageAnnotations, parseImageAnnotations } from '@umstack/core'
+export { annotationsToFile, normalizeImageAnnotations } from '@umstack/core'
 export type {
   AnnotationColorSwatch,
   AnnotationTool,
@@ -21,6 +18,8 @@ export type {
   ImageAnnotationItem,
   ImageAnnotatorLabels,
   ImageAnnotatorVariant,
+  MediaExportOptions,
+  MediaExportResult,
 } from '@umstack/core'
 
 export interface ImageAnnotatorProps
@@ -28,7 +27,7 @@ export interface ImageAnnotatorProps
   variant?: ImageAnnotatorVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  onValueChange?: (value: ImageAnnotationDocument | null) => void
   class?: string
   mix?: MixValue<HTMLDivElement>
 }
@@ -77,7 +76,7 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
         data-invalid={view.error ? 'true' : undefined}
       >
         {props.label && (
-          <label id={`${id}-label`} for={`${id}-note`} class="image-annotator-label">{props.label}</label>
+          <label id={`${id}-label`} for={`${id}-file`} class="image-annotator-label">{props.label}</label>
         )}
         <div class="image-annotator-toolbar">
           <div class="image-annotator-tools">
@@ -97,6 +96,9 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
                 {tool === 'pen' ? view.labels.toolPen : tool === 'arrow' ? view.labels.toolArrow : tool === 'rect' ? view.labels.toolRect : view.labels.toolText}
               </button>
             ))}
+            <button type="button" class="image-annotator-button" data-action="add-shape" hidden={!view.canAddShape}>
+              {view.labels.addShape}
+            </button>
           </div>
           <div class="image-annotator-colors" role="group" aria-label={view.labels.colorGroup}>
             {view.colors.map(swatch => (
@@ -127,12 +129,13 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
         <div class="image-annotator-stage">
           <img
             class="image-annotator-picture"
-            src={view.hasImage ? view.src : undefined}
+            crossOrigin={view.crossOrigin}
+            src={view.src || undefined}
             alt={view.alt}
             draggable={false}
             hidden={!view.hasImage}
           />
-          <svg class="image-annotator-svg" viewBox={`0 0 ${annotatorWidth} ${annotatorHeight}`} role="img" aria-label={view.labels.canvasLabel}>
+          <svg class="image-annotator-svg" viewBox={view.viewBox} role="img" aria-label={view.drawingLabel}>
             <g class="image-annotator-items">
               {view.items.map(item => {
                 if (item.kind === 'path') {
@@ -149,7 +152,11 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
                 if (item.kind === 'rect') {
                   return <rect key={item.id} x={String(item.x)} y={String(item.y)} width={String(item.width)} height={String(item.height)} fill="none" stroke={item.color} stroke-width={String(item.strokeWidth)} />
                 }
-                return <text key={item.id} x={String(item.x)} y={String(item.y)} fill={item.color} font-size={String(item.fontSize)} font-weight="600">{item.text}</text>
+                return (
+                  <text key={item.id} fill={item.color} font-size={String(item.fontSize)} font-weight="600">
+                    {item.lines.map((line, index) => <tspan key={index} x={String(line.x)} y={String(line.y)}>{line.text}</tspan>)}
+                  </text>
+                )
               })}
             </g>
             <path class="image-annotator-live" fill="none" stroke={view.color} stroke-width={String(view.strokeWidth)} stroke-linecap="round" stroke-linejoin="round" d={view.livePath} />
@@ -175,36 +182,37 @@ export function ImageAnnotator(handle: Handle<ImageAnnotatorProps>) {
             value={view.noteText}
             disabled={props.disabled}
             readOnly={props.readOnly}
-            required={view.behavior === 'native' && view.inputRequired}
-            aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
-            aria-describedby={view.describedBy}
-            aria-invalid={view.error ? 'true' : undefined}
           />
-          <button type="button" class="image-annotator-button" data-action="add-note" disabled={view.locked}>
+          <button type="button" class="image-annotator-button" data-action="add-note" disabled={view.locked} aria-disabled={view.canDraw ? undefined : 'true'}>
             {view.labels.addNote}
           </button>
         </div>
         <ul class="image-annotator-list" hidden={view.items.length === 0}>
-          {view.items.map((item, index) => {
-            const summary = describeAnnotationItem(item, index)
-            return (
-              <li key={item.id} class="image-annotator-list-item">
-                <span>{summary}</span>
-                <button
-                  type="button"
-                  class="image-annotator-remove-item"
-                  data-item-id={item.id}
-                  aria-label={view.labels.removeItem(summary)}
-                  disabled={view.locked}
-                >
-                  ×
-                </button>
-              </li>
-            )
-          })}
+          {view.items.map(item => (
+            <li key={item.id} class="image-annotator-list-item">
+              <button type="button" class="image-annotator-item" data-item-id={item.id} aria-label={view.labels.moveItem(item.label)} disabled={view.locked}>
+                {item.label}
+              </button>
+              <button type="button" class="image-annotator-remove-item" data-item-id={item.id} aria-label={view.labels.removeItem(item.label)} disabled={view.locked}>
+                ×
+              </button>
+            </li>
+          ))}
         </ul>
-        <input type="file" class="image-annotator-file" accept={view.accept} tabIndex={-1} aria-hidden="true" disabled={props.disabled} />
-        <input type="hidden" class="image-annotator-value" name={props.name} value={view.value} disabled={props.disabled} />
+        <input
+          id={`${id}-file`}
+          type="file"
+          class="image-annotator-file"
+          data-name={props.name}
+          accept={view.accept}
+          aria-label={view.groupLabel}
+          aria-labelledby={view.groupLabelledby}
+          disabled={props.disabled}
+          required={view.behavior === 'native' && view.inputRequired}
+          aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
+          aria-describedby={view.describedBy}
+          aria-invalid={view.error ? 'true' : undefined}
+        />
         {props.description && <p id={`${id}-description`} class="image-annotator-description">{props.description}</p>}
         <p id={`${id}-error`} class="image-annotator-error" aria-live="polite" hidden={!view.error}>{view.error}</p>
         <p class="image-annotator-status" role="status">{view.status}</p>

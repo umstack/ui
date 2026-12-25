@@ -1,12 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
   import {
-    annotatorHeight,
-    annotatorWidth,
     arrowHeadPoints,
     cls,
     connectImageAnnotator,
-    describeAnnotationItem,
     ImageAnnotatorState,
     syncImageAnnotator,
   } from '@umstack/core'
@@ -19,6 +16,9 @@
     defaultValue,
     src,
     alt,
+    maxDimension,
+    outputType,
+    maxSize,
     accept,
     colors,
     strokeWidth,
@@ -50,6 +50,9 @@
       defaultValue,
       src,
       alt,
+      maxDimension,
+      outputType,
+      maxSize,
       accept,
       colors,
       strokeWidth,
@@ -102,7 +105,7 @@
   data-invalid={view.error ? 'true' : undefined}
 >
   {#if label}
-    <label id={`${id}-label`} for={`${id}-note`} class="image-annotator-label">{label}</label>
+    <label id={`${id}-label`} for={`${id}-file`} class="image-annotator-label">{label}</label>
   {/if}
   <div class="image-annotator-toolbar">
     <div class="image-annotator-tools">
@@ -121,6 +124,9 @@
           {tool === 'pen' ? view.labels.toolPen : tool === 'arrow' ? view.labels.toolArrow : tool === 'rect' ? view.labels.toolRect : view.labels.toolText}
         </button>
       {/each}
+      <button type="button" class="image-annotator-button" data-action="add-shape" hidden={!view.canAddShape}>
+        {view.labels.addShape}
+      </button>
     </div>
     <div class="image-annotator-colors" role="group" aria-label={view.labels.colorGroup}>
       {#each view.colors as swatch (swatch.value)}
@@ -150,12 +156,13 @@
   <div class="image-annotator-stage">
     <img
       class="image-annotator-picture"
-      src={view.hasImage ? view.src : undefined}
+      crossorigin={view.crossOrigin}
+      src={view.src || undefined}
       alt={view.alt}
       draggable={false}
       hidden={!view.hasImage}
     />
-    <svg class="image-annotator-svg" viewBox={`0 0 ${annotatorWidth} ${annotatorHeight}`} role="img" aria-label={view.labels.canvasLabel}>
+    <svg class="image-annotator-svg" viewBox={view.viewBox} role="img" aria-label={view.drawingLabel}>
       <g class="image-annotator-items">
         {#each view.items as item (item.id)}
           {#if item.kind === 'path'}
@@ -168,7 +175,9 @@
           {:else if item.kind === 'rect'}
             <rect x={item.x} y={item.y} width={item.width} height={item.height} fill="none" stroke={item.color} stroke-width={item.strokeWidth} />
           {:else}
-            <text x={item.x} y={item.y} fill={item.color} font-size={item.fontSize} font-weight="600">{item.text}</text>
+            <text fill={item.color} font-size={item.fontSize} font-weight="600">
+              {#each item.lines as line, index (index)}<tspan x={line.x} y={line.y}>{line.text}</tspan>{/each}
+            </text>
           {/if}
         {/each}
       </g>
@@ -194,31 +203,33 @@
       value={view.noteText}
       {disabled}
       readonly={readOnly}
-      required={view.behavior === 'native' && view.inputRequired}
-      aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
-      aria-describedby={view.describedBy}
-      aria-invalid={view.error ? 'true' : undefined}
     />
-    <button type="button" class="image-annotator-button" data-action="add-note" disabled={view.locked}>
+    <button type="button" class="image-annotator-button" data-action="add-note" disabled={view.locked} aria-disabled={view.canDraw ? undefined : 'true'}>
       {view.labels.addNote}
     </button>
   </div>
   <ul class="image-annotator-list" hidden={view.items.length === 0}>
-    {#each view.items as item, index (item.id)}
+    {#each view.items as item (item.id)}
       <li class="image-annotator-list-item">
-        <span>{describeAnnotationItem(item, index)}</span>
-        <button
-          type="button"
-          class="image-annotator-remove-item"
-          data-item-id={item.id}
-          aria-label={view.labels.removeItem(describeAnnotationItem(item, index))}
-          disabled={view.locked}
-        >×</button>
+        <button type="button" class="image-annotator-item" data-item-id={item.id} aria-label={view.labels.moveItem(item.label)} disabled={view.locked}>{item.label}</button>
+        <button type="button" class="image-annotator-remove-item" data-item-id={item.id} aria-label={view.labels.removeItem(item.label)} disabled={view.locked}>×</button>
       </li>
     {/each}
   </ul>
-  <input type="file" class="image-annotator-file" accept={view.accept} tabindex={-1} aria-hidden="true" {disabled} />
-  <input type="hidden" class="image-annotator-value" {name} value={view.value} {disabled} />
+  <input
+    id={`${id}-file`}
+    type="file"
+    class="image-annotator-file"
+    data-name={name}
+    accept={view.accept}
+    aria-label={view.groupLabel}
+    aria-labelledby={view.groupLabelledby}
+    {disabled}
+    required={view.behavior === 'native' && view.inputRequired}
+    aria-required={view.behavior === 'aria' && view.inputRequired ? 'true' : undefined}
+    aria-describedby={view.describedBy}
+    aria-invalid={view.error ? 'true' : undefined}
+  />
   {#if description}
     <p id={`${id}-description`} class="image-annotator-description">{description}</p>
   {/if}

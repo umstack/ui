@@ -4,6 +4,7 @@ import { CameraCaptureState, connectCameraCapture, syncCameraCapture } from '@um
 import type { CameraCaptureOptions, CameraCaptureVariant, Radius } from '@umstack/core'
 import '@umstack/core/css/camera-capture'
 
+export { redrawPicture } from '@umstack/core'
 export type { CameraCaptureLabels, CameraCapturePhase, CameraCaptureVariant, CameraFacingMode } from '@umstack/core'
 
 type FieldOptions = Omit<CameraCaptureOptions, 'ariaLabel' | 'ariaLabelledby' | 'ariaDescribedby'>
@@ -13,7 +14,7 @@ export interface CameraCaptureProps
   variant?: CameraCaptureVariant
   radius?: Radius
   name?: string
-  onValueChange?: (value: string) => void
+  onValueChange?: (value: File | null) => void
 }
 
 const text = (value: unknown) => typeof value === 'string' ? value : undefined
@@ -21,7 +22,10 @@ const text = (value: unknown) => typeof value === 'string' ? value : undefined
 const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
   value: props.value,
   defaultValue: props.defaultValue,
+  src: props.src,
   facingMode: props.facingMode,
+  maxSize: props.maxSize,
+  maxDimension: props.maxDimension,
   accept: props.accept,
   mediaProvider: props.mediaProvider,
   captureFrame: props.captureFrame,
@@ -41,7 +45,7 @@ const fieldOptions = (props: CameraCaptureProps): CameraCaptureOptions => ({
 export function CameraCapture(props: CameraCaptureProps) {
   const rest = omit(
     props,
-    'value', 'defaultValue', 'facingMode', 'accept', 'mediaProvider', 'captureFrame', 'labels',
+    'value', 'defaultValue', 'src', 'facingMode', 'accept', 'maxSize', 'maxDimension', 'mediaProvider', 'captureFrame', 'labels',
     'required', 'disabled', 'readOnly', 'label', 'description', 'errorMessage', 'validationBehavior',
     'aria-label', 'aria-labelledby', 'aria-describedby', 'variant', 'radius', 'name', 'onValueChange', 'class', 'ref',
   )
@@ -57,13 +61,19 @@ export function CameraCapture(props: CameraCaptureProps) {
   })
 
   createEffect(view, current => { if (root) syncCameraCapture(root, current, state.stream) })
-  onSettled(() => connectCameraCapture(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    render: () => {
-      setVersion(v => v + 1)
-      flush()
-    },
-  }))
+  onSettled(() => {
+    let connected = false
+    const disconnect = connectCameraCapture(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      render: () => {
+        setVersion(v => v + 1)
+        // Solid is still flushing while the field connects, and continues with this write by itself.
+        if (connected) flush()
+      },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -89,11 +99,11 @@ export function CameraCapture(props: CameraCaptureProps) {
       </Show>
       <div class="camera-capture-stage">
         <video class="camera-capture-video" playsinline muted autoplay aria-label={view().labels.livePreviewLabel} hidden={!view().cameraActive} />
-        <img class="camera-capture-preview" src={view().hasPhoto ? view().value : undefined} alt={view().labels.previewAlt} hidden={view().cameraActive || !view().hasPhoto} />
-        <p class="camera-capture-empty" hidden={view().cameraActive || view().hasPhoto}>{view().labels.empty}</p>
+        <img class="camera-capture-preview" src={view().src || undefined} alt={view().labels.previewAlt} hidden={!view().showPreview} />
+        <p class="camera-capture-empty" hidden={view().cameraActive || view().showPreview}>{view().emptyText}</p>
       </div>
       <div class="camera-capture-actions">
-        <button type="button" class="camera-capture-button" data-action="open" hidden={view().cameraActive || view().hasPhoto} disabled={view().locked || view().cameraBusy}>
+        <button type="button" class="camera-capture-button" data-action="open" hidden={view().cameraActive || view().hasPhoto} disabled={view().locked} aria-disabled={view().cameraBusy ? 'true' : undefined}>
           {view().labels.openCamera}
         </button>
         <button type="button" class="camera-capture-button" data-action="snap" hidden={!view().cameraActive} disabled={view().locked}>
@@ -105,7 +115,7 @@ export function CameraCapture(props: CameraCaptureProps) {
         <button type="button" class="camera-capture-button" data-action="close" hidden={!view().cameraActive && !view().cameraBusy} disabled={view().locked}>
           {view().labels.closeCamera}
         </button>
-        <button type="button" class="camera-capture-button" data-action="retake" hidden={view().cameraActive || !view().hasPhoto} disabled={view().locked}>
+        <button type="button" class="camera-capture-button" data-action="retake" hidden={view().cameraActive || !view().hasPhoto} disabled={view().locked} aria-disabled={view().cameraBusy ? 'true' : undefined}>
           {view().labels.retake}
         </button>
         <button type="button" class="camera-capture-button" data-action="upload" disabled={view().locked}>
@@ -119,15 +129,16 @@ export function CameraCapture(props: CameraCaptureProps) {
         id={`${id}-file`}
         type="file"
         class="camera-capture-file"
+        data-name={props.name}
         accept={view().accept}
-        capture="environment"
+        aria-label={view().groupLabel}
+        aria-labelledby={view().groupLabelledby}
         disabled={props.disabled}
         required={view().behavior === 'native' && view().inputRequired}
         aria-required={view().behavior === 'aria' && view().inputRequired ? 'true' : undefined}
         aria-describedby={view().describedBy}
         aria-invalid={view().error ? 'true' : undefined}
       />
-      <input type="hidden" class="camera-capture-value" name={props.name} value={view().value} disabled={props.disabled} />
       <p id={`${id}-device-error`} class="camera-capture-device-error" role="alert" hidden={!view().deviceError}>{view().deviceError}</p>
       <Show when={props.description}>
         <p id={`${id}-description`} class="camera-capture-description">{props.description}</p>

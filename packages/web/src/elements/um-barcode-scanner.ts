@@ -64,6 +64,7 @@ export class UmBarcodeScanner extends HTMLElement {
   private readonly _video = el('video', 'barcode-scanner-video')
   private readonly _reticle = el('div', 'barcode-scanner-reticle')
   private readonly _file = el('input', 'barcode-scanner-file')
+  private readonly _hint = el('p', 'barcode-scanner-hint')
   private readonly _deviceError = el('p', 'barcode-scanner-device-error')
   private readonly _help = el('p', 'barcode-scanner-description')
   private readonly _error = el('p', 'barcode-scanner-error')
@@ -186,6 +187,7 @@ export class UmBarcodeScanner extends HTMLElement {
     this._file.tabIndex = -1
     this._file.setAttribute('aria-hidden', 'true')
 
+    this._hint.id = `${id}-hint`
     this._deviceError.id = `${id}-device-error`
     this._deviceError.setAttribute('role', 'alert')
     this._help.id = `${id}-description`
@@ -193,7 +195,7 @@ export class UmBarcodeScanner extends HTMLElement {
     this._error.setAttribute('aria-live', 'polite')
     this._status.setAttribute('role', 'status')
 
-    root.append(label, row, this._viewport, this._file, this._deviceError, this._help, this._error, this._status)
+    root.append(label, row, this._viewport, this._file, this._hint, this._deviceError, this._help, this._error, this._status)
     this.replaceChildren(root)
   }
 
@@ -228,12 +230,13 @@ export class UmBarcodeScanner extends HTMLElement {
     else input.removeAttribute('aria-label')
 
     this._scan.textContent = view.labels.startScan
-    this._scan.hidden = view.scanning
-    this._scan.disabled = view.locked || view.busy
+    this._scan.hidden = view.scanning || view.busy || !view.canScan
+    this._scan.disabled = view.locked
     this._stop.textContent = view.labels.stopScan
     this._stop.hidden = !view.scanning && !view.busy
     this._stop.disabled = view.locked
     this._image.textContent = view.labels.scanFromImage
+    this._image.hidden = !view.canScan
     this._image.disabled = view.locked
     this._clear.textContent = view.labels.clear
     this._clear.disabled = view.locked
@@ -243,6 +246,7 @@ export class UmBarcodeScanner extends HTMLElement {
     this._video.setAttribute('aria-label', view.labels.livePreviewLabel)
     this._file.disabled = !!options.disabled
 
+    this._fill(this._hint, view.hint)
     this._fill(this._deviceError, view.deviceError)
     this._fill(this._help, options.description)
     this._fill(this._error, view.error)

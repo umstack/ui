@@ -6,8 +6,8 @@ import '@umstack/core/css/voice-recorder'
 
 const props = withDefaults(defineProps<VoiceRecorderProps>(), { variant: 'flat' })
 const emit = defineEmits<{
-  'update:value': [value: string]
-  valueChange: [value: string]
+  'update:value': [value: File | null]
+  valueChange: [value: File | null]
 }>()
 
 const id = `${useId()}-voice-recorder`
@@ -20,8 +20,6 @@ const view = computed(() => {
   state.sync({ ...props })
   return state.view
 })
-
-const active = computed(() => view.value.recording || view.value.paused)
 
 let disconnect = () => {}
 const applyView = () => { if (rootRef.value) syncVoiceRecorder(rootRef.value, view.value) }
@@ -64,16 +62,16 @@ onUnmounted(() => disconnect())
           {{ view.formattedMaxDuration ? `/ ${view.formattedMaxDuration}` : '' }}
         </span>
       </div>
-      <p class="voice-recorder-empty" :hidden="active || view.hasAudio">{{ view.labels.empty }}</p>
+      <p class="voice-recorder-empty" :hidden="view.active || view.hasAudio">{{ view.labels.empty }}</p>
       <audio
         class="voice-recorder-audio"
         controls
-        :src="view.hasAudio ? view.value : undefined"
+        :src="view.src || undefined"
         :aria-label="view.labels.playbackLabel"
-        :hidden="active || !view.hasAudio"
+        :hidden="view.active || !view.hasAudio"
       />
       <div class="voice-recorder-actions">
-        <button type="button" class="voice-recorder-button" data-action="record" :hidden="active || view.hasAudio" :disabled="view.locked || view.busy">
+        <button type="button" class="voice-recorder-button" data-action="record" :hidden="view.active || view.hasAudio" :disabled="view.locked">
           {{ view.labels.record }}
         </button>
         <button type="button" class="voice-recorder-button" data-action="pause" :hidden="!view.recording || !view.canPause" :disabled="view.locked">
@@ -82,16 +80,16 @@ onUnmounted(() => disconnect())
         <button type="button" class="voice-recorder-button" data-action="resume" :hidden="!view.paused || !view.canPause" :disabled="view.locked">
           {{ view.labels.resume }}
         </button>
-        <button type="button" class="voice-recorder-button" data-action="stop" :hidden="!active" :disabled="view.locked">
+        <button type="button" class="voice-recorder-button" data-action="stop" :hidden="!view.active" :disabled="view.locked">
           {{ view.labels.stop }}
         </button>
-        <button type="button" class="voice-recorder-button" data-action="rerecord" :hidden="active || !view.hasAudio" :disabled="view.locked">
+        <button type="button" class="voice-recorder-button" data-action="rerecord" :hidden="view.active || !view.hasAudio" :disabled="view.locked">
           {{ view.labels.rerecord }}
         </button>
-        <button type="button" class="voice-recorder-button" data-action="upload" :disabled="view.locked || active">
+        <button type="button" class="voice-recorder-button" data-action="upload" :disabled="view.locked || view.active">
           {{ view.labels.uploadAudio }}
         </button>
-        <button type="button" class="voice-recorder-button" data-action="remove" :hidden="active || !view.hasAudio" :disabled="view.locked">
+        <button type="button" class="voice-recorder-button" data-action="remove" :hidden="view.active || !view.hasAudio" :disabled="view.locked">
           {{ view.labels.remove }}
         </button>
       </div>
@@ -100,14 +98,16 @@ onUnmounted(() => disconnect())
       :id="`${id}-file`"
       type="file"
       class="voice-recorder-file"
+      :data-name="name"
       :accept="view.accept"
+      :aria-label="view.groupLabel"
+      :aria-labelledby="view.groupLabelledby"
       :disabled="disabled"
       :required="view.behavior === 'native' && view.inputRequired"
       :aria-required="view.behavior === 'aria' && view.inputRequired ? 'true' : undefined"
       :aria-describedby="view.describedBy"
       :aria-invalid="view.error ? 'true' : undefined"
     />
-    <input type="hidden" class="voice-recorder-value" :name="name" :value="view.value" :disabled="disabled" />
     <p :id="`${id}-device-error`" class="voice-recorder-device-error" role="alert" :hidden="!view.deviceError">{{ view.deviceError }}</p>
     <p v-if="description" :id="`${id}-description`" class="voice-recorder-description">{{ description }}</p>
     <p :id="`${id}-error`" class="voice-recorder-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>

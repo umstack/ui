@@ -62,14 +62,20 @@ export function BarcodeScanner(props: BarcodeScannerProps) {
   })
 
   createEffect(view, current => { if (root) syncBarcodeScanner(root, current, state.stream) })
-  onSettled(() => connectBarcodeScanner(root!, state, {
-    onValueChange: value => props.onValueChange?.(value),
-    onScan: result => props.onScan?.(result),
-    render: () => {
-      setVersion(v => v + 1)
-      flush()
-    },
-  }))
+  onSettled(() => {
+    let connected = false
+    const disconnect = connectBarcodeScanner(root!, state, {
+      onValueChange: value => props.onValueChange?.(value),
+      onScan: result => props.onScan?.(result),
+      render: () => {
+        setVersion(v => v + 1)
+        // Solid is still flushing while the field connects, and continues with this write by itself.
+        if (connected) flush()
+      },
+    })
+    connected = true
+    return disconnect
+  })
 
   return (
     <div
@@ -113,13 +119,13 @@ export function BarcodeScanner(props: BarcodeScannerProps) {
           aria-invalid={view().error ? 'true' : undefined}
         />
         <div class="barcode-scanner-actions">
-          <button type="button" class="barcode-scanner-button" data-action="scan" hidden={view().scanning} disabled={view().locked || view().busy}>
+          <button type="button" class="barcode-scanner-button" data-action="scan" hidden={view().scanning || view().busy || !view().canScan} disabled={view().locked}>
             {view().labels.startScan}
           </button>
           <button type="button" class="barcode-scanner-button" data-action="stop" hidden={!view().scanning && !view().busy} disabled={view().locked}>
             {view().labels.stopScan}
           </button>
-          <button type="button" class="barcode-scanner-button" data-action="image" disabled={view().locked}>
+          <button type="button" class="barcode-scanner-button" data-action="image" hidden={!view().canScan} disabled={view().locked}>
             {view().labels.scanFromImage}
           </button>
           <button type="button" class="barcode-scanner-button" data-action="clear" disabled={view().locked} aria-disabled={view().canClear ? undefined : 'true'}>
@@ -132,6 +138,7 @@ export function BarcodeScanner(props: BarcodeScannerProps) {
         <div class="barcode-scanner-reticle" aria-hidden="true" />
       </div>
       <input type="file" class="barcode-scanner-file" accept="image/*" tabindex={-1} aria-hidden="true" disabled={props.disabled} />
+      <p id={`${id}-hint`} class="barcode-scanner-hint" hidden={!view().hint}>{view().hint}</p>
       <p id={`${id}-device-error`} class="barcode-scanner-device-error" role="alert" hidden={!view().deviceError}>{view().deviceError}</p>
       <Show when={props.description}>
         <p id={`${id}-description`} class="barcode-scanner-description">{props.description}</p>

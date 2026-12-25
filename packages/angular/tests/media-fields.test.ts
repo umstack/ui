@@ -1,7 +1,7 @@
 import '@angular/compiler'
 import { Component, createComponent, provideZonelessChangeDetection, signal, type Type } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
-import type { BarcodeScanResult } from '@umstack/core'
+import type { BarcodeScanResult, ImageAnnotationDocument, ImageCropValue } from '@umstack/core'
 import { imageCropperContract } from '../../core/test-support/image-cropper-contract.js'
 import type { ImageCropperContractProps } from '../../core/test-support/image-cropper-contract.js'
 import { cameraCaptureContract } from '../../core/test-support/camera-capture-contract.js'
@@ -21,7 +21,9 @@ import { UmImageAnnotator } from '../dist/image-annotator.js'
 function createHarness<Props extends object>(HostComponent: Type<{ props: ReturnType<typeof signal<Props>> }>) {
   return async (host: HTMLElement, initial: Props) => {
     const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
-    const ref = createComponent(HostComponent, { environmentInjector: app.injector, hostElement: host })
+    // Angular removes the element of a destroyed component from the page.
+    const hostElement = host.appendChild(document.createElement('div'))
+    const ref = createComponent(HostComponent, { environmentInjector: app.injector, hostElement })
     ref.instance.props.set(initial)
     app.attachView(ref.hostView)
     const flush = async () => {
@@ -45,32 +47,32 @@ function createHarness<Props extends object>(HostComponent: Type<{ props: Return
 
 class ImageCropperHost {
   readonly props = signal<ImageCropperContractProps>({})
-  onValueChange(value: string) { this.props().onValueChange?.(value) }
+  onValueChange(value: ImageCropValue | null) { this.props().onValueChange?.(value) }
 }
 Component({
   standalone: true,
   imports: [UmImageCropper],
-  template: `<form><um-image-cropper [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [aspectRatio]="props().aspectRatio" [minZoom]="props().minZoom" [maxZoom]="props().maxZoom" [accept]="props().accept" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
+  template: `<form><um-image-cropper [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [aspectRatio]="props().aspectRatio" [maxDimension]="props().maxDimension" [outputType]="props().outputType" [maxSize]="props().maxSize" [accept]="props().accept" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
 })(ImageCropperHost)
 
 class CameraCaptureHost {
   readonly props = signal<CameraCaptureContractProps>({})
-  onValueChange(value: string) { this.props().onValueChange?.(value) }
+  onValueChange(value: File | null) { this.props().onValueChange?.(value) }
 }
 Component({
   standalone: true,
   imports: [UmCameraCapture],
-  template: `<form><um-camera-capture [value]="props().value" [defaultValue]="props().defaultValue" [facingMode]="props().facingMode" [accept]="props().accept" [mediaProvider]="props().mediaProvider" [captureFrame]="props().captureFrame" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
+  template: `<form><um-camera-capture [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [maxSize]="props().maxSize" [maxDimension]="props().maxDimension" [facingMode]="props().facingMode" [accept]="props().accept" [mediaProvider]="props().mediaProvider" [captureFrame]="props().captureFrame" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
 })(CameraCaptureHost)
 
 class VoiceRecorderHost {
   readonly props = signal<VoiceRecorderContractProps>({})
-  onValueChange(value: string) { this.props().onValueChange?.(value) }
+  onValueChange(value: File | null) { this.props().onValueChange?.(value) }
 }
 Component({
   standalone: true,
   imports: [UmVoiceRecorder],
-  template: `<form><um-voice-recorder [value]="props().value" [defaultValue]="props().defaultValue" [maxDuration]="props().maxDuration" [mimeType]="props().mimeType" [accept]="props().accept" [mediaProvider]="props().mediaProvider" [recorderFactory]="props().recorderFactory" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
+  template: `<form><um-voice-recorder [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [maxSize]="props().maxSize" [maxDuration]="props().maxDuration" [mimeType]="props().mimeType" [accept]="props().accept" [mediaProvider]="props().mediaProvider" [recorderFactory]="props().recorderFactory" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
 })(VoiceRecorderHost)
 
 class BarcodeScannerHost {
@@ -86,12 +88,12 @@ Component({
 
 class ImageAnnotatorHost {
   readonly props = signal<ImageAnnotatorContractProps>({})
-  onValueChange(value: string) { this.props().onValueChange?.(value) }
+  onValueChange(value: ImageAnnotationDocument | null) { this.props().onValueChange?.(value) }
 }
 Component({
   standalone: true,
   imports: [UmImageAnnotator],
-  template: `<form><um-image-annotator [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [alt]="props().alt" [accept]="props().accept" [colors]="props().colors" [strokeWidth]="props().strokeWidth" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
+  template: `<form><um-image-annotator [value]="props().value" [defaultValue]="props().defaultValue" [src]="props().src" [alt]="props().alt" [accept]="props().accept" [colors]="props().colors" [strokeWidth]="props().strokeWidth" [maxDimension]="props().maxDimension" [outputType]="props().outputType" [maxSize]="props().maxSize" [labels]="props().labels" [required]="props().required" [disabled]="props().disabled" [readOnly]="props().readOnly" [name]="props().name" [label]="props().label" [description]="props().description" [errorMessage]="props().errorMessage" [validationBehavior]="props().validationBehavior" (valueChange)="onValueChange($event)" /></form>`,
 })(ImageAnnotatorHost)
 
 imageCropperContract('Angular', createHarness(ImageCropperHost))

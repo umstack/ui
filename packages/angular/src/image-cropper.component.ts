@@ -24,7 +24,8 @@ import type {
   ValidationBehavior,
 } from '@umstack/core'
 
-export { clampCrop, cropImageToBlob, formatImageCropValue, parseImageCropValue } from '@umstack/core'
+export { clampCrop, cropImageToFile, cropPixels, normalizeImageCrop } from '@umstack/core'
+export type { MediaExportOptions, MediaExportResult } from '@umstack/core'
 export type { ImageCropperLabels, ImageCropperVariant, ImageCropValue, ImageRotation }
 
 let nextImageCropperId = 0
@@ -51,21 +52,19 @@ let nextImageCropperId = 0
       @if (label()) {
         <label [id]="id + '-label'" [for]="id + '-file'" class="image-cropper-label">{{ label() }}</label>
       }
-      <div class="image-cropper-stage" [attr.aria-label]="view().labels.stageLabel">
-        <img
-          class="image-cropper-image"
-          [attr.src]="view().hasImage ? view().src : null"
-          alt=""
-          draggable="false"
-          [hidden]="!view().hasImage"
-        />
-        <div
-          class="image-cropper-frame"
-          role="application"
-          [attr.tabindex]="view().canEdit ? 0 : -1"
-          [attr.aria-label]="view().labels.cropFrameLabel"
-          [hidden]="!view().hasImage"
-        ></div>
+      <div class="image-cropper-stage" role="group" [attr.aria-label]="view().labels.stageLabel">
+        <div class="image-cropper-canvas" dir="ltr" [hidden]="!view().hasImage">
+          <img class="image-cropper-image" [attr.crossorigin]="view().crossOrigin ?? null" [attr.src]="view().src || null" alt="" draggable="false" />
+          <div
+            class="image-cropper-frame"
+            role="application"
+            [attr.tabindex]="view().canEdit ? 0 : -1"
+            [attr.aria-label]="view().labels.cropFrameLabel"
+            [hidden]="!view().ready"
+          >
+            <span class="image-cropper-handle" aria-hidden="true"></span>
+          </div>
+        </div>
         <p class="image-cropper-empty" [hidden]="view().hasImage">{{ view().labels.empty }}</p>
       </div>
       <div class="image-cropper-controls">
@@ -84,36 +83,53 @@ let nextImageCropperId = 0
         <button type="button" class="image-cropper-button" data-action="reset" [disabled]="view().locked" [attr.aria-disabled]="view().canEdit ? null : 'true'">
           {{ view().labels.resetCrop }}
         </button>
-        <button type="button" class="image-cropper-button" data-action="remove" [disabled]="view().locked" [attr.aria-disabled]="view().canEdit ? null : 'true'">
+        <button type="button" class="image-cropper-button" data-action="remove" [disabled]="view().locked" [attr.aria-disabled]="view().canRemove ? null : 'true'">
           {{ view().labels.removeImage }}
         </button>
-        <label class="image-cropper-zoom-field" [for]="id + '-zoom'">
-          <span class="image-cropper-zoom-label">{{ view().labels.zoom }} {{ view().zoomPercent }}%</span>
+        <label class="image-cropper-size-field" [for]="id + '-width'">
+          <span>{{ view().fixedShape ? view().labels.size : view().labels.width }}</span>
           <input
-            [id]="id + '-zoom'"
+            [id]="id + '-width'"
             type="range"
-            class="image-cropper-zoom"
-            [attr.min]="view().minZoom"
-            [attr.max]="view().maxZoom"
-            step="0.05"
-            [value]="view().zoom"
+            class="image-cropper-size"
+            data-side="width"
+            min="5"
+            [attr.max]="view().maxWidthPercent"
+            [value]="view().widthPercent"
+            [attr.aria-valuetext]="view().widthPercent + '%'"
             [disabled]="!view().canEdit"
-            [attr.aria-label]="view().labels.zoom"
           />
         </label>
+        <label class="image-cropper-size-field" [for]="id + '-height'" [hidden]="view().fixedShape">
+          <span>{{ view().labels.height }}</span>
+          <input
+            [id]="id + '-height'"
+            type="range"
+            class="image-cropper-size"
+            data-side="height"
+            min="5"
+            max="100"
+            [value]="view().heightPercent"
+            [attr.aria-valuetext]="view().heightPercent + '%'"
+            [disabled]="!view().canEdit"
+          />
+        </label>
+        <span class="image-cropper-result" [hidden]="!view().resultText">{{ view().resultText }}</span>
       </div>
       <input
         [id]="id + '-file'"
         type="file"
         class="image-cropper-file"
+        [attr.data-name]="name() ?? null"
         [attr.accept]="view().accept"
+        [attr.aria-label]="view().groupLabel ?? null"
+        [attr.aria-labelledby]="view().groupLabelledby ?? null"
         [disabled]="disabled() ?? false"
         [required]="view().behavior === 'native' && view().inputRequired"
         [attr.aria-required]="view().behavior === 'aria' && view().inputRequired ? 'true' : null"
         [attr.aria-describedby]="view().describedBy ?? null"
         [attr.aria-invalid]="view().error ? 'true' : null"
       />
-      <input type="hidden" class="image-cropper-value" [attr.name]="name() ?? null" [value]="view().value" [disabled]="disabled() ?? false" />
       @if (description()) {
         <p [id]="id + '-description'" class="image-cropper-description">{{ description() }}</p>
       }
@@ -123,12 +139,13 @@ let nextImageCropperId = 0
   `,
 })
 export class UmImageCropper {
-  readonly value = input<string | undefined>(undefined)
-  readonly defaultValue = input<string | undefined>(undefined)
+  readonly value = input<ImageCropValue | null | undefined>(undefined)
+  readonly defaultValue = input<ImageCropValue | null | undefined>(undefined)
   readonly src = input<string | undefined>(undefined)
   readonly aspectRatio = input<number | undefined>(undefined)
-  readonly minZoom = input<number | undefined>(undefined)
-  readonly maxZoom = input<number | undefined>(undefined)
+  readonly maxDimension = input<number | undefined>(undefined)
+  readonly outputType = input<ImageCropperOptions['outputType']>(undefined)
+  readonly maxSize = input<number | undefined>(undefined)
   readonly accept = input<string | undefined>(undefined)
   readonly labels = input<Partial<ImageCropperLabels> | undefined>(undefined)
   readonly required = input<boolean | undefined>(undefined)
@@ -146,7 +163,7 @@ export class UmImageCropper {
   readonly radius = input<Radius | undefined>(undefined)
   readonly class = input<string | undefined>(undefined)
 
-  readonly valueChange = output<string>()
+  readonly valueChange = output<ImageCropValue | null>()
 
   protected readonly cls = cls
   protected readonly id = `um-image-cropper-${++nextImageCropperId}`
@@ -161,8 +178,9 @@ export class UmImageCropper {
       defaultValue: this.defaultValue(),
       src: this.src(),
       aspectRatio: this.aspectRatio(),
-      minZoom: this.minZoom(),
-      maxZoom: this.maxZoom(),
+      maxDimension: this.maxDimension(),
+      outputType: this.outputType(),
+      maxSize: this.maxSize(),
       accept: this.accept(),
       labels: this.labels(),
       required: this.required(),

@@ -1,21 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, onUpdated, ref, useId } from 'vue'
 import {
-  annotatorHeight,
-  annotatorWidth,
   arrowHeadPoints,
   connectImageAnnotator,
-  describeAnnotationItem,
   ImageAnnotatorState,
   syncImageAnnotator,
 } from '@umstack/core'
+import type { ImageAnnotationDocument } from '@umstack/core'
 import type { ImageAnnotatorProps } from './media-fields-types.js'
 import '@umstack/core/css/image-annotator'
 
 const props = withDefaults(defineProps<ImageAnnotatorProps>(), { variant: 'flat' })
 const emit = defineEmits<{
-  'update:value': [value: string]
-  valueChange: [value: string]
+  'update:value': [value: ImageAnnotationDocument | null]
+  valueChange: [value: ImageAnnotationDocument | null]
 }>()
 
 const id = `${useId()}-image-annotator`
@@ -62,7 +60,7 @@ onUnmounted(() => disconnect())
     :data-required="required ? 'true' : undefined"
     :data-invalid="view.error ? 'true' : undefined"
   >
-    <label v-if="label" :id="`${id}-label`" :for="`${id}-note`" class="image-annotator-label">{{ label }}</label>
+    <label v-if="label" :id="`${id}-label`" :for="`${id}-file`" class="image-annotator-label">{{ label }}</label>
     <div class="image-annotator-toolbar">
       <div class="image-annotator-tools">
         <button type="button" class="image-annotator-button" data-action="choose" :disabled="view.locked">
@@ -79,6 +77,9 @@ onUnmounted(() => disconnect())
           :aria-pressed="view.tool === tool ? 'true' : 'false'"
         >
           {{ tool === 'pen' ? view.labels.toolPen : tool === 'arrow' ? view.labels.toolArrow : tool === 'rect' ? view.labels.toolRect : view.labels.toolText }}
+        </button>
+        <button type="button" class="image-annotator-button" data-action="add-shape" :hidden="!view.canAddShape">
+          {{ view.labels.addShape }}
         </button>
       </div>
       <div class="image-annotator-colors" role="group" :aria-label="view.labels.colorGroup">
@@ -109,12 +110,13 @@ onUnmounted(() => disconnect())
     <div class="image-annotator-stage">
       <img
         class="image-annotator-picture"
-        :src="view.hasImage ? view.src : undefined"
+        :crossorigin="view.crossOrigin"
+        :src="view.src || undefined"
         :alt="view.alt"
         draggable="false"
         :hidden="!view.hasImage"
       />
-      <svg class="image-annotator-svg" :viewBox="`0 0 ${annotatorWidth} ${annotatorHeight}`" role="img" :aria-label="view.labels.canvasLabel">
+      <svg class="image-annotator-svg" :viewBox="view.viewBox" role="img" :aria-label="view.drawingLabel">
         <g class="image-annotator-items">
           <template v-for="item in view.items" :key="item.id">
             <path v-if="item.kind === 'path'" :d="item.path" fill="none" :stroke="item.color" :stroke-width="item.strokeWidth" stroke-linecap="round" stroke-linejoin="round" />
@@ -123,7 +125,9 @@ onUnmounted(() => disconnect())
               <polygon :points="arrowHeadPoints(item.x1, item.y1, item.x2, item.y2)" :fill="item.color" />
             </g>
             <rect v-else-if="item.kind === 'rect'" :x="item.x" :y="item.y" :width="item.width" :height="item.height" fill="none" :stroke="item.color" :stroke-width="item.strokeWidth" />
-            <text v-else :x="item.x" :y="item.y" :fill="item.color" :font-size="item.fontSize" font-weight="600">{{ item.text }}</text>
+            <text v-else :fill="item.color" :font-size="item.fontSize" font-weight="600">
+              <tspan v-for="(line, index) in item.lines" :key="index" :x="line.x" :y="line.y">{{ line.text }}</tspan>
+            </text>
           </template>
         </g>
         <path class="image-annotator-live" fill="none" :stroke="view.color" :stroke-width="view.strokeWidth" stroke-linecap="round" stroke-linejoin="round" :d="view.livePath" />
@@ -145,29 +149,31 @@ onUnmounted(() => disconnect())
         :value="view.noteText"
         :disabled="disabled"
         :readonly="readOnly"
-        :required="view.behavior === 'native' && view.inputRequired"
-        :aria-required="view.behavior === 'aria' && view.inputRequired ? 'true' : undefined"
-        :aria-describedby="view.describedBy"
-        :aria-invalid="view.error ? 'true' : undefined"
       />
-      <button type="button" class="image-annotator-button" data-action="add-note" :disabled="view.locked">
+      <button type="button" class="image-annotator-button" data-action="add-note" :disabled="view.locked" :aria-disabled="view.canDraw ? undefined : 'true'">
         {{ view.labels.addNote }}
       </button>
     </div>
     <ul class="image-annotator-list" :hidden="view.items.length === 0">
-      <li v-for="(item, index) in view.items" :key="item.id" class="image-annotator-list-item">
-        <span>{{ describeAnnotationItem(item, index) }}</span>
-        <button
-          type="button"
-          class="image-annotator-remove-item"
-          :data-item-id="item.id"
-          :aria-label="view.labels.removeItem(describeAnnotationItem(item, index))"
-          :disabled="view.locked"
-        >×</button>
+      <li v-for="item in view.items" :key="item.id" class="image-annotator-list-item">
+        <button type="button" class="image-annotator-item" :data-item-id="item.id" :aria-label="view.labels.moveItem(item.label)" :disabled="view.locked">{{ item.label }}</button>
+        <button type="button" class="image-annotator-remove-item" :data-item-id="item.id" :aria-label="view.labels.removeItem(item.label)" :disabled="view.locked">×</button>
       </li>
     </ul>
-    <input type="file" class="image-annotator-file" :accept="view.accept" tabindex="-1" aria-hidden="true" :disabled="disabled" />
-    <input type="hidden" class="image-annotator-value" :name="name" :value="view.value" :disabled="disabled" />
+    <input
+      :id="`${id}-file`"
+      type="file"
+      class="image-annotator-file"
+      :data-name="name"
+      :accept="view.accept"
+      :aria-label="view.groupLabel"
+      :aria-labelledby="view.groupLabelledby"
+      :disabled="disabled"
+      :required="view.behavior === 'native' && view.inputRequired"
+      :aria-required="view.behavior === 'aria' && view.inputRequired ? 'true' : undefined"
+      :aria-describedby="view.describedBy"
+      :aria-invalid="view.error ? 'true' : undefined"
+    />
     <p v-if="description" :id="`${id}-description`" class="image-annotator-description">{{ description }}</p>
     <p :id="`${id}-error`" class="image-annotator-error" aria-live="polite" :hidden="!view.error">{{ view.error }}</p>
     <p class="image-annotator-status" role="status">{{ view.status }}</p>
