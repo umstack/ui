@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CommentThreadController } from '@umstack/core'
 import type { CommentReplyEvent, CommentResolveEvent, CommentThreadOptions } from '@umstack/core'
 import type { CommentThreadProps } from './comment-thread-types.js'
-import { useServerView } from './server-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/comment-thread'
 
 const props = withDefaults(defineProps<CommentThreadProps>(), {
@@ -21,24 +20,13 @@ const emit = defineEmits<{
   resolveChange: [event: CommentResolveEvent]
   delete: [commentId: string]
 }>()
-const root = ref<HTMLElement>()
-let controller: CommentThreadController | undefined
-
-const options = (): CommentThreadOptions => ({
-  ...props,
+const content = useView<CommentThreadProps, CommentThreadOptions>(props, {
   onReply(event) { emit('reply', event) },
   onResolveChange(event) { if (event.commentId === null) emit('update:resolved', event.resolved); emit('resolveChange', event) },
   onDelete(id) { emit('delete', id) },
-})
-const server = useServerView(() => new CommentThreadController(null, options))
-onMounted(() => {
-  controller = new CommentThreadController(root.value!, options)
-  controller.connect()
-})
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
-onBeforeUnmount(() => controller?.disconnect())
+}, CommentThreadController)
 </script>
 
 <template>
-  <section ref="root" class="comment-thread" v-bind="server?.attributes" :aria-label="label" v-html="server?.html"></section>
+  <ViewRoot :binding="content" class="comment-thread" :aria-label="label" />
 </template>

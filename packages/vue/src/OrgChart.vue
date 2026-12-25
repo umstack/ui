@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { OrgChartController } from '@umstack/core'
 import type { OrgChartNode, OrgChartOptions } from '@umstack/core'
 import type { OrgChartProps } from './org-chart-types.js'
-import { useServerView } from './server-view.js'
+import { useView, ViewRoot } from './use-view.js'
 import '@umstack/core/css/org-chart'
 
 const props = defineProps<OrgChartProps>()
@@ -14,24 +13,13 @@ const emit = defineEmits<{
   expandedChange: [keys: string[]]
   action: [node: OrgChartNode]
 }>()
-const root = ref<HTMLElement>()
-let controller: OrgChartController | undefined
-
-const options = (): OrgChartOptions => ({
-  ...props,
+const content = useView<OrgChartProps, OrgChartOptions>(props, {
   onSelectionChange(keys) { emit('update:selectedKeys', keys); emit('selectionChange', keys) },
   onExpandedChange(keys) { emit('update:expandedKeys', keys); emit('expandedChange', keys) },
   onAction(node) { emit('action', node) },
-})
-const server = useServerView(() => new OrgChartController(null, options))
-onMounted(() => {
-  controller = new OrgChartController(root.value!, options)
-  controller.connect()
-})
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
-onBeforeUnmount(() => controller?.disconnect())
+}, OrgChartController)
 </script>
 
 <template>
-  <section ref="root" class="org-chart" v-bind="server?.attributes" :aria-label="label" v-html="server?.html"></section>
+  <ViewRoot :binding="content" class="org-chart" :aria-label="label" />
 </template>

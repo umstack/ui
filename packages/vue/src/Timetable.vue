@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import '@umstack/core/css/dropdown'
 import '@umstack/core/css/timetable'
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TimetableController } from '@umstack/core'
 import type { TimetableEntry, TimetableMoveEvent, TimetableOptions, TimetableWeek } from '@umstack/core'
 import type { TimetableProps } from './timetable-types.js'
+import { useView, ViewRoot } from './use-view.js'
 
 const props = defineProps<TimetableProps>()
 const emit = defineEmits<{
@@ -15,11 +15,7 @@ const emit = defineEmits<{
   selectEntry: [entry: TimetableEntry]
   entryMove: [move: TimetableMoveEvent]
 }>()
-const root = ref<HTMLElement>()
-let controller: TimetableController | undefined
-
-const options = (): TimetableOptions => ({
-  ...props,
+const content = useView<TimetableProps, TimetableOptions>(props, {
   onRoomChange(room) {
     emit('update:room', room)
     emit('roomChange', room)
@@ -30,18 +26,9 @@ const options = (): TimetableOptions => ({
   },
   onSelectEntry(entry) { emit('selectEntry', entry) },
   onEntryMove(move) { emit('entryMove', move) },
-})
-// The controller fills the element and takes over what the server sent, so Vue must not touch it again.
-const content = { innerHTML: TimetableController.html(options()) }
-
-onMounted(() => {
-  controller = new TimetableController(root.value!, options)
-  controller.connect()
-})
-watch(() => ({ ...props }), () => controller?.sync(), { flush: 'post' })
-onBeforeUnmount(() => controller?.disconnect())
+}, TimetableController)
 </script>
 
 <template>
-  <section ref="root" class="timetable" :aria-label="label" v-bind="content"></section>
+  <ViewRoot :binding="content" class="timetable" :aria-label="label" />
 </template>
