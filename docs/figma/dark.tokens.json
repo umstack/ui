@@ -1620,26 +1620,6 @@
     "opacity-hover": {
       "$type": "number",
       "$value": 90
-    },
-    "density-scale": {
-      "$type": "number",
-      "$value": 1
-    },
-    "density-space-x": {
-      "$type": "number",
-      "$value": 1
-    },
-    "density-space-y": {
-      "$type": "number",
-      "$value": 1
-    },
-    "density-control-scale": {
-      "$type": "number",
-      "$value": 1
-    },
-    "text-scale": {
-      "$type": "number",
-      "$value": 1
     }
   },
   "duration": {

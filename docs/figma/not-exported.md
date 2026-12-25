@@ -2,7 +2,7 @@
 
 # Theme values that are not in the Figma files
 
-The [import guide](README.md) explains how to bring the other 148 values into Figma.
+The [import guide](README.md) explains how to bring the other 143 values into Figma.
 
 | CSS property | Light | Dark | Why |
 | --- | --- | --- | --- |
@@ -20,6 +20,11 @@ The [import guide](README.md) explains how to bring the other 148 values into Fi
 | `--um-motion-ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` | same | Figma file import does not accept easing. Create an easing variable by hand. |
 | `--um-motion-ease-spring` | `cubic-bezier(0.155, 1.105, 0.295, 1.12)` | same | Figma file import does not accept easing. Create an easing variable by hand. |
 | `--um-motion-ease-linear` | `linear` | same | Figma file import does not accept easing. Create an easing variable by hand. |
+| `--um-density-scale` | `1` | same | A page setting for density or text size, not a design value. |
+| `--um-density-space-x` | `1` | same | A page setting for density or text size, not a design value. |
+| `--um-density-space-y` | `1` | same | A page setting for density or text size, not a design value. |
+| `--um-density-control-scale` | `1` | same | A page setting for density or text size, not a design value. |
+| `--um-text-scale` | `1` | same | A page setting for density or text size, not a design value. |
 | `--um-animation-shimmer` | `um-shimmer 2s infinite` | same | A CSS animation has no Figma variable type. |
 | `--um-animation-drip-expand` | `um-drip-expand 420ms linear` | same | A CSS animation has no Figma variable type. |
 | `--um-animation-spinner-ease` | `um-spinner-spin 0.8s ease infinite` | same | A CSS animation has no Figma variable type. |

@@ -161,7 +161,7 @@
     --um-ease-out: cubic-bezier(0, 0, 0.2, 1);
     --um-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
     --um-duration-enter: 500ms;
-    /* Named motion durations and curves (item 682). */
+    /* Named motion durations and curves. */
     --um-motion-instant: 100ms;
     --um-motion-fast: 150ms;
     --um-motion-normal: 200ms;
@@ -173,12 +173,6 @@
     --um-motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
     --um-motion-ease-spring: cubic-bezier(0.155, 1.105, 0.295, 1.12);
     --um-motion-ease-linear: linear;
-    /* Density multipliers (item 674) and user text scale (item 678); defaults preserve existing sizes. */
-    --um-density-scale: 1;
-    --um-density-space-x: 1;
-    --um-density-space-y: 1;
-    --um-density-control-scale: 1;
-    --um-text-scale: 1;
     /* Categorical chart palette; docs/decisions/2026-12-24-charts.md records the contrast checks. */
     --um-chart-1: hsl(212.02 100% 46.67%);
     --um-chart-2: hsl(21 90.16% 47.84%);
@@ -188,7 +182,7 @@
     --um-chart-6: hsl(130 100% 27.06%);
     --um-chart-7: hsl(252 72.12% 59.22%);
     --um-chart-8: hsl(359.63 69.57% 54.9%);
-    /* Colour-vision-safe categorical chart palette (item 679), verified for protanopia, deuteranopia, and tritanopia. */
+    /* Colour-vision-safe categorical chart palette, verified for protanopia, deuteranopia, and tritanopia. */
     --um-chart-cvd-1: hsl(227 99% 42%);
     --um-chart-cvd-2: hsl(32 100% 42%);
     --um-chart-cvd-3: hsl(180 84% 15%);
@@ -197,6 +191,18 @@
     --um-chart-cvd-6: hsl(209 79% 50%);
     --um-chart-cvd-7: hsl(256 75% 22%);
     --um-chart-cvd-8: hsl(0 50% 12%);
+  }
+
+  /*
+   * Multipliers that density.css and text-size.css change. They are set on the root only: a theme
+   * inside a compact container must not bring the normal size back.
+   */
+  :where(:root) {
+    --um-density-scale: 1;
+    --um-density-space-x: 1;
+    --um-density-space-y: 1;
+    --um-density-control-scale: 1;
+    --um-text-scale: 1;
   }
 
   :where([data-theme="dark"], .dark) {
@@ -343,11 +349,6 @@
     --um-motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
     --um-motion-ease-spring: cubic-bezier(0.155, 1.105, 0.295, 1.12);
     --um-motion-ease-linear: linear;
-    --um-density-scale: 1;
-    --um-density-space-x: 1;
-    --um-density-space-y: 1;
-    --um-density-control-scale: 1;
-    --um-text-scale: 1;
     --um-chart-1: hsl(211.29 83.78% 56.47%);
     --um-chart-2: hsl(20.31 80.25% 52.35%);
     --um-chart-3: hsl(168.57 100% 32.94%);

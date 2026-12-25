@@ -13,6 +13,7 @@
     "check:direction": "node scripts/check-direction.mjs",
     "check:published-types": "node scripts/check-package-types.mjs",
     "check:unused": "knip --no-progress",
+    "css:scales": "node scripts/generate-css-scales.mjs",
     "dev": "pnpm --filter playground dev",
     "docs:components": "node scripts/generate-component-guides.mjs",
     "lint": "oxlint",

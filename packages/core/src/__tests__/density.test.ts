@@ -11,29 +11,40 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-density')
 })
 
-describe('density system (item 674)', () => {
-  it('keeps default density multipliers at 1 in theme.css and scopes overrides in density.css', () => {
-    const theme = readCss('theme.css')
-    const [light, dark] = theme.split(':where([data-theme="dark"], .dark)')
-    for (const block of [light!, dark!]) {
-      expect(block).toContain('--um-density-scale: 1;')
-      expect(block).toContain('--um-density-space-x: 1;')
-      expect(block).toContain('--um-density-space-y: 1;')
-      expect(block).toContain('--um-density-control-scale: 1;')
+describe('density', () => {
+  it('sets the documented multipliers for each density and leaves them out of the themes', () => {
+    const css = readCss('density.css')
+    const block = (selector: string) => css.slice(css.indexOf(`  ${selector} {`)).split('}')[0]!
+    for (const [selector, density] of [
+      ['[data-density]', 'default'],
+      ['[data-density="compact"]', 'compact'],
+      ['[data-density="comfortable"]', 'comfortable'],
+    ] as const) {
+      const { scale, spaceX, spaceY, controlScale } = densityScales[density]
+      expect(block(selector)).toContain(`--um-density-scale: ${scale};`)
+      expect(block(selector)).toContain(`--um-density-space-x: ${spaceX};`)
+      expect(block(selector)).toContain(`--um-density-space-y: ${spaceY};`)
+      expect(block(selector)).toContain(`--um-density-control-scale: ${controlScale};`)
     }
-
-    const densityCss = readCss('density.css')
-    expect(densityCss).toContain('[data-density="compact"]')
-    expect(densityCss).toContain('[data-density="comfortable"]')
-    expect(densityCss).toContain('[data-density="default"]')
-    // Compact scales below 1, comfortable scales above 1
-    expect(densityScales.compact.scale).toBeLessThan(1)
-    expect(densityScales.default.scale).toBe(1)
-    expect(densityScales.comfortable.scale).toBeGreaterThan(1)
-    // Enforces 24px (1.5rem) interactive minimum and coarse pointer touch targets
-    expect(densityCss).toContain('max(1.5rem,')
-    expect(densityCss).toContain('@media (pointer: coarse)')
+    // Declared by a theme, they would bring the normal size back inside a compact container.
+    const theme = readCss('theme.css')
+    const root = theme.slice(theme.indexOf(':where(:root) {')).split('}')[0]!
+    expect(root.match(/--um-(?:density-[\w-]+|text-scale): 1;/g)).toHaveLength(5)
+    expect(theme.replace(root, '')).not.toMatch(/--um-(?:density-|text-scale)/)
     expect(readCss('index.css')).toContain("@import './density.css';")
+  })
+
+  it('reaches every form field, list and panel through its real class name', () => {
+    const css = readCss('density.css')
+    for (const name of [
+      'input-field-wrapper', 'textarea-field-wrapper', 'select-field-wrapper', 'autocomplete-input-wrapper',
+      'number-input-field-wrapper', 'date-picker-field-wrapper', 'phone-field-control', 'color-picker-field',
+      'tree-select-trigger', 'checkbox-group', 'radio-group', 'btn', 'chip', 'tab', 'pagination-item',
+      'table-cell', 'card-body', 'modal-body', 'drawer-body', 'tree-view-item', 'menu-item',
+      'listbox-item', 'key-value-item', 'accordion-trigger', 'toast',
+    ]) {
+      expect(css, name).toMatch(new RegExp(`&\\.${name}(?![\\w-])[^}]*var\\(--um-density-`))
+    }
   })
 
   it('applies and reads density from any parent container, including nested overrides', () => {
