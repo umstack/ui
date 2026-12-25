@@ -352,6 +352,10 @@
       "types": "./dist/file-viewer.d.ts",
       "import": "./dist/file-viewer.js"
     },
+    "./natural-date-input": {
+      "types": "./dist/natural-date-input.d.ts",
+      "import": "./dist/natural-date-input.js"
+    },
     "./tag-input": {
       "types": "./dist/tag-input.d.ts",
       "import": "./dist/tag-input.js"

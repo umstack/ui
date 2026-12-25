@@ -25,13 +25,14 @@ import { MaskedInput } from '@umstack/solid/masked-input'
 import { SignaturePad } from '@umstack/solid/signature-pad'
 import { PhoneField } from '@umstack/solid/phone-field'
 import { MoneyField } from '@umstack/solid/money-field'
+import { NaturalDateInput } from '@umstack/solid/natural-date-input'
 import { DateInput } from '@umstack/solid/date-input'
 import { MultiAutocomplete } from '@umstack/solid/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/solid/checkbox-group'
 import { Checkbox } from '@umstack/solid/checkbox'
 import { Pagination } from '@umstack/solid/pagination'
 import { CommandPalette } from '@umstack/solid/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/solid/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/solid/chart'
 import { FeatureHint, ProductTour } from '@umstack/solid/product-tour'
 import {
   useAnnouncer,
@@ -61,7 +62,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -73,7 +80,8 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+import { naturalDateExample } from './natural-date-example'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
@@ -571,7 +579,7 @@ function SignaturePadDemo() {
 }
 
 function PhoneFieldDemo() {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   const [value, setValue] = createSignal('')
   const [country, setCountry] = createSignal<string | undefined>('UA')
   const [submitted, setSubmitted] = createSignal('')
@@ -1043,6 +1051,44 @@ function HooksDemo() {
   )
 }
 
+function NaturalDateInputDemo() {
+  const example = naturalDateExample()
+  const [value, setValue] = createSignal(example.defaultValue)
+  const [submitted, setSubmitted] = createSignal('')
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', 'max-inline-size': '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultValue)
+        setSubmitted('')
+      }}
+    >
+      <NaturalDateInput
+        name="deadline"
+        label={`Solid: ${example.label}`}
+        placeholder={example.placeholder}
+        description={example.description}
+        locale={example.locale}
+        referenceDate={example.referenceDate}
+        labels={example.labels}
+        value={value()}
+        clearable
+        required
+        onValueChange={next => setValue(next)}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: '0' }}>{submitted() || example.describe(value())}</p>
+    </form>
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1073,8 +1119,22 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'hooks'}><HooksDemo /></Match>
       <Match when={props.kind === 'carousel'}><CarouselDemo /></Match>
       <Match when={props.kind === 'diff-viewer'}><DiffViewerDemo /></Match>
-      <Match when={props.kind === 'line-chart'}><LineChart {...enrollment} /></Match>
-      <Match when={props.kind === 'bar-chart'}><BarChart {...revenue} /></Match>
+      <Match when={props.kind === 'line-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <LineChart {...enrollment} />
+          <LineChart {...enrollmentChange} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'bar-chart'}>
+        <div style={{ display: 'grid', gap: '2rem' }}>
+          <BarChart {...revenue} />
+          <BarChart {...revenueStacked} />
+          <BarChart {...revenueShare} />
+        </div>
+      </Match>
+      <Match when={props.kind === 'area-chart'}><AreaChart {...trafficArea} /></Match>
+      <Match when={props.kind === 'combo-chart'}><ComboChart {...ordersCombo} /></Match>
+      <Match when={props.kind === 'small-multiples'}><SmallMultiples {...regionalMultiples} /></Match>
       <Match when={props.kind === 'donut-chart'}><DonutChart {...workload} /></Match>
       <Match when={props.kind === 'product-tour'}><ProductTourDemo /></Match>
       <Match when={props.kind === 'feature-hint'}><FeatureHintDemo /></Match>
@@ -1083,6 +1143,7 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'calendar-heatmap'}><CalendarHeatmap {...libraryVisits} /></Match>
       <Match when={props.kind === 'chat-message'}><ChatMessageDemo /></Match>
       <Match when={props.kind === 'file-viewer'}><FileViewerDemo /></Match>
+      <Match when={props.kind === 'natural-date-input'}><NaturalDateInputDemo /></Match>
       <Match when={props.kind === 'tag-input'}><SolidFormBasicsDemo kind="tag-input" /></Match>
       <Match when={props.kind === 'repeatable-rows'}><SolidFormBasicsDemo kind="repeatable-rows" /></Match>
       <Match when={props.kind === 'cascading-select'}><SolidFormBasicsDemo kind="cascading-select" /></Match>

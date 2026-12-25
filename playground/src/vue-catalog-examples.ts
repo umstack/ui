@@ -24,13 +24,14 @@ import { MaskedInput } from '@umstack/vue/masked-input'
 import { SignaturePad } from '@umstack/vue/signature-pad'
 import { PhoneField } from '@umstack/vue/phone-field'
 import { MoneyField } from '@umstack/vue/money-field'
+import { NaturalDateInput } from '@umstack/vue/natural-date-input'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
 import { Checkbox } from '@umstack/vue/checkbox'
 import { Pagination } from '@umstack/vue/pagination'
 import { CommandPalette, type CommandItem } from '@umstack/vue/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/vue/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/vue/chart'
 import { FeatureHint, ProductTour, type TourEndDetails } from '@umstack/vue/product-tour'
 import {
   useAnnouncer,
@@ -60,7 +61,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -72,8 +79,9 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
 import { moneyExample } from './money-example'
+import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
@@ -265,6 +273,8 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const money = moneyExample()
   const price = ref(money.defaultPrice)
   const priceCurrency = ref(money.defaultCurrency)
+  const naturalDate = naturalDateExample()
+  const naturalDateValue = ref(naturalDate.defaultValue)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -395,8 +405,15 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
         ])
       }
 
-      if (kind === 'line-chart') return h(LineChart, enrollment)
-      if (kind === 'bar-chart') return h(BarChart, revenue)
+      if (kind === 'line-chart') {
+        return h('div', { style: 'display:grid;gap:2rem' }, [h(LineChart, enrollment), h(LineChart, enrollmentChange)])
+      }
+      if (kind === 'bar-chart') {
+        return h('div', { style: 'display:grid;gap:2rem' }, [h(BarChart, revenue), h(BarChart, revenueStacked), h(BarChart, revenueShare)])
+      }
+      if (kind === 'area-chart') return h(AreaChart, trafficArea)
+      if (kind === 'combo-chart') return h(ComboChart, ordersCombo)
+      if (kind === 'small-multiples') return h(SmallMultiples, regionalMultiples)
       if (kind === 'donut-chart') return h(DonutChart, workload)
       if (kind === 'sparkline') return h(Sparkline, { ...applications, dataTable: true })
       if (kind === 'heatmap') return h(Heatmap, roomLoad)
@@ -720,7 +737,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
       }
 
       if (kind === 'phone-field') {
-        const example = phoneExamples[getLocale()]
+        const example = phoneExamples[getContentLocale()]
         return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
           h(
             'form',
@@ -794,6 +811,43 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
               h('button', { type: 'reset' }, money.reset),
             ]),
             h('p', { role: 'status', style: 'margin:0' }, result.value || money.describe(price.value, priceCurrency.value)),
+          ],
+        )
+      }
+
+      if (kind === 'natural-date-input') {
+        return h(
+          'form',
+          {
+            style: 'display:grid;gap:0.75rem;max-inline-size:26rem',
+            onSubmit: (event: SubmitEvent) => {
+              event.preventDefault()
+              result.value = naturalDate.describeSubmission(event.currentTarget as HTMLFormElement)
+            },
+            onReset: () => {
+              naturalDateValue.value = naturalDate.defaultValue
+              result.value = ''
+            },
+          },
+          [
+            h(NaturalDateInput, {
+              name: 'deadline',
+              label: `Vue: ${naturalDate.label}`,
+              placeholder: naturalDate.placeholder,
+              description: naturalDate.description,
+              locale: naturalDate.locale,
+              referenceDate: naturalDate.referenceDate,
+              labels: naturalDate.labels,
+              value: naturalDateValue.value,
+              clearable: true,
+              required: true,
+              'onUpdate:value': (next: string) => { naturalDateValue.value = next },
+            }),
+            h('div', { style: 'display:flex;gap:0.5rem' }, [
+              h('button', { type: 'submit' }, naturalDate.submit),
+              h('button', { type: 'reset' }, naturalDate.reset),
+            ]),
+            h('p', { role: 'status', style: 'margin:0' }, result.value || naturalDate.describe(naturalDateValue.value)),
           ],
         )
       }

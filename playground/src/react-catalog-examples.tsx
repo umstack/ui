@@ -25,13 +25,14 @@ import { MaskedInput } from '@umstack/react/masked-input'
 import { SignaturePad } from '@umstack/react/signature-pad'
 import { PhoneField } from '@umstack/react/phone-field'
 import { MoneyField } from '@umstack/react/money-field'
+import { NaturalDateInput } from '@umstack/react/natural-date-input'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
 import { Checkbox } from '@umstack/react/checkbox'
 import { Pagination } from '@umstack/react/pagination'
 import { CommandPalette } from '@umstack/react/command-palette'
-import { BarChart, CalendarHeatmap, DonutChart, Heatmap, LineChart, Sparkline } from '@umstack/react/chart'
+import { AreaChart, BarChart, CalendarHeatmap, ComboChart, DonutChart, Heatmap, LineChart, SmallMultiples, Sparkline } from '@umstack/react/chart'
 import { FeatureHint, ProductTour } from '@umstack/react/product-tour'
 import {
   useAnnouncer,
@@ -61,7 +62,13 @@ import {
   milestones,
   phoneExamples,
   enrollment,
+  enrollmentChange,
+  ordersCombo,
+  regionalMultiples,
+  trafficArea,
   revenue,
+  revenueShare,
+  revenueStacked,
   workload,
   applications,
   libraryVisits,
@@ -73,7 +80,8 @@ import {
 import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
-import { getLocale } from './i18n'
+import { getContentLocale } from './i18n'
+import { naturalDateExample } from './natural-date-example'
 import { moneyExample } from './money-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import type { ChatExampleState } from './chat-example'
@@ -578,7 +586,7 @@ function SignaturePadDemo() {
 }
 
 function PhoneFieldDemo() {
-  const example = phoneExamples[getLocale()]
+  const example = phoneExamples[getContentLocale()]
   const [value, setValue] = useState('')
   const [country, setCountry] = useState<string | undefined>('UA')
   const [submitted, setSubmitted] = useState('')
@@ -1054,6 +1062,44 @@ function HooksDemo() {
   )
 }
 
+function NaturalDateInputDemo() {
+  const example = naturalDateExample()
+  const [value, setValue] = useState(example.defaultValue)
+  const [submitted, setSubmitted] = useState('')
+  return (
+    <form
+      style={{ display: 'grid', gap: '0.75rem', maxInlineSize: '26rem' }}
+      onSubmit={event => {
+        event.preventDefault()
+        setSubmitted(example.describeSubmission(event.currentTarget))
+      }}
+      onReset={() => {
+        setValue(example.defaultValue)
+        setSubmitted('')
+      }}
+    >
+      <NaturalDateInput
+        name="deadline"
+        label={`React: ${example.label}`}
+        placeholder={example.placeholder}
+        description={example.description}
+        locale={example.locale}
+        referenceDate={example.referenceDate}
+        labels={example.labels}
+        value={value}
+        clearable
+        required
+        onValueChange={setValue}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit">{example.submit}</button>
+        <button type="reset">{example.reset}</button>
+      </div>
+      <p role="status" style={{ margin: 0 }}>{submitted || example.describe(value)}</p>
+    </form>
+  )
+}
+
 function Example({ kind }: { kind: CatalogKind }) {
   switch (kind) {
     case 'stack': return <StackDemo />
@@ -1083,8 +1129,22 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'hooks': return <HooksDemo />
     case 'carousel': return <CarouselDemo />
     case 'diff-viewer': return <DiffViewerDemo />
-    case 'line-chart': return <LineChart {...enrollment} />
-    case 'bar-chart': return <BarChart {...revenue} />
+    case 'line-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <LineChart {...enrollment} />
+        <LineChart {...enrollmentChange} />
+      </div>
+    )
+    case 'bar-chart': return (
+      <div style={{ display: 'grid', gap: '2rem' }}>
+        <BarChart {...revenue} />
+        <BarChart {...revenueStacked} />
+        <BarChart {...revenueShare} />
+      </div>
+    )
+    case 'area-chart': return <AreaChart {...trafficArea} />
+    case 'combo-chart': return <ComboChart {...ordersCombo} />
+    case 'small-multiples': return <SmallMultiples {...regionalMultiples} />
     case 'donut-chart': return <DonutChart {...workload} />
     case 'product-tour': return <ProductTourDemo />
     case 'feature-hint': return <FeatureHintDemo />
@@ -1093,6 +1153,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'calendar-heatmap': return <CalendarHeatmap {...libraryVisits} />
     case 'chat-message': return <ChatMessageDemo />
     case 'file-viewer': return <FileViewerDemo />
+    case 'natural-date-input': return <NaturalDateInputDemo />
     case 'tag-input':
     case 'repeatable-rows':
     case 'cascading-select':

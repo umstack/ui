@@ -1,19 +1,56 @@
 import { ref } from '@remix-run/component'
 import type { Handle, MixValue } from '@remix-run/component'
-import { ChartController, barChartView, calendarHeatmapView, cls, donutChartView, heatmapView, initialChartState, lineChartView, sparklineView } from '@umstack/core'
+import {
+  ChartController,
+  areaChartView,
+  barChartView,
+  calendarHeatmapView,
+  cls,
+  comboChartView,
+  donutChartView,
+  heatmapView,
+  initialChartState,
+  lineChartView,
+  smallMultiplesView,
+  sparklineView,
+} from '@umstack/core'
 import type {
+  AreaChartOptions,
+  BarChartLayout,
   BarChartOptions,
   CalendarHeatmapOptions,
+  ChartAxis,
+  ChartComparison,
   ChartMark,
+  ChartMarkedRange,
   ChartOptions,
   ChartTable,
+  ChartTargetLine,
   ChartView,
+  ComboChartOptions,
+  ComboChartSeries,
   DonutChartOptions,
   HeatmapOptions,
   LineChartOptions,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
   SparklineOptions,
 } from '@umstack/core'
 import '@umstack/core/css/chart'
+
+export type {
+  AreaChartOptions,
+  BarChartLayout,
+  BarChartOptions,
+  ChartAxis,
+  ChartComparison,
+  ChartMarkedRange,
+  ChartTargetLine,
+  ComboChartOptions,
+  ComboChartSeries,
+  SmallMultiplesOptions,
+  SmallMultiplesPanel,
+}
 
 interface FigureProps {
   class?: string
@@ -21,6 +58,9 @@ interface FigureProps {
 }
 export interface LineChartProps extends LineChartOptions, FigureProps {}
 export interface BarChartProps extends BarChartOptions, FigureProps {}
+export interface AreaChartProps extends AreaChartOptions, FigureProps {}
+export interface ComboChartProps extends ComboChartOptions, FigureProps {}
+export interface SmallMultiplesProps extends SmallMultiplesOptions, FigureProps {}
 export interface DonutChartProps extends DonutChartOptions, FigureProps {}
 export interface HeatmapProps extends HeatmapOptions, FigureProps {}
 export interface CalendarHeatmapProps extends CalendarHeatmapOptions, FigureProps {}
@@ -34,9 +74,81 @@ export function LineChart(handle: Handle<LineChartProps>) {
   return chart(handle, lineChartView)
 }
 
-/** Grouped columns that compare series per category. */
+/** Grouped, stacked, or 100%-stacked columns that compare series per category. */
 export function BarChart(handle: Handle<BarChartProps>) {
   return chart(handle, barChartView)
+}
+
+/** Single or stacked areas over ordered categories. */
+export function AreaChart(handle: Handle<AreaChartProps>) {
+  return chart(handle, areaChartView)
+}
+
+/** Bars and lines in one chart, with one axis by default and an optional clearly labelled second axis. */
+export function ComboChart(handle: Handle<ComboChartProps>) {
+  return chart(handle, comboChartView)
+}
+
+interface ChartPanelProps extends FigureProps {
+  create: (id: string, width?: number) => ChartView
+  label: string
+}
+
+function ChartPanel(handle: Handle<ChartPanelProps>) {
+  return chart(handle, (props, id, width) => props.create(id, width))
+}
+
+/** Several small charts sharing one value scale. */
+export function SmallMultiples(handle: Handle<SmallMultiplesProps>) {
+  return () => {
+    const props = handle.props
+    const view = smallMultiplesView(props, handle.id)
+    return (
+      <section
+        class={cls('chart-multiples', props.class)}
+        aria-labelledby={view.titleId}
+        aria-describedby={view.description ? view.descriptionId : undefined}
+        mix={props.mix}
+      >
+        <div class="chart-caption" data-hidden={view.hideLabel ? '' : undefined}>
+          <span class="chart-title" id={view.titleId}>{view.label}</span>
+          {view.description && <span class="chart-description" id={view.descriptionId}>{view.description}</span>}
+        </div>
+        {view.patterns.length > 0 && (
+          <svg class="chart-defs" aria-hidden="true">
+            <defs>
+              {view.patterns.map(({ id, size, d }) => (
+                <pattern key={id} id={id} width={size} height={size} patternUnits="userSpaceOnUse">
+                  <path class="chart-texture" d={d} />
+                </pattern>
+              ))}
+            </defs>
+          </svg>
+        )}
+        {view.legend.length > 0 && (
+          <ul class="chart-legend" role="list">
+            {view.legend.map(({ key, label, value, marks }) => (
+              <li key={key} class="chart-legend-item">
+                {keySymbol(marks)}
+                <span class="chart-legend-label">{label}</span>
+                {value !== undefined && ' '}
+                {value !== undefined && <span class="chart-legend-value">{value}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {view.empty
+          ? <p class="chart-multiples-empty">{view.empty}</p>
+          : (
+            <div class="chart-multiples-grid" style={{ '--chart-panel-min': `${view.minPanelWidth}px` } as Record<string, string>}>
+              {view.panels.map(panel => (
+                <ChartPanel key={panel.key} label="" create={panel.create} />
+              ))}
+            </div>
+          )}
+      </section>
+    )
+  }
 }
 
 /** Shares of a total. */
@@ -125,8 +237,8 @@ function chart<Props extends ChartOptions & FigureProps>(
             ))}
             {renderMarks(view.marks)}
             {active && renderMarks(point.marks, 'point-')}
-            {view.axis.map(({ key, x, y, text, anchor }) => (
-              <text key={`axis-${key}`} class="chart-axis" x={x} y={y} text-anchor={anchor}>{text}</text>
+            {view.axis.map(({ key, x, y, text, anchor, role }) => (
+              <text key={`axis-${key}`} class="chart-axis" x={x} y={y} text-anchor={anchor} data-role={role}>{text}</text>
             ))}
           </svg>
           {view.empty && <p class="chart-empty">{view.empty}</p>}

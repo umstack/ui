@@ -91,6 +91,7 @@ export default defineConfig({
         kanban: resolve(import.meta.dirname, 'src/kanban.tsx'),
         'chat-message': resolve(import.meta.dirname, 'src/chat-message.tsx'),
         'file-viewer': resolve(import.meta.dirname, 'src/file-viewer.tsx'),
+        'natural-date-input': resolve(import.meta.dirname, 'src/natural-date-input.tsx'),
         'tag-input': resolve(import.meta.dirname, 'src/tag-input.tsx'),
         'repeatable-rows': resolve(import.meta.dirname, 'src/repeatable-rows.tsx'),
         'cascading-select': resolve(import.meta.dirname, 'src/cascading-select.tsx'),

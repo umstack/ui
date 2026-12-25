@@ -4,7 +4,7 @@
 
 Follow the [workspace instructions](../../../AGENTS.md), the linked adapter instructions, and the [accessibility contracts](../accessibility.md). Read the component source before changing its props, styling, or behavior.
 
-Use bars to compare amounts between categories; the axis always includes zero. Series in a group differ by texture as well as color. Long category names are shortened on the axis and complete in the readout and table. See the [chart contract](../charts.md).
+Use bars to compare amounts between categories; the axis always includes zero. Set layout to "grouped" (default), "stacked" (diverging positive and negative stacks around zero), or "percent" (100%-stacked positive shares). Series differ by texture as well as color. Supports targets, ranges, min/max, and previous-period comparison. See the [chart contract](../charts.md).
 
 ## Web Components
 
@@ -17,6 +17,7 @@ Use bars to compare amounts between categories; the axis always includes zero. S
 
 <um-bar-chart
   label="Balance by quarter"
+  layout="stacked"
   categories='["Q1","Q2"]'
   series='[{"name":"Tuition","values":[420,380]},{"name":"Operating result","values":[60,-35]}]'
 ></um-bar-chart>
@@ -36,6 +37,7 @@ export function Example(handle: Handle) {
     <>
       <BarChart
         label="Balance by quarter"
+        layout="stacked"
         categories={['Q1', 'Q2']}
         series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
       />
@@ -57,6 +59,7 @@ export function Example() {
     <>
       <BarChart
         label="Balance by quarter"
+        layout="stacked"
         categories={['Q1', 'Q2']}
         series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
       />
@@ -78,6 +81,7 @@ import { BarChart } from '@umstack/vue'
 <template>
   <BarChart
     label="Balance by quarter"
+    layout="stacked"
     :categories="['Q1', 'Q2']"
     :series="[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]"
   />
@@ -96,6 +100,7 @@ import { BarChart } from '@umstack/svelte'
 
 <BarChart
   label="Balance by quarter"
+  layout="stacked"
   categories={['Q1', 'Q2']}
   series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
 />
@@ -114,6 +119,7 @@ export function Example() {
     <>
       <BarChart
         label="Balance by quarter"
+        layout="stacked"
         categories={['Q1', 'Q2']}
         series={[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]}
       />
@@ -138,6 +144,7 @@ import { UmBarChart } from '@umstack/angular'
   template: `
     <um-bar-chart
       label="Balance by quarter"
+      layout="stacked"
       [categories]="['Q1', 'Q2']"
       [series]="[{ name: 'Tuition', values: [420, 380] }, { name: 'Operating result', values: [60, -35] }]"
     />

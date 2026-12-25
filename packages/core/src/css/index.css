@@ -81,6 +81,9 @@
 @import './kanban.css';
 @import './chat-message.css';
 @import './file-viewer.css';
+@import './natural-date-input.css';
+@import './search-highlight.css';
+@import './view-transition.css';
 @import './tag-input.css';
 @import './repeatable-rows.css';
 @import './cascading-select.css';

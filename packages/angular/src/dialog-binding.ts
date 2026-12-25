@@ -8,7 +8,7 @@ let nextDialogId = 0
 export function bindDialog(
   element: Signal<ElementRef<HTMLDialogElement>>,
   open: ModelSignal<boolean>,
-  options: () => Omit<DialogOptions, 'open' | 'onRequestClose'>,
+  options: () => Omit<DialogOptions, 'open' | 'onRequestOpen' | 'onRequestClose'>,
 ) {
   const id = `um-ng-dialog-${++nextDialogId}`
   let controller: DialogController | undefined
@@ -22,7 +22,12 @@ export function bindDialog(
         events = new AbortController()
         controller.connect(events.signal)
       }
-      const dialogOptions = { ...options(), open: open(), onRequestClose: () => open.set(false) }
+      const dialogOptions = {
+        ...options(),
+        open: open(),
+        onRequestOpen: () => open.set(true),
+        onRequestClose: () => open.set(false),
+      }
       const active = controller
       untracked(() => active.update(dialogOptions))
     },

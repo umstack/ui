@@ -81,6 +81,7 @@ declare module '@umstack/core/css/product-tour';
 declare module '@umstack/core/css/kanban';
 declare module '@umstack/core/css/chat-message';
 declare module '@umstack/core/css/file-viewer';
+declare module '@umstack/core/css/natural-date-input';
 declare module '@umstack/core/css/tag-input';
 declare module '@umstack/core/css/repeatable-rows';
 declare module '@umstack/core/css/cascading-select';
