@@ -1,4 +1,5 @@
 import { callListener } from './call-listener.js'
+import { isEditable } from './editable.js'
 
 export interface HotkeyOptions {
   /** Listen on this target instead of the document. */
@@ -86,16 +87,6 @@ function matches(hotkey: ParsedHotkey, event: KeyboardEvent): boolean {
   const symbol = hotkey.key.length === 1 && !/[a-z0-9 ]/.test(hotkey.key)
   if (!symbol && event.shiftKey !== hotkey.shift) return false
   return key === hotkey.key || pressedKey(event) === hotkey.key
-}
-
-function isEditable(event: Event): boolean {
-  const target = event.composedPath()[0]
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement) {
-    return !['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'].includes(target.type)
-  }
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
-    || target.isContentEditable || target.closest('[contenteditable=""], [contenteditable="true"]') !== null
 }
 
 interface HotkeyEntry {

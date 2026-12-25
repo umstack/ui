@@ -52,11 +52,22 @@ import {
   useCopy,
   useDebouncedValue,
   useDisclosure,
+  useDrag,
   useElementSize,
+  useFocusTrap,
   useHotkey,
   useInteractOutside,
+  useLongPress,
   useMediaQuery,
+  usePageDrop,
+  usePasteImage,
+  usePresence,
   useReducedMotion,
+  useRovingFocus,
+  useRowSelection,
+  useScrollLock,
+  useSwipe,
+  useVisualViewport,
 } from '@umstack/vue/hooks'
 import {
   accentSwatches,
@@ -97,6 +108,7 @@ import { maskedInputCopy, rawText } from './masked-input-copy'
 import { signaturePadTexts } from './signature-pad-texts'
 import { transferListExample } from './transfer-list-example'
 import { getContentLocale } from './i18n'
+import { interactionHooksCopy } from './interaction-hooks-copy'
 import { moneyExample } from './money-example'
 import { naturalDateExample } from './natural-date-example'
 import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
@@ -228,6 +240,89 @@ const VueHooksDemo = defineComponent({
   },
 })
 
+const VueInteractionHooksDemo = defineComponent({
+  setup() {
+    const t = interactionHooksCopy()
+    const status = ref(t.ready)
+    const rootRef = ref<HTMLDivElement | null>(null)
+    const rovingRef = ref<HTMLDivElement | null>(null)
+    const trapRef = ref<HTMLDivElement | null>(null)
+    const longPressRef = ref<HTMLButtonElement | null>(null)
+    const swipeRef = ref<HTMLDivElement | null>(null)
+    const dragRef = ref<HTMLButtonElement | null>(null)
+    const presenceRef = ref<HTMLDivElement | null>(null)
+    const trapActive = ref(false)
+    const scrollLocked = ref(false)
+    const noticeOpen = ref(false)
+    const place = ref({ x: 0, y: 0 })
+
+    const selection = useRowSelection({ keys: t.subjects, disabledKeys: [t.closedSubject] })
+    useRovingFocus(rovingRef)
+    useFocusTrap(trapRef, { active: trapActive, onEscape: () => { trapActive.value = false } })
+    useScrollLock(scrollLocked)
+    const viewport = useVisualViewport()
+    const longPress = useLongPress(longPressRef, { onLongPress: () => { status.value = t.archived } })
+    useSwipe(swipeRef, { axis: 'horizontal', onSwipe: ({ direction }) => { status.value = t.swiped(t.directions[direction]) } })
+    const drag = useDrag(dragRef, {
+      label: t.dragName,
+      labels: t.dragLabels,
+      onEnd: ({ delta }) => {
+        place.value = { x: place.value.x + delta.x, y: place.value.y + delta.y }
+        status.value = t.dropped(delta)
+      },
+    })
+    // The page around this demo takes files too, so this one listens on its own element.
+    const files = () => ({ target: rootRef.value ?? undefined, disabled: !rootRef.value })
+    const pageDrop = usePageDrop(() => ({ ...files(), accept: 'image/*,.pdf', onDrop: dropped => { status.value = t.filesDropped(dropped) } }))
+    usePasteImage(() => ({ ...files(), onPaste: pasted => { status.value = t.filesPasted(pasted) } }))
+    const presence = usePresence(noticeOpen, presenceRef)
+
+    return () => {
+      const offset = drag.value.dragging ? drag.value.delta : { x: 0, y: 0 }
+      return h('div', { ref: rootRef, style: 'display:grid;gap:0.75rem;max-inline-size:32rem;margin-block-start:1rem;padding-block-start:1rem;border-block-start:1px solid var(--um-default-200,#e4e4e7)' }, [
+        h('div', { role: 'group', 'aria-label': t.subjectsLabel, style: 'display:flex;gap:0.375rem;flex-wrap:wrap;align-items:center' }, [
+          h('button', { type: 'button', onClick: selection.toggleAll }, t.selectAll),
+          ...t.subjects.map(key =>
+            h('button', {
+              key,
+              type: 'button',
+              disabled: selection.isDisabled(key),
+              'aria-pressed': selection.isSelected(key),
+              onClick: (event: MouseEvent) => selection.toggle(key, { shiftKey: event.shiftKey }),
+            }, `${selection.isSelected(key) ? '✓ ' : ''}${key}`),
+          ),
+          h('span', t.selected(selection.selectedCount.value)),
+        ]),
+        h('div', { ref: rovingRef, role: 'toolbar', 'aria-label': t.toolbar, style: 'display:flex;gap:0.375rem' }, [
+          h('button', { type: 'button' }, t.bold),
+          h('button', { type: 'button', disabled: true }, t.italic),
+          h('button', { type: 'button' }, t.code),
+        ]),
+        h('div', { ref: trapRef, style: `${frameStyle};display:flex;gap:0.5rem;flex-wrap:wrap` }, [
+          h('button', { type: 'button', onClick: () => { trapActive.value = !trapActive.value } }, trapActive.value ? t.trapOff : t.trapOn),
+          h('button', { type: 'button', onClick: () => { scrollLocked.value = !scrollLocked.value } }, scrollLocked.value ? t.lockOff : t.lockOn),
+          h('button', { ref: longPressRef, type: 'button' }, longPress.pressing.value ? t.holding : t.hold),
+          h('button', { ref: dragRef, type: 'button', style: `translate:${place.value.x + offset.x}px ${place.value.y + offset.y}px` }, t.dragCard),
+        ]),
+        h('div', { ref: swipeRef, style: frameStyle }, t.swipe),
+        h('div', { style: frameStyle }, pageDrop.dragging.value ? t.filesOver : t.filesHint),
+        h('div', { style: 'display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap' }, [
+          h('button', { type: 'button', onClick: () => { noticeOpen.value = !noticeOpen.value } }, noticeOpen.value ? t.noticeHide : t.noticeShow),
+          presence.present.value
+            ? h('div', {
+                ref: presenceRef,
+                'data-state': presence.state.value,
+                style: `${tileStyle};animation:var(--um-animation-appearance-${presence.state.value === 'closing' ? 'out' : 'in'})`,
+              }, t.notice)
+            : null,
+        ]),
+        h('span', t.viewport(viewport.value.width, viewport.value.height)),
+        h('output', { 'aria-live': 'polite' }, status.value),
+      ])
+    }
+  },
+})
+
 const ChatMessageDemo = defineComponent({
   setup() {
     const chat = new ChatExample(next => { state.value = next })
@@ -323,7 +418,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
 
   const app = createApp({
     render: () => {
-      if (kind === 'hooks') return h(VueHooksDemo)
+      if (kind === 'hooks') return [h(VueHooksDemo), h(VueInteractionHooksDemo)]
 
       if (kind === 'stack') {
         return h('div', { style: 'display:grid;gap:1rem' }, [
