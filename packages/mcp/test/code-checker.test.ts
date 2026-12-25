@@ -89,8 +89,17 @@ test('Web Components take attributes, not JSX names or JavaScript properties', (
 test('events use the syntax of the framework', () => {
   assert.match(issues('<Button on:click={save}>Save</Button>', 'svelte')[0]?.suggestion ?? '', /onclick/)
   assert.match(issues('<Button onClick={save}>Save</Button>', 'svelte')[0]?.suggestion ?? '', /onclick/)
+  clean('<SearchInput label="Search" @value-change="search" /><Pagination :total="5" @page-change="go" />', 'vue')
   assert.deepEqual(rules('<Pagination :total="5" @page-changed="go" />', 'vue'), ['unknown-prop'])
   assert.deepEqual(rules('<um-btn (pressed)="save()">Save</um-btn>', 'angular'), ['unknown-prop'])
+})
+
+test('two-way binding works only for props that support it', () => {
+  clean('<Input v-model="name" label="Name" /><Modal v-model:open="open"><ModalHeader>Edit</ModalHeader></Modal>', 'vue')
+  clean('<Input bind:value={name} bind:this={field} label="Name" />', 'svelte')
+  clean('<um-inp label="Name" [(value)]="name" />', 'angular')
+  assert.match(issues('<Switch v-model:checked="on">Mail</Switch>', 'vue')[0]?.suggestion ?? '', /modelValue/)
+  assert.deepEqual(rules('<Pagination total={5} bind:page />', 'svelte'), ['unknown-prop'])
 })
 
 test('Remix setup options are checked like props', () => {

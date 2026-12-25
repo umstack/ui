@@ -212,7 +212,7 @@ function checkProps(framework: FrameworkId, checked: CheckedTag, component: Know
     report(attr.index, { rule: 'unknown-prop', severity: 'error', component: name, message, suggestion })
 
   for (const attr of tag.attrs) {
-    if (attr.isDirective || isSelector(attr.name)) continue
+    if (attr.isDirective || isSelector(attr.name) || attr.rawName === 'bind:this') continue
     if (framework === 'remix' && attr.name === 'setup') { checkSetup(component, attr, report); continue }
 
     if (framework === 'svelte' && attr.rawName.startsWith('on:')) {
@@ -231,6 +231,14 @@ function checkProps(framework: FrameworkId, checked: CheckedTag, component: Know
     if (!prop && framework === 'vue') prop = props.get(loose(props.keys()) ?? '')
     if (framework === 'web' && attr.rawName.startsWith('.')) {
       if (props.has(attr.rawName.slice(1)) || slots.has(attr.name)) continue
+    }
+
+    if (/^(?:v-model|bind:|\[\()/.test(attr.rawName)
+      && !(framework === 'angular' ? prop && events.has(`${attr.name}Change`) : prop?.bindable)) {
+      const bindable = info.props.filter(p => p.bindable || events.has(`${p.name}Change`)).map(p => p.name)
+      unknown(attr, `${name} does not support two-way binding of "${attr.name}" (${framework}).`,
+        bindable.length > 0 ? `It can bind: ${bindable.join(', ')}.` : `Pass the value and listen to its change event.`)
+      continue
     }
 
     if (prop && !attr.isEvent) {
@@ -254,7 +262,10 @@ function checkProps(framework: FrameworkId, checked: CheckedTag, component: Know
       continue
     }
 
-    const isKnown = attr.isEvent && framework === 'vue' ? loose(events) !== undefined : events.has(attr.name)
+    // In Vue `@value-change` also sets a declared `onValueChange` prop.
+    const isKnown = attr.isEvent && framework === 'vue'
+      ? loose(events) !== undefined || [...props.keys()].some(candidate => plain(candidate) === plain(`on${attr.name}`))
+      : events.has(attr.name)
     if (prop || isKnown || slots.has(attr.name) || component.acceptsNative(attr.name)) continue
     // A marker for the parent, such as `<um-copy-button actions>` inside `<um-chat-message>`.
     if (attr.value === undefined && tags.some(parent => parent.component?.slots.has(attr.name) && isInside(tag, parent.tag))) continue
