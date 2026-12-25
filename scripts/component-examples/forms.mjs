@@ -91,6 +91,16 @@ export const examples = [
     markup: '<Calendar label="Travel dates" defaultValue="2026-09-15" locale="en-US"></Calendar>',
   },
   {
+    components: ['color-picker'],
+    notes: 'Give the field a visible label and a form name. The form submits canonical hex, whatever notation the user types. Label the swatches so their names are announced, and pass translated labels when the page is not in English.',
+    markup: `<ColorPicker label="Course color" name="accent" defaultValue="#006fee" required
+  swatches={[{ value: '#006fee', label: 'Blue' }, { value: '#17c964', label: 'Green' }]}></ColorPicker>`,
+    variants: {
+      web: `<ColorPicker label="Course color" name="accent" defaultValue="#006fee" required
+  swatches='[{"value":"#006fee","label":"Blue"},{"value":"#17c964","label":"Green"}]'></ColorPicker>`,
+    },
+  },
+  {
     components: ['date-input'],
     notes: 'Set the expected locale and give the date field a name. The segments follow the locale, and the form submits an ISO date. Preserve keyboard access to each segment.',
     markup: '<DateInput label="Start date" name="startDate" locale="uk-UA" required></DateInput>',

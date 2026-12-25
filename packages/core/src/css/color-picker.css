@@ -1,0 +1,274 @@
+@layer components {
+  um-color-picker { display: block; }
+
+  .color-picker {
+    /* Checkerboard behind transparent colors. Fixed grays keep it readable in both themes. */
+    --color-picker-checker: repeating-conic-gradient(hsl(0 0% 78%) 0 25%, hsl(0 0% 100%) 0 50%) 50% / 0.5rem 0.5rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+
+    &[data-full-width="true"] { inline-size: 100%; }
+
+    &[data-disabled="true"] {
+      opacity: var(--um-opacity-disabled);
+      pointer-events: none;
+    }
+
+    & [hidden] { display: none; }
+    & p { margin: 0; }
+  }
+
+  .color-picker-label {
+    font-size: var(--um-font-size-small);
+    font-weight: 500;
+    color: var(--um-foreground-600);
+  }
+  .color-picker[data-required="true"] .color-picker-label::after {
+    content: " *";
+    color: var(--um-danger);
+  }
+  .color-picker[data-invalid="true"] .color-picker-label { color: var(--um-danger-700); }
+
+  /* ── Field ───────────────────────────────── */
+
+  .color-picker-field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--um-radius-medium);
+    font-size: var(--um-font-size-small);
+    background-color: var(--um-default-100);
+    transition: border-color 200ms, background-color 200ms, box-shadow 200ms;
+
+    &:hover { background-color: var(--um-default-200); }
+    &:focus-within { background-color: var(--um-default-100); }
+    &:has(.color-picker-input:focus-visible) {
+      outline: 2px solid var(--um-focus, Highlight);
+      outline-offset: 2px;
+    }
+  }
+
+  .color-picker[data-size="sm"] .color-picker-field {
+    min-block-size: 2rem;
+    border-radius: var(--um-radius-small);
+  }
+  .color-picker[data-size="lg"] .color-picker-field {
+    min-block-size: 3rem;
+    border-radius: var(--um-radius-large);
+    font-size: var(--um-font-size-medium);
+  }
+
+  .color-picker[data-radius="none"] .color-picker-field { border-radius: 0; }
+  .color-picker[data-radius="sm"] .color-picker-field { border-radius: var(--um-radius-small); }
+  .color-picker[data-radius="md"] .color-picker-field { border-radius: var(--um-radius-medium); }
+  .color-picker[data-radius="lg"] .color-picker-field { border-radius: var(--um-radius-large); }
+  .color-picker[data-radius="full"] .color-picker-field { border-radius: 9999px; }
+
+  .color-picker:is([data-variant="bordered"], [data-variant="faded"]) .color-picker-field {
+    border: var(--um-border-width-medium) solid var(--um-default-200);
+    &:hover { border-color: var(--um-default-400); }
+    &:focus-within { border-color: var(--um-foreground); }
+  }
+  .color-picker[data-variant="bordered"] .color-picker-field { background-color: transparent; }
+  .color-picker[data-variant="underlined"] .color-picker-field {
+    border-radius: 0;
+    border-block-end: var(--um-border-width-medium) solid var(--um-default-200);
+    background-color: transparent;
+    &:hover { border-block-end-color: var(--um-default-400); }
+    &:focus-within { border-block-end-color: var(--um-foreground); }
+  }
+
+  .color-picker[data-invalid="true"] .color-picker-field { box-shadow: inset 0 0 0 2px var(--um-danger); }
+  .color-picker[data-invalid="true"]:is([data-variant="bordered"], [data-variant="faded"], [data-variant="underlined"]) .color-picker-field {
+    border-color: var(--um-danger);
+    box-shadow: none;
+  }
+
+  /* The focused field already has a ring. */
+  .color-picker .color-picker-input:focus-visible { outline: none !important; }
+
+  .color-picker-input {
+    flex: 1;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--um-foreground);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+
+    &::placeholder { color: var(--um-foreground-600); }
+  }
+
+  /* ── Painted colors ──────────────────────── */
+
+  .color-picker-well,
+  .color-picker-swatch {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    border: 1px solid var(--um-default-400);
+    background:
+      linear-gradient(var(--color-picker-value, transparent) 0 0),
+      var(--color-picker-checker);
+    forced-color-adjust: none;
+  }
+
+  .color-picker-well {
+    position: relative;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: var(--um-radius-small);
+
+    &:focus-within:has(:focus-visible) {
+      outline: 2px solid var(--um-focus, Highlight);
+      outline-offset: 2px;
+    }
+    /* A diagonal line marks "no color", which a plain gray square would not. */
+    &[data-empty="true"] {
+      background: linear-gradient(to top right, transparent calc(50% - 1px), var(--um-danger) 0 calc(50% + 1px), transparent 0) var(--um-background);
+    }
+  }
+  .color-picker[data-size="sm"] .color-picker-well { inline-size: 1.375rem; block-size: 1.375rem; }
+  .color-picker[data-size="lg"] .color-picker-well { inline-size: 2.125rem; block-size: 2.125rem; }
+
+  /* The browser's control stays on top, so clicks, keys, and assistive technology reach it directly. */
+  .color-picker-native {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+
+    &:disabled { cursor: default; }
+  }
+
+  /* ── Opacity ─────────────────────────────── */
+
+  .color-picker-opacity {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: var(--um-font-size-small);
+    color: var(--um-foreground-600);
+  }
+  .color-picker-opacity-value {
+    min-inline-size: 4ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .color-picker-range {
+    --color-picker-direction: to right;
+
+    appearance: none;
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 0.75rem;
+    margin: 0;
+    border: 1px solid var(--um-default-400);
+    border-radius: 9999px;
+    background:
+      linear-gradient(var(--color-picker-direction), transparent, var(--color-picker-opaque, transparent)),
+      var(--color-picker-checker);
+    cursor: pointer;
+    touch-action: pan-y;
+
+    &:dir(rtl) { --color-picker-direction: to left; }
+    &:disabled { cursor: default; opacity: var(--um-opacity-disabled); }
+    &::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border: 2px solid var(--um-foreground);
+      border-radius: 9999px;
+      background: var(--um-background);
+      box-shadow: var(--um-shadow-small);
+    }
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border: 2px solid var(--um-foreground);
+      border-radius: 9999px;
+      background: var(--um-background);
+      box-shadow: var(--um-shadow-small);
+    }
+  }
+
+  /* ── Swatches ────────────────────────────── */
+
+  .color-picker-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .color-picker-swatch {
+    appearance: none;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border-radius: 9999px;
+    cursor: pointer;
+
+    /* A ring with a gap is visible next to any swatch color. */
+    &[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--um-background), 0 0 0 4px var(--um-foreground); }
+    &:focus-visible { outline-offset: 5px; }
+    &:disabled { cursor: default; }
+  }
+
+  /* ── Help and announcements ──────────────── */
+
+  .color-picker-description {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-foreground-600);
+  }
+  .color-picker-error {
+    font-size: var(--um-font-size-tiny);
+    color: var(--um-danger-700);
+  }
+  .color-picker .color-picker-status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .color-picker-input { font-size: max(1rem, 16px); }
+    .color-picker .color-picker-field { min-block-size: 3.25rem; }
+    .color-picker .color-picker-well,
+    .color-picker-swatch { inline-size: 2.75rem; block-size: 2.75rem; }
+    /* Keep the painted track thin inside a full-height touch target. */
+    .color-picker-range {
+      block-size: 2.75rem;
+      border-color: transparent;
+      background-size: 100% 0.75rem, 0.5rem 0.75rem;
+      background-position: center;
+      background-repeat: no-repeat, repeat-x;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .color-picker-well, .color-picker-swatch { border-color: ButtonText; }
+    .color-picker-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px Canvas, 0 0 0 4px Highlight; }
+  }
+}

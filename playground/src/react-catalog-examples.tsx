@@ -10,6 +10,7 @@ import { SidebarNav, SidebarNavGroup } from '@umstack/react/sidebar-nav'
 import { TreeView } from '@umstack/react/tree-view'
 import { NavLink } from '@umstack/react/nav-link'
 import { Calendar } from '@umstack/react/calendar'
+import { ColorPicker } from '@umstack/react/color-picker'
 import { DateInput } from '@umstack/react/date-input'
 import { MultiAutocomplete } from '@umstack/react/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/react/checkbox-group'
@@ -28,9 +29,11 @@ import {
   useReducedMotion,
 } from '@umstack/react/hooks'
 import {
+  accentSwatches,
   calendarRange,
   cities,
   commands,
+  defaultAccent,
   courseDetails,
   courses,
   courseTree,
@@ -344,6 +347,44 @@ function CalendarDemo() {
   )
 }
 
+function ColorPickerDemo() {
+  const [value, setValue] = useState(defaultAccent)
+  const [submitted, setSubmitted] = useState('Not submitted yet')
+
+  return (
+    <div style={{ display: 'grid', gap: '0.75rem' }}>
+      <form
+        style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxInlineSize: '22rem' }}
+        onSubmit={event => {
+          event.preventDefault()
+          const entry = new FormData(event.currentTarget).get('accent')
+          setSubmitted(`Submitted: ${typeof entry === 'string' && entry ? entry : '(empty)'}`)
+        }}
+        onReset={() => {
+          setValue(defaultAccent)
+          setSubmitted(`Reset to ${defaultAccent}`)
+        }}
+      >
+        <ColorPicker
+          name="accent"
+          label="React course color"
+          description="Pick a swatch, open the picker, or type a color."
+          value={value}
+          alpha
+          required
+          swatches={accentSwatches}
+          onValueChange={setValue}
+        />
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button type="submit">Submit color</button>
+          <button type="reset">Reset color</button>
+        </div>
+      </form>
+      <output aria-live="polite">Value: {value || '(empty)'}; {submitted}</output>
+    </div>
+  )
+}
+
 function DateInputDemo() {
   const [value, setValue] = useState(calendarRange.defaultValue)
   const [submitted, setSubmitted] = useState('Not submitted yet')
@@ -612,6 +653,7 @@ function Example({ kind }: { kind: CatalogKind }) {
     case 'floating-action': return <FloatingActionDemo />
     case 'sidebar-nav': return <SidebarNavDemo />
     case 'calendar': return <CalendarDemo />
+    case 'color-picker': return <ColorPickerDemo />
     case 'date-input': return <DateInputDemo />
     case 'multi-autocomplete': return <MultiAutocompleteDemo />
     case 'checkbox-group': return <CheckboxGroupDemo />

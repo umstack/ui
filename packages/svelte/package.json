@@ -303,6 +303,11 @@
       "svelte": "./dist/calendar.js",
       "import": "./dist/calendar.js"
     },
+    "./color-picker": {
+      "types": "./dist/color-picker.d.ts",
+      "svelte": "./dist/color-picker.js",
+      "import": "./dist/color-picker.js"
+    },
     "./date-input": {
       "types": "./dist/date-input.d.ts",
       "svelte": "./dist/date-input.js",

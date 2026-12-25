@@ -369,3 +369,7 @@ Modal, Drawer, and AlertDialog now use the shared native lifecycle in all seven 
 ## TreeView — 2026-12-24
 
 HeroUI v2 has no tree view, so this is an Umstack addition in all seven adapters. It covers keyboard navigation, expansion, single and multiple selection, disabled items, and children loaded on demand. Drag and drop, checkbox selection that includes children, and virtualization are not implemented. See the [tree view contract](components/tree-view.md) and the [decision](decisions/2026-12-24-tree-view.md).
+
+### ColorPicker
+
+Added in every adapter as one field built on the native color input, with typed values, optional opacity, and swatches. It is not a port of HeroUI's compound color components: a custom color area, channel sliders, and channel fields are deliberately absent. See the [contract](components/color-picker.md) and [decision](decisions/2026-12-24-color-picker.md).

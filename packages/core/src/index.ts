@@ -1,3 +1,14 @@
+export { parseColor, formatColor } from './color.js'
+export type { RgbaColor } from './color.js'
+export { ColorPickerState, connectColorPicker, syncColorPicker } from './color-picker.js'
+export type {
+  ColorPickerBinding,
+  ColorPickerLabels,
+  ColorPickerOptions,
+  ColorPickerSwatchView,
+  ColorPickerView,
+  ColorSwatch,
+} from './color-picker.js'
 export { NativeSelectController } from './native-select.js'
 export type { NativeSelectOptions } from './native-select.js'
 export { progressPercent } from './progress.js'

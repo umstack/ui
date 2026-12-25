@@ -49,6 +49,38 @@ export function inputPreview(c: HTMLElement) {
   )
 }
 
+/* ── ColorPicker ──────────────────────────────── */
+
+export function colorPickerPreview(c: HTMLElement) {
+  const VARIANTS = ['flat', 'bordered', 'faded', 'underlined'] as const
+  const swatches = `swatches='[{"value":"#006fee","label":"Blue"},{"value":"#7828c8","label":"Purple"},{"value":"#17c964","label":"Green"},{"value":"#f31260","label":"Red"}]'`
+
+  c.innerHTML = showcase(
+    section('Native form', `<um-form><um-color-picker label="Course color" name="accent" default-value="#006fee" description="Pick a swatch, open the picker, or type a color such as teal or #0a7." ${swatches} required></um-color-picker>
+      <um-button type="submit">Save color</um-button><um-button type="reset">Reset color</um-button></um-form><output aria-live="polite">No submission</output>`),
+    section('Opacity', '<um-color-picker label="Highlight" default-value="#f5a52480" alpha></um-color-picker>'),
+    section('Variants', grid(
+      VARIANTS.map(v => `<um-color-picker variant="${v}" label="${v}" default-value="#7828c8"></um-color-picker>`).join('')
+    )),
+    section('Sizes', grid([
+      '<um-color-picker variant="bordered" size="sm" label="Small" default-value="#17c964"></um-color-picker>',
+      '<um-color-picker variant="bordered" size="md" label="Medium" default-value="#17c964"></um-color-picker>',
+      '<um-color-picker variant="bordered" size="lg" label="Large" default-value="#17c964"></um-color-picker>',
+    ].join(''))),
+    section('States', grid([
+      '<um-color-picker variant="bordered" label="Empty" placeholder="#rrggbb"></um-color-picker>',
+      '<um-color-picker variant="bordered" label="With error" default-value="#f31260" error-message="Another course already uses this color"></um-color-picker>',
+      '<um-color-picker variant="bordered" label="Disabled" default-value="#006fee" disabled></um-color-picker>',
+      `<um-color-picker variant="bordered" label="Read only" default-value="#006fee" readonly ${swatches}></um-color-picker>`,
+    ].join(''))),
+  )
+  c.querySelector('um-form')!.addEventListener('um-submit', event => {
+    event.preventDefault()
+    const data = (event as CustomEvent<{ data: FormData }>).detail.data
+    c.querySelector('output')!.textContent = `Saved: ${data.get('accent')}`
+  })
+}
+
 /* ── Textarea ─────────────────────────────────── */
 
 export function textareaPreview(c: HTMLElement) {

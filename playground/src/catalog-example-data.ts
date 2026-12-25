@@ -3,7 +3,7 @@ import type { AutocompleteItem, CommandItem, SemanticColor, TreeItem } from '@um
 /** Components that every framework mounts from its `*-catalog-examples` module. */
 export type CatalogKind =
   | 'stack' | 'grid' | 'container' | 'aspect-ratio' | 'timeline' | 'key-value' | 'banner'
-  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'date-input' | 'multi-autocomplete'
+  | 'floating-action' | 'sidebar-nav' | 'calendar' | 'color-picker' | 'date-input' | 'multi-autocomplete'
   | 'checkbox-group' | 'pagination' | 'command-palette' | 'tree-view' | 'hooks'
 
 /** One set of sample content, so the framework demos stay comparable. */
@@ -50,4 +50,11 @@ export function createArchiveLoader() {
   }
 }
 export const calendarRange = { locale: 'en-US', defaultValue: '2026-09-15', min: '2026-09-07', max: '2026-10-30' }
+export const defaultAccent = '#006fee'
+export const accentSwatches = [
+  { value: '#006fee', label: 'Blue' },
+  { value: '#7828c8', label: 'Purple' },
+  { value: '#17c964', label: 'Green' },
+  { value: '#f31260', label: 'Red' },
+]
 export const inviteCode = 'COURSE-2026'

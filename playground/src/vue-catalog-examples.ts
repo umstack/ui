@@ -8,6 +8,7 @@ import { SidebarNav, SidebarNavGroup } from '@umstack/vue/sidebar-nav'
 import { TreeView } from '@umstack/vue/tree-view'
 import { NavLink } from '@umstack/vue/nav-link'
 import { Calendar } from '@umstack/vue/calendar'
+import { ColorPicker } from '@umstack/vue/color-picker'
 import { DateInput } from '@umstack/vue/date-input'
 import { MultiAutocomplete } from '@umstack/vue/multi-autocomplete'
 import { CheckboxGroup } from '@umstack/vue/checkbox-group'
@@ -26,9 +27,11 @@ import {
   useReducedMotion,
 } from '@umstack/vue/hooks'
 import {
+  accentSwatches,
   calendarRange,
   cities,
   commands,
+  defaultAccent,
   courseDetails,
   courses,
   courseTree,
@@ -169,6 +172,7 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
   const fabCount = ref(0)
   const activeNav = ref('Courses')
   const calendarValue = ref(calendarRange.defaultValue)
+  const accent = ref(defaultAccent)
   const dateInputValue = ref(calendarRange.defaultValue)
   const selectedCities = ref<string[]>(['kyiv'])
   const paletteOpen = ref(false)
@@ -441,6 +445,46 @@ export function mount(container: HTMLElement, kind: CatalogKind): () => void {
             },
           }),
           h('output', { 'aria-live': 'polite' }, result.value || `Selected date: ${calendarValue.value}`),
+        ])
+      }
+
+      if (kind === 'color-picker') {
+        return h('div', { style: 'display:grid;gap:0.75rem;max-inline-size:22rem' }, [
+          h(
+            'form',
+            {
+              style: 'display:grid;gap:0.75rem',
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault()
+                const submitted = new FormData(event.currentTarget as HTMLFormElement).get('accent')
+                result.value = `Submitted FormData: ${String(submitted || 'empty')}`
+              },
+              onReset: () => {
+                accent.value = defaultAccent
+                result.value = `Reset color: ${defaultAccent}`
+              },
+            },
+            [
+              h(ColorPicker, {
+                name: 'accent',
+                label: 'Vue course color',
+                description: 'Pick a swatch, open the picker, or type a color.',
+                value: accent.value,
+                alpha: true,
+                required: true,
+                swatches: accentSwatches,
+                onValueChange: (next: string) => {
+                  accent.value = next
+                  result.value = `Value: ${next || 'empty'}`
+                },
+              }),
+              h('div', { style: 'display:flex;gap:0.5rem' }, [
+                h('button', { type: 'submit' }, 'Submit color'),
+                h('button', { type: 'reset' }, 'Reset color'),
+              ]),
+            ],
+          ),
+          h('output', { 'aria-live': 'polite' }, result.value || `Value: ${accent.value}`),
         ])
       }
 
