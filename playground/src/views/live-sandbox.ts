@@ -1,5 +1,5 @@
 import avatarSvg from '../../public/avatar-demo.svg?raw'
-import { getLocale } from '../i18n'
+import { getContentLocale } from '../i18n'
 import {
   buildSandboxSrcdoc,
   extractEditableHtml,
@@ -50,7 +50,7 @@ const uk: Record<keyof typeof en, string> = {
 }
 
 function msg(key: keyof typeof en, params: Record<string, string | number> = {}): string {
-  const dict = getLocale() === 'uk' ? uk : en
+  const dict = getContentLocale() === 'uk' ? uk : en
   return dict[key].replace(/\{(\w+)\}/g, (token, name: string) =>
     params[name] === undefined ? token : String(params[name]),
   )
@@ -159,7 +159,7 @@ export function createLiveSandbox(options: LiveSandboxOptions): LiveSandboxHandl
         files,
         theme: getResolvedTheme(),
         dir: options.getDir?.() ?? 'ltr',
-        lang: getLocale(),
+        lang: getContentLocale(),
         sandboxId: frameId,
       }),
       onLoad() {

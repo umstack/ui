@@ -26,6 +26,13 @@ import { ImageGallery } from '@umstack/solid/image-gallery'
 import { ImageCompare } from '@umstack/solid/image-compare'
 import { AudioPlayer } from '@umstack/solid/audio-player'
 import { VideoPlayer } from '@umstack/solid/video-player'
+import { OrgChart } from '@umstack/solid/org-chart'
+import { FlowDiagram } from '@umstack/solid/flow-diagram'
+import { ComparisonTable } from '@umstack/solid/comparison-table'
+import { PivotTable } from '@umstack/solid/pivot-table'
+import { CommentThread } from '@umstack/solid/comment-thread'
+import { ActivityFeed } from '@umstack/solid/activity-feed'
+import { SeatMap } from '@umstack/solid/seat-map'
 import { FloatingAction } from '@umstack/solid/floating-action'
 import { SidebarNav, SidebarNavGroup } from '@umstack/solid/sidebar-nav'
 import { TreeSelect } from '@umstack/solid/tree-select'
@@ -117,6 +124,17 @@ import { ChatExample, chatExampleInitials, takeChatInput } from './chat-example'
 import { diffExample } from './diff-viewer-example-data'
 import { createSampleFiles } from './file-viewer-samples'
 import { campusGalleryItems, compareDemo, lectureMarkers, qrSampleUrl, videoCaptionTracks } from './media-viewers-example-data'
+import {
+  activityFeedData,
+  addComment,
+  commentThreadData,
+  comparisonTableData,
+  flowDiagramData,
+  orgChartData,
+  pivotTableData,
+  removeComment,
+  seatMapData,
+} from './diagrams-and-tables-data'
 
 const tileStyle: JSX.CSSProperties = {
   padding: '0.5rem 0.75rem',
@@ -1286,6 +1304,21 @@ function NaturalDateInputDemo() {
   )
 }
 
+function CommentExample() {
+  const locale = getLocale()
+  const { label, labels, comments: initial } = commentThreadData[locale]
+  const [comments, setComments] = createSignal(initial)
+  return (
+    <CommentThread
+      label={label}
+      labels={labels}
+      comments={comments()}
+      onReply={({ parentId, body }) => { setComments(list => addComment(list, parentId, body, locale)) }}
+      onDelete={id => { setComments(list => removeComment(list, id)) }}
+    />
+  )
+}
+
 function Example(props: { kind: CatalogKind }) {
   return (
     <Switch>
@@ -1357,6 +1390,13 @@ function Example(props: { kind: CatalogKind }) {
       <Match when={props.kind === 'image-compare'}><ImageCompareDemo /></Match>
       <Match when={props.kind === 'audio-player'}><AudioPlayerDemo /></Match>
       <Match when={props.kind === 'video-player'}><VideoPlayerDemo /></Match>
+      <Match when={props.kind === 'org-chart'}><OrgChart label={orgChartData[getLocale()].label} labels={orgChartData[getLocale()].labels} items={orgChartData[getLocale()].items} searchable /></Match>
+      <Match when={props.kind === 'flow-diagram'}><FlowDiagram label={flowDiagramData[getLocale()].label} labels={flowDiagramData[getLocale()].labels} nodes={flowDiagramData[getLocale()].nodes} edges={flowDiagramData[getLocale()].edges} defaultSelectedNodeId="legal" /></Match>
+      <Match when={props.kind === 'comparison-table'}><ComparisonTable label={comparisonTableData[getLocale()].label} labels={comparisonTableData[getLocale()].labels} columns={comparisonTableData[getLocale()].columns} rows={comparisonTableData[getLocale()].rows} collapsibleGroups /></Match>
+      <Match when={props.kind === 'pivot-table'}><PivotTable label={pivotTableData[getLocale()].label} labels={pivotTableData[getLocale()].labels} data={pivotTableData[getLocale()].data} rows={pivotTableData[getLocale()].rows} columns={pivotTableData[getLocale()].columns} valueField={pivotTableData[getLocale()].valueField} locale={pivotTableData[getLocale()].locale} /></Match>
+      <Match when={props.kind === 'comment-thread'}><CommentExample /></Match>
+      <Match when={props.kind === 'activity-feed'}><ActivityFeed label={activityFeedData[getLocale()].label} labels={activityFeedData[getLocale()].labels} items={activityFeedData[getLocale()].items} filterable typeLabels={activityFeedData[getLocale()].typeLabels} /></Match>
+      <Match when={props.kind === 'seat-map'}><SeatMap label={seatMapData[getLocale()].label} labels={seatMapData[getLocale()].labels} stageLabel={seatMapData[getLocale()].stageLabel} items={seatMapData[getLocale()].items} defaultSelectedIds={['a1']} /></Match>
     </Switch>
   )
 }
